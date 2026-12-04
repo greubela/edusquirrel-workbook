@@ -14,7 +14,7 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * as a statement or a loop's update becomes `i = i + 1`; inside other expressions it stays (and has no shared form).
   * The other normalizing patterns run on the Normalized tree ([[JavaTreePattern]], [[MoveMainMethodsToGlobalCode]]).
   */
-private[vm] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
+private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
   override val id = "java-normalize"
 
   override val layer: PipelineLayer = PipelineLayer.Normalized
@@ -22,9 +22,12 @@ private[vm] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Java's shorthand assignments become plain assignments.", "Javas Kurzformen von Zuweisungen werden einfache Zuweisungen.")
 
-  val compoundAssignment: PatternInfo = PatternInfo("java-compound-assignment", "A compound assignment x op= y becomes x = x op y.",
-    "Eine Zuweisung x op= y wird x = x op y.")
-  val increment: PatternInfo = PatternInfo("java-increment", "An increment i++ becomes i = i + 1.", "Ein Inkrement i++ wird i = i + 1.")
+  /** Relevant: written back, `x += y` reads `x = x + y`. */
+  val compoundAssignment: PatternInfo = PatternInfo("java-compound-assignment", relevant = true,
+    "A compound assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.")
+  /** Relevant: written back, `i++` reads `i = i + 1`. */
+  val increment: PatternInfo = PatternInfo("java-increment", relevant = true, "An increment i++ becomes i = i + 1.",
+    "Ein Inkrement i++ wird i = i + 1.")
 
   override val patterns: Vector[PatternInfo] = Vector(compoundAssignment, increment)
 
@@ -107,7 +110,7 @@ private[vm] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed
       definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.origin, constant.name,
         constant.arguments.map(expression), constant.body.map(block), constant.annotations.map(annotation))), definition.annotations.map(annotation))
     case method: JavaMethodDef[Parsed] => JavaMethodDef(method.origin, method.name, method.modifiers, method.returnType, method.parameters.map(variable),
-      method.body.map(block), method.typeParameters, method.throws, method.annotations.map(annotation), method.bracketsAfterName,
+      method.body.map(block), method.signature, method.typeParameters, method.throws, method.annotations.map(annotation), method.bracketsAfterName,
       method.defaultValue.map(expression), method.compact)
     case declaration: JavaVariableDeclaration[Parsed] => variable(declaration)
     case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))

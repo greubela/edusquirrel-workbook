@@ -30,6 +30,7 @@ import org.scalajs.dom
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.scalajs.js
 
 /** The program output tab over the whole chain: the exercise's feedback control runs the trace annotator, whose
   * worker of its own answers with the core analysis and a stand-in for Pyodide.
@@ -72,8 +73,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
     def history = interactions.currentHistory(interaction)
-    def panel(): Element = ProgrammingExecutionPanel(answer, labels,
-      ProgramTraceSource.of(interactions, interaction, BasicLogger()), ProgramAnalyzer(SharedWorker(() => analysisWorkers()))).getDomElement()
+    def panel(runWarning: Signal[Option[String]] = Val(None)): Element = ProgrammingExecutionPanel(answer, labels,
+      ProgramTraceSource.of(interactions, interaction, BasicLogger()), ProgramAnalyzer(SharedWorker(() => analysisWorkers())),
+      runWarning = runWarning).getDomElement()
   }
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
@@ -158,10 +160,19 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("a failed run shows what it logged, then its reason as an error") {
-    val fixture = Fixture(ProgrammingState.fromRaw("print(1/0)\n", Python), (_, progress) => {
+  test("a failed run shows what it logged, then the program's frames and error, without the clients that passed it on") {
+    // Pyodide's error as the worker's runtime fails with it; the worker's client pool passes it on as its cause.
+    val pyodideError = js.JavaScriptException(js.Dynamic.literal(toString = (() =>
+      "PythonError: Traceback (most recent call last):\n" +
+      "  File \"/lib/python313.zip/_pyodide/_base.py\", line 411, in run_async\n" +
+      "    coroutine = eval(self.code, globals, locals)\n" +
+      "  File \"<exec>\", line 65, in __edusquirrel_run_program\n" +
+      "  File \"<workbook>\", line 3, in <module>\n" +
+      "  File \"<workbook>\", line 2, in divide\n" +
+      "ZeroDivisionError: division by zero\n"): js.Function0[String]))
+    val fixture = Fixture(ProgrammingState.fromRaw("def divide():\n    print(1/0)\ndivide()\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "partial")))
-      Future.failed(RuntimeException("ZeroDivisionError: division by zero"))
+      Future.failed(pyodideError)
     })
     val panel = fixture.panel()
     val close = mount(panel)
@@ -169,8 +180,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       run(panel.ref).click()
       eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
-      assert(log(panel.ref).startsWith("partial\n"), log(panel.ref))
-      assert(panel.ref.querySelector(".program-console__error").textContent.contains("ZeroDivisionError"))
+      assertEquals(log(panel.ref),
+        "partial\n  File \"<workbook>\", line 3, in <module>\n  File \"<workbook>\", line 2, in divide\nZeroDivisionError: division by zero")
+      assertEquals(panel.ref.querySelector(".program-console__error").textContent,
+        "\n  File \"<workbook>\", line 3, in <module>\n  File \"<workbook>\", line 2, in divide\nZeroDivisionError: division by zero")
     }.andThen(_ => close())
   }
 
@@ -218,6 +231,28 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
       assertEquals(panel.ref.querySelector(".programming-execution__main").textContent, "started at Second.main(String[])")
     }.andThen(_ => close())
+  }
+
+  test("Run shows the warning icon beside its own while running would commit relevant changes; tooltip and description list them") {
+    val fixture = Fixture(ProgrammingState.fromRaw("print(1)\n", Python, KnownDependencies.libraries))
+    val warning = Var(Option.empty[String])
+    val panel = fixture.panel(warning.signal)
+    val close = mount(panel)
+    try {
+      val runButton = run(panel.ref)
+      def shown = (0 until runButton.children.length).map(runButton.children(_)).map(child => Option(child.getAttribute("class")).getOrElse("").trim match {
+        case "" => child.textContent
+        case classes => classes
+      })
+      def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+      assertEquals(shown, Seq("ui-icon", "run"))
+      assertEquals((runButton.title, description), ("run", ""))
+      warning.set(Some("Committing changes:\n• Main.main(String[]): x += 2"))
+      assertEquals(shown, Seq("ui-icon", "ui-icon programming-execution__warning", "run"), "the warning icon follows Run's own, as on a tab")
+      assertEquals((runButton.title, description), ("Committing changes:\n• Main.main(String[]): x += 2", runButton.title))
+      warning.set(None)
+      assertEquals(shown, Seq("ui-icon", "run"))
+    } finally close()
   }
 
   test("a program without a Python form cannot run and says why") {

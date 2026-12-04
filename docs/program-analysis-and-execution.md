@@ -79,3 +79,17 @@ before a long computation appear, and a printing loop sends batches. The saved
 latest `ProgramTrace.maxEntries` entries and counts the omitted ones. The console shows output in its ink colour,
 errors in red and calls in light grey, each call on its own line, a `…` line for omitted entries, and a failed run's
 reason after its entries.
+
+A failed run's reason is the program's error, not the clients that passed it on
+([`ProgramTraceAnnotator.failed`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala)):
+the failure's innermost cause (`SerializedException.rootCauseOf`, beneath the worker's `ExecutionClientPool`), of
+which a Python traceback keeps only the frames of the program's code and the error, one per line
+(`PythonConsoleProgram.programError`). Python runs as written, so its frames name the student's lines; other languages
+run as converted Python, so their error stands alone. The full failure stays the reason's cause and is logged by the
+worker.
+
+```
+  File "<workbook>", line 11, in <module>
+  File "<workbook>", line 10, in main
+NameError: name 'my_test' is not defined
+```

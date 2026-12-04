@@ -46,14 +46,14 @@ test('stages the webspace in the repository layout without history, server build
     const repo = join(root, 'repo'), out = join(root, 'out');
     const put = (file, content = 'x') => { mkdirSync(join(repo, file, '..'), {recursive: true}); writeFileSync(join(repo, file), content); };
     for (const file of ['homepage/index.html', 'homepage/workbooks/index.html', 'homepage/.env', 'resources/languageMaps/map-de.json',
-      'resources/programs/app/node_modules/lib.js', 'resources/programs/app/.git/HEAD', 'favicon.ico',
+      'resources/programs/20261203CodeMirror/codemirror.mjs', 'resources/programs/app/node_modules/lib.js', 'resources/programs/app/.git/HEAD', 'favicon.ico',
       'artifacts/newest/client.js', 'artifacts/newest/worker.js', 'artifacts/newest/codemirror.mjs', 'artifacts/newest/server.jar',
       'artifacts/stable/client.js', 'artifacts/stable/server.jar', 'artifacts/history/client/2026-client.js']) put(file);
     put('client.env', 'EDUSQUIRREL_BACKEND_MODULE_WORKERS=1\n');
     const warnings = stageWebspace(repo, out, join(repo, 'client.env'));
-    assert.deepEqual(listFiles(out).sort(), ['artifacts/newest/client.js', 'artifacts/newest/codemirror.mjs', 'artifacts/newest/worker.js',
+    assert.deepEqual(listFiles(out).sort(), ['artifacts/newest/client.js', 'artifacts/newest/worker.js',
       'artifacts/stable/client.js', 'deployment/client/.env', 'favicon.ico', 'homepage/index.html',
-      'homepage/workbooks/index.html', 'resources/languageMaps/map-de.json']);
+      'homepage/workbooks/index.html', 'resources/languageMaps/map-de.json', 'resources/programs/20261203CodeMirror/codemirror.mjs']);
     assert.deepEqual(warnings, ['artifacts/stable/worker.js is missing and is not uploaded']);
     rmSync(join(repo, 'artifacts/newest/worker.js'));
     assert.throws(() => stageWebspace(repo, out, join(repo, 'client.env')), /Missing build output: artifacts\/newest\/worker.js/);

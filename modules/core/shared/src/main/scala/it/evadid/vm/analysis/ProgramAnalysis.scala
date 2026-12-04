@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
-import it.evadid.vm.code.errors.{BeSourcePlaceholder, ProgrammingConversionException}
+import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
@@ -61,10 +61,10 @@ object ProgramAnalysis {
     * most one main method, its start.
     */
   def of(state: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
-    val derivations = state.derivations
-    val expression = main.fold(Try(derivations.expression))(path => Try(derivations.expression).flatMap(_ => state match {
-      case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.withEntry(value.raw, path).toEither.toTry
-      case _ => scala.util.Failure(ProgrammingConversionException.unsupported(s"The program has no main method ${path.label}."))
+    val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(reason)
+    val expression = main.fold(read)(path => read.flatMap(_ => state match {
+      case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.withEntry(value.raw, path).toEither.left.map(reason)
+      case _ => Left(s"The program has no main method ${path.label}.")
     }))
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
@@ -73,10 +73,9 @@ object ProgramAnalysis {
       case (value: ProgrammingStateInternalRepresentation, Some(path)) if value.associatedLanguage == Python =>
         ProgrammingStateConverter.mainEntries(value.raw).toEither.left.map(reason).flatMap(mains =>
           Either.cond(mains.exists(_.path == path), value.text, s"The program has no main method ${path.label}."))
-      case (_, None) => Try(derivations.pythonCode).toEither.left.map(reason)
-      case (_, Some(_)) => expression.flatMap(program => Try(ProgrammingStateInternalRepresentation.of(program, Python).text)).toEither.left.map(reason)
+      case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.map(_._1).left.map(reason))
     }
-    val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo)).toEither.left.map(reason)
+    val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo).toEither.left.map(reason))
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet

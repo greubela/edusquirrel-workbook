@@ -5,12 +5,10 @@ import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
-/** Suites exercising CodeMirror components against the installed npm packages, without the CDN loader. */
+/** Suites exercising CodeMirror components against the vendored bundle the site loads, without the browser loader. */
 private[evadid] trait CodeMirrorSuite extends it.evadid.util.JsDomSuite {
-  private def packages = CodeMirrorSuite.packages
-
-  /** Publishes the libraries global (merged module exports, as the facade's CDN loader does) for one test. */
-  protected def withLibraries[A](body: js.Dynamic => Future[A]): Future[A] = CodeMirrorSuite.loaded(packages).flatMap { libraries =>
+  /** Publishes the libraries global (the bundle's exports, as the facade's loader does) for one test. */
+  protected def withLibraries[A](body: js.Dynamic => Future[A]): Future[A] = CodeMirrorSuite.loaded().flatMap { libraries =>
     restoringGlobals("EduSquirrelCodeMirrorLibraries") {
       js.Dynamic.global.globalThis.EduSquirrelCodeMirrorLibraries = libraries
       body(libraries)
@@ -35,20 +33,35 @@ private[evadid] trait CodeMirrorSuite extends it.evadid.util.JsDomSuite {
 }
 
 private[evadid] object CodeMirrorSuite {
-  val packages: List[String] = List("@codemirror/autocomplete", "@codemirror/state", "@codemirror/view", "@codemirror/commands", "@codemirror/language",
-    "@codemirror/search", "@codemirror/lang-python", "@codemirror/lang-sql", "@codemirror/lang-cpp",
-    "@codemirror/lang-java", "@codemirror/lang-javascript", "@codemirror/theme-one-dark", "@replit/codemirror-indentation-markers")
   private val require = js.Dynamic.global.selectDynamic("require")
   private val cache = com.raquo.airstream.state.Var(Option.empty[js.Dynamic])
 
-  /** The CommonJS builds share one instance per package (the test runner cannot evaluate dynamic imports). */
-  def loaded(packages: List[String] = packages): Future[js.Dynamic] = Future.fromTry(scala.util.Try(cache.now().getOrElse {
+  /** The vendored bundle's exports, loaded once: Node requires the ES module synchronously (the test runner cannot
+    * evaluate dynamic imports).
+    */
+  def loaded(): Future[js.Dynamic] = Future.fromTry(scala.util.Try(cache.now().getOrElse {
+    val module = require(it.evadid.util.JsDom.root + "/resources/programs/20261203CodeMirror/codemirror.mjs")
     val libraries = js.Dynamic.literal()
-    packages.foreach { name =>
-      val module = require(it.evadid.util.JsDom.root + "/node_modules/" + name)
-      js.Object.keys(module.asInstanceOf[js.Object]).foreach(key => libraries.updateDynamic(key)(module.selectDynamic(key)))
-    }
+    js.Object.keys(module.asInstanceOf[js.Object]).foreach(key => libraries.updateDynamic(key)(module.selectDynamic(key)))
     cache.set(Some(libraries))
     libraries
   }))
+
+  /** Undoes or redoes, as the bundle's history keymap binds the commands (it exports the keymap, not the commands). */
+  def undo(libs: js.Dynamic, view: js.Dynamic): Boolean = historyCommand(libs, "Mod-z")(view).asInstanceOf[Boolean]
+  def redo(libs: js.Dynamic, view: js.Dynamic): Boolean = historyCommand(libs, "Mod-y")(view).asInstanceOf[Boolean]
+  private def historyCommand(libs: js.Dynamic, key: String): js.Dynamic =
+    libs.historyKeymap.asInstanceOf[js.Array[js.Dynamic]].find(_.key.asInstanceOf[String] == key).get.run
+
+  /** The changes `spec` makes to a document of `length` characters (the bundle exports no `ChangeSet`). */
+  def changes(libs: js.Dynamic, spec: js.Dynamic, length: Int): js.Dynamic =
+    libs.EditorState.create(js.Dynamic.literal(doc = " " * length)).changes(spec)
+
+  /** Presses `key` in `view` as the browser does, through the editor's keydown handling: whether a binding ran. */
+  def press(view: js.Dynamic, key: String, shift: Boolean = false): Boolean = {
+    val event = js.Dynamic.newInstance(it.evadid.util.JsDom.window.KeyboardEvent)("keydown",
+      js.Dynamic.literal(key = key, shiftKey = shift, bubbles = true, cancelable = true))
+    view.contentDOM.dispatchEvent(event)
+    event.defaultPrevented.asInstanceOf[Boolean]
+  }
 }

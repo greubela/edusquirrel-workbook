@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
+import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 import munit.FunSuite
 
@@ -76,14 +76,32 @@ class ConversionAnalysisSpec extends FunSuite {
 
   test("reading changes are located by the innermost definition holding them, with their span and layer") {
     val changes = ProgrammingStateConverter.conversionAnalysis(java, Nil).reading
-    val compound = changes.filter(_.kind == PipelineDiagnosticKind.AppliedPattern(it.evadid.vm.conversion.layer.PatternId("java-compound-assignment")))
+    val compound = changes.filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("java-compound-assignment"), relevant = true))
     assertEquals(compound.map(_.path), Vector(Some(path(cls("Main"), function("draw", "int")))))
     assertEquals(compound.map(_.layer), Vector(PipelineLayer.Normalized))
     assertEquals(compound.flatMap(_.location).map(location => java.text.substring(location.span.start, location.span.end)), Vector("size += 2;"))
     val pythonPaths = ProgrammingStateConverter.conversionAnalysis(python, Nil).reading
-      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(it.evadid.vm.conversion.layer.PatternId("python-augmented-assignment"))).flatMap(_.path)
+      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-augmented-assignment"), relevant = true)).flatMap(_.path)
     assertEquals(pythonPaths.toSet, Set(path(cls("Walker"), pythonFunction("step")), StructurePath.moduleCode / pythonFunction("turn"),
       StructurePath.moduleCode))
+  }
+
+  test("patterns whose change is not relevant are no changes: a Java program reading needs only to move its main methods has none") {
+    val mains = state("class Main {\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n" +
+      "  public static void main(String[] args) {\n    step();\n    forward(count);\n  }\n}", Java)
+    val applied = ProgrammingStateConverter.read(mains.raw).orThrow.appliedPatterns
+    assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant).distinct,
+      Vector("java-move-main-methods-to-global-code" -> false), "the reading's step diagnostics keep the applications")
+    val analysis = ProgrammingStateConverter.conversionAnalysis(mains, Seq(Java, Python))
+    assertEquals(analysis.reading, Vector.empty)
+    assertEquals(analysis.targets(Java), TargetConversion.Lossless)
+    analysis.targets(Python) match {
+      case TargetConversion.WithChanges(changes) => assert(!changes.exists(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), changes)
+      case other => assertEquals(other, TargetConversion.Lossless)
+    }
+    val relevant = ProgrammingStateConverter.conversionAnalysis(state(mains.text.replace("count = count + 1;", "count++;"), Java), Nil).reading
+    assertEquals(relevant.map(_.kind), Vector(PipelineDiagnosticKind.AppliedPattern(PatternId("java-increment"), relevant = true)))
+    assertEquals(relevant.flatMap(_.path), Vector(path(cls("Main"), function("step"))))
   }
 
   test("each target is blocked, lossless or converted with its located changes; the own language converts losslessly") {
@@ -94,7 +112,7 @@ class ConversionAnalysisSpec extends FunSuite {
       case other => fail(s"Python converts with changes: $other")
     }
     assert(changes.exists(_.path.contains(path(cls("Main"), function("draw", "int")))), changes)
-    assert(changes.exists(change => change.layer == PipelineLayer.Writing && change.kind == PipelineDiagnosticKind.Loss), changes)
+    assert(changes.exists(change => change.step.value == "java-lowering" && change.kind == PipelineDiagnosticKind.Loss), changes)
     assertEquals(analysis.reading, ProgrammingStateConverter.conversionAnalysis(convertible, Nil).reading)
     assert(analysis.targets(EvaLanguage).isInstanceOf[TargetConversion.WithChanges], analysis.targets(EvaLanguage))
     val sameArity = state("class Main {\n  static void draw(int size) { }\n  static void draw(double size) { }\n}", Java)

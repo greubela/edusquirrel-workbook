@@ -53,6 +53,14 @@ TEMPORARY answers do not accumulate. IndexedDB merges within one read-write
 transaction. Malformed local records are excluded individually; malformed backend
 requests or persisted database events fail explicitly.
 
+A long saved history costs once, when its record is read; each change then pays for its new events only. An envelope
+decodes its history once (`InteractionHistoryJson.toTyped`), and one the current codecs wrote holds the history and
+keeps its events' JSON and text for the envelopes merged or selected from it, which render only new events. Local
+records are kept by their text (`SyncDestinationHistoryHandler.fromBasic`), so a store finds the record it wrote last
+without decoding it; a record read from storage, possibly in the deployed GdP schema, is written in the current format
+by its first store. `cleanedHistory()` and `mergeWith` return the history itself when they change nothing, keeping
+what it derived, and formats keep answer fingerprints per answer.
+
 Each destination is tracked by the IDs of the events it is known to hold: those a
 read returned or a committed write acknowledged.
 [`SyncSuccess[T]`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/SyncSuccess.scala)

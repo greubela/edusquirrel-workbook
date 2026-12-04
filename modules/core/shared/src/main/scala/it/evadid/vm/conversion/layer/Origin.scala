@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.project.ModuleId
 /** Where a syntax node comes from: read from a module's text, or created by a pattern for the node it replaced. A node
   * a pattern creates keeps the origin of what it replaced, so diagnostics on rewritten code point at the source.
   */
-sealed trait Origin {
+private[conversion] sealed trait Origin {
   /** The module of the text this node stands for. */
   def module: ModuleId
 
@@ -16,7 +16,7 @@ sealed trait Origin {
   final def replacedBy(pattern: PatternId): Origin = Origin.Replaced(pattern, this)
 }
 
-object Origin {
+private[conversion] object Origin {
   /** Read from `span` of `module`. */
   final case class Source(module: ModuleId, span: SourceSpan) extends Origin
 

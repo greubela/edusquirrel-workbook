@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.{EventSyncStrategy, UpdateImportance}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
@@ -38,7 +38,7 @@ class InteractionFormatSpec extends FunSuite {
       .addEvent(AnswerChangedEvent[format.type]("before", time.minusNanos(1), UpdateImportance.MAJOR))
       .addEvent(AnswerChangedEvent[format.type]("at", time, UpdateImportance.MAJOR))
       .addEvent(AnswerChangedEvent[format.type]("after", time.plusNanos(1), UpdateImportance.MAJOR))
-    val bounded = InteractionHistoryJson.fromHistory(format, history).between(time, time).typedAs(format)
+    val bounded = InteractionHistoryJson.fromHistory(format, history).selected(EventSyncStrategy.SYNC_EVERYTHING, time, time).typedAs(format)
     assertEquals(bounded.answerEvents.map(_.newState), Set("at"))
   }
 
@@ -58,7 +58,7 @@ class InteractionFormatSpec extends FunSuite {
     intercept[IllegalArgumentException](envelope.typedAs(LabeledCheckboxInteractionFormat))
     intercept[Exception](InteractionHistoryJson.deserialize("{\"format\":\"unknown-format\",\"historyJson\":\"{}\"}"))
     intercept[Exception](InteractionHistoryJson(envelope.format, "invalid").toTyped)
-    intercept[IllegalArgumentException](envelope.between(time.plusNanos(1), time))
+    intercept[IllegalArgumentException](envelope.selected(EventSyncStrategy.SYNC_EVERYTHING, time.plusNanos(1), time))
   }
   test("history codecs reject answers of another format's state type") {
     val valid = InteractionHistory.empty(TextInteractionFormat)

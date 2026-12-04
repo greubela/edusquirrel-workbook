@@ -18,7 +18,12 @@ import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.util.logging.derived.ConsoleLogger
+import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.*
+
+import scala.concurrent.ExecutionContext
 
 /** Data written by the version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit 9df5fe916):
   * the single exception to the persisted-data policy. Each reader here runs only after the current reader of its record
@@ -34,8 +39,21 @@ import upickle.default.*
   * current definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
-  /** The current answer state of a deployed answer `json`; `None` for any other JSON. */
-  def programmingState(json: ujson.Value): Option[ProgrammingState] = deployed(json).map(_.state)
+  /** The current answer state of a deployed answer `json`; `None` for any other JSON. An answer is converted once,
+    * however often its records are read ([[converted]]).
+    */
+  def programmingState(json: ujson.Value): Option[ProgrammingState] =
+    deployed(json).map(answer => converted.tryLoadingSync(answer)(using ExecutionContext.global).get)
+
+  /** Converted answers per deployed answer. */
+  private val converted = AsyncDataCache[Payload, ProgrammingState](ConsoleLogger("GdP deployed answers"),
+    SyncCacheFunction(_.state), capacity = Some(4096))
+
+  /** Where a plain Run of a converted answer starts, per answer: a history resolves its deployed runs ([[annotation]])
+    * whenever it derives their answers' feedback.
+    */
+  private val starts = AsyncDataCache[ProgrammingState, Option[StructurePath]](ConsoleLogger("GdP deployed runs"),
+    SyncCacheFunction(ProgramTraceAnnotator.startMain), capacity = Some(4096))
 
   /** The fingerprint the deployed version derived from the answer `json`, which its feedback references hash; `None`
     * for any other JSON.
@@ -73,7 +91,7 @@ object GdpDeployedData {
   def annotation[A](record: AnnotationRecord[A], answer: Any): AnnotationRecord[A] = (record.value, answer) match {
     // The record's format determines its value's type.
     case (trace: ProgramTrace, state: ProgrammingState) =>
-      record.copy(value = trace.copy(main = ProgramTraceAnnotator.startMain(state)).asInstanceOf[A])
+      record.copy(value = trace.copy(main = starts.tryLoadingSync(state)(using ExecutionContext.global).get).asInstanceOf[A])
     case _ => record
   }
 

@@ -21,7 +21,7 @@ import it.evadid.vm.types.{BeDataValueLiteral, BeScope}
   * `main` then declares those names `global`. Comments stay with the item that follows them, and classes come first
   * because structured sources hoist class definitions.
   */
-private[vm] object ModuleLayout {
+private[conversion] object ModuleLayout {
   /** A class definition, or the source of a class without a shared form. */
   def isClass(statement: BeExpression): Boolean = statement match {
     case _: BeDefineClass | BeExpressionUnsupported.OfClass(_) => true

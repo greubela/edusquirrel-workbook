@@ -39,10 +39,12 @@ final case class CodeComponentEditorState(
 
 - Sizes (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible` changes
   how the rest of its owner reads (e.g. an unclosed brace) and never commits.
-- **Rewritten:** a draft whose reading applies a replacement pattern or makes a part unsupported that reading the
-  committed program does not (`ProgramCommits.rewrites`: the candidate's reading changes,
+- **Rewritten:** a draft whose reading applies a relevant replacement pattern or makes a part unsupported that reading
+  the committed program does not (`ProgramCommits.rewrites`: the candidate's reading changes,
   `conversionAnalysis(_, Nil).reading`, under the draft's path, minus the committed program's) is not committed
-  automatically; forced commits take it.
+  automatically; forced commits take it. Patterns whose change is not
+  [relevant](programming-conversions.md#applied-patterns-and-diagnostics), such as Java's main methods moved to global
+  code, are no rewrites: a draft needing only them commits after the pause, and nothing warns of them.
 - **As written:** a commit puts each changed owner back into the range of the program text it was read from
   (`ProgramOwners.written`), so blank lines, comments, imports and Python's module code between classes stay where the
   student wrote them. Owners added or removed (a program draft) are joined anew (`ProgramOwners.joined`), Python's
@@ -51,6 +53,12 @@ final case class CodeComponentEditorState(
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
   remain (`EvaEditorEnvironment.partialAnswer`).
+- Commit button (`CodeComponentEditor.commitStatus`): what a forced commit writes is computed in a Future and kept
+  with the drafts it was computed from (`forced`); compared with the current drafts, the button shows «Keine
+  ungespeicherten Änderungen» (check mark, disabled) while no draft changes the program, «(Änderungen werden
+  analysiert)» while the result is of earlier drafts, «Mit Änderungen übernehmen» (warning icon; tooltip and
+  description list the rewrites) when the commit makes relevant rewrites, else «Übernehmen»; only the first shows the
+  check mark. Enabled, a click commits as Ctrl+S.
 - Commit requests: `InteractionController.requestCommit` (grading on request, `ProgramTraceSource.run`) and Eva's
   language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
   switch converts the committed answer after that commit.
@@ -65,7 +73,8 @@ final case class CodeComponentEditorState(
 - Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
   notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
   flags (`EvaEditorContext.runWarning`) warn with the list of what the forced commit rewrites
-  (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`).
+  (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`): a warning icon beside the control's own icon
+  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description.
 
 ## Key code
 

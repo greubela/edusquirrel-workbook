@@ -41,8 +41,16 @@ object SerializedException {
 
   /** The message of `error` followed by the distinct messages of its causes, for saved error statuses. */
   def messageOf(error: Throwable): String =
-    Iterator.iterate(Option(error))(_.flatMap(causeOf)).takeWhile(_.isDefined).flatten.take(8)
-      .map(e => Option(e.getMessage).filter(_.nonEmpty).getOrElse(e.getClass.getSimpleName)).toList.distinct.mkString(": ")
+    chainOf(error).take(8).map(e => Option(e.getMessage).filter(_.nonEmpty).getOrElse(e.getClass.getSimpleName)).toList.distinct.mkString(": ")
+
+  /** The innermost cause of `error`: what failed underneath the clients and wrappers that passed it on, such as an
+    * [[it.evadid.distribution.clients.ExecutionClientPool]] whose handlers all failed.
+    */
+  def rootCauseOf(error: Throwable): Throwable = chainOf(error).take(32).foldLeft(error)((_, cause) => cause)
+
+  /** `error` followed by its causes. */
+  private def chainOf(error: Throwable): Iterator[Throwable] =
+    Iterator.iterate(Option(error))(_.flatMap(causeOf)).takeWhile(_.isDefined).flatten
 
   private def causeOf(error: Throwable): Option[Throwable] = error match {
     case serialized: SerializedException => serialized.cause

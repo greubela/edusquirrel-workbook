@@ -156,6 +156,8 @@ class FeedbackAnnotationSpec extends FunSuite {
     pending.zip(chosen).flatMap { (stopped, completed) =>
       assertEquals((stopped.status, stopped.value.main), (AnnotationStatus.Stopped, Some(main("First"))))
       assertEquals((completed.status, completed.value.main), (AnnotationStatus.Completed, Some(main("Second"))))
+      assertEquals(value.history.annotationEvents.count(_.isInstanceOf[AnnotationGeneratedEvent[?]]), 2,
+        "the completed run of Second supersedes no run of First")
       value.control.getOrCalculateAnnotation(ProgramTraceFormat, force = true, AnnotationRequest.RunMain(main("Second")))
     }.flatMap { reused =>
       assertEquals(annotator.runs.now().size, 2, "the recorded run of the requested main is reused")

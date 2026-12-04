@@ -1,6 +1,8 @@
 package it.evadid.distribution.commandTypes
 
 import it.evadid.distribution.command.ExecutionCommandFactory
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.qr.{QrCode, QrErrorCorrection}
@@ -20,7 +22,9 @@ object WorkerCommands {
   /** A program and the languages whose conversion of it to analyse. */
   case class ConversionAnalysisRequest(state: it.evadid.workbook.interactions.programming.state.ProgrammingState,
       targets: Seq[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage]) derives ReadWriter
-  case class FlowchartRequest(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, source: String) derives ReadWriter
+  /** A source to chart in a language, read as a program depending on `dependencies` ([[FlowchartGutter.of]]). */
+  case class FlowchartRequest(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, source: String,
+      dependencies: Set[BeDependency] = Set.empty) derives ReadWriter
   case class CalculateQrCodeRequest(text: String, errorCorrection: QrErrorCorrection = QrErrorCorrection.M,
                                     version: Option[Int] = None, mask: Option[Int] = None) derives ReadWriter
   case class CalculateQrCodeResult(code: QrCode, modules: Vector[Vector[Boolean]]) derives ReadWriter

@@ -22,6 +22,15 @@ class SerializedExceptionSpec extends FunSuite {
     assertEquals(SerializedException("absent", Option.empty[Throwable]).cause, None)
   }
 
+  test("the root cause is the innermost exception of the chain, serialized or not") {
+    val root = Exception("root")
+    assert(SerializedException.rootCauseOf(Exception("outer", Exception("inner", root))) eq root)
+    val serialized = SerializedException("wrapper", Exception("inner", root))
+    assertEquals(SerializedException.rootCauseOf(serialized).getMessage, "root")
+    assertEquals(SerializedException.rootCauseOf(read[SerializedException](serialized.toJson)).getMessage, "root")
+    assert(SerializedException.rootCauseOf(root) eq root, "an exception without a cause is its own root")
+  }
+
   test("an explicit replacement cause does not inspect the exception's original cause") {
     val wrapper = new Exception("wrapper") {
       override def getCause(): Throwable = throw AssertionError("Replaced cause must not be inspected")

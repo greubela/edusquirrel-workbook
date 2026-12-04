@@ -13,6 +13,7 @@ import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
@@ -36,6 +37,8 @@ case class CodeMirrorEditor(
     sameSource: (String, String) => Boolean = _ == _,
     /** The flowchart gutter of each language, shown when the configuration enables it. */
     flowchartSource: ProgrammingLanguage => Option[CodeMirrorFlowchartSource] = CodeMirrorFlowchartSource.forLanguage,
+    /** The libraries the edited program depends on, which the flowchart gutter reads it with. */
+    dependencies: Signal[Set[BeDependency]] = Val(Set.empty),
     /** A document offset to move the cursor to (focusing the editor) once the editor exists; cleared when placed. */
     caret: Var[Option[Int]] = Var(None),
     /** Marks of the document's uncommitted changes. */
@@ -98,6 +101,7 @@ case class CodeMirrorEditor(
           loadFailed.set(false)
           val lifetime = new Subscription(ctx.owner, () => ())
           val lineNumbers = firstLineNumber.map(value => math.max(1, value)).distinct.observe(using ctx.owner)
+          val libraries = dependencies.observe(using ctx.owner)
           CodeMirror.inBackground(()).foreach { _ =>
             if !lifetime.isKilled && ctx.thisNode.ref.isConnected then {
               val analysis = flowchart.filter(_ => showFlowchart)
@@ -106,7 +110,7 @@ case class CodeMirrorEditor(
                 value => if !lifetime.isKilled then
                   unwrittenText.set(Some(value)),
                 languageToJs(language), analysis.map(current => (source, heights) =>
-                  current.chart(source).map(CodeMirrorFlowchartGutter.render(_, heights))),
+                  current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
                 firstLineNumber = lineNumbers.now()))
               created.foreach { native =>
                 if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()

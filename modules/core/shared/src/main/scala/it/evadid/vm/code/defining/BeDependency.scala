@@ -17,6 +17,11 @@ final case class BeDependency(
     override val definedFunctions: List[BeDefineFunction] = Nil,
     override val definedVariables: List[BeDefineVariable] = Nil
 ) extends BeDefineStructure {
+  /** The case class hash, computed once: every program state holds its libraries, so hashing a state (in sets, maps
+    * and caches of answers) hashes their definitions.
+    */
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
+
   def definition(language: ProgrammingLanguage): Option[String] = addDefinitions.get(language)
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {}
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeDependency](this) {

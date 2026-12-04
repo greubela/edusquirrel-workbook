@@ -1,7 +1,9 @@
 package it.evadid.workbook.sync.destination
 
 
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
 import it.evadid.distribution.command.SerializedException
+import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.model.{FetchResponse, InteractionHistoryJson}
@@ -67,9 +69,16 @@ object SyncDestinationHistoryHandler {
     response.fetchedValues.find(_.dataKey == syncContext).toRight(SerializedException(s"No history for $syncContext"))
       .flatMap(entry => scala.util.Try(entry.dataValue.typedAs(format.value)).toEither.left.map(SerializedException(_)))
 
+  /** Stored records by their text, as [[fromBasic]] handlers read or wrote them: a record is decoded once, and a store
+    * finds the record it wrote last with its history and its events' JSON ([[InteractionHistoryJson.merge]]), so that it
+    * neither decodes nor encodes the events stored before.
+    */
+  private val records = AsyncDataCache[String, scala.util.Try[InteractionHistoryJson]](ConsoleLogger("Stored interaction histories"),
+    SyncCacheFunction(text => scala.util.Try(InteractionHistoryJson.deserialize(text))), capacity = Some(256))
+
   /** A stored record, or None (logged) when it cannot be read. */
   private def decoded(json: String, logger: SyncLogger): Option[InteractionHistoryJson] =
-    scala.util.Try(InteractionHistoryJson.deserialize(json)).fold(error => {
+    records.tryLoadingSync(json)(using ExecutionContext.global).flatten.fold(error => {
       logger.logExceptionWarn("Discarding malformed interaction history", error)
       None
     }, Some(_))
@@ -95,7 +104,9 @@ object SyncDestinationHistoryHandler {
           // The exercise changed its type: its earlier answers belong to another exercise and are replaced.
           val saved = previous.flatMap(decoded(_, syncLogger)).filter(_.format == incoming.format)
           val merged = saved.fold(incoming)(_.merge(incoming))
-          merged.serialized -> SyncSuccess.immutable(incoming.eventIds, saved.fold(Set.empty)(_.eventIds), merged.eventIds)
+          val text = merged.serialized
+          records.informAboutResult(text, scala.util.Success(merged))
+          text -> SyncSuccess.immutable(incoming.eventIds, saved.fold(Set.empty)(_.eventIds), merged.eventIds)
         })
 
       override def readHistories(usageContext: UsageContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] =

@@ -7,7 +7,7 @@ import scala.annotation.tailrec
   * reported offset. It is a plain character scan, not the lexer's rules ([[JavaLexer]]): the grammar lexes inline, so
   * there is no token stream to reuse, and the scan must bound the input in constant stack before any grammar rule runs.
   */
-private[vm] object JavaInputLimits {
+private[conversion] object JavaInputLimits {
   final case class Limit(message: String, offset: Int)
 
   val MaxSourceCharacters = 32768

@@ -61,6 +61,11 @@ Done:
   (`layer/CodeLexer`). Snap's XML reader moved to `conversion/snapcode`; `vm/parsing` is gone (S5b: spans, lines,
   source identity and `SourceText` in `conversion/layer`, `SyntaxFailure` in `conversion/snapcode`).
   Step objects in `vm/conversion` are `private[vm]`; `SnapCustomBlockMerge` became the writer's `SnapRendering`.
+- Done (S5c): the layers stay inside `conversion` (LAYERED_PIPELINE B.6). Node families, `Phase`, frontends, patterns,
+  `Pipeline` and the Java/Python steps are `private[conversion]` (`private[vm]` only where `vm` code outside reads a
+  step, see programming-conversions.md#reading-text-as-written). Outside readers take plain results from the converter:
+  `controlFlow` (gutters), `uses`, `unsupportedParts`, `SourceView.statements`; `ProgramEntryPoint.java` reads
+  `mainEntries` paths.
 
 Refactor:
 - *(Done in S5, see above.)* Two parallel reading front doors remain inside `vm`: the token-level structure step (`vm/parsing/source`:
@@ -69,16 +74,15 @@ Refactor:
   `JavaMethodEditing`/`PythonMethodEditing`, `mergeInto` and `KnownDependencies.detectedIn` read text again outside the
   layered route. Target: all of them read the cached Parsed layer (`SourceProgram[Node[Parsed]]`); delete the structure
   step afterwards (it is DESIGN.md plan step 4, still unfinished).
-- `ProgrammingStateDerivations` is a second API (per-state lazy vals: `expression`, `javaCode`, `convertToLanguage`,
-  `appliedPatterns`) beside `ProgrammingStateConverter`; it re-joins a state to one text and reads it again. With goal 6
-  it shrinks to "state → RawProgram/Parsed, then the converter".
+- Done: `ProgrammingStateDerivations` (`state.derivations`, `state.convertToLanguage`) is gone; callers use
+  `ProgrammingStateConverter.toBeExpression(state)` and `convertToLanguage(state, language)`, cached per state by
+  `StateConversion` (`private[conversion]`). The state's `toBeExpression`, `toJavaState`, … are their results (throwing).
 - Done (S2): `ConversionResult`/`ConversionInfo` are gone; `convertToLanguage` returns `PipelineResult[ProgrammingState]`
   with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
-  The integer-width loss is still computed in `convertToLanguage` from the Java source (a fact of the source, not of the
-  shared tree), attributed to the writing step.
-- *(S5: step objects `private[vm]`; node families stay public for `ParsedProgram` and the gutters.)* The layers are
-  not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing, analysis and flowchart gutters read
-  Parsed trees directly. Acceptable once they read them through one cached accessor.
+  Done: the integer-width loss is Java's lowering step's `Loss` (`JavaFrontend.integerWidths`); the parts without a
+  form in the target fail the target's writing step (`StateConversion`).
+- *(Done in S5c, see above.)* The layers were not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing,
+  analysis and flowchart gutters read Parsed trees directly.
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
   gone. `LegacyPayload` became `GdpDeployedData` (D5). S5 removed `SnapCustomBlockMerge` and the structure step.
 
@@ -135,8 +139,9 @@ Done:
   ordered patterns per layer.
 
 Refactor / open:
-- Callers that drop the result: `ProgrammingState.fromRaw` (returns a bare state), `ProgrammingStateDerivations.expression`
-  (`orThrow`). The new state constructor (goal 6) returns `PipelineResult[state]`.
+- Done: `readState` reads every language (converter 1); `ProgrammingState.fromRaw` is its throwing delegate, kept for
+  fixed texts and tests. Previews, the sort panel and `ProgramDataTestGrader` use the results of `readState`,
+  `toBeExpression(state)` and `convertToLanguage`.
 
 Done (2026-12-03):
 - Snap's normalizing and adjusting steps are explicit patterns (`SnapPatterns`: `snap-variable-getter`,
@@ -144,6 +149,10 @@ Done (2026-12-03):
   by `readingPatterns` and the docs' per-layer table.
 - Diagnostics students see follow the page language (`environment.humanLanguage`): `TargetConversion.Blocked` carries
   its message in each language; the Eva notice, tab texts, tab warnings and gutter notes show it.
+- Relevance (user, 2026-12-03): every pattern declares `relevant` (it changes how the source looks); all are relevant
+  except Java's main move (user's decision) and those written back as read (`python-print-to-error-stream`,
+  `snap-variable-getter`, `snap-intrinsic-helper-definitions`). `ConversionAnalysis` drops irrelevant applications, so
+  they neither warn nor hold back automatic commits; Run shows the warning icon beside its own.
 
 ## 3. Editor state, timed commits, warnings, highlighting
 
@@ -168,9 +177,9 @@ run, with warnings on those buttons) and D4 (drafts may be lost on reload for no
 **Done (S3).** `ProgrammingStateConverter.conversionAnalysis(state, targets)` (core, serializable `ConversionAnalysis`:
 reading changes, per target `Blocked`/`Lossless`/`WithChanges`, changes located by `StructurePath` and span) runs in
 the analysis worker (`WorkerCommands.conversionAnalysis`, `ProgramAnalyzer.conversionStatusOf`, stale requests
-dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled until the
-first analysis arrives and then keep the latest one while a newer one is pending (a commit caused by pressing a tab,
-such as Snap's input written on blur, must not disable it under the pointer), blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
+dropped by `flatMapSwitch`). `EvaConversionController.target` gives each tab's status; tabs are disabled (greyed
+out, clicks ignored) during every analysis, the first and each re-analysis (user, 2026-12-03; a commit caused by
+pressing a tab, such as Snap's input written on blur, disables it until analysed, so that click is ignored), blocked ones keep their reason, ones with changes get `UiIcon.Warning` and the changes in their tooltip and
 accessible description (`HtmlTabbedElement.Availability`, `EvaConversionTexts.availability`). The hover/focus
 preparation is gone.
 
@@ -255,8 +264,8 @@ the base; later streams get their own branch and PR into the base, which merges 
   `fetchText`) are gated, console output (`System`) is a built-in; the Snap scene header now also stores the
   dependencies, so Snap XML is self-contained (the mini project names turtle); an unknown member of a library class
   (`System.out2`, `turtle.spin`) shows in its own «unknown» box beside the library box; `import turtle` alone is no
-  called library. Open: Python's flowchart gutter still reads without dependencies (it draws structure only);
-  `calledLibraries` has no editor caller yet, as no editor reads outside text (pastes and edits keep the answer's
+  called library. Python's flowchart gutter reads with the answer's dependencies (S5c: they decide what binding
+  supports, so a library call's chart depends on them). Open: `calledLibraries` has no editor caller yet, as no editor reads outside text (pastes and edits keep the answer's
   dependencies).
 - **S7 Green flags (addendum in USER_PROMPT.txt):** core first (in parallel with S4/S6): the program's main methods
   as `StructurePath`s from the pipeline (Java: every `static void main(String[])`, D7; Python: its entry function /
@@ -271,11 +280,12 @@ the base; later streams get their own branch and PR into the base, which merges 
     (plain Run keeps `AnnotationRequest.OfAnswer`, the first main); the console may show `ProgramTrace.main`. Workers
     take `ProgramAnalysisRequest(state, main)`; `ProgrammingStateConverter.withEntry(raw, path)` is the
     selected BeExpression.
-  - Open: `cleanedHistory` drops a stopped/failed run superseded by a completed one of the same answer regardless of
-    its main. *(Fixed.)* A first Java class overloading `main` (with further global scripts) lowers its start to an
+  - Open: none. *(Fixed.)* A first Java class overloading `main` (with further global scripts) lowers its start to an
     entry function `main1` that startup calls, so a chosen later main skips it (`EntryFunction.startingAt` removes the
-    calls of `JavaToNeutral.firstStartNames`); a Python main's span starts at its `def` line, after decorators
-    (`PythonFunctionDef.signature`). A Java main's span still starts at its annotations.
+    calls of `JavaToNeutral.firstStartNames`); a main's span starts at its signature, after Java's annotations
+    (`JavaMethodDef.signature`) or Python's decorators (`PythonFunctionDef.signature`); `cleanedHistory` drops a
+    stopped/failed run only for a completed one of the same answer, format and request (`AnnotationFormat.sameRequest`:
+    the same main; deployed GdP runs compare by the start main they are given), and completion wins a time tie.
   - *UI part 1 done (class diagram):* `resources/icons/flag.svg` (`UiIcon.Flag`, keeps its green); the worker's
     `ProgramAnalysis.mains` (`ProgramAnalysis.mainsOf`, also the annotator's) reach `CodeComponentEditor` like the
     unknown boxes (`ProgramAnalyzer.latest`), and `UmlStructureSelector.MainFlags` ends each main's row in a flag
@@ -315,5 +325,5 @@ the base; later streams get their own branch and PR into the base, which merges 
     `CodeComponentEditorState.written`); the joined layout (`FragmentRange.preceding`, `UncommittedMarks`' joined marks,
     `UncommittedChanges.text`) is gone, and `UncommittedChanges` reads each owner's unreadable code and places it
     through its pieces.
-  - Left: the flowchart gutters and `vm.analysis` source warnings read the Parsed node families (and the cached
-    lowering), which keeps them public; `ProgrammingStateDerivations` stays the per-state memo behind the converter.
+  - *S5c done:* the layers are `private[conversion]` (see §1); the flowchart gutters, source warnings, Python feedback
+    facts and `ProgramEntryPoint` read through converter members.

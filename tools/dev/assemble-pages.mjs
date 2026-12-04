@@ -18,7 +18,7 @@ function redirect(target) {
 export function assemblePages(project = process.cwd()) {
   const root = realpathSync(project);
   const out = join(root, "_site");
-  for (const file of ["homepage/index.html", "artifacts/newest/client.js", "artifacts/newest/worker.js", "artifacts/newest/codemirror.mjs",
+  for (const file of ["homepage/index.html", "artifacts/newest/client.js", "artifacts/newest/worker.js",
     "resources/programs/20260907MathworldMain/dist/index.html"]) {
     if (!existsSync(join(root, file)) || !lstatSync(join(root, file)).isFile()) {
       throw new Error(`Missing build input: ${file}`);
@@ -41,7 +41,7 @@ export function assemblePages(project = process.cwd()) {
   }
   const artifacts = join(out, "artifacts", "newest");
   mkdirSync(artifacts, { recursive: true });
-  for (const name of ["client.js", "worker.js", "codemirror.mjs"]) {
+  for (const name of ["client.js", "worker.js"]) {
     cpSync(join(root, "artifacts", "newest", name), join(artifacts, name));
   }
   cpSync(join(artifacts, "worker.js"), join(artifacts, "backend-worker.js"));

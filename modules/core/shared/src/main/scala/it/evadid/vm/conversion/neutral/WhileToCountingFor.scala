@@ -24,8 +24,11 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * past the bound. Startup code's scope is the whole program, as functions may read its variables. Every eligible loop
   * is replaced.
   */
-private[vm] object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
+private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
   override val id = "neutral-while-to-counting-for"
+
+  /** Relevant: written back, the while loop is a counting loop (`for`). */
+  override val relevant: Boolean = true
 
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
     "A while loop that counts with a variable of its own becomes a counting loop.",

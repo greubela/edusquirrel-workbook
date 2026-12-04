@@ -28,11 +28,11 @@ class ProgrammingConversionErrorSpec extends FunSuite {
 
   test("unknown conversion targets return structured diagnostics") {
     // Routing for Snap / Python / Java only; see ProgrammingLanguageConversionSpec.
-    assert(ProgrammingState.fromRaw("forward(1)", Python).convertToLanguage(Cpp).messages.nonEmpty)
+    assert(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("forward(1)", Python), Cpp).messages.nonEmpty)
   }
 
   test("Snap has no comment statements, so comments are dropped with a notice rather than failing") {
-    val result = ProgrammingState.fromRaw("# keep\nforward(1)", Python).convertToLanguage(SnapLanguage)
+    val result = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("# keep\nforward(1)", Python), SnapLanguage)
     assert(result.toOption.nonEmpty, result.messages)
     assert(result.messages.exists(_.text.contains("comments")), result.messages)
     assert(!result.losesFunctionality)

@@ -1,6 +1,7 @@
 package it.evadid.vm.editing.commits
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
@@ -72,6 +73,23 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(committed.definedClasses(main), compound, "a forced commit takes it")
     val again = drafts(committed, compound.replace("x += 2;", "x += 3;"))
     assertEquals(ProgramCommits.automatic(committed, again).drafts, Map.empty, "a pattern applied before is no new rewrite")
+  }
+
+  test("a draft whose reading only moves Java's main methods to global code commits automatically") {
+    val start = java("class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n}")
+    val edited = "class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n\n  static int count = 0;\n\n" +
+      "  static void step() {\n    count = count + 1;\n  }\n}"
+    def moved(program: ProgrammingStateInternalRepresentation) = ProgrammingStateConverter.read(program.raw).orThrow.appliedPatterns
+      .count(_.patternId.value == "java-move-main-methods-to-global-code")
+    val found = drafts(start, edited)
+    assertEquals(found.keySet, Set(mainClass))
+    val automatic = ProgramCommits.automatic(start, found)
+    assertEquals(automatic.rewritten, Map.empty)
+    assertEquals(automatic.drafts, Map.empty)
+    assertEquals(automatic.program.definedClasses(main), edited)
+    assertEquals(moved(automatic.program) - moved(start), 2, "reading moves the new members to global code")
+    val increment = drafts(automatic.program, edited.replace("count = count + 1;", "count++;"))
+    assert(ProgramCommits.automatic(automatic.program, increment).rewritten.nonEmpty, "a relevant pattern is still held back")
   }
 
   test("Python functions are drafts within the module code") {

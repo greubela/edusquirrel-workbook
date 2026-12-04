@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.project.ModuleId
   * included): what the grammar cannot read stays as [[UnparsableAstElement]]s. A module is read independently of the
   * others, so a program with one changed class reads only that class again ([[parseModuleStep]] is cached by text).
   */
-trait ProgramParser[T <: ParsedAstElement] {
+private[conversion] trait ProgramParser[T <: ParsedAstElement] {
   def language: ProgrammingLanguage
 
   /** The tree of the module `module` with the text `text`; its nodes' origins name the module. */

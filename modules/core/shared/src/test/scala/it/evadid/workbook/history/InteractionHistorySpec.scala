@@ -172,6 +172,19 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(history().cleanedHistory(), history(), "an empty history stays empty")
   }
 
+  test("an unchanged history is kept with what it derived: by cleaning it, by merging known events, and by its fingerprints") {
+    val latest = answer("b", 3, MAJOR)
+    val known = history(answer("a", 1, MAJOR), gradingDone("a", 2), latest)
+    assert(known.cleanedHistory() eq known, "a clean history is its own cleanup")
+    assert(known.mergeWith(known) eq known)
+    assert(known.mergeWith(history(latest)) eq known, "merging events it holds")
+    assert(known.latestAnswerEvents eq known.latestAnswerEvents)
+    val typing = history(answer("a", 1, MAJOR), answer("typing", 2, TEMPORARY), answer("b", 3, MAJOR))
+    assert(typing.cleanedHistory() eq typing.cleanedHistory(), "a history is cleaned once")
+    // An answer's fingerprint is derived once, whichever history derives it.
+    assert(history(answer("a", 1)).stateOf(answer("a", 1)) eq known.stateOf(answer("a", 4)))
+  }
+
   test("cleaning drops superseded TEMPORARY answers with their own feedback and keeps the current answer") {
     val typing = history(answer("a", 1), gradingDone("a", 2), answer("typing", 3, TEMPORARY), gradingStarted("typing", 4))
     assertEquals(typing.cleanedHistory(), typing, "the current answer stays, even when it is temporary")

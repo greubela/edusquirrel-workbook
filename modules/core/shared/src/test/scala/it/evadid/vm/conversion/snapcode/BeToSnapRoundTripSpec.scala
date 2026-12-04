@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -64,7 +65,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
     val xml = java.toSnapXml
     assert(xml.contains(assignment), xml)
     val edited = xml.replace(assignment, assignment.replace("<l>2</l>", "<l>1.5</l>"))
-    val converted = ProgrammingState.fromRaw(edited, SnapLanguage, KnownDependencies.libraries).convertToLanguage(Java)
+    val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(edited, SnapLanguage, KnownDependencies.libraries), Java)
     assertEquals(converted.toOption, None)
     assert(converted.messages.exists(_.text.contains("'remaining' needs a whole-number value")))
     val native = ProgrammingState.fromRaw(edited.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries)
@@ -90,7 +91,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(7); draw(-7); } " +
       "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java, KnownDependencies.libraries)
-    val result = java.convertToLanguage(SnapLanguage)
+    val result = ProgrammingStateConverter.convertToLanguage(java, SnapLanguage)
     // Only the general warning remains that Java's fixed-width overflow is not preserved.
     assert(result.messages.forall(_.text.contains("overflow")), result.messages.toString)
     val snap = result.toOption.getOrElse(fail(result.messages.toString))

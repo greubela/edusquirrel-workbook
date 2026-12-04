@@ -341,6 +341,29 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => owner.killSubscriptions() }
   }
 
+  test("an annotated main's flag sits on its signature's line, in the printed program and in its function editor") {
+    val source = "public class Main {\n  @SuppressWarnings(\"unused\")\n  public static void main(String[] args) {\n    forward(1);\n  }\n}"
+    val state = answer(source)
+    val Vector(main) = ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.map(_.path): @unchecked
+    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
+      runMain = Some(path => runs.update(_ :+ path)))
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val printed = component.printedFlags.observe(using owner)
+    mountedAsync(view(component)) { root =>
+      eventually(printed.now().map(flag => flag.line -> flag.main) == Seq(3 -> main), s"the signature's line is flagged: ${printed.now()}",
+        attempts = 600).map { _ =>
+        assertEquals(heading(root), "Main.main")
+        assert(valueOf(field(root)).startsWith("@SuppressWarnings(\"unused\")\npublic static void main"), valueOf(field(root)))
+        val editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
+        clickRunFlag(editor, 1)
+        assertEquals(runs.now(), Vector.empty, "the annotation's line has no flag")
+        clickRunFlag(editor, 2)
+        assertEquals(runs.now(), Vector(main))
+      }
+    }.andThen { case _ => owner.killSubscriptions() }
+  }
+
   test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
@@ -517,6 +540,74 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a draft whose reading only moves Java's main methods to global code commits after a pause; nothing warns of it") {
+    val central = Central()
+    val component = central.editor()
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    // Every rewrite a forced commit would have made while the draft was pending.
+    val rewrites = Var(Seq.empty[it.evadid.vm.conversion.ConversionChange])
+    component.forcedRewrites.foreach(found => rewrites.update(_ ++ found))(using owner)
+    val added = mainClass.stripSuffix("}") + "\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n}"
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "Main"))
+      typeInto(field(root), added)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
+        .flatMap(_ => eventually(commitButton(root).textContent == "Commit", "the analysis finds nothing rewritten"))
+        .flatMap { _ =>
+          assertEquals(commitShows(root), (Nil, "Commit", false), "the commit button does not warn of moving the main methods")
+          eventually(central.main == added, "the pause commits the draft")
+        }.map { _ =>
+          assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+          assertEquals(component.state.now().uncommittedChanges, Map.empty)
+          assertEquals(rewrites.now(), Seq.empty, "moving the main methods is no rewrite to warn of")
+        }.andThen { case _ => owner.killSubscriptions() }
+    }
+  }
+
+  /** The commit button's icon (its file's name), its label and whether it is disabled. */
+  private def commitShows(root: dom.Element) = {
+    val button = commitButton(root)
+    (all(button, ".ui-icon").map(_.getAttribute("style").split('/').last.takeWhile(_ != '.')), button.textContent, isDisabled(button))
+  }
+  /** The commit button's tooltip and accessible description. */
+  private def commitExplained(root: dom.Element) = {
+    val button = commitButton(root)
+    (button.getAttribute("title"), one(root, s"#${button.getAttribute("aria-describedby")}").textContent)
+  }
+
+  test("the commit button says what committing does: nothing left, analysing the drafts, rewriting code, or committing") {
+    val central = Central()
+    val component = central.editor()
+    val hint = english("codecomponenteditor-commithint")
+    /** Main's method `main` as `body` in the program the editor shows. */
+    def drafting(body: String): Unit = component.state.update(current => current.withText(current.fullProgram.text.replace("forward(10);", body)))
+    mountedAsync(view(component)) { root =>
+      assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
+      assertEquals(commitExplained(root), (hint, ""))
+      drafting("int x = 1;\n    x += 2;\n    forward(x);")
+      // What a forced commit writes is computed in a Future: until then, the drafts are analysed; a click commits them.
+      assertEquals(commitShows(root), (Nil, "(Analysing changes)", false))
+      eventually(commitButton(root).textContent == "Commit with changes", "the analysis finds the rewrite").flatMap { _ =>
+        assertEquals(commitShows(root), (List("warning"), "Commit with changes", false))
+        assert(one(commitButton(root), ".ui-icon").classList.contains("eva-editor__commit-warning"))
+        val (tooltip, description) = commitExplained(root)
+        assert(tooltip.startsWith("Committing your changes rewrites code:\n• ") && tooltip.contains("main"), tooltip)
+        assertEquals(description, tooltip, "the description lists the rewrites as the tooltip does")
+        drafting("forward(20);")
+        assertEquals(commitShows(root)._2, "(Analysing changes)")
+        eventually(commitButton(root).textContent == "Commit", "the analysis finds nothing rewritten")
+      }.flatMap { _ =>
+        assertEquals(commitShows(root), (Nil, "Commit", false))
+        assertEquals(commitExplained(root), (hint, ""))
+        assertEquals(central.main, mainClass, "until the automatic commit")
+        eventually(commitButton(root).textContent == "No unsaved changes", "the automatic commit leaves nothing")
+      }.map { _ =>
+        assert(central.main.contains("forward(20);"), central.main)
+        assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
+      }
+    }
+  }
+
   test("an edit typed right before switching the mode reaches the next editor, though what the editor shows changed") {
     val state = answer()
     val component = editor(state)
@@ -658,7 +749,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(run.querySelector(".programming-execution__warning") != null, "Run warns of the rewrite")
     }.flatMap { _ =>
       assert(run.getAttribute("title").startsWith(heading), run.getAttribute("title"))
+      assert(run.getAttribute("title").contains("x op= y"), run.getAttribute("title"))
       assertEquals(one(dom.document.body, "#" + run.getAttribute("aria-describedby")).textContent, run.getAttribute("title"))
+      val icons = (0 until run.children.length).map(run.children(_)).filter(_.classList.contains("ui-icon"))
+      assertEquals(icons.map(_.classList.contains("programming-execution__warning")), Seq(false, true), "the warning icon follows Run's own")
+      assert(icons(1).nextElementSibling.textContent == "Run", "the label follows the icons")
       assert(!state.now().toString.contains("x += 2"), "the draft is not committed yet")
       eva.setActiveTab(Python)
     }.map { _ =>

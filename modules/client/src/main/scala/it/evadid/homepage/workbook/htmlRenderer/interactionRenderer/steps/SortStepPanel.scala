@@ -7,6 +7,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
@@ -27,10 +28,10 @@ final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, ex
 
   private val executions: Signal[Option[Either[String, ProgramExecution]]] =
     state.signal.changes.debounce(300).toSignal(state.now()).flatMapSwitch { value =>
-      Signal.fromFuture(Future {
-        try Right(value.toBeExpression.execute(ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(example)))))
+      Signal.fromFuture(Future(ProgrammingStateConverter.toBeExpression(value).toEither.left.map(_.getMessage).flatMap { program =>
+        try Right(program.execute(ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(example)))))
         catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
-      })
+      }))
     }
 
   private val replay: Signal[SortStepPanel.Replay] = executions.combineWith(showReads.signal).map { (execution, reads) =>

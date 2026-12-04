@@ -3,9 +3,7 @@ package it.evadid.vm.editing.text
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
-import it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode
-import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
@@ -30,21 +28,21 @@ object ProgramEntryPoint {
 
   private def named(name: BeEntityName, other: BeEntityName): Boolean = name.universalInterpretation() == other.universalInterpretation()
 
-  /** The program's starts, in source order, read from its Parsed tree as reading and [[ProgrammingStateConverter.mainEntries]]
-    * read them ([[MoveMainMethodsToGlobalCode.starts]]: a `static` `main` of a class, `main(String[] args)` first; a `main`
-    * that is not static never starts a program): each class holding one with that `main` as the declaration of the
-    * class's source an editor edits.
+  /** The program's starts, in source order ([[ProgrammingStateConverter.mainEntries]]: a `static` `main` of a class,
+    * `main(String[] args)` first; a `main` that is not static never starts a program): each class holding one with that
+    * `main` as the declaration of the class's source an editor edits.
     */
-  private def starts(state: ProgrammingStateInternalRepresentation): Vector[(BeEntityName, FunctionDeclaration)] = state.parsed match {
-    case ParsedProgram.Java(read) => MoveMainMethodsToGlobalCode[Parsed](read.texts).starts(read.program).flatMap { (owner, method) =>
-      val name = BeEntityName.fromCodeString(owner.name)
-      val text = method.span.text(read.textOf(method))
-      // An unfinished class (an unclosed comment or string) has no start an editor could open.
-      state.definedClasses.find((key, code) => named(key, name) && ProgrammingStateConverter.source(code, AppLanguage.Java).balanced).toVector
-        .flatMap((key, code) => JavaMethodEditing.discover(code).filter(_.name == owner.name).flatMap(_.functions).find(_.code == text).map(key -> _))
+  private def starts(state: ProgrammingStateInternalRepresentation): Vector[(BeEntityName, FunctionDeclaration)] =
+    if state.associatedLanguage != AppLanguage.Java then Vector.empty
+    else ProgrammingStateConverter.mainEntries(state.raw).toOption.toVector.flatten.map(_.path.definitions).flatMap {
+      case Vector(StructureDefinition(StructureType.Class, owner, _), main) =>
+        val name = BeEntityName.fromCodeString(owner)
+        // An unfinished class (an unclosed comment or string) has no start an editor could open.
+        state.definedClasses.find((key, code) => named(key, name) && ProgrammingStateConverter.source(code, AppLanguage.Java).balanced).toVector
+          .flatMap((key, code) => JavaMethodEditing.discover(code).filter(_.name == owner).flatMap(_.functions)
+            .find(StructurePath.functionDefinition(_, AppLanguage.Java) == main).map(key -> _))
+      case _ => Vector.empty
     }
-    case _ => Vector.empty
-  }
 
   /** The `main` the program starts at (of class `Main` if that holds one, else the first in source order, which runs),
     * else the class `Main`, else the first class by name. A class with a `main` that does not start a program is no

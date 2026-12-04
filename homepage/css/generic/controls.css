@@ -68,7 +68,7 @@
     line-height: 1.4;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease, filter 120ms ease;
 }
 
 :is(.html-tabs__list, .eva-editor__segments)[role] button:hover:not([aria-disabled="true"], :disabled) {
@@ -81,8 +81,11 @@
     outline-offset: -2px;
 }
 
+/* Disabled controls (a language tab while its conversion is analysed or blocked) are greyed out: faded, their icons
+   without color, so they differ clearly from the muted unselected ones. */
 :is(.html-tabs__list, .eva-editor__segments)[role] button:is([aria-disabled="true"], :disabled) {
-    opacity: 0.55;
+    opacity: 0.4;
+    filter: grayscale(1);
     cursor: not-allowed;
 }
 

@@ -56,17 +56,17 @@ class CodeMirrorJavaLineEndingsSpec extends CodeMirrorSuite {
       try {
         view.dispatch(delete(2, 4))
         assertEquals(current, "a\r\nc\r\nd")
-        assert(libs.undo(view).asInstanceOf[Boolean])
+        assert(CodeMirrorSuite.undo(libs, view))
         assertEquals(current, mixed)
-        assert(libs.redo(view).asInstanceOf[Boolean])
+        assert(CodeMirrorSuite.redo(libs, view))
         assertEquals(current, "a\r\nc\r\nd")
-        assert(libs.undo(view).asInstanceOf[Boolean])
+        assert(CodeMirrorSuite.undo(libs, view))
         view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, insert = "XY"),
           annotations = libs.Transaction.addToHistory.of(false)))
         view.dispatch(delete(4, 6))
         view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, insert = "Z"),
           annotations = libs.Transaction.addToHistory.of(false)))
-        assert(libs.undo(view).asInstanceOf[Boolean])
+        assert(CodeMirrorSuite.undo(libs, view))
         assertEquals(current, "ZXY" + mixed, "restored separators follow later non-history edits")
       } finally view.destroy()
       Future.unit
@@ -80,10 +80,10 @@ class CodeMirrorJavaLineEndingsSpec extends CodeMirrorSuite {
       val effects = restoreEffects(libs, start, deletion)
       assertEquals(effects.length, 1)
       assertEquals(effects(0).value.asInstanceOf[Vector[Exception]], Vector(Exception(3, "\n")))
-      val length = start.doc.length
-      val shifted = effects(0).map(libs.ChangeSet.of(js.Dynamic.literal(from = 0, insert = "XY"), length))
+      val length = start.doc.length.asInstanceOf[Int]
+      val shifted = effects(0).map(CodeMirrorSuite.changes(libs, js.Dynamic.literal(from = 0, insert = "XY"), length))
       assertEquals(shifted.value.asInstanceOf[Vector[Exception]], Vector(Exception(5, "\n")))
-      assert(js.isUndefined(effects(0).map(libs.ChangeSet.of(js.Dynamic.literal(from = 2, to = 5), length))))
+      assert(js.isUndefined(effects(0).map(CodeMirrorSuite.changes(libs, js.Dynamic.literal(from = 2, to = 5), length))))
       assertEquals(restoreEffects(libs, start, start.update(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, insert = "x\n")))).length, 0,
         "insertions remove no separators")
       Future.unit

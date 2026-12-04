@@ -51,7 +51,8 @@ for the tab languages: `ProgrammingStateConverter.conversionAnalysis` gives a `C
 changes and, per language, `Blocked`, `Lossless` or `WithChanges`, each change located by its definition's
 `StructurePath` and span ([programming conversions](programming-conversions.md#conversion-analysis)).
 `EvaConversionController` requests it through `ProgramAnalyzer.conversionStatusOf`; a newer answer supersedes a pending
-analysis. Until it arrives the other language tabs are disabled (`aria-disabled`, not selectable); a blocked language
+analysis. While the current answer is analysed, at first and after every change, the other language tabs are disabled
+(`aria-disabled`, greyed out, clicks ignored); a blocked language
 stays disabled with its reason, and one converting with changes shows a warning icon whose tooltip and accessible
 description list them (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`); tabs and Run also warn
 while the forced commit would rewrite drafts (`EvaCommitControls.forcedRewrites`). Without a worker the tabs
@@ -85,7 +86,8 @@ state back from editors or use an activation protocol; drawings and the console 
 
 CodeMirror derives fallback visibility from its native handle. Startup and mounted
 editors share the library load; failure leaves an editable fallback and permits retry.
-Diagnostics and worker-generated flowcharts arrive through signals. The gutter reuses
+Diagnostics and worker-generated flowcharts arrive through signals; a chart reads the text with the answer's
+dependencies (`FlowchartRequest`, `ProgrammingStateConverter.controlFlow`). The gutter reuses
 `FlowLayout` on physical source lines; CodeMirror alone renders source text.
 
 ## Structure editors

@@ -10,7 +10,7 @@ import munit.FunSuite
 class StringLiteralSnapRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
     {
-      val result = state.convertToLanguage(language)
+      val result = ProgrammingStateConverter.convertToLanguage(state, language)
       result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
     }
 

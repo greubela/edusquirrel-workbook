@@ -34,7 +34,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * Each text reading keeps its Normalized layer and its neutral program per text ([[TextReading]]); the parsers keep
   * their trees per text ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]).
   */
-private[vm] object Pipelines {
+private[conversion] object Pipelines {
   private val bindInfo = PipelineStepInfo("bind", PipelineLayer.BeExpression, "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
 
   /** A frontend's layers after reading, in their fixed order: Normalized, Adjusted, lowered. */

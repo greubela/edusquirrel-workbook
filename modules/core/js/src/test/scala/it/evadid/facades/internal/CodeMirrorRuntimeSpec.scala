@@ -20,8 +20,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = from, to = to, insert = insert), userEvent = "input.type"))
 
   private def press(libs: js.Dynamic, view: js.Dynamic, key: String, shift: Boolean = false): Boolean =
-    libs.runScopeHandlers(view, js.Dynamic.newInstance(window.KeyboardEvent)("keydown",
-      js.Dynamic.literal(key = key, shiftKey = shift)), "editor").asInstanceOf[Boolean]
+    CodeMirrorSuite.press(view, key, shift)
 
   private def select(view: js.Dynamic, anchor: Int, head: Int): Unit =
     view.dispatch(js.Dynamic.literal(selection = js.Dynamic.literal(anchor = anchor, head = head)))
@@ -118,7 +117,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         tick()
       }.flatMap { _ =>
         assertEquals(lineNumbers(parent), List("10", "11", "12"))
-        assert(!libs.undo(view).asInstanceOf[Boolean], "line numbering is not an undoable edit")
+        assert(!CodeMirrorSuite.undo(libs, view), "line numbering is not an undoable edit")
         handle.setFirstLineNumber(0)
         tick()
       }.map { _ =>
@@ -234,12 +233,12 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         assertEquals(changes.length, 0, "replacing text by identical text is not a change")
         edit(view, 19, 19, "  int y;\n")
         assertEquals(changes.toList, List("class A {\r\n  int x;\n  int y;\r\n}\r\n"))
-        assert(libs.undo(view).asInstanceOf[Boolean])
+        assert(CodeMirrorSuite.undo(libs, view))
         assertEquals(changes.toList.last, source)
         handle.setDoc("a\nb\r\n\tc")
         assertEquals(handle.getDoc(), "a\nb\r\n\tc")
         handle.setDoc("a\nb\r\n\tc")
-        assert(!libs.undo(view).asInstanceOf[Boolean], "programmatic documents start a new history")
+        assert(!CodeMirrorSuite.undo(libs, view), "programmatic documents start a new history")
         edit(view, 1, 1, "!")
         assertEquals(changes.toList.last, "a!\nb\r\n\tc")
         assertEquals(changes.length, 3)

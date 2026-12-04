@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement, Neutra
   * `__init__` are names. The neutral program holds the member's name without the prefix and the visibility
   * ([[BeVisibility]]); [[BeToPython]] writes the prefix again. Other names stay as written.
   */
-private[vm] object PythonMemberVisibility {
+private[conversion] object PythonMemberVisibility {
   def apply(program: NeutralProgram): NeutralProgram = {
     val classes = program.statements.collect { case owner: NeutralStatement.ClassDef => owner }
     val prefixed = classes.flatMap(owner => owner.fields.map(_.name) ++ owner.methods.map(_.name)).filter(of(_).nonEmpty).toSet

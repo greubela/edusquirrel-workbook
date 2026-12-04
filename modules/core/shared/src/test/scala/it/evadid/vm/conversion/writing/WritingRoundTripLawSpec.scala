@@ -12,8 +12,8 @@ import munit.FunSuite
 /** The round-trip law of each writer: reading a writer's output up to Normalized gives that output again.
   *
   *  - Writers write the Normalized form: no normalizing pattern rewrites any part a writer writes, alone or as the whole
-  *    program (Java's Normalized form keeps `equals` for text; the adjusting step makes it the shared operator). Moving
-  *    Java's `main` to global code is how reading classifies `Main`, not a rewrite.
+  *    program (Java's Normalized form keeps `equals` for text; the adjusting step makes it the shared operator). A
+  *    pattern whose change is not relevant (moving Java's `main` to global code) is no rewrite.
   *
   * That writing what was read gives the same program again is checked for the corpus
   * ([[it.evadid.vm.conversion.roundtrip.CorpusRoundTripSpec]]).
@@ -67,8 +67,6 @@ class WritingRoundTripLawSpec extends FunSuite {
         |print(values)
         |""".stripMargin, Python))
 
-  private val reclassification = "java-move-main-methods-to-global-code"
-
   private def rewrites(text: String, kind: SourceKind): Vector[AppliedPattern] = {
     val result = kind match {
       case SourceKind.JavaCompilationUnit => Pipelines.java.normalized(it.evadid.vm.conversion.javacode.JavaFrontend.single(text))
@@ -76,8 +74,7 @@ class WritingRoundTripLawSpec extends FunSuite {
       case other => fail(s"no reading of $other")
     }
     result match {
-      case PipelineResult.Succeeded(_, warnings) => AppliedPattern.from(warnings)
-        .filterNot(_.patternId.value == reclassification)
+      case PipelineResult.Succeeded(_, warnings) => AppliedPattern.from(warnings).filter(_.relevant)
       case failed: PipelineResult.Failed => fail(s"reading failed: $failed\n$text")
     }
   }

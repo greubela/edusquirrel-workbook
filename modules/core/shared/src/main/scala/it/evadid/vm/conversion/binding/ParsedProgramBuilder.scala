@@ -35,7 +35,7 @@ import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctional
   * depends on. Each step reads the immutable [[ParseContext]] and passes on what it learned ([[ParseStep]]), in
   * source order, including where definitions and placeholders came from ([[ParsedSources]]).
   */
-final class ParsedProgramBuilder(language: ProgrammingLanguage) {
+private[conversion] final class ParsedProgramBuilder(language: ProgrammingLanguage) {
   import ParsedProgramBuilder.Result
 
   /** `source`, a program depending on `dependencies`, bound by this language's builder ([[ParsedProgramBuilder.bindParts]]
@@ -540,7 +540,7 @@ private object ParseStep {
   }
 }
 
-object ParsedProgramBuilder {
+private[conversion] object ParsedProgramBuilder {
   /** The names `statements` define functions of with different numbers of parameters: overloads, which the shared tree
     * tells apart by their number of parameters.
     */

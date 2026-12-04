@@ -6,10 +6,10 @@ import it.evadid.vm.conversion.pythoncode.PythonAstElement
 import it.evadid.vm.conversion.views.{JavaDeclarationQueries, PythonDeclarationQueries}
 
 /** Read-only source queries. Only the language instances inspect the concrete declaration nodes. */
-trait Declarations[-T] {
+private[conversion] trait Declarations[-T] {
   def apply(source: String, tree: T): ProgramDeclarations
 }
-object Declarations {
+private[conversion] object Declarations {
   def of[T](source: String, tree: T)(using queries: Declarations[T]): ProgramDeclarations = queries(source, tree)
   given Declarations[JavaAstElement[Phase.Parsed]] = JavaDeclarationQueries
   given Declarations[PythonAstElement[Phase.Parsed]] = PythonDeclarationQueries

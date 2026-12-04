@@ -76,8 +76,8 @@ Compose names the project after its directory (`server`), so a backend previousl
 
 ## Local backend
 
-For development, [dev.sh](../deployment/dev.sh) builds the server, client, worker and CodeMirror
-bundle, then runs everything locally without secrets: the backend on port 9000 against a
+For development, [dev.sh](../deployment/dev.sh) builds the server, client and worker, then runs
+everything locally without secrets: the backend on port 9000 against a
 disposable MySQL 8.4 in Docker (created from `setup.sql`, on `127.0.0.1:3307`) and the pages at
 `http://localhost:8000/homepage/`. Mail and LLM settings are left unset, so those commands fail as
 in any backend without them. It needs sbt, Node.js, Java and a running Docker.

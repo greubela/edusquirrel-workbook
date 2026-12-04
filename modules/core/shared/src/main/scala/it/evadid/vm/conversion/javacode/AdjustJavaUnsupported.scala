@@ -17,7 +17,7 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * A declaration in a typed place (a parameter, a loop variable) is rebuilt as it is: the method or loop around it
   * decides for it.
   */
-private[vm] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] {
+private[conversion] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] {
   override val id = "java-adjust-unsupported"
 
   override val layer: PipelineLayer = PipelineLayer.Adjusted
@@ -26,10 +26,13 @@ private[vm] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUni
     "Java without a shared form becomes an unsupported part with its reason.",
     "Java ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.")
 
-  val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement",
+  /** Relevant, as [[unsupportedExpression]]: only Java keeps the part, as its text; other languages, blocks and diagrams
+    * lose it.
+    */
+  val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement", relevant = true,
     "A declaration or statement without a shared form becomes an unsupported part.",
     "Eine Deklaration oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.")
-  val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression",
+  val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression", relevant = true,
     "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.")
 
   override val patterns: Vector[PatternInfo] = Vector(unsupportedStatement, unsupportedExpression)
@@ -80,7 +83,7 @@ private[vm] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompilationUni
           definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.origin, constant.name,
             constant.arguments.map(expression), constant.body.map(block), constant.annotations.map(annotation))), definition.annotations.map(annotation))
         case method: JavaMethodDef[Normalized] => JavaMethodDef(method.origin, method.name, method.modifiers, method.returnType,
-          method.parameters.map(variable), method.body.map(block), method.typeParameters, method.throws, method.annotations.map(annotation),
+          method.parameters.map(variable), method.body.map(block), method.signature, method.typeParameters, method.throws, method.annotations.map(annotation),
           method.bracketsAfterName, method.defaultValue.map(expression), method.compact)
         case declaration: JavaVariableDeclaration[Normalized] => variable(declaration)
         case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))

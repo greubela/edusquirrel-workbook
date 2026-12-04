@@ -216,7 +216,12 @@ test('test workbook preserves edits across human languages, programming language
 
     const editor = page.locator('dialog[open] .eva-editor');
     await editForward(92, false);
-    await editor.getByRole('tab',{name:'Python',exact:true}).click();
+    const python = editor.getByRole('tab',{name:'Python',exact:true});
+    // Pressing the tab writes the pending Snap input; tabs ignore clicks while that answer is analysed, so the
+    // conversion follows a click once the tab is enabled again (a click on the selected tab changes nothing).
+    await python.click();
+    await page.waitForFunction(tab => tab.getAttribute('aria-disabled') === 'false', await python.elementHandle());
+    await python.click();
     const code = editor.locator('.cm-content');
     await code.waitFor();
     assert.match(await code.innerText(), /forward\(92\)/, 'tab conversion includes the pending Snap input');
