@@ -135,8 +135,13 @@ enum FlowShape {
   case Directed(goesDown: Boolean, isActive: Boolean)
   case DownUp(isActive: Boolean)
   case IfElseSplit, IfElseCross, IfElseUnion, RepetitionSplit, RepetitionUnion
+  /** An `else if`: the decision's paths cross as at an else, then the path taken on runs into the nested decision,
+    * which splits over the second and third of the row's three columns.
+    */
+  case ElseIfSplit
 
   def widthInIndentations: Int = this match {
+    case ElseIfSplit => 3
     case IfElseSplit | IfElseCross | IfElseUnion | RepetitionSplit | RepetitionUnion => 2
     case _ => 1
   }
@@ -150,6 +155,7 @@ enum FlowShape {
     case RepetitionSplit => 8
     case IfElseCross | RepetitionUnion => 5
     case IfElseUnion => 7
+    case ElseIfSplit => 9
   }
 
   def naturalSize(segment: Double): Dimension[Double] =
@@ -166,6 +172,8 @@ enum FlowShape {
       case IfElseSplit | RepetitionSplit =>
         paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (false, true)), conditionBeside)
       case IfElseCross => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (true, true)), false)
+      case ElseIfSplit =>
+        paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (true, true), (false, true)), conditionBeside)
       case IfElseUnion | RepetitionUnion => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (true, false)), false)
       case _ => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true)), true)
     }
@@ -214,9 +222,25 @@ enum FlowShape {
           .addDecoration(FlowDecorationKind.SplitSymbol, center)
           .addDecoration(FlowDecorationKind.DataArrow(true), center.moveWithDimension(Dimension(half, 0.0)))
       case IfElseCross =>
-        val leftToRight = FlowShape.cross(flow.firstOpenPath, lineHeight, segment, true, FlowStroke.ActiveFalse, minHeightInSegments)
-        val rightToLeft = FlowShape.cross(flow.secondOpenPath, lineHeight, segment, false, FlowStroke.InactiveTrue, minHeightInSegments)
+        val leftToRight = FlowShape.cross(flow.firstOpenPath, extra, segment, true, FlowStroke.ActiveFalse, 2 * segment)
+        val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 2 * segment)
         flow.changeFirstOpenPath(_ => rightToLeft).changeFirstOpenPath(_ => leftToRight)
+      case ElseIfSplit =>
+        // The crossing takes the row's first three segments; the nested decision lies three segments above its bottom.
+        val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 6 * segment)
+        val leftToRight = FlowShape.cross(flow.firstOpenPath, extra, segment, true, FlowStroke.ActiveFalse, 0.0)
+          .changeLastPath(_.verticalLineWithHeight(segment).horizontalLineWithWidth(half).verticalLineWithHeight(2 * segment))
+        val decision = leftToRight.lastSegment.path.current
+        val falsePath = SvgPathBuilder(decision).lineToRel(Dimension(-half, half)).lineToRel(Dimension(0.0, 3 * segment - half))
+          .verticalLineWithHeight(extra / 2)
+        val truePath = SvgPathBuilder(decision).lineToRel(Dimension(half, half)).lineToRel(Dimension(0.0, 3 * segment - half))
+          .verticalLineWithHeight(extra / 2)
+        // The slots swap their paths as at an else; the path into the nested decision waits for its union.
+        flow.changeFirstOpenPath(_ => rightToLeft).changeFirstOpenPath(_ => leftToRight.copy(status = FlowPathStatus.Paused))
+          .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(falsePath, false, FlowStroke.InactiveFalse))))
+          .startNewPath(FlowPath(FlowPathStatus.Open, List(FlowSegment(truePath, false, FlowStroke.ActiveTrue))))
+          .addDecoration(FlowDecorationKind.SplitSymbol, decision)
+          .addDecoration(FlowDecorationKind.DataArrow(true), decision.moveWithDimension(Dimension(half, 0.0)))
       case IfElseUnion =>
         def finish(path: FlowPath, toTheRight: Boolean) = {
           val finished = path.changeLastPath(_.lineToRel(Dimension(if toTheRight then half else -half, half))
@@ -297,9 +321,11 @@ object FlowShape {
     (withArrows.changeLastPath(_.verticalLineWithHeight(lineHeight - step * arrows.size)), centers)
   }
 
-  private def cross(path: FlowPath, lineHeight: Double, segment: Double, toTheRight: Boolean, stroke: FlowStroke,
-                    minHeightInSegments: Int): FlowPath = {
-    val extra = math.max(0.0, lineHeight - segment * minHeightInSegments)
+  /** Moves `path` into the neighbouring column after half the row's `extra` height and a segment, then runs `after`
+    * on and the other half of `extra` when that is not zero.
+    */
+  private def cross(path: FlowPath, extra: Double, segment: Double, toTheRight: Boolean, stroke: FlowStroke,
+                    after: Double): FlowPath = {
     def x(distance: Double) = if toTheRight then distance else -distance
     // Between the two columns' flow lines: half a segment, a step, the crossing and the same back.
     val step = segment * FlowShape.columnSegments / 2 - segment
@@ -309,8 +335,8 @@ object FlowShape {
       .lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
     val fromMeeting = SvgPathBuilder(toMeeting.current).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
       .horizontalLineWithWidth(x(step)).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
-      .verticalLineWithHeight(2 * segment).verticalLineWithHeight(extra / 2)
-    path.changeLastPath(_ => toMeeting).appendSegment(FlowSegment(fromMeeting, true, stroke))
+    val continued = if after > 0 then fromMeeting.verticalLineWithHeight(after).verticalLineWithHeight(extra / 2) else fromMeeting
+    path.changeLastPath(_ => toMeeting).appendSegment(FlowSegment(continued, true, stroke))
   }
 }
 
@@ -320,18 +346,21 @@ enum FlowLine {
   case Increase(shape: FlowShape, push: FlowShape)
   case Replace(shape: FlowShape, push: FlowShape)
   case Decrease(shape: FlowShape)
+  /** Replaces the enclosing column by two of `push`, as an `else if` adds its nested decision's column. */
+  case Widen(shape: FlowShape, push: FlowShape)
 
   def shape: FlowShape
 
   def popBefore: Boolean = this match {
-    case Replace(_, _) | Decrease(_) => true
+    case Replace(_, _) | Decrease(_) | Widen(_, _) => true
     case _ => false
   }
 
-  def pushAfter: Option[FlowShape] = this match {
-    case Increase(_, push) => Some(push)
-    case Replace(_, push) => Some(push)
-    case _ => None
+  def pushAfter: List[FlowShape] = this match {
+    case Increase(_, push) => List(push)
+    case Replace(_, push) => List(push)
+    case Widen(_, push) => List(push, push)
+    case _ => Nil
   }
 }
 
@@ -341,7 +370,7 @@ final case class FlowLayout(lines: Seq[FlowLine]) {
   lazy val stacked: Seq[(FlowLine, List[FlowShape])] =
     lines.foldLeft((List.empty[FlowShape], Vector.empty[(FlowLine, List[FlowShape])])) { case ((stack, result), line) =>
       val current = if line.popBefore then stack.tail else stack
-      val next = line.pushAfter.fold(current)(_ :: current)
+      val next = line.pushAfter ::: current
       (next, result :+ (line -> current.reverse))
     }._2
 

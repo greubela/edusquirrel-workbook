@@ -54,6 +54,7 @@ object CodeMirrorFlowchartGutter {
         case "stop" => FlowLine.Plain(FlowShape.ProgramStopper)
         case "if" => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
         case "else" => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
+        case "elseif" => FlowLine.Widen(FlowShape.ElseIfSplit, FlowShape.Directed(true, false))
         case "endif" => FlowLine.Decrease(FlowShape.IfElseUnion)
         case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
         case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
