@@ -333,11 +333,12 @@ object CodeMirror {
     /** Marks of uncommitted changes, each `{from, to, kind}` with `kind` `added`, `removed` or `changed`. */
     def setChangeMarks(marks: js.Array[js.Object]): Unit = js.native
 
-    /** Notes in the line gutter, each `{line, message}`. */
+    /** Notes in the marker gutter, each `{line, message}`; a line's notes share one warning sign. */
     def setLineNotes(notes: js.Array[js.Object]): Unit = js.native
 
-    /** Green flags in the run gutter, each `{line, title, label, icon, warning}`: a button carrying its line as
-      * `data-line`, whose clicks the host handles.
+    /** Green flags in the marker gutter, each `{line, title, label, icon, description, warning, disabled}`: a button
+      * carrying its line as `data-line`, whose clicks the host handles, first on its line; a nonempty `warning` joins the
+      * line's notes.
       */
     def setRunFlags(flags: js.Array[js.Object]): Unit = js.native
 

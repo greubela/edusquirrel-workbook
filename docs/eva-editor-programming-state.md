@@ -136,7 +136,7 @@ analysis's unknown dependency (`unknownUmlDiagram`), which stay faded and `aria-
 Each main method of the shown program (`ProgramAnalysis.mains`, the worker's `ProgrammingStateConverter.mainEntries`,
 [main methods](programming-conversions.md#main-methods)) ends its row in a green flag (`UiIcon.Flag`,
 `UmlStructureSelector.MainFlags`, matched by `StructurePath`) and has one in the editor's run gutter on its first line
-(`CodeMirrorEditor.RunFlag`, `CodeMirrorRunFlags`): the analysed text's line is mapped to the shown text as the
+(`CodeMirrorEditor.RunFlag`, `CodeMirrorLineMarkers`, first on its line): the analysed text's line is mapped to the shown text as the
 reading notes are (`UncommittedMarks.shownLines`), and the fragment editors show those within their fragment. While drafts leave brackets or comments open, the last flags stay. Clicking a flag runs that main as the
 output tab's Run does (force-commit the drafts, then `ProgramTraceSource.run(AnnotationRequest.RunMain(path))`) through
 `EvaEditorContext.runMain`, and Eva shows the program output tab, whose status names the main a run started at

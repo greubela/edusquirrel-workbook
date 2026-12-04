@@ -268,19 +268,21 @@
     border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
     pointer-events: none;
 }
-/* Notes on lines, e.g. what switching editors or languages changes in the element starting there. */
-.edusquirrel-code-mirror .cm-edusquirrel-line-notes {
+/* A line's markers: the green flag that runs a main method (as in the class diagram) first, then one warning sign
+   summarising the line's warnings, e.g. what switching editors or languages changes in the element starting there. */
+.edusquirrel-code-mirror .cm-edusquirrel-line-markers {
     min-width: 0;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-line-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    height: 100%;
+    padding: 0 2px;
 }
 .edusquirrel-code-mirror .cm-edusquirrel-line-note {
-    display: inline-block;
-    padding: 0 3px;
     color: rgb(var(--edusquirrel-diag-warning));
     cursor: help;
-}
-/* A main method's first line carries the green flag that runs it, as in the class diagram. */
-.edusquirrel-code-mirror .cm-edusquirrel-run-flags {
-    min-width: 0;
 }
 .edusquirrel-code-mirror .cm-edusquirrel-run-flag {
     display: inline-flex;
@@ -304,17 +306,18 @@
     filter: grayscale(1);
     cursor: not-allowed;
 }
-.edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon {
+/* Every gutter icon takes the flag's box. */
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon,
+.edusquirrel-code-mirror .cm-edusquirrel-line-note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 1.1em;
     height: 1.1em;
+    line-height: 1;
+    vertical-align: middle;
 }
-.edusquirrel-code-mirror .cm-edusquirrel-run-flag--warning::after {
-    content: "⚠";
-    margin-left: -0.3em;
-    font-size: 0.75em;
-    align-self: flex-end;
-    color: rgb(var(--edusquirrel-diag-warning));
-}
+
 .edusquirrel-code-mirror .cm-scroller {
     font-family: var(--code-font-family, var(--font-code-family));
     font-size: var(--code-font-size, 14px);

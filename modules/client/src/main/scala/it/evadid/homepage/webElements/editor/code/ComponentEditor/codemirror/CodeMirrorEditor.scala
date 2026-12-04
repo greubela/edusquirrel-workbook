@@ -188,7 +188,7 @@ object CodeMirrorEditor {
     */
   final case class RunFlag(line: Int, main: StructurePath, label: String, run: ProgramRunState = ProgramRunState.Runnable(None)) {
     def toJs: js.Object = js.Dynamic.literal(line = line, title = run.title(label, labelShown = false), label = s"$label: ${main.label}",
-      icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warned = run.warning.nonEmpty,
+      icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warning = run.warning.getOrElse(""),
       disabled = !run.runnable).asInstanceOf[js.Object]
   }
 

@@ -44,15 +44,34 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 60.0, 1e-9)
   }
 
-  test("lines too low for their rows take the rows' minimum heights, which the chart reports for the editor") {
-    val rendered = python("while True:\n    print(1)\nprint(2)")
-    // Five-pixel segments: start (3) and loop split (8); statement (2) and loop union (5); statement (2) and stop (3).
-    assertEquals(rendered.minLineHeights, Map(1 -> 55.0, 2 -> 35.0, 3 -> 25.0))
-    assertEquals(rendered.rows.toList.sortBy(_._1).map(_._2.slices.head.span), List(55.0, 35.0, 25.0))
-  }
-
-  test("flow lines are one pixel wide") {
-    val drawn = svg(python("while True:\n    if x:\n        a()").rows(1).slices.head.image)
+  test("a program with calls, a loop and decisions draws its rows on their lines with 1 px flow lines") {
+    val source = """void main() {
+                   |    a();
+                   |    while (x > 0) {
+                   |        if (x > 3) {
+                   |            b();
+                   |        }
+                   |        if (y) {
+                   |            c();
+                   |        } else if (z) {
+                   |            d();
+                   |        } else {
+                   |            e();
+                   |        }
+                   |    }
+                   |}""".stripMargin
+    val chart = JavaFlowchartGutter.fromJava(source)
+    val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
+    // Only decisions with an else cross; the else if crosses and splits on its own line.
+    assertEquals(chart.flow.head.filter(row => Set("if", "elseif", "else")(row.kind)).map(row => row.line -> row.kind),
+      List(4 -> "if", 7 -> "if", 9 -> "elseif", 11 -> "else"))
+    assertEquals(rendered.rows.keySet, (1 to 15).toSet)
+    // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop split (8), decision splits (6), the
+    // else if's cross and split (8), the cross on the else line (5); the ends move onto the closing braces while there
+    // are some: if (7), the inner if of the else if (7, beside e() on 12), the outer if (7), loop (5), stop (3).
+    assertEquals(rendered.minLineHeights, Map(1 -> 15.0, 2 -> 10.0, 3 -> 40.0, 4 -> 30.0, 5 -> 10.0, 6 -> 35.0, 7 -> 30.0,
+      8 -> 10.0, 9 -> 40.0, 10 -> 10.0, 11 -> 25.0, 12 -> 45.0, 13 -> 35.0, 14 -> 25.0, 15 -> 15.0))
+    val drawn = svg(rendered.rows(1).slices.head.image)
     val nodes = drawn.querySelectorAll("path")
     val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
       .flatMap(node => Option(node.getAttribute("stroke-width")).map(_.toDouble))

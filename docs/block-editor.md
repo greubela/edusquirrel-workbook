@@ -68,6 +68,9 @@ first line while the chart uses it). The segment size is fixed at 5 px, so flow 
 (`Flowchart.minLineHeights`, applied as line decorations by `CodeMirrorFlowchartRendering`).
 Its flow overlay starts one segment below the rows' connectors, so it passes each connector
 before turning and ends in the middle of the last block.
+An `else if` (`elif`) is one row three columns wide (`FlowShape.ElseIfSplit`, a `FlowLine.Widen`
+row): the decision's paths cross as at an `else`, then the path taken on splits into the nested
+decision over the second and third column; its `else` and ends then nest as usual.
 The gutter is shown by default.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions
