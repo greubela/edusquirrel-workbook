@@ -44,9 +44,10 @@ raw text → (1) → language state → (2) → BeExpression → (3) → languag
 ```
 
 `convertToLanguage(state, language)` (a structured target state plus diagnostics) is cached per state and language
-(`StateConversion.converting`). `ProgrammingStateConverter.toBeExpression(state)` keeps one cache per result, its
-route's: a Java or Python state's per `RawProgram` (`Pipelines.rawToBe`), a Snap state's per document and meta
-information (`Pipelines.snapDocumentToBe`); the shared tree is taken as it is. Equal states share them; the state's
+(`StateConversion.converting`). `ProgrammingStateConverter.toBeExpression(state)` has no cache of its own: a Java or
+Python state's reading is kept per `RawProgram` (`Pipelines.rawToBe`), a Snap state's per document and meta information
+(`Pipelines.snapDocumentToBe`), and the shared tree is taken as it is; the check against library class names is a lazy
+property of the read program (`ProgrammingStateBeExpression.libraryClassConflict`). Equal states share them; the state's
 `toBeExpression`, `toJavaState`, … and the texts `toJavaCode`, `toPythonCode` and `toSnapXml` are their results,
 throwing a failure.
 See [reading text as written](#reading-text-as-written) for the textual entry points.
