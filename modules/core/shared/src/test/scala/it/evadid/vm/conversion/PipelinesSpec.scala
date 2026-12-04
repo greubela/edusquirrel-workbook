@@ -54,6 +54,29 @@ class PipelinesSpec extends FunSuite {
     assert(snap.syntax.isRight, snap.syntax.toString)
   }
 
+  test("each language's part of a program is bound as it is alone: Java's methods before the fields calling them, Python's empty entry function left out") {
+    import it.evadid.vm.conversion.project.*
+    import it.evadid.vm.code.defining.BeDefineFunction
+    import it.evadid.vm.code.others.BeStartProgram
+    val java = "class Main {\n    static double seed = 10.0;\n    static double first = nextLength();\n" +
+      "    static double nextLength() { seed += 15.0; return seed; }\n" +
+      "    public static void main(String[] args) {\n        Turtle.forward(first);\n    }\n}\n"
+    val python = "def main():\n    pass\n\nmain()\n"
+    def module(kind: SourceKind, text: String) = RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)
+    def read(modules: RawModule*) = Pipelines.rawToBe(RawProgram(modules.toVector,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow
+    def functions(found: ReadProgram) = found.program.expression match {
+      case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }
+      case _ => Nil
+    }
+    val alone = read(module(SourceKind.JavaCompilationUnit, java))
+    val mixed = read(module(SourceKind.JavaCompilationUnit, java), module(SourceKind.PythonModule, python))
+    assertEquals(functions(read(module(SourceKind.PythonModule, python))), Nil, "Python alone leaves its empty entry function out")
+    assertEquals(functions(mixed), functions(alone), "the Python part leaves it out as well, and the Java part keeps its order")
+    assertEquals(mixed.sourceFunctions.size, alone.sourceFunctions.size)
+    assertEquals(mixed.program.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0))
+  }
+
   test("a program of one text language reaches its reading by one dispatch, whose routes list both languages' steps") {
     def ids(pipeline: SyncPipeline[?, ?]) = pipeline.steps.map(_.id.value)
     assertEquals(ids(Pipelines.rawComparable), "text-modules" +: (ids(Pipelines.java.comparable) ++ ids(Pipelines.python.comparable)))

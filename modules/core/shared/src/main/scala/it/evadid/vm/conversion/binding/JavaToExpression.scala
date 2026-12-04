@@ -1,31 +1,28 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency}
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
-import it.evadid.vm.conversion.neutral.NeutralProgram
 
-/** Java's binding: the neutral program of [[it.evadid.vm.conversion.javacode.JavaToNeutral]] → shared expression tree. */
-private[conversion] object JavaToExpression {
-  /** The expression tree of Java's neutral program, binding library calls to the libraries of `dependencies`.
-    * Constructs without a shared form stay placeholders, as in Python; conversion to another language reports them with
-    * their position ([[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]]).
+/** Java's part of binding ([[ParsedProgramBuilder.arranged]]): the neutral program of
+  * [[it.evadid.vm.conversion.javacode.JavaToNeutral]] bound as Java runs it. Constructs without a shared form stay
+  * placeholders, as in Python; conversion to another language reports them with their position
+  * ([[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]]).
+  */
+private[binding] object JavaToExpression {
+  /** The bound top-level `statements` of a Java part in the order Java runs them: Java initializes fields in order, with
+    * all static methods already in scope, so the methods come before the first field whose initializer calls one.
     */
-  def convert(neutral: NeutralProgram, dependencies: Set[BeDependency]): ParsedProgramBuilder.Bound = {
-    val built = ParsedProgramBuilder(Java).build(neutral, dependencies)
-    val body = built.expression.body
-    val methods = body.collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }.toSet
-    // Java initializes fields in order, with all static methods already in scope.
-    val (beforeInitializer, fromInitializer) = body.span {
+  def arranged(statements: List[BeExpression]): List[BeExpression] = {
+    val methods = statements.collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }.toSet
+    val (beforeInitializer, fromInitializer) = statements.span {
       case BeDefineVariable(_, _, Some(value), _) => !value.subtree.exists {
         case BeFunctionCall(BeCallTarget.Function(definition), _) => methods(definition.functionTypeInfo.displayName)
         case _ => false
       }
       case _ => true
     }
-    val (functions, statements) = fromInitializer.partition(_.isInstanceOf[BeDefineFunction])
-    val ordered = if functions.isEmpty then built else
-      built.copy(expression = built.expression.copy(body = beforeInitializer ++ functions ++ statements))
-    ordered.bound
+    val (functions, rest) = fromInitializer.partition(_.isInstanceOf[BeDefineFunction])
+    beforeInitializer ++ functions ++ rest
   }
 }

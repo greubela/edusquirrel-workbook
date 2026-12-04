@@ -13,7 +13,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.conversion.binding.{ParsedProgramBuilder, PythonToExpression}
+import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
@@ -41,8 +41,7 @@ class PythonParserSpec extends FunSuite {
       it.evadid.vm.conversion.Pipelines.python.toNeutral(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(source)).orThrow).orThrow
     val dependencies = it.evadid.vm.conversion.dependencies.KnownDependencies.libraries
     val built = ParsedProgramBuilder(Python).build(neutral, dependencies)
-    Details(built.context,
-      PythonToExpression.convert(neutral, dependencies).program.startSequence.getOrElse(built.expression))
+    Details(built.context, built.expression)
   }
 
   private def renderedPython(expression: BeExpression): String = BeToPython.fragment(expression, English)
