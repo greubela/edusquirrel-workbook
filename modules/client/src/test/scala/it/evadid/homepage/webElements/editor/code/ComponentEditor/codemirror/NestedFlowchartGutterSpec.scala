@@ -56,7 +56,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
                    |        } else if (z) {
                    |            d();
                    |        } else if (w) {
-                   |            e();
+                   |
                    |        } else {
                    |            f();
                    |        }
@@ -65,10 +65,10 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     val chart = JavaFlowchartGutter.fromJava(source)
     val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
     // Only decisions with an else cross; the first else if crosses and splits on its own line, the next splits again,
-    // and the chain ends in one union.
+    // and the chain ends in one union. Ends lie on their closing braces, even after an empty body.
     assertEquals(chart.flow.head.filter(row => Set("if", "elseif", "nextelseif", "else", "endif", "endelseif")(row.kind))
       .map(row => row.line -> row.kind),
-      List(4 -> "if", 5 -> "endif", 7 -> "if", 9 -> "elseif", 11 -> "nextelseif", 13 -> "else", 14 -> "endelseif"))
+      List(4 -> "if", 6 -> "endif", 7 -> "if", 9 -> "elseif", 11 -> "nextelseif", 13 -> "else", 15 -> "endelseif"))
     assertEquals(rendered.rows.keySet, (1 to 17).toSet)
     // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop split (8), decision splits (6), the
     // else ifs' splits (6), the cross on the else line (4); the ends move onto the closing braces: if (7), the else if
