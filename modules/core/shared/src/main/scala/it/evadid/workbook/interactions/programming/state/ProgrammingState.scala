@@ -41,8 +41,8 @@ sealed trait ProgrammingState {
   }
 
   /** This program as the shared tree ([[it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression]], read once
-    * per program or Snap project); a program that does not read throws its failure. Calls into libraries it does not depend on are its unknown
-    * dependency.
+    * per program or Snap project); a program that does not read throws its failure. Calls into libraries it does not
+    * depend on are its unknown dependency.
     */
   def toBeExpression: ProgrammingStateBeExpression = it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression(this).orThrow
   /** Java source text of this state ([[toJavaState]]). */
