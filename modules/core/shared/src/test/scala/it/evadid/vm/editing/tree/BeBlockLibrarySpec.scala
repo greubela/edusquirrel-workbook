@@ -35,7 +35,7 @@ class BeBlockLibrarySpec extends FunSuite {
     val deterministic = of(BeBlockLibrary.values.templates.filterNot(template => intrinsics(template.statement)(BeIntrinsic.RandomInteger)))
     val execution = deterministic.programExecution
     assert(execution.completed, execution.status.toString)
-    assertEquals(execution.stdout.linesIterator.toList, List("3", "1", "2", "4", "1", "3", "5", "H", "HELLO", "hello", "Hello", "1", "2", math.Pi.toString, "3"))
+    assertEquals(execution.stdout.linesIterator.toList, List("3", "1", "2", "4", "True", "3", "5", "H", "HELLO", "hello", "Hello", "True", "2", math.Pi.toString, "3"))
     for language <- Seq(Python, Java, SnapLanguage) do {
       val converted = ProgrammingStateConverter.convertToLanguage(program, language)
       assert(converted.toOption.nonEmpty && !converted.losesFunctionality, s"$language: ${converted.messages}")

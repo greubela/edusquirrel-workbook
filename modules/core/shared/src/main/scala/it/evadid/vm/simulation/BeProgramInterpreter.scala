@@ -523,10 +523,10 @@ object BeProgramInterpreter {
           val isAnd = SnapControlFlow.operatorSymbol(call) == "and"
           val (left, afterLeft) = resolveCalls(call.arguments.head, state)
           val leftTrue = evalBool(left, afterLeft)
-          if leftTrue != isAnd then (literal(truth(leftTrue)), afterLeft)
+          if leftTrue != isAnd then (literal(truth(leftTrue), BeDataType.Boolean), afterLeft)
           else {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
-            (literal(truth(evalBool(right, afterRight))), afterRight)
+            (literal(truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
           }
         case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
           val (value, after) = collectionOperation(call, state)
@@ -578,9 +578,10 @@ object BeProgramInterpreter {
 
   private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)
 
-  /** `value` standing in an expression for what computed it; a number keeps whether it is floating-point. */
+  /** `value` standing in an expression for what computed it; a number keeps whether it is floating-point or boolean. */
   private def literal(value: Value, dataType: BeDataType = BeDataType.AnyType): BeExpression = value match
     case Value.Nothing => BeUseValue(it.evadid.vm.types.BeDataValueUnit(), None)
+    case Value.Num(number) if dataType == BeDataType.Boolean => BeUseValue(BeDataValueLiteral(if number != 0 then "true" else "false"), None)
     case Value.Num(number) if dataType == BeDataType.Numeric && number.isFinite =>
       BeUseValue(BeDataValueLiteral(NumericLiteral.decimalText(number)), None)
     case Value.Num(number) if number == math.rint(number) && number.abs <= Int.MaxValue => BeUseValue(BeDataValueLiteral(text(value)), None)
@@ -598,8 +599,10 @@ object BeProgramInterpreter {
   /** A value of `dataType` as `print` shows it; collections show their items like Python (in insertion order), text
     * items quoted. Floating-point numbers (`Numeric`: Python's `float`, Java's `double`) show whole values with a
     * decimal point (`2.0`) as both languages do, in Python's notation (up to 10^16); others show them as integers.
+    * Booleans show as Python's `True` and `False`, as the program runs as Python.
     */
   private def display(value: Value, dataType: BeDataType, state: State): String = value match
+    case Value.Num(number) if dataType == BeDataType.Boolean => if number != 0 then "True" else "False"
     case Value.Num(number) if dataType == BeDataType.Numeric && number == math.rint(number) && number.abs < 1e16 =>
       (if number == 0 && 1 / number < 0 then "-" else "") + text(value) + ".0"
     case Value.Ref(index) => (state.collections(index), dataType) match {

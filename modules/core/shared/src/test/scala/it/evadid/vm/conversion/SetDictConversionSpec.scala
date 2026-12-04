@@ -58,9 +58,8 @@ class SetDictConversionSpec extends FunSuite {
       |print(counts)
       |""".stripMargin)
 
-  // The shared runtime prints truth values as 1 and 0.
-  private val setOutput = "2\n1\n1\n{3, 2}\n{'x'}\n1\n"
-  private val dictOutput = "21\n0\n1\n2\n{'bob': 21, 'cy': 7}\n['bob', 'cy']\n[21, 7]\n{1: 1}\n"
+  private val setOutput = "2\nTrue\nTrue\n{3, 2}\n{'x'}\nTrue\n"
+  private val dictOutput = "21\n0\nTrue\n2\n{'bob': 21, 'cy': 7}\n['bob', 'cy']\n[21, 7]\n{1: 1}\n"
 
   test("Python sets read into the shared set operations and run like Python, in insertion order") {
     assertEquals(unsupported(pythonSets), Vector.empty)
@@ -139,7 +138,7 @@ class SetDictConversionSpec extends FunSuite {
 
   test("membership and size work on lists too") {
     val state = python("items = [1, 2]\nprint(2 in items)\nprint(5 not in items)\n")
-    assertEquals(state.toBeExpression.programExecution.stdout, "1\n1\n")
+    assertEquals(state.toBeExpression.programExecution.stdout, "True\nTrue\n")
     assert(state.toBeExpression.toJavaCode.contains("items.contains(2)"), state.toBeExpression.toJavaCode)
     assertEquals(ProgrammingState.fromRaw(state.toJavaCode, Java, KnownDependencies.libraries).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
   }

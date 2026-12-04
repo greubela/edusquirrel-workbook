@@ -60,8 +60,8 @@ class SetAlgebraConversionSpec extends FunSuite {
       |print(c)
       |""".stripMargin)
 
-  // The shared runtime prints truth values as 1 and 0; `a op= b` changes the set `alias` refers to, `a = a | b` does not.
-  private val algebraOutput = "{1, 2, 3, 4}\n{3}\n{1, 2}\n{1, 2, 3, 5}\n{3}\n{1, 2}\n{1, 2, 3}\n{3, 4}\n1\n1\n0\n1\n{1, 7}\n{1, 7}\n{9, 8}\n"
+  // `a op= b` changes the set `alias` refers to, `a = a | b` does not.
+  private val algebraOutput = "{1, 2, 3, 4}\n{3}\n{1, 2}\n{1, 2, 3, 5}\n{3}\n{1, 2}\n{1, 2, 3}\n{3, 4}\nTrue\nTrue\nFalse\nTrue\n{1, 7}\n{1, 7}\n{9, 8}\n"
 
   test("Python's set operators and methods read into the set algebra intrinsics and run, leaving the operands unchanged") {
     assertEquals(unsupported(pythonAlgebra), Vector.empty)
@@ -106,12 +106,12 @@ class SetAlgebraConversionSpec extends FunSuite {
 
   test("Java's copy and addAll/retainAll read as one assignment of the set algebra; a change of another set stays in place") {
     assertEquals(unsupported(javaAlgebra), Vector.empty)
-    assertEquals(javaAlgebra.toBeExpression.programExecution.stdout, "{1, 2, 3, 4}\n{3}\n0\n{1, 2}\n")
+    assertEquals(javaAlgebra.toBeExpression.programExecution.stdout, "{1, 2, 3, 4}\n{3}\nFalse\n{1, 2}\n")
     val printed = javaAlgebra.toBeExpression.toPythonCode
     Seq("union: set[int] = a | b", "common: set[int] = a & b", "a.difference_update(common)", "print(a >= common)")
       .foreach(line => assert(printed.contains(line), printed))
     val viaPython = python(printed)
-    assertEquals(viaPython.toBeExpression.programExecution.stdout, "{1, 2, 3, 4}\n{3}\n0\n{1, 2}\n")
+    assertEquals(viaPython.toBeExpression.programExecution.stdout, "{1, 2, 3, 4}\n{3}\nFalse\n{1, 2}\n")
     val back = ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries)
     assertEquals(back.toBeExpression.toJavaCode, javaAlgebra.toBeExpression.toJavaCode)
     assertEquals(back.toBeExpression.expression, viaPython.toBeExpression.expression)

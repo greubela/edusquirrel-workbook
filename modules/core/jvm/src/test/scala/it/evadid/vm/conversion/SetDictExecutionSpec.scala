@@ -32,7 +32,7 @@ class SetDictExecutionSpec extends FunSuite {
 
   test("the shared runtime computes the results") {
     val printed = ProgrammingState.fromRaw(source.toPythonCode + names.map(name => s"print($name)").mkString("\n", "\n", "\n"), Python)
-    assertEquals(printed.toBeExpression.programExecution.stdout, "2\n1\n27\n1\n1\n2\n")
+    assertEquals(printed.toBeExpression.programExecution.stdout, "2\nTrue\n27\nTrue\nTrue\n2\n")
   }
 
   test("printed Java compiles and computes the same results") {
@@ -184,7 +184,7 @@ class SetDictExecutionSpec extends FunSuite {
 
   test("set algebra: the shared runtime, printed Java and CPython agree") {
     val printed = ProgrammingState.fromRaw(algebra.toPythonCode + algebraNames.map(name => s"print($name)").mkString("\n", "\n", "\n"), Python)
-    assertEquals(printed.toBeExpression.programExecution.stdout, "412\n31\n1\n1\n")
+    assertEquals(printed.toBeExpression.programExecution.stdout, "412\n31\nTrue\nTrue\n")
     JavaTestRuntime.compileAndRun(algebra.toJavaCode) { loader =>
       val values = algebraNames.map { name =>
         val field = loader.loadClass("Main").getDeclaredField(name)

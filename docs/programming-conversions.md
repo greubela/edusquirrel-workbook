@@ -108,7 +108,8 @@ printed from its BeExpression; there is no separate Java runtime. Declared types
 widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n)`), including parameters and list items.
 The interpreter's numbers are untyped doubles, so `print`, `str` and text `+` show a value by its expression's static
 type: whole `Numeric` values show a decimal point (`4 / 2` is `2.0`, as in CPython and Java), others as integers
-(`NumberPrintingSpec`); Snap shows its own values. Java's `char` and `byte` (also boxed or
+(`NumberPrintingSpec`); Snap shows its own values. As programs run as Python, booleans show as `True`/`False` (also
+in collections) and large whole floats in Python's notation, in Java programs too (`println` would write `true`, `1.0E7`). Java's `char` and `byte` (also boxed or
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The

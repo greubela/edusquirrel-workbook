@@ -37,6 +37,10 @@ class NumberPrintingExecutionSpec extends FunSuite {
     assertEquals(cpython(pythonText), pythonOutput)
   }
 
+  test("Python: CPython prints booleans as True and False") {
+    assertEquals(cpython(booleanText), booleanOutput)
+  }
+
   test("Python printed as Java prints what CPython prints") {
     assertEquals(java(ProgrammingState.fromRaw(pythonText, Python).toBeExpression.toJavaCode), pythonOutput)
   }
