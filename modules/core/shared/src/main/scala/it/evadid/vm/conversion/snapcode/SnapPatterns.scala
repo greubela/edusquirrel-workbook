@@ -43,9 +43,13 @@ private[snapcode] object SnapPatterns {
       ast.project.allBlocks.flatMap(replaced).map((_, message) => AppliedPattern.unlocated(info, message))
   }
 
-  /** Normalized: `reportGetVar` naming its variable is the variable block (`<block var="name"/>`), as Snap saves it. */
+  /** Normalized: `reportGetVar` naming its variable is the variable block (`<block var="name"/>`), as Snap saves it. Not
+    * relevant: only the saved spelling changes; Snap shows the same variable block.
+    */
   object VariableGetter extends BlockPattern {
     override val id: String = "snap-variable-getter"
+
+    override val relevant: Boolean = false
 
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
       "A variable reporter reportGetVar becomes the variable block it reads.",
@@ -60,9 +64,13 @@ private[snapcode] object SnapPatterns {
     }
   }
 
-  /** Adjusted: `say … for … secs` and `think … for … secs` say and think without waiting; the shared form has no time. */
+  /** Adjusted: `say … for … secs` and `think … for … secs` say and think without waiting; the shared form has no time.
+    * Relevant: written back, the block has no duration.
+    */
   object TimedSpeech extends BlockPattern {
     override val id: String = "snap-timed-speech"
+
+    override val relevant: Boolean = true
 
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
       "A say or think block with a duration becomes the block without one; the shared form has no time.",
@@ -81,10 +89,13 @@ private[snapcode] object SnapPatterns {
   }
 
   /** Adjusted: the definitions of the helper blocks Snap's writer adds for shared operations ([[SnapIntrinsicBlocks]]) are
-    * dropped; reading takes their calls as the operations themselves.
+    * dropped; reading takes their calls as the operations themselves. Not relevant: the writer adds them again for the
+    * calls.
     */
   object IntrinsicHelperDefinitions extends SameTypePattern[SnapProgram[Normalized]] {
     override val id: String = "snap-intrinsic-helper-definitions"
+
+    override val relevant: Boolean = false
 
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
       "The definitions of the helper blocks for shared operations (text split, …) are dropped; their calls are the operations.",
@@ -103,8 +114,10 @@ private[snapcode] object SnapPatterns {
         s"Die Definition des Hilfsblocks '${helper.spec}' entfällt; seine Aufrufe sind die Operation.")))
   }
 
-  /** Adjusted: a block without a shared form, which makes the whole project unsupported ([[AdjustSnapUnsupported]]). */
-  val unsupportedBlock: PatternInfo = PatternInfo("snap-unsupported-block",
+  /** Adjusted: a block without a shared form, which makes the whole project unsupported ([[AdjustSnapUnsupported]]).
+    * Relevant: the project cannot be converted at all.
+    */
+  val unsupportedBlock: PatternInfo = PatternInfo("snap-unsupported-block", relevant = true,
     "A block without a shared form is reported with its reason; a project with one has no shared form.",
     "Ein Block ohne gemeinsame Form wird mit seinem Grund gemeldet; ein Projekt mit einem solchen hat keine gemeinsame Form.")
 }

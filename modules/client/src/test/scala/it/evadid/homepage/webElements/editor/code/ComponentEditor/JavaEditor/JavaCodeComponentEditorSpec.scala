@@ -517,6 +517,27 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a draft whose reading only moves Java's main methods to global code commits after a pause; nothing warns of it") {
+    val central = Central()
+    val component = central.editor()
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    // Every rewrite a forced commit would have made while the draft was pending.
+    val rewrites = Var(Seq.empty[it.evadid.vm.conversion.ConversionChange])
+    component.forcedRewrites.foreach(found => rewrites.update(_ ++ found))(using owner)
+    val added = mainClass.stripSuffix("}") + "\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n}"
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "Main"))
+      typeInto(field(root), added)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
+        .flatMap(_ => eventually(central.main == added, "the pause commits the draft"))
+        .map { _ =>
+          assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+          assertEquals(component.state.now().uncommittedChanges, Map.empty)
+          assertEquals(rewrites.now(), Seq.empty, "moving the main methods is no rewrite to warn of")
+        }.andThen { case _ => owner.killSubscriptions() }
+    }
+  }
+
   test("an edit typed right before switching the mode reaches the next editor, though what the editor shows changed") {
     val state = answer()
     val component = editor(state)
@@ -658,7 +679,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(run.querySelector(".programming-execution__warning") != null, "Run warns of the rewrite")
     }.flatMap { _ =>
       assert(run.getAttribute("title").startsWith(heading), run.getAttribute("title"))
+      assert(run.getAttribute("title").contains("x op= y"), run.getAttribute("title"))
       assertEquals(one(dom.document.body, "#" + run.getAttribute("aria-describedby")).textContent, run.getAttribute("title"))
+      val icons = (0 until run.children.length).map(run.children(_)).filter(_.classList.contains("ui-icon"))
+      assertEquals(icons.map(_.classList.contains("programming-execution__warning")), Seq(false, true), "the warning icon follows Run's own")
+      assert(icons(1).nextElementSibling.textContent == "Run", "the label follows the icons")
       assert(!state.now().toString.contains("x += 2"), "the draft is not committed yet")
       eva.setActiveTab(Python)
     }.map { _ =>

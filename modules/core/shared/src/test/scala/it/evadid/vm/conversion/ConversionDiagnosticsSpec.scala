@@ -87,4 +87,23 @@ class ConversionDiagnosticsSpec extends FunSuite {
       PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-unsupported-block"),
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-snap", "neutral-while-to-counting-for")))
   }
+
+  test("every pattern declares whether its change is relevant: all but those whose source looks the same written back") {
+    val relevance = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.readingPatterns).flatMap(_.patterns)
+      .map(pattern => pattern.id.value -> pattern.relevant).toMap
+    assertEquals(relevance, Map(
+      "java-compound-assignment" -> true, "java-increment" -> true, "java-move-main-methods-to-global-code" -> false,
+      "java-text-comparisons-to-operators" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
+      "intrinsics-read-java" -> true,
+      "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-remove-main-guard" -> true,
+      "python-print-to-error-stream" -> false, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
+      "intrinsics-read-python" -> true,
+      "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true,
+      "snap-unsupported-block" -> true, "intrinsics-read-snap" -> true,
+      "neutral-while-to-counting-for" -> true))
+    val applied = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java)
+      .convertToLanguage(Python).appliedPatterns.filter(_.patternId.value.startsWith("java-"))
+    assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant),
+      Vector("java-increment" -> true, "java-move-main-methods-to-global-code" -> false), "applications carry their pattern's flag")
+  }
 }

@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.layer.Phase.Normalized
 /** Module 4: a pattern on every module of a Normalized Java program, rewriting its tree bottom-up ([[JavaAstRewrite]]).
   * Shorthand assignments are normalized before ([[NormalizeJava]]).
   */
-sealed abstract class JavaTreePattern(override val id: String, english: String, german: String)
+sealed abstract class JavaTreePattern(override val id: String, override val relevant: Boolean, english: String, german: String)
     extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
 
@@ -35,9 +35,10 @@ sealed abstract class JavaTreePattern(override val id: String, english: String, 
 }
 
 /** The text comparisons Java writes as methods are the shared operators: `a.equals(b)` is `a == b`, `!a.equals(b)`
-  * is `a != b`, and `s.isEmpty()` is `s == ""` (`!s.isEmpty()` is `s != ""`).
+  * is `a != b`, and `s.isEmpty()` is `s == ""` (`!s.isEmpty()` is `s != ""`). Relevant: written back, `s.isEmpty()`
+  * reads `s.equals("")`, and `equals` on what is not known as text reads `==`.
   */
-private[vm] object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators",
+private[vm] object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true,
     "Text comparisons with equals and isEmpty become == and !=.", "Textvergleiche mit equals und isEmpty werden == und !=.") {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)

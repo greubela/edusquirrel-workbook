@@ -15,6 +15,11 @@ import it.evadid.vm.conversion.layer.SameTypePattern
 final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
   override val id = s"intrinsics-read-${language.name.toLowerCase}"
 
+  /** Relevant: a meaning is written back in the language's one spelling, which may differ from the one read (Python's
+    * `pow(a, b)` as `a ** b`, Java's `java.util.Map.of` as `Map.of`).
+    */
+  override val relevant: Boolean = true
+
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
     s"$language's spellings of built-in and library calls become their shared meaning.",
     s"Die $language-Schreibweisen von eingebauten und Bibliotheksaufrufen werden ihre gemeinsame Bedeutung.")

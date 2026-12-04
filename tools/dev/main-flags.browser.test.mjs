@@ -111,6 +111,31 @@ test('each main method has a green flag at the far right of its class diagram ro
     const rerun = await panel.locator('.program-console').textContent();
     assert(rerun.includes('first\n') && !rerun.includes('second\n'), rerun);
     assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Started at Drawing.main(String[])');
+
+    // Moving the main methods to global code is no relevant change: Run and the flags do not warn, nothing is noted.
+    const run = panel.locator('.programming-execution button').first();
+    assert.equal(await run.locator('.programming-execution__warning').count(), 0, 'Run does not warn of moving the mains');
+    await panel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
+    assert.equal(await panel.locator('.uml-entry__note, .uml-entry__run-warning').count(), 0, 'the diagram notes no change');
+    // A relevant change (a compound assignment) is held back from the pause; the flags and Run warn of committing it.
+    await page.evaluate(() => {
+      const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+      const at = view.state.doc.toString().indexOf('System.out.println("first");');
+      view.dispatch({changes: {from: at, insert: 'int x = 1;\n    x += 2;\n    '}});
+    });
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .editor-side-panel .uml-entry__run-warning').length === 2);
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag--warning').length === 2);
+    assert.match(await flags.first().getAttribute('aria-description'), /x op= y/);
+    await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+    await run.locator('.programming-execution__warning').waitFor();
+    const runIcons = await run.evaluate(button => {
+      const [own, warning, label] = [...button.children];
+      const box = element => element.getBoundingClientRect();
+      return {order: [own, warning, label].map(element => element.className || element.tagName),
+        beside: box(warning).left >= box(own).right - 6 && box(warning).right <= box(label).left,
+        warned: button.title.includes('x op= y') && document.getElementById(button.getAttribute('aria-describedby')).textContent === button.title};
+    });
+    assert.deepEqual(runIcons, {order: ['ui-icon', 'ui-icon programming-execution__warning', 'SPAN'], beside: true, warned: true});
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

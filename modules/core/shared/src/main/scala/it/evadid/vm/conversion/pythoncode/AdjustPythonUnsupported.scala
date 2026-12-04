@@ -24,10 +24,13 @@ private[vm] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Nor
     "Python without a shared form becomes an unsupported part with its reason.",
     "Python ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.")
 
-  val unsupportedStatement: PatternInfo = PatternInfo("python-unsupported-statement",
+  /** Relevant, as [[unsupportedExpression]]: only Python keeps the part, as its text; other languages, blocks and
+    * diagrams lose it.
+    */
+  val unsupportedStatement: PatternInfo = PatternInfo("python-unsupported-statement", relevant = true,
     "A definition or statement without a shared form becomes an unsupported part.",
     "Eine Definition oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.")
-  val unsupportedExpression: PatternInfo = PatternInfo("python-unsupported-expression",
+  val unsupportedExpression: PatternInfo = PatternInfo("python-unsupported-expression", relevant = true,
     "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.")
 
   override val patterns: Vector[PatternInfo] = Vector(unsupportedStatement, unsupportedExpression)

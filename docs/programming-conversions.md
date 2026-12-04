@@ -408,17 +408,33 @@ spans, so their locations have no module.
 
 Each frontend declares its layers' patterns as one ordered list (`LayerRewrites`: patterns on the previous layer's
 trees, the phase rewrite, patterns on the new layer's trees); `ProgrammingStateConverter.readingPatterns(language)`
-lists them, in this order:
+lists them, in this order, each with its relevance:
 
-| Layer | Java | Python | Snap |
+| Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Normalized | `java-compound-assignment`, `java-increment`, `java-move-main-methods-to-global-code` | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard`, `python-print-to-error-stream` | `snap-variable-getter` |
-| Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | `python-unsupported-statement`, `python-unsupported-expression` | `snap-intrinsic-helper-definitions`, `snap-timed-speech`, `snap-unsupported-block` |
-| Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | `intrinsics-read-python`, then the shared ones | `intrinsics-read-snap`, then the shared ones |
+| Java | Normalized | `java-compound-assignment`, `java-increment` | yes |
+| | | `java-move-main-methods-to-global-code` | no: how Java holds a program's start (the user's decision) |
+| | Adjusted | `java-text-comparisons-to-operators` (`s.isEmpty()` is written `s.equals("")`), `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | yes |
+| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard` (written without the guard) | yes |
+| | | `python-print-to-error-stream` | no: written back as `print(…, file=sys.stderr)` |
+| | Adjusted | `python-unsupported-statement`, `python-unsupported-expression` | yes |
+| | Language independent | `intrinsics-read-python` (`pow(a, b)` is written `a ** b`), then the shared ones | yes |
+| Snap | Normalized | `snap-variable-getter` | no: the same variable block |
+| | Adjusted | `snap-intrinsic-helper-definitions` | no: the writer adds them again |
+| | | `snap-timed-speech`, `snap-unsupported-block` | yes |
+| | Language independent | `intrinsics-read-snap`, then the shared ones | yes |
+
+**Relevance.** Every pattern declares whether its change is relevant (`ReplacementPattern.relevant`,
+`PatternInfo.relevant`): whether it alters how the student's source looks once committed or written back in its
+language. An unsupported part is relevant: only its own language keeps it, as text. Applied-pattern diagnostics carry the
+flag (`PipelineDiagnosticKind.AppliedPattern(pattern, relevant)`); the [conversion analysis](#conversion-analysis) keeps
+only relevant ones as changes, so only they are noted, warned of and held back from automatic commits
+([commits](code-component-editor-commits.md)). Every application stays in the step diagnostics.
 
 Snap's patterns ([`SnapPatterns`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapPatterns.scala))
 report blocks, not spans: their applied patterns have no location. `snap-unsupported-block` reports each unsupported
-block with its reason before adjusting fails. `ConversionDiagnosticsSpec` and `SnapPhasesSpec` pin these lists.
+block with its reason before adjusting fails. `ConversionDiagnosticsSpec` and `SnapPhasesSpec` pin these lists and flags.
 
 Diagnostics students see carry their text in English and German (`PipelineMessage`, a `LanguageMap`); editors show them
 in the page's language (`environment.humanLanguage`), also a blocked conversion's reason.
@@ -473,7 +489,8 @@ Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWa
 `ProgrammingStateConverter.conversionAnalysis(state, targets)` tells editors before a switch what converting does
 ([`ConversionAnalysis`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConversionAnalysis.scala)):
 `reading`, the diagnostics of reading a Java or Python state into the shared tree (on the cached `read`), and per target a `TargetConversion`: `Blocked(error, message)` (the reason in each language) when `convertToLanguage` fails, `Lossless`
-without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Each `ConversionChange` keeps
+without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Applied patterns whose change is
+not [relevant](#applied-patterns-and-diagnostics) are left out of both: they are no changes. Each `ConversionChange` keeps
 its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
 module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,
 `lossless`, `with-changes`) and runs in the page's analysis worker (`WorkerCommands.conversionAnalysis`).

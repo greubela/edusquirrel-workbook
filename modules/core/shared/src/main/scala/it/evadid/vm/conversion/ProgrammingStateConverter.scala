@@ -145,9 +145,9 @@ object ProgrammingStateConverter {
 
   /** What converting `state` to each of `targets` does ([[ProgrammingState.convertToLanguage]]): blocked, lossless or
     * with its changes located by definition, and what reading a Java or Python state changes: its reading steps'
-    * diagnostics before a failure (the patterns applied, the parts made unsupported), each located by the innermost
-    * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the
-    * program is converted). The state's own language converts losslessly. Workers compute it for editors
+    * diagnostics before a failure (the relevant patterns applied, the parts made unsupported), each located by the
+    * innermost definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when
+    * the program is converted). The state's own language converts losslessly. Workers compute it for editors
     * ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {

@@ -144,6 +144,10 @@ Done (2026-12-03):
   by `readingPatterns` and the docs' per-layer table.
 - Diagnostics students see follow the page language (`environment.humanLanguage`): `TargetConversion.Blocked` carries
   its message in each language; the Eva notice, tab texts, tab warnings and gutter notes show it.
+- Relevance (user, 2026-12-03): every pattern declares `relevant` (it changes how the source looks); all are relevant
+  except Java's main move (user's decision) and those written back as read (`python-print-to-error-stream`,
+  `snap-variable-getter`, `snap-intrinsic-helper-definitions`). `ConversionAnalysis` drops irrelevant applications, so
+  they neither warn nor hold back automatic commits; Run shows the warning icon beside its own.
 
 ## 3. Editor state, timed commits, warnings, highlighting
 

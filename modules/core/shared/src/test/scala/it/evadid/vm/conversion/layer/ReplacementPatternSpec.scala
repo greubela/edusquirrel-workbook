@@ -17,6 +17,7 @@ private final case class Repeated(times: Int) extends Steps
 private object FoldSteps extends SameTypePattern[Steps] {
   override val id = "fold-steps"
   override val patternDescription: LanguageMap[HumanLanguage] = LanguageMap.universalMap[HumanLanguage]("Fold repeated steps")
+  override val relevant = true
   override def matchesPattern(ast: Steps): Boolean = ast match { case Single(count) => count > 1; case _ => false }
   override protected def astWithReplacement(in: Steps): Steps = in match { case Single(count) => Repeated(count); case other => other }
 }
@@ -24,6 +25,7 @@ private object FoldSteps extends SameTypePattern[Steps] {
 private object FoldProgram extends SameTypePattern[Program[Steps]] {
   override val id = "fold-program"
   override val patternDescription: LanguageMap[HumanLanguage] = LanguageMap.universalMap[HumanLanguage]("Fold every module")
+  override val relevant = true
   override def matchesPattern(ast: Program[Steps]): Boolean = ast.children.exists(FoldSteps.matchesPattern)
   override protected def astWithReplacement(in: Program[Steps]): Program[Steps] = in.map(FoldSteps.applyTo(_)._1)
 }

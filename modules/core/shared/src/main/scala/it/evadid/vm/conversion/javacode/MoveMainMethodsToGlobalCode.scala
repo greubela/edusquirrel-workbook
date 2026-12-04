@@ -22,6 +22,8 @@ final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) ex
 
   override val patternDescription: LanguageMap[HumanLanguage] = MoveMainMethodsToGlobalCode.info.description
 
+  override val relevant: Boolean = MoveMainMethodsToGlobalCode.info.relevant
+
   /** The classes holding a program start, in source order. */
   def entryClasses(program: Program[JavaCompilationUnit[P]]): Vector[JavaClassDef[P]] =
     program.classDefinitions.flatMap(unit => unit.statements.collect {
@@ -73,7 +75,10 @@ final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) ex
 }
 
 object MoveMainMethodsToGlobalCode {
-  val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code",
+  /** Not relevant (the user's decision): it is how Java holds a program's start, and Java writes global code back as the
+    * class with its static members and `main`.
+    */
+  val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code", relevant = false,
     "A class with a main method holds global code: its static members and main become global code.",
     "Eine Klasse mit einer main-Methode enthält globalen Code: ihre statischen Elemente und main werden globaler Code.")
 

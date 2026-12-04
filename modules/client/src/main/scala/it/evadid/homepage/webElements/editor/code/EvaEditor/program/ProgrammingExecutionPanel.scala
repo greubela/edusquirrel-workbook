@@ -13,9 +13,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * traced calls in the order they happened, each in its own colour, live while the program runs. Run requests a new
   * trace and Stop stops it; the trace stays with its answer. Whether the answer can run, and why not, comes from the
   * [[ProgramAnalyzer]]; it depends only on the programming state, not on the editor's language. Run shows `runWarning`
-  * (what committing the editor's drafts before running rewrites) as a warning icon, tooltip and description; the status
-  * names the main method the shown run started at ([[ProgramTrace.main]]). Further
-  * `actions` (such as the project download) join Run and Stop in its action bar.
+  * (the relevant changes committing the editor's drafts before running makes) as a warning icon beside its own, as its
+  * tooltip and as its description; the status names the main method the shown run started at
+  * ([[ProgramTrace.main]]). Further `actions` (such as the project download) join Run and Stop in its action bar.
   */
 final class ProgrammingExecutionPanel(
     source: Signal[ProgrammingState],
@@ -53,8 +53,10 @@ final class ProgrammingExecutionPanel(
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
-        button(typ := "button", UiIcon.Run.element, span(child.text <-- labels.run),
+        // As a language tab: the warning icon beside Run's own, its tooltip and description list the changes.
+        button(typ := "button", UiIcon.Run.element,
           child.maybe <-- runWarning.map(_.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "programming-execution__warning"))),
+          span(child.text <-- labels.run),
           title <-- runWarning.combineWith(labels.run).map((warning, run) => warning.getOrElse(run)),
           aria.describedBy := runWarningId,
           disabled <-- runnable.combineWith(running).map((can, busy) => busy || !can),

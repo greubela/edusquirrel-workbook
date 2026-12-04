@@ -72,8 +72,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
     def history = interactions.currentHistory(interaction)
-    def panel(): Element = ProgrammingExecutionPanel(answer, labels,
-      ProgramTraceSource.of(interactions, interaction, BasicLogger()), ProgramAnalyzer(SharedWorker(() => analysisWorkers()))).getDomElement()
+    def panel(runWarning: Signal[Option[String]] = Val(None)): Element = ProgrammingExecutionPanel(answer, labels,
+      ProgramTraceSource.of(interactions, interaction, BasicLogger()), ProgramAnalyzer(SharedWorker(() => analysisWorkers())),
+      runWarning = runWarning).getDomElement()
   }
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
@@ -218,6 +219,28 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
       assertEquals(panel.ref.querySelector(".programming-execution__main").textContent, "started at Second.main(String[])")
     }.andThen(_ => close())
+  }
+
+  test("Run shows the warning icon beside its own while running would commit relevant changes; tooltip and description list them") {
+    val fixture = Fixture(ProgrammingState.fromRaw("print(1)\n", Python, KnownDependencies.libraries))
+    val warning = Var(Option.empty[String])
+    val panel = fixture.panel(warning.signal)
+    val close = mount(panel)
+    try {
+      val runButton = run(panel.ref)
+      def shown = (0 until runButton.children.length).map(runButton.children(_)).map(child => Option(child.getAttribute("class")).getOrElse("").trim match {
+        case "" => child.textContent
+        case classes => classes
+      })
+      def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+      assertEquals(shown, Seq("ui-icon", "run"))
+      assertEquals((runButton.title, description), ("run", ""))
+      warning.set(Some("Committing changes:\n• Main.main(String[]): x += 2"))
+      assertEquals(shown, Seq("ui-icon", "ui-icon programming-execution__warning", "run"), "the warning icon follows Run's own, as on a tab")
+      assertEquals((runButton.title, description), ("Committing changes:\n• Main.main(String[]): x += 2", runButton.title))
+      warning.set(None)
+      assertEquals(shown, Seq("ui-icon", "run"))
+    } finally close()
   }
 
   test("a program without a Python form cannot run and says why") {

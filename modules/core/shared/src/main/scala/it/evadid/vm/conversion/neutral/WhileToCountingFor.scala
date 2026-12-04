@@ -27,6 +27,9 @@ import it.evadid.vm.conversion.layer.SameTypePattern
 private[vm] object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
   override val id = "neutral-while-to-counting-for"
 
+  /** Relevant: written back, the while loop is a counting loop (`for`). */
+  override val relevant: Boolean = true
+
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
     "A while loop that counts with a variable of its own becomes a counting loop.",
     "Eine while-Schleife, die mit einer eigenen Variable zählt, wird eine Zählschleife.")
