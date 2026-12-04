@@ -83,4 +83,15 @@ class CommandUsageGraderSpec extends FunSuite {
     assertEquals(execution.executedCalls(BeCallableReference.turtle("forward")), 1)
   }
 
+  test("recursive calls retain one callable identity and count each invocation") {
+    val recursive = ProgrammingState.fromRaw("def recurse(n):\n    if n > 0:\n        recurse(n - 1)\n\nrecurse(3)\n", Python)
+    val reference = recursive.toBeExpression.expression.subtree.collectFirst {
+      case definition: BeDefineFunction if definition.functionTypeInfo.displayName.universalInterpretation() == "recurse" =>
+        BeCallableReference.of(definition)
+    }.get
+    val execution = recursive.toBeExpression.programExecution
+    assert(execution.completed, clues(execution.status))
+    assertEquals(execution.executedCalls(reference), 4)
+  }
+
 }

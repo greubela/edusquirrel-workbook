@@ -14,11 +14,8 @@ import it.evadid.workbook.abstractions.InteractionFormat.TurtleProjectFormat
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file
-import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.StateHelper.{RichObservableValue, RichSignal}
-import it.evadid.core.datastructures.state.async.AsyncData
 import it.evadid.core.util.InfoUtil
 import it.evadid.homepage.webElements.basic.{HtmlButtonElement, HtmlImageElement}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditor
@@ -51,7 +48,7 @@ object HtmlTurtleStitchRendererHelper {
     HtmlButtonElement.withTextLabel(fullInfo, label, event =>
       projectFromFile.loadData().onComplete {
         case Success(projectData) => fullInfo.contentControl.downloadToDisc.downloadFile(desiredFilename, projectData.data)
-        case Failure(err) => println("HtmlExploreTurtleStitchExploreProjectRenderer::downloadButton error: " + err.getMessage)
+        case Failure(err) => println("HtmlTurtleStitchRendererHelper::downloadButton error: " + err.getMessage)
       }(using ExecutionContext.global), HtmlButtonElement.stdConfig).getDomElement()
   }
 
@@ -82,15 +79,6 @@ object HtmlTurtleStitchRendererHelper {
   def renderProjectPreviewImage(fullInfo: FullInfo, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type]): Element = {
     // Before an upload, there is no preview.
     renderProjectCodePreview(fullInfo, fullInfo.interactions.answerSignal(workbookInteraction).map(uploaded(_, workbookInteraction)))
-  }
-
-  def renderProjectPreviewImage(fullInfo: FullInfo, filenameRelToResources: String): Element = {
-    val fileDescription: FileDescription = fullInfo.contentControl.fileFactory.relativeToTechnicalResources(filenameRelToResources)
-    val xmlAsync: AsyncData[Nothing, String] = AsyncData.forFuture(fileDescription.loadData()).map(_.fileDataAsUtf8String)
-    // A provided project is fixed content, read by converter 1.
-    renderProjectCodePreview(fullInfo, xmlAsync.observeLoadedValues.toEventStream()
-      .map(xml => Some(ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries))))
-
   }
 
   /*

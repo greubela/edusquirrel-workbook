@@ -74,4 +74,6 @@ All unified tasks use the deployed `TurtleRecreateShapeInteractionFormat` histor
 Its literal name, state codecs and existing grader references remain unchanged. Monk exercise
 IDs and their `_history` keys remain fixed. Current workbook definitions serialize only the
 unified model; no legacy definition reader is added. The existing GDP deployed-history importer
-and its historical format registrations remain intact.
+and its historical format registrations remain intact. Its existing session recovery also restores
+native monk histories using the current workbook definition when an exported file embeds the former
+exercise type. `SessionFileJourneySpec` covers that import without registering an old element codec.

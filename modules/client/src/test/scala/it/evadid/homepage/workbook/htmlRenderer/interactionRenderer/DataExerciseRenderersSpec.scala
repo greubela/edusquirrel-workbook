@@ -153,4 +153,23 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assert(graded.ref.querySelector(".interaction-element-content").textContent.startsWith("content"), "the panel follows the content")
     } finally close()
   }
+  test("read-only inline projects load even when their Future completes before mounting") {
+    val source = java("System.out.println(7);")
+    val exercise = ProgrammingExercise("inline-read-only", source,
+      it.evadid.workbook.interactions.programming.ProgrammingEditorConfig.java.copy(readOnly = true))
+    load(exercise)
+    val view = HtmlProgrammingExerciseRenderer.renderAppElement(fullInfo, exercise).getDomElement()
+    val ready = scala.concurrent.Promise[Unit]()
+    scala.scalajs.js.timers.setTimeout(20)(ready.success(()))
+    ready.future.flatMap { _ =>
+      val close = mount(view)
+      eventually(view.ref.querySelector(".code-mirror-display__fallback") != null, view.ref.textContent).map { _ =>
+        assert(view.ref.textContent.contains("println"), view.ref.textContent)
+        assertEquals(view.ref.querySelectorAll(".feedback-panel").length, 0, "read-only exploration is ungraded")
+        assertEquals(view.ref.querySelectorAll("textarea").length, 0)
+        assertEquals(exercise.defaultValue, source)
+      }.andThen(_ => close())
+    }
+  }
+
 }

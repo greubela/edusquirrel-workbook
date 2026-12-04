@@ -114,4 +114,35 @@ class SessionFileJourneySpec extends EditorDomSuite {
       assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some("journey/workbook"))
     }
   }
+  test("the existing session recovery restores live monk answers without reading obsolete exercise definitions") {
+    val first = client(None, Some(user))
+    val current = it.evadid.homepage.workbook.content.CreateMonksWorkbook(first).createEverything
+    first.workbookNavigationControl.changeWorkbook(Some(current))
+    val task = interaction(first, "monks-e1").asInstanceOf[ProgrammingExercise]
+    val answer = ProgrammingState.fromRaw("forward(17)\n", Python, ProgrammingExercise.defaultDependencies)
+    first.interactions.setStateFromUserInteraction(task, answer, UpdateImportance.MAJOR)
+    val session = first.homepageInfoNow().toSessionData(first.interactions.info).get.withoutCredentials
+    val saved = upickle.default.writeJs(session)
+    def replacing(json: ujson.Value, key: String, value: ujson.Value): ujson.Value =
+      ujson.Obj.from(json.obj.toMap.updated(key, value))
+    val info = saved("workbookInfo")
+    val graph = info("loadedWorkbook")
+    val definitions = graph("elements").arr.toVector.map { definition =>
+      if definition("elementId").str != "monks-e1" then definition
+      else replacing(replacing(definition, "elementType", ujson.Str("TurtleRecreateShapeInteraction")),
+        "allConstructorFields", ujson.Obj("deployedDefinitionIsNotRead" -> true))
+    }
+    val obsoleteGraph = replacing(graph, "elements", ujson.Arr.from(definitions))
+    val text = ujson.write(replacing(saved, "workbookInfo", replacing(info, "loadedWorkbook", obsoleteGraph)))
+    intercept[Exception](upickle.default.read[it.evadid.workbook.session.SessionData](text))
+
+    val second = client(None, None)
+    second.userSessionControl.tryContinueWithSessionFile(uploaded(text)).map { _ =>
+      assertEquals(second.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some(current.loadedWorkbook.workbookId))
+      val restored = interaction(second, "monks-e1").asInstanceOf[ProgrammingExercise]
+      assertEquals(restored.keyForSerialization, "monks-e1_history")
+      assertEquals(second.interactions.currentValue(restored), answer)
+    }
+  }
+
 }

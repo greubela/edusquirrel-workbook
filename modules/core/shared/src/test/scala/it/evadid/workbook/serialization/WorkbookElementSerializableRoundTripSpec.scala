@@ -260,8 +260,10 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   test("invalid turtle definition comparison policies do not fall back to stroke grading") {
     val original = ProgrammingExercise.recreateTurtleShape("turtle-invalid-policy", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)
     List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj()).foreach { policy =>
-      val fields = upickle.default.writeJs(original.graders)
-      fields("availableGraders")(0)("comparisonPolicy") = policy
+      val group = upickle.default.writeJs(original.graders)
+      val checks = group("availableGraders").arr.toVector
+      val invalidShape = ujson.Obj.from(checks.head.obj.toMap.updated("comparisonPolicy", policy))
+      val fields = ujson.Obj.from(group.obj.toMap.updated("availableGraders", ujson.Arr.from(invalidShape +: checks.tail)))
       val invalid = original.toSerialized.withMapAdded(Map("graders" -> fields))
       val error = intercept[SerializedException](WorkbookElementFactory.parse(invalid))
       assert(error.msg.contains("turtle-invalid-policy"))
