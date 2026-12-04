@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
 /** Module 4: a pattern on every module of a Normalized Python program, rewriting its tree bottom-up ([[PythonAstRewrite]]).
   * Normalizing itself ([[NormalizePython]]) runs before.
   */
-private[conversion] sealed abstract class PythonTreePattern(override val id: String, english: String, german: String)
+private[conversion] sealed abstract class PythonTreePattern(override val id: String, override val relevant: Boolean, english: String, german: String)
     extends SameTypePattern[Program[PythonModule[Normalized]]] {
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(english, german)
 
@@ -35,9 +35,10 @@ private[conversion] sealed abstract class PythonTreePattern(override val id: Str
 }
 
 /** `if __name__ == "__main__":` holds whenever the program runs, so its body is module code; a final `main()` in it is
-  * then the usual entry point. Only a guard without `else` at module level.
+  * then the usual entry point. Only a guard without `else` at module level. Relevant: Python is written back without
+  * the guard.
   */
-private[conversion] object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard",
+private[conversion] object RemoveMainGuard extends PythonTreePattern("python-remove-main-guard", relevant = true,
     "The main guard if __name__ == \"__main__\": becomes module code.", "Die Abfrage if __name__ == \"__main__\": wird Modulcode.") {
   private def guarded(statement: PythonStatement[Normalized]): Option[Vector[PythonStatement[Normalized]]] = statement match {
     case PythonIf(_, PythonBinary(_, PythonName(_, "__name__"), PythonBinaryOperator.Equal, PythonLiteral(_, PythonLiteralKind.Text, raw)),
@@ -55,8 +56,10 @@ private[conversion] object RemoveMainGuard extends PythonTreePattern("python-rem
   }
 }
 
-/** `print(..., file=sys.stderr)` prints to the error stream: the shared `print_to_err(...)`. */
-private[conversion] object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream",
+/** `print(..., file=sys.stderr)` prints to the error stream: the shared `print_to_err(...)`. Not relevant: Python
+  * writes `print_to_err(...)` back as `print(..., file=sys.stderr)`.
+  */
+private[conversion] object PrintToErrorStream extends PythonTreePattern("python-print-to-error-stream", relevant = false,
     "print(..., file=sys.stderr) becomes print_to_err(...).", "print(..., file=sys.stderr) wird print_to_err(...).") {
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
     case PythonCall(origin, callee @ PythonName(_, "print"), arguments) if arguments.exists(isErrorStream) =>

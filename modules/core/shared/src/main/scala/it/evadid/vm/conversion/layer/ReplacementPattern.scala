@@ -16,8 +16,13 @@ private[conversion] trait ReplacementPattern[I <: GenericAstElement, O <: Generi
 
   def patternDescription: LanguageMap[HumanLanguage]
 
+  /** Whether applying this pattern changes how the student's source code looks ([[PatternInfo.relevant]]); each pattern
+    * declares it, with its reason.
+    */
+  def relevant: Boolean
+
   /** The pattern as diagnostics and pattern lists name it. */
-  final def info: PatternInfo = PatternInfo(PatternId(id), patternDescription)
+  final def info: PatternInfo = PatternInfo(PatternId(id), patternDescription, relevant)
 
   def matchesPattern(ast: I): Boolean
 

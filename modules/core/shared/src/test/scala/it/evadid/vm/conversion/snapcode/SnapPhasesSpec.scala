@@ -78,7 +78,7 @@ class SnapPhasesSpec extends FunSuite {
 
   /** The patterns a reading applied, by id, with their English messages. */
   private def applied(result: PipelineResult[?]): Vector[(String, String)] =
-    result.diagnostics.collect { case diagnostic @ PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id)) =>
+    result.diagnostics.collect { case diagnostic @ PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id, _)) =>
       id.value -> diagnostic.text }
 
   test("timed speech says and thinks without its duration, reported once per block on the Adjusted layer") {
@@ -125,7 +125,7 @@ class SnapPhasesSpec extends FunSuite {
     it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(timed, Seq(it.evadid.core.datastructures.language.AppLanguage.Python))
       .targets.values.head match {
       case it.evadid.vm.conversion.TargetConversion.WithChanges(changes) =>
-        assert(changes.exists(change => change.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("snap-timed-speech")) &&
+        assert(changes.exists(change => change.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("snap-timed-speech"), relevant = true) &&
           change.layer == PipelineLayer.Adjusted && change.location.isEmpty), changes)
       case other => fail(s"timed speech converts with its change: $other")
     }

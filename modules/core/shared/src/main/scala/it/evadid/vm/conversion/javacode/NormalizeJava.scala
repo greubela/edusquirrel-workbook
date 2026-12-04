@@ -22,9 +22,12 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
     "Java's shorthand assignments become plain assignments.", "Javas Kurzformen von Zuweisungen werden einfache Zuweisungen.")
 
-  val compoundAssignment: PatternInfo = PatternInfo("java-compound-assignment", "A compound assignment x op= y becomes x = x op y.",
-    "Eine Zuweisung x op= y wird x = x op y.")
-  val increment: PatternInfo = PatternInfo("java-increment", "An increment i++ becomes i = i + 1.", "Ein Inkrement i++ wird i = i + 1.")
+  /** Relevant: written back, `x += y` reads `x = x + y`. */
+  val compoundAssignment: PatternInfo = PatternInfo("java-compound-assignment", relevant = true,
+    "A compound assignment x op= y becomes x = x op y.", "Eine Zuweisung x op= y wird x = x op y.")
+  /** Relevant: written back, `i++` reads `i = i + 1`. */
+  val increment: PatternInfo = PatternInfo("java-increment", relevant = true, "An increment i++ becomes i = i + 1.",
+    "Ein Inkrement i++ wird i = i + 1.")
 
   override val patterns: Vector[PatternInfo] = Vector(compoundAssignment, increment)
 

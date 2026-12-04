@@ -56,9 +56,11 @@ enum PipelineDiagnosticKind derives ReadWriter {
     */
   @upickle.implicits.key("loss")
   case Loss
-  /** An automatic transformation: the step applied the pattern `pattern` ([[it.evadid.vm.conversion.layer.AppliedPattern]]). */
+  /** An automatic transformation: the step applied the pattern `pattern`, whose change is `relevant` or not
+    * ([[PatternInfo.relevant]], [[it.evadid.vm.conversion.layer.AppliedPattern]]).
+    */
   @upickle.implicits.key("applied-pattern")
-  case AppliedPattern(pattern: PatternId)
+  case AppliedPattern(pattern: PatternId, relevant: Boolean)
 }
 
 /** A translatable warning or error, located where the step knows the place. A failure to convert a program keeps its

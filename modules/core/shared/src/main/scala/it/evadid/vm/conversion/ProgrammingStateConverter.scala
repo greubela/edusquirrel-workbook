@@ -168,10 +168,10 @@ object ProgrammingStateConverter {
       })))
 
   /** What converting `state` to each of `targets` does ([[convertToLanguage]]): blocked, lossless or with its changes
-    * located by definition, and what reading a Java or Python state changes: the patterns its reading steps applied
-    * before a failure (the parts made unsupported included; not its losses), each located by the innermost definition
-    * holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program is
-    * converted). The state's own language converts losslessly. Workers compute it for editors ([[ConversionAnalysis]]).
+    * located by definition, and what reading a Java or Python state changes: the relevant patterns its reading steps
+    * applied before a failure (the parts made unsupported included; not its losses), each located by the innermost
+    * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program
+    * is converted). The state's own language converts losslessly. Workers compute it for editors ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
     val raw = state match {

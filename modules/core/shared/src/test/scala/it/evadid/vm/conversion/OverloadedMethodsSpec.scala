@@ -15,7 +15,7 @@ import munit.FunSuite
   * Overloads with as many parameters, and constructor overloads, have no shared form.
   */
 class OverloadedMethodsSpec extends FunSuite {
-  private val unsupportedStatement = PipelineDiagnosticKind.AppliedPattern(PatternId("java-unsupported-statement"))
+  private val unsupportedStatement = PipelineDiagnosticKind.AppliedPattern(PatternId("java-unsupported-statement"), relevant = true)
 
   private def state(text: String, language: ProgrammingLanguage = Java) = ProgrammingState.fromRaw(text, language, KnownDependencies.libraries)
 
@@ -210,7 +210,7 @@ class OverloadedMethodsSpec extends FunSuite {
     val text = "def f(a):\n    return a\n\ndef f(a, b):\n    return a + b\n\nprint(f(1, 2))\n"
     val read = ProgrammingStateInternalRepresentation.fromRaw(text, Python)
     val adjusted = ProgrammingStateConverter.read(read.raw).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
-      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-unsupported-statement")))
+      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-unsupported-statement"), relevant = true))
     assertEquals(adjusted.map(diagnostic => diagnostic.location.get.span.text(text) -> diagnostic.text), Vector(
       "def f(a, b):\n    return a + b" -> ("Not supported: Python replaces the function f defined before by this one; the shared form keeps " +
         "functions of one name and other numbers of parameters as overloads.")))

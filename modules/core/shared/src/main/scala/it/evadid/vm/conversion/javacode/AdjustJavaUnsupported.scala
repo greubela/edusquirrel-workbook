@@ -26,10 +26,13 @@ private[conversion] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompil
     "Java without a shared form becomes an unsupported part with its reason.",
     "Java ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.")
 
-  val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement",
+  /** Relevant, as [[unsupportedExpression]]: only Java keeps the part, as its text; other languages, blocks and diagrams
+    * lose it.
+    */
+  val unsupportedStatement: PatternInfo = PatternInfo("java-unsupported-statement", relevant = true,
     "A declaration or statement without a shared form becomes an unsupported part.",
     "Eine Deklaration oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.")
-  val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression",
+  val unsupportedExpression: PatternInfo = PatternInfo("java-unsupported-expression", relevant = true,
     "An expression without a shared form becomes an unsupported part.", "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.")
 
   override val patterns: Vector[PatternInfo] = Vector(unsupportedStatement, unsupportedExpression)
