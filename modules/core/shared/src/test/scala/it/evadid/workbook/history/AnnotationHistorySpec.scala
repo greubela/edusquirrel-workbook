@@ -93,6 +93,31 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(cleaned.annotationEvents.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1, "requests stay")
   }
 
+  test("a completed run supersedes only stopped and failed runs of the same main method; completion wins a time tie") {
+    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+    def main(owner: String) = Some(StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
+      StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))
+    def run(status: AnnotationStatus, main: Option[StructurePath], seconds: Int) =
+      AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 0, main), at.plusSeconds(seconds))
+    def runs(history: InteractionHistory[F]) = history.annotationEvents.collect {
+      case event: AnnotationGeneratedEvent[F] => event.record.status -> event.record.value.asInstanceOf[ProgramTrace].main
+    }
+    val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
+    // First's run stopped for Second's, at the same time on a coarse clock; Second's earlier failure is superseded.
+    val cleaned = answered.addAnnotation(run(AnnotationStatus.Failed("boom"), main("Second"), 1))
+      .addAnnotation(run(AnnotationStatus.Stopped, main("First"), 2))
+      .addAnnotation(run(AnnotationStatus.Completed, main("Second"), 2))
+      .cleanedHistory()
+    assertEquals(runs(cleaned), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Stopped -> main("First"),
+      AnnotationStatus.Completed -> main("Second")), "another main's stopped run stays")
+    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(main("Second")))
+    assertEquals(cleaned.annotationForState(ProgramTraceFormat, program), Some(AnnotationState.Generated(AnnotationStatus.Completed,
+      ProgramTrace(log, 0, main("Second")), at.plusSeconds(2))))
+    val completedFirst = cleaned.addAnnotation(run(AnnotationStatus.Completed, main("First"), 3)).cleanedHistory()
+    assertEquals(runs(completedFirst), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Completed -> main("First"),
+      AnnotationStatus.Completed -> main("Second")), "First's completed run supersedes its stop")
+  }
+
   test("a trace keeps its latest entries and counts the omitted ones; parts append") {
     val many = (1 to ProgramTrace.maxEntries + 7).map(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i\n"))
     val trace = ProgramTrace.of(many)

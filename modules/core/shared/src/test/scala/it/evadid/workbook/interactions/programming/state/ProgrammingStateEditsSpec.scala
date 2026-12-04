@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.state
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
@@ -82,7 +83,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
     val xml = state.toSnapXml
     assert(xml.contains("<l>k2</l>") && xml.contains("""<block var="k2"/>""") && xml.contains("""<block s="doSetVar"><l>k</l><l>5</l></block>"""), xml)
     for language <- Seq(Python, Java) do {
-      val converted = state.convertToLanguage(language).toOption.getOrElse(fail(s"no $language form"))
+      val converted = ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"no $language form"))
       assertEquals(drawing(converted), List(2.0, 5.0), language.toString)
     }
     assert(state.toPythonCode.contains("    k2: int = 2"), state.toPythonCode)
@@ -109,7 +110,6 @@ class ProgrammingStateEditsSpec extends FunSuite {
 
   test("edits of a lowered program (blocks, Snap's green flag) keep the entry function and its locals") {
     import it.evadid.vm.code.others.BeStartProgram
-    import it.evadid.vm.conversion.ProgrammingStateConverter
     val python = ProgrammingState.fromRaw("from turtle import *\n\nsize: int = 2\n\ndef main():\n    step: int = 3\n    forward(size * step)\n\nmain()\n", Python, KnownDependencies.libraries)
     val original = python.toBeExpression.expression.asInstanceOf[BeStartProgram]
     val lowered = ProgrammingStateConverter.withoutEntryFunction(original)

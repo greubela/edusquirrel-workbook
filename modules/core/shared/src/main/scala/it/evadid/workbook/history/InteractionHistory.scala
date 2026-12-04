@@ -142,17 +142,19 @@ case class InteractionHistory[F <: InteractionFormat](
 
   /** Removes superseded DEFAULT and TEMPORARY answers and upgraded ones with the feedback of only those answers; see
     * [[InteractionHistory.retained]]. Feedback of retained answers stays, except stopped and failed annotations that a
-    * completed annotation of the same answer and format supersedes: the completed one is the answer's result, whatever
-    * their times (a coarse clock, as Scala.js's, can give them the same time).
+    * completed annotation of the same answer, format and request supersedes ([[AnnotationFormat.sameRequest]]: a run
+    * of the same main method): the completed one is that request's result, whatever their times (a coarse clock, as
+    * Scala.js's, can give them the same time).
     */
   def cleanedHistory(): InteractionHistory[F] = {
     val states = InteractionHistory.retained(answerStates)
     val obsolete = answerEvents.filterNot(event => states(InteractionState(event.newState, event.updateImportance, event.timestamp)))
     val obsoleteAnswers = obsolete.map(stateOf) -- states.map(state => referenceOf(state.value))
-    val generated = annotationEvents.collect { case event: AnnotationGeneratedEvent[F] => event }
-    val completed = generated.collect { case event if event.record.status == AnnotationStatus.Completed => (stateOf(event), event.format) }
-    val superseded = generated.filter(event => event.record.status != AnnotationStatus.Completed &&
-      completed((stateOf(event), event.format))).map(event => event: InteractionEvent[F])
+    val generated = annotationEvents.toSeq.collect { case event: AnnotationGeneratedEvent[F] => (event, stateOf(event), annotationRecord(event)) }
+    val completed = generated.collect { case (_, answer, record) if record.status == AnnotationStatus.Completed => (answer, record) }
+      .groupMap((answer, record) => (answer, record.format))(_._2)
+    val superseded = generated.collect { case (event, answer, record) if record.status != AnnotationStatus.Completed &&
+      completed.getOrElse((answer, record.format), Nil).exists(InteractionHistory.sameRequest(_, record)) => event: InteractionEvent[F] }
     copy(events = InteractionEvents(events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete -- superseded))
   }
 
@@ -186,20 +188,24 @@ case class InteractionHistory[F <: InteractionFormat](
     }
   }
 
-  /** The latest generated annotation of `format` for `state`. */
+  /** The latest generated annotation of `format` for `state`; completion wins a timestamp tie (a coarse clock, as
+    * Scala.js's, can give a run the time of the run of another main method stopped for it).
+    */
   def completedAnnotation[A](format: AnnotationFormat[InteractionFormat.State[F], A], state: InteractionFormat.State[F]): Option[AnnotationRecord[A]] = {
     val answer = referenceOf(state)
     // The format determines the value's type.
     annotationEvents.collect { case event: AnnotationGeneratedEvent[F] if stateOf(event) == answer && event.format == format => annotationRecord(event) }
-      .maxByOption(_.time).map(_.asInstanceOf[AnnotationRecord[A]])
+      .maxByOption(InteractionHistory.recency).map(_.asInstanceOf[AnnotationRecord[A]])
   }
 
-  /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie. */
+  /** The latest annotation of `format` for `state`: generated, or only requested; a result wins a timestamp tie, a
+    * completed one over others ([[completedAnnotation]]).
+    */
   def annotationForState[A](format: AnnotationFormat[InteractionFormat.State[F], A],
       state: InteractionFormat.State[F]): Option[AnnotationState[A]] = {
     val answer = referenceOf(state)
     val latest = InteractionEvents.latestTies(annotationEvents.filter(event => stateOf(event) == answer && event.format == format))
-    latest.collect { case event: AnnotationGeneratedEvent[F] => annotationRecord(event) }.maxByOption(_.time) match {
+    latest.collect { case event: AnnotationGeneratedEvent[F] => annotationRecord(event) }.maxByOption(InteractionHistory.recency) match {
       // The format determines the value's type.
       case Some(record) => Some(AnnotationState.Generated(record.status, record.value.asInstanceOf[A], record.time))
       case None => latest.headOption.map(event => AnnotationState.Requested(event.timestamp))
@@ -228,6 +234,16 @@ case class InteractionHistory[F <: InteractionFormat](
 }
 
 object InteractionHistory {
+  /** Whether `completed` and `other`, records of one answer and format, answer the same requests
+    * ([[AnnotationFormat.sameRequest]]).
+    */
+  private def sameRequest[A](completed: AnnotationRecord[A], other: AnnotationRecord[?]): Boolean =
+    // The format determines the value's type.
+    completed.format.sameRequest(completed.value, other.value.asInstanceOf[A])
+
+  /** Orders annotation records by time, a completed one after others of the same time. */
+  private def recency(record: AnnotationRecord[?]): (Instant, Boolean) = (record.time, record.status == AnnotationStatus.Completed)
+
   /** The answers a cleanup keeps: DEFAULT answers only while no other answer exists, TEMPORARY answers only while
     * they are the latest, and no answer that the next one upgrades (the same answer with a higher importance, e.g. MINOR
     * committed as MAJOR, also at the same time). The latest answer always remains.

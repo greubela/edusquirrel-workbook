@@ -53,6 +53,12 @@ final case class CodeComponentEditorState(
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
   remain (`EvaEditorEnvironment.partialAnswer`).
+- Commit button (`CodeComponentEditor.commitStatus`): what a forced commit writes is computed in a Future and kept
+  with the drafts it was computed from (`forced`); compared with the current drafts, the button shows «Keine
+  ungespeicherten Änderungen» (check mark, disabled) while no draft changes the program, «(Änderungen werden
+  analysiert)» while the result is of earlier drafts, «Mit Änderungen übernehmen» (warning icon; tooltip and
+  description list the rewrites) when the commit makes relevant rewrites, else «Übernehmen»; only the first shows the
+  check mark. Enabled, a click commits as Ctrl+S.
 - Commit requests: `InteractionController.requestCommit` (grading on request, `ProgramTraceSource.run`) and Eva's
   language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
   switch converts the committed answer after that commit.

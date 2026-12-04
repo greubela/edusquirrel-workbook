@@ -1,5 +1,6 @@
 package it.evadid.vm.editing.tree
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -146,8 +147,8 @@ class BeProgramEditingSpec extends FunSuite {
   test("expression states are edited in the block representation") {
     val state = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).toBeExpression
     assertEquals(state.associatedLanguage, EvaLanguage)
-    val converted = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).convertToLanguage(EvaLanguage).toOption
+    val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), EvaLanguage).toOption
     assertEquals(converted, Some(state))
-    assert(state.convertToLanguage(Python).toOption.get.toString.contains("forward(10)"))
+    assert(ProgrammingStateConverter.convertToLanguage(state, Python).toOption.get.toString.contains("forward(10)"))
   }
 }

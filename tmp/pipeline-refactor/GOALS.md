@@ -69,13 +69,13 @@ Refactor:
   `JavaMethodEditing`/`PythonMethodEditing`, `mergeInto` and `KnownDependencies.detectedIn` read text again outside the
   layered route. Target: all of them read the cached Parsed layer (`SourceProgram[Node[Parsed]]`); delete the structure
   step afterwards (it is DESIGN.md plan step 4, still unfinished).
-- `ProgrammingStateDerivations` is a second API (per-state lazy vals: `expression`, `javaCode`, `convertToLanguage`,
-  `appliedPatterns`) beside `ProgrammingStateConverter`; it re-joins a state to one text and reads it again. With goal 6
-  it shrinks to "state → RawProgram/Parsed, then the converter".
+- Done: `ProgrammingStateDerivations` (`state.derivations`, `state.convertToLanguage`) is gone; callers use
+  `ProgrammingStateConverter.toBeExpression(state)` and `convertToLanguage(state, language)`, cached per state by
+  `StateConversion` (`private[vm]`). The state's `toBeExpression`, `toJavaState`, … are their results (throwing).
 - Done (S2): `ConversionResult`/`ConversionInfo` are gone; `convertToLanguage` returns `PipelineResult[ProgrammingState]`
   with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
-  The integer-width loss is still computed in `convertToLanguage` from the Java source (a fact of the source, not of the
-  shared tree), attributed to the writing step.
+  Done: the integer-width loss is Java's lowering step's `Loss` (`JavaFrontend.integerWidths`); the parts without a
+  form in the target fail the target's writing step (`StateConversion`).
 - *(S5: step objects `private[vm]`; node families stay public for `ParsedProgram` and the gutters.)* The layers are
   not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing, analysis and flowchart gutters read
   Parsed trees directly. Acceptable once they read them through one cached accessor.
@@ -135,8 +135,9 @@ Done:
   ordered patterns per layer.
 
 Refactor / open:
-- Callers that drop the result: `ProgrammingState.fromRaw` (returns a bare state), `ProgrammingStateDerivations.expression`
-  (`orThrow`). The new state constructor (goal 6) returns `PipelineResult[state]`.
+- Done: `readState` reads every language (converter 1); `ProgrammingState.fromRaw` is its throwing delegate, kept for
+  fixed texts and tests. Previews, the sort panel and `ProgramDataTestGrader` use the results of `readState`,
+  `toBeExpression(state)` and `convertToLanguage`.
 
 Done (2026-12-03):
 - Snap's normalizing and adjusting steps are explicit patterns (`SnapPatterns`: `snap-variable-getter`,
@@ -275,11 +276,12 @@ the base; later streams get their own branch and PR into the base, which merges 
     (plain Run keeps `AnnotationRequest.OfAnswer`, the first main); the console may show `ProgramTrace.main`. Workers
     take `ProgramAnalysisRequest(state, main)`; `ProgrammingStateConverter.withEntry(raw, path)` is the
     selected BeExpression.
-  - Open: `cleanedHistory` drops a stopped/failed run superseded by a completed one of the same answer regardless of
-    its main. *(Fixed.)* A first Java class overloading `main` (with further global scripts) lowers its start to an
+  - Open: none. *(Fixed.)* A first Java class overloading `main` (with further global scripts) lowers its start to an
     entry function `main1` that startup calls, so a chosen later main skips it (`EntryFunction.startingAt` removes the
-    calls of `JavaToNeutral.firstStartNames`); a Python main's span starts at its `def` line, after decorators
-    (`PythonFunctionDef.signature`). A Java main's span still starts at its annotations.
+    calls of `JavaToNeutral.firstStartNames`); a main's span starts at its signature, after Java's annotations
+    (`JavaMethodDef.signature`) or Python's decorators (`PythonFunctionDef.signature`); `cleanedHistory` drops a
+    stopped/failed run only for a completed one of the same answer, format and request (`AnnotationFormat.sameRequest`:
+    the same main; deployed GdP runs compare by the start main they are given), and completion wins a time tie.
   - *UI part 1 done (class diagram):* `resources/icons/flag.svg` (`UiIcon.Flag`, keeps its green); the worker's
     `ProgramAnalysis.mains` (`ProgramAnalysis.mainsOf`, also the annotator's) reach `CodeComponentEditor` like the
     unknown boxes (`ProgramAnalyzer.latest`), and `UmlStructureSelector.MainFlags` ends each main's row in a flag
@@ -320,4 +322,4 @@ the base; later streams get their own branch and PR into the base, which merges 
     `UncommittedChanges.text`) is gone, and `UncommittedChanges` reads each owner's unreadable code and places it
     through its pieces.
   - Left: the flowchart gutters and `vm.analysis` source warnings read the Parsed node families (and the cached
-    lowering), which keeps them public; `ProgrammingStateDerivations` stays the per-state memo behind the converter.
+    lowering), which keeps them public.

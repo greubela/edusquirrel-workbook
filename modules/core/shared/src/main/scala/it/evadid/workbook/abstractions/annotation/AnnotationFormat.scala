@@ -20,6 +20,11 @@ sealed trait AnnotationFormat[-S, A] {
 
   /** Whether `value`, recorded for `state`, is what `request` asks for, so the request reuses it. */
   def answers(state: S, value: A, request: AnnotationRequest): Boolean
+
+  /** Whether two values recorded for one answer answer the same requests ([[answers]]), so that a completed one
+    * supersedes the other when it stopped or failed; by default every value answers every request alike.
+    */
+  def sameRequest(first: A, second: A): Boolean = true
 }
 
 object AnnotationFormat {
@@ -43,6 +48,9 @@ object AnnotationFormat {
       */
     def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
       it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
+
+    /** Runs of the same main method. */
+    override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main
   }
 
   lazy val knownFormats: Seq[AnnotationFormat[?, ?]] = List(ProgramTraceFormat)

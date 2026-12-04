@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import {codeMirrorExports} from './build-codemirror.mjs';
 const root = path.resolve(import.meta.dirname, '../..');
-test('CodeMirror comes only from the bundle of locked packages, not from a module CDN', async () => {
+test('CodeMirror comes only from the vendored bundle in the program resources, not from a module CDN or a build', async () => {
   const facade = await readFile(path.join(root,'modules/core/js/src/main/scala/it/evadid/facades/CodeMirror.scala'),'utf8');
-  const packages = JSON.parse(await readFile(path.join(root,'package.json'),'utf8')).devDependencies;
-  assert.doesNotMatch(facade, /https:\/\//, 'the facade imports the local bundle');
-  for (const name of Object.keys(codeMirrorExports)) assert(packages[name], `${name} is a locked dependency`);
+  const bundle = await readFile(path.join(root,'resources/programs/20261203CodeMirror/codemirror.mjs'),'utf8');
+  assert.doesNotMatch(facade, /https:\/\//, 'the facade imports the vendored bundle');
+  assert(facade.includes('"programs/20261203CodeMirror/codemirror.mjs"'), 'the facade imports the vendored bundle as a resource');
+  assert.match(bundle, /^\/\*[\s\S]*MIT License[\s\S]*?\*\//, 'the bundle starts with its packages and their licence');
+  const scripts = JSON.parse(await readFile(path.join(root,'package.json'),'utf8')).scripts;
+  assert(!Object.values(scripts).some(script => /codemirror/i.test(script)), 'no npm script builds CodeMirror');
 });

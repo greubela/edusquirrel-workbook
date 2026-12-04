@@ -20,7 +20,7 @@ class OverloadedMethodsSpec extends FunSuite {
   private def state(text: String, language: ProgrammingLanguage = Java) = ProgrammingState.fromRaw(text, language, KnownDependencies.libraries)
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = state.convertToLanguage(language)
+    val result = ProgrammingStateConverter.convertToLanguage(state, language)
     assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
     result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }

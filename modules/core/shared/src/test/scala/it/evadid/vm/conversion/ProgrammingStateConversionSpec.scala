@@ -87,7 +87,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     }
   }
 
-  test("one immutable state shares conversion and turtle derivations across consumers") {
+  test("equal immutable states share conversion and turtle derivations across consumers") {
     val source = ProgrammingState.fromRaw("forward(7)", Python, KnownDependencies.libraries)
     assert(source.toBeExpression eq source.toBeExpression)
     assert(source.toJavaState eq source.toJavaState)
@@ -95,7 +95,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assert(source.toBeExpression.turtleCommandExecutionInfo eq source.toBeExpression.turtleCommandExecutionInfo)
     assert(source.toBeExpression.turtleCommandSites eq source.toBeExpression.turtleCommandSites)
     val other = ProgrammingState.fromRaw("forward(7)", Python, KnownDependencies.libraries)
-    assert(!(source.derivations eq other.derivations))
+    assert(other.toBeExpression eq source.toBeExpression)
     assertEquals(other.toBeExpression.turtleCommandExecutionInfo, source.toBeExpression.turtleCommandExecutionInfo)
   }
 
@@ -294,7 +294,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     )
     cases.foreach { source =>
       val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-      val result = state.convertToLanguage(Python)
+      val result = ProgrammingStateConverter.convertToLanguage(state, Python)
       assert(result.losesFunctionality || state.toBeExpression.unknownDependency.nonEmpty, clue = source)
       assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)), state)
     }
@@ -391,11 +391,11 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("Java integer arithmetic runs with the shared numeric semantics") {
     // Integer division and remainder keep Java's meaning; the shared numeric type has no fixed width, so int overflow
-    // is not preserved, which the conversion reports (ProgrammingStateDerivations' overflow warning).
+    // is not preserved, which reading Java reports as a loss.
     val state = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { " +
       "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }", Java, KnownDependencies.libraries)
     assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
-    assert(state.convertToLanguage(Python).messages.exists(_.text.contains("overflow is not preserved")))
+    assert(ProgrammingStateConverter.convertToLanguage(state, Python).messages.exists(_.text.contains("overflow is not preserved")))
   }
 
   test("the full Java exercise default runs without replacing its source or id") {
@@ -478,7 +478,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
   test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
     val hinted = ProgrammingState.fromRaw("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n", Python, KnownDependencies.libraries)
     Seq(Java, SnapLanguage).foreach { target =>
-      val result = hinted.convertToLanguage(target)
+      val result = ProgrammingStateConverter.convertToLanguage(hinted, target)
       assert(result.toOption.nonEmpty, result.messages.toString)
       assert(!result.losesFunctionality, s"$target: ${result.messages}")
     }

@@ -112,7 +112,7 @@ class ConversionAnalysisSpec extends FunSuite {
       case other => fail(s"Python converts with changes: $other")
     }
     assert(changes.exists(_.path.contains(path(cls("Main"), function("draw", "int")))), changes)
-    assert(changes.exists(change => change.layer == PipelineLayer.Writing && change.kind == PipelineDiagnosticKind.Loss), changes)
+    assert(changes.exists(change => change.step.value == "java-lowering" && change.kind == PipelineDiagnosticKind.Loss), changes)
     assertEquals(analysis.reading, ProgrammingStateConverter.conversionAnalysis(convertible, Nil).reading)
     assert(analysis.targets(EvaLanguage).isInstanceOf[TargetConversion.WithChanges], analysis.targets(EvaLanguage))
     val sameArity = state("class Main {\n  static void draw(int size) { }\n  static void draw(double size) { }\n}", Java)

@@ -63,6 +63,8 @@
     border-color: var(--control-accent);
     color: var(--control-accent);
 }
+/* Its icon warns, as Run's and the tabs' do, while committing would make relevant changes. */
+.eva-editor__commit > .eva-editor__commit-warning { color: var(--editor-warning-ink, currentColor); }
 /* Run warns while committing the drafts first would make relevant changes: a small warning icon beside its own, as a
    language tab shows it; its tooltip and description list the changes. */
 .programming-execution__warning {

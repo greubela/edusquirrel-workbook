@@ -4,6 +4,7 @@ package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
 import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
@@ -98,14 +99,15 @@ case class ProgramDataTestGrader(
   /** Status plus an optional explanation; exposed for authoring checks. */
   def evaluate(state: ProgrammingState): (GradingStatus, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
-    val execution = try {
-      val program = state.toBeExpression
-      if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
-        Left("The program contains unsupported or unfinished source.")
-      else Right(program.execute(ProgramEntry.Call(function, arguments), limits))
-    }
-    catch {
-      case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
+    val execution = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(_.getMessage).flatMap { program =>
+      try {
+        if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
+          Left("The program contains unsupported or unfinished source.")
+        else Right(program.execute(ProgramEntry.Call(function, arguments), limits))
+      }
+      catch {
+        case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
+      }
     }
     execution match {
       case Left(problem) =>

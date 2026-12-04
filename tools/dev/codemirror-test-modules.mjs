@@ -1,9 +1,13 @@
 import fs from 'node:fs/promises';
-import {codeMirrorBundle} from './build-codemirror.mjs';
+import path from 'node:path';
 
-// Serves the client's CodeMirror bundle (built by tools/dev/build-codemirror.mjs); `gate` delays it, `fail` refuses it.
+const resource = '/resources/programs/20261203CodeMirror/codemirror.mjs';
+const codeMirrorBundle = path.resolve(import.meta.dirname, '../..' + resource);
+
+// Serves the client's vendored CodeMirror bundle as JavaScript, which the fixtures' static routes do not do for .mjs;
+// `gate` delays it, `fail` refuses it.
 export async function routeCodeMirrorBundle(page, {gate, fail = false, onRequest = () => {}} = {}) {
-  await page.route(url => url.pathname.endsWith('/artifacts/newest/codemirror.mjs'), async route => {
+  await page.route(url => url.pathname.endsWith(resource), async route => {
     onRequest();
     if (gate) await gate;
     if (fail) return route.fulfill({status:503, body:'Unavailable'});

@@ -11,7 +11,7 @@ import munit.FunSuite
 
 class ConversionDiagnosticsSpec extends FunSuite {
   test("conversion failures retain diagnostic categories and positions as values") {
-    val result = ProgrammingState.fromRaw("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java, KnownDependencies.libraries).convertToLanguage(Python)
+    val result = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java, KnownDependencies.libraries), Python)
     assertEquals(result.toOption, None)
     assert(result.losesFunctionality)
     val error = result.failure.getOrElse(fail("the failure is reported"))
@@ -42,7 +42,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
   test("Java Main preserves initialization order relative to other module statements") {
     val source = ProgrammingState.fromRaw("x = 1\nforward(x)\nx = 5\ny = x + 1\nforward(y)\n", Python, KnownDependencies.libraries)
-    val java = source.convertToLanguage(Java).toOption.get
+    val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     val expected = source.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(java.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
     assertEquals(java.toPythonState.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
@@ -50,29 +50,29 @@ class ConversionDiagnosticsSpec extends FunSuite {
 
   test("module helpers observe global assignments in source order") {
     val source = ProgrammingState.fromRaw("x = 1\ndef report():\n    forward(x)\nx = 6\nreport()\n", Python, KnownDependencies.libraries)
-    val java = source.convertToLanguage(Java).toOption.get
+    val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     assertEquals(java.toBeExpression.turtleCommandExecutionInfo.completedCommands,
       source.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
   test("integer widening is reported as a conversion loss rather than silently hidden") {
     val source = ProgrammingState.fromRaw("class Main { static int value = 5 / 2; public static void main(String[] args) {} }", Java, KnownDependencies.libraries)
-    val result = source.convertToLanguage(Python)
+    val result = ProgrammingStateConverter.convertToLanguage(source, Python)
     assert(result.toOption.nonEmpty)
     assert(result.losesFunctionality)
     assert(result.messages.exists(_.text.contains("integer")))
-    assert(!source.convertToLanguage(Java).messages.exists(_.text.contains("integer")))
+    assert(!ProgrammingStateConverter.convertToLanguage(source, Java).messages.exists(_.text.contains("integer")))
   }
 
-  test("a conversion reports reading's patterns by layer, each with its pattern id, and losses as its writing step's") {
+  test("a conversion reports reading's patterns by layer, each with its pattern id, and the loss of Java's integers as its lowering's") {
     val source = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i += 2;\n    i++;\n  }\n}", Java, KnownDependencies.libraries)
-    val result = source.convertToLanguage(Python)
+    val result = ProgrammingStateConverter.convertToLanguage(source, Python)
     val layers = result.byLayer.map((layer, steps) => layer -> steps.map(_.step.id.value))
     assert(layers.contains(PipelineLayer.Normalized -> Vector("java-normalize", "java-move-main-methods-to-global-code")), layers)
-    assertEquals(layers.last, PipelineLayer.Writing -> Vector("be-to-python"))
+    assertEquals(layers.last, PipelineLayer.LanguageIndependent -> Vector("java-lowering"))
     assertEquals(result.appliedPatterns.map(_.patternId.value).filter(_.startsWith("java-")).distinct,
       Vector("java-compound-assignment", "java-increment", "java-move-main-methods-to-global-code"))
-    assert(result.byLayer.last._2.flatMap(_.diagnostics).exists(_.kind == PipelineDiagnosticKind.Loss))
+    assertEquals(result.byLayer.last._2.flatMap(_.diagnostics).map(_.kind), Vector(PipelineDiagnosticKind.Loss))
   }
 
   test("each frontend lists its patterns per layer in the order they apply") {
@@ -101,8 +101,9 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true,
       "snap-unsupported-block" -> true, "intrinsics-read-snap" -> true,
       "neutral-while-to-counting-for" -> true))
-    val applied = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java)
-      .convertToLanguage(Python).appliedPatterns.filter(_.patternId.value.startsWith("java-"))
+    val applied = ProgrammingStateConverter.convertToLanguage(
+      ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
+      .appliedPatterns.filter(_.patternId.value.startsWith("java-"))
     assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant),
       Vector("java-increment" -> true, "java-move-main-methods-to-global-code" -> false), "applications carry their pattern's flag")
   }
