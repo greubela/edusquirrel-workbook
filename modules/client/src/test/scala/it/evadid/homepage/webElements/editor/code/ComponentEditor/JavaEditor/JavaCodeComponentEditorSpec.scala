@@ -719,6 +719,36 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a method edited in Function Mode, left for another mode, never reaches another method chosen afterwards") {
+    val state = answer()
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      typeInto(field(root), "public static void main(String[] args) {\n  forward(70);\n}")
+      eventually(state.now().definedClasses(main).contains("forward(70)"), "the edit commits").flatMap { _ =>
+        click(buttonNamed(root, "Class"))
+        eventually(status(root) == "Class view", "the class is shown")
+      }.flatMap { _ =>
+        // A field typed before the method moves it within its class.
+        typeInto(field(root), valueOf(field(root)).replace("  public static void main", "  static int count = 0;\n\n  public static void main"))
+        eventually(state.now().definedClasses(main).contains("count = 0"), "the field commits")
+      }.flatMap { _ =>
+        click(entry(root, "~twice(x: int): int"))
+        later(CodeComponentEditor.commitDelayMillis + 500)
+      }.flatMap { _ =>
+        val moved = mainClass.replace("forward(10)", "forward(70)")
+          .replace("  public static void main", "  static int count = 0;\n\n  public static void main")
+        assertEquals(heading(root), "Main.twice")
+        assertEquals(valueOf(field(root)), "static int twice(int x) {\n  return x * 2;\n}")
+        assertEquals(state.now().definedClasses(main), moved)
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        // What is typed there changes the chosen method only.
+        typeInto(field(root), "static int twice(int x) {\n  return x * 3;\n}")
+        eventually(state.now().definedClasses(main).contains("x * 3"), "the chosen method's edit commits")
+          .map(_ => assertEquals(state.now().definedClasses(main), moved.replace("x * 2", "x * 3")))
+      }
+    }
+  }
+
   test("commit requests (running, grading, switching languages) commit the drafts at once; so does unmounting") {
     val central = Central()
     val requests = EventBus[Unit]()

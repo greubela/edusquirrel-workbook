@@ -191,6 +191,22 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     assert.match(edited, /public static void staticAgain\(\)/);
     assert.match(edited, /public void instanceMethod\(\)\s*\{\s*Turtle\.forward\(7\);/,
       'method edits update the central full program and preserve other methods');
+    // A method edited in the Function mode, then left: choosing another method later (below, after Class Mode moved
+    // this one) shows and edits that method only.
+    await diagramEntry('square(side: int)').click();
+    await waitForDocumentPrefix('static void square(int side)');
+    await page.evaluate(() => {
+      const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+      view.dispatch({changes: {from: view.state.doc.toString().indexOf('{') + 1, insert: '\n    Turtle.forward(3);'}});
+    });
+    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'No unsaved changes');
+    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === 'No unsaved changes');
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await page.waitForFunction(() => {
+      const node = document.querySelector('dialog[open] .cm-editor');
+      return node && /static void square\(int side\)\s*\{\s*Turtle\.forward\(3\);/
+        .test(EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString());
+    });
     // Members typed right before a method in Class Mode are an addition to the class: they commit after the pause, or,
     // when committing rewrites them (a compound assignment), stay marked as added on their lines until Ctrl+S.
     await diagramPanel.getByRole('button', {name: 'Drawing', exact: true}).click();
@@ -232,9 +248,26 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     const selectedMode = () => page.evaluate(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
       .filter(tab => tab.getAttribute('aria-selected') === 'true').map(tab => tab.textContent.trim()).join());
     await openDiagram();
+    const program = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
     await diagramEntry('instanceMethod()').click();
     await waitForDocumentPrefix('public void instanceMethod()');
     assert.equal(await selectedMode(), 'Function');
+    assert.equal(await editor.locator('.java-function-editor__workspace-heading h3').textContent(), 'Drawing.instanceMethod');
+    await page.waitForTimeout(1500);
+    const chosen = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
+    assert.match(chosen, /^public void instanceMethod\(\)\s*\{\s*Turtle\.forward\(7\);\s*\}$/, 'the chosen method is shown');
+    assert.equal(await editor.locator('.java-function-editor__workspace-heading h3').textContent(), 'Drawing.instanceMethod');
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await waitForDocumentPrefix(program);
+    assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), program,
+    'choosing the method leaves the committed program as it was');
+    assert.match(program, /static void square\(int side\)\s*\{\s*Turtle\.forward\(3\);/);
+    await openDiagram();
+    await diagramEntry('instanceMethod()').click();
+    await waitForDocumentPrefix('public void instanceMethod()');
     await page.evaluate(() => {
       const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
       const text = view.state.doc.toString();

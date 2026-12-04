@@ -112,6 +112,10 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
   members). Otherwise the fallbacks above apply.
 - Ctrl/Cmd+click on a class or function name commits the drafts, then chooses the definition in the committed
   diagram, like a click in the diagram ([navigation](eva-editor-programming-state.md)).
+- A fragment editor mounted by a new choice shows the chosen fragment: on mount it locates its fragment in a
+  transaction of its own, after the choice's (`FragmentCodeEditor` mount refresh), so the fragment of its last mount,
+  e.g. a method edited before leaving the Function mode, never replaces it (`JavaCodeComponentEditorSpec`,
+  `PythonCodeComponentEditorSpec`: «… never reaches another method chosen afterwards»).
 - The diagram's boxes, flags, notes and marks still show the drafts. A selected entry that a draft makes unreadable is
   therefore not highlighted until the draft reads again or commits.
 
