@@ -88,9 +88,9 @@ dependencies (`FlowchartRequest`, `ProgrammingStateConverter.controlFlow`). The 
 
 ## Structure editors
 
-`CodeComponentEditor[S]` (`editor/code/ComponentEditor`) edits Java and Python answers alike: class, function
+`CodeComponentEditor` (`editor/code/ComponentEditor`) edits Java and Python answers alike: class, function
 and full-source views, creating only the selected one, and the class diagram for Eva's class diagram tab. Its
-`CodeComponentLanguage[S]` supplies what differs: the diagram, the entry point, the language's
+`CodeComponentLanguage` supplies what differs: the entry point, headings, the language's
 fragment editors and the dialogs adding classes and members (`JavaComponentLanguage` with
 `JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`).
 `CodeComponentNavigation` changes mode and selection together; the diagram highlights what the mode

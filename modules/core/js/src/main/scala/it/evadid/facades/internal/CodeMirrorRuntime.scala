@@ -205,35 +205,26 @@ private[evadid] object CodeMirrorRuntime {
     }
 
     def getDoc(): String = if isJava then javaSource else view.state.doc.toString()
+    /** The entries of a list passed from JavaScript, none for `null` or `undefined`. */
+    private def entries(value: js.Array[js.Object]): js.Array[js.Object] =
+      if value == null || js.isUndefined(value) then js.Array[js.Object]() else value
+    /** Dispatches `effect`, outside the undo history, while the editor exists. */
+    private def dispatchOutsideHistory(effect: js.Any): Unit = if !destroyed then
+      view.dispatch(js.Dynamic.literal(effects = effect, annotations = Libraries.Transaction.addToHistory.of(false)))
+
     def setDiagnostics(value: js.Array[js.Object]): Unit =
-      view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(
-        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value)))
-    def setChangeMarks(value: js.Array[js.Object]): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = changeMarks.effect.of(
-        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
-    def setLineNotes(value: js.Array[js.Object]): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = lineMarkers.notesEffect.of(
-        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
-    def setRunFlags(value: js.Array[js.Object]): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = lineMarkers.flagsEffect.of(
-        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
+      view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(entries(value))))
+    def setChangeMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(changeMarks.effect.of(entries(value)))
+    def setLineNotes(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.notesEffect.of(entries(value)))
+    def setRunFlags(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.flagsEffect.of(entries(value)))
     def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = if destroyed then js.undefined else
       Option(view.posAtCoords(js.Dynamic.literal(x = x, y = y))).map(_.asInstanceOf[Int])
         .flatMap(position => Option(view.state.wordAt(position)).map(_.asInstanceOf[SelectionRange]))
         .map(word => js.Dynamic.literal(from = word.from, to = word.to, name = view.state.doc.sliceString(word.from, word.to)))
         .fold[js.UndefOr[js.Dynamic]](js.undefined)(found => found)
-    def setLink(from: Int, to: Int): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = linkMark.effect.of(js.Array(from, to)),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
-    def setFirstLineNumber(value: Int): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = lineNumbers.reconfigure(numberGutter(value)),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
-    def setReadOnly(readOnly: Boolean): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = access.reconfigure(accessOf(readOnly)),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
+    def setLink(from: Int, to: Int): Unit = dispatchOutsideHistory(linkMark.effect.of(js.Array(from, to)))
+    def setFirstLineNumber(value: Int): Unit = dispatchOutsideHistory(lineNumbers.reconfigure(numberGutter(value)))
+    def setReadOnly(readOnly: Boolean): Unit = dispatchOutsideHistory(access.reconfigure(accessOf(readOnly)))
     def focus(): Unit = view.focus()
     def hasFocus(): Boolean = view.hasFocus
     def cursor(): Int = view.state.selection.main.head
