@@ -54,17 +54,18 @@ private[evadid] object CodeMirrorFlowchartRendering {
       header
     }
   }
-  /** The header line while the chart has a row on it, and the minimum height of each line whose rows need more than
-    * its text; a line's height is then the larger of both. Lines do not wrap, so a grown line's height is its line
-    * height (never below the editor's, `1lh`), which centres its text vertically.
+  /** The header line while the chart has a row on it, and the height of each line whose rows need more than the
+    * editor's `normal` line height. Lines do not wrap, so that height is the line's line height, which centres its text
+    * vertically.
     */
-  private def decorations(chart: Flowchart, state: State): DecorationSet = {
+  private def decorations(chart: Flowchart, state: State, normal: Double): DecorationSet = {
     val header = Option.when(chart.rows.contains(0))(Libraries.Decoration.widget(js.Dynamic.literal(
       widget = new Header(chart.minLineHeights.get(0)), block = true, side = -1)).range(0))
-    val lines = chart.minLineHeights.toList.sortBy(_._1).filter((line, _) => line >= 1 && line <= state.doc.lines).map {
-      (line, height) => Libraries.Decoration.line(js.Dynamic.literal(
-        attributes = js.Dynamic.literal(style = s"min-height: ${height}px; line-height: max(1lh, ${height}px)")))
-        .range(state.doc.line(line).from)
+    val lines = chart.minLineHeights.toList.sortBy(_._1)
+      .filter((line, height) => line >= 1 && line <= state.doc.lines && height > normal).map { (line, height) =>
+        Libraries.Decoration.line(js.Dynamic.literal(
+          attributes = js.Dynamic.literal(style = s"min-height: ${height}px; line-height: ${height}px")))
+          .range(state.doc.line(line).from)
     }
     Libraries.Decoration.set(js.Array((header.toList ++ lines)*), true)
   }
@@ -96,6 +97,8 @@ private[evadid] object CodeMirrorFlowchartRendering {
     */
   def extension(chartForDoc: (String, Seq[Double]) => Future[Flowchart]): Extension = {
     val ready = Libraries.StateEffect.define[Flowchart]()
+    // The editor's line height when a chart is shown: lines grow only beyond it.
+    val normal = Libraries.StateEffect.define[Double]()
     val empty = Flowchart.empty
     val field = Libraries.StateField.define[Flowchart](js.Dynamic.literal(
       create = (() => empty): js.Function0[Flowchart],
@@ -118,7 +121,7 @@ private[evadid] object CodeMirrorFlowchartRendering {
       }
       def show(source: String, next: Flowchart): Unit =
         if !destroyed.now() && view.state.doc.toString() == source && next != view.state.field(field) then
-          view.dispatch(js.Dynamic.literal(effects = ready.of(next)))
+          view.dispatch(js.Dynamic.literal(effects = js.Array(ready.of(next), normal.of(view.defaultLineHeight))))
       def inputs(): (String, Seq[Double]) = {
         val doc = view.state.doc
         // The header is one line high whether or not it is shown yet.
@@ -172,7 +175,8 @@ private[evadid] object CodeMirrorFlowchartRendering {
       create = (() => Libraries.Decoration.none): js.Function0[DecorationSet],
       update = ((current: DecorationSet, transaction: Transaction) =>
         transaction.effects.find(_.is(ready)).map(_.value.asInstanceOf[Flowchart])
-          .fold(current.map(transaction.changes))(decorations(_, transaction.state))
+          .fold(current.map(transaction.changes))(decorations(_, transaction.state,
+            transaction.effects.find(_.is(normal)).fold(0.0)(_.value.asInstanceOf[Double])))
       ): js.Function2[DecorationSet, Transaction, DecorationSet],
       provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]))
     js.Array[Extension](field, lineField, analysis, Libraries.gutter(js.Dynamic.literal(
