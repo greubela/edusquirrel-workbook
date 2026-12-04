@@ -51,6 +51,9 @@ abstract class FragmentCodeEditor[S, I](
     */
   val runFlags: Var[Seq[CodeMirrorEditor.RunFlag]] = Var(Nil)
 
+  /** Which names lead to a definition; their Ctrl/Cmd+clicks are reported in [[definitionClicks]]. */
+  val definitions: Var[String => Boolean] = Var(_ => false)
+
   /** What the editor edits, e.g. a class name or a method; `None` until something is selected. */
   val target: Signal[Option[I]] = fragment.signal.map(_.map(_.identity)).distinct
 
@@ -190,10 +193,14 @@ abstract class FragmentCodeEditor[S, I](
       current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(range.localize(source, _)))),
     runFlags = state.signal.combineWith(fragment.signal, runFlags.signal).map((source, current, all) =>
       current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(flag =>
-        range.localize(source, CodeMirrorEditor.Diagnostic(flag.line)).map(local => flag.copy(line = local.line))))))
+        range.localize(source, CodeMirrorEditor.Diagnostic(flag.line)).map(local => flag.copy(line = local.line))))),
+    definitions = definitions.signal)
 
   /** The main methods whose green flag in this editor was clicked. */
   def mainRuns: EventStream[StructurePath] = editor.mainRuns
+
+  /** The names leading to a definition clicked with Ctrl or Cmd held in this editor. */
+  def definitionClicks: EventStream[String] = editor.definitionClicks
 
   /** The marks of `changes` within the fragment at `range`, in the editor's (presented) text. */
   private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =

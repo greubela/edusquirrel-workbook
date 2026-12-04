@@ -101,6 +101,27 @@ class CodeComponentNavigationSpec extends FunSuite {
       "a method not found in the answer never falls back to its class")
   }
 
+  test("a name leads to its class, else its function near the selection; Ctrl+click chooses it".tag(DesignDecision)) {
+    val shared = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw(
+      "class Main {\n  static void main(String[] args) {}\n  static void draw() {}\n}\n\nclass Helper {\n  int size;\n  void draw() {}\n  void fill() {}\n}", Java)).editable
+    def names(key: Option[it.evadid.core.datastructures.uml.UmlEntityKey]) = key.map(found => found.className -> found.member.map(_.name))
+    assertEquals(names(Position.definition("Helper", shared, None)), Some("Helper" -> None))
+    assertEquals(names(Position.definition("fill", shared, None)), Some("Helper" -> Some("fill")))
+    assertEquals(Position.definition("draw", shared, None), None, "two classes define draw")
+    assertEquals(names(Position.definition("draw", shared, Some(shared.classes.find(_.name == "Helper").get.key))), Some("Helper" -> Some("draw")))
+    assertEquals(Position.definition("size", shared, None), None, "attributes and variables lead nowhere")
+    val mode = Var(Mode.Program)
+    val navigation = CodeComponentNavigation(mode, Position(Mode.Program, None), Val(shared))
+    navigation.goTo("fill")
+    assertEquals(navigation.position, Position(Mode.Function, Position.definition("fill", shared, None)))
+    navigation.goTo("draw")
+    assertEquals(names(navigation.position.selection), Some("Helper" -> Some("draw")), "near the selected function's class")
+    navigation.goTo("Main")
+    assertEquals(navigation.position, Position(Mode.Class, Some(shared.classes.find(_.name == "Main").get.key)))
+    navigation.goTo("size")
+    assertEquals(navigation.position.mode, Mode.Class, "a name leading nowhere changes nothing")
+  }
+
   test("a committed rename keeps the mode on the renamed entry; other changes keep the selection".tag(DesignDecision)) {
     def diagramOf(source: String) = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
     val source = program.toString

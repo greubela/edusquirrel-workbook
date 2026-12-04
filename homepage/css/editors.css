@@ -280,6 +280,11 @@
     border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
     pointer-events: none;
 }
+/* The name under the pointer that leads to its definition while Ctrl or Cmd is held (Ctrl/Cmd+click goes there). */
+.edusquirrel-code-mirror .cm-edusquirrel-link {
+    text-decoration: underline;
+    cursor: pointer;
+}
 /* A line's markers: the green flag that runs a main method (as in the class diagram) first, then one warning sign
    summarising the line's warnings, e.g. what switching editors or languages changes in the element starting there. */
 .edusquirrel-code-mirror .cm-edusquirrel-line-markers {

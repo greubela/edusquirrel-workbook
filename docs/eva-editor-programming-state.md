@@ -96,6 +96,11 @@ fragment editors and the dialogs adding classes and members (`JavaComponentLangu
 `CodeComponentNavigation` changes mode and selection together; the diagram highlights what the mode
 shows (`highlighted`): the function in Function Mode, its class in Class Mode and nothing in Full Mode,
 while the selection is kept for the next switch.
+Ctrl/Cmd+click on a class or function name in any of the code editors chooses its definition like a
+click in the diagram (`CodeComponentNavigation.goTo`, `Position.definition`: the class of that name,
+else the function in the selected class or in exactly one class; variables and attributes lead nowhere).
+While the key is held, such a name under the pointer is underlined (`CodeMirrorEditor.definitions`,
+the runtime's `nameAt`/`setLink`).
 
 `FractionalCodeEditorConfig` (`editor/config`) holds everything the editor configures: the selected
 `FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's `UmlDisplayConfig`

@@ -51,6 +51,15 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   /** Keeps the edited function, now at `key` of the answer, selected while its source changes in Function Mode. */
   def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key))
 
+  /** Whether a name leads to a definition near the selection ([[Position.definition]]). */
+  val definitions: Signal[String => Boolean] = diagram.combineWith(selected.signal)
+    .map((classes, key) => name => Position.definition(name, classes, key).nonEmpty)
+
+  /** Chooses the definition that `name` leads to near the selection ([[Position.definition]]), as a click in the diagram
+    * does; nothing for a name that leads to none.
+    */
+  def goTo(name: String): Unit = move(current => Position.definition(name, diagram.now(), current.selection).fold(current)(current.choose))
+
   /** Keeps the mode on the entry that a committed rename turned the selection into ([[Position.renamed]]). */
   def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next))
 }
@@ -122,6 +131,19 @@ object CodeComponentNavigation {
             .map(found => UmlEntityKey(className, Some(found)))
         }
       } yield renamed
+    }
+
+    /** The definition a name in the source leads to: the class of that name, else the function of that name in the
+      * class of `near` or, if there is none there, in exactly one class (its first overload). Variables and attributes
+      * lead nowhere.
+      */
+    def definition(name: String, diagram: UmlClassDiagram, near: Option[UmlEntityKey]): Option[UmlEntityKey] = {
+      val classes = diagram.editable.classes
+      classes.find(_.name == name).map(_.key).orElse {
+        val functions = classes.flatMap(_.functions.map(_.key)).filter(_.member.exists(_.name == name))
+        val candidates = Some(functions.filter(key => near.exists(_.className == key.className))).filter(_.nonEmpty).getOrElse(functions)
+        candidates.headOption.filter(first => candidates.forall(_.className == first.className))
+      }
     }
 
     /** The configured `mode` at the program's `entry` point. A program without an entry function opens where its

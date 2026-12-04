@@ -110,6 +110,8 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
   selected entry's class as many members, as before, and exactly one of the selected kind named anew, the selection
   moves to it (`main1` → `main2` stays in the Function mode on `main2`; a renamed class keeps Class mode and its
   members). Otherwise the fallbacks above apply.
+- Ctrl/Cmd+click on a class or function name commits the drafts, then chooses the definition in the committed
+  diagram, like a click in the diagram ([navigation](eva-editor-programming-state.md)).
 - The diagram's boxes, flags, notes and marks still show the drafts. A selected entry that a draft makes unreadable is
   therefore not highlighted until the draft reads again or commits.
 
