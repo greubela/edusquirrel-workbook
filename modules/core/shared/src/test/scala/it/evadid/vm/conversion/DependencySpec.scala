@@ -46,7 +46,7 @@ class DependencySpec extends FunSuite {
 
   test("Java -> Snap -> Java keeps the turtle a dependency, out of the program's classes and source") {
     val java = ProgrammingState.fromRaw("public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n", Java, KnownDependencies.libraries)
-    val back = java.convertToLanguage(SnapLanguage).toOption.get.convertToLanguage(Java).toOption.get
+    val back = ProgrammingStateConverter.convertToLanguage(ProgrammingStateConverter.convertToLanguage(java, SnapLanguage).toOption.get, Java).toOption.get
     assert(!back.toString.contains("class Turtle"), back.toString)
     assert(back.availableDependencies.contains(KnownDependencies.turtle))
     assertEquals(userDefinitions(back).filter(_.toLowerCase.contains("turtle")), Set.empty[String])
@@ -90,7 +90,7 @@ class DependencySpec extends FunSuite {
       case placeholder: it.evadid.vm.code.errors.BeExpressionUnsupported => placeholder.toString
     }
     assert(placeholders.exists(_.contains("class Turtle")), placeholders)
-    assert(ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression.convertToLanguage(Python).losesFunctionality)
+    assert(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression, Python).losesFunctionality)
     // A class Turtle of the program conflicts with the turtle library its calls of library commands use.
     val conflicting = intercept[Exception](ProgrammingState.fromRaw("class Turtle {\n    int x = 1;\n}\n\nclass Main {\n" +
       "    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n", Java, KnownDependencies.libraries).toBeExpression)

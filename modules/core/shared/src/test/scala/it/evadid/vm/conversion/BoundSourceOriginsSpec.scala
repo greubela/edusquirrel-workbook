@@ -18,8 +18,8 @@ class BoundSourceOriginsSpec extends FunSuite {
   test("a Python class after module code reports its rejection at its location in the source") {
     val state = ProgrammingState.fromRaw("values = \"abc\"\nx = values[0]\nclass Box:\n    def f(self):\n        return \"abc\"[0:1]\n", Python)
     val text = state.toPythonCode
-    val failures = state.convertToLanguage(Java).messages.flatMap(_.conversion)
-    val failure = failures.headOption.getOrElse(fail(state.convertToLanguage(Java).messages.toString))
+    val failures = ProgrammingStateConverter.convertToLanguage(state, Java).messages.flatMap(_.conversion)
+    val failure = failures.headOption.getOrElse(fail(ProgrammingStateConverter.convertToLanguage(state, Java).messages.toString))
     assertEquals((failure.line, failure.column), (Some(5), Some(16)))
     assertEquals(failure.span.map(_.text(text)), Some("\"abc\"[0:1]"))
   }
@@ -27,7 +27,7 @@ class BoundSourceOriginsSpec extends FunSuite {
   test("nested class hoisting maps tabs and CRLF to the hoisted body") {
     val state = ProgrammingState.fromRaw("def outer():\r\n\tclass Box:\r\n\t\tdef f(self):\r\n\t\t\treturn \"abc\"[0:1]\r\n", Python)
     val text = state.toPythonCode
-    val failure = state.convertToLanguage(Java).messages.flatMap(_.conversion).head
+    val failure = ProgrammingStateConverter.convertToLanguage(state, Java).messages.flatMap(_.conversion).head
     assertEquals(failure.line, Some(text.linesIterator.indexWhere(_.contains("return \"abc\"[0:1]")) + 1))
     assertEquals(failure.span.map(_.text(text)), Some("\"abc\"[0:1]"))
   }

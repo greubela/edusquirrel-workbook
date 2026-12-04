@@ -13,7 +13,7 @@ import munit.FunSuite
   */
 class SemanticConsistencySpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = state.convertToLanguage(language)
+    val result = ProgrammingStateConverter.convertToLanguage(state, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
   }
   private def text(state: ProgrammingState) = state.toString.split("\nclass Turtle")(0)
@@ -35,7 +35,7 @@ class SemanticConsistencySpec extends FunSuite {
     assert(text(converted(counting, Python)).contains("    count = count + 1"), text(converted(counting, Python)))
     (counting +: everyLanguage(counting)).foreach(state => assertEquals(drawing(state), List(1.0, 2.0), state.toString))
     val qualified = javaClass("static int n = 7; static void draw(int n) { Turtle.forward(Main.n / 2); Turtle.forward(n); }", "draw(5);")
-    assertEquals(qualified.convertToLanguage(Python).toOption, None)
+    assertEquals(ProgrammingStateConverter.convertToLanguage(qualified, Python).toOption, None)
   }
 
   test("a helper that assigns a module variable updates it in every language") {
@@ -52,7 +52,7 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("a Python local that hides a module variable is reported, as the shared tree has no such shadowing") {
     val source = ProgrammingState.fromRaw("size = 100\ndef draw():\n    size = 10\n    forward(size)\ndraw()\nforward(size)\n", Python, KnownDependencies.libraries)
-    val result = source.convertToLanguage(Java)
+    val result = ProgrammingStateConverter.convertToLanguage(source, Java)
     val error = result.messages.head
     assert(error.text.contains("hides the module variable size"), error.text)
     assertEquals(error.conversion.map(e => (e.kind, e.line)), Some((ProgrammingConversionKind.UnsupportedConstruct, Some(2))))
@@ -113,7 +113,7 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("switching to Snap reports a literal remainder its native block rounds away") {
     val source = ProgrammingState.fromRaw("forward(1.0 % 100000000000000000000.0)\n", Python, KnownDependencies.libraries)
-    val snap = source.convertToLanguage(SnapLanguage)
+    val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage)
     assertEquals(snap.toOption, None)
     assert(snap.messages.exists(_.text.contains("cannot represent the remainder")), snap.toString)
     assertEquals(drawing(converted(source, Java)), List(1.0))
@@ -125,7 +125,7 @@ class SemanticConsistencySpec extends FunSuite {
     val python = converted(source, Python)
     assertEquals(drawing(python), List(-1.0, 11.0))
     assertEquals(text(python).linesIterator.count(line => line.startsWith("def ") && !line.startsWith("def main(")), 2)
-    assertEquals(source.convertToLanguage(SnapLanguage).toOption, None)
+    assertEquals(ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption, None)
     assertEquals(text(converted(java("", "Turtle.forward(-7 % 3);"), Python)).linesIterator.count(line => line.startsWith("def ") && !line.startsWith("def main(")), 0)
   }
 
@@ -152,9 +152,9 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("Java programs carrying the generated Turtle class do not report integer widening") {
     val generated = converted(ProgrammingState.fromRaw("for _ in range(4):\n    forward(10)\n    right(90)\n", Python, KnownDependencies.libraries), Java)
-    val result = generated.convertToLanguage(Python)
+    val result = ProgrammingStateConverter.convertToLanguage(generated, Python)
     assert(!result.losesFunctionality, result.messages.toString)
-    assert(java("    static int value = 2;", "        Turtle.forward(value);").convertToLanguage(Python).losesFunctionality)
+    assert(ProgrammingStateConverter.convertToLanguage(java("    static int value = 2;", "        Turtle.forward(value);"), Python).losesFunctionality)
   }
 
   test("Java integer division truncates in Python and the shared program, also before widening into a double") {
@@ -172,7 +172,7 @@ class SemanticConsistencySpec extends FunSuite {
         "static void draw(long n) { Turtle.forward(n / 2); }",
         "static void draw(int n) { Turtle.forward((n * n) / 2); }") do {
       val original = java(member, "")
-      val result = original.convertToLanguage(Python)
+      val result = ProgrammingStateConverter.convertToLanguage(original, Python)
       assertEquals(result.toOption, None, member)
       assertEquals(result.messages.flatMap(_.conversion.flatMap(_.line)), Seq(2), member)
     }
@@ -183,14 +183,14 @@ class SemanticConsistencySpec extends FunSuite {
       "quadrat(24); Turtle.forward(distanz);")
     Seq(source, converted(source, Python)).foreach(state => assertEquals(drawing(state), List(12.0, 100.0)))
     val qualified = java("static int n = 7; static void draw(int n) { Turtle.forward(Main.n / 2); }", "draw(5);")
-    assertEquals(qualified.convertToLanguage(Python).toOption, None)
+    assertEquals(ProgrammingStateConverter.convertToLanguage(qualified, Python).toOption, None)
   }
 
   test("Java division uses method returns and the selected field or local declaration") {
     val source = java("static int field = 7; static int size() { return 7; } static double length() { return 7.0; }",
       "double n = 5.0; Turtle.forward(n / 2); Turtle.forward(Main.field / 2); Turtle.forward(size() / 2); Turtle.forward(length() / 2);")
     assertEquals(drawing(converted(source, Python)), List(2.5, 3.0, 3.0, 3.5))
-    val hidden = java("static int n = 7;", "double n = 5.0; Turtle.forward(Main.n / 2); Turtle.forward(n / 2);").convertToLanguage(Python)
+    val hidden = ProgrammingStateConverter.convertToLanguage(java("static int n = 7;", "double n = 5.0; Turtle.forward(Main.n / 2); Turtle.forward(n / 2);"), Python)
     assertEquals(hidden.toOption, None)
     assert(hidden.messages.exists(_.text.contains("hides a module field")), hidden.messages.toString)
   }
@@ -200,7 +200,7 @@ class SemanticConsistencySpec extends FunSuite {
       "word = \"ab\" + str(3)\nif word == \"ab3\" and word:\n    forward(7 // 2)\nforward(2 ** 3)\nforward(int(\"4\"))\n", Python, KnownDependencies.libraries)
     // Snap has no blocks for text joining, floor division or powers, so only Python and Java run it.
     Seq(python, converted(python, Java)).foreach(state => assertEquals(drawing(state), List(3.0, 8.0, 4.0), state.toString))
-    assert(python.convertToLanguage(SnapLanguage).losesFunctionality)
+    assert(ProgrammingStateConverter.convertToLanguage(python, SnapLanguage).losesFunctionality)
     val failed = ProgrammingState.fromRaw("distance = \"far\"\nforward(distance)\n", Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.executionStatus
     assert(failed.toString.contains("is not a number"), failed.toString)
   }
@@ -229,7 +229,7 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("unsupported Snap blocks are reported without internal messages") {
-    val result = snap("""<block s="doForever"><script><block s="forward"><l>1</l></block></script></block>""").convertToLanguage(Python)
+    val result = ProgrammingStateConverter.convertToLanguage(snap("""<block s="doForever"><script><block s="forward"><l>1</l></block></script></block>"""), Python)
     assert(result.messages.head.text.startsWith("Unsupported Snap blocks: doForever"), result.messages.toString)
   }
 }

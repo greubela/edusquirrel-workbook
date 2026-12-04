@@ -21,7 +21,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
       Seq(Seq(SnapLanguage, Python, Java), Seq(Python, SnapLanguage, Java), Seq(Java, SnapLanguage, Python), Seq(SnapLanguage, Java, SnapLanguage))
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = state.toBeExpression.convertToLanguage(language)
+    val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
   }
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]

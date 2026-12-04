@@ -1,5 +1,6 @@
 package it.evadid.vm.editing.tree
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
@@ -36,7 +37,7 @@ class BeBlockLibrarySpec extends FunSuite {
     assert(execution.completed, execution.status.toString)
     assertEquals(execution.stdout.linesIterator.toList, List("3", "1", "2", "4", "1", "3", "5", "H", "HELLO", "hello", "Hello", "1", "2", math.Pi.toString, "3"))
     for language <- Seq(Python, Java, SnapLanguage) do {
-      val converted = program.convertToLanguage(language)
+      val converted = ProgrammingStateConverter.convertToLanguage(program, language)
       assert(converted.toOption.nonEmpty && !converted.losesFunctionality, s"$language: ${converted.messages}")
     }
   }
