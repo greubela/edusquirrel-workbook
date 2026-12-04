@@ -71,7 +71,7 @@ before turning and ends in the middle of the last block.
 An `else if` (`elif`) chain keeps three columns (`FlowLine.Regroup` rows): the first `else if`
 (`FlowShape.ElseIfSplit`) crosses the decision's paths, deactivates the finished branch (yellow) in the
 first column and splits the path taken on into the nested decision; each later one
-(`ElseIfResplit`) joins the last branch into the yellow column and splits the false path again; a final
+(`ElseIfResplit`) joins the last (green) branch into the yellow column and splits the false path again; a final
 `else` crosses the last two columns, and the chain ends in one union of all three (`ElseIfUnion`).
 Green paths follow a true condition, red ones a false one, yellow ones stay inactive until a union.
 The gutter is shown by default.

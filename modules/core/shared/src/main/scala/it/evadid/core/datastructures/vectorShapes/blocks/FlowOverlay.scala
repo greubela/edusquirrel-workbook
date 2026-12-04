@@ -242,8 +242,8 @@ enum FlowShape {
         FlowShape.split(flow.changeFirstOpenPath(_ => rightToLeft)
           .changeFirstOpenPath(_ => leftToRight.copy(status = FlowPathStatus.Finished)), decision, segment, half, extra)
       case ElseIfResplit =>
-        // The false path leaves its column one segment down and meets the true path above the new decision, where
-        // their styles change; the true path runs on, deactivated, into a union with the first column.
+        // The false path leaves its column one segment down and becomes active above the new decision, where the
+        // true path passes on its way into a union with the first column.
         val deactivated = flow.firstOpenPath
         val joint = deactivated.lastSegment.path.current.moveWithDimension(Dimension(0.0, extra / 2 + 2 * segment))
         val throughFirst = flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
@@ -258,12 +258,11 @@ enum FlowShape {
         val joined = withFalse.firstOpenPath
         val start = joined.lastSegment.path.current
         val toJoint = joined.changeLastPath(_.verticalLineWithHeight(extra / 2 + 1.5 * segment)
-          .lineToRel(Dimension(-segment / 2, segment / 2)).horizontalLineWithWidth(meeting.x - start.x + segment / 2))
-          .appendSegment(FlowSegment(SvgPathBuilder(meeting).horizontalLineWithWidth(joint.x - meeting.x), true, FlowStroke.Inactive))
+          .lineToRel(Dimension(-segment / 2, segment / 2)).horizontalLineWithWidth(joint.x - start.x + segment / 2))
         FlowShape.split(withFalse.changeFirstOpenPath(_ => toJoint.copy(status = FlowPathStatus.Finished)), decision, segment,
           half, extra)
           .addDecoration(FlowDecorationKind.UnionSymbol, joint)
-          .addDecoration(FlowDecorationKind.LeftRightArrow(true, false), joint)
+          .addDecoration(FlowDecorationKind.UpDownArrow(true, true), joint)
       case ElseIfUnion =>
         // The three columns' paths end in a union in the first column, from where the path before the decision goes on.
         val joint = flow.firstOpenPath.lastSegment.path.current.moveWithDimension(Dimension(0.0, extra / 2 + 2.5 * segment))
