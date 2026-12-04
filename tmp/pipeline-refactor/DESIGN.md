@@ -10,8 +10,7 @@ Base branch: `andre-dev`.
 Done: `AsyncDataCache` is configured (`CacheFunction`, `CacheLoggingConfig`) instead of subclassed and answers
 synchronous functions with `tryLoadingSync`; `vm/conversion/layer` holds `SyncPipeline`/`AsyncPipeline` with
 `syncFromFunction`, `asyncFromFunction`, composition, `cached`/`cachedBy` (a key cheaper than the input) and step
-results with diagnostics. Open: the worker constructor (client side, with codecs for results; its responses carry
-the request key).
+results with diagnostics. The worker runs analyses and conversions (`WorkerCommands`, `WorkbookWorker`).
 
 ## Goal
 

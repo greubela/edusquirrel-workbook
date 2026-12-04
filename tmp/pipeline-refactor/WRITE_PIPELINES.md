@@ -9,7 +9,7 @@ spell built-ins through `IntrinsicSpellings.spelling` (the first spelling of a m
 is deleted (Java's operator symbols in `OperatorIntrinsics`, casts in `ConversionIntrinsics`, type-dependent choices in
 `BeToJava`). W6 dropped: Java writes no library code (libraries are the state's dependencies, exported as files) and
 Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Open: Turtle and System as
-intrinsic themes (`BeToPython.standardTurtleNames`, the binder's by-name resolution) and human-language names in Snap (W9).
+intrinsic themes (`BeToPython.standardTurtleNames`, the binder's by-name resolution). W9 is done (`SnapSpelling`).
 
 ```
 BeExpression ─ beToJava (one match; type-dependent choices) → RawProgram (normalized Java, one module per class)
