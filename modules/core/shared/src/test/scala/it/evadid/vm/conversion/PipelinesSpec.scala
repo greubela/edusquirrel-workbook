@@ -45,12 +45,25 @@ class PipelinesSpec extends FunSuite {
   }
 
   test("every reading of a text is a pipeline step: the editors' view, the syntax and Snap's document") {
-    assertEquals(SourceSteps.javaSourceView.steps.map(_.id.value).lastOption, Some("java-source-view"))
-    assertEquals(SourceSteps.pythonSourceView.steps.map(_.id.value).lastOption, Some("python-source-view"))
+    assertEquals(Pipelines.java.sourceView.steps.map(_.id.value).lastOption, Some("java-source-view"))
+    assertEquals(Pipelines.python.sourceView.steps.map(_.id.value).lastOption, Some("python-source-view"))
     val view = ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java)
     assertEquals(view.declarations.classes.map(_.name), Vector("Main"))
     assert(view eq ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java), "views are kept per text")
     val snap = it.evadid.vm.conversion.snapcode.SourceParsing.snap("<project name=\"p\"></project>")
     assert(snap.syntax.isRight, snap.syntax.toString)
+  }
+
+  test("a program of one text language reaches its reading by one dispatch, whose routes list both languages' steps") {
+    def ids(pipeline: SyncPipeline[?, ?]) = pipeline.steps.map(_.id.value)
+    assertEquals(ids(Pipelines.rawComparable), "text-modules" +: (ids(Pipelines.java.comparable) ++ ids(Pipelines.python.comparable)))
+    assertEquals(ids(Pipelines.definitionPaths), Vector("text-modules", "java-syntax", "java-source-view", "java-declarations",
+      "python-library-code", "python-syntax", "python-source-view", "python-declarations"))
+    assert(Set("python-normalize", "java-declarations", "python-declarations").subsetOf(ids(MainEntry.step).toSet), ids(MainEntry.step))
+    import it.evadid.vm.conversion.project.*
+    val texts = Vector("First.java" -> "class First {\n  void run() {}\n}", "Second.java" -> "class Second {\n  int size;\n}")
+    val raw = RawProgram(texts.map((path, text) => RawModule(ModuleId(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)))
+    assertEquals(Pipelines.definitionPaths(raw).orThrow, texts.map((path, text) => ModuleId(path) ->
+      (it.evadid.core.datastructures.language.AppLanguage.Java -> ProgrammingStateConverter.source(text, it.evadid.core.datastructures.language.AppLanguage.Java).definitions)).toMap)
   }
 }

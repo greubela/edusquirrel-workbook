@@ -46,7 +46,7 @@ private[conversion] trait LanguageFrontend {
 
 /** A frontend reading the texts of its modules into one syntax tree per module of the node family `Node`. */
 private[conversion] trait TextFrontend extends LanguageFrontend {
-  type Node[P] <: GenericAstElement
+  type Node[P] <: ParsedAstElement
   final type Input = Vector[RawModule]
   final type Layer[P] = SourceProgram[Node[P]]
   final type Lowered = NeutralProgram
