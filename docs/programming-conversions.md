@@ -105,7 +105,10 @@ printed from its BeExpression; there is no separate Java runtime. Declared types
 `short` and Python `int` become `BeDataType.Int` and print as `int`, Java `double`/`float` and Python `float` become
 `Numeric` (`double`/`float`). Whole decimal literals within the Java `int` range infer `Int`; decimal literals stay
 `Numeric`. Integer-preserving arithmetic, `abs`/`min`/`max` and nonnegative literal powers keep `Int`; mixed operands
-widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n)`), including parameters and list items. Java's `char` and `byte` (also boxed or
+widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n)`), including parameters and list items.
+The interpreter's numbers are untyped doubles, so `print`, `str` and text `+` show a value by its expression's static
+type: whole `Numeric` values show a decimal point (`4 / 2` is `2.0`, as in CPython and Java), others as integers
+(`NumberPrintingSpec`); Snap shows its own values. Java's `char` and `byte` (also boxed or
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The

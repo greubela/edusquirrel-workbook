@@ -126,7 +126,7 @@ class SetDictConversionSpec extends FunSuite {
 
   test("Java sets and maps read into the shared operations, run, and survive Java -> Python -> Java") {
     assertEquals(unsupported(javaCollections), Vector.empty)
-    assertEquals(javaCollections.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1}\n")
+    assertEquals(javaCollections.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
     val printed = javaCollections.toBeExpression.toPythonCode
     Seq("primes: set[int] = {2, 3, 5}", "names: set[str] = {\"a\"}", "scores: dict[str, int] = {}", "scores[\"a\"] = 1",
       "halves: dict[int, float] = {1: 0.5, 2: 1.0}", "if ((7 in primes) and (not (\"b\" in names))) and (\"a\" in scores):",
@@ -134,7 +134,7 @@ class SetDictConversionSpec extends FunSuite {
     val viaPython = python(printed)
     val back = ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries)
     assertEquals(back.toBeExpression.toJavaCode, javaCollections.toBeExpression.toJavaCode)
-    assertEquals(viaPython.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1}\n")
+    assertEquals(viaPython.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
   }
 
   test("membership and size work on lists too") {
