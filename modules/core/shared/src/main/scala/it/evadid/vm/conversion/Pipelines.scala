@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram}
 import it.evadid.vm.conversion.dependencies.LibraryStub
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.binding.JavaToExpression
@@ -164,19 +163,15 @@ private[conversion] object Pipelines {
     */
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
     case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.")))
-    case Vector((language, program)) =>
-      val (expression, origins, functions, missing) = bound(language, read.dependencies, program)
-      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(expression, read.dependencies), Vector.empty, origins, functions,
-        calledLibraries(expression, missing)))
     case parts =>
-      val built = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
-        read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage))
-      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(BeStartProgram(built.expression), read.dependencies), Vector.empty,
-        built.sourceOrigins, built.sourceFunctions, calledLibraries(built.expression, built.missingLibraries)))
+      val program = parts match {
+        case Vector((language, program)) => bound(language, read.dependencies, program)
+        case _ => ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
+          read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
+      }
+      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
+        program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries))
   })
-
-  private def calledLibraries(expression: it.evadid.vm.code.abstractions.BeExpression, missing: Set[BeDependency]): Set[BeDependency] =
-    KnownDependencies.calledIn(expression).toSet ++ missing
 
   /** Snap's reading from its Parsed layer to the neutral program ([[afterParsing]]), as [[TextReading.fromParsed]] is
     * Java's and Python's: a program's Snap module ([[readings]]) and a Snap project ([[snapToBe]]) are read by it.
@@ -307,22 +302,12 @@ private[conversion] object Pipelines {
     */
   val definitionPaths: SyncPipeline[RawProgram, ModuleDefinitions] = byTextReading(_.definitionPaths)
 
-  /** `program`, depending on `dependencies`, bound by `language`'s binder, with where its bound parts come from, its
-    * source functions and the libraries it calls without depending on them.
-    */
-  private def bound(language: ProgrammingLanguage, dependencies: Set[BeDependency], program: NeutralProgram)
-      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.conversion.layer.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.conversion.layer.SourceSpan],
-        Map[it.evadid.vm.conversion.layer.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction], Set[BeDependency]) =
+  /** `program`, depending on `dependencies`, bound by `language`'s binder. */
+  private def bound(language: ProgrammingLanguage, dependencies: Set[BeDependency], program: NeutralProgram): ParsedProgramBuilder.Bound =
     language match {
-      case AppLanguage.Java =>
-        val (state, result) = JavaToExpression.convert(program, dependencies)
-        (state.expression, result.sourceOrigins, result.sourceFunctions, result.missingLibraries)
-      case AppLanguage.Python =>
-        val (bound, details) = PythonToExpression.convert(program, dependencies)
-        (bound.fullProgram, details.sourceOrigins, details.sourceFunctions, details.missingLibraries)
-      case _ =>
-        val built = ParsedProgramBuilder(language).build(program, dependencies)
-        (BeStartProgram(built.expression), built.sourceOrigins, built.sourceFunctions, built.missingLibraries)
+      case AppLanguage.Java => JavaToExpression.convert(program, dependencies)
+      case AppLanguage.Python => PythonToExpression.convert(program, dependencies)
+      case _ => ParsedProgramBuilder(language).build(program, dependencies).bound
     }
 
 }

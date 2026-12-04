@@ -15,7 +15,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, BeSourceDefinition, BeSourceDefinitionKind}
 import it.evadid.vm.conversion.layer.StructureType
-import it.evadid.vm.code.others.BeReturn
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -599,7 +599,16 @@ private[conversion] object ParsedProgramBuilder {
   /** A bound program with where its parts came from and the libraries it calls without depending on them. */
   final case class Result(expression: BeSequence, context: ParseContext,
       sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
-      missingLibraries: Set[BeDependency])
+      missingLibraries: Set[BeDependency]) {
+    /** The program the statements start, with what binding recorded. */
+    def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries)
+  }
+
+  /** What binding gives the pipeline: the program, where its bound parts come from, which function each source function
+    * became, and the libraries it calls without depending on them.
+    */
+  final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
+      sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency])
 
   /** The parts of a program, each with the builder of its language, bound as one program in one context: types are
     * inferred over all parts, every part's classes are known to all parts, and each part's statements are bound in

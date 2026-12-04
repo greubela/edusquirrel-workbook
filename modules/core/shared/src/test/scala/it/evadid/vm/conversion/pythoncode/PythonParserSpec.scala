@@ -13,7 +13,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.conversion.binding.PythonToExpression
+import it.evadid.vm.conversion.binding.{ParsedProgramBuilder, PythonToExpression}
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
@@ -27,19 +27,32 @@ class PythonParserSpec extends FunSuite {
     def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
+  /** What binding `source` defines and the code its program starts with. */
+  private final case class Details(context: SymbolTable.ParseContext, codeExpression: BeSequence) {
+    def definedClasses: List[BeDefineClass] = context.definedClasses
+    def definedFunctions: List[BeDefineFunction] = context.definedFunctions
+    def definedVariables: List[BeDefineVariable] = context.definedVariables
+    def currentlyKnownStructures: SymbolTable.CurrentlyKnownStructures = context.structures
+  }
+
   /** The binder's details for `source`: its neutral program, read like a program's ([[it.evadid.vm.conversion.Pipelines.neutralReading]]), bound. */
-  private def parsedPython(source: String): PythonToExpression.Details =
-    PythonToExpression.convert(it.evadid.vm.conversion.Pipelines.neutralReading(
-      it.evadid.vm.conversion.Pipelines.python.toNeutral(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(source)).orThrow).orThrow, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)._2
+  private def parsedPython(source: String): Details = {
+    val neutral = it.evadid.vm.conversion.Pipelines.neutralReading(
+      it.evadid.vm.conversion.Pipelines.python.toNeutral(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(source)).orThrow).orThrow
+    val dependencies = it.evadid.vm.conversion.dependencies.KnownDependencies.libraries
+    val built = ParsedProgramBuilder(Python).build(neutral, dependencies)
+    Details(built.context,
+      PythonToExpression.convert(neutral, dependencies).program.startSequence.getOrElse(built.expression))
+  }
 
   private def renderedPython(expression: BeExpression): String = BeToPython.fragment(expression, English)
 
   private def snakeName(name: BeEntityName): String = name.getNameIn(English, NamingStyle.SnakeCase)
 
-  private def functionNamed(details: PythonToExpression.Details, name: String): Option[BeDefineFunction] =
+  private def functionNamed(details: Details, name: String): Option[BeDefineFunction] =
     details.definedFunctions.find(function => snakeName(function.functionTypeInfo.displayName) == name)
 
-  private def topLevelComments(details: PythonToExpression.Details): Seq[BeSingleLineComment] =
+  private def topLevelComments(details: Details): Seq[BeSingleLineComment] =
     details.codeExpression.body.collect { case comment: BeSingleLineComment => comment }
 
   private def miniProgramExpression(): BeExpression = {
@@ -129,7 +142,7 @@ class PythonParserSpec extends FunSuite {
   }
 
   /** Parses `python`, asserting `count` top-level assignments and no unsupported statements. */
-  private def supportedAssignments(python: String, count: Int): (PythonToExpression.Details, Seq[BeAssignVariable]) = {
+  private def supportedAssignments(python: String, count: Int): (Details, Seq[BeAssignVariable]) = {
     val result = parsedPython(python)
     val body = result.codeExpression.body
     val assignments = body.collect { case assign: BeAssignVariable => assign }
@@ -142,7 +155,7 @@ class PythonParserSpec extends FunSuite {
       name: String,
       python: String,
       expectedNormalized: Option[String] = None,
-      assertions: PythonToExpression.Details => Unit = _ => ()
+      assertions: Details => Unit = _ => ()
   )
 
   private val nestedIfWithCommentsSource =
