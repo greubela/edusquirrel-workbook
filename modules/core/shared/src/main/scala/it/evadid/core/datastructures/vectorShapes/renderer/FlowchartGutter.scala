@@ -1,12 +1,14 @@
 package it.evadid.core.datastructures.vectorShapes.renderer
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.FlowStatement
 
 import scala.collection.mutable
 
-/** A line-addressed flowchart for an editor gutter, independent of the source language. Language positioners
-  * ([[PythonFlowchartGutter]], [[JavaFlowchartGutter]]) place a program's statements on source lines; source is
-  * never rewritten.
+/** A line-addressed flowchart for an editor gutter, independent of the source language: the statements reading places
+  * on source lines ([[it.evadid.vm.conversion.ProgrammingStateConverter.controlFlow]], per language
+  * [[PythonFlowchartGutter]], [[JavaFlowchartGutter]]) as a graph; source is never rewritten.
   */
 object FlowchartGutter {
   case class Node(line: Int, kind: String, depth: Int, label: String) derives upickle.default.ReadWriter
@@ -16,23 +18,26 @@ object FlowchartGutter {
                    flow: List[List[FlowLine]] = Nil) derives upickle.default.ReadWriter
   val empty: Chart = Chart(Nil, Nil, Nil)
 
-  /** A statement on source line `line` (its first row) with its label; decisions keep both branches and the
-    * row of a physical `else`. `kind` is one of process, decision, loop, function, class.
+  /** The chart of `source` in `language`, a program depending on `dependencies`; empty where the language has no
+    * gutter or the source is unsupported.
     */
-  final case class Positioned(line: Int, text: String, depth: Int,
-                              body: List[Positioned] = Nil,
-                              otherwise: List[Positioned] = Nil,
-                              kind: String = "process", elseLine: Option[Int] = None)
-
-  /** The chart of `source` in `language`; empty where the language has no positioner or the source is unsupported. */
-  def of(language: ProgrammingLanguage, source: String): Chart = language match {
-    case Python => PythonFlowchartGutter.fromPython(source)
+  def of(language: ProgrammingLanguage, source: String, dependencies: Set[BeDependency] = Set.empty): Chart = language match {
+    case Python => PythonFlowchartGutter.fromPython(source, dependencies)
     case Java => JavaFlowchartGutter.fromJava(source)
     case _ => empty
   }
 
+  /** The chart of a source's `statements`; empty without them or when two share a line, as the chart would not
+    * describe the source exactly.
+    */
+  def chart(statements: Option[List[FlowStatement]]): Chart = statements.filter { found =>
+    def lines(items: List[FlowStatement]): List[Int] = items.flatMap(item => item.line :: lines(item.body) ::: lines(item.otherwise))
+    val all = lines(found)
+    all.distinct.size == all.size
+  }.fold(empty)(build)
+
   /** The graph and flow plan of positioned statements: each declaration body is its own graph. */
-  def build(statements: List[Positioned]): Chart = {
+  private def build(statements: List[FlowStatement]): Chart = {
     val nodes = mutable.ListBuffer.empty[Node]
     val edges = mutable.ListBuffer.empty[Edge]
     val entries = mutable.ListBuffer.empty[Int]
@@ -42,7 +47,7 @@ object FlowchartGutter {
         case None if kind == "yes" || kind == "no" => edges += Edge(from, from, kind + "-end")
         case _ => ()
       }
-    def append(items: List[Positioned], next: Option[Int]): Option[Int] =
+    def append(items: List[FlowStatement], next: Option[Int]): Option[Int] =
       items.foldRight(next) { (item, continuation) =>
         if (item.text.startsWith("#") || item.text == "pass" ||
             Set("from typing import Any", "from typing import ClassVar", "from datetime import date").contains(item.text)) continuation
@@ -83,8 +88,8 @@ object FlowchartGutter {
   /** Structural rows consumed by the existing nested-block flow renderer.
     * Closing rows share a physical source line; they never insert editor lines.
     */
-  private def flowPlan(statements: List[Positioned], visible: Set[Int]): List[List[FlowLine]] = {
-    def rows(items: List[Positioned]): List[FlowLine] = items.filter(item => visible(item.line)).flatMap { item =>
+  private def flowPlan(statements: List[FlowStatement], visible: Set[Int]): List[List[FlowLine]] = {
+    def rows(items: List[FlowStatement]): List[FlowLine] = items.filter(item => visible(item.line)).flatMap { item =>
       val body = rows(item.body)
       val otherwise = rows(item.otherwise)
       val end = (otherwise.lastOption orElse body.lastOption).map(_.line).getOrElse(item.line)
@@ -98,12 +103,12 @@ object FlowchartGutter {
         case _ => List(FlowLine(item.line, item.kind))
       }
     }
-    def group(items: List[Positioned]): List[FlowLine] = rows(items) match {
+    def group(items: List[FlowStatement]): List[FlowLine] = rows(items) match {
       case Nil => Nil
       case result => FlowLine(result.head.line, "start") :: result ::: List(FlowLine(result.last.line, "stop"))
     }
     // A function's rows skip nested declarations, which have graphs of their own beside it.
-    def declarations(items: List[Positioned]): List[List[FlowLine]] = items.flatMap { item =>
+    def declarations(items: List[FlowStatement]): List[List[FlowLine]] = items.flatMap { item =>
       val own = if item.kind == "function" then {
         val bodyRows = rows(item.body)
         val end = bodyRows.lastOption.map(_.line).orElse(item.body.lastOption.map(_.line)).getOrElse(item.line)

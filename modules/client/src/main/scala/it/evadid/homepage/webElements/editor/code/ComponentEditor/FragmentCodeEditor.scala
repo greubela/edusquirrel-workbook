@@ -170,7 +170,7 @@ abstract class FragmentCodeEditor[S, I](
     }
 
   private lazy val editor = CodeMirrorEditor(logger, local, language = sources.language, config = editorConfig,
-    loadingLabel = loadingLabel, caret = caret,
+    loadingLabel = loadingLabel, caret = caret, dependencies = state.signal.map(sources.dependencies).distinct,
     // Diagnostics of the printed program, in the fragment's own lines.
     diagnostics = state.signal.combineWith(fragment.signal, diagnostics).map((source, current, all) =>
       current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(range.localize(source, _)))),

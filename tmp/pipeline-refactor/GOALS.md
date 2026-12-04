@@ -61,6 +61,11 @@ Done:
   (`layer/CodeLexer`). Snap's XML reader moved to `conversion/snapcode`; `vm/parsing` is gone (S5b: spans, lines,
   source identity and `SourceText` in `conversion/layer`, `SyntaxFailure` in `conversion/snapcode`).
   Step objects in `vm/conversion` are `private[vm]`; `SnapCustomBlockMerge` became the writer's `SnapRendering`.
+- Done (S5c): the layers stay inside `conversion` (LAYERED_PIPELINE B.6). Node families, `Phase`, frontends, patterns,
+  `Pipeline` and the Java/Python steps are `private[conversion]` (`private[vm]` only where `vm` code outside reads a
+  step, see programming-conversions.md#reading-text-as-written). Outside readers take plain results from the converter:
+  `controlFlow` (gutters), `uses`, `unsupportedParts`, `SourceView.statements`; `ProgramEntryPoint.java` reads
+  `mainEntries` paths.
 
 Refactor:
 - *(Done in S5, see above.)* Two parallel reading front doors remain inside `vm`: the token-level structure step (`vm/parsing/source`:
@@ -76,9 +81,8 @@ Refactor:
   with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
   The integer-width loss is still computed in `convertToLanguage` from the Java source (a fact of the source, not of the
   shared tree), attributed to the writing step.
-- *(S5: step objects `private[vm]`; node families stay public for `ParsedProgram` and the gutters.)* The layers are
-  not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing, analysis and flowchart gutters read
-  Parsed trees directly. Acceptable once they read them through one cached accessor.
+- *(Done in S5c, see above.)* The layers were not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing,
+  analysis and flowchart gutters read Parsed trees directly.
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
   gone. `LegacyPayload` became `GdpDeployedData` (D5). S5 removed `SnapCustomBlockMerge` and the structure step.
 
@@ -255,8 +259,8 @@ the base; later streams get their own branch and PR into the base, which merges 
   `fetchText`) are gated, console output (`System`) is a built-in; the Snap scene header now also stores the
   dependencies, so Snap XML is self-contained (the mini project names turtle); an unknown member of a library class
   (`System.out2`, `turtle.spin`) shows in its own «unknown» box beside the library box; `import turtle` alone is no
-  called library. Open: Python's flowchart gutter still reads without dependencies (it draws structure only);
-  `calledLibraries` has no editor caller yet, as no editor reads outside text (pastes and edits keep the answer's
+  called library. Python's flowchart gutter reads with the answer's dependencies (S5c: they decide what binding
+  supports, so a library call's chart depends on them). Open: `calledLibraries` has no editor caller yet, as no editor reads outside text (pastes and edits keep the answer's
   dependencies).
 - **S7 Green flags (addendum in USER_PROMPT.txt):** core first (in parallel with S4/S6): the program's main methods
   as `StructurePath`s from the pipeline (Java: every `static void main(String[])`, D7; Python: its entry function /
@@ -315,5 +319,6 @@ the base; later streams get their own branch and PR into the base, which merges 
     `CodeComponentEditorState.written`); the joined layout (`FragmentRange.preceding`, `UncommittedMarks`' joined marks,
     `UncommittedChanges.text`) is gone, and `UncommittedChanges` reads each owner's unreadable code and places it
     through its pieces.
-  - Left: the flowchart gutters and `vm.analysis` source warnings read the Parsed node families (and the cached
-    lowering), which keeps them public; `ProgrammingStateDerivations` stays the per-state memo behind the converter.
+  - *S5c done:* the layers are `private[conversion]` (see §1); the flowchart gutters, source warnings, Python feedback
+    facts and `ProgramEntryPoint` read through converter members. Left: `ProgrammingStateDerivations` stays the
+    per-state memo behind the converter.

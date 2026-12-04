@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.Origin
   * ([[SourceSpan]], UTF-16 offsets and lines), or the step that created it in place of such an element. The text itself
   * is kept once, by the module.
   */
-trait ParsedAstElement extends GenericAstElement {
+private[conversion] trait ParsedAstElement extends GenericAstElement {
   def origin: Origin
 
   /** The characters of the source text this element stands for. */
@@ -15,12 +15,12 @@ trait ParsedAstElement extends GenericAstElement {
 }
 
 /** Text the grammar cannot read; it stays in the tree, so nothing is silently dropped. */
-trait UnparsableAstElement extends ParsedAstElement {
+private[conversion] trait UnparsableAstElement extends ParsedAstElement {
   def reason: String
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** Valid source without a shared form (an interface, an annotation, …), kept with the reason. */
-trait UnsupportedAstElement extends ParsedAstElement {
+private[conversion] trait UnsupportedAstElement extends ParsedAstElement {
   def reason: String
 }

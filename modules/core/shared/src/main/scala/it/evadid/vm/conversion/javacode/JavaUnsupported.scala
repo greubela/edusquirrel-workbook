@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.Program
   * reason as unsupported parts. The constructs that never have a shared form (their nodes exist up to Normalized) always
   * have a reason here, and so do overloads with as many parameters ([[overloads]]). Types are [[JavaTypeLowering.unsupported]]'s.
   */
-object JavaUnsupported {
+private[conversion] object JavaUnsupported {
   private val sharedModifiers = Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected, JavaModifier.Static,
     JavaModifier.Final, JavaModifier.Abstract)
 

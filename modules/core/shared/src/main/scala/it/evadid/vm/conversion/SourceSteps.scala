@@ -17,7 +17,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
   * declarations, class diagrams and editors' views ([[SourceView]]) of a Parsed tree. Snap's reader
   * ([[snapcode.SourceParsing]]) and the conversion API run them.
   */
-private[vm] object SourceSteps {
+private[conversion] object SourceSteps {
   /** Step 1 for Snap: the XML text's lexical structure ([[SnapSourceStructured]]). */
   val snapStructure: SyncPipeline[String, SnapSourceStructured] =
     step("snap-structure", PipelineLayer.Parsed, "Find the Snap XML structure", "Snap-XML-Struktur finden")(SnapSourceStructured.lex)

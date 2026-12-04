@@ -22,7 +22,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
   *
   * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
   */
-private[vm] object ParsedTypeInference {
+private[conversion] object ParsedTypeInference {
   private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "quotient", "**")
   private val logic = Set("<", "<=", ">", ">=", "==", "!=", "and", "or", "&&", "||", "not", "!")
 

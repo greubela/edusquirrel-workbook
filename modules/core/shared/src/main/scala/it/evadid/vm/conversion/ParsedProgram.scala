@@ -7,11 +7,12 @@ import it.evadid.vm.conversion.layer.{ParsedAstElement, Phase, SourceProgram}
 import it.evadid.vm.conversion.pythoncode.{PythonClassDef, PythonModule}
 import it.evadid.vm.conversion.layer.{SourceLines, SourceSpan}
 /** A Java or Python program at the Parsed layer: the trees of its frontend's parse step together with the module texts
-  * they were read from (nodes keep only spans). Each case keeps its language's node family, so no caller downcasts.
+  * they were read from (nodes keep only spans). Each case keeps its language's node family, so no reader downcasts; the
+  * trees stay inside `conversion`, whose members read them ([[SourceView]], [[ProgrammingStateConverter]]).
   */
 enum ParsedProgram {
-  case Java(read: SourceProgram[JavaCompilationUnit[Phase.Parsed]])
-  case Python(read: SourceProgram[PythonModule[Phase.Parsed]])
+  case Java(private[conversion] val read: SourceProgram[JavaCompilationUnit[Phase.Parsed]])
+  case Python(private[conversion] val read: SourceProgram[PythonModule[Phase.Parsed]])
 
   def language: ProgrammingLanguage = this match {
     case Java(_) => AppLanguage.Java
@@ -19,7 +20,7 @@ enum ParsedProgram {
   }
 
   /** The trees in the view every language shares. */
-  def source: SourceProgram[ParsedAstElement] = this match {
+  private[conversion] def source: SourceProgram[ParsedAstElement] = this match {
     case Java(read) => read
     case Python(read) => read
   }

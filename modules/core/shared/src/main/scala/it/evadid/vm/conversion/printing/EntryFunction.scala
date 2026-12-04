@@ -14,7 +14,7 @@ import it.evadid.vm.naming.BeEntityName
   * Snap has no functions to start a program: its writer dissolves the entry function into the green flag
   * ([[lowered]]), and its reader builds it again.
   */
-private[vm] object EntryFunction {
+private[conversion] object EntryFunction {
   private val mainName = BeEntityName.fromCodeString("main").universalInterpretation()
 
   def isMainName(name: BeEntityName): Boolean = name.universalInterpretation() == mainName

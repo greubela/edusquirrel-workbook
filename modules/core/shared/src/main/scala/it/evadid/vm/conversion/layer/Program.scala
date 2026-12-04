@@ -4,7 +4,7 @@ package it.evadid.vm.conversion.layer
   * module's (its nodes' origins name the module). It has no language: its node family has. As `T` is covariant, a
   * program of any layer is also a `Program[GenericAstElement]`.
   */
-final case class Program[+T <: GenericAstElement](
+private[conversion] final case class Program[+T <: GenericAstElement](
     classDefinitions: Vector[T] = Vector.empty[T],
     globalCode: Vector[T] = Vector.empty[T],
     unusedCode: Vector[T] = Vector.empty[T]

@@ -19,7 +19,7 @@ import it.evadid.vm.conversion.SourceSteps.JavaDeclared
   * library definition (the generated `Turtle`) is a read-only library box without relations. A box's `sourceKey` is
   * its class name; callers that store classes under other keys replace it.
   */
-private[vm] object JavaUmlClasses {
+private[conversion] object JavaUmlClasses {
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[JavaDeclared, UmlClassDiagram] = Pipeline.syncFromFunction[JavaDeclared, UmlClassDiagram](
     PipelineStepInfo("java-uml-classes", PipelineLayer.Parsed, "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))

@@ -14,7 +14,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
   * Python, and a program as Python as execution runs it. Whole text programs are written by their
   * [[it.evadid.vm.conversion.writing.LanguageWriter]].
   */
-private[vm] object WritingSteps {
+private[conversion] object WritingSteps {
   /** One statement or value as Java ([[BeToJava.fragment]]). */
   def javaFragment(humanLanguage: HumanLanguage): SyncPipeline[it.evadid.vm.code.abstractions.BeExpression, String] =
     step("be-to-java-fragment", PipelineLayer.Writing, "Write Java", "Java schreiben")(BeToJava.fragment(_, humanLanguage))

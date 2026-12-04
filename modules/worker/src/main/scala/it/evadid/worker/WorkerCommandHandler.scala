@@ -17,7 +17,7 @@ object WorkerCommandHandler {
       val document = it.evadid.vm.conversion.ProgrammingStateConverter.snapDocument(request.xml).fold(failure => throw IllegalArgumentException(failure.message), identity)
       (document.root +: document.root.descendants).map(_.element).filter(_.tag == request.tag)
     }),
-    flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source))),
+    flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
     programAnalysis.toLocalExecutionClient((request, _) => Future(it.evadid.vm.analysis.ProgramAnalysis.of(request.state, request.main))),
     conversionAnalysis.toLocalExecutionClient((request, _) =>
       Future(it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(request.state, request.targets))),

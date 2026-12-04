@@ -46,11 +46,11 @@ Each immutable state owns `ProgrammingStateDerivations`, shared by views and gra
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The step objects behind it are `private[vm]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
+| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), what readers outside the package take from the Parsed layer as plain results (`controlFlow`: `FlowStatement`s for the flowchart gutters; `uses`, `unsupportedParts`: `UnsupportedPart`s for the source warnings; `SourceView.statements`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The layers (node families, `Phase`, frontends, patterns, `Pipeline`) and the step objects behind it are `private[conversion]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats (single file, archive, BlueJ), `RawProgram`, `ProjectCodec` (the one project writer; `ZipDirectory` reads and writes ZIPs), manifest | `conversion.project` |
-| Route assembly (`private[vm]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
-| Steps beside the route (`private[vm]`): a source as written (Snap's XML document, declarations, editors' `SourceView`s, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
-| Layers and steps: `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline` / `PipelineResult`, `Declarations`; the one lexer `CodeLexer`; positions as written (`SourceSpan`, `SourceLines`, `SourceIdentity`) and text operations (`SourceText`) | `conversion.layer` |
+| Route assembly (`private[conversion]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding | `conversion` (`Pipelines`: `rawToNeutral`, `rawToBe`) |
+| Steps beside the route (`private[conversion]`): a source as written (Snap's XML document, declarations, editors' `SourceView`s, class diagrams) and writing parts (fragments, Python to run, Snap documents) | `conversion` (`SourceSteps`, `WritingSteps`) |
+| Layers and steps (`private[conversion]`): `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline`, `Declarations`; the one lexer `CodeLexer`. Public: `PipelineResult`, declaration results, positions as written (`SourceSpan`, `SourceLines`, `SourceIdentity`), paths (`StructurePath`) and text operations (`SourceText`) | `conversion.layer` |
 | Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Java's input limits; Snap's XML reader and its `SyntaxFailure` | `conversion.javacode` (`JavaFrontend`, `JavaInputLimits`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
 | Language-independent layer: `NeutralProgram`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
 | Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `JavaToExpression`, `PythonToExpression`) |
@@ -462,8 +462,13 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   logical lines) whose map back to the original offsets gives every node its span as written. Function definitions
   carry their spans into binding (`ReadProgram.sourceFunctions`). Positions are never recovered by searching for
   source fragments.
-- **Exceptions.** The flowchart gutters and the located source warnings (`vm.analysis`) still read the Parsed node
-  families (`ParsedProgram`), the warnings also the cached lowering (`Pipelines.*.fromParsed`).
+- **Readers outside the package** see no trees. The flowchart gutters chart `controlFlow` (Python's read with the
+  program's dependencies, which decide what binding supports; Java's support is syntactic); the located source
+  warnings (`vm.analysis`) place `uses`, `unsupportedParts` and `SourceView.unreadable`; `ProgramEntryPoint` opens
+  Java at the `mainEntries` paths. Of the Java and Python steps, only those `vm` code outside `conversion` must see
+  stay `private[vm]`:
+  feedback's `PythonSourceFacts` (read from the unmasked tree by `views.PythonSourceFactsReading`),
+  `PythonModuleText` (`ProgramOwners`) and the writer and diagram `vm` tests use (`BeToJava`, `PythonUmlDiagram`).
 
 Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`,
 `PipelinesSpec`.

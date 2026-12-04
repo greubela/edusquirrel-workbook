@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** Java's binding: the neutral program of [[it.evadid.vm.conversion.javacode.JavaToNeutral]] → shared expression tree. */
-private[vm] object JavaToExpression {
+private[conversion] object JavaToExpression {
   /** The expression tree of Java's neutral program, binding library calls to the libraries of `dependencies`.
     * Constructs without a shared form stay placeholders, as in Python; conversion to another language reports them with
     * their position ([[it.evadid.vm.conversion.ProgrammingStateDerivations]]).

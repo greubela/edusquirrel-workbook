@@ -151,10 +151,8 @@ object ProgramOwners {
   private def trimmed(text: String, start: Int, end: Int): Option[(Int, Int)] =
     (start until end).find(text(_) > ' ').map(from => from -> ((end - 1) to from by -1).find(text(_) > ' ').fold(from)(_ + 1))
 
-  private def placed(parsed: ParsedProgram, text: String): Placed = parsed match {
-    case ParsedProgram.Java(_) => java(text, parsed.classes)
-    case ParsedProgram.Python(_) => python(text, parsed.classes)
-  }
+  private def placed(parsed: ParsedProgram, text: String): Placed =
+    if parsed.language == Java then java(text, parsed.classes) else python(text, parsed.classes)
 
   /** Owners of a name already present (by its parts) join that owner, so nothing of the text is lost. */
   private def distinct(owners: Vector[(String, Vector[(Int, Int)])]): Placed =

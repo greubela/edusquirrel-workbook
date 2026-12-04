@@ -202,7 +202,7 @@ final class CodeComponentEditor(
     diagnostics = marks, loadingLabel = loadingLabel, caret = sourceCaret,
     lineNotes = marking.notes,
     changeMarks = marking.changeMarks,
-    runFlags = printedFlags,
+    runFlags = printedFlags, dependencies = state.signal.map(_.availableDependencies).distinct,
     sameSource = (left, right) => left == right || { val current = state.now(); language.parse(left, current) == language.parse(right, current) })
 
   private val presentation = appearance.getOrElse(new EditorAppearance)
