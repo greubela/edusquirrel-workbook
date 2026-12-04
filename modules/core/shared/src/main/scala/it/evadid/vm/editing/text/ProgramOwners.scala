@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.conversion.ParsedProgram
 import it.evadid.vm.conversion.DefinitionOrder
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
 
 /** A program text as the owners the structure editors edit, read from its Parsed layer ([[ParsedProgram.classes]]):
   * Java's top-level classes, each with the text before it (imports, comments, loose code) and the last one with the
@@ -73,8 +73,7 @@ object ProgramOwners {
         name -> placed.zip(placed.scanLeft(leading(after))((from, range) => from + range._2 - range._1 + 2))
           .map { case ((start, end), from) => Piece(from, start, end - start) }
       }
-      Written(found.flatten.sortBy(-_.start).foldLeft(text)((done, change) => done.substring(0, change.start) + change.code + done.substring(change.end)),
-        pieces)
+      Written(SourceText.replaced(text, found.flatten.map(change => (change.start, change.end, change.code))), pieces)
     }
   }
 

@@ -10,6 +10,15 @@ object SourceText {
     outer.reverse.foldLeft(source) { case (text, (start, end)) => text.take(start) + text.drop(end) }
   }
 
+  /** `source` with each range `[start, end)` replaced by its text, applied from the last one so earlier offsets stay;
+    * the ranges do not overlap.
+    */
+  def replaced(source: String, replacements: Seq[(Int, Int, String)]): String =
+    replacements.sortBy(-_._1).foldLeft(source) { case (text, (start, end, by)) => text.substring(0, start) + by + text.substring(end) }
+
+  /** `source` with `[start, end)` replaced by `by`. */
+  def replaced(source: String, start: Int, end: Int, by: String): String = replaced(source, Seq((start, end, by)))
+
   /** Removes shared leading spaces and tabs; unlike Python's tokenizer it keeps tabs in the text. */
   def dedent(source: String): String = {
     val lines = source.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1).toVector
