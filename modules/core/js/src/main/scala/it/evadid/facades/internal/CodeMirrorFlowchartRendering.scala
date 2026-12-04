@@ -55,14 +55,16 @@ private[evadid] object CodeMirrorFlowchartRendering {
     }
   }
   /** The header line while the chart has a row on it, and the minimum height of each line whose rows need more than
-    * its text; a line's height is then the larger of both.
+    * its text; a line's height is then the larger of both. Lines do not wrap, so a grown line's height is its line
+    * height (never below the editor's, `1lh`), which centres its text vertically.
     */
   private def decorations(chart: Flowchart, state: State): DecorationSet = {
     val header = Option.when(chart.rows.contains(0))(Libraries.Decoration.widget(js.Dynamic.literal(
       widget = new Header(chart.minLineHeights.get(0)), block = true, side = -1)).range(0))
     val lines = chart.minLineHeights.toList.sortBy(_._1).filter((line, _) => line >= 1 && line <= state.doc.lines).map {
       (line, height) => Libraries.Decoration.line(js.Dynamic.literal(
-        attributes = js.Dynamic.literal(style = s"min-height: ${height}px"))).range(state.doc.line(line).from)
+        attributes = js.Dynamic.literal(style = s"min-height: ${height}px; line-height: max(1lh, ${height}px)")))
+        .range(state.doc.line(line).from)
     }
     Libraries.Decoration.set(js.Array((header.toList ++ lines)*), true)
   }
