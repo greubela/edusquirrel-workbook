@@ -15,12 +15,8 @@ object UnsupportedPart {
     * it fails, if it names a place.
     */
   private[conversion] def of(raw: RawProgram): Vector[UnsupportedPart] = Pipelines.parse(raw).toOption.fold(Vector.empty) { parsed =>
-    val lowered = parsed match {
-      case ParsedProgram.Java(read) => Pipelines.java.fromParsed(read)
-      case ParsedProgram.Python(read) => Pipelines.python.fromParsed(read)
-    }
     val text = parsed.source.texts.values.head
-    lowered.toEither.fold(error => error.error.span.toVector.map(span => UnsupportedPart(span, firstLine(span.text(text)), unreadable = false)), in)
+    Pipelines.textToNeutral(raw).toEither.fold(error => error.error.span.toVector.map(span => UnsupportedPart(span, firstLine(span.text(text)), unreadable = false)), in)
   }
 
   private def firstLine(source: String): String = source.trim.linesIterator.nextOption().getOrElse("")

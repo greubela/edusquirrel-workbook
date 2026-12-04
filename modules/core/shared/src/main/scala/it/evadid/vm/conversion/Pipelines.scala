@@ -4,7 +4,9 @@ import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram}
+import it.evadid.vm.conversion.dependencies.LibraryStub
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -55,11 +57,11 @@ private[conversion] object Pipelines {
   /** A text frontend's routes with their per-layer caches, keyed by the text the layer was read from: reading to the
     * neutral layer, and reading as written (the Parsed layer, no rewrites: [[parsed]], [[declarations]], [[sourceView]],
     * [[umlDiagram]], [[definitionPaths]]). The text languages differ only in their frontend and in what is their own:
-    * how their Parsed program is held (`asParsed`) and how their declarations become UML boxes, per text (`umlClasses`)
-    * and per state ([[stateDiagram]]).
+    * how their Parsed program is held (`asParsed`) and how their declarations become UML boxes, per text (`umlClasses`),
+    * per library stub (`libraryBoxes`, [[libraryClasses]]) and per state ([[stateDiagram]]).
     */
   final class TextReading[F <: TextFrontend & Singleton, U](val frontend: F, umlClasses: SyncPipeline[Declared, U],
-      val stateDiagram: ProgrammingStateInternalRepresentation => UmlClassDiagram)(
+      libraryBoxes: (U, LibraryStub) => Vector[UmlClass], val stateDiagram: ProgrammingStateInternalRepresentation => UmlClassDiagram)(
       asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(using Declarations[frontend.Node[Parsed]]) {
     private val name = frontend.language.name
     private val id = name.toLowerCase
@@ -112,6 +114,9 @@ private[conversion] object Pipelines {
     /** A text's declarations as UML boxes, read as written. */
     val umlDiagram: SyncPipeline[String, U] = frontend.parse.andThen(declarations).andThen(umlClasses).adaptedFrom(frontend.single)
 
+    /** The boxes of a library's API stub in this language, read as written ([[umlDiagram]]); none if it does not read. */
+    def libraryClasses(stub: LibraryStub): Vector[UmlClass] = umlDiagram(stub.text).toOption.toVector.flatMap(libraryBoxes(_, stub))
+
     /** Every definition of each module with its path, as the module's view of its text names them
       * ([[SourceView.definitions]]), and the module's language.
       */
@@ -125,9 +130,11 @@ private[conversion] object Pipelines {
   }
 
   val java: TextReading[JavaFrontend.type, UmlClassDiagram] =
-    TextReading(JavaFrontend, JavaUmlClasses.step, JavaUmlDiagram(_))(ParsedProgram.Java(_))
+    TextReading(JavaFrontend, JavaUmlClasses.step, (diagram, _) => diagram.classes.toVector, JavaUmlDiagram(_))(ParsedProgram.Java(_))
+  /** A Python stub is one module, drawn as the box of its module name. */
   val python: TextReading[PythonFrontend.type, PythonUmlClasses.PythonUml] =
-    TextReading(PythonFrontend, PythonUmlClasses.step, PythonUmlDiagram(_))(ParsedProgram.Python(_))
+    TextReading(PythonFrontend, PythonUmlClasses.step, (read, stub) => stub.module.toVector.map(module =>
+      PythonUmlClasses.named(read.module, BeEntityName.fromCodeString(module), "")), PythonUmlDiagram(_))(ParsedProgram.Python(_))
 
   /** The readings of the text frontends, one each: the one table texts and programs of a text language are read by. */
   val textReadings: Vector[TextReading[?, ?]] = Vector(java, python)
@@ -286,6 +293,11 @@ private[conversion] object Pipelines {
     * text), so states and the routes after it ([[TextReading.fromParsed]]) share the trees.
     */
   val parse: SyncPipeline[RawProgram, ParsedProgram] = byTextReading(_.parsed)
+
+  /** A program of one text language at the neutral layer ([[TextReading.toNeutral]]), without the shared patterns: the
+    * parts reading keeps unsupported ([[UnsupportedPart.of]]).
+    */
+  val textToNeutral: SyncPipeline[RawProgram, NeutralProgram] = byTextReading(_.toNeutral)
 
   /** A program of one text language as its layout-free Normalized program ([[TextReading.comparable]]). */
   val rawComparable: SyncPipeline[RawProgram, LayoutFreeProgram] = byTextReading(_.comparable)

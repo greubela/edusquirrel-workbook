@@ -16,8 +16,9 @@ import it.evadid.workbook.sync.UpdateImportance
   * exercise's id, which names project downloads.
   */
 object WorkbookEvaEditor {
-  /** Eva's environment for `exercise`: structure editors write commits that leave drafts as MINOR changes and commit
-    * their drafts when the controller asks for the committed answer (before grading or running).
+  /** Eva's environment for `exercise`: structure editors write commits that leave drafts as MINOR changes, an opened
+    * answer's definition order as a TEMPORARY one, and commit their drafts when the controller asks for the committed
+    * answer (before grading or running).
     */
   def environment[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F])(using programs: InteractionFormat.State[F] =:= ProgrammingState): EvaEditorEnvironment =
     EvaEditorEnvironment(
@@ -28,6 +29,7 @@ object WorkbookEvaEditor {
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
       Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
+      temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),
       commitRequests = fullInfo.interactions.commitRequests(exercise))
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)

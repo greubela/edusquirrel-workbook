@@ -45,6 +45,43 @@ class ProgramOwnersSpec extends FunSuite {
     assertEquals(joined.offsetIn(PythonMethodEditing.module, joined.text.indexOf("b = ")), Some(program.mainScript.indexOf("b = ")))
   }
 
+  /** Where each of `lines` starts in `text`, which must be in increasing order. */
+  private def assertInOrder(text: String, lines: String*): Unit =
+    assertEquals(lines.map(text.indexOf).toVector, lines.map(text.indexOf).sorted.toVector.filter(_ >= 0), text)
+
+  test("adding or removing a Python class keeps the module code it needs before it") {
+    val text = "DEFAULT = 5\n\nclass Box:\n    size = DEFAULT\n\nprint(Box.size)"
+    val program = ProgrammingStateInternalRepresentation.fromRaw(text, Python)
+    val added = program.owners.init :+ (name("Ball") -> "class Ball:\n    size = DEFAULT + 1") :+ program.owners.last
+    val joined = ProgramOwners.written(program.parsed, text, added)
+    assertInOrder(joined.text, "DEFAULT = 5", "class Box:", "class Ball:", "print(Box.size)")
+    assertPlaced(joined, added)
+    val removed = ProgramOwners.written(program.parsed, text, program.owners.tail)
+    assertEquals(removed.text, "DEFAULT = 5\n\nprint(Box.size)")
+    // Without classes, a new one joins the definitions before the first script statement.
+    val plain = ProgrammingStateInternalRepresentation.fromRaw("LIMIT = 3\n\ndef main():\n    print(Box.size)\n\nmain()", Python)
+    val first = ProgramOwners.written(plain.parsed, plain.text, (name("Box") -> "class Box:\n    size = LIMIT") +: plain.owners)
+    assertEquals(first.text, "LIMIT = 3\n\ndef main():\n    print(Box.size)\n\nclass Box:\n    size = LIMIT\n\nmain()")
+    assertPlaced(first, (name("Box") -> "class Box:\n    size = LIMIT") +: plain.owners)
+  }
+
+  test("a change of Python's module code across a class joins the classes before its first script statement") {
+    val text = "DEFAULT = 5\n\nclass Box:\n    size = DEFAULT\n\nprint(Box.size)"
+    val program = ProgrammingStateInternalRepresentation.fromRaw(text, Python)
+    val edited = program.owners.init :+ (PythonMethodEditing.module -> "DEFAULT = 6\n\nprint(Box.size + 1)")
+    val written = ProgramOwners.written(program.parsed, text, edited)
+    assertEquals(written.text, "DEFAULT = 6\n\nclass Box:\n    size = DEFAULT\n\nprint(Box.size + 1)")
+    assertPlaced(written, edited)
+  }
+
+  test("an opened Python program whose module code sits on both sides of a class is put in definition order once") {
+    def ordered(text: String) = ProgrammingStateInternalRepresentation.fromRaw(text, Python).inDefinitionOrder.map(_.text)
+    assertEquals(ordered("print(1)\n\nclass Box:\n    pass\n\nprint(Box())"), Some("class Box:\n    pass\n\nprint(1)\n\nprint(Box())"))
+    assertEquals(ordered("n = int(input())\n\nclass Grid:\n    size = n\n\nprint(Grid.size)"), None, "the class needs the script's name")
+    assertEquals(ordered("import math\n\nclass Box:\n    pass\n\ndef main():\n    print(Box())\n\nmain()"), None, "already in order")
+    assertEquals(ordered("print(1)\n\nLIMIT = 2"), None, "no class")
+  }
+
   test("a change at the blank line joining two pieces of Python's module code goes to the piece it reads back from") {
     val text = "def f():\n    pass\n\n\nclass Box:\n    size = 1\n\n\nf()"
     val program = ProgrammingStateInternalRepresentation.fromRaw(text, Python)

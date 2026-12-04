@@ -29,8 +29,9 @@ private[vm] object SnapWriter extends LanguageWriter {
     WrittenProgram(kind, None, Vector(WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("project"), "project",
       ProgrammingStateSnapScalaModel(document, meta).projectXml)))
 
+  /** [[document]]'s output as project XML; its failure is thrown as the conversion error it names. */
   override def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
-    val (document, meta) = BeToSnap.document(program, humanLanguage)
+    val (document, meta) = this.document(humanLanguage)(program).orThrow
     project(document, meta)
   }
 

@@ -8,7 +8,6 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
 import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WrittenPart, WrittenProgram}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
-import scala.collection.immutable.VectorMap
 
 /** Python modules ([[BeToPython.program]]): one part per class and the module code, whose startup runs in
   * `def main()`, as global code. A module of classes alone starts with the module code's imports. What Python cannot
@@ -23,24 +22,29 @@ private[conversion] object PythonWriter extends LanguageWriter {
   override def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
     val overloads = PythonOverloads.renamed(program.expression, humanLanguage)
     val expression = PythonOverloads.named(program.expression, overloads)
-    val (classes, script) = BeToPython.program(expression, humanLanguage)
+    val (classes, script, classesAt) = BeToPython.program(expression, humanLanguage)
     WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
       classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", script),
-      ModuleMeta(visibilities = unshownVisibilities(expression), overloads = PythonOverloads.names(overloads)))
+      ModuleMeta(visibilities = unshownVisibilities(expression), overloads = PythonOverloads.names(overloads)), classesAt)
   }
 
   override def diagnostics(program: ProgrammingStateBeExpression): Vector[it.evadid.vm.conversion.layer.PipelineDiagnostic] =
     PythonOverloads.diagnostics(program.expression)
 
-  /** The module code's leading imports (or, without it, the program's), then the classes, then the module code. */
+  /** With the module code, its text with the classes where the writer placed them ([[WrittenProgram.classesAt]]);
+    * without it, the program's imports, then the classes. Parts are joined by a blank line.
+    */
   override def module(written: WrittenProgram, parts: Vector[WrittenPart]): String = {
-    val classes = parts.filter(_.role != PartRole.GlobalCode).map(_.text)
-    PythonModuleText.join(classes, parts.find(_.role == PartRole.GlobalCode).fold(if classes.isEmpty then "" else written.imports.getOrElse(""))(_.text))
+    val classes = parts.filter(_.role != PartRole.GlobalCode)
+    val pieces = parts.find(_.role == PartRole.GlobalCode).fold(written.imports.filter(_ => classes.nonEmpty).toVector ++ classes.map(_.text)) { global =>
+      val at = classes.map(part => written.classesAt.getOrElse(part.spelled, 0)).distinct.sorted
+      val cuts = (0 +: at :+ global.text.length).distinct
+      cuts.zip(cuts.drop(1)).flatMap { (start, end) =>
+        classes.filter(part => written.classesAt.getOrElse(part.spelled, 0) == start).map(_.text) :+ global.text.substring(start, end)
+      } ++ classes.filter(part => written.classesAt.getOrElse(part.spelled, 0) == global.text.length).map(_.text)
+    }
+    pieces.map(_.trim).filter(_.nonEmpty).mkString("\n\n")
   }
-
-  /** The texts as Python states hold them: the classes keyed by their spelled names, and the module code. */
-  def sources(written: WrittenProgram): (VectorMap[BeEntityName, String], String) =
-    (VectorMap.from(written.classes.map(part => part.spelled -> part.text)), written.globalCode.fold("")(_.text))
 
   /** What Python cannot show of the program's visibilities: package-private members, and classes other than
     * package-private.

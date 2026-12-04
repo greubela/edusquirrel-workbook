@@ -33,7 +33,7 @@ class SnapPhasesSpec extends FunSuite {
       "<block s=\"reportMonadic\"><l>sin</l><l>2</l></block>",
       "<block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>",
       "<block s=\"reportListAttribute\"><l>rank</l><list/></block>") do {
-      SnapFrontend.parse.andThen(Pipelines.snapToBe)((source(block).model, source(block).metaInformation)) match {
+      Pipelines.snapDocumentToBe((source(block).model, source(block).metaInformation)) match {
         case PipelineResult.Failed(step, _, _) => assertEquals(step.id.value, "snap-adjust-unsupported")
         case other => fail(s"Expected adjustment failure, got $other")
       }
@@ -52,7 +52,7 @@ class SnapPhasesSpec extends FunSuite {
 
   test("a command in a value slot is rejected by adjustment") {
     val state = source("<block s=\"forward\"><block s=\"doSetVar\"><l>x</l><l>1</l></block></block>")
-    SnapFrontend.parse.andThen(Pipelines.snapToBe)((state.model, state.metaInformation)) match {
+    Pipelines.snapDocumentToBe((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, _, _) => assertEquals(step.id.value, "snap-adjust-unsupported")
       case other => fail(s"Expected adjustment failure, got $other")
     }
@@ -66,14 +66,14 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("the reading route lists every frontend phase once, each layer's patterns as their own steps") {
-    assertEquals(SnapFrontend.parse.andThen(Pipelines.snapToBe).steps.map(_.id.value).take(7),
+    assertEquals(Pipelines.snapDocumentToBe.steps.map(_.id.value).take(7),
       Vector("snap-syntax", "snap-normalize", "snap-variable-getter", "snap-intrinsic-helper-definitions", "snap-timed-speech",
         "snap-adjust-unsupported", "snap-lowering"))
   }
 
   private def read(blocks: String) = {
     val state = source(blocks)
-    SnapFrontend.parse.andThen(Pipelines.snapToBe)((state.model, state.metaInformation))
+    Pipelines.snapDocumentToBe((state.model, state.metaInformation))
   }
 
   /** The patterns a reading applied, by id, with their English messages. */
@@ -100,7 +100,7 @@ class SnapPhasesSpec extends FunSuite {
     val python = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw("print(\" a \".strip())\n",
       it.evadid.core.datastructures.language.AppLanguage.Python, KnownDependencies.libraries)
     val state = ProgrammingStateSnapScalaModel.fromRaw(python.toSnapXml, KnownDependencies.libraries)
-    val result = SnapFrontend.parse.andThen(Pipelines.snapToBe)((state.model, state.metaInformation))
+    val result = Pipelines.snapDocumentToBe((state.model, state.metaInformation))
     assertEquals(applied(result).filter(_._1 == "snap-intrinsic-helper-definitions"), Vector("snap-intrinsic-helper-definitions" ->
       "The definition of the helper block 'text trim %'text'' is dropped; its calls are the operation."))
     assertEquals(result.failure, None)
@@ -145,7 +145,7 @@ class SnapPhasesSpec extends FunSuite {
       it.evadid.core.datastructures.language.AppLanguage.Java, KnownDependencies.libraries)
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
     val state = ProgrammingStateSnapScalaModel.fromRaw(edited, KnownDependencies.libraries)
-    SnapFrontend.parse.andThen(Pipelines.snapToBe)((state.model, state.metaInformation)) match {
+    Pipelines.snapDocumentToBe((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step.id.value, "snap-lowering")
         assert(error.toConversionException.getMessage.contains("whole-number value"))

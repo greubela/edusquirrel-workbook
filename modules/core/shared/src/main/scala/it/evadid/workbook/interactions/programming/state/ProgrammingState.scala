@@ -165,6 +165,10 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
     it.evadid.vm.simulation.BeProgramInterpreter.run(expression, entry, limits)
 
   override val toString: String = s"ProgrammingStateBeExpression(${expression.toString.take(300)})"
+  /** Hashed once: conversions are cached per state ([[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]]),
+    * and a block answer's tree is large.
+    */
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
 
 }
 
@@ -313,6 +317,14 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   def withOwners(edited: Owners): ProgrammingStateInternalRepresentation =
     ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(
       text = it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited).text))))
+
+  /** This Python program with its module code's definitions moved above its script statements where its module code
+    * sits on both sides of a class and that changes the text ([[it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder]]),
+    * as an editor saves it once on opening; `None` otherwise.
+    */
+  def inDefinitionOrder: Option[ProgrammingStateInternalRepresentation] =
+    it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder(parsed, text).map(ordered =>
+      ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = ordered)))))
 
   /** This program with the classes `classes` (Python's module code stays). */
   def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateInternalRepresentation =

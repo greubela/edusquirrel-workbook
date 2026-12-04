@@ -119,8 +119,10 @@ headers; leave it unset behind Caddy, which sets them. Mail commands also need
 The webspace (`CLIENT_FTP_ROOT`, served as `https://evadid.it/edusquirrel/`) mirrors the repository
 layout; it is independent of the GitHub Pages build. [deploy-client.sh](../deployment/client/deploy-client.sh)
 stages the published part in ignored `tmp/work/deployment/webspace/`: `homepage/`, `resources/`,
-`favicon.ico`, the client and worker of `artifacts/newest/` and `artifacts/stable/`, and
-`client.env` as `deployment/client/.env`. Hidden files and `node_modules` are left out, and
+`favicon.ico`, the client and worker of `artifacts/newest/` and `artifacts/stable/`,
+[artifacts.htaccess](../deployment/client/artifacts.htaccess) as `artifacts/.htaccess`, and
+`client.env` as `deployment/client/.env`. The bundles keep fixed URLs, so that `.htaccess` (Apache)
+makes browsers revalidate them on every load; a cached client never runs with an outdated worker. Hidden files and `node_modules` are left out, and
 `artifacts/history/` is never uploaded, neither here nor to the server, which receives only
 `artifacts/newest/server.jar`.
 

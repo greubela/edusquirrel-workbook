@@ -99,6 +99,32 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(other.toBeExpression.turtleCommandExecutionInfo, source.toBeExpression.turtleCommandExecutionInfo)
   }
 
+  test("a block answer keeping Java an earlier reading could not read is read again as Java and its edits") {
+    import it.evadid.vm.code.abstractions.BeExpression
+    import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
+    val array = "int[] myArr = new int[3];"
+    def program(body: String) = s"public class Zeichnung {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
+    // The answer as a block answer whose array line an earlier version kept as unsupported Java source.
+    val read = ProgrammingState.fromRaw(program("Turtle.forward(60);\nTurtle.turnLeft(90);\nConfig.limit = 3;"), Java,
+      Set(KnownDependencies.turtle)).toBeExpression
+    val stored = ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(ProgrammingStateBeExpression(
+      BeExpression.rewritten(read.expression) { case _: BeExpressionUnsupported => BeExpressionUnsupported(array, Some(Java)) },
+      read.availableDependencies)))
+    def placeholders(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case value: BeSourcePlaceholder => value.originalSource }
+    def status(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.executionStatus
+    assertEquals(placeholders(stored).toList, List(array))
+    assertNotEquals(status(stored), TurtleExecutionStatus.Completed)
+    // The Java tab converts it: the placeholder is written as its text, which the current reading reads.
+    val java = stored.toJavaState
+    assert(java.text.contains(array), java.text)
+    assertEquals(placeholders(java).toList, Nil)
+    assertEquals(status(java), TurtleExecutionStatus.Completed)
+    // An edit is text, read again.
+    val moved = java.withText(java.text.replace(array, "").replace("Turtle.forward(60);", s"Turtle.forward(60);\n        $array"))
+    assertEquals(placeholders(moved).toList, Nil)
+    assertEquals(status(moved), TurtleExecutionStatus.Completed)
+  }
+
   test("unsupported program arguments cannot disappear during conversion") {
     val state = ProgrammingState.fromRaw("class Drawing { public static void main(String[] args) { print(args); } }", Java, KnownDependencies.libraries)
     val before = state.toJavaCode
