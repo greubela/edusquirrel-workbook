@@ -371,8 +371,8 @@ object BeExpressionBlocks {
   private def nested(changes: List[FlowShape], expressions: List[Option[AppShapeElement[Double]]], bodies: List[List[Block]],
                      role: Option[BlockRole], context: Context, lines: List[(FlowLine, Option[AppShapeElement[Double]])]): Block = {
     val segment = context.segment
-    val leftColumn = segment * 6
-    val flowWidth = segment * 12
+    val leftColumn = segment * FlowShape.columnSegments
+    val flowWidth = leftColumn * 2
     val expressionSizes = expressions.map(_.map(BlockElements.size))
     val bodySizes = bodies.map(_.map(block => BlockElements.size(block.element)))
     val changeHeights = changes.zip(expressionSizes).map((shape, size) => (size.map(_.height).toList :+ shape.naturalSize(segment).height).max)

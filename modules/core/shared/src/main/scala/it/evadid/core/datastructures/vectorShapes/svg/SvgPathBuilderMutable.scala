@@ -172,12 +172,10 @@ case class SvgPathBuilderMutable[T: Fractional](override val absStartPoint: Poin
     val segmentHeight = if (invertHeight) -segmentWidth else segmentWidth
 
     this
-      .lineToRel(Dimension(segmentWidth, fromInt(0)))
       .lineToRel(Dimension(segmentWidth, segmentHeight))
       .lineToRel(Dimension(segmentWidth, fromInt(0)))
       .lineToRel(Dimension(segmentWidth, fromInt(0)))
       .lineToRel(Dimension(segmentWidth, -segmentHeight))
-      .lineToRel(Dimension(segmentWidth, fromInt(0)))
   }
 
   //def toAppSvgElement(): AppPathSvgElement[T] =   AppPathSvgElement[T](pathD.toString(), cornerPoints.toList, controlLines.toList)

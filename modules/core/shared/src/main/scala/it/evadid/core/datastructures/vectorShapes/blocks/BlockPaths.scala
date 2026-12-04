@@ -215,7 +215,7 @@ object BlockPaths {
     import N.*
     val bounds = pBounds
 
-    val missingWidth = bounds.width - segmentWidth * fromInt(6)
+    val missingWidth = bounds.width - segmentWidth * fromInt(FlowShape.columnSegments)
     println("buildControlFlowShapeDown: " + pBounds + " segmentWidth: " + segmentWidth + " missingWidth: " + missingWidth)
 
     SvgPathBuilder(bounds.startPoint)

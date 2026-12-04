@@ -45,8 +45,9 @@ class JavaFlowchartGutterSpec extends FunSuite {
     assert(!result.nodes.exists(_.line == 15), "comments are not charted")
     // Each method's flow plan starts at its header.
     assertEquals(result.flow.map(_.head), List(FlowchartGutter.FlowLine(2, "start"), FlowchartGutter.FlowLine(13, "start")))
-    // The else if row is the nested decision; only the final else has a row of its own.
-    assertEquals(result.flow(0).filter(_.kind == "else").map(_.line), List(5, 7))
+    // The else if row crosses the paths and splits into the nested decision; the final else has a row of its own.
+    assertEquals(result.flow(0).filter(row => row.kind == "elseif" || row.kind == "else").map(row => row.line -> row.kind),
+      List(5 -> "elseif", 7 -> "else"))
   }
 
   test("a method on its own (the Function Mode editor) is charted on its own lines") {

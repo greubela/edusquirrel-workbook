@@ -132,12 +132,10 @@ case class SvgPathBuilderImmutable[T: Fractional](
   def addControlFlowConnector(segmentWidth: T, invertHeight: Boolean = false): SvgPathBuilderImmutable[T] = {
     val segH = if (invertHeight) -segmentWidth else segmentWidth
     copy(furtherCommands = furtherCommands ++ List(
-      LineRel(Dimension(segmentWidth, fromInt(0))),
       LineRel(Dimension(segmentWidth, segH)),
       LineRel(Dimension(segmentWidth, fromInt(0))),
       LineRel(Dimension(segmentWidth, fromInt(0))),
-      LineRel(Dimension(segmentWidth, -segH)),
-      LineRel(Dimension(segmentWidth, fromInt(0)))
+      LineRel(Dimension(segmentWidth, -segH))
     ))
   }
 

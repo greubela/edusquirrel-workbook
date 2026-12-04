@@ -266,13 +266,13 @@ class PythonEditorSpec extends EditorDomSuite {
     val owner = com.raquo.airstream.ownership.ManualOwner()
     fixture.editor.mainRuns.foreach(path => runs.update(_ :+ path))(using owner)
     def clickFlag(line: Int): Unit = clickRunFlag(dom.document.querySelector(".code-mirror-editor"), line)
-    /** The shown flags' line, tooltip, name, description, warning mark and whether they are disabled. */
+    /** The shown flags' line, tooltip, name, description, warning and whether they are disabled. */
     def shown = fixture.native.runFlags.now().map(flag => (flag.line.asInstanceOf[Int], flag.title.asInstanceOf[String],
-      flag.label.asInstanceOf[String], flag.description.asInstanceOf[String], flag.warned.asInstanceOf[Boolean], flag.disabled.asInstanceOf[Boolean]))
+      flag.label.asInstanceOf[String], flag.description.asInstanceOf[String], flag.warning.asInstanceOf[String], flag.disabled.asInstanceOf[Boolean]))
     finish(() => { owner.killSubscriptions(); fixture.close() }) {
       fixture.nativeLoaded().map { _ =>
         val name = s"Run this main method: ${main.label}"
-        assertEquals(shown, Vector((1, "Run this main method\nCommitting rewrites: x", name, "Committing rewrites: x", true, false)))
+        assertEquals(shown, Vector((1, "Run this main method\nCommitting rewrites: x", name, "Committing rewrites: x", "Committing rewrites: x", false)))
         assert(fixture.native.runFlags.now().head.icon.asInstanceOf[String].endsWith("icons/flag.svg"), fixture.native.runFlags.now().head.icon)
         clickFlag(1)
         assertEquals(runs.now(), Vector(main))
@@ -280,11 +280,11 @@ class PythonEditorSpec extends EditorDomSuite {
         assertEquals(runs.now(), Vector(main), "a line without a flag runs nothing")
         // As Run: greyed out with the reason while what running executes cannot run, without one while it is analysed.
         flags.set(Seq(flag(ProgramRunState.Blocked("Your changes cannot be committed:\n• main"))))
-        assertEquals(shown, Vector((1, "Your changes cannot be committed:\n• main", name, "Your changes cannot be committed:\n• main", false, true)))
+        assertEquals(shown, Vector((1, "Your changes cannot be committed:\n• main", name, "Your changes cannot be committed:\n• main", "", true)))
         clickFlag(1)
         assertEquals(runs.now(), Vector(main), "a disabled flag runs nothing")
         flags.set(Seq(flag(ProgramRunState.Pending)))
-        assertEquals(shown, Vector((1, "Run this main method", name, "", false, true)))
+        assertEquals(shown, Vector((1, "Run this main method", name, "", "", true)))
         clickFlag(1)
         assertEquals(runs.now(), Vector(main), "nor does one waiting for the analysis")
         flags.set(Nil)
