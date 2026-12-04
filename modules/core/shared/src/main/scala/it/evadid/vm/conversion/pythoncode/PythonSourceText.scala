@@ -28,7 +28,7 @@ private[pythoncode] final case class PythonSourceText(text: String, offsets: Vec
   }
 }
 
-object PythonSourceText {
+private[conversion] object PythonSourceText {
   /** Line endings as `\n` and tabs as four spaces, e.g. for rows that must match the parsed text's. */
   def withNormalizedLineEndingsAndTabs(source: String): String =
     source.replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ")

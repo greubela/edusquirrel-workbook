@@ -30,6 +30,7 @@ import org.scalajs.dom
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.scalajs.js
 
 /** The program output tab over the whole chain: the exercise's feedback control runs the trace annotator, whose
   * worker of its own answers with the core analysis and a stand-in for Pyodide.
@@ -158,10 +159,19 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("a failed run shows what it logged, then its reason as an error") {
-    val fixture = Fixture(ProgrammingState.fromRaw("print(1/0)\n", Python), (_, progress) => {
+  test("a failed run shows what it logged, then the program's frames and error, without the clients that passed it on") {
+    // Pyodide's error as the worker's runtime fails with it; the worker's client pool passes it on as its cause.
+    val pyodideError = js.JavaScriptException(js.Dynamic.literal(toString = (() =>
+      "PythonError: Traceback (most recent call last):\n" +
+      "  File \"/lib/python313.zip/_pyodide/_base.py\", line 411, in run_async\n" +
+      "    coroutine = eval(self.code, globals, locals)\n" +
+      "  File \"<exec>\", line 65, in __edusquirrel_run_program\n" +
+      "  File \"<workbook>\", line 3, in <module>\n" +
+      "  File \"<workbook>\", line 2, in divide\n" +
+      "ZeroDivisionError: division by zero\n"): js.Function0[String]))
+    val fixture = Fixture(ProgrammingState.fromRaw("def divide():\n    print(1/0)\ndivide()\n", Python), (_, progress) => {
       progress.send(Seq(entry(ProgramLogKind.Output, "partial")))
-      Future.failed(RuntimeException("ZeroDivisionError: division by zero"))
+      Future.failed(pyodideError)
     })
     val panel = fixture.panel()
     val close = mount(panel)
@@ -169,8 +179,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       run(panel.ref).click()
       eventually(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
-      assert(log(panel.ref).startsWith("partial\n"), log(panel.ref))
-      assert(panel.ref.querySelector(".program-console__error").textContent.contains("ZeroDivisionError"))
+      assertEquals(log(panel.ref),
+        "partial\n  File \"<workbook>\", line 3, in <module>\n  File \"<workbook>\", line 2, in divide\nZeroDivisionError: division by zero")
+      assertEquals(panel.ref.querySelector(".program-console__error").textContent,
+        "\n  File \"<workbook>\", line 3, in <module>\n  File \"<workbook>\", line 2, in divide\nZeroDivisionError: division by zero")
     }.andThen(_ => close())
   }
 

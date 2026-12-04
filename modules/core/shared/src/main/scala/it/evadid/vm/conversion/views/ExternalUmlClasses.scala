@@ -11,7 +11,7 @@ import it.evadid.vm.types.BeDataType
   * dependency, from the analysis), whose members are all [[UmlMember.implied]]. An unknown member of a library class
   * (`turtle.spin`) gets an `Unknown` box of that name next to the library's.
   */
-private[vm] object ExternalUmlClasses {
+private[conversion] object ExternalUmlClasses {
   /** The classes or modules of `dependencies` in registry order, as `language` calls them ([[LibraryUmlClasses]]).
     * Libraries may each add to a class of the same name (Java's `Math` for `sqrt` and `random`): one box holds them all.
     */

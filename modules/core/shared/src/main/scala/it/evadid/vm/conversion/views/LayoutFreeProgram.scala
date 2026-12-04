@@ -9,12 +9,12 @@ import it.evadid.vm.conversion.layer.{UnparsableAstElement, UnsupportedAstElemen
   * same layout-free program are the same program. Unreadable and unsupported nodes keep their
   * text, so that different broken code does not compare equal.
   */
-enum LayoutFreeProgram {
+private[conversion] enum LayoutFreeProgram {
   case Node(kind: String, parts: Vector[LayoutFreeProgram])
   case Leaf(value: String)
 }
 
-object LayoutFreeProgram {
+private[conversion] object LayoutFreeProgram {
   /** `tree`, read from the module texts `texts`, without its origins. */
   def of(tree: Product, texts: Map[ModuleId, String]): LayoutFreeProgram = {
     def go(value: Any): LayoutFreeProgram = value match {

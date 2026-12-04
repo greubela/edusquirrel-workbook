@@ -26,6 +26,20 @@ final class SourceView private[conversion] (parsed: ParsedProgram) {
     */
   lazy val definitions: Vector[StructurePath.Defined] = StructurePath.definitions(declarations, parsed.language)
 
+  /** The text's top-level statements besides comments and imports (Java's package declaration among them), in source
+    * order: Python's module code, Java's classes and loose code.
+    */
+  lazy val statements: Vector[SourceSpan] = parsed match {
+    case ParsedProgram.Java(read) => read.program.classDefinitions.head.statements.filterNot {
+      case _: javacode.JavaComment[?] | _: javacode.JavaImport[?] | _: javacode.JavaPackage[?] => true
+      case _ => false
+    }.map(_.span)
+    case ParsedProgram.Python(read) => read.program.globalCode.head.statements.filterNot {
+      case _: pythoncode.PythonComment[?] | _: pythoncode.PythonImport[?] | _: pythoncode.PythonImportFrom[?] => true
+      case _ => false
+    }.map(_.span)
+  }
+
   /** Where the grammar cannot read the text, in source order. */
   lazy val unreadable: Vector[SourceSpan] = root.subtree.collect { case node: UnparsableAstElement => node.span }.toVector
 

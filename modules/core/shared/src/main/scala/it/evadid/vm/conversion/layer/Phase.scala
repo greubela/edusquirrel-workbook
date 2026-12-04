@@ -13,23 +13,23 @@ import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
   *  - `Normalized`: the canonical form with unchanged behaviour; sugar such as `x += 1` cannot occur.
   *  - `Adjusted`: only what the shared tree can represent, plus unsupported parts with their reasons.
   */
-object Phase {
+private[conversion] object Phase {
   sealed trait Parsed
   sealed trait Normalized
   sealed trait Adjusted
 }
 
 /** Nodes the adjusting step removes: they exist while reading and normalizing. */
-type UpToNormalized = Phase.Parsed | Phase.Normalized
+private[conversion] type UpToNormalized = Phase.Parsed | Phase.Normalized
 
 /** Nodes normalizing introduces. */
-type FromNormalized = Phase.Normalized | Phase.Adjusted
+private[conversion] type FromNormalized = Phase.Normalized | Phase.Adjusted
 
 /** The only kind of step that changes a tree's phase: a total rewrite of a program, whose matches the compiler checks
   * for every node the target phase drops. It reports each change as an [[AppliedPattern]] of one of its
   * [[patterns]], one per kind of change, and the nodes it creates name that pattern ([[Origin.Replaced]]).
   */
-trait PhaseRewrite[From <: GenericAstElement, To <: GenericAstElement] {
+private[conversion] trait PhaseRewrite[From <: GenericAstElement, To <: GenericAstElement] {
   def id: String
   def description: LanguageMap[HumanLanguage]
 
@@ -46,9 +46,9 @@ trait PhaseRewrite[From <: GenericAstElement, To <: GenericAstElement] {
 /** A same-layer pattern on a read program's trees, as a layer lists it; `of` gives the pattern for the program's
   * module texts, which most patterns ignore ([[ProgramPattern.apply]]).
   */
-final case class ProgramPattern[T <: GenericAstElement](info: PatternInfo, of: Map[it.evadid.vm.conversion.project.ModuleId, String] => SameTypePattern[Program[T]])
+private[conversion] final case class ProgramPattern[T <: GenericAstElement](info: PatternInfo, of: Map[it.evadid.vm.conversion.project.ModuleId, String] => SameTypePattern[Program[T]])
 
-object ProgramPattern {
+private[conversion] object ProgramPattern {
   /** A pattern that needs no module texts. */
   def apply[T <: GenericAstElement](pattern: SameTypePattern[Program[T]]): ProgramPattern[T] = ProgramPattern(pattern.info, _ => pattern)
 }
@@ -58,7 +58,7 @@ object ProgramPattern {
   * applies them in this order, each pattern its own step of the layer; [[patterns]] lists them, the rewrite's kinds of
   * change included, for documentation and the UI.
   */
-final case class LayerRewrites[From <: GenericAstElement, To <: GenericAstElement](before: Vector[ProgramPattern[From]],
+private[conversion] final case class LayerRewrites[From <: GenericAstElement, To <: GenericAstElement](before: Vector[ProgramPattern[From]],
     rewrite: PhaseRewrite[From, To], after: Vector[ProgramPattern[To]]) {
   def layer: PipelineLayer = rewrite.layer
 

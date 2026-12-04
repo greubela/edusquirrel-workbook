@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
@@ -17,6 +18,9 @@ trait FragmentSource[S] {
   def sources(state: S): Seq[(BeEntityName, String)]
 
   def source(state: S, owner: BeEntityName): Option[String]
+
+  /** The libraries the program depends on, which its sources are read with. */
+  def dependencies(state: S): Set[BeDependency]
 
   /** `state` with `owner`'s source replaced by `code`, and the owner's key afterwards (a renamed class). */
   def updated(state: S, owner: BeEntityName, code: String): (S, BeEntityName)
@@ -36,6 +40,7 @@ object FragmentSource {
     */
   private abstract class Owners(val language: ProgrammingLanguage) extends FragmentSource[CodeComponentEditorState] {
     def written(state: CodeComponentEditorState): ProgramOwners.Written = state.written
+    def dependencies(state: CodeComponentEditorState): Set[BeDependency] = state.availableDependencies
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
       ProgrammingStateConverter.source(code, language).onlyTriviaAround(start, end, spans)
     def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, language).balanced

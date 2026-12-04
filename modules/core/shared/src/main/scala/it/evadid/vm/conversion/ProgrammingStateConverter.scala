@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDepe
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
-  PipelineStepInfo, StepResult, StructurePath}
+  PipelineStepInfo, SourceSpan, StepResult, StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
@@ -247,6 +247,32 @@ object ProgrammingStateConverter {
     case AppLanguage.Python => SourceSteps.pythonSourceView(text).orThrow
     case other => throw ProgrammingConversionException.unsupported(s"$other texts have no source view.")
   }
+
+  /** The statements of a Java or Python text as written, nested as they run, each on its line with its code
+    * ([[FlowStatement]]), as control-flow charts draw them; `None` while the text holds other control flow (`break`,
+    * `try`, `switch`, …), unreadable code or, for Python, a part that reading `text` as a program depending on
+    * `dependencies` leaves unsupported, and for other languages. A Java text may be a program of classes, one class or
+    * class members on their own; Java's support is a matter of its syntax, so its dependencies do not change it.
+    * Library definitions are left out.
+    */
+  def controlFlow(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): Option[List[FlowStatement]] =
+    language match {
+      case AppLanguage.Java => ControlFlow.java(text)
+      case AppLanguage.Python => ControlFlow.python(readText(text, SourceKind.PythonModule, dependencies))
+      case _ => None
+    }
+
+  /** Where the text of `raw` (one Java or Python module) uses one of the dotted `paths`: a call's callee, an
+    * assignment's target or an attribute read, each with its path and span, parents first in source order. A use is
+    * found as a whole: its receivers are not searched, its arguments and value are.
+    */
+  def uses(raw: RawProgram, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
+    parse(raw).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
+
+  /** The parts of the text of `raw` (one Java or Python module) that reading keeps without a shared form, before binding
+    * ([[UnsupportedPart]]); a reading that fails there is one part where it fails, if it names a place.
+    */
+  def unsupportedParts(raw: RawProgram): Vector[UnsupportedPart] = UnsupportedPart.of(raw)
 
   /** The classes of a Java state, or the module code and classes of a Python state, as a UML class diagram, each box
     * keyed by the owner that stores it.

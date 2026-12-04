@@ -149,9 +149,8 @@ object ProgrammingStateConverter {
 Status: reading and views done in `ProgrammingStateConverter`: `toBeExpression` / `toBeExpressionAsync` (kept per
 program and environment), `comparable`, `declarations` (as written, from Parsed; programs of Java or of Python modules)
 and `diagnostics`; `fragment`, `written`, `toSnapDocument` and `readSnap` for the states, renderers and the client.
-Callers outside `vm` use only this object; `Pipelines` (formerly `ControllerPipelines`) is `private[vm]`, as the
-per-source readers (`SourceParsing`), editing and analysis read layers within `vm`. Not yet: the layers are not yet
-`private[conversion]` (B.6).
+Callers outside `vm` use only this object; `Pipelines` (formerly `ControllerPipelines`) and the layers are
+`private[conversion]` (B.6, S5c).
 
 The hard conversion rule becomes: bytes ↔ Raw — one language-independent codec; Raw → Be — one frontend per
 language, merged at the language-independent layer; Be → Raw — one writer per language. States hold a `RawProgram`
@@ -324,10 +323,11 @@ vm/conversion/
 
 Status: done, with two deviations. The language packages keep their names `javacode`, `pythoncode`, `snapcode`: a
 package `java` inside `vm.conversion` would shadow the root `java` package for every `java.util…` reference below it.
-Built-in spellings are `intrinsics/`, and project writing is `writing/` (`LanguageWriter`, `ProjectLayout`). Visibility:
-`Pipelines` is `private[vm]`; the node families and layer steps stay public within `vm`'s readers, because the
-editors' per-source readers (`parsing.source`), editing, analysis and the flowchart gutters read Parsed trees.
-Callers outside `vm` use `ProgrammingStateConverter`.
+Built-in spellings are `intrinsics/`, and project writing is `writing/` (`LanguageWriter`, `ProjectLayout`). Visibility (S5c):
+`Pipelines`, the node families and the Java/Python layer steps are `private[conversion]`; editing, analysis, feedback
+and the flowchart gutters read plain results through `ProgrammingStateConverter` (`controlFlow`, `uses`,
+`unsupportedParts`, `source`, `mainEntries`). `private[vm]` remains where `vm` code outside `conversion` reads a step
+(`PythonSourceFactsReading`, `PythonModuleText`); the Snap packages and built-in spellings are unchanged.
 
 Everything except the API object and `project/` is `private[conversion]`. `docs/programming-conversions.md` keeps
 the B.1 table, the "not at a layer" list, the conversion rule (A.3) and links to the sources; each language package's

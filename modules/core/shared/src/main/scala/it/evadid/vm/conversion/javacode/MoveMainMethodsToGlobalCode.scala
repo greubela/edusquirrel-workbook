@@ -17,7 +17,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone; they are recognized by their
   * text, so the pattern needs the module texts (`texts`, by module id).
   */
-final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
+private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id: String = MoveMainMethodsToGlobalCode.info.id.value
 
   override val patternDescription: LanguageMap[HumanLanguage] = MoveMainMethodsToGlobalCode.info.description
@@ -72,7 +72,7 @@ final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) ex
   private def isLibrary(owner: JavaClassDef[P]): Boolean = MoveMainMethodsToGlobalCode.isLibrary(texts)(owner)
 }
 
-object MoveMainMethodsToGlobalCode {
+private[conversion] object MoveMainMethodsToGlobalCode {
   val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code",
     "A class with a main method holds global code: its static members and main become global code.",
     "Eine Klasse mit einer main-Methode enthält globalen Code: ihre statischen Elemente und main werden globaler Code.")

@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
   * the form the patterns produce (WRITE_PIPELINES decision B). A pattern is defined on the element that owns
   * everything it needs to see (e.g. a function body, so that every use of a loop counter is visible).
   */
-trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
+private[conversion] trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
   /** A stable literal identifying the pattern in diagnostics, origins and tests ([[PatternId]]). */
   def id: String
 
@@ -49,23 +49,23 @@ trait ReplacementPattern[I <: GenericAstElement, O <: GenericAstElement] {
 }
 
 /** One application of a pattern: the tree before and after. */
-final case class ReplacementInfo[I <: GenericAstElement, O <: GenericAstElement](pattern: ReplacementPattern[I, O], astInitial: I, astReplaced: O)
+private[conversion] final case class ReplacementInfo[I <: GenericAstElement, O <: GenericAstElement](pattern: ReplacementPattern[I, O], astInitial: I, astReplaced: O)
 
 /** A pattern whose trees keep their type, so patterns of this kind chain. */
-trait SameTypePattern[T <: GenericAstElement] extends ReplacementPattern[T, T] {
+private[conversion] trait SameTypePattern[T <: GenericAstElement] extends ReplacementPattern[T, T] {
   override protected def astWithoutReplacement(in: T): T = in
 }
 
 /** A program after a sequence of same-type patterns, each applied to the result of the previous ones, with every
   * replacement in the order it was made.
   */
-final case class ProgramWithReplacements[T <: GenericAstElement](
+private[conversion] final case class ProgramWithReplacements[T <: GenericAstElement](
     programInitial: Program[T],
     programFinished: Program[T],
     replacementsApplied: Vector[ReplacementInfo[?, ?]]
 )
 
-object ProgramWithReplacements {
+private[conversion] object ProgramWithReplacements {
   /** `program` with `patterns` applied in order, each to the whole program. */
   def applyAllReplacements[T <: GenericAstElement](program: Program[T], patterns: Seq[SameTypePattern[Program[T]]]): ProgramWithReplacements[T] = {
     val (finished, applied) = patterns.foldLeft((program, Vector.empty[ReplacementInfo[?, ?]])) { case ((current, done), pattern) =>

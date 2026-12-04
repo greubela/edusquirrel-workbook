@@ -370,17 +370,10 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
         val replaced = mainScript.substring(function.span.start, function.span.end)
         mainScript.substring(0, function.span.start) + draft + replaced.drop(replaced.stripTrailing.length) + mainScript.substring(function.span.end)
       case None =>
-        import it.evadid.vm.conversion.{ParsedProgram, ProgrammingStateConverter}
-        import it.evadid.vm.conversion.pythoncode.{PythonComment, PythonImport, PythonImportFrom}
+        import it.evadid.vm.conversion.ProgrammingStateConverter
         val startsMain = ProgrammingStateConverter.mainEntries(raw).toOption.exists(_.nonEmpty)
         // Then the module code's last statement besides comments and imports starts it: the call, or the main guard.
-        val start = if !startsMain then None
-          else ProgrammingStateConverter.parse(ProgrammingStateConverter.readText(mainScript, it.evadid.vm.conversion.project.SourceKind.PythonModule))
-            .toOption.collect { case ParsedProgram.Python(read) => read.program.globalCode.flatMap(_.statements) }
-            .flatMap(_.filterNot {
-              case _: PythonComment[?] | _: PythonImport[?] | _: PythonImportFrom[?] => true
-              case _ => false
-            }.lastOption).map(_.span.start)
+        val start = if !startsMain then None else ProgrammingStateConverter.source(mainScript, Python).statements.lastOption.map(_.start)
         start.fold((mainScript.stripTrailing + "\n\n" + draft).trim + "\n")(offset =>
           (mainScript.substring(0, offset).stripTrailing + "\n\n" + draft + "\n\n" + mainScript.substring(offset)).trim + "\n")
     }

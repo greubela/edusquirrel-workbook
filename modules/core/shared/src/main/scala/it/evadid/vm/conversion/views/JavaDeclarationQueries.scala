@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.Phase.Parsed
 
 /** Java's Parsed declaration instance; full syntax remains visible independently of executable support. */
-private[vm] object JavaDeclarationQueries extends Declarations[JavaAstElement[Parsed]] {
+private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstElement[Parsed]] {
   private def flags(values: Vector[JavaModifier]): DeclarationModifiers = DeclarationModifiers(
     if values.contains(JavaModifier.Public) then BeVisibility.Public else if values.contains(JavaModifier.Private) then BeVisibility.Private
     else if values.contains(JavaModifier.Protected) then BeVisibility.Protected else BeVisibility.Package,

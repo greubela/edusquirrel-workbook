@@ -15,7 +15,7 @@ import scala.collection.immutable.VectorMap
   * show of the program's visibilities ([[unshownVisibilities]]) and the names it writes overloads under
   * ([[PythonOverloads]]) are the written program's meta information.
   */
-private[vm] object PythonWriter extends LanguageWriter {
+private[conversion] object PythonWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.PythonModule
   override val splittable: Boolean = true
   override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-python", PipelineLayer.Writing, "Write Python", "Python schreiben")

@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
   * ([[reading]]) and a state converted to a language ([[converting]]): its reading, then the target language's writing
   * step (converter 3). Java and Python states are read by [[Pipelines.rawToBe]], Snap projects by Snap's frontend.
   */
-private[vm] object StateConversion {
+private[conversion] object StateConversion {
   /** A state read to the shared tree; a text state with its reading and text, which place the parts of the tree. */
   final case class Read(program: ProgrammingStateBeExpression, reading: Option[ReadProgram] = None, text: String = "")
 

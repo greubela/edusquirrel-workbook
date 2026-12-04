@@ -14,7 +14,7 @@ import it.evadid.vm.naming.BeEntityName
   * The module meta information records these names ([[it.evadid.vm.conversion.project.ModuleMeta.overloads]]), and
   * reading names them as before ([[it.evadid.vm.conversion.neutral.NeutralTree.withFunctionNames]]).
   */
-private[vm] object PythonOverloads {
+private[conversion] object PythonOverloads {
   /** One overload written under another name. */
   final case class Renamed(definition: BeDefineFunction, spelled: String, written: String)
 

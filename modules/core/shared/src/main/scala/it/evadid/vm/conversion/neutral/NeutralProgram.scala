@@ -12,19 +12,19 @@ import it.evadid.vm.conversion.layer.GenericAstElement
   * ([[it.evadid.vm.conversion.binding.ParsedProgramBuilder]]) then declares every class and function before it builds
   * bodies, so all languages share one set of binding rules.
   */
-final case class NeutralProgram(statements: Seq[NeutralStatement]) extends NeutralElement {
+private[conversion] final case class NeutralProgram(statements: Seq[NeutralStatement]) extends NeutralElement {
   override def children: Seq[GenericAstElement] = statements
 }
 
 /** A node of the neutral layer; its tree view ([[GenericAstElement]]) is [[NeutralTree.children]]. */
-sealed trait NeutralElement extends GenericAstElement {
+private[conversion] sealed trait NeutralElement extends GenericAstElement {
   override def children: Seq[GenericAstElement] = NeutralTree.children(this)
 }
 
 /** Declared types; the adapters map language spellings onto these: whole numbers (`int`, `long`, Python `int`) to
   * `Integer`, other numbers (`double`, `float`) to `Numeric`, so a round trip keeps a whole-number type whole.
   */
-enum NeutralType {
+private[conversion] enum NeutralType {
   case AnyValue, Integer, Numeric, Boolean, Text, Date, Unit
   case Named(name: String)
   case Union(options: Seq[NeutralType])
@@ -36,17 +36,17 @@ enum NeutralType {
   case DictOf(key: NeutralType, value: NeutralType)
 }
 
-enum NeutralCountDirection {
+private[conversion] enum NeutralCountDirection {
   case Up, Down, Either
 }
 
 /** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
-enum NeutralListOperation {
+private[conversion] enum NeutralListOperation {
   case Get, Set, Append, Length, IndexOf, RemoveAt, Insert
 }
 
 /** Operations on a collection whose kind (list, set or dictionary) only the binder knows from the receiver's type. */
-enum NeutralCollectionOperation {
+private[conversion] enum NeutralCollectionOperation {
   /** Membership: an item of a list or set, a key of a dictionary (Python `x in c`). */
   case Contains
   /** A new list, set or dictionary of a computed collection's items (a dictionary's keys) or entries: Python `list(c)`,
@@ -55,15 +55,15 @@ enum NeutralCollectionOperation {
   case ToList, ToSet, ToDict
 }
 
-enum NeutralFunctionKind {
+private[conversion] enum NeutralFunctionKind {
   case Function, Method, StaticMethod, Constructor
 }
 
-final case class NeutralParameter(name: String, typeHint: Option[NeutralType])
+private[conversion] final case class NeutralParameter(name: String, typeHint: Option[NeutralType])
 
-sealed trait NeutralStatement extends NeutralElement
+private[conversion] sealed trait NeutralStatement extends NeutralElement
 
-object NeutralStatement {
+private[conversion] object NeutralStatement {
   /** `source` is retained so that unsupported classes can be reported with their text. */
   final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
       visibility: BeVisibility = BeVisibility.Package) extends NeutralStatement
@@ -173,9 +173,9 @@ object NeutralStatement {
       definition: Option[it.evadid.vm.conversion.layer.StructureDefinition] = None) extends NeutralStatement
 }
 
-sealed trait NeutralExpression extends NeutralElement
+private[conversion] sealed trait NeutralExpression extends NeutralElement
 
-object NeutralExpression {
+private[conversion] object NeutralExpression {
   /** Numbers, quoted strings and `True`/`False`, spelled as the shared tree stores them. */
   final case class Literal(raw: String) extends NeutralExpression
 
@@ -288,7 +288,7 @@ object NeutralExpression {
   * outside this set (Python's `@`, Java's `>>>`, …) have no shared form: their front ends read them as
   * unsupported.
   */
-enum NeutralOperator(val symbol: String) {
+private[conversion] enum NeutralOperator(val symbol: String) {
   case And extends NeutralOperator("and")
   case Or extends NeutralOperator("or")
   case Not extends NeutralOperator("not")
@@ -322,6 +322,6 @@ enum NeutralOperator(val symbol: String) {
   case Complement extends NeutralOperator("~")
 }
 
-object NeutralOperator {
+private[conversion] object NeutralOperator {
   def bySymbol(symbol: String): Option[NeutralOperator] = values.find(_.symbol == symbol)
 }

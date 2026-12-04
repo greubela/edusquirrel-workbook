@@ -23,7 +23,7 @@ import scala.util.Try
   * Writers keep detached scripts as `unused_code` functions of the global code, so [[ArchiveLayout.unusedCode]] has no
   * modules to place yet.
   */
-private[vm] object ProjectLayout {
+private[conversion] object ProjectLayout {
   /** The writers' output for one program, by source kind, in the order the format names the kinds. */
   private final case class Written(program: ProgrammingStateBeExpression, byKind: VectorMap[SourceKind, WrittenProgram])
 

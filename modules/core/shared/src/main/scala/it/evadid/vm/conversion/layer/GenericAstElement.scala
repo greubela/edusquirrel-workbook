@@ -4,7 +4,7 @@ package it.evadid.vm.conversion.layer
   * and whether it defines a class, function or variable. Tools such as outlines, UML diagrams or search read it;
   * transformations match on their own sealed node types instead, so the compiler checks that they are exhaustive.
   */
-trait GenericAstElement {
+private[conversion] trait GenericAstElement {
   def children: Seq[GenericAstElement]
   def asDefinition: Option[StructureDefinition] = None
 

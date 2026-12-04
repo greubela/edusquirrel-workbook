@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.layer
 import fastparse.*
 import fastparse.NoWhitespace.*
 
-object CodeLexer {
+private[conversion] object CodeLexer {
 
   // ==========================================
   // 1. Delimiters, Operators & Special Symbols

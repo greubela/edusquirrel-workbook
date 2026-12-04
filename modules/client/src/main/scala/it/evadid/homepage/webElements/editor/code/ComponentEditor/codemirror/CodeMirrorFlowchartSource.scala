@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{SharedWorker, SharedWorkerCache}
 
 import scala.concurrent.Future
@@ -12,15 +13,18 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * source shows no gutter rather than an approximation.
   */
 trait CodeMirrorFlowchartSource {
-  def chart(source: String): Future[FlowchartGutter.Chart]
+  /** The chart of `source`, read as a program depending on `dependencies`. */
+  def chart(source: String, dependencies: Set[BeDependency]): Future[FlowchartGutter.Chart]
 }
 
 object CodeMirrorFlowchartSource {
   /** Sources of `language` charted by the page's shared analysis worker. */
   private def charted(language: ProgrammingLanguage): CodeMirrorFlowchartSource = new CodeMirrorFlowchartSource {
-    private val charts = SharedWorkerCache(WorkerCommands.flowchart, WorkerCommands.FlowchartRequest(language, _: String),
+    private val charts = SharedWorkerCache(WorkerCommands.flowchart,
+      (key: (String, Set[BeDependency])) => WorkerCommands.FlowchartRequest(language, key._1, key._2),
       SharedWorker.analysis, capacity = 8)
-    override def chart(source: String): Future[FlowchartGutter.Chart] = charts.loadAsFuture(source)
+    override def chart(source: String, dependencies: Set[BeDependency]): Future[FlowchartGutter.Chart] =
+      charts.loadAsFuture(source -> dependencies)
   }
 
   lazy val python: CodeMirrorFlowchartSource = charted(Python)

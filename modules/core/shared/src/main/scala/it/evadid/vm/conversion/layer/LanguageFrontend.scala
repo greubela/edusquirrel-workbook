@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.ParsedAstElement
 /** A program read from the texts of its modules, at the layer its trees have; the lowering keeps the text of
   * unsupported parts, looked up by each node's origin ([[textOf]]).
   */
-final case class SourceProgram[+T <: GenericAstElement](texts: Map[ModuleId, String], program: Program[T]) {
+private[conversion] final case class SourceProgram[+T <: GenericAstElement](texts: Map[ModuleId, String], program: Program[T]) {
   /** The text of the module `node` was read from. */
   def textOf(node: ParsedAstElement): String = texts(node.origin.module)
 }
@@ -25,7 +25,7 @@ final case class SourceProgram[+T <: GenericAstElement](texts: Map[ModuleId, Str
   *  - `adjust`: only what the shared tree can represent, the rest unsupported parts with their reasons (Adjusted).
   *  - `lower`: the language-neutral program, calls in the language's spelling of built-ins read as their shared meaning.
   */
-trait LanguageFrontend {
+private[conversion] trait LanguageFrontend {
   type Input
   type Layer[P]
   type Lowered
@@ -45,7 +45,7 @@ trait LanguageFrontend {
 }
 
 /** A frontend reading the texts of its modules into one syntax tree per module of the node family `Node`. */
-trait TextFrontend extends LanguageFrontend {
+private[conversion] trait TextFrontend extends LanguageFrontend {
   type Node[P] <: GenericAstElement
   final type Input = Vector[RawModule]
   final type Layer[P] = SourceProgram[Node[P]]

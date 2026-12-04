@@ -11,7 +11,7 @@ import scala.util.control.NonFatal
   * A [[SyncPipeline]] answers on the caller's thread (as editors need while typing); an [[AsyncPipeline]] answers with a
   * `Future`. In Scala.js a `Future` runs later on the same thread: only a worker keeps the UI responsive.
   */
-sealed trait Pipeline[I, O] {
+private[conversion] sealed trait Pipeline[I, O] {
   /** The atomic steps, in order. */
   def steps: Vector[PipelineStepInfo]
 
@@ -19,7 +19,7 @@ sealed trait Pipeline[I, O] {
   private[conversion] def logName: String = steps.map(_.id.value).mkString("Pipeline(", " → ", ")")
 }
 
-trait SyncPipeline[I, O] extends Pipeline[I, O] { self =>
+private[conversion] trait SyncPipeline[I, O] extends Pipeline[I, O] { self =>
   def apply(input: I): PipelineResult[O]
 
   def andThen[T](next: SyncPipeline[O, T]): SyncPipeline[I, T] = new SyncPipeline[I, T] {
@@ -62,7 +62,7 @@ trait SyncPipeline[I, O] extends Pipeline[I, O] { self =>
   }
 }
 
-trait AsyncPipeline[I, O] extends Pipeline[I, O] { self =>
+private[conversion] trait AsyncPipeline[I, O] extends Pipeline[I, O] { self =>
   def apply(input: I): Future[PipelineResult[O]]
 
   def andThen[T](next: Pipeline[O, T])(using ec: ExecutionContext): AsyncPipeline[I, T] = new AsyncPipeline[I, T] {
@@ -88,7 +88,7 @@ trait AsyncPipeline[I, O] extends Pipeline[I, O] { self =>
   def cached(capacity: Option[Int]): AsyncPipeline[I, O] = cachedBy(identity, capacity)
 }
 
-object Pipeline {
+private[conversion] object Pipeline {
   /** An atomic step computed on the caller's thread; an exception it throws becomes a failure of the step. */
   def syncFromFunction[I, O](info: PipelineStepInfo)(function: I => StepResult[O]): SyncPipeline[I, O] = new SyncPipeline[I, O] {
     override val steps: Vector[PipelineStepInfo] = Vector(info)

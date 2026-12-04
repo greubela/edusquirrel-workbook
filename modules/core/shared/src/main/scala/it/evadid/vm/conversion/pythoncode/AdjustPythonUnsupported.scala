@@ -15,7 +15,7 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * an item (`[*rest]`), several loop variables (`for i, x in …`). A function defined again with another number of
   * parameters replaces the earlier one in Python, while the shared tree keeps both as overloads, so it has no shared form.
   */
-private[vm] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], PythonModule[Adjusted]] {
+private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonModule[Normalized], PythonModule[Adjusted]] {
   override val id = "python-adjust-unsupported"
 
   override val layer: PipelineLayer = PipelineLayer.Adjusted

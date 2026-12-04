@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * shared meaning, e.g. Java's `Math.pow(a, b)` becomes `a ** b` and Python's `math.sqrt(x)` the shared `sqrt(x)`. A
   * function or class the program defines itself shadows a spelling that names it.
   */
-final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
+private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
   override val id = s"intrinsics-read-${language.name.toLowerCase}"
 
   override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(

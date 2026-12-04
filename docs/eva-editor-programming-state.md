@@ -86,7 +86,8 @@ state back from editors or use an activation protocol; drawings and the console 
 
 CodeMirror derives fallback visibility from its native handle. Startup and mounted
 editors share the library load; failure leaves an editable fallback and permits retry.
-Diagnostics and worker-generated flowcharts arrive through signals. The gutter reuses
+Diagnostics and worker-generated flowcharts arrive through signals; a chart reads the text with the answer's
+dependencies (`FlowchartRequest`, `ProgrammingStateConverter.controlFlow`). The gutter reuses
 `FlowLayout` on physical source lines; CodeMirror alone renders source text.
 
 ## Structure editors

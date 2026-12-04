@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.pythoncode.*
 
 /** Python's declaration instance. A typed traversal keeps GenericAstElement out of query consumers. */
-private[vm] object PythonDeclarationQueries extends Declarations[PythonAstElement[Parsed]] {
+private[conversion] object PythonDeclarationQueries extends Declarations[PythonAstElement[Parsed]] {
   private def visibility(name: String): BeVisibility =
     if name.startsWith("__") && !name.endsWith("__") then BeVisibility.Private
     else if name.startsWith("_") && !name.endsWith("__") then BeVisibility.Protected else BeVisibility.Public
