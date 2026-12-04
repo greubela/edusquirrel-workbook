@@ -15,7 +15,7 @@ import munit.FunSuite
   */
 class JavaGlobalCodeSpec extends FunSuite {
   private val classText =
-    """class Main {
+    """public class Main {
       |    static int count = 3;
       |
       |    static int twice(int n) {

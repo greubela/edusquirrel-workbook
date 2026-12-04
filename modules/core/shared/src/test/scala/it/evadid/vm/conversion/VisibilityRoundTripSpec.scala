@@ -56,6 +56,31 @@ class VisibilityRoundTripSpec extends FunSuite {
       assertEquals(visibilities(via(via(start, language), start.associatedLanguage)), visibilities(start), s"${start.associatedLanguage} via $language")
   }
 
+  test("Java's global code is public class Main: public survives Python, also beside other classes") {
+    val start = "public class Main {\n    public static void main(String[] args) {\n        System.out.println(1);\n    }\n}"
+    val beside = "public class Robot {\n    int x = 1;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n" +
+      "        System.out.println(new Robot().x);\n    }\n}"
+    for source <- Seq(start, beside, start.replace("public class Main", "class Main")) do {
+      val java = ProgrammingState.fromRaw(source, Java)
+      val asPython = ProgrammingStateConverter.convertToLanguage(java, Python)
+      assert(!asPython.losesFunctionality, asPython.diagnostics.map(_.text))
+      val back = ProgrammingStateConverter.convertToLanguage(asPython.orThrow, Java)
+      assert(!back.losesFunctionality, back.diagnostics.map(_.text))
+      assert(back.orThrow.toString.contains("public class Main {\n    public static void main(String[] unusableArgs)"), back.orThrow.toString)
+      assertEquals(visibilities(back.orThrow), visibilities(java))
+    }
+    // The Python state keeps what Python cannot show (the public class, its package-private field); global code needs none.
+    val robot = it.evadid.vm.naming.BeEntityName.fromCodeString("Robot")
+    ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(beside, Java), Python).orThrow match {
+      case state: ProgrammingLanguageState => state.metaInformation match {
+        case meta: PythonStateMetaInformation => assertEquals(meta.visibilities, Map(BeVisibility.classKey(robot) -> BeVisibility.Public,
+          BeVisibility.memberKey(robot, it.evadid.vm.naming.BeEntityName.fromCodeString("x")) -> BeVisibility.Package))
+        case other => fail(s"no Python meta information: $other")
+      }
+      case other => fail(s"no Python state: $other")
+    }
+  }
+
   test("static members keep their visibility through Snap, which keeps it in its meta information") {
     val statics = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) { Counter.tick(); }\n}\n" +
       "public class Counter {\n  private static int count = 0;\n  static int step = 1;\n  public static void tick() { count = count + step; }\n}", Java)
