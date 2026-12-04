@@ -104,9 +104,10 @@ object FlowchartGutter {
         case _ => List(FlowLine(item.line, item.kind))
       }
     }
-    // A structure ends on its closing brace where it has one, otherwise on its last row.
+    // A structure ends on its last line (Java's closing brace, Python's last statement) where it knows it, otherwise
+    // on its last row.
     def closing(item: FlowStatement, last: Int, kind: String) =
-      item.endLine.filter(_ > last).fold(FlowLine(last, kind))(FlowLine(_, kind, fixed = true))
+      item.endLine.filter(_ >= last).fold(FlowLine(last, kind))(FlowLine(_, kind, fixed = true))
     // A decision's rows with those of the else ifs following it: the first else if (`elseif`) widens the decision to
     // three columns, later ones (`nextelseif`) split again in them. Only an else branch swaps the last paths.
     def chain(item: FlowStatement, kind: String): List[FlowLine] = {

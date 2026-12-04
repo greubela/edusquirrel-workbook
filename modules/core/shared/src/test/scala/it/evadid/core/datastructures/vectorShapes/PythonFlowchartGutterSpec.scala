@@ -91,11 +91,17 @@ class PythonFlowchartGutterSpec extends FunSuite {
       1 -> "start", 1 -> "loop", 2 -> "if", 3 -> "process", 4 -> "else",
       5 -> "process", 5 -> "endif", 5 -> "endloop", 6 -> "process", 6 -> "stop"
     ))
+    // Blocks close on their last statement, even a pass without a row, not on the blank line after it.
+    val passing = chart("def main():\n    if a < 3:\n        print(1)\n    else:\n        pass\n\nmain()")
+    assertEquals(passing.flow.head.map(row => row.line -> row.kind), List(
+      1 -> "start", 2 -> "if", 3 -> "process", 4 -> "else", 5 -> "endif", 5 -> "stop"
+    ))
   }
 
   test("overlay scopes separate declarations from bodies and omit unreachable statements") {
     val result = chart("def answer():\n    return 42\n    print(0)\nprint(answer())")
-    assertEquals(result.flow.map(_.map(_.line).distinct), List(List(1, 2)))
+    // The stop lies on the body's last line, as Java's lies on its closing brace.
+    assertEquals(result.flow.map(_.map(_.line).distinct), List(List(1, 2, 3)))
     assert(result.flow.forall(rows => rows.head.kind == "start" && rows.last.kind == "stop"))
   }
 

@@ -61,11 +61,11 @@ so they look like the block that is inserted.
 The CodeMirror flowchart gutter (`CodeMirrorFlowchartGutter`) uses the same `FlowLayout`
 with its connector backgrounds (`FlowLayout.backgrounds`). Its row heights come from
 CodeMirror's measured line heights instead of expressions: rows sharing a line split
-its height, a Java structure's closing row lies on its closing brace (`FlowStatement.endLine`), other closing rows
+its height, a structure's closing row lies on its last line (`FlowStatement.endLine`: Java's closing brace, Python's last statement), other closing rows
 move onto following lines without rows, a start
 sharing its line moves up onto a free line (or the header line CodeMirror shows above the
-first line while the chart uses it). The segment size is fixed at 5 px, so flow lines are
-1 px wide; each line is as high as the larger of its text and its rows' minimum heights
+first line while the chart uses it). The segment size is fixed at 6 px and flow lines are a
+third of it (2 px) wide (`BlockRenderingConfig.flowStrokeFraction`), symbol outlines a sixth (1 px); each line is as high as the larger of its text and its rows' minimum heights
 (`Flowchart.minLineHeights`, applied as line decorations by `CodeMirrorFlowchartRendering`).
 Its flow overlay starts one segment below the rows' connectors, so it passes each connector
 before turning and ends in the middle of the last block.
