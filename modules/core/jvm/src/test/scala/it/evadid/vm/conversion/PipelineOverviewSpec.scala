@@ -17,10 +17,10 @@ class PipelineOverviewSpec extends munit.FunSuite {
     .findFirstMatchIn(page).fold(fail("The overview has no step catalogue."))(found => ujson.read(found.group(1)).arr.toVector)
 
   private val reported = Vector(
-    StateConversion.converting.steps, Pipelines.parse.steps, Pipelines.java.comparable.steps, Pipelines.python.comparable.steps,
-    MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps, SourceSteps.javaSourceView.steps,
-    SourceSteps.pythonSourceView.steps, SourceSteps.javaUmlDiagram.steps, SourceSteps.pythonUmlDiagram.steps,
-    SourceSteps.rawModuleDeclarations.steps, WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
+    StateConversion.converting.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
+    MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps, Pipelines.java.sourceView.steps,
+    Pipelines.python.sourceView.steps, Pipelines.java.umlDiagram.steps, Pipelines.python.umlDiagram.steps,
+    WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
     WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.step(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps

@@ -56,8 +56,8 @@ See [reading text as written](#reading-text-as-written) for the textual entry po
 | Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
 | Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), converting (`convertToLanguage`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), what readers outside the package take from the Parsed layer as plain results (`controlFlow`: `FlowStatement`s for the flowchart gutters; `uses`, `unsupportedParts`: `UnsupportedPart`s for the source warnings; `SourceView.statements`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The layers (node families, `Phase`, frontends, patterns, `Pipeline`) and the step objects behind it are `private[conversion]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats (single file, archive, BlueJ), `RawProgram`, `ProjectCodec` (the one project writer; `ZipDirectory` reads and writes ZIPs), manifest | `conversion.project` |
-| Route assembly (`private[conversion]`): the layers' fixed order, per-layer caches, a program's modules merged at the language-independent layer, binding; whole states read and converted | `conversion` (`Pipelines`: `rawToBe`, `snapToBe`, `snapDocumentToBe`, `bind`; `StateConversion`) |
-| Steps beside the route (`private[conversion]`): a source as written (Snap's XML document, declarations, editors' `SourceView`s, class diagrams) and writing parts (fragments, Python to run) | `conversion` (`SourceSteps`, `WritingSteps`) |
+| Route assembly (`private[conversion]`): the layers' fixed order, per-layer caches, each text frontend's reading (to the neutral layer and [as written](#reading-text-as-written)), Snap's reading after its Parsed layer, a program's modules merged at the language-independent layer, binding; whole states read and converted | `conversion` (`Pipelines`: `TextReading`, `snapFromParsed`, `rawToBe`, `snapToBe`, `snapDocumentToBe`, `bind`; `StateConversion`) |
+| Steps beside the route (`private[conversion]`): Snap's XML document as written and writing parts (fragments, Python to run) | `conversion` (`SourceSteps`, `WritingSteps`) |
 | Layers and steps (`private[conversion]`): `Phase`, `Program`, `Origin`, `LanguageFrontend`, `PhaseRewrite`, patterns, `Pipeline`, `Declarations`; the one lexer `CodeLexer`. Public: `PipelineResult`, declaration results, positions as written (`SourceSpan`, `SourceLines`, `SourceIdentity`), paths (`StructurePath`) and text operations (`SourceText`) | `conversion.layer` |
 | Language frontends (parse, normalize, adjust, lower), syntax trees, grammars and writers; Java's input limits; Snap's XML reader and its `SyntaxFailure` | `conversion.javacode` (`JavaFrontend`, `JavaInputLimits`, `JavaWriter`), `conversion.pythoncode`, `conversion.snapcode` (`SourceParsing`) |
 | Language-independent layer: `NeutralProgram`, neutral patterns; built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
@@ -460,6 +460,15 @@ view holds the text's declarations, the spans the grammar cannot read, and wheth
 comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` with their paths and spans, as
 `definitionPaths` names those of a program's modules. Snap XML is read with `snapDocument`.
 
+- **One route for both text languages.** [`Pipelines.TextReading`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Pipelines.scala)
+  defines reading as written once, generic over the text frontend; `Pipelines.java` and `Pipelines.python` are its
+  instances and differ only in their frontend, how their Parsed program is held (`ParsedProgram.Java`/`Python`) and
+  their UML builders (`views.JavaUmlClasses`/`PythonUmlClasses` per text, `JavaUmlDiagram`/`PythonUmlDiagram` per
+  state). From the frontend's `parse` (trees cached per module text): `parsed`; `declarations` (one `Declared` per
+  text, cached) and on it `umlDiagram`; `sourceView` (cached per text, its declarations read when asked); and
+  `definitionPaths`, each module's `sourceView` definitions. A program reaches its reading through one dispatch
+  (`textModules`, composing `Pipelines.parse`, `rawComparable` and `definitionPaths`, each listing both languages'
+  steps), a text through its language (`textReading`: `source`, `umlDiagram`).
 - **One lexer.** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala)
   holds both grammars' tokens. It also checks the closure, trivia and comments of text the grammars cannot read.
   `JavaLexer` holds only the Java grammar's keyword and name rules on top of it. There is no token-level structure step.
@@ -517,7 +526,7 @@ definition by its enclosing definitions, outermost first: `StructureDefinition`s
 `class`, `function`, `variable`) with the identifier as written and, in Java, the parameter types that tell overloads
 apart, e.g. `[class Main, function draw(int)]`. Paths do not shift when other text changes. Python's module code is
 `[module __main__]` and holds the module's functions and variables. `definitionPaths(raw)` lists a program's
-definitions with their spans (`SourceSteps.rawModuleDeclarations`); class diagram entries carry their path
+definitions with their spans (each module's `SourceView.definitions`); class diagram entries carry their path
 (`UmlClassDiagram.entityOf`), and the changes within a definition are those whose path `startsWith` it.
 
 ## Intrinsics and corpus checks

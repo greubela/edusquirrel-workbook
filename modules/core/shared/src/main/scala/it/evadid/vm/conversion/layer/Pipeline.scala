@@ -37,6 +37,14 @@ private[conversion] trait SyncPipeline[I, O] extends Pipeline[I, O] { self =>
     override def apply(input: J): PipelineResult[O] = self(adapt(input))
   }
 
+  /** This pipeline with its output turned into what `transform` gives, e.g. a read program into the form the API
+    * holds; like [[adaptedFrom]], no step of its own.
+    */
+  def map[T](transform: O => T): SyncPipeline[I, T] = new SyncPipeline[I, T] {
+    override val steps: Vector[PipelineStepInfo] = self.steps
+    override def apply(input: I): PipelineResult[T] = self(input).map(transform)
+  }
+
   /** This pipeline in a `Future`. A cached pipeline shares its cache with its asynchronous form. */
   def toAsync(using ec: ExecutionContext): AsyncPipeline[I, O] = new AsyncPipeline[I, O] {
     override val steps: Vector[PipelineStepInfo] = self.steps

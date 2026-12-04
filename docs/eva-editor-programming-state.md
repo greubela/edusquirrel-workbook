@@ -123,7 +123,7 @@ beyond its declaration keeps its code and switches to the most local view that s
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
 `PythonUmlDiagram` (reached as `ProgrammingStateConverter.umlDiagram`) and rendered by
 `UmlStructureSelector`. Java's diagram comes from the syntax tree as written
-(`SourceSteps.javaUmlDiagram`: `JavaFrontend.parse` then the cached `pipeline/uml/JavaUmlClasses` step, built on the
+(`Pipelines.java.umlDiagram`: `JavaFrontend.parse` then the cached `views/JavaUmlClasses` step, built on the
 structure editors' `ProgramDeclarations`, which read unsupported declarations such as interfaces from their
 `JavaDeclarationOutline`). Program classes are editable; classes and members carry their definition's `StructurePath`, and
 entries holding a change of the conversion analysis show a warning sign (`UmlClassDiagram.entityOf`);

@@ -1,10 +1,10 @@
 package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.uml.*
-import it.evadid.vm.conversion.SourceSteps
+import it.evadid.vm.conversion.Pipelines
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
-/** Java classes in the language-independent UML model, from the syntax tree ([[SourceSteps.javaUmlDiagram]]). */
+/** Java classes in the language-independent UML model, from the syntax tree ([[Pipelines.java.umlDiagram]]). */
 private[conversion] object JavaUmlDiagram {
   /** The classes of `state`, each box keyed by the entry that stores its class. A class whose text holds no readable
     * class is a box of its text without members. A verbatim library definition (the generated `Turtle`) is a
@@ -20,6 +20,6 @@ private[conversion] object JavaUmlDiagram {
     UmlClassDiagram(modules.flatMap(_.classes), modules.flatMap(_.relations).distinct)
   }
 
-  private def diagram(code: String): UmlClassDiagram = SourceSteps.javaUmlDiagram(code).toOption.getOrElse(UmlClassDiagram(Nil))
+  private def diagram(code: String): UmlClassDiagram = Pipelines.java.umlDiagram(code).toOption.getOrElse(UmlClassDiagram(Nil))
 
 }
