@@ -199,6 +199,11 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     const commitShows = label => page.waitForFunction(label =>
       document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === label, label);
     async function insertBeforeSquare(members) {
+      // Class Mode mounts its editor after the tab is selected.
+      await page.waitForFunction(() => {
+        const editor = document.querySelector('dialog[open] .cm-editor');
+        return editor && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(editor)?.state.doc.toString().includes('static void square(int side)');
+      });
       await page.evaluate(members => {
         const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
         view.dispatch({changes: {from: view.state.doc.toString().indexOf('static void square(int side)'), insert: members}});
