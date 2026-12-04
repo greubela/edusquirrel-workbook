@@ -115,16 +115,21 @@ final case class EvaEditor(
     Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
       environment.trace.map(EditorProgramOutputSideTab(underlyingVar, environment, _, run))
 
+  /** The last language switch's failure or warnings, until the answer changes or the student closes it. */
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion, environment.humanLanguage).map {
       case (Some(result), prefix, texts, human) => EvaConversionFailure.of(result) match {
-        case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", s"$prefix: ${texts.describe(failure, human)}"))
+        case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
+          span(s"$prefix: ${texts.describe(failure, human)}")))
         // A successful switch may lose functionality: what it loses, under the heading.
         case None => Option.when(result.messages.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
-          role := "status", strong(texts.warnings), result.messages.map(message => div(message.message.getInLanguage(human)))))
+          role := "status", dismissButton, strong(texts.warnings), result.messages.map(message => div(message.message.getInLanguage(human)))))
       }
       case _ => None
     }
+
+  private def dismissButton: Element = button(typ := "button", cls := "eva-editor__dismiss", title <-- environment.labels.dismissNotice,
+    aria.label <-- environment.labels.dismissNotice, "×", onClick --> (_ => conversion.dismiss()))
 
   override def getDomElement(): Element = languageTabs.element(
     root = Seq(

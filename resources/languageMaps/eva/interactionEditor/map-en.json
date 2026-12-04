@@ -97,6 +97,7 @@
   "EvaEditor-Unavailable": "This draft is not available in the configured languages.",
   "EvaEditor-Languages": "Programming languages",
   "EvaEditor-SwitchFailed": "Could not switch language",
+  "EvaEditor-DismissNotice": "Close notice",
   "EvaEditor-Loading": "Loading editor…",
   "BlockEditor-Library": "Blocks",
   "BlockEditor-LibraryHint": "Drag a block into the program. Drag a program block back here to remove it.",

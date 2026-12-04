@@ -97,6 +97,7 @@
   "EvaEditor-Unavailable": "Dette udkast findes ikke på de valgte sprog.",
   "EvaEditor-Languages": "Programmeringssprog",
   "EvaEditor-SwitchFailed": "Sproget kunne ikke skiftes",
+  "EvaEditor-DismissNotice": "Luk meddelelsen",
   "EvaEditor-Loading": "Indlæser editor…",
   "BlockEditor-Library": "Blokke",
   "BlockEditor-LibraryHint": "Træk en blok ind i programmet. Træk en programblok tilbage hertil for at fjerne den.",
