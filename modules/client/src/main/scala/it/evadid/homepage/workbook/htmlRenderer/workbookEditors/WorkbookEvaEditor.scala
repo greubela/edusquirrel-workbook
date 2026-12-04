@@ -28,6 +28,7 @@ object WorkbookEvaEditor {
       exercise.elementId,
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
       Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)),
+      Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
       temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),
       commitRequests = fullInfo.interactions.commitRequests(exercise))

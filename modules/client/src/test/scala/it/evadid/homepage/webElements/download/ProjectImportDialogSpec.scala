@@ -37,7 +37,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
 
   test("pasted Python is detected, previewed and imported into a Java answer as Java") {
     val answer = Var(javaAnswer)
-    val close = mount(ProjectImportDialog.button(answer, labels, conversion, Val(English)))
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English)))
     open()
     assertEquals(dialog.map(_.getAttribute("aria-labelledby")), Some(query[dom.html.Element]("dialog h2").id), "labelled by its title")
     eventually(preview.contains("Nothing chosen"), preview).flatMap { _ =>
@@ -58,7 +58,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
 
   test("a chosen language overrides detection; Cancel and Escape leave the answer unchanged") {
     val answer = Var(javaAnswer)
-    val close = mount(ProjectImportDialog.button(answer, labels, conversion, Val(English)))
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English)))
     open()
     val select = query[dom.html.Select](".project-import__language select")
     select.value = "Java"
@@ -79,7 +79,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     val answer = Var(ProgrammingState.fromRaw("print(1)\n", Python))
     val contents = Map("Main.java" -> "public class Main {\n  public static void main(String[] args) {\n    System.out.println(2);\n  }\n}",
       "notes.txt" -> "hello")
-    val close = mount(ProjectImportDialog.button(answer, labels, conversion, Val(English),
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English),
       file => Future.successful(contents(file.name).getBytes("UTF-8"))))
     def upload(name: String): Unit = {
       val input = query[dom.html.Input](".project-import input[type=file]")

@@ -476,8 +476,9 @@ imported. Core logic is [`ProgramImport`](../modules/core/shared/src/main/scala/
   Snap project is Snap; otherwise Java or Python, whichever parse step leaves fewer unparsable nodes in the Parsed layer
   (`SourceView.unreadable` of the text as `readState` reads it); later layers (parts without a shared form) do not count.
   Ties go to the answer's language if Java or Python, then Java. The detected language is shown and can be overridden.
-- **Libraries:** the state depends on the answer's libraries (the exercise's) only; those it holds or calls beyond them
-  (`calledLibraries`) are listed as not provided, never added.
+- **Libraries:** the state depends only on the libraries of the exercise's starting answer (`EvaEditorEnvironment.startingAnswer`,
+  so libraries an answer gained later don't widen it); those it holds or calls beyond them (`calledLibraries`) are
+  listed as not provided, never added.
 - **Preview and import:** in a Future, debounced: the language, `unsupportedParts`, the relevant reading changes and
   what converting to the answer's language does (`conversionAnalysis`, listed as a language tab lists it). A blocked
   conversion disables Import. Import writes `convertToLanguage(state, answer's language)` to Eva's answer Var as a MAJOR

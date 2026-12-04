@@ -9,6 +9,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionFailur
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.{ProgramImport, TargetConversion}
 import it.evadid.vm.conversion.project.RawProgram
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
 
@@ -23,7 +24,8 @@ import scala.util.{Failure, Success}
   * [[ProgramImport.detect]]). What the last used area holds is read in a Future and previewed: its language, what reading
   * leaves unsupported, libraries the exercise does not provide, and what converting it to the answer's language does,
   * as a language tab reports it. Import writes the converted program to `answer` as an explicit change and closes the
-  * dialog; Cancel leaves the answer as it is. The answer's libraries are the exercise's: none are added.
+  * dialog; Cancel leaves the answer as it is. The imported program depends on `libraries` (the exercise's): none are
+  * added.
   */
 object ProjectImportDialog {
   /** The area the preview reads: a file being read or read, or the pasted code. */
@@ -33,8 +35,11 @@ object ProjectImportDialog {
     case Text
   }
 
-  /** What the preview reads: the source with the text, the chosen language and the answer it imports into. */
-  private final case class Request(source: Source, text: String, chosen: Option[ProgrammingLanguage], answer: ProgrammingState)
+  /** What the preview reads: the source with the text, the chosen language, the answer it imports into and the libraries
+    * it may depend on.
+    */
+  private final case class Request(source: Source, text: String, chosen: Option[ProgrammingLanguage], answer: ProgrammingState,
+      libraries: Set[BeDependency])
 
   /** A read import: the file's name, the detected language (detection only) and the plan, or why nothing can be read. */
   private final case class Preview(name: Option[String], detected: Option[ProgrammingLanguage],
@@ -43,17 +48,17 @@ object ProjectImportDialog {
   /** The bytes of a chosen or dropped file. */
   def browserBytes(file: dom.File): Future[Array[Byte]] = file.arrayBuffer().toFuture.map(buffer => new Int8Array(buffer).toArray)
 
-  /** The import button; the dialog exists only while it is open. */
-  def button(answer: Var[ProgrammingState], labels: ProjectImportLabels, conversion: Signal[EvaConversionTexts],
-      humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = browserBytes): Element = {
+  /** The import button; the dialog exists only while it is open. `libraries` are the ones an import may depend on. */
+  def button(answer: Var[ProgrammingState], libraries: Signal[Set[BeDependency]], labels: ProjectImportLabels,
+      conversion: Signal[EvaConversionTexts], humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]] = browserBytes): Element = {
     val open = Var(false)
     span(cls := "eva-editor__import",
       L.button(typ := "button", title <-- labels.button, aria.hasPopup := true, UiIcon.Upload.element, span(child.text <-- labels.button),
         onClick --> (_ => open.set(true))),
-      child.maybe <-- open.signal.distinct.map(Option.when(_)(dialog(answer, labels, conversion, humanLanguage, readBytes, () => open.set(false)))))
+      child.maybe <-- open.signal.distinct.map(Option.when(_)(dialog(answer, libraries, labels, conversion, humanLanguage, readBytes, () => open.set(false)))))
   }
 
-  private def dialog(answer: Var[ProgrammingState], labels: ProjectImportLabels, conversion: Signal[EvaConversionTexts],
+  private def dialog(answer: Var[ProgrammingState], libraries: Signal[Set[BeDependency]], labels: ProjectImportLabels, conversion: Signal[EvaConversionTexts],
       humanLanguage: Signal[HumanLanguage], readBytes: dom.File => Future[Array[Byte]], close: () => Unit): Element = {
     val source = Var[Source](Source.Nothing)
     val text = Var("")
@@ -74,7 +79,7 @@ object ProjectImportDialog {
       }
     }
 
-    val requests: Signal[Request] = source.signal.combineWith(text.signal, chosen.signal, answer.signal).map(Request.apply).distinct
+    val requests: Signal[Request] = source.signal.combineWith(text.signal, chosen.signal, answer.signal, libraries).map(Request.apply).distinct
     val status: Signal[Status[Option[Preview]]] = requests.composeChanges(_.debounce(250)).flatMapSwitch { request =>
       Signal.fromFuture(preview(request).map(Status.Ready(_)).recover { case error => Status.Failed(error.getMessage) }, Status.Pending)
         .map(request -> _)
@@ -143,7 +148,7 @@ object ProjectImportDialog {
   }
 
   private def preview(request: Request): Future[Option[Preview]] = {
-    val allowed = request.answer.availableDependencies
+    val allowed = request.libraries
     val target = request.answer.associatedLanguage
     request.source match {
       case Source.Nothing => Future.successful(None)
