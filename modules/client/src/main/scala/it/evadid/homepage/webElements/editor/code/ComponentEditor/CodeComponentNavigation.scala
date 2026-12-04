@@ -50,6 +50,9 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
 
   /** Keeps the edited function, now at `key` of the answer, selected while its source changes in Function Mode. */
   def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key))
+
+  /** Keeps the mode on the entry that a committed rename turned the selection into ([[Position.renamed]]). */
+  def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next))
 }
 
 object CodeComponentNavigation {
@@ -84,6 +87,14 @@ object CodeComponentNavigation {
       case Mode.Program => None
     }
 
+    /** The mode kept on the entry that took the place of the selection when `previous` became `next` by a rename
+      * ([[Position.renamedKey]]); any other selection stays.
+      */
+    def renamed(previous: UmlClassDiagram, next: UmlClassDiagram): Position = selection match {
+      case Some(key) if next.entity(key).isEmpty => Position.renamedKey(key, previous, next).fold(this)(found => copy(selection = Some(found)))
+      case _ => this
+    }
+
     /** A function not found in the answer never falls back to its class. */
     def follow(key: Option[UmlEntityKey]): Position =
       if mode != Mode.Function then this
@@ -91,6 +102,28 @@ object CodeComponentNavigation {
   }
 
   object Position {
+    /** The entry of `next` that took the place of `key` of `previous` in a rename: as many classes, and in its class as
+      * many members, with exactly one of them, of the kind of `key`, named anew. A renamed class keeps its members'
+      * names. `None` when the counts differ or the rename is ambiguous.
+      */
+    def renamedKey(key: UmlEntityKey, previous: UmlClassDiagram, next: UmlClassDiagram): Option[UmlEntityKey] = {
+      def replacement[A](before: Seq[A], after: Seq[A], found: A, same: (A, A) => Boolean): Option[A] =
+        if after.contains(found) then Some(found)
+        else Option.when(before.size == after.size)((before.filterNot(after.contains), after.filterNot(before.contains))).collect {
+          case (Seq(gone), Seq(added)) if gone == found && same(gone, added) => added
+        }
+      def classes(diagram: UmlClassDiagram) = diagram.editable.classes
+      for {
+        className <- replacement(classes(previous).map(_.name), classes(next).map(_.name), key.className, (_, _) => true)
+        renamed <- key.member.fold(Option(UmlEntityKey(className, None))) { member =>
+          def members(diagram: UmlClassDiagram, name: String) =
+            classes(diagram).find(_.name == name).toSeq.flatMap(_.members.flatMap(_.key.member))
+          replacement(members(previous, key.className), members(next, className), member, _.kind == _.kind)
+            .map(found => UmlEntityKey(className, Some(found)))
+        }
+      } yield renamed
+    }
+
     /** The configured `mode` at the program's `entry` point. A program without an entry function opens where its
       * entry point does (its main class, or the whole program) instead of Function Mode; any other mode is kept.
       */

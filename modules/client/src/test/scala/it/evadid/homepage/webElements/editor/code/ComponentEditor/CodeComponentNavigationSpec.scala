@@ -100,4 +100,23 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(Position(Mode.Function, Some(main)).follow(java.functionKey(shown(program), function)), Position(Mode.Function, Some(main)),
       "a method not found in the answer never falls back to its class")
   }
+
+  test("a committed rename keeps the mode on the renamed entry; other changes keep the selection".tag(DesignDecision)) {
+    def diagramOf(source: String) = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
+    val source = program.toString
+    def renamedTo(edited: String, start: Position) = start.renamed(diagram, diagramOf(edited))
+    val drawn = Position(Mode.Function, Some(key("Main", Some("static void draw() {}"))))
+    assertEquals(renamedTo(source.replace("void draw()", "void paint()"), drawn).selection.flatMap(_.member).map(_.name), Some("paint"))
+    assertEquals(renamedTo(source.replace("void draw()", "void paint()"), drawn).mode, Mode.Function)
+    assertEquals(renamedTo(source.replace("class Helper", "class Tool"), Position(Mode.Class, Some(helper))),
+      Position(Mode.Class, Some(diagramOf(source.replace("class Helper", "class Tool")).key(BeEntityName.fromCodeString("Tool")).get)))
+    val renamedClass = renamedTo(source.replace("class Main", "class Start").replace("draw();", "Start.draw();"), drawn)
+    assertEquals(renamedClass.selection.map(found => found.className -> found.member.map(_.name)), Some("Start" -> Some("draw")),
+      "a renamed class keeps its members")
+    assertEquals(renamedTo(source.replace("static void draw() {}", "static void paint() {}\n\n  static void line() {}"), drawn), drawn,
+      "a function added with the rename is ambiguous")
+    assertEquals(renamedTo(source.replace("static void draw() {}", "static int draw = 0;"), drawn), drawn,
+      "a function turned into an attribute is no rename")
+    assertEquals(renamedTo(source.replace("int size = 3;", "int width = 3;"), drawn), drawn, "an entry that stays keeps its selection")
+  }
 }

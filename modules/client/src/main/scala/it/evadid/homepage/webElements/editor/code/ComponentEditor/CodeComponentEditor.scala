@@ -380,6 +380,9 @@ final class CodeComponentEditor(
       mounted.set(false)
       forceCommitSoon().foreach(_ => if !mounted.now() then state.set(CodeComponentEditorState.of(answer.now())))
     },
+    // A committed rename keeps the mode, on the renamed entry.
+    committedDiagram.distinct.scanLeft(diagram => (diagram, diagram))((pair, next) => (pair._2, next)).changes -->
+      ((previous, next) => navigation.rename(previous, next)),
     currentlyShowing --> (_ => if state.now().currentlyShowing != showing(state.now()) then
       state.update(current => current.copy(currentlyShowing = showing(current)))),
     marking.changes --> functionEditor.uncommitted.writer,

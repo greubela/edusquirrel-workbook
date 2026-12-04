@@ -682,6 +682,24 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a committed rename keeps the mode on the renamed method or class".tag(it.evadid.homepage.support.DesignDecision)) {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "~twice(x: int): int"))
+      typeInto(field(root), valueOf(field(root)).replace("int twice(", "int doubled("))
+      eventually(central.main.contains("int doubled("), "the rename commits").flatMap(_ => eventually(heading(root) == "Main.doubled", "the renamed method stays shown"))
+        .flatMap { _ =>
+          assertEquals(shows(root, component), (List("Function"), "Function view", "Main.doubled", "Main.doubled(int)"))
+          assert(valueOf(field(root)).startsWith("static int doubled(int x)"), valueOf(field(root)))
+          click(entry(root, "Helper"))
+          typeInto(field(root), helperClass.replace("class Helper", "class Tool"))
+          eventually(component.state.now().fullProgram.text.contains("class Tool"), "the class rename commits")
+        }.flatMap(_ => eventually(heading(root) == "class Tool", "the renamed class stays shown"))
+        .map(_ => assertEquals(shows(root, component), (List("Class"), "Class view", "class Tool", "Tool")))
+    }
+  }
+
   /** The commit button's icon (its file's name), its label and whether it is disabled. */
   private def commitShows(root: dom.Element) = {
     val button = commitButton(root)
