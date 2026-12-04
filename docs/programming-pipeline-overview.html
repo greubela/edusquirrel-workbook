@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parsing Pipeline Overview</title>
+<style>
+/* Plan: technical reference ("work" voice). Two linked views of one data set taken from the code:
+   1. Step map: every atomic PipelineStep placed by layer (rows) and language (columns); selecting a pipeline lights
+      its steps (direct vs. via a sub-pipeline), selecting a step lists the pipelines that contain it.
+   2. Dependency graph: pipelines as nodes, arrows "is built into"; selection shows what it is built from (up) and
+      what uses it (down). One selection state drives both views, the detail panel and the URL hash.
+   Tables for API members and caches follow. Wide parts scroll horizontally inside .scroll wrappers at phone width. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f6f3, #131417);
+  --panel: light-dark(#ffffff, #1b1c20);
+  --panel-2: light-dark(#fafaf8, #17181b);
+  --ink: light-dark(#1c1e22, #e8e8ec);
+  --ink-2: light-dark(#585d67, #a3a7b1);
+  --ink-3: light-dark(#8a8f99, #757a85);
+  --line: light-dark(#dddcd6, #2d2f35);
+  --line-2: light-dark(#ebeae5, #24262b);
+  --accent: light-dark(#3654d1, #93a7ff);
+  --accent-bg: light-dark(#e9edfd, #1d2442);
+  --up: light-dark(#3654d1, #93a7ff);
+  --down: light-dark(#0b7d61, #52d2ab);
+  --down-bg: light-dark(#e2f4ee, #12302a);
+  --warn: light-dark(#b86e00, #f0b54a);
+  --java: light-dark(#b9551c, #f39a62);
+  --java-bg: light-dark(#fbefe6, #2a1c13);
+  --python: light-dark(#2b67ad, #84b4ee);
+  --python-bg: light-dark(#e8f0fa, #132131);
+  --snap: light-dark(#7d6500, #e2c656);
+  --snap-bg: light-dark(#f7f0d6, #272311);
+  --shared: light-dark(#6a4cbc, #b8a0f5);
+  --shared-bg: light-dark(#f0ebfc, #201a31);
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 16px 64px; }
+header h1 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; }
+.lede { margin: 0 0 6px; color: var(--ink-2); max-width: 78ch; }
+.meta { margin: 0; font-size: 13px; color: var(--ink-3); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 18px 0 8px; font-size: 14px; }
+nav.toc a { color: var(--accent); text-decoration: none; }
+nav.toc a:hover { text-decoration: underline; }
+section { margin-top: 36px; }
+h2 { font-size: 19px; margin: 0 0 6px; }
+h2 + p, .sub { color: var(--ink-2); margin: 0 0 14px; max-width: 80ch; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ink-2); margin: 0 0 14px; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; display: inline-block; }
+.sw.java { border-color: var(--java); background: var(--java-bg); }
+.sw.python { border-color: var(--python); background: var(--python-bg); }
+.sw.snap { border-color: var(--snap); background: var(--snap-bg); }
+.sw.shared { border-color: var(--shared); background: var(--shared-bg); }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.rel { background: var(--warn); }
+.dot.irr { border: 1.5px solid var(--ink-3); }
+.cachemark { color: var(--ink-3); font-family: var(--mono); }
+
+/* picker */
+.picker { display: grid; gap: 10px; margin-bottom: 12px; }
+.pgroup { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.pgroup > .glabel { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); min-width: 100%; }
+button { font: inherit; color: inherit; }
+.rbtn { font-family: var(--mono); font-size: 12.5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.rbtn:hover { border-color: var(--accent); }
+.rbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.rbtn.up { border-color: var(--up); color: var(--up); }
+.rbtn.down { border-color: var(--down); color: var(--down); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* detail panel */
+.panel { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 14px 16px; margin-bottom: 14px; }
+.panel h3 { margin: 0; font: 600 16px/1.3 var(--mono); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.panel h3 .tag { font: 500 11.5px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); }
+.panel .what { margin: 6px 0 10px; color: var(--ink-2); }
+.panel .cache { font-size: 13px; font-family: var(--mono); color: var(--ink-2); margin: -4px 0 10px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 14px; margin-top: 12px; }
+.kv dt { color: var(--ink-3); font-size: 12.5px; padding-top: 3px; }
+.kv dd { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; }
+.kv dd.text { display: block; color: var(--ink-2); }
+@media (max-width: 560px) { .kv { grid-template-columns: 1fr; } .kv dt { padding-top: 6px; } }
+
+/* route strip */
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; }
+.strip .arrow { color: var(--ink-3); padding: 0 1px; }
+.sc { font-family: var(--mono); padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; white-space: nowrap; }
+.sc.java { border-color: var(--java); background: var(--java-bg); }
+.sc.python { border-color: var(--python); background: var(--python-bg); }
+.sc.snap { border-color: var(--snap); background: var(--snap-bg); }
+.sc.shared { border-color: var(--shared); background: var(--shared-bg); }
+.sc.ref { border-style: dashed; border-color: var(--accent); color: var(--accent); background: transparent; }
+.sc.ref::before { content: "⊂ "; }
+.alt { display: grid; gap: 4px; padding: 6px 8px; border-left: 2px solid var(--line); margin: 2px 0; background: var(--panel-2); border-radius: 0 6px 6px 0; }
+.alt > .acap { font-size: 11.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+.arow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.arow > .rlabel { font-size: 12px; color: var(--ink-2); min-width: 7.5em; }
+.arow > .none { color: var(--ink-3); font-style: italic; }
+
+/* step map */
+.map { display: grid; grid-template-columns: 132px repeat(4, minmax(220px, 1fr)); min-width: 1040px; }
+.map > .h { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 10px 10px 8px; font-weight: 600; font-size: 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 7px; }
+.map > .lh { padding: 10px; border-top: 1px solid var(--line-2); background: var(--panel-2); }
+.map > .lh b { display: block; font-size: 13.5px; }
+.map > .lh small { display: block; color: var(--ink-3); font-size: 12px; line-height: 1.35; margin-top: 2px; }
+.map > .cell { padding: 8px; border-top: 1px solid var(--line-2); border-left: 1px dashed var(--line-2); display: flex; flex-direction: column; gap: 6px; }
+.map > .first { border-top: 0; }
+.subl { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); margin: 4px 0 -2px; }
+.step { text-align: left; display: block; width: 100%; padding: 7px 9px 7px 10px; border-radius: 8px; border: 1px solid var(--line); border-left: 4px solid var(--lane); background: var(--lane-bg); cursor: pointer; transition: opacity .15s, box-shadow .15s, transform .15s; }
+.step.java { --lane: var(--java); --lane-bg: var(--java-bg); }
+.step.python { --lane: var(--python); --lane-bg: var(--python-bg); }
+.step.snap { --lane: var(--snap); --lane-bg: var(--snap-bg); }
+.step.shared { --lane: var(--shared); --lane-bg: var(--shared-bg); }
+.step .sid { display: flex; gap: 6px; align-items: center; font: 600 12px/1.3 var(--mono); word-break: break-word; }
+.step .sdesc { display: block; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); margin-top: 3px; }
+.step .pats { display: flex; flex-direction: column; gap: 2px; margin-top: 5px; }
+.step .pat { display: flex; gap: 6px; align-items: center; font: 11.5px var(--mono); color: var(--ink-2); }
+.step .cl { display: block; margin-top: 5px; font: 11px var(--mono); color: var(--ink-3); }
+.has-sel .step { opacity: .28; }
+.has-sel .step.on, .has-sel .step.via, .has-sel .step.picked { opacity: 1; }
+.step.on { box-shadow: 0 0 0 2px var(--accent); }
+.step.via { box-shadow: 0 0 0 1.5px var(--accent); border-style: solid; }
+.step.via .sid::after { content: "via sub-pipeline"; font: 500 10px var(--sans); color: var(--accent); margin-left: auto; white-space: nowrap; }
+.step.picked { box-shadow: 0 0 0 3px var(--accent); transform: translateY(-1px); }
+
+/* dependency graph */
+.dagwrap { position: relative; min-width: 980px; padding: 14px 12px 18px; }
+.dagwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+.level { position: relative; z-index: 1; display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 10px; margin-bottom: 30px; }
+.level:last-child { margin-bottom: 0; }
+.level > .lv { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); line-height: 1.3; }
+.level > .nodes { display: flex; flex-wrap: wrap; gap: 10px 12px; justify-content: center; }
+.node { width: 136px; text-align: left; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); border-top: 4px solid var(--lane); background: var(--panel); cursor: pointer; transition: opacity .15s, box-shadow .15s; }
+.node.java { --lane: var(--java); } .node.python { --lane: var(--python); } .node.snap { --lane: var(--snap); } .node.shared { --lane: var(--shared); }
+.node b { display: block; font: 600 11.5px/1.3 var(--mono); overflow-wrap: anywhere; }
+.node small { display: block; font-size: 11.5px; color: var(--ink-3); line-height: 1.3; margin-top: 2px; }
+.node small.c { font-family: var(--mono); font-size: 10.5px; }
+.dag.has-sel .node { opacity: .3; }
+.dag.has-sel .node.sel, .dag.has-sel .node.up, .dag.has-sel .node.down, .dag.has-sel .node.has { opacity: 1; }
+.node.sel { box-shadow: 0 0 0 3px var(--accent); background: var(--accent-bg); }
+.node.up { box-shadow: 0 0 0 2px var(--up); }
+.node.down { box-shadow: 0 0 0 2px var(--down); background: var(--down-bg); }
+.node.has { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-bg); }
+path.e { fill: none; stroke: var(--line); stroke-width: 1.3; }
+.dag.has-sel path.e { stroke-opacity: .35; }
+path.e.up { stroke: var(--up); stroke-width: 2; stroke-opacity: 1 !important; }
+path.e.down { stroke: var(--down); stroke-width: 2; stroke-opacity: 1 !important; }
+
+/* tables */
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line-2); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 600; background: var(--panel-2); }
+td.callers { color: var(--ink-2); font-size: 13.5px; }
+.tbl { min-width: 720px; }
+.notes { color: var(--ink-2); font-size: 14px; max-width: 86ch; padding-left: 18px; }
+.notes li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Parsing Pipeline Overview</h1>
+  <p class="lede">Every atomic step of the programming-state conversion in <code>it.evadid.vm.conversion</code>, by layer and language, and the pipelines composed from them. Select a pipeline to trace its route, or a step to see which pipelines share it.</p>
+  <p class="meta">Step ids, layers, patterns and their relevance are checked against the pipelines' <code>steps</code> by <code>PipelineOverviewSpec</code>; the routes are drawn from <code>Pipelines</code>, <code>StateConversion</code>, <code>SourceSteps</code>, <code>WritingSteps</code>, <code>MainEntry</code> and <code>ProjectLayout</code>.</p>
+</header>
+<nav class="toc" aria-label="Sections">
+  <a href="#map">Step map</a><a href="#deps">How pipelines build on each other</a><a href="#api">API members</a><a href="#caches">Caches</a><a href="#notes">Notes</a>
+</nav>
+
+<section id="map" aria-labelledby="map-h">
+  <h2 id="map-h">Step map</h2>
+  <p>Rows are the layers in the order a program passes them (<code>PipelineLayer</code>); columns are the language frontends and the shared steps. Pattern steps list the replacement patterns they apply.</p>
+  <div class="legend">
+    <span><i class="sw java"></i>Java</span><span><i class="sw python"></i>Python</span><span><i class="sw snap"></i>Snap</span><span><i class="sw shared"></i>Shared / language-independent</span>
+    <span><i class="dot rel"></i>relevant pattern (counts as a rewrite)</span><span><i class="dot irr"></i>not relevant</span>
+    <span><span class="cachemark">⟲</span>a cache keeps the result here</span>
+  </div>
+  <div class="picker" id="picker"></div>
+  <div class="panel" id="panel" aria-live="polite"></div>
+  <div class="scroll"><div class="map" id="stepmap"></div></div>
+</section>
+
+<section id="deps" aria-labelledby="deps-h">
+  <h2 id="deps-h">How the pipelines build on each other</h2>
+  <p>Each box is a pipeline; an arrow means "is built into". Levels count how many compositions lie below a pipeline. Select one to see what it is built from (<span style="color:var(--up)">blue</span>) and what uses it (<span style="color:var(--down)">green</span>).</p>
+  <div class="scroll"><div class="dagwrap dag" id="dag"><svg id="edges" aria-hidden="true"></svg></div></div>
+</section>
+
+<section id="api" aria-labelledby="api-h">
+  <h2 id="api-h">API members</h2>
+  <p>Code outside <code>vm.conversion</code> converts only through <code>ProgrammingStateConverter</code>; the routes behind it are <code>private[conversion]</code>.</p>
+  <div class="scroll"><table class="tbl" id="apitable"><thead><tr><th>Member</th><th>Pipeline</th><th>Called from</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="caches" aria-labelledby="caches-h">
+  <h2 id="caches-h">Caches</h2>
+  <p>Every cache is an <code>AsyncDataCache</code>, through <code>SyncPipeline.cached</code> / <code>cachedBy</code> or, for Snap XML, directly. Inner caches let outer routes share work: a state's reading reuses the module trees and per-text readings that the editors' views already built.</p>
+  <div class="scroll"><table class="tbl" id="cachetable"><thead><tr><th>Where</th><th>Key</th><th>Capacity</th><th>Keeps</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="notes" aria-labelledby="notes-h">
+  <h2 id="notes-h">Notes</h2>
+  <ul class="notes">
+    <li><b>Three converter kinds.</b> Raw text → language state (<code>readState</code>), language state → <code>ProgrammingStateBeExpression</code> (<code>StateConversion.reading</code>), and the tree → language state (the writers in <code>StateConversion.converting</code>). There are no language-to-language converters: every conversion passes the shared tree.</li>
+    <li><b>Relevance.</b> Only relevant applied patterns count as changes (<code>ConversionAnalysis.changes</code>). That filter drives gutter and diagram notes, tab warnings, green flags, automatic commits, the commit button and Run's warning. Moving Java's main methods into global code is not relevant, by decision.</li>
+    <li><b>Read as written vs. read to the tree.</b> Editors' views, declarations and class diagrams stop at the Parsed layer, so they show the text as the student wrote it. Only the reading routes rewrite.</li>
+    <li><b><code>rawComparable</code></b> is used only by the round-trip tests: it compares programs by their layout-free Normalized form.</li>
+  </ul>
+</section>
+</main>
+
+<script type="application/json" id="pipeline-steps">
+[
+  {"id":"state-language","lane":"shared","layer":"raw","en":"Take the program's language","de":"Die Sprache des Programms nehmen"},
+  {"id":"text-modules","lane":"shared","layer":"raw","en":"Take the text modules","de":"Die Textmodule nehmen"},
+  {"id":"python-library-code","lane":"python","layer":"raw","en":"Leave out the library code","de":"Bibliothekscode auslassen"},
+  {"id":"java-syntax","lane":"java","layer":"parsed","en":"Read Java","de":"Java lesen","cache":"tree per module text · 256"},
+  {"id":"java-source-view","lane":"java","layer":"parsed","en":"View the Java text as written","de":"Den Java-Text wie geschrieben ansehen","cache":"per text · 64","sub":"as written · editor views"},
+  {"id":"java-declarations","lane":"java","layer":"parsed","en":"Read the Java declarations","de":"Java-Deklarationen lesen","cache":"per text · 64","sub":"as written · editor views"},
+  {"id":"java-uml-classes","lane":"java","layer":"parsed","en":"Draw the Java classes","de":"Java-Klassen zeichnen","cache":"per source · 256","sub":"as written · editor views"},
+  {"id":"python-syntax","lane":"python","layer":"parsed","en":"Read Python","de":"Python lesen","cache":"tree per module text · 256"},
+  {"id":"python-source-view","lane":"python","layer":"parsed","en":"View the Python text as written","de":"Den Python-Text wie geschrieben ansehen","cache":"per text · 64","sub":"as written · editor views"},
+  {"id":"python-declarations","lane":"python","layer":"parsed","en":"Read the Python declarations","de":"Python-Deklarationen lesen","cache":"per text · 64","sub":"as written · editor views"},
+  {"id":"python-uml-classes","lane":"python","layer":"parsed","en":"Draw the Python classes","de":"Python-Klassen zeichnen","cache":"per source · 256","sub":"as written · editor views"},
+  {"id":"snap-structure","lane":"snap","layer":"parsed","en":"Find the Snap XML structure","de":"Snap-XML-Struktur finden","sub":"XML source"},
+  {"id":"snap-document","lane":"snap","layer":"parsed","en":"Read the Snap XML","de":"Snap-XML lesen","cache":"SourceParsing · per XML · 32","sub":"XML source"},
+  {"id":"snap-state","lane":"snap","layer":"parsed","en":"Read the Snap project","de":"Das Snap-Projekt lesen","sub":"project and tree"},
+  {"id":"snap-syntax","lane":"snap","layer":"parsed","en":"Read Snap","de":"Snap lesen","sub":"project and tree"},
+  {"id":"java-normalize","lane":"java","layer":"normalized","en":"Java's shorthand assignments become plain assignments.","de":"Javas Kurzformen von Zuweisungen werden einfache Zuweisungen.","pats":[["java-compound-assignment",true],["java-increment",true]]},
+  {"id":"java-move-main-methods-to-global-code","lane":"java","layer":"normalized","en":"A class with a main method holds global code: its static members and main become global code.","de":"Eine Klasse mit einer main-Methode enthält globalen Code: ihre statischen Elemente und main werden globaler Code.","rel":false,"cache":"normalized · per texts · 32"},
+  {"id":"java-comparable","lane":"java","layer":"normalized","en":"Compare Java","de":"Java vergleichen","sub":"round-trip tests"},
+  {"id":"python-normalize","lane":"python","layer":"normalized","en":"Python's shorthand assignments and comparison chains become their plain forms.","de":"Pythons Kurzformen von Zuweisungen und Vergleichsketten werden ihre einfachen Formen.","pats":[["python-augmented-assignment",true],["python-comparison-chain",true]]},
+  {"id":"python-remove-main-guard","lane":"python","layer":"normalized","en":"The main guard if __name__ == \"__main__\": becomes module code.","de":"Die Abfrage if __name__ == \"__main__\": wird Modulcode.","rel":true},
+  {"id":"python-print-to-error-stream","lane":"python","layer":"normalized","en":"print(..., file=sys.stderr) becomes print_to_err(...).","de":"print(..., file=sys.stderr) wird print_to_err(...).","rel":false,"cache":"normalized · per texts · 32"},
+  {"id":"python-comparable","lane":"python","layer":"normalized","en":"Compare Python","de":"Python vergleichen","sub":"round-trip tests"},
+  {"id":"snap-normalize","lane":"snap","layer":"normalized","en":"Normalize Snap","de":"Snap normalisieren"},
+  {"id":"snap-variable-getter","lane":"snap","layer":"normalized","en":"A variable reporter reportGetVar becomes the variable block it reads.","de":"Ein Variablen-Reporter reportGetVar wird der Variablenblock, den er liest.","rel":false},
+  {"id":"main-entries","lane":"shared","layer":"normalized","en":"Find the main methods","de":"Die main-Methoden finden","cache":"per program · 32"},
+  {"id":"java-text-comparisons-to-operators","lane":"java","layer":"adjusted","en":"Text comparisons with equals and isEmpty become == and !=.","de":"Textvergleiche mit equals und isEmpty werden == und !=.","rel":true},
+  {"id":"java-adjust-unsupported","lane":"java","layer":"adjusted","en":"Java without a shared form becomes an unsupported part with its reason.","de":"Java ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.","pats":[["java-unsupported-statement",true],["java-unsupported-expression",true]]},
+  {"id":"python-adjust-unsupported","lane":"python","layer":"adjusted","en":"Python without a shared form becomes an unsupported part with its reason.","de":"Python ohne gemeinsame Form wird ein nicht unterstützter Teil mit seinem Grund.","pats":[["python-unsupported-statement",true],["python-unsupported-expression",true]]},
+  {"id":"snap-intrinsic-helper-definitions","lane":"snap","layer":"adjusted","en":"The definitions of the helper blocks for shared operations (text split, …) are dropped; their calls are the operations.","de":"Die Definitionen der Hilfsblöcke für gemeinsame Operationen (text split, …) entfallen; ihre Aufrufe sind die Operationen.","rel":false},
+  {"id":"snap-timed-speech","lane":"snap","layer":"adjusted","en":"A say or think block with a duration becomes the block without one; the shared form has no time.","de":"Ein Sage- oder Denke-Block mit Dauer wird der Block ohne Dauer; die gemeinsame Form kennt keine Zeit.","rel":true},
+  {"id":"snap-adjust-unsupported","lane":"snap","layer":"adjusted","en":"Check Snap support","de":"Snap-Unterstützung prüfen","pats":[["snap-unsupported-block",true]]},
+  {"id":"java-lowering","lane":"java","layer":"language-independent","en":"Translate Java to the shared form (reports lost integer widths)","de":"Java in die gemeinsame Form übersetzen"},
+  {"id":"intrinsics-read-java","lane":"java","layer":"language-independent","en":"Java's spellings of built-in and library calls become their shared meaning.","de":"Die Java-Schreibweisen von eingebauten und Bibliotheksaufrufen werden ihre gemeinsame Bedeutung.","rel":true,"cache":"neutral · per texts · 32"},
+  {"id":"python-lowering","lane":"python","layer":"language-independent","en":"Translate Python to the shared form","de":"Python in die gemeinsame Form übersetzen"},
+  {"id":"python-member-visibility","lane":"python","layer":"language-independent","en":"Read member visibility from Python names","de":"Sichtbarkeit von Membern aus Python-Namen lesen"},
+  {"id":"intrinsics-read-python","lane":"python","layer":"language-independent","en":"Python's spellings of built-in and library calls become their shared meaning.","de":"Die Python-Schreibweisen von eingebauten und Bibliotheksaufrufen werden ihre gemeinsame Bedeutung.","rel":true,"cache":"neutral · per texts · 32"},
+  {"id":"snap-lowering","lane":"snap","layer":"language-independent","en":"Translate Snap to the shared form","de":"Snap in die gemeinsame Form übersetzen"},
+  {"id":"intrinsics-read-snap","lane":"snap","layer":"language-independent","en":"Snap's spellings of built-in and library calls become their shared meaning.","de":"Die Snap-Schreibweisen von eingebauten und Bibliotheksaufrufen werden ihre gemeinsame Bedeutung.","rel":true},
+  {"id":"neutral-merge","lane":"shared","layer":"language-independent","en":"Merge the modules","de":"Die Module zusammenführen","cache":"rawToNeutral · per program · 16"},
+  {"id":"neutral-while-to-counting-for","lane":"shared","layer":"language-independent","en":"A while loop that counts with a variable of its own becomes a counting loop.","de":"Eine while-Schleife, die mit einer eigenen Variable zählt, wird eine Zählschleife.","rel":true},
+  {"id":"bind","lane":"shared","layer":"be-expression","en":"Bind the program to the shared tree","de":"Das Programm an den gemeinsamen Baum binden","cache":"rawToBe · per program · 32"},
+  {"id":"library-class-names","lane":"shared","layer":"be-expression","en":"Check the program's classes against its libraries","de":"Die Klassen des Programms mit seinen Bibliotheken abgleichen","cache":"reading · per state · 32"},
+  {"id":"start-at-main","lane":"shared","layer":"be-expression","en":"Start at the chosen main method","de":"Bei der gewählten main-Methode starten"},
+  {"id":"be-expression-state","lane":"shared","layer":"be-expression","en":"Take the shared tree","de":"Den gemeinsamen Baum nehmen","cache":"converting · per state, language · 32"},
+  {"id":"be-to-java","lane":"java","layer":"writing","en":"Write Java","de":"Java schreiben","cache":"converting · per state, language · 32","sub":"whole program (LanguageWriter)"},
+  {"id":"be-to-java-fragment","lane":"java","layer":"writing","en":"Write Java (one statement or value)","de":"Java schreiben","sub":"fragment"},
+  {"id":"be-to-python","lane":"python","layer":"writing","en":"Write Python","de":"Python schreiben","cache":"converting · per state, language · 32","sub":"whole program (LanguageWriter)"},
+  {"id":"be-to-python-fragment","lane":"python","layer":"writing","en":"Write Python (one statement or value)","de":"Python schreiben","sub":"fragment / execution"},
+  {"id":"be-to-python-script","lane":"python","layer":"writing","en":"Write Python to run","de":"Python zum Ausführen schreiben","sub":"fragment / execution"},
+  {"id":"be-to-snap-xml","lane":"snap","layer":"writing","en":"Write Snap XML","de":"Snap-XML schreiben","cache":"converting · per state, language · 32","sub":"whole program (LanguageWriter)"},
+  {"id":"be-to-snap","lane":"snap","layer":"writing","en":"Write Snap (document and meta information)","de":"Snap schreiben","sub":"document"},
+  {"id":"project-source","lane":"shared","layer":"writing","en":"Take the program as written, else its shared tree","de":"Das Programm wie geschrieben nehmen, sonst seinen gemeinsamen Baum","sub":"projects (toRaw, toBytes)"},
+  {"id":"write-parts","lane":"shared","layer":"writing","en":"Write the program's parts","de":"Die Teile des Programms schreiben","sub":"projects (toRaw, toBytes)"},
+  {"id":"project-layout","lane":"shared","layer":"writing","en":"Lay the parts out as modules","de":"Die Teile als Module anordnen","sub":"projects (toRaw, toBytes)"},
+  {"id":"bluej-project","lane":"shared","layer":"writing","en":"Lay the classes out as a BlueJ project","de":"Die Klassen als BlueJ-Projekt anordnen","sub":"projects (toRaw, toBytes)"},
+  {"id":"write-project-bytes","lane":"shared","layer":"writing","en":"Pack the project","de":"Das Projekt packen","sub":"projects (toRaw, toBytes)"}
+]
+</script>
+<script>
+(() => {
+  const LANES = [
+    { id: 'java', name: 'Java' }, { id: 'python', name: 'Python' }, { id: 'snap', name: 'Snap' }, { id: 'shared', name: 'Shared' }
+  ];
+  const LAYERS = [
+    { id: 'raw', name: 'Raw', what: 'Modules as stored: text or XML with their meta information.' },
+    { id: 'parsed', name: 'Parsed', what: 'The syntax tree as written; editors read here.' },
+    { id: 'normalized', name: 'Normalized', what: 'Shorthand forms made plain, still the same language.' },
+    { id: 'adjusted', name: 'Adjusted', what: 'Rewritten into constructs the shared form has; the rest marked unsupported.' },
+    { id: 'language-independent', name: 'Language-independent', what: 'One neutral node family for all languages.' },
+    { id: 'be-expression', name: 'BeExpression', what: 'The bound shared tree: the single source of truth.' },
+    { id: 'writing', name: 'Writing', what: 'The tree written as a language, a fragment or a project.' }
+  ];
+
+  // The step catalogue (#pipeline-steps): id, lane, layer (PipelineLayer.id), descriptions; rel and pats give pattern
+  // relevance; PipelineOverviewSpec checks ids, layers, patterns and relevance against the pipelines.
+  const STEP_LIST = JSON.parse(document.getElementById('pipeline-steps').textContent);
+  const STEPS = new Map(STEP_LIST.map(s => [s.id, s]));
+
+  // Route sequences: a step id, {ref: routeId}, or {alt: caption, rows: [{label, seq}]}.
+  const alt = (caption, rows) => ({ alt: caption, rows: rows.map(([label, seq]) => ({ label, seq })) });
+  const ref = id => ({ ref: id });
+  const JAVA_NORM = ['java-normalize', 'java-move-main-methods-to-global-code'];
+  const PY_NORM = ['python-normalize', 'python-remove-main-guard', 'python-print-to-error-stream'];
+  const JAVA_REST = ['java-text-comparisons-to-operators', 'java-adjust-unsupported', 'java-lowering', 'intrinsics-read-java'];
+  const PY_REST = ['python-adjust-unsupported', 'python-lowering', 'python-member-visibility', 'intrinsics-read-python'];
+  const SNAP_AFTER = ['snap-normalize', 'snap-variable-getter', 'snap-intrinsic-helper-definitions', 'snap-timed-speech', 'snap-adjust-unsupported', 'snap-lowering', 'intrinsics-read-snap'];
+
+  const ROUTES = [
+    // building blocks
+    { id: 'javaFe', name: 'JavaFrontend', group: 'Frontends and writers', lane: 'java', what: "Java's layer steps: parse, normalize, adjust, lower. Each rewrite stage is a LayerRewrites (patterns before, the stage's rewrite, patterns after).",
+      seq: ['java-syntax', ...JAVA_NORM, ...JAVA_REST], uses: [], cacheText: 'parse keeps each module\'s tree per text (ProgramParser.parseModuleStep, 256)' },
+    { id: 'pythonFe', name: 'PythonFrontend', group: 'Frontends and writers', lane: 'python', what: "Python's layer steps: library code left out, parse, normalize, adjust, lower.",
+      seq: ['python-library-code', 'python-syntax', ...PY_NORM, ...PY_REST], uses: [], cacheText: 'parse keeps each module\'s tree per text (256)' },
+    { id: 'snapFe', name: 'SnapFrontend', group: 'Frontends and writers', lane: 'snap', what: "Snap's layer steps. parse reads a document with its meta information; fromModules reads a program's Snap modules.",
+      seq: ['snap-syntax', ...SNAP_AFTER], uses: [] },
+    { id: 'neutral', name: 'Pipelines.neutralReading', group: 'Frontends and writers', lane: 'shared', what: 'The language-independent patterns (NeutralPatterns), applied to each language part after lowering.',
+      seq: ['neutral-while-to-counting-for'], uses: [] },
+    { id: 'writers', name: 'LanguageWriter', group: 'Frontends and writers', lane: 'shared', what: "Converter 3 for whole programs: the shared tree written in a language. A writer's diagnostics report what its language loses.",
+      seq: [alt('by language', [['Java', ['be-to-java']], ['Python', ['be-to-python']], ['Snap', ['be-to-snap-xml']]])], uses: [],
+      api: ['writtenModule'], callers: ['StateConversion.converting', 'ProjectLayout (write-parts)', 'writtenModule: structure editors writing one module'] },
+    { id: 'writingSteps', name: 'WritingSteps', group: 'Frontends and writers', lane: 'shared', what: 'Writing below whole programs: one statement or value, a program as Python execution runs it, a Snap document with its meta information.',
+      seq: [alt('by use', [['fragment', ['be-to-java-fragment']], ['fragment', ['be-to-python-fragment']], ['execution', ['be-to-python-script']], ['Snap document', ['be-to-snap']]])], uses: [],
+      api: ['fragment', 'toSnapDocument'], callers: ['editors writing fragments', 'ProgramForUnitTestExecution (be-to-python-script)'] },
+    { id: 'snapXml', name: 'SourceParsing.snap', group: 'Frontends and writers', lane: 'snap', what: "Snap XML as written: its lexical structure, then its nodes. The SnapSource it keeps continues lazily (project, unsupported selectors, and the tree through Pipelines.snapToBe).",
+      seq: ['snap-structure', 'snap-document'], uses: [], cacheText: 'AsyncDataCache per XML text up to 256 KiB, 32',
+      api: ['snapDocument'], callers: ['ProgrammingStateSnapScalaModel.fromRaw (readState)', 'SnapCustomBlockRules', 'SnapExpressionSupport'] },
+
+    // as written
+    { id: 'parse', name: 'Pipelines.parse', group: 'Reading as written', lane: 'shared', what: "Layer 1: a program of one text language as written. The parser's module trees are shared with every route after it.",
+      seq: ['text-modules', alt('one text language', [['Java', ['java-syntax']], ['Python', ['python-library-code', 'python-syntax']]])], uses: ['javaFe', 'pythonFe'],
+      api: ['parse', 'uses'], callers: ['readState', 'ControlFlow', 'UnsupportedPart.of', 'MainEntry.step', 'source uses (uses)'] },
+    { id: 'normalize', name: 'TextReading.normalize', group: 'Reading as written', lane: 'shared', what: 'A Parsed Java or Python program at the Normalized layer (Pipelines.java / Pipelines.python).',
+      seq: [alt('by language', [['Java', JAVA_NORM], ['Python', PY_NORM]])], uses: ['javaFe', 'pythonFe'], cacheText: 'per module texts, 32 (each language)',
+      callers: ['TextReading.fromParsed', 'MainEntry.step (Python)', 'TextReading.comparable'] },
+    { id: 'sourceView', name: 'SourceSteps.*SourceView', group: 'Reading as written', lane: 'shared', what: "A text as the editors read it: its Parsed layer as a program's only module (SourceView: declarations, statements, unreadable parts).",
+      seq: [alt('by language', [['Java', ['java-syntax', 'java-source-view']], ['Python', ['python-library-code', 'python-syntax', 'python-source-view']]])], uses: ['javaFe', 'pythonFe'], cacheText: 'per text, 64 (each language)',
+      api: ['source'], callers: ['FragmentSource', 'JavaFunctionEditor', 'JavaClassEditor', 'PythonFragmentEditors', 'Java/PythonMethodEditing', 'ProgramOwners', 'UncommittedChanges', 'ControlFlow.java'] },
+    { id: 'uml', name: 'SourceSteps.*UmlDiagram', group: 'Reading as written', lane: 'shared', what: "A text's classes as a UML class diagram, read as written.",
+      seq: [alt('by language', [['Java', ['java-syntax', 'java-declarations', 'java-uml-classes']], ['Python', ['python-library-code', 'python-syntax', 'python-declarations', 'python-uml-classes']]])], uses: ['javaFe', 'pythonFe'],
+      cacheText: 'declarations per text, 64; diagram per source, 256', api: ['umlDiagram'], callers: ['JavaComponentLanguage', 'JavaStructureDialog (class view)', 'PythonComponentLanguage'] },
+    { id: 'definitionPaths', name: 'SourceSteps.rawModuleDeclarations', group: 'Reading as written', lane: 'shared', what: "The declarations of each module of a one-language program, in module order; definitionPaths turns them into structure paths.",
+      seq: ['text-modules', alt('each module', [['Java', ['java-syntax', 'java-declarations']], ['Python', ['python-library-code', 'python-syntax', 'python-declarations']]])], uses: ['javaFe', 'pythonFe'],
+      api: ['definitionPaths'], callers: ['MainEntry.step'] },
+    { id: 'readState', name: 'readState', group: 'Reading as written', lane: 'shared', what: 'Converter 1: raw text to a language state. Java and Python become the single-module internal representation (Java reads its library classes); Snap XML becomes its project. Blank text is the empty program.',
+      seq: ['state-language', alt('by language', [['Java / Python', [ref('parse')]], ['Snap', ['snap-state', ref('snapXml')]]])], uses: ['parse', 'snapXml'],
+      api: ['readState', 'ProgrammingState.fromRaw'], callers: ['every answer built from text', 'GdpDeployedData (deployed answers)'] },
+    { id: 'rawComparable', name: 'Pipelines.rawComparable', group: 'Reading as written', lane: 'shared', what: 'A one-language program as its layout-free Normalized form (TextReading.comparable).',
+      seq: ['text-modules', alt('one text language', [['Java', ['java-syntax', ...JAVA_NORM, 'java-comparable']], ['Python', ['python-library-code', 'python-syntax', ...PY_NORM, 'python-comparable']]])], uses: ['parse', 'normalize'],
+      callers: ['tests only: RawReadingSpec, Java/PythonWritingRoundTripSpec'] },
+    { id: 'mainEntries', name: 'MainEntry.step', group: 'Reading as written', lane: 'shared', what: "The program's main methods in program order. Java's are found on the Parsed tree by the move-main pattern's starts, without applying it; Python's start is its module code after normalize. A span starts at the signature line.",
+      seq: ['text-modules', alt('one text language', [['Java', ['java-syntax']], ['Python', ['python-library-code', 'python-syntax', ...PY_NORM]]]), ref('definitionPaths'), 'main-entries'], uses: ['parse', 'normalize', 'definitionPaths'],
+      cacheText: 'per program, 32', api: ['mainEntries'], callers: ['ProgramEntryPoint (Run, green flags)', 'withEntry'] },
+
+    // to the shared tree
+    { id: 'fromParsed', name: 'TextReading.fromParsed', group: 'Reading to the shared tree', lane: 'shared', what: 'A Parsed Java or Python program to the neutral layer: normalize (its own cache), adjust, lower.',
+      seq: [alt('by language', [['Java', [...JAVA_NORM, ...JAVA_REST]], ['Python', [...PY_NORM, ...PY_REST]]])], uses: ['normalize', 'javaFe', 'pythonFe'], cacheText: 'per module texts, 32 (each language)',
+      callers: ['Pipelines.rawToNeutral (via toNeutral = parse, then fromParsed)', 'UnsupportedPart.of'] },
+    { id: 'rawToNeutral', name: 'Pipelines.rawToNeutral', group: 'Reading to the shared tree', lane: 'shared', what: "Layer 4: each language's modules read by its frontend, then merged with the modules' meta information (visibilities, overload names).",
+      seq: [alt("each language's modules", [['Java', ['java-syntax', ref('fromParsed')]], ['Python', ['python-library-code', 'python-syntax', ref('fromParsed')]], ['Snap', ['snap-syntax', ...SNAP_AFTER]]]), 'neutral-merge'],
+      uses: ['fromParsed', 'snapFe'], cacheText: 'per program, 16', callers: ['Pipelines.rawToBe'] },
+    { id: 'rawToBe', name: 'Pipelines.rawToBe', group: 'Reading to the shared tree', lane: 'shared', what: "Converter 2 for raw programs: neutralReading on each language part, then each part bound by its language's binder with the program's dependencies. Keeps source origins, applied patterns and called libraries (ReadProgram).",
+      seq: [ref('rawToNeutral'), ref('neutral'), 'bind'], uses: ['rawToNeutral', 'neutral'], cacheText: 'per program, 32',
+      api: ['read', 'toBeExpression(raw)', 'calledLibraries'], callers: ['StateConversion.reading', 'conversionAnalysis', 'withEntry', 'ControlFlow.python'] },
+    { id: 'snapToBe', name: 'Pipelines.snapToBe', group: 'Reading to the shared tree', lane: 'snap', what: 'A Parsed Snap program to the shared tree: normalize, adjust, lower, neutralReading, bind.',
+      seq: [...SNAP_AFTER, ref('neutral'), 'bind'], uses: ['snapFe', 'neutral'], callers: ['readSnap', 'SnapSource.parsed'] },
+    { id: 'readSnap', name: 'readSnap', group: 'Reading to the shared tree', lane: 'snap', what: 'A Snap document with its meta information to the shared tree.',
+      seq: ['snap-syntax', ref('snapToBe')], uses: ['snapFe', 'snapToBe'], api: ['readSnap'], callers: ['StateConversion.reading (Snap states)'] },
+    { id: 'reading', name: 'StateConversion.reading', group: 'Reading to the shared tree', lane: 'shared', what: 'Converter 2 of any state: a Java or Python state through rawToBe, a Snap project through readSnap, a tree as it is; then checked against its libraries\' class names.',
+      seq: [alt('by state', [['Java / Python', [ref('rawToBe')]], ['Snap', [ref('readSnap')]], ['BeExpression', []]]), 'library-class-names'], uses: ['rawToBe', 'readSnap'],
+      cacheText: 'per state, 32', api: ['toBeExpression(state)', 'ProgrammingState.toBeExpression'], callers: ['StateConversion.converting', 'ProjectLayout (shared tree)', 'graders, analyses and views that need the tree'] },
+    { id: 'withEntry', name: 'withEntry', group: 'Reading to the shared tree', lane: 'shared', what: 'The tree started at a chosen main method: the main is looked up among mainEntries, the program read by rawToBe.',
+      seq: [ref('mainEntries'), ref('rawToBe'), 'start-at-main'], uses: ['mainEntries', 'rawToBe'], api: ['withEntry'], callers: ['ProgramAnalysis', 'InteractionSync (runs of a chosen main)'] },
+
+    // converting & writing
+    { id: 'converting', name: 'StateConversion.converting', group: 'Converting and writing', lane: 'shared', what: "A state in a language: itself in its own language, otherwise its reading and the target language's writer. A part kept as written in another language (unparsable, unsupported) fails the target with its reason.",
+      seq: [alt('by target', [['own language', []], ['other language', [ref('reading'), alt('writer', [['Java', ['be-to-java']], ['Python', ['be-to-python']], ['Snap', ['be-to-snap-xml']], ['Eva', ['be-expression-state']]])]]])],
+      uses: ['reading', 'writers'], cacheText: 'per state and language, 32', api: ['convertToLanguage'], callers: ['language tabs', 'conversionAnalysis', 'ProjectLayout (BlueJ: the state in Java)'] },
+    { id: 'conversionAnalysis', name: 'conversionAnalysis', group: 'Converting and writing', lane: 'shared', what: "What reading changes (rawToBe's applied patterns, only relevant ones) and each target language's result. Runs in the worker.",
+      seq: [ref('rawToBe'), ref('converting')], uses: ['rawToBe', 'converting'], api: ['conversionAnalysis'],
+      callers: ['WorkerCommandHandler → gutter and diagram notes, tab warnings, green flags, commit button, Run'] },
+    { id: 'projectWriting', name: 'ProjectLayout.writing', group: 'Converting and writing', lane: 'shared', what: 'A state as a project format: a single file of its own kind keeps its text as written; other formats write the shared tree with the writers; BlueJ lays out the Java classes.',
+      seq: [alt('by format', [['own single file', ['project-source', 'project-layout']], ['other formats', ['project-source', ref('reading'), 'write-parts', ref('writers'), 'project-layout']], ['BlueJ', [ref('converting'), 'bluej-project']]]), 'write-project-bytes'],
+      uses: ['reading', 'writers', 'converting'], api: ['toRaw', 'toBytes (adds write-project-bytes)'], callers: ['ProjectDownload'] },
+    { id: 'controlFlow', name: 'ControlFlow', group: 'Converting and writing', lane: 'shared', what: "A text's statements for the flowchart gutters. Java: read as written (inside a wrapper class when the text has no class). Python: only when its tree, read with the answer's dependencies, has no unparsable or unsupported part.",
+      seq: [alt('by language', [['Java', [ref('sourceView'), ref('parse')]], ['Python', [ref('rawToBe'), ref('parse')]]])], uses: ['sourceView', 'parse', 'rawToBe'], api: ['controlFlow'], callers: ['flowchart gutters'] },
+    { id: 'unsupportedParts', name: 'UnsupportedPart.of', group: 'Converting and writing', lane: 'shared', what: "The parts of a one-language program that reading marks unsupported, with their spans in the text.",
+      seq: [ref('parse'), ref('fromParsed')], uses: ['parse', 'fromParsed'], api: ['unsupportedParts'], callers: ['source warnings'] }
+  ];
+  const ROUTE = new Map(ROUTES.map(r => [r.id, r]));
+  ROUTES.forEach(r => { r.usedBy = ROUTES.filter(o => o.uses.includes(r.id)).map(o => o.id); });
+
+  // expansion: direct steps and steps via sub-pipelines
+  function collect(seq, direct, via, depth) {
+    for (const item of seq) {
+      if (typeof item === 'string') (depth === 0 ? direct : via).add(item);
+      else if (item.ref) collect(ROUTE.get(item.ref).seq, direct, via, depth + 1);
+      else item.rows.forEach(row => collect(row.seq, direct, via, depth));
+    }
+  }
+  ROUTES.forEach(r => {
+    const direct = new Set(), via = new Set();
+    collect(r.seq, direct, via, 0);
+    direct.forEach(s => via.delete(s));
+    r.direct = direct; r.via = via; r.all = new Set([...direct, ...via]);
+  });
+  // integrity: every referenced step exists
+  ROUTES.forEach(r => r.all.forEach(s => { if (!STEPS.has(s)) console.warn('unknown step', s, 'in', r.id); }));
+
+  const el = (tag, attrs = {}, ...kids) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') node.className = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat().forEach(k => k != null && node.append(k.nodeType ? k : document.createTextNode(k)));
+    return node;
+  };
+
+  // break opportunities after dots and before capitals in long qualified names
+  const breakable = name => name.split(/(?<=\.)/).flatMap((part, i) => i ? [el('wbr'), part] : [part]);
+
+  let selection = { kind: 'route', id: 'rawToBe' };
+
+  // picker
+  const picker = document.getElementById('picker');
+  const groups = [...new Set(ROUTES.map(r => r.group))];
+  const routeButtons = new Map();
+  groups.forEach(g => {
+    const box = el('div', { class: 'pgroup', role: 'group', 'aria-label': g }, el('span', { class: 'glabel' }, g));
+    ROUTES.filter(r => r.group === g).forEach(r => {
+      const b = el('button', { class: 'rbtn', type: 'button', 'aria-pressed': 'false', onclick: () => select({ kind: 'route', id: r.id }) }, r.name);
+      routeButtons.set(r.id, b); box.append(b);
+    });
+    picker.append(box);
+  });
+
+  // step map
+  const map = document.getElementById('stepmap');
+  const stepEls = new Map();
+  map.append(el('div', { class: 'h' }, 'Layer'));
+  LANES.forEach(l => map.append(el('div', { class: 'h' }, el('i', { class: 'sw ' + l.id }), l.name)));
+  LAYERS.forEach((layer, li) => {
+    const first = li === 0 ? ' first' : '';
+    map.append(el('div', { class: 'lh' + first }, el('b', {}, layer.name), el('small', {}, layer.what)));
+    LANES.forEach(lane => {
+      const cell = el('div', { class: 'cell' + first });
+      let lastSub;
+      STEP_LIST.filter(s => s.lane === lane.id && s.layer === layer.id).forEach(({ id }) => {
+        const s = STEPS.get(id);
+        if (s.sub !== lastSub && s.sub) cell.append(el('div', { class: 'subl' }, s.sub));
+        lastSub = s.sub;
+        const sid = el('span', { class: 'sid' }, s.rel !== undefined ? el('i', { class: 'dot ' + (s.rel ? 'rel' : 'irr'), title: s.rel ? 'relevant' : 'not relevant' }) : null, id);
+        const pats = s.pats ? el('span', { class: 'pats' }, s.pats.map(([p, rel]) => el('span', { class: 'pat' }, el('i', { class: 'dot ' + (rel ? 'rel' : 'irr') }), p))) : null;
+        const b = el('button', { class: 'step ' + s.lane, type: 'button', 'data-step': id, onclick: () => select({ kind: 'step', id }) },
+          sid, el('span', { class: 'sdesc' }, s.en), pats, s.cache ? el('span', { class: 'cl' }, '⟲ ' + s.cache) : null);
+        stepEls.set(id, b); cell.append(b);
+      });
+      map.append(cell);
+    });
+  });
+
+  // dependency graph
+  const level = new Map();
+  const depth = id => {
+    if (level.has(id)) return level.get(id);
+    const r = ROUTE.get(id);
+    const d = r.uses.length ? 1 + Math.max(...r.uses.map(depth)) : 0;
+    level.set(id, d); return d;
+  };
+  ROUTES.forEach(r => depth(r.id));
+  const maxLevel = Math.max(...level.values());
+  const order = new Map();
+  const byLevel = [];
+  for (let d = 0; d <= maxLevel; d++) {
+    let ids = ROUTES.filter(r => level.get(r.id) === d).map(r => r.id);
+    if (d > 0) {
+      const bary = id => { const u = ROUTE.get(id).uses; return u.reduce((a, x) => a + order.get(x), 0) / u.length; };
+      ids = ids.map((id, i) => [id, bary(id), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+    }
+    ids.forEach((id, i) => order.set(id, ids.length > 1 ? i / (ids.length - 1) : 0.5));
+    byLevel.push(ids);
+  }
+  const dag = document.getElementById('dag');
+  const svg = document.getElementById('edges');
+  const nodeEls = new Map();
+  const LEVEL_NAMES = ['building blocks'];
+  byLevel.forEach((ids, d) => {
+    const row = el('div', { class: 'level' }, el('div', { class: 'lv' }, 'Level ' + d, el('br'), d === 0 ? LEVEL_NAMES[0] : ''));
+    const nodes = el('div', { class: 'nodes' });
+    ids.forEach(id => {
+      const r = ROUTE.get(id);
+      const n = el('button', { class: 'node ' + r.lane, type: 'button', onclick: () => select({ kind: 'route', id }) },
+        el('b', {}, breakable(r.name)), el('small', {}, r.group), r.cacheText ? el('small', { class: 'c' }, '⟲ cached') : null);
+      nodeEls.set(id, n); nodes.append(n);
+    });
+    row.append(nodes); dag.append(row);
+  });
+  const NS = 'http://www.w3.org/2000/svg';
+  const edges = [];
+  ROUTES.forEach(r => r.uses.forEach(u => {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('class', 'e');
+    svg.append(p); edges.push({ from: u, to: r.id, p });
+  }));
+  function drawEdges() {
+    const box = dag.getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    edges.forEach(({ from, to, p }) => {
+      const a = nodeEls.get(from).getBoundingClientRect(), b = nodeEls.get(to).getBoundingClientRect();
+      const x1 = a.left + a.width / 2 - box.left, y1 = a.bottom - box.top;
+      const x2 = b.left + b.width / 2 - box.left, y2 = b.top - box.top;
+      const dy = Math.max(24, (y2 - y1) * 0.45);
+      p.setAttribute('d', `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`);
+    });
+  }
+  const closure = (id, key) => {
+    const seen = new Set(), stack = [...ROUTE.get(id)[key]];
+    while (stack.length) { const x = stack.pop(); if (!seen.has(x)) { seen.add(x); stack.push(...ROUTE.get(x)[key]); } }
+    return seen;
+  };
+
+  // detail panel
+  const panel = document.getElementById('panel');
+  const routeBtn = (id, cls) => el('button', { class: 'rbtn' + (cls ? ' ' + cls : ''), type: 'button', onclick: () => select({ kind: 'route', id }) }, ROUTE.get(id).name);
+  function renderSeq(seq) {
+    const out = el('div', { class: 'strip' });
+    seq.forEach((item, i) => {
+      if (i > 0) out.append(el('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'));
+      if (typeof item === 'string') {
+        const s = STEPS.get(item);
+        out.append(el('button', { class: 'sc ' + (s ? s.lane : ''), type: 'button', onclick: () => select({ kind: 'step', id: item }) }, item));
+      } else if (item.ref) {
+        out.append(el('button', { class: 'sc ref', type: 'button', title: 'sub-pipeline', onclick: () => select({ kind: 'route', id: item.ref }) }, ROUTE.get(item.ref).name));
+      } else {
+        const box = el('div', { class: 'alt' }, el('span', { class: 'acap' }, item.alt));
+        item.rows.forEach(row => box.append(el('div', { class: 'arow' }, el('span', { class: 'rlabel' }, row.label),
+          row.seq.length ? renderSeq(row.seq) : el('span', { class: 'none' }, row.label === 'own language' ? 'the state itself' : 'as it is'))));
+        out.append(box);
+      }
+    });
+    return out;
+  }
+  function renderPanel() {
+    panel.replaceChildren();
+    if (selection.kind === 'route') {
+      const r = ROUTE.get(selection.id);
+      panel.append(el('h3', {}, r.name, el('span', { class: 'tag' }, r.group)), el('p', { class: 'what' }, r.what));
+      if (r.cacheText) panel.append(el('p', { class: 'cache' }, '⟲ ' + r.cacheText));
+      panel.append(renderSeq(r.seq));
+      const kv = el('dl', { class: 'kv' });
+      kv.append(el('dt', {}, 'Built from'), el('dd', {}, r.uses.length ? r.uses.map(u => routeBtn(u, 'up')) : el('span', { class: 'mono' }, 'its own steps')));
+      kv.append(el('dt', {}, 'Used by'), el('dd', {}, r.usedBy.length ? r.usedBy.map(u => routeBtn(u, 'down')) : el('span', {}, 'only the API')));
+      kv.append(el('dt', {}, 'Steps'), el('dd', { class: 'text' }, `${r.direct.size} of its own` + (r.via.size ? `, ${r.via.size} through sub-pipelines` : '')));
+      if (r.api) kv.append(el('dt', {}, 'API'), el('dd', {}, r.api.map(a => el('code', {}, a)).flatMap((c, i) => i ? [', ', c] : [c])));
+      if (r.callers) kv.append(el('dt', {}, 'Called from'), el('dd', { class: 'text' }, r.callers.join(' · ')));
+      panel.append(kv);
+    } else {
+      const s = STEPS.get(selection.id);
+      const layer = LAYERS.find(l => l.id === s.layer), lane = LANES.find(l => l.id === s.lane);
+      panel.append(el('h3', {}, s.id, el('span', { class: 'tag' }, `step · ${lane.name} · ${layer.name}`)), el('p', { class: 'what' }, s.en, el('br'), el('span', { lang: 'de' }, s.de)));
+      if (s.cache) panel.append(el('p', { class: 'cache' }, '⟲ ' + s.cache));
+      const kv = el('dl', { class: 'kv' });
+      if (s.rel !== undefined) kv.append(el('dt', {}, 'Pattern'), el('dd', { class: 'text' }, s.rel ? 'relevant: counts as a rewrite' : 'not relevant: the source looks the same'));
+      if (s.pats) kv.append(el('dt', {}, 'Patterns'), el('dd', {}, s.pats.map(([p, rel]) => el('code', {}, p + (rel ? ' (relevant)' : ' (not relevant)'))).flatMap((c, i) => i ? [' · ', c] : [c])));
+      const own = ROUTES.filter(r => r.direct.has(s.id)), via = ROUTES.filter(r => r.via.has(s.id));
+      kv.append(el('dt', {}, 'Step of'), el('dd', {}, own.length ? own.map(r => routeBtn(r.id)) : '—'));
+      kv.append(el('dt', {}, 'Via sub-pipelines in'), el('dd', {}, via.length ? via.map(r => routeBtn(r.id)) : '—'));
+      panel.append(kv);
+    }
+  }
+
+  function apply() {
+    const isRoute = selection.kind === 'route';
+    map.classList.add('has-sel');
+    stepEls.forEach((b, id) => {
+      const r = isRoute ? ROUTE.get(selection.id) : null;
+      b.classList.toggle('on', !!r && r.direct.has(id));
+      b.classList.toggle('via', !!r && r.via.has(id));
+      b.classList.toggle('picked', !isRoute && id === selection.id);
+    });
+    routeButtons.forEach((b, id) => b.setAttribute('aria-pressed', String(isRoute && id === selection.id)));
+    dag.classList.add('has-sel');
+    if (isRoute) {
+      const up = closure(selection.id, 'uses'), down = closure(selection.id, 'usedBy');
+      nodeEls.forEach((n, id) => {
+        n.classList.toggle('sel', id === selection.id); n.classList.toggle('up', up.has(id));
+        n.classList.toggle('down', down.has(id)); n.classList.toggle('has', false);
+      });
+      const upSet = new Set([...up, selection.id]), downSet = new Set([...down, selection.id]);
+      edges.forEach(({ from, to, p }) => {
+        p.classList.toggle('up', upSet.has(from) && upSet.has(to));
+        p.classList.toggle('down', downSet.has(from) && downSet.has(to));
+      });
+    } else {
+      nodeEls.forEach((n, id) => {
+        ['sel', 'up', 'down'].forEach(c => n.classList.remove(c));
+        n.classList.toggle('has', ROUTE.get(id).all.has(selection.id));
+      });
+      edges.forEach(({ p }) => p.classList.remove('up', 'down'));
+    }
+    renderPanel();
+  }
+  function select(next) {
+    selection = next; apply();
+    try { history.replaceState(null, '', '#' + next.kind + '=' + next.id); } catch (e) { /* hash is a convenience */ }
+  }
+
+  // API and cache tables
+  const API = [
+    ['readState · ProgrammingState.fromRaw', 'readState', 'answers built from text; deployed GdP answers'],
+    ['parse · uses', 'parse', 'flowchart gutters, unsupported parts, main entries, source warnings'],
+    ['read · toBeExpression(raw) · calledLibraries', 'rawToBe', 'state reading, analyses, Python flowchart gutter'],
+    ['toBeExpression(state) · ProgrammingState.toBeExpression', 'reading', 'graders, analyses, project writing'],
+    ['convertToLanguage', 'converting', 'language tabs, BlueJ export'],
+    ['conversionAnalysis', 'conversionAnalysis', 'worker: notes, tab warnings, green flags, commit button, Run'],
+    ['mainEntries', 'mainEntries', 'ProgramEntryPoint: Run and green flags'],
+    ['withEntry', 'withEntry', 'ProgramAnalysis, InteractionSync'],
+    ['definitionPaths', 'definitionPaths', 'MainEntry.step'],
+    ['source', 'sourceView', 'code editors, method editing, ProgramOwners, UncommittedChanges'],
+    ['umlDiagram', 'uml', 'class views and structure dialogs'],
+    ['controlFlow', 'controlFlow', 'flowchart gutters'],
+    ['unsupportedParts', 'unsupportedParts', 'source warnings'],
+    ['readSnap', 'readSnap', 'StateConversion.reading for Snap states'],
+    ['snapDocument', 'snapXml', 'Snap state reading, custom block rules'],
+    ['toRaw · toBytes', 'projectWriting', 'ProjectDownload'],
+    ['fragment · toSnapDocument', 'writingSteps', 'editors writing fragments, Snap documents'],
+    ['writtenModule', 'writers', 'structure editors writing a module'],
+    ['WritingSteps.pythonForExecution (internal)', 'writingSteps', 'ProgramForUnitTestExecution']
+  ];
+  const apiBody = document.querySelector('#apitable tbody');
+  API.forEach(([m, r, c]) => apiBody.append(el('tr', {}, el('td', {}, el('code', {}, m)), el('td', {}, routeBtn(r)), el('td', { class: 'callers' }, c))));
+  const CACHES = [
+    ['ProgramParser.parseModuleStep (Java, Python)', 'module id and text', '256', 'one module\'s Parsed tree'],
+    ['TextReading.normalize (each language)', 'module texts', '32', 'the Normalized program'],
+    ['TextReading.fromParsed (each language)', 'module texts', '32', 'the neutral program'],
+    ['Pipelines.rawToNeutral', 'raw program', '16', 'the merged neutral program per language part'],
+    ['Pipelines.rawToBe', 'raw program', '32', 'the bound tree with origins, applied patterns, called libraries'],
+    ['StateConversion.reading', 'state', '32', 'the shared tree of a state'],
+    ['StateConversion.converting', 'state and language', '32', 'the state in that language'],
+    ['MainEntry.step', 'raw program', '32', 'the main methods'],
+    ['SourceSteps.java/pythonSourceView', 'text', '64 each', 'the editors\' SourceView'],
+    ['SourceSteps.java/pythonDeclarations', 'module texts', '64 each', 'the declarations'],
+    ['JavaUmlClasses / PythonUmlClasses step', 'source text', '256 each', 'the class diagram'],
+    ['SourceParsing (Snap)', 'XML text up to 256 KiB', '32', 'SnapSource: structure, document, project, tree (lazily)']
+  ];
+  const cacheBody = document.querySelector('#cachetable tbody');
+  CACHES.forEach(row => cacheBody.append(el('tr', {}, row.map((c, i) => el('td', i === 0 ? {} : { class: 'callers' }, i === 0 ? el('code', {}, c) : c)))));
+
+  // initial selection from the hash
+  try {
+    const m = /^#(route|step)=(.+)$/.exec(location.hash);
+    if (m && (m[1] === 'route' ? ROUTE.has(m[2]) : STEPS.has(m[2]))) selection = { kind: m[1], id: m[2] };
+  } catch (e) { /* default selection */ }
+  apply();
+  drawEdges();
+  if ('ResizeObserver' in window) new ResizeObserver(drawEdges).observe(dag);
+  else window.addEventListener('resize', drawEdges);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawEdges);
+})();
+</script>
+</body>
+</html>
