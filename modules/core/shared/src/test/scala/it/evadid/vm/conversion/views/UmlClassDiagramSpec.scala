@@ -55,7 +55,7 @@ class UmlClassDiagramSpec extends FunSuite {
     val unknown = ExternalUmlClasses.unknown(ProgramAnalysis.of(program).unknownDependency.get)
     assert(libraries.classes.forall(_.origin == UmlClassOrigin.Library))
     // java.lang's API as its stub declares it, also what the program does not call.
-    assertEquals(box(libraries, "PrintStream").functions.map(_.label), Seq("+print(x: Object): void", "+println(): void", "+println(x: Object): void"))
+    assertEquals(box(libraries, "PrintStream").functions.map(_.label), Seq("+print(x: Object)", "+println()", "+println(x: Object)"))
     assertEquals(box(libraries, "System").attributes.map(member => member.label -> member.implied),
       Seq("+out: PrintStream" -> false, "+err: PrintStream" -> false))
     // The program's `out2` is implied by its use but defined nowhere: an unknown `System` box next to the library's.

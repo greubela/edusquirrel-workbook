@@ -141,12 +141,12 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       click("+experience: int")
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Attribute, "experience", "public int experience = 3;")))
       assertEquals(pressed, Seq("+experience: int"))
-      click("+train(): void")
+      click("+train()")
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "public void train() { }")))
 
       source.set(ProgrammingStateInternalRepresentation.fromRaw(coach + "\n\n" + player.replace("public void train() { }", "public void train() { run(); }"), Java))
       assertEquals(selected.now(), Some(UmlSelectedEntity(UmlEntityKind.Function, "train", "public void train() { run(); }")))
-      assertEquals(pressed, Seq("+train(): void"))
+      assertEquals(pressed, Seq("+train()"))
 
       source.set(ProgrammingStateInternalRepresentation.fromRaw(coach, Java))
       assertEquals(selected.now(), None)
@@ -170,7 +170,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       def flag(owner: String) = dom.document.querySelector(s".uml-class[data-uml-class='$owner'] .uml-entry__run").asInstanceOf[dom.HTMLButtonElement]
       // The static main(String[]) of each class; an instance main is none.
       assertEquals(rows.map(row => row.closest(".uml-class").getAttribute("data-uml-class") -> row.firstElementChild.textContent),
-        Seq("First" -> "+main(args: String[]): void", "Second" -> "+main(args: String[]): void"))
+        Seq("First" -> "+main(args: String[])", "Second" -> "+main(args: String[])"))
       assert(rows.forall(_.lastElementChild.classList.contains("uml-entry__run")), "the flag follows the method's return type")
       assertEquals(dom.document.querySelectorAll(".uml-entry__run .ui-icon").length, 2)
       assertEquals(flag("Second").getAttribute("title"), "classdiagram-runmain")

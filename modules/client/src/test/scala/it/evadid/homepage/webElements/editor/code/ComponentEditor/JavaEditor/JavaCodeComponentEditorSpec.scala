@@ -73,7 +73,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Function view")
       assertEquals(heading(root), "Main.main")
       assert(valueOf(field(root)).startsWith("public static void main(String[] args)"), valueOf(field(root)))
-      assertEquals(entry(root, "+main(args: String[]): void").getAttribute("aria-pressed"), "true")
+      assertEquals(entry(root, "+main(args: String[])").getAttribute("aria-pressed"), "true")
       // The program's two classes and, from the answer's own dependencies, the Turtle library it calls.
       assertEquals(all(root, ".uml-class").size, 3)
       assertEquals(all(root, ".uml-class--library").size, 1)
@@ -302,7 +302,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     def flagged = printed.now().map(flag => flag.line -> flag.main)
-    val mainEntry = "+main(args: String[]): void"
+    val mainEntry = "+main(args: String[])"
     mountedAsync(view(component)) { root =>
       def editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")
       /** Opens `entry` and waits for its editor. */
@@ -408,7 +408,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(addButtons, Nil)
       // Removing is hidden like adding: no Delete under a chosen method, none in the attribute dialog.
       def deleteButtons = all(root, "button").filter(_.textContent == "Delete")
-      click(entry(root, "+main(args: String[]): void"))
+      click(entry(root, "+main(args: String[])"))
       assertEquals(deleteButtons, Nil)
       click(entry(root, "+width: int"))
       assert(root.querySelector("dialog") != null, "attributes can still be edited")
@@ -416,9 +416,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       config.update(_.copy(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
       assertEquals(deleteButtons.size, 1, "the open attribute dialog offers Delete")
       click(buttonNamed(one(root, "dialog"), "Cancel"))
-      click(entry(root, "+main(args: String[]): void"))
+      click(entry(root, "+main(args: String[])"))
       assertEquals(deleteButtons.size, 1, "the chosen method offers Delete")
-      assert(entries.contains("-hidden(): void"), entries)
+      assert(entries.contains("-hidden()"), entries)
       assert(entries.exists(_.contains("secretCount")), entries)
       assertEquals(addButtons, List("New attribute", "New constructor", "Add function", "Add class"))
       click(buttonNamed(root, "Class"))
@@ -458,7 +458,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer("class Main {\n  void draw() {}\n}")
     mounted(view(editor(state))) { root =>
       assertNotEquals(status(root), "Full source")
-      click(entry(root, "~draw(): void"))
+      click(entry(root, "~draw()"))
       assertEquals(heading(root), "Main.draw")
     }
     assertEquals(ProgramEntryPoint.java(state.now()), ProgramEntryPoint.Java.Class(main))

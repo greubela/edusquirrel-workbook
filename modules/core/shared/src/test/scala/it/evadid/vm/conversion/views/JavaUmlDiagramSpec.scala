@@ -36,10 +36,10 @@ class JavaUmlDiagramSpec extends FunSuite {
     val Seq(coachBox, playerBox) = diagram.classes: @unchecked
     assertEquals(coachBox.code, coach)
     assertEquals(coachBox.attributes.map(_.label), Seq("+name: String", "+role: String", "+experience: int"))
-    assertEquals(coachBox.functions.map(_.label), Seq("+trainTeam(): void", "+makeStrategy(): void"))
+    assertEquals(coachBox.functions.map(_.label), Seq("+trainTeam()", "+makeStrategy()"))
     assertEquals(playerBox.attributes.map(_.label), Seq("-count: int", "#position: String", "~jerseyNumber: int"))
     assertEquals(playerBox.functions.map(_.label), Seq("+Player(position: String, jerseyNumber: int)",
-      "+toString(): String", "+train(plan: java.util.Map<String, Integer>): void", "+train(): void"))
+      "+toString(): String", "+train(plan: java.util.Map<String, Integer>)", "+train()"))
     assertEquals(playerBox.attributes.map(_.isStatic), Seq(true, false, false))
   }
 

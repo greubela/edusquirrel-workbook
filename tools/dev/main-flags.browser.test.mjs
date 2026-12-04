@@ -92,7 +92,7 @@ test('each main method has a green flag at the far right of its class diagram ro
     const rows = panel.locator('.uml-class__member--main');
     // An entry's text may end in the warning sign of what converting changes there.
     assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(node => node.firstElementChild.textContent.replace('⚠', ''))),
-      ['+main(args: String[]): void', '+main(args: String[]): void'], 'only the main methods have flags');
+      ['+main(args: String[])', '+main(args: String[])'], 'only the main methods have flags');
     // The flag sits after the return type, at the right edge of its class box, and keeps its green.
     const placement = await rows.nth(1).evaluate(row => {
       const flag = row.querySelector('.uml-entry__run').getBoundingClientRect();
