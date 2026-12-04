@@ -62,7 +62,12 @@ object CodeMirrorFlowchartGutter {
         case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
         case _ => FlowLine.Plain(FlowShape.Directed(true, true))
       }})
-      (plan, rows, layout, rows.zip(layout.flowHeights(1.0)))
+      // A statement sharing its line with other rows still gets the three segments its arrow needs
+      // (`FlowOverlay.directed` draws one from three quarters of its four-segment step).
+      val shared = rows.groupBy(_.line).collect { case (line, together) if together.size > 1 => line }.toSet
+      (plan, rows, layout, rows.zip(layout.flowHeights(1.0)).map { (row, weight) =>
+        row -> (if row.kind == "process" && shared(row.line) then math.max(weight, 3.0) else weight)
+      })
     }
     // Rows sharing a source line split its height by their minimum heights in segments.
     def perLine(weighted: List[(FlowchartGutter.FlowLine, Double)]) = weighted.groupMapReduce(_._1.line)(_._2)(_ + _)
