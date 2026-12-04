@@ -334,7 +334,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         val flag = all(root, ".uml-entry__run").find(_.getAttribute("aria-label").endsWith("First.main(String[])"))
           .getOrElse(fail("First's flag stays while its draft is unbalanced"))
         assert(!isDisabled(flag), "the flags run while Run does")
-        assertEquals(flag.getAttribute("aria-description"), warning)
+        assertEquals(described(flag), warning)
         assertEquals(flag.getAttribute("title"), english("classdiagram-runmain") + "\n" + warning)
         assert(flag.querySelector(".uml-entry__run-warning") != null, "the flag carries Run's warning sign")
         click(flag)
@@ -342,7 +342,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         // Run cannot run what the commit before it writes: the flags are disabled with the reason, as Run is.
         run.set(ProgramRunState.Blocked("Your changes cannot be committed:\n• First.main(String[])"))
         assert(isDisabled(flag), "a flag of a program that cannot run is disabled")
-        assertEquals((flag.getAttribute("title"), flag.getAttribute("aria-description")),
+        assertEquals((flag.getAttribute("title"), described(flag)),
           ("Your changes cannot be committed:\n• First.main(String[])", "Your changes cannot be committed:\n• First.main(String[])"))
         assert(flag.querySelector(".uml-entry__run-warning") == null, "it warns of no rewrite")
         assert(printed.now().forall(!_.run.runnable), "the gutters' flags follow")
@@ -350,7 +350,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(runs.now(), Vector(second, first, first), "a disabled flag runs nothing")
         run.set(ProgramRunState.Pending)
         assert(isDisabled(flag), "a flag waits while what running executes is analysed")
-        assertEquals((flag.getAttribute("title"), flag.getAttribute("aria-description")), (english("classdiagram-runmain"), ""))
+        assertEquals((flag.getAttribute("title"), described(flag)), (english("classdiagram-runmain"), ""))
       }
     }.andThen { case _ => owner.killSubscriptions() }
   }
@@ -622,6 +622,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val button = commitButton(root)
     (all(button, ".ui-icon").map(_.getAttribute("style").split('/').last.takeWhile(_ != '.')), button.textContent, isDisabled(button))
   }
+  /** The accessible description `button` points at. */
+  private def described(button: dom.Element) = one(dom.document.body, s"#${button.getAttribute("aria-describedby")}").textContent
   /** The commit button's tooltip and accessible description. */
   private def commitExplained(root: dom.Element) = {
     val button = commitButton(root)
@@ -803,7 +805,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.flatMap { _ =>
       assert(run.getAttribute("title").startsWith(heading), run.getAttribute("title"))
       assert(run.getAttribute("title").contains("x op= y"), run.getAttribute("title"))
-      assertEquals(run.getAttribute("aria-description"), run.getAttribute("title"))
+      assertEquals(one(dom.document.body, "#" + run.getAttribute("aria-describedby")).textContent, run.getAttribute("title"))
       val icons = (0 until run.children.length).map(run.children(_)).filter(_.classList.contains("ui-icon"))
       assertEquals(icons.map(_.classList.contains("programming-execution__warning")), Seq(false, true), "the warning icon follows Run's own")
       assert(icons(1).nextElementSibling.textContent == "Run", "the label follows the icons")
@@ -825,7 +827,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
-    def explained(button: dom.Element) = (button.getAttribute("title"), button.getAttribute("aria-description"))
+    def explained(button: dom.Element) = (button.getAttribute("title"), one(dom.document.body, "#" + button.getAttribute("aria-describedby")).textContent)
     def status = one(dom.document.body, ".programming-execution [role=status]").textContent
     def tab(name: String) = click(one(dom.document.body, s"[role=tab][aria-label='$name']"))
     def flag = one(dom.document.body, ".eva-side-tab .uml-entry__run")
@@ -842,7 +844,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(dom.document.querySelector(".eva-side-tab .uml-entry__run") != null && isDisabled(flag), "the flag follows Run")
         .map(_ => reason)
     }.flatMap { reason =>
-      assertEquals((flag.getAttribute("title"), flag.getAttribute("aria-description")), (reason, reason))
+      assertEquals((flag.getAttribute("title"), described(flag)), (reason, reason))
       click(flag)
       assertEquals(requests.now(), Vector.empty, "a disabled flag runs nothing")
       tab("Program output")

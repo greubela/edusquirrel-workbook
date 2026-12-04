@@ -157,7 +157,7 @@ test('each main method has a green flag at the far right of its class diagram ro
     });
     await page.waitForFunction(() => document.querySelectorAll('dialog[open] .editor-side-panel .uml-entry__run-warning').length === 2);
     await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag--warning').length === 2);
-    assert.match(await flags.first().getAttribute('aria-description'), /x op= y/);
+    assert.match(await flags.first().evaluate(flag => document.getElementById(flag.getAttribute('aria-describedby')).textContent), /x op= y/);
     await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
     await run.locator('.programming-execution__warning').waitFor();
     const runIcons = await run.evaluate(button => {
@@ -165,7 +165,7 @@ test('each main method has a green flag at the far right of its class diagram ro
       const box = element => element.getBoundingClientRect();
       return {order: [own, warning, label].map(element => element.className || element.tagName),
         beside: box(warning).left >= box(own).right - 6 && box(warning).right <= box(label).left,
-        warned: button.title.includes('x op= y') && button.getAttribute('aria-description') === button.title};
+        warned: button.title.includes('x op= y') && document.getElementById(button.getAttribute('aria-describedby')).textContent === button.title};
     });
     assert.deepEqual(runIcons, {order: ['ui-icon', 'ui-icon programming-execution__warning', 'SPAN'], beside: true, warned: true});
     assert.deepEqual(errors, []);

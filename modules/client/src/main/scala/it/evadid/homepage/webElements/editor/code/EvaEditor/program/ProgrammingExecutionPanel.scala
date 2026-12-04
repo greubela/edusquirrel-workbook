@@ -26,6 +26,7 @@ final class ProgrammingExecutionPanel(
 
   override def getDomElement(): Element = {
     val running = trace.annotation.map(_.exists(_.isInstanceOf[AnnotationState.Running[?]]))
+    val runEntry = ProgramRunState.entry(run, labels.run, labelShown = true, "programming-execution__warning", busy = running)
 
     /** Running, stopped, or why the program cannot run. */
     val state = trace.annotation.combineWith(run.map(_.reason), labels.running, labels.stopped).map {
@@ -39,10 +40,10 @@ final class ProgrammingExecutionPanel(
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
         // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say
         // why it cannot run.
-        button(typ := "button", UiIcon.Run.element,
-          ProgramRunState.entry(run, labels.run, labelShown = true, "programming-execution__warning", busy = running),
+        button(typ := "button", UiIcon.Run.element, runEntry.button,
           span(child.text <-- labels.run),
           onClick --> (_ => trace.run(AnnotationRequest.OfAnswer))),
+        runEntry.description,
         button(typ := "button", UiIcon.Stop.element, span(child.text <-- labels.stop),
           disabled <-- running.map(!_),
           onClick --> (_ => trace.stop())),

@@ -47,18 +47,28 @@ enum ProgramRunState {
 }
 
 object ProgramRunState {
+  /** A run entry's bindings ([[entry]]): `button` goes on the button, standing where its warning icon is to appear among
+    * its children; `description` is the hidden accessible description `button` points at (`aria-describedby`), placed
+    * inside a button named by `aria-label`, else beside it.
+    */
+  final case class Entry(button: Modifier[HtmlElement], description: HtmlElement)
+
   /** Binds `state` to a run entry, a button running what a run executes: disabled while it cannot run or while `busy`,
     * greyed out then by the shared `run-entry` class, its [[ProgramRunState.title]] as tooltip and its
-    * [[ProgramRunState.explanation]] as accessible description, and, where this modifier stands among its children,
-    * the warning icon (classed `warningClass`) while running rewrites code first.
+    * [[ProgramRunState.explanation]] as accessible description, and the warning icon (classed `warningClass`) while
+    * running rewrites code first.
     */
   def entry(state: Signal[ProgramRunState], label: Signal[String], labelShown: Boolean, warningClass: String,
-      busy: Signal[Boolean] = Val(false)): Modifier[HtmlElement] = Seq(
-    cls := "run-entry",
-    child.maybe <-- state.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := warningClass))),
-    title <-- state.combineWith(label).map((value, text) => value.title(text, labelShown)),
-    htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- state.map(_.explanation.getOrElse("")),
-    disabled <-- state.combineWith(busy).map((value, waiting) => waiting || !value.runnable))
+      busy: Signal[Boolean] = Val(false)): Entry = {
+    val descriptionId = s"run-entry-${java.util.UUID.randomUUID()}"
+    Entry(
+      Seq(cls := "run-entry",
+        child.maybe <-- state.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := warningClass))),
+        title <-- state.combineWith(label).map((value, text) => value.title(text, labelShown)),
+        aria.describedBy := descriptionId,
+        disabled <-- state.combineWith(busy).map((value, waiting) => waiting || !value.runnable)),
+      span(idAttr := descriptionId, cls := "sr-only", child.text <-- state.map(_.explanation.getOrElse(""))))
+  }
 
   /** The run state of `answer`, what a run executes, given the definitions whose drafts the forced commit writing it
     * leaves (`None` while that commit is computed) and what it rewrites (`warning`): pending until both are known and
