@@ -165,6 +165,10 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
     it.evadid.vm.simulation.BeProgramInterpreter.run(expression, entry, limits)
 
   override val toString: String = s"ProgrammingStateBeExpression(${expression.toString.take(300)})"
+  /** Hashed once: conversions are cached per state ([[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]]),
+    * and a block answer's tree is large.
+    */
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
 
 }
 

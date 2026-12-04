@@ -101,5 +101,4 @@ final case class CodeComponentEditorState(
 ## Not kept
 
 Drafts left after a forced commit (`Impossible` ones, or typing within the last moment before a reload) are not
-saved: a reload loses them. Possible later: `ProgrammingStateWithUncommittedChanges(editorState)`, pushed as a
-TEMPORARY answer, restoring drafts on reload.
+saved: a reload loses them. This is deliberate: the commit button stores them explicitly.

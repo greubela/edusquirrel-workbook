@@ -68,11 +68,8 @@ class WritingRoundTripLawSpec extends FunSuite {
         |""".stripMargin, Python))
 
   private def rewrites(text: String, kind: SourceKind): Vector[AppliedPattern] = {
-    val result = kind match {
-      case SourceKind.JavaCompilationUnit => Pipelines.java.normalized(it.evadid.vm.conversion.javacode.JavaFrontend.single(text))
-      case SourceKind.PythonModule => Pipelines.python.normalized(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(text))
-      case other => fail(s"no reading of $other")
-    }
+    val reading = Pipelines.textReading(kind.language).getOrElse(fail(s"no reading of $kind"))
+    val result: PipelineResult[?] = reading.normalized(reading.frontend.single(text))
     result match {
       case PipelineResult.Succeeded(_, warnings) => AppliedPattern.from(warnings).filter(_.relevant)
       case failed: PipelineResult.Failed => fail(s"reading failed: $failed\n$text")

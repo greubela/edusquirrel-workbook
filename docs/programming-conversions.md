@@ -44,7 +44,9 @@ raw text → (1) → language state → (2) → BeExpression → (3) → languag
 ```
 
 `convertToLanguage(state, language)` (a structured target state plus diagnostics) is cached per state and language
-(`StateConversion.converting`). `ProgrammingStateConverter.toBeExpression(state)` has no cache of its own: a Java or
+(`StateConversion.converting`: the reading, then the target's writing step; Snap's is `be-to-snap`, as a Snap state
+holds the document, not XML). A `ProgrammingStateBeExpression` hashes its tree once (`hashCode` is a lazy val, as
+`RawProgram`'s), so repeated lookups of a block answer do not walk the tree. `ProgrammingStateConverter.toBeExpression(state)` has no cache of its own: a Java or
 Python state's reading is kept per `RawProgram` (`Pipelines.rawToBe`), a Snap state's per document and meta information
 (`Pipelines.snapDocumentToBe`), and the shared tree is taken as it is; the check against library class names is a lazy
 property of the read program (`ProgrammingStateBeExpression.libraryClassConflict`). Equal states share them; the state's
@@ -73,8 +75,8 @@ Writing is converter 3 and has one writer per language, reached from outside `vm
 `ProgrammingStateConverter` (`writtenModule` for a state's text, `toSnapDocument`, `fragment` for single
 statements and values, e.g. labels) and, for projects, `ProgrammingStateConverter.toRaw` (one `LanguageWriter` per source
 kind and the module layout; see [project formats](programming-project-formats.md#writing-a-project)). Snap's writer
-writes the document first (`SnapWriter.document`, step `be-to-snap`, which `toSnapDocument` runs), then its XML
-(`be-to-snap-xml`). Each writer is one immutable converter with one match over `BeExpression`, where
+writes the document first (`SnapWriter.document`, step `be-to-snap`, which `toSnapDocument`, `write` and converting
+to a Snap state run), then its XML (`be-to-snap-xml`). Each writer is one immutable converter with one match over `BeExpression`, where
 the types, bound calls and scopes are known: it writes the normalized form the reading patterns produce (`i = i + 1`,
 not `i++`), one module per class. Round trips compare layout-free programs (`Pipelines.java.comparable`,
 `python.comparable`: the Normalized layer, positions erased, `views/LayoutFreeProgram`); see `JavaWritingRoundTripSpec` and `PythonWritingRoundTripSpec`.
@@ -469,7 +471,9 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   text, cached) and on it `umlDiagram`; `sourceView` (cached per text, its declarations read when asked); and
   `definitionPaths`, each module's `sourceView` definitions. A program reaches its reading through one dispatch
   (`textModules`, composing `Pipelines.parse`, `rawComparable` and `definitionPaths`, each listing both languages'
-  steps), a text through its language (`textReading`: `source`, `umlDiagram`).
+  steps; `textToNeutral` for `UnsupportedPart.of`), a text through its language (`textReading`: `source`,
+  `umlDiagram`, library stubs' boxes through `libraryClasses`). Nothing outside `TextReading` chooses `Pipelines.java` or
+  `python` by language, tests included.
 - **One lexer.** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala)
   holds both grammars' tokens. It also checks the closure, trivia and comments of text the grammars cannot read.
   `JavaLexer` holds only the Java grammar's keyword and name rules on top of it. There is no token-level structure step.

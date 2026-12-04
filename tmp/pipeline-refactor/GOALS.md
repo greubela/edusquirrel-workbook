@@ -11,9 +11,8 @@
   them: Ctrl+S, a commit button in the editor controls, actions that need the committed program (switching
   editor/language tab, running), and closing the editor (unmount, page hidden). Buttons of such actions show a warning while a forced commit would rewrite code.
   Unreadable/Impossible changes keep their rules.
-- D4 (`ProgrammingStateWithUncommittedChanges`, saving drafts across reloads): not yet (user, 2026-12-03). Until then
-  uncommitted drafts may be lost on reload; the idea is `ProgrammingStateWithUncommittedChanges(editorState) extends
-  ProgrammingState`, pushed as TEMPORARY.
+- D4 Saving drafts across reloads: closed, not supported (user, 2026-12-04). Uncommitted drafts are lost on reload;
+  the explicit storage (commit) button saves them. No state carries uncommitted editor changes.
 - D5 The only earlier schema read is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version (`GdpDeployedData`,
   AGENTS.md persisted-data exception): answers re-read from their program text by `ProgrammingState.fromRaw`, runs,
   feedback references and session files. The pre-refactor meta-information schema, never deployed, is not read.
@@ -170,7 +169,7 @@ Done (S4, [docs/code-component-editor-commits.md](../../docs/code-component-edit
   and diagram notes cover drafts; language tabs and Run warn while a forced commit would rewrite code.
 
 Decided: D3 (no automatic commit of changes the reading rewrites; `forceCommit` on Ctrl+S, a button, tab switch and
-run, with warnings on those buttons) and D4 (drafts may be lost on reload for now).
+run, with warnings on those buttons) and D4 (drafts are not saved across reloads; closed 2026-12-04).
 
 ## 4. Language tabs disabled until analysed, warning icon when lossy
 

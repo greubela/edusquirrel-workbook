@@ -54,7 +54,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "WritingSteps.javaFragment" -> WritingSteps.javaFragment(English).steps,
       "WritingSteps.pythonFragment" -> WritingSteps.pythonFragment(English).steps,
       "WritingSteps.pythonForExecution" -> WritingSteps.pythonForExecution.steps,
-      "Pipelines.parse" -> Pipelines.parse.steps, "Pipelines.rawComparable" -> Pipelines.rawComparable.steps,
+      "Pipelines.parse" -> Pipelines.parse.steps, "Pipelines.textToNeutral" -> Pipelines.textToNeutral.steps, "Pipelines.rawComparable" -> Pipelines.rawComparable.steps,
       "Pipelines.definitionPaths" -> Pipelines.definitionPaths.steps,
       "TextReading.declarations" -> ofReadings(_.declarations), "TextReading.sourceView" -> ofReadings(_.sourceView),
       "TextReading.umlDiagram" -> ofReadings(_.umlDiagram), "TextReading.normalize" -> ofReadings(_.normalize),
@@ -64,15 +64,15 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "StateConversion.reading" -> StateConversion.reading.steps, "StateConversion.converting" -> StateConversion.converting.steps)
   }
 
-  private val reported = Vector(
+  private val reported = (Vector(
     StateConversion.converting.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
-    MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps, Pipelines.java.sourceView.steps,
-    Pipelines.python.sourceView.steps, Pipelines.java.umlDiagram.steps, Pipelines.python.umlDiagram.steps,
+    MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
+    Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps)) ++ Vector(
     WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
     WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.step(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps
-  ).flatten.distinctBy(_.id)
+  )).flatten.distinctBy(_.id)
 
   /** Steps that members of [[ProgrammingStateConverter]] define for themselves (readState, withEntry, toBytes). */
   private val ofConverterMembers = Set("state-language", "start-at-main", "write-project-bytes")
