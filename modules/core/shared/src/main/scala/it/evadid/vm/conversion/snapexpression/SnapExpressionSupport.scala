@@ -9,7 +9,8 @@ import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.NamingStyle
 
@@ -92,8 +93,8 @@ object SnapExpressionSupport {
 
   /** Python / SnakeCase name used in printed code and allow-list checks. */
   def pythonName(call: BeFunctionCall): String =
-    if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Print) then "print"
-    else if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.PrintErr) then "print_to_err"
+    if call.funcDef.intrinsic.contains(BeIntrinsic.Print) then "print"
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "print_to_err"
     else call.funcDef.functionTypeInfo.displayName
       .getNameIn(AppLanguage.English, NamingStyle.SnakeCase)
       .trim
@@ -101,9 +102,17 @@ object SnapExpressionSupport {
   def pythonNameOf(defn: BeDefineFunction): String =
     defn.functionTypeInfo.displayName.getNameIn(AppLanguage.English, NamingStyle.SnakeCase).trim
 
-  /** Snap `<block s>` selector for this call (maps Python snake_case → Snap id). */
-  def snapSelectorOf(call: BeFunctionCall): String =
-    SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call))
+  /** Snap `<block s>` selector for this call: a turtle command's or console output's block from the intrinsic table
+    * (`turn`, `bubble`), else the catalog's block of its Python name, else that name.
+    */
+  def snapSelectorOf(call: BeFunctionCall): String = {
+    val intrinsic = call.funcDef.intrinsic.collect {
+      case BeIntrinsic.Print | BeIntrinsic.PrintErr => Seq(pythonName(call))
+      case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.functionTypeInfo.displayName.universalInterpretation())
+    }
+    intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
+      .getOrElse(SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))
+  }
 
   /** Definition spec for a block this module creates from a Python `def`. */
   def customBlockSemanticSpecOf(defn: BeDefineFunction): String =

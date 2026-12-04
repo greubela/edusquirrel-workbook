@@ -128,12 +128,16 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     }
   }
 
+  /** The Python path of the shared function `path` (`turtle.penup`), from the intrinsic table. */
+  private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Python, path, arity).getOrElse(path).mkString(".")
+
   private def callName(call: BeFunctionCall, scope: PythonScope): String = {
     val definition = call.funcDef
     val name = entityName(definition.functionTypeInfo.displayName)
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
-    if definition.intrinsic.contains(BeIntrinsic.Print) then "print"
-    else if TurtleFunctionality.isTurtleMethod(definition) then BeToPython.turtleCall(definition)
+    if definition.intrinsic.contains(BeIntrinsic.Print) then spelled(Seq("print"), call.arguments.size)
+    else if TurtleFunctionality.isTurtleMethod(definition) then
+      spelled(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), call.arguments.size)
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
     else call.target match {
       case BeCallTarget.Function(_) => calledName(definition.functionTypeInfo.displayName)

@@ -46,9 +46,11 @@ All six goals and S1–S7 are done. Open:
 - `readingPatterns` (the pattern catalogue) and `readProject` (no editor uploads or imports projects) are unused outside
   `vm/conversion`.
 - Deliberate text scans remain (§1 "Left as text"); revisit only if a rule needs the tree.
-- Language features beyond the layering: Turtle and System as intrinsic themes (the binder still resolves them by name:
-  `TurtleFunctionality.resolveTurtleMethod`, `ParsedTypeInference`), set algebra and `d.get(k)` without a default,
-  `.jsh` reading/writing, `ArchiveLayout.unusedCode`.
+- Language features beyond the layering: set algebra and `d.get(k)` without a default, `.jsh` reading/writing,
+  `ArchiveLayout.unusedCode`. Done: Turtle and System as intrinsic themes (`TurtleIntrinsics`, `SystemIntrinsics`,
+  read by the binder through `IntrinsicSpellings.named`; [programming conversions](../../docs/programming-conversions.md#libraries-and-built-ins)).
+  Left: Snap's block catalog (`SnapTurtleCatalog`: palette, input kinds, Python names of blocks) stays its own table;
+  Snap reading still lowers blocks to the catalog's Python names, which the binder reads as aliases.
 
 Status of the six goals in [USER_PROMPT.txt](USER_PROMPT.txt) (2026-12-03, base `andre-dev` at `50bb6ef7`). This file
 supersedes the status lines of [DESIGN.md](DESIGN.md), [EDITORS.md](EDITORS.md) and [PORTING_PLAN.md](PORTING_PLAN.md)

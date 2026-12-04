@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
-import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
 /** Module 5: the core library, which every program has: the shared operators and built-in functions (`str`, `int`,
@@ -60,7 +60,7 @@ private[vm] object CoreLibrary {
     val output = returnType.map(dataType =>
       BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), dataType)
     )
-    val functionInfo = BeDefineFunction.functionInfo(KnownBeEntityNames.resolveCanonicalNames(name)
+    val functionInfo = BeDefineFunction.functionInfo(SystemIntrinsics.named(name).map(_.name)
       .getOrElse(BeEntityName.fromUniversalNameInParts(name)))
     val function = BeDefineFunction(inputs, output, BeExpression.pass, functionInfo, intrinsic)
     name -> function

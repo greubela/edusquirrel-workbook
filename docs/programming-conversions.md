@@ -86,7 +86,8 @@ the entry function, detached scripts to `unused_code…`, `Owner.member` names t
 which passes `Pipelines.neutralReading` and the shared `bind` step. Snap's untyped variables take their types from
 the meta information, else from the values the program assigns them (`SnapVariableTypes`), before binding.
 
-The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of operations, with real Python `turtle` names
+The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of
+operations and spelled by the intrinsic theme `TurtleIntrinsics` ([below](#libraries-and-built-ins)), with real Python `turtle` names
 and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
 are excluded. Use `circle(radius, extent, steps)` for arcs/polygons. Exported Java supports `#RRGGBB`/`#RGB` colours
 and common named colours; movement, pen settings, dots and reset are retained.
@@ -131,7 +132,17 @@ subsets with semantic round-trip tests, not alternate interpreters or source rep
 `BeIntrinsic` identifies built-in behavior independently of names. `BeDependency`
 holds library definitions; `KnownDependencies` supplies them. Printers add required
 libraries, and parsers mask only exact library definitions (ignoring layout); Java's verbatim library classes leave the
-text as dependencies of the program (`readState`). Edited copies remain user code. `IntrinsicSpellings` owns Java's and Python's built-in spellings in both directions.
+text as dependencies of the program (`readState`). Edited copies remain user code.
+
+`IntrinsicSpellings` lists the intrinsic themes (operators, math, text, conversions, lists, sets, dictionaries, library
+calls, Turtle, System), each defining its shared functions once with their spellings per language (Java, Python, and
+Snap where it has a block), read and written alike. `ReadIntrinsicCalls` reads most themes on the neutral layer. Turtle
+(`TurtleIntrinsics`) and System (`SystemIntrinsics`: `print`, `print_to_err`) are `NamedIntrinsicTheme`s that the binder
+reads by name through `IntrinsicSpellings.named`, accepting any language's alias (`fd`, `Turtle.turnRight`,
+`System.out.println`), because a parameter, variable or definition of that name shadows them in its scope and a call
+of a library the state does not depend on keeps its written name. Turtle calls need the turtle library
+(`BeIntrinsic.Turtle`, `KnownDependencies.libraryOf`); console output is built in. `TurtleFunctionality` stays the
+runtime side: the operations, their library class and the decoding of drawing commands.
 
 Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
