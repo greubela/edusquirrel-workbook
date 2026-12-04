@@ -84,8 +84,10 @@ Panels receive the central answer and task configuration directly. They do not r
 state back from editors or use an activation protocol; drawings and the console follow
 [program analysis and execution](program-analysis-and-execution.md).
 
-CodeMirror derives fallback visibility from its native handle. Startup and mounted
-editors share the library load; failure leaves an editable fallback and permits retry.
+CodeMirror derives fallback visibility and editability from its native handle: until the native editor is
+bound to the answer and synced (it becomes the handle), the fallback and the native editor are read-only, so no input
+can be replaced by the binding. Startup and mounted editors share the library load; failure leaves an editable
+fallback and permits retry.
 Diagnostics and worker-generated flowcharts arrive through signals; a chart reads the text with the answer's
 dependencies (`FlowchartRequest`, `ProgrammingStateConverter.controlFlow`). The gutter reuses
 `FlowLayout` on physical source lines; CodeMirror alone renders source text.

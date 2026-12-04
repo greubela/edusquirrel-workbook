@@ -73,9 +73,12 @@ test('slow CodeMirror loading without idle callbacks leaves the app usable, shar
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
     // The whole program is replaced, so the Python tab shows it in full rather than its main function.
     await dialog.getByRole('tab', {name:/^(Full Mode|Gesamtmodus)$/}).click();
+    // Until the native editor is bound to the answer, the fallback shows it read-only.
     const fallback = dialog.locator('.code-mirror-editor__fallback');
-    await fallback.fill('forward(77)\n');
-    assert.equal(requests(), 1, 'opening and editing share the pending startup load');
+    await fallback.waitFor();
+    assert.notEqual(await fallback.inputValue(), '', 'the fallback shows the answer while loading');
+    assert.equal(await fallback.isEditable(), false, 'nothing typed while loading can be replaced by the native editor');
+    assert.equal(requests(), 1, 'opening shares the pending startup load');
     assert.equal(await page.evaluate(() => !!window.EduSquirrelCodeMirror), false,
       'the native editor stays pending until the module gate is released');
     await dialog.getByRole('tab', {name:'Snap!',exact:true}).click();
@@ -86,11 +89,9 @@ test('slow CodeMirror loading without idle callbacks leaves the app usable, shar
     assert.equal(await dialog.locator('.cm-editor').count(), 0, 'resolved load cannot mount a stale Python tab');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
     await dialog.getByRole('tab', {name:/^(Full Mode|Gesamtmodus)$/}).click();
-    await dialog.locator('.cm-editor').waitFor();
-    assert.match(await dialog.locator('.cm-content').innerText(), /forward\(77\)/, 'text entered while loading survives enhancement');
+    await dialog.locator('.cm-content[contenteditable=true]').waitFor();
     // Eva shows the flowchart gutter by default (codemirror-flowchart.test.mjs covers its layout).
     assert.equal(await dialog.locator('.cm-flowchart-gutter').count(), 1, 'Python shows the flowchart gutter by default');
-    assert.match(await dialog.locator('.cm-content').innerText(), /forward\(77\)/);
     const source = 'while True:\n    if True:\n        print(1)\n    else:\n        print(2)\nprint(3)';
     await dialog.locator('.cm-content').click();
     await page.keyboard.press('Control+Home');

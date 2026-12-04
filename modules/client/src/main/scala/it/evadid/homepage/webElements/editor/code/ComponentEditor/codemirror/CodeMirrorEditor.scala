@@ -95,7 +95,9 @@ case class CodeMirrorEditor(
         p(cls := "code-mirror-editor__loading", role := "status",
           hidden <-- handle.signal.combineWith(loadFailed.signal).map((ready, failed) => ready.nonEmpty || failed),
           child.text <-- loadingLabel),
-        textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty),
+        // Read-only while the native editor loads, so nothing is typed that the native editor then replaces; editable
+        // once loading failed.
+        textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty), readOnly <-- loadFailed.signal.map(!_),
           inContext(fallback => underlyingVar.signal --> (answer => if !sameSource(fallback.ref.value, answer) then fallback.ref.value = answer)),
           onInput.mapToValue --> (typed => if !sameSource(underlyingVar.now(), typed) then underlyingVar.set(typed))),
         onMountCallback { ctx =>
@@ -112,7 +114,7 @@ case class CodeMirrorEditor(
                   unwrittenText.set(Some(value)),
                 languageToJs(language), analysis.map(current => (source, heights) =>
                   current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
-                firstLineNumber = lineNumbers.now()))
+                firstLineNumber = lineNumbers.now(), readOnly = true))
               created.foreach { native =>
                 if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
                 else {
@@ -123,11 +125,13 @@ case class CodeMirrorEditor(
                     native.destroy()
                     handle.update(_.filterNot(_ == native))
                   })
-                  handle.set(Some(native))
                   underlyingVar.signal.foreach(value => if !sameSource(native.getDoc(), value) then {
                     unwrittenText.set(None)
                     native.setDoc(value)
                   })(using ctx.owner)
+                  // Bound and synced with the answer: the native editor becomes the handle, and only the handle is editable.
+                  handle.set(Some(native))
+                  handle.signal.map(_.contains(native)).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
                   diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(note =>

@@ -56,6 +56,7 @@ class CodeMirrorEditorMountSpec extends FunSuite {
             if value == 15 then renumbered.trySuccess(())
             ()
           }): js.Function1[Int, Unit],
+          setReadOnly = ((_: Boolean) => ()): js.Function1[Boolean, Unit],
           focus = (() => ()): js.Function0[Unit],
           destroy = (() => { destroyed.update(_ + 1) }): js.Function0[Unit]
         ).asInstanceOf[CodeMirror.CodeMirrorHandle]
