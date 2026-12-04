@@ -17,7 +17,7 @@ object CodeMirrorFlowchartGutter {
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). An
     * else row stays on its own line: the `else`, or the decision of an `else if`/`elif`.
     */
-  private val closing = Set("endif", "endloop", "stop")
+  private val closing = Set("endelseif", "endif", "endloop", "stop")
 
   /** `lineHeights(n)` is the height in pixels of source line `n`; `lineHeights(0)`, that of the editor's empty
     * header line above the first (0 without one). A graph's start that shares its line with other rows moves up
@@ -39,7 +39,7 @@ object CodeMirrorFlowchartGutter {
       def free(line: Int) = (if line == 0 then hasHeader else line <= lineCount) &&
         !others.exists((from, to) => from <= line && line <= to)
       val trailing = Iterator.from(last + 1).takeWhile(free)
-        .take(plan.reverse.takeWhile(row => closing(row.kind)).size).map(FlowchartGutter.FlowLine(_, "after")).toList
+        .take(closingGroups(plan.reverse.takeWhile(row => closing(row.kind)).reverse).size).map(FlowchartGutter.FlowLine(_, "after")).toList
       val gaps = plan.zipWithIndex.flatMap { (line, index) =>
         val next = plan.lift(index + 1).map(_.line).getOrElse(line.line)
         line :: ((line.line + 1) until next).map(FlowchartGutter.FlowLine(_, "gap")).toList
@@ -55,7 +55,7 @@ object CodeMirrorFlowchartGutter {
         case "if" => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
         case "else" => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
         case "elseif" => FlowLine.Widen(FlowShape.ElseIfSplit, FlowShape.Directed(true, false))
-        case "endif" => FlowLine.Decrease(FlowShape.IfElseUnion)
+        case "endif" | "endelseif" => FlowLine.Decrease(FlowShape.IfElseUnion)
         case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
         case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
         case _ => FlowLine.Plain(FlowShape.Directed(true, true))
@@ -115,7 +115,8 @@ object CodeMirrorFlowchartGutter {
   }
 
   /** Each run of closing rows takes the source lines of the gap rows right after it, its last rows first; trailing
-    * lines after a graph (kind `after`) serve only this and are otherwise dropped.
+    * lines after a graph (kind `after`) serve only this and are otherwise dropped. The ends of an `else if` chain
+    * share one line, as they share their closing brace.
     */
   private def settle(rows: List[FlowchartGutter.FlowLine]): List[FlowchartGutter.FlowLine] = rows match {
     case Nil => Nil
@@ -123,10 +124,18 @@ object CodeMirrorFlowchartGutter {
     case head :: _ if closing(head.kind) =>
       val (closings, afterClosings) = rows.span(row => closing(row.kind))
       val (gaps, rest) = afterClosings.span(row => row.kind == "gap" || row.kind == "after")
-      val moved = math.min(closings.size, gaps.size)
-      val (staying, moving) = closings.splitAt(closings.size - moved)
-      staying ::: moving.zip(gaps).map((row, gap) => row.copy(line = gap.line)) :::
+      val groups = closingGroups(closings)
+      val moved = math.min(groups.size, gaps.size)
+      val (staying, moving) = groups.splitAt(groups.size - moved)
+      staying.flatten ::: moving.zip(gaps).flatMap((group, gap) => group.map(_.copy(line = gap.line))) :::
         gaps.drop(moved).filter(_.kind == "gap") ::: settle(rest)
     case head :: tail => head :: settle(tail)
   }
+
+  /** Closing rows by the line they take: an `else if`'s end joins the end after it. */
+  private def closingGroups(rows: List[FlowchartGutter.FlowLine]): List[List[FlowchartGutter.FlowLine]] =
+    rows.foldRight(List.empty[List[FlowchartGutter.FlowLine]]) {
+      case (row, next :: rest) if row.kind == "endelseif" => (row :: next) :: rest
+      case (row, groups) => List(row) :: groups
+    }
 }
