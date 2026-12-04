@@ -15,8 +15,7 @@ Java classes and Snap projects included. No client component executes a program
 to obtain a drawing; previews, step panels and the run card read the worker's `ProgramAnalysis.turtle`
 (`completedCommands` as graders compare them; `drawing` also refuses unsupported source). Console runs are always dynamic: Python runs as written; other
 languages run as the Python their BeExpression prints. When no Python form exists,
-`ProgramAnalysis.python` is a `Left` with the reason, and the console disables
-Run and shows it.
+`ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 
 Static work is bounded, so the whole page shares one lazily created analysis worker
 ([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/worker/SharedWorker.scala)):
@@ -58,6 +57,23 @@ warning naming the one that ran. A recorded run answers only requests of its mai
 first one again.
 
 Specs replace `worker.js` with `LocalWorker`, which answers the same protocol through local execution clients.
+
+## Run state
+
+Run, the main methods' green flags and `EvaEditorContext.runMain` follow one
+[`ProgramRunState`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramRunState.scala)
+of what a run executes: the answer as a forced commit of the editor's drafts writes it
+(`EvaCommitControls.forcedAnswer`, computed in a Future), analysed by `ProgramAnalyzer`.
+
+| State | When | Run and flags |
+| --- | --- | --- |
+| `Pending` | the forced commit is computed or its answer analysed | disabled, no reason |
+| `Blocked` | the forced commit leaves drafts (`EvaCommitControls.forcedLeft`), or its answer has no Python form | disabled, greyed out; the reason (the definitions left, or the located unreadable/unsupported source by line) as console status, tooltip and description |
+| `Runnable` | otherwise | enabled; a warning icon, tooltip and description list what the forced commit rewrites |
+
+For example, the console reads «Dieses Programm kann mit dem gemeinsamen Programmiermodell derzeit nicht ausgeführt
+werden.» followed by «• Zeile 3: „int y = = ;“ kann nicht gelesen werden: …», or, for a draft the commit leaves,
+«Deine Änderungen können so nicht übernommen und ausgeführt werden, …» followed by «• main».
 
 ## Console log
 

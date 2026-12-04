@@ -61,6 +61,24 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(forced.drafts, found)
   }
 
+  test("text added next to a method, such as an import before Python's main, is a draft of its owner and commits") {
+    // The GdP workbook's first Python answer: its main starts the module code, so text typed before it lies at its start.
+    val start = python("def main():\n    pass\nmain()")
+    val imported = "import turtle\ndef main():\n    turtle.forward(100)\nmain()"
+    val found = ProgramCommits.drafts(start, Vector(PythonMethodEditing.module -> imported))
+    assertEquals(found.keySet, Set(StructurePath.moduleCode))
+    assertEquals(ProgramCommits.sizes(start, found).values.toSet, Set(CommitSize.Easy))
+    val forced = ProgramCommits.forced(start, found)
+    assertEquals((forced.program.text, forced.drafts), (imported, Map.empty))
+    val field = original.replace("  void a() {", "  int count = 0;\n\n  void a() {")
+    assertEquals(drafts(program, field).keySet, Set(mainClass), "a Java field before a method is its class's")
+    assertEquals(ProgramCommits.forced(program, drafts(program, field)).program.definedClasses(main), field)
+    // What does not read may swallow what follows it: it stays the method's, which cannot commit.
+    val unfinished = ProgramCommits.drafts(start, Vector(PythonMethodEditing.module -> "import turtle\ndef main():\n    turtle.forward(\nmain()"))
+    assertEquals(ProgramCommits.sizes(start, unfinished), Map(StructurePath.moduleCode / StructureDefinition(StructureType.Function, "main") -> CommitSize.Impossible))
+    assertEquals(ProgramCommits.forced(start, unfinished).drafts, unfinished)
+  }
+
   test("automatic commits hold back drafts whose reading applies a new replacement pattern") {
     val compound = original.replace("int x = 1;", "int x = 1;\n    x += 2;")
     val found = drafts(program, compound)

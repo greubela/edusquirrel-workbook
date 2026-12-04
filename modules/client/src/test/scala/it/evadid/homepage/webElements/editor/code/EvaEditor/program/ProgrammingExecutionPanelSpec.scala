@@ -8,9 +8,11 @@ import it.evadid.distribution.command.ExecutionProgress
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.{LocalWorker, SharedWorker}
 import it.evadid.util.logging.BasicLogger
 import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution, WorkbookElement, WorkbookInteractionElement}
@@ -38,7 +40,7 @@ import scala.scalajs.js
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
-    Val("started at {main}"))
+    Val("started at {main}"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
@@ -73,10 +75,19 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val answer: Signal[ProgrammingState] = interactions.answerSignal(interaction)
     def setAnswer(value: ProgrammingState): Unit = interactions.setStateFromUserInteraction(interaction, value, UpdateImportance.MAJOR)
     def history = interactions.currentHistory(interaction)
-    def panel(runWarning: Signal[Option[String]] = Val(None)): Element = ProgrammingExecutionPanel(answer, labels,
-      ProgramTraceSource.of(interactions, interaction, BasicLogger()), ProgramAnalyzer(SharedWorker(() => analysisWorkers())),
-      runWarning = runWarning).getDomElement()
+    /** The panel running the answer, as Eva derives its run state ([[ProgramRunState.of]]) from what committing the
+      * drafts would write (here the answer), the drafts it leaves and what it rewrites (`runWarning`).
+      */
+    def panel(runWarning: Signal[Option[String]] = Val(None), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
+        forced: Signal[ProgrammingState] = answer): Element =
+      ProgrammingExecutionPanel(ProgramRunState.of(forced, left, runWarning, ProgramAnalyzer(SharedWorker(() => analysisWorkers())), evaLabels),
+        labels, ProgramTraceSource.of(interactions, interaction, BasicLogger())).getDomElement()
   }
+  /** The English `interactionEditor` map, for the located warnings a reason lists. */
+  private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
+    .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+    .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
+  private lazy val evaLabels = EvaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId))).copy(execution = labels)
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
@@ -238,32 +249,77 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val warning = Var(Option.empty[String])
     val panel = fixture.panel(warning.signal)
     val close = mount(panel)
-    try {
-      val runButton = run(panel.ref)
-      def shown = (0 until runButton.children.length).map(runButton.children(_)).map(child => Option(child.getAttribute("class")).getOrElse("").trim match {
-        case "" => child.textContent
-        case classes => classes
-      })
-      def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+    val runButton = run(panel.ref)
+    def shown = (0 until runButton.children.length).map(runButton.children(_)).map(child => Option(child.getAttribute("class")).getOrElse("").trim match {
+      case "" => child.textContent
+      case classes => classes
+    })
+    def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+    eventually(!runButton.disabled, "the worker analysed the program").map { _ =>
       assertEquals(shown, Seq("ui-icon", "run"))
       assertEquals((runButton.title, description), ("run", ""))
       warning.set(Some("Committing changes:\n• Main.main(String[]): x += 2"))
       assertEquals(shown, Seq("ui-icon", "ui-icon programming-execution__warning", "run"), "the warning icon follows Run's own, as on a tab")
       assertEquals((runButton.title, description), ("Committing changes:\n• Main.main(String[]): x += 2", runButton.title))
+      assert(!runButton.disabled, "a warned run runs")
       warning.set(None)
       assertEquals(shown, Seq("ui-icon", "run"))
-    } finally close()
+    }.andThen(_ => close())
   }
 
-  test("a program without a Python form cannot run and says why") {
+  test("a program without a Python form cannot run and says why: what cannot be read, at its line") {
     val fixture = Fixture(ProgrammingState.fromRaw("class {", Java))
     val panel = fixture.panel()
     val close = mount(panel)
     val message = panel.ref.querySelector("[role=status]")
     eventually(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
-      assert(message.textContent.startsWith("unavailable ("), message.textContent)
+      assert(message.textContent.startsWith("unavailable"), message.textContent)
+      assertEquals(run(panel.ref).title, message.textContent, "the tooltip says why, as the status does")
       assert(fixture.requests.now().isEmpty)
+    }.andThen(_ => close())
+  }
+
+  test("drafts a forced commit leaves disable Run, which names where they are; meanwhile Run waits without a reason") {
+    val fixture = Fixture(ProgrammingState.fromRaw("def main():\n    pass\nmain()\n", Python, KnownDependencies.libraries))
+    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(
+      ProgrammingStateInternalRepresentation.fromRaw("def main():\n    pass\nmain()\n", Python).raw).orThrow.head.path
+    val left = Var(Option(Seq(main)))
+    val panel = fixture.panel(left = left.signal)
+    val close = mount(panel)
+    val runButton = run(panel.ref)
+    def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+    def status = text(panel.ref, "[role=status]")
+    Future.unit.flatMap { _ =>
+      assert(runButton.disabled, "Run would not run the drafts left")
+      assertEquals((runButton.title, description, status), ("drafts left:\n• main", "drafts left:\n• main", "drafts left:\n• main"))
+      left.set(None)
+      assert(runButton.disabled, "Run waits while the forced commit is computed")
+      assertEquals((runButton.title, description, status), ("run", "", ""))
+      left.set(Some(Nil))
+      eventually(!runButton.disabled, "nothing is left: the answer runs once analysed")
+    }.andThen(_ => close())
+  }
+
+  test("Run follows what the forced commit writes: a broken answer whose drafts fix it runs, a runnable one whose drafts break it does not") {
+    val broken = ProgrammingStateInternalRepresentation.fromRaw(
+      "public class Main {\n  public static void main(String[] args) {\n    int y = = ;\n  }\n}", Java, KnownDependencies.libraries)
+    val fixed = ProgrammingStateInternalRepresentation.fromRaw(
+      "public class Main {\n  public static void main(String[] args) {\n    int y = 2;\n    y += 1;\n  }\n}", Java, KnownDependencies.libraries)
+    val fixture = Fixture(broken)
+    val forced = Var[ProgrammingState](fixed)
+    val panel = fixture.panel(Val(Some("Committing changes:\n• Main.main(String[]): y op= x")), forced = forced.signal)
+    val close = mount(panel)
+    val runButton = run(panel.ref)
+    eventually(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
+      assert(runButton.querySelector(".programming-execution__warning") != null, "warned of what the commit rewrites")
+      forced.set(broken)
+      eventually(runButton.disabled && runButton.title.startsWith("unavailable"), "the broken program cannot run: " + runButton.title)
+    }.map { _ =>
+      assertEquals(runButton.title, "unavailable\n• line 3: " +
+        english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
+      assertEquals(text(panel.ref, "[role=status]"), runButton.title)
+      assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }
 

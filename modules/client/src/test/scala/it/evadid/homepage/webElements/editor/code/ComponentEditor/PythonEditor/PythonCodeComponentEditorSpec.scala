@@ -152,6 +152,57 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => owner.killSubscriptions() }
   }
 
+  test("an import typed before the GdP workbook's main commits and runs; until it reads, Run and the flag name where it is left") {
+    import it.evadid.homepage.webElements.basic.HtmlTabbedElement
+    import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaTestContext}
+    import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
+    import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
+    import it.evadid.workbook.interactions.programming.state.ProgrammingState
+    import org.scalajs.dom
+    // The first task's Python answer, converted from its empty Snap project.
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("def main():\n    pass\nmain()", Python,
+      TurtleRecreateShapeInteraction.defaultDependencies))
+    val requests = Var(Vector.empty[AnnotationRequest])
+    val trace = ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
+    val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
+      Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
+    def field = one(dom.document.body, "textarea.code-mirror-editor__fallback")
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    def status = one(dom.document.body, ".programming-execution [role=status]").textContent
+    def tab(name: String) = click(one(dom.document.body, s"[role=tab][aria-label='$name']"))
+    def flag = one(dom.document.body, ".eva-side-tab .uml-entry__run")
+    val left = english("programexecution-draftsleft") + "\n• main"
+    Future.unit.flatMap { _ =>
+      tab("Program output")
+      assert(valueOf(field).startsWith("def main():"), "main's editor is open")
+      eventually(!isDisabled(run), "the starting answer runs", attempts = 1000)
+    }.flatMap { _ =>
+      // Typed before main, which starts the module code: unfinished, it may swallow what follows, so it stays main's draft.
+      typeInto(field, "import turtle\ndef main():\n    turtle.forward(")
+      eventually(isDisabled(run) && status == left, s"Run would run the program without the draft: $status", attempts = 1000)
+    }.flatMap { _ =>
+      assertEquals((run.getAttribute("title"), status), (left, left))
+      tab("Class diagram")
+      eventually(dom.document.querySelector(".eva-side-tab .uml-entry__run") != null && isDisabled(flag), "the flag follows Run")
+    }.flatMap { _ =>
+      assertEquals(flag.getAttribute("title"), left)
+      // Finished, it reads: the module code's draft, which commits after the pause and runs.
+      typeInto(field, valueOf(field).replace("turtle.forward(", "turtle.forward(100)"))
+      eventually(state.now().asInstanceOf[ProgrammingStateInternalRepresentation].text.startsWith("import turtle\ndef main():\n    turtle.forward(100)"),
+        s"the import commits: ${state.now()}", attempts = 1000)
+    }.flatMap(_ => eventually(!isDisabled(flag), "the flag runs again", attempts = 1000))
+      .map { _ =>
+        click(flag)
+        assertEquals(requests.now().size, 1)
+        tab("Program output")
+        assert(!isDisabled(run))
+        assertEquals(status, "")
+      }.andThen { case _ => close() }
+  }
+
   test("the commit button commits drafts it still analyses, as Ctrl+S does, then shows that nothing is left") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\n", Python))
     val component = editor(state)

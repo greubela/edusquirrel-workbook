@@ -1,0 +1,78 @@
+package it.evadid.homepage.webElements.editor.code.EvaEditor.program
+
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
+import it.evadid.vm.analysis.{ProgramAnalysis, SourceWarning}
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+
+/** Whether a run can run what it executes: the answer as a forced commit of the editor's drafts writes it ([[of]]).
+  * Every run entry shows the one state Eva derives: Run, the main methods' green flags and
+  * [[it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.runMain]].
+  */
+enum ProgramRunState {
+  /** What a run executes is still computed or analysed: disabled, without a reason. */
+  case Pending
+  /** It runs; `committing` lists what committing the drafts first rewrites. */
+  case Runnable(committing: Option[String])
+  /** It cannot run (disabled, greyed out): `why`. */
+  case Blocked(why: String)
+
+  def runnable: Boolean = this match {
+    case Runnable(_) => true
+    case _ => false
+  }
+
+  def warning: Option[String] = this match {
+    case Runnable(found) => found
+    case _ => None
+  }
+
+  def reason: Option[String] = this match {
+    case Blocked(found) => Some(found)
+    case _ => None
+  }
+
+  /** A run entry's description: why it cannot run, or what running rewrites first. */
+  def explanation: Option[String] = reason.orElse(warning)
+
+  /** A green flag's tooltip: why it cannot run, else `label` and what running rewrites first. */
+  def flagTitle(label: String): String = reason.getOrElse((label +: warning.toSeq).mkString("\n"))
+}
+
+object ProgramRunState {
+  /** The run state of `answer`, what a run executes, given the definitions whose drafts the forced commit writing it
+    * leaves (`None` while that commit is computed) and what it rewrites (`warning`): pending until both are known and
+    * `answer` is analysed; blocked while drafts are left, as the run would not execute them, or while `answer` has no
+    * Python form; else runnable.
+    */
+  def of(answer: Signal[ProgrammingState], left: Signal[Option[Seq[StructurePath]]], warning: Signal[Option[String]],
+      analyzer: ProgramAnalyzer, labels: EvaEditorLabels): Signal[ProgramRunState] =
+    analyzer.statusOf(answer).combineWith(left, warning, labels.execution.unavailable, labels.execution.draftsLeft,
+      labels.sourceWarnings.all, labels.conversion).map {
+        case (_, None, _, _, _, _, _) => Pending
+        case (_, Some(paths), _, _, draftsLeft, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
+        case (Status.Pending, _, _, _, _, _, _) => Pending
+        case (Status.Failed(reason), _, _, unavailable, _, _, _) => Blocked(s"$unavailable ($reason)")
+        case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion) => analysis.python.fold(
+          reason => Blocked(unreadable(analysis, texts, conversion.line).fold(s"$unavailable ($reason)")(listed(unavailable, _))),
+          _ => Runnable(found))
+      }.distinct
+
+  /** `heading` with one line per item. */
+  private def listed(heading: String, items: Seq[String]): String = (heading +: items.map("• " + _)).mkString("\n")
+
+  /** Where drafts are left: the definition's name, Python's module code as its module (`__main__`). */
+  private def where(path: StructurePath): String =
+    if path.label.nonEmpty then path.label else path.definitions.lastOption.fold("")(_.label)
+
+  /** The located source an analysis could not read or represent, which keeps a program from running: one line per
+    * warning, at its line; `None` without such warnings.
+    */
+  private def unreadable(analysis: ProgramAnalysis, texts: Map[SourceWarning.Kind, String], line: String): Option[Seq[String]] = {
+    val found = analysis.warnings.filter(warning => warning.kind == SourceWarning.Kind.Unreadable || warning.kind == SourceWarning.Kind.Unsupported)
+    Option.when(found.nonEmpty)(found.map(warning =>
+      s"${line.replace("{line}", warning.startLine.toString)}: ${texts(warning.kind).replace("{name}", warning.subject)}"))
+  }
+}

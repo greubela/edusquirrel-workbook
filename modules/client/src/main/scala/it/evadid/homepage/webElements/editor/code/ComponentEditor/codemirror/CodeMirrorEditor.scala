@@ -13,6 +13,7 @@ import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
@@ -83,9 +84,9 @@ case class CodeMirrorEditor(
     // Before the structure editor commits on Ctrl+S, which reaches it after this element.
     onKeyDown.filter(isSaveShortcut) --> (_ => writeTypedText()),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
-    // The native gutter renders the flags; their clicks reach this host.
+    // The native gutter renders the flags; their clicks reach this host. A disabled flag runs nothing.
     onClick.compose(_.map(flagLine).collect { case Some(line) => line }.withCurrentValueOf(runFlags)) -->
-      ((line, flags) => flags.find(_.line == line).foreach(flag => flagClicks.emit(flag.main))),
+      ((line, flags) => flags.find(_.line == line).filter(_.run.runnable).foreach(flag => flagClicks.emit(flag.main))),
     child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
       div(
         cls := ("code-editor code-mirror-editor" + (if showFlowchart && flowchart.nonEmpty then " code-mirror-editor-flowchart" else "")),
@@ -177,11 +178,14 @@ object CodeMirrorEditor {
   }
 
   /** A green flag on `line` that runs the main method `main`: `label` names the action (its tooltip), the flag's name adds
-    * the method, and `warning` (what running rewrites first) marks it.
+    * the method. It follows `run` as Run does ([[ProgramRunState]]): marked while running rewrites code first, disabled
+    * while what running executes is analysed or cannot run, its tooltip and description listing the rewrites or the
+    * reason.
     */
-  final case class RunFlag(line: Int, main: StructurePath, label: String, warning: Option[String] = None) {
-    def toJs: js.Object = js.Dynamic.literal(line = line, title = label, label = s"$label: ${main.label}",
-      icon = UiIcon.Flag.url, warning = warning.fold[js.Any](js.undefined)(identity)).asInstanceOf[js.Object]
+  final case class RunFlag(line: Int, main: StructurePath, label: String, run: ProgramRunState = ProgramRunState.Runnable(None)) {
+    def toJs: js.Object = js.Dynamic.literal(line = line, title = run.flagTitle(label), label = s"$label: ${main.label}",
+      icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warned = run.warning.nonEmpty,
+      disabled = !run.runnable).asInstanceOf[js.Object]
   }
 
   final case class Diagnostic(

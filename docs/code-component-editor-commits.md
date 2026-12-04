@@ -38,7 +38,9 @@ final case class CodeComponentEditorState(
 | Unmount, page hidden (`forceCommit`) | drafts up to `Unreadable` | committed |
 
 - Sizes (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible` changes
-  how the rest of its owner reads (e.g. an unclosed brace) and never commits.
+  how the rest of its owner reads (e.g. an unclosed brace) and never commits. Text added next to a method (an import
+  before Python's `main`, a field before a Java method) is a draft of its owner when the owner then reads completely
+  (`ProgramCommits.changedMethods`); unfinished, it stays an `Impossible` draft of the method.
 - **Rewritten:** a draft whose reading applies a relevant replacement pattern or makes a part unsupported that reading
   the committed program does not (`ProgramCommits.rewrites`: the candidate's reading changes,
   `conversionAnalysis(_, Nil).reading`, under the draft's path, minus the committed program's) is not committed
@@ -72,9 +74,11 @@ final case class CodeComponentEditorState(
   `ProgramOwners.Written.at`/`offsetIn`, `FragmentRange`), also for line numbers.
 - Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
   notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
-  flags (`EvaEditorContext.runWarning`) warn with the list of what the forced commit rewrites
+  flags (`EvaEditorContext.run`) warn with the list of what the forced commit rewrites
   (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`): a warning icon beside the control's own icon
-  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description.
+  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description. Drafts the forced commit leaves
+  (`EvaCommitControls.forcedLeft`) disable Run and the flags, naming their definitions
+  ([run state](program-analysis-and-execution.md#run-state)).
 
 ## Key code
 
@@ -85,7 +89,7 @@ final case class CodeComponentEditorState(
   `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
   held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in
   `JavaCodeComponentEditorSpec`.
-- Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab and Run warnings),
+- Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab warnings, `ProgramRunState`),
   `WorkbookEvaEditor.environment` (MINOR Var, commit requests).
 
 ## Not kept

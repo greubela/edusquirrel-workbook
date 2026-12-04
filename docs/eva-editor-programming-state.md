@@ -137,8 +137,9 @@ Each main method of the shown program (`ProgramAnalysis.mains`, the worker's `Pr
 reading notes are (`UncommittedMarks.shownLines`), and the fragment editors show those within their fragment. While drafts leave brackets or comments open, the last flags stay. Clicking a flag runs that main as the
 output tab's Run does (force-commit the drafts, then `ProgramTraceSource.run(AnnotationRequest.RunMain(path))`) through
 `EvaEditorContext.runMain`, and Eva shows the program output tab, whose status names the main a run started at
-(`ProgramTrace.main`); without a way to run the answer there are no flags. Like Run, the flags stay enabled while the diagram's entries wait for balanced source, and warn of what the forced
-commit rewrites (`EvaEditorContext.runWarning`). Gutter flags are pointer shortcuts outside the tab order (CodeMirror
+(`ProgramTrace.main`); without a way to run the answer there are no flags. The flags follow Run
+(`EvaEditorContext.run`, [run state](program-analysis-and-execution.md#run-state)): disabled and greyed out with the
+reason as tooltip while it cannot run, warned of what the forced commit rewrites. Gutter flags are pointer shortcuts outside the tab order (CodeMirror
 hides its gutters from assistive technology); the diagram's flags are the accessible ones.
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.

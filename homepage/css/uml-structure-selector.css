@@ -352,8 +352,15 @@
     cursor: pointer;
 }
 
-.uml-structure-selector .uml-entry__run:hover {
+.uml-structure-selector .uml-entry__run:hover:not(:disabled) {
     background: var(--uml-hover);
+}
+
+/* Like Run, a flag is greyed out while what running executes is analysed or cannot run; its tooltip says why. */
+.uml-structure-selector .uml-entry__run:disabled {
+    opacity: 0.4;
+    filter: grayscale(1);
+    cursor: not-allowed;
 }
 
 .uml-structure-selector .uml-entry__run:focus-visible {
@@ -374,7 +381,7 @@
     color: var(--editor-console-warning, #c58a00);
 }
 
-/* While the source has unfinished brackets or comments, the entries wait; the flags still run. */
+/* While the source has unfinished brackets or comments, the entries wait; the flags follow Run. */
 .uml-structure-selector .uml-entry:disabled {
     opacity: 0.55;
     cursor: default;

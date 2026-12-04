@@ -63,6 +63,20 @@ async function write(page, program) {
   }, program);
 }
 
+/** Replaces the open editor's whole text with `program` and waits until that draft is committed and the gutter's
+  * `count` flags can run it. */
+async function written(page, program, count) {
+  await write(page, program);
+  await page.waitForFunction(() => !document.querySelector('dialog[open] .eva-editor__commit').textContent.includes('No unsaved changes'));
+  await committed(page, count);
+}
+
+/** Waits until the editor's drafts are committed and the gutter's `count` flags can run what the answer then is. */
+async function committed(page, count) {
+  await page.locator('dialog[open] .eva-editor__commit', {hasText: 'No unsaved changes'}).waitFor();
+  await flagsUntil(page, count, false);
+}
+
 test('each main method has a green flag at the far right of its class diagram row and in the gutter of its first line that runs only that main', async () => {
   const browser = await chromium.launch({chromiumSandbox: true,
     executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
@@ -91,6 +105,8 @@ test('each main method has a green flag at the far right of its class diagram ro
     });
     assert.deepEqual(placement, {afterLabel: true, atRight: true, sameLine: true, green: true});
     const selectedBefore = await panel.locator('.uml-entry[aria-pressed=true]').allTextContents();
+    // While what running executes is analysed, at first and after the commit, the flags are disabled.
+    await committed(page, 2);
     await flags.nth(1).click();
     assert.equal(await panel.getByRole('tab', {name: 'Program output', exact: true}).getAttribute('aria-selected'), 'true',
       'a flag shows the program output');
@@ -153,6 +169,83 @@ test('each main method has a green flag at the far right of its class diagram ro
     });
     assert.deepEqual(runIcons, {order: ['ui-icon', 'ui-icon programming-execution__warning', 'SPAN'], beside: true, warned: true});
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+/** Replaces the first `old` in the open editor's text with `text`, at once, as typing does. */
+async function replace(page, old, text) {
+  await page.evaluate(([old, text]) => {
+    const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+    const at = view.state.doc.toString().indexOf(old);
+    view.dispatch({changes: {from: at, to: at + old.length, insert: text}});
+  }, [old, text]);
+}
+
+/** Waits until the editor shows `count` gutter flags, all `disabled` or all enabled. */
+async function flagsUntil(page, count, disabled) {
+  await page.waitForFunction(([count, disabled]) => {
+    const flags = [...document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag')];
+    return flags.length === count && flags.every(flag => flag.disabled === disabled);
+  }, [count, disabled], {timeout: 120000});
+}
+
+/** The program output tab's Run (disabled, tooltip, greyed out) and console status, once that status starts with
+  * `status`, and the gutter flags' disabled states, tooltips and greying. */
+async function runEntries(page, panel, editor, status) {
+  await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+  // The status's own text, without the main the last run started at.
+  const shown = () => page.evaluate(() => {
+    const copy = document.querySelector('dialog[open] .programming-execution__status')?.cloneNode(true);
+    copy?.querySelector('.programming-execution__main')?.remove();
+    return copy?.textContent ?? '';
+  });
+  // A run of the committed answer may still show its state.
+  for (const deadline = Date.now() + 60000; !(await shown()).startsWith(status); await page.waitForTimeout(200))
+    assert(Date.now() < deadline, `the status ${JSON.stringify(await shown())} does not start with ${JSON.stringify(status)}`);
+  // Disabled controls fade out.
+  await page.waitForTimeout(300);
+  const run = panel.getByRole('button', {name: 'Run', exact: true});
+  return {run: {disabled: await run.isDisabled(), title: await run.getAttribute('title'),
+    greyed: await run.evaluate(button => getComputedStyle(button).opacity === '0.4' && getComputedStyle(button).filter.includes('grayscale')),
+    status: await shown()},
+    flags: await editor.locator('.cm-edusquirrel-run-flag').evaluateAll(nodes => nodes.map(node =>
+      ({disabled: node.disabled, title: node.title, greyed: getComputedStyle(node).opacity === '0.4'})))};
+}
+
+test('Run and the green flags are greyed out with the reason while a draft cannot be committed or what it commits cannot run, and run what a draft commits', async () => {
+  const browser = await chromium.launch({chromiumSandbox: true,
+    executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
+  const left = 'Your changes cannot be committed and run like this, as they change how the code after them reads ' +
+    '(e.g. an unclosed bracket, string or comment):';
+  try {
+    // Python, as in the GdP workbook's first exercise: text typed before main is a draft of the module code once it reads.
+    const python = await openEditor(browser, {which: 'first', language: 'Python'});
+    await written(python.page, 'def main():\n    forward(10)\n\n\nmain()\n', 1);
+    // Unfinished, the call swallows what follows it: the draft stays, Run and the flag say where.
+    await replace(python.page, 'def main():\n    forward(10)', 'import turtle\ndef main():\n    turtle.forward(');
+    await flagsUntil(python.page, 1, true);
+    const reason = left + '\n• main';
+    assert.deepEqual(await runEntries(python.page, python.panel, python.editor, left),
+      {run: {disabled: true, title: reason, greyed: true, status: reason}, flags: [{disabled: true, title: reason, greyed: true}]});
+    await replace(python.page, 'turtle.forward(', 'turtle.forward(10)');
+    await committed(python.page, 1);
+    await python.panel.locator('.programming-execution button:enabled', {hasText: 'Run'}).waitFor();
+    assert.match(await python.editor.locator('.cm-content').textContent(), /^import turtle/);
+    assert.deepEqual(python.errors, []);
+
+    // Java: an unclosed bracket swallowing the next class makes the program a draft, which a forced commit writes; as
+    // that program does not read, it cannot run: Run and every flag say what cannot be read, and where.
+    const java = await openEditor(browser);
+    await written(java.page, program, 2);
+    await replace(java.page, 'System.out.println("first");', 'if (true) {\n    System.out.println("first");');
+    await flagsUntil(java.page, 2, true);
+    const unavailable = 'This program cannot currently be executed with the shared programming model.';
+    const unread = unavailable + '\n• line 1: “public class Drawing {” cannot be read: please check its syntax. ' +
+      'This statement can neither run nor be converted.';
+    assert.deepEqual(await runEntries(java.page, java.panel, java.editor, unavailable),
+      {run: {disabled: true, title: unread, greyed: true, status: unread},
+        flags: [{disabled: true, title: unread, greyed: true}, {disabled: true, title: unread, greyed: true}]});
+    assert.deepEqual(java.errors, []);
   } finally { await browser.close(); }
 });
 

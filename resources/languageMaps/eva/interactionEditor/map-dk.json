@@ -175,6 +175,7 @@
   "ProgramExecution-Running": "Kører…",
   "ProgramExecution-Stopped": "Stoppet.",
   "ProgramExecution-StartedAt": "Startet ved {main}",
+  "ProgramExecution-DraftsLeft": "Dine ændringer kan ikke overføres og køres sådan, da de ændrer, hvordan koden efter dem læses (f.eks. en parentes, streng eller kommentar, der ikke er lukket):",
   "EvaEditor-ConversionUnparsable": "En del af dette program kan ikke læses",
   "EvaEditor-ConversionUnsupported": "Denne konstruktion kan ikke overføres til det andet sprog",
   "EvaEditor-ConversionLine": "linje {line}",

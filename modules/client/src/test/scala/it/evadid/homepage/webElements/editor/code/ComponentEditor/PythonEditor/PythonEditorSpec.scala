@@ -243,24 +243,37 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   test("the run gutter receives the green flags; a click on a flag the native gutter renders runs that flag's main") {
+    import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
     val source = "def main():\n    print(1)\n\nmain()\n"
     val main = ProgrammingStateConverter.mainEntries(ProgrammingStateInternalRepresentation.fromRaw(source, Python).raw).orThrow.head.path
-    val flags = Var(Seq(CodeMirrorEditor.RunFlag(1, main, "Run this main method", Some("Committing rewrites: x"))))
+    def flag(run: ProgramRunState) = CodeMirrorEditor.RunFlag(1, main, "Run this main method", run)
+    val flags = Var(Seq(flag(ProgramRunState.Runnable(Some("Committing rewrites: x")))))
     val fixture = Fixture(source, runFlags = flags.signal)
     val runs = Var(Vector.empty[StructurePath])
     val owner = com.raquo.airstream.ownership.ManualOwner()
     fixture.editor.mainRuns.foreach(path => runs.update(_ :+ path))(using owner)
     def clickFlag(line: Int): Unit = clickRunFlag(dom.document.querySelector(".code-mirror-editor"), line)
+    /** The shown flags' line, tooltip, name, description, warning mark and whether they are disabled. */
+    def shown = fixture.native.runFlags.now().map(flag => (flag.line.asInstanceOf[Int], flag.title.asInstanceOf[String],
+      flag.label.asInstanceOf[String], flag.description.asInstanceOf[String], flag.warned.asInstanceOf[Boolean], flag.disabled.asInstanceOf[Boolean]))
     finish(() => { owner.killSubscriptions(); fixture.close() }) {
       fixture.nativeLoaded().map { _ =>
-        val shown = fixture.native.runFlags.now()
-        assertEquals(shown.map(flag => (flag.line.asInstanceOf[Int], flag.title.asInstanceOf[String], flag.label.asInstanceOf[String],
-          flag.warning.asInstanceOf[String])), Vector((1, "Run this main method", s"Run this main method: ${main.label}", "Committing rewrites: x")))
-        assert(shown.head.icon.asInstanceOf[String].endsWith("icons/flag.svg"), shown.head.icon)
+        val name = s"Run this main method: ${main.label}"
+        assertEquals(shown, Vector((1, "Run this main method\nCommitting rewrites: x", name, "Committing rewrites: x", true, false)))
+        assert(fixture.native.runFlags.now().head.icon.asInstanceOf[String].endsWith("icons/flag.svg"), fixture.native.runFlags.now().head.icon)
         clickFlag(1)
         assertEquals(runs.now(), Vector(main))
         clickFlag(3)
         assertEquals(runs.now(), Vector(main), "a line without a flag runs nothing")
+        // As Run: greyed out with the reason while what running executes cannot run, without one while it is analysed.
+        flags.set(Seq(flag(ProgramRunState.Blocked("Your changes cannot be committed:\n• main"))))
+        assertEquals(shown, Vector((1, "Your changes cannot be committed:\n• main", name, "Your changes cannot be committed:\n• main", false, true)))
+        clickFlag(1)
+        assertEquals(runs.now(), Vector(main), "a disabled flag runs nothing")
+        flags.set(Seq(flag(ProgramRunState.Pending)))
+        assertEquals(shown, Vector((1, "Run this main method", name, "", false, true)))
+        clickFlag(1)
+        assertEquals(runs.now(), Vector(main), "nor does one waiting for the analysis")
         flags.set(Nil)
         assertEquals(fixture.native.runFlags.now(), Vector.empty[js.Dynamic])
         clickFlag(1)

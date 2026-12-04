@@ -186,7 +186,9 @@ object ProgramCommits {
 
   /** The methods whose text changed from `before` to `after`, both texts of the owner at `owner`: each changed method
     * where the owner keeps its text besides its methods and their definitions, else the one method holding every change
-    * (it may read differently now, [[methodSize]]); `None` when the change is the owner's.
+    * (it may read differently now, [[methodSize]]); `None` when the change is the owner's. A change that would make its
+    * method `Impossible` although `after` reads completely added text next to the method (an import before it, another
+    * definition, a statement of the owner) rather than swallowing what follows it: it is redirected to the owner.
     */
   private def changedMethods(language: ProgrammingLanguage, owner: StructurePath, before: String, after: String): Option[Map[StructureDefinition, String]] =
     outline(language, owner, before).filter(old => old.methods.map(_._1).distinct.size == old.methods.size).flatMap { old =>
@@ -194,8 +196,11 @@ object ProgramCommits {
         .map(now => old.methods.zip(now.methods).collect {
           case ((definition, span), (_, edited)) if span.text(before) != edited.text(after) => definition -> edited.text(after)
         }.toMap)
-        .orElse(changedWithin(before, after, old).map(method => Map(method._1 -> after.substring(method._2.start,
-          method._2.end + after.length - before.length))))
+        .orElse(changedWithin(before, after, old).flatMap { (definition, span) =>
+          val edited = after.substring(span.start, span.end + after.length - before.length)
+          Option.unless(readable(language, after) && methodSize(language, owner, before, old, span, edited) == CommitSize.Impossible)(
+            Map(definition -> edited))
+        })
     }
 
   /** An owner's text with its methods cut out (`skeleton`), and its methods' definitions and spans in order. */
