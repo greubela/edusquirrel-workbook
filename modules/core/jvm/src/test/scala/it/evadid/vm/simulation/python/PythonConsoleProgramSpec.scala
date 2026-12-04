@@ -100,4 +100,25 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
     val log = run("def boom():\n    raise ValueError('x')\nboom()\nprint('never')\n")
     assertEquals(log, Seq("call boom()", "error ValueError"))
   }
+
+  test("the traceback of a failing program, as Python prints it, reduces to the program's frames and its error") {
+    assume(CPythonRuntime.available, "python3 is not installed")
+    val program = PythonConsoleProgram.wrap("import turtle\ndef main():\n    turtle.forward(1)\n    my_test()\n\nmain()\n", PythonTurtleCalls.Traced)
+    val script = Files.createTempFile("failing-console-program", ".py")
+    try {
+      Files.writeString(script, s"""import sys, types
+console = types.ModuleType("${PythonConsoleProgram.traceModule}")
+console.call = lambda receiver, call: None
+sys.modules["${PythonConsoleProgram.traceModule}"] = console
+$program""")
+      val process = new ProcessBuilder("python3", "-I", script.toString).start()
+      val traceback = new String(process.getErrorStream.readAllBytes(), UTF_8)
+      assertEquals(process.waitFor(), 1, traceback)
+      assert(traceback.contains("__edusquirrel_run_program"), traceback)
+      assertEquals(PythonConsoleProgram.programError(traceback, frames = true), Some(
+        """  File "<workbook>", line 6, in <module>
+          |  File "<workbook>", line 4, in main
+          |NameError: name 'my_test' is not defined""".stripMargin), traceback)
+    } finally Files.deleteIfExists(script)
+  }
 }

@@ -3,11 +3,12 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.distribution.command.SerializedException
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonProgramErrorSpec, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExecution}
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -95,6 +96,37 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assert(isolated.requests.now().isEmpty)
       assertEquals(isolated.closed.now(), 1)
     }
+  }
+
+  test("a failed run records the program's error, not the clients that passed it on; its frames only where the program runs as written") {
+    val isolated = Isolated((_, report) => {
+      report(Seq(entry(ProgramLogKind.Call, "main()")))
+      Future.failed(Exception(PythonProgramErrorSpec.pyodideNameError))
+    })
+    def failure(state: ProgrammingState) = annotator.annotate(state, AnnotationRequest.OfAnswer, isolated.execution, _ => ()).result.failed
+    val python = ProgrammingState.fromRaw("def main():\n    my_test()\n\nmain()\n", Python)
+    val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java)
+    failure(python).zip(failure(java)).map { (written, converted) =>
+      assertEquals(written.getMessage,
+        "  File \"<workbook>\", line 11, in <module>\n  File \"<workbook>\", line 10, in main\nNameError: name 'my_test' is not defined")
+      assertEquals(converted.getMessage, "NameError: name 'my_test' is not defined", "Java runs as Python the student does not see")
+      assert(SerializedException.messageOf(written).contains("ExecutionClientPool: all handlers for command worker.runPython failed!"),
+        "the whole failure stays its cause for diagnostics")
+      assertEquals((ProgramTraceAnnotator.runsAsWritten(python), ProgramTraceAnnotator.runsAsWritten(java)), (true, false))
+    }
+  }
+
+  test("the reason of a failure the pool reports is the Python error it keeps as its cause, not the pool's message") {
+    val reported = "ExecutionClientPool: all handlers for command worker.runPython failed! 1 handlers tried; last handler failed because: " +
+      "PythonError: Traceback (most recent call last):   File \"/lib/python313.zip/_pyodide/_base.py\", line 597, in eval_code_async     " +
+      "await CodeRunner(     ...<9 lines>... .run_async(globals, locals)   File \"/lib/python313.zip/_pyodide/_base.py\", line 411, in run_async     " +
+      "coroutine = eval(self.code, globals, locals)   File \"<exec>\", line 73, in <module>   File \"<exec>\", line 65, in __edusquirrel_run_program   " +
+      "File \"<workbook>\", line 11, in <module>   File \"<workbook>\", line 10, in main NameError: name 'my_test' is not defined"
+    val failure = SerializedException(reported, Some(SerializedException(PythonProgramErrorSpec.pyodideNameError)))
+    assertEquals(ProgramTraceAnnotator.failed(failure, asWritten = true),
+      "  File \"<workbook>\", line 11, in <module>\n  File \"<workbook>\", line 10, in main\nNameError: name 'my_test' is not defined")
+    assertEquals(ProgramTraceAnnotator.failed(SerializedException("Worker execution client closed"), asWritten = true), "Worker execution client closed",
+      "a failure that is no Python error keeps its message")
   }
 
   test("cancelling closes the worker; without a worker of its own nothing runs") {

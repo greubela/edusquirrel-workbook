@@ -12,6 +12,9 @@ object PythonConsoleProgram {
   /** The receiver named in traced turtle calls. */
   val turtleReceiver = "Turtle"
 
+  /** The file name the program runs as: a traceback names it in the frames of the program's code. */
+  val programFile = "<workbook>"
+
   /** `source` with a stub `turtle` module whose calls print themselves ([[PythonTurtleCalls.Logged]]) or enter the
     * run's log through [[traceModule]] ([[PythonTurtleCalls.Traced]]). Traced runs also log each call of a function
     * the program defines, with its arguments: `square(100)`, a method as `Box -> size(2)` (without `self`), a
@@ -24,6 +27,7 @@ object PythonConsoleProgram {
     val names = ujson.Arr.from(SnapTurtleCatalog.AllowedPythonNames.toSeq.sorted).render()
     val literal = ujson.Str(source).render()
     val receiver = ujson.Str(turtleReceiver).render()
+    val file = ujson.Str(programFile).render()
     s"""def __edusquirrel_run_program():
        |    import sys
        |    import types
@@ -40,7 +44,7 @@ object PythonConsoleProgram {
        |        name = code.co_name
        |        # Only calls of the program's own functions (CO_OPTIMIZED; class bodies are not), and not generators or
        |        # coroutines, which would repeat at every resumption.
-       |        if event != "call" or code.co_filename != "<workbook>" or name.startswith("<") or not code.co_flags & 0x1 or code.co_flags & 0x2A0:
+       |        if event != "call" or code.co_filename != $file or name.startswith("<") or not code.co_flags & 0x1 or code.co_flags & 0x2A0:
        |            return
        |        if name.startswith("__") and name.endswith("__") and name != "__init__":
        |            return
@@ -88,7 +92,7 @@ object PythonConsoleProgram {
        |    try:
        |        if $traced:
        |            sys.setprofile(trace_function)
-       |        exec(compile($literal, "<workbook>", "exec"), namespace, namespace)
+       |        exec(compile($literal, $file, "exec"), namespace, namespace)
        |    finally:
        |        if $traced:
        |            sys.setprofile(None)
@@ -98,5 +102,42 @@ object PythonConsoleProgram {
        |            sys.modules.pop("turtle", None)
        |__edusquirrel_run_program()
        |""".stripMargin
+  }
+
+  /** What the error of a [[wrap]]ped run, a traceback as Python prints it, says about the program: with `frames`, the
+    * frames of the program's code ([[programFile]]) with the lines Python prints below them, then the error, one per
+    * line. The interpreter's and the wrapper's frames and the traceback headers are dropped; chained errors keep the
+    * line Python puts between them. `None` when `traceback` holds no traceback.
+    */
+  def programError(traceback: String, frames: Boolean): Option[String] = {
+    val header = "Traceback (most recent call last):"
+    val lines = traceback.linesIterator.toVector
+    Option.when(lines.exists(_.contains(header))) {
+      val kept = lines.foldLeft((TracebackPart.Before: TracebackPart, Vector.empty[String])) { case ((part, kept), line) =>
+        // Tracebacks of exception groups indent their lines behind `|` margins.
+        val margin = line.takeWhile(c => c == ' ' || c == '|').length
+        val content = line.drop(margin)
+        part match {
+          case _ if line.contains(header) => (TracebackPart.Frame(shown = false, margin = Int.MaxValue), kept)
+          case TracebackPart.Before => (part, kept)
+          case _: TracebackPart.Frame if content.startsWith("File \"") =>
+            val shown = frames && content.startsWith(s"File \"$programFile\"")
+            (TracebackPart.Frame(shown, margin), if shown then kept :+ line else kept)
+          case TracebackPart.Frame(shown, frameMargin) if margin > frameMargin || content.startsWith("[Previous line repeated") =>
+            (part, if shown then kept :+ line else kept)
+          case _ => (TracebackPart.Error, kept :+ line)
+        }
+      }._2
+      kept.dropWhile(_.isBlank).reverse.dropWhile(_.isBlank).reverse.mkString("\n")
+    }
+  }
+
+  /** Where a line of a traceback is ([[programError]]): before it; in a frame, shown or not, which the lines indented
+    * beyond its `margin` belong to; or in the error.
+    */
+  private enum TracebackPart {
+    case Before
+    case Frame(shown: Boolean, margin: Int)
+    case Error
   }
 }

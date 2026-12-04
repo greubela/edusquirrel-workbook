@@ -1,15 +1,16 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut, SerializedException}
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{ProgramAnalysisRequest, RunPythonRequest}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonTurtleCalls}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace, PythonConsoleProgram, PythonTurtleCalls}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
@@ -18,7 +19,8 @@ import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
   * program to Python through the shared BeExpression and runs it in Pyodide with traced turtle calls, on a worker of
   * its own that stopping terminates, so an endless loop never blocks the worker feedback shares. The log's entries
   * arrive as parts while the program runs. Each request to the worker (converting, then loading Pyodide and running)
-  * may take `timeout`; a run that takes longer is stopped and fails with a reason saying so. By default a program also
+  * may take `timeout`; a run that takes longer is stopped and fails with a reason saying so. Any other failure records
+  * the program's error alone ([[ProgramTraceAnnotator.failed]]). By default a program also
   * runs after each change of at least MINOR importance (not while typing); runs of earlier answers continue and are
   * recorded for them. At most `maxConcurrentRuns` programs run at once; another one stops the oldest.
   *
@@ -52,7 +54,10 @@ final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnn
           }.transform { outcome =>
             // The worker is released before the result is known.
             isolated.close()
-            outcome.recover { case timedOut: ExecutionTimedOut => throw SerializedException(ProgramTraceAnnotator.timedOut(timedOut.limit)) }
+            outcome.recover {
+              case timedOut: ExecutionTimedOut => throw SerializedException(ProgramTraceAnnotator.timedOut(timedOut.limit))
+              case failure => throw SerializedException(ProgramTraceAnnotator.failed(failure, ProgramTraceAnnotator.runsAsWritten(state)), failure)
+            }
           }
         AnnotationRun(result, isolated.close)
     }
@@ -86,4 +91,23 @@ object ProgramTraceAnnotator {
 
   /** The reason recorded for a run stopped at its time limit. */
   def timedOut(limit: FiniteDuration): String = s"The program did not finish within ${limit.toCoarsest} and was stopped."
+
+  /** The reason recorded for a run that failed with `failure`: what failed underneath the execution clients that passed
+    * it on ([[SerializedException.rootCauseOf]]), a Python error as far as it concerns the program
+    * ([[PythonConsoleProgram.programError]]). Its frames name lines of the code that ran, which are the student's only
+    * for a program that runs `asWritten` ([[runsAsWritten]]); for the others the error stands alone.
+    */
+  def failed(failure: Throwable, asWritten: Boolean): String = {
+    val underlying = SerializedException.rootCauseOf(failure)
+    val message = Option(underlying.getMessage).filter(_.nonEmpty).getOrElse(underlying.getClass.getSimpleName)
+    PythonConsoleProgram.programError(message, frames = asWritten).filter(_.nonEmpty).getOrElse(message)
+  }
+
+  /** Whether `state` runs as the text the student wrote: Python does; other languages run as the Python their
+    * BeExpression prints ([[ProgramAnalysis.python]]).
+    */
+  def runsAsWritten(state: ProgrammingState): Boolean = state match {
+    case text: ProgrammingStateInternalRepresentation => text.associatedLanguage == Python
+    case _ => false
+  }
 }
