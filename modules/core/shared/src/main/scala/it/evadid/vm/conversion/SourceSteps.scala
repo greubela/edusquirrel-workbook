@@ -2,20 +2,13 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.core.datastructures.uml.UmlClassDiagram
-import it.evadid.vm.conversion.project.{RawModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.step
-import it.evadid.vm.conversion.javacode.{JavaCompilationUnit, JavaFrontend}
-import it.evadid.vm.conversion.layer.Phase.Parsed
-import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonModule}
 import it.evadid.vm.conversion.snapcode.{SnapDocumentStep, SnapSourceStructured}
-import it.evadid.vm.conversion.views.{JavaUmlClasses, PythonUmlClasses}
 import it.evadid.vm.conversion.snapcode.SyntaxFailure
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
-/** The steps that read a source as written, beside the reading route ([[Pipelines]]): Snap's XML document, and the
-  * declarations, class diagrams and editors' views ([[SourceView]]) of a Parsed tree. Snap's reader
-  * ([[snapcode.SourceParsing]]) and the conversion API run them.
+/** The steps that read Snap's XML as written, beside the reading route ([[Pipelines]], whose text readings read Java
+  * and Python as written: [[Pipelines.TextReading]]). Snap's reader ([[snapcode.SourceParsing]]) runs them.
   */
 private[conversion] object SourceSteps {
   /** Step 1 for Snap: the XML text's lexical structure ([[SnapSourceStructured]]). */
@@ -25,61 +18,4 @@ private[conversion] object SourceSteps {
   /** Step 2 for Snap: the document's XML nodes, or where the XML is broken. */
   val snapDocument: SyncPipeline[SnapSourceStructured, Either[SyntaxFailure, Vector[SnapScalaModel.Node]]] =
     step("snap-document", PipelineLayer.Parsed, "Read the Snap XML", "Snap-XML lesen")(SnapDocumentStep(_))
-
-  /** A text and the declarations its syntax tree holds. */
-  final case class JavaDeclared(source: String, declarations: ProgramDeclarations)
-
-  /** The classes, members and imports of a read Java text as written, which the structure editors and class diagrams
-    * show. Cached by the text.
-    */
-  val javaDeclarations: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], JavaDeclared] = step("java-declarations", PipelineLayer.Parsed,
-    "Read the Java declarations", "Java-Deklarationen lesen") { (read: SourceProgram[JavaCompilationUnit[Parsed]]) =>
-    val unit = read.program.classDefinitions.head
-    JavaDeclared(read.textOf(unit), Declarations.of(read.textOf(unit), unit))
-  }.cachedBy(_.texts, Some(64))
-
-  /** A Java text as editors read it: its Parsed layer as a program's only module ([[SourceView]]), kept per text. */
-  val javaSourceView: SyncPipeline[String, SourceView] = JavaFrontend.parse.andThen(step("java-source-view", PipelineLayer.Parsed,
-    "View the Java text as written", "Den Java-Text wie geschrieben ansehen")((read: SourceProgram[JavaCompilationUnit[Parsed]]) =>
-    SourceView(ParsedProgram.Java(read)))).adaptedFrom(JavaFrontend.single).cachedBy(identity, Some(64))
-
-  /** A Python text as editors read it ([[SourceView]]), kept per text. */
-  val pythonSourceView: SyncPipeline[String, SourceView] = PythonFrontend.parse.andThen(step("python-source-view", PipelineLayer.Parsed,
-    "View the Python text as written", "Den Python-Text wie geschrieben ansehen")((read: SourceProgram[PythonModule[Parsed]]) =>
-    SourceView(ParsedProgram.Python(read)))).adaptedFrom(PythonFrontend.single).cachedBy(identity, Some(64))
-
-  /** A Java text's classes as a UML diagram, read as written ([[it.evadid.vm.conversion.views.JavaUmlClasses]]). */
-  val javaUmlDiagram: SyncPipeline[String, UmlClassDiagram] =
-    JavaFrontend.parse.andThen(javaDeclarations).andThen(JavaUmlClasses.step).adaptedFrom(JavaFrontend.single)
-
-  /** A text and the declarations its syntax tree holds. */
-  final case class PythonDeclared(source: String, declarations: ProgramDeclarations)
-
-  /** The classes, functions and module attributes of a read Python text, which the structure editors and class diagrams
-    * show. Cached by the text.
-    */
-  val pythonDeclarations: SyncPipeline[SourceProgram[PythonModule[Parsed]], PythonDeclared] = step("python-declarations", PipelineLayer.Parsed,
-    "Read the Python declarations", "Python-Deklarationen lesen") { (read: SourceProgram[PythonModule[Parsed]]) =>
-    val module = read.program.globalCode.head
-    PythonDeclared(read.textOf(module), Declarations.of(read.textOf(module), module))
-  }.cachedBy(_.texts, Some(64))
-
-  /** A Python text's module code and classes as UML boxes, read as written ([[PythonUmlClasses]]). */
-  val pythonUmlDiagram: SyncPipeline[String, PythonUmlClasses.PythonUml] =
-    PythonFrontend.parse.andThen(pythonDeclarations).andThen(PythonUmlClasses.step).adaptedFrom(PythonFrontend.single)
-
-  /** The declarations of each module of a program in one text language as written, in module order. */
-  val rawModuleDeclarations: SyncPipeline[RawProgram, Vector[(RawModule, ProgramDeclarations)]] =
-    new SyncPipeline[RawProgram, Vector[(RawModule, ProgramDeclarations)]] {
-      override val steps: Vector[PipelineStepInfo] = Pipelines.textInfo +: javaDeclarations.steps
-      override def apply(raw: RawProgram): PipelineResult[Vector[(RawModule, ProgramDeclarations)]] =
-        Pipeline.continue(PipelineResult.of(Pipelines.textInfo, Pipelines.textModules(raw))) { (frontend, modules) =>
-          modules.foldLeft[PipelineResult[Vector[(RawModule, ProgramDeclarations)]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
-            Pipeline.continue(done)(sofar => frontend match {
-              case JavaFrontend => JavaFrontend.parse.andThen(javaDeclarations)(Vector(module)).map(read => sofar :+ (module -> read.declarations))
-              case _ => PythonFrontend.parse.andThen(pythonDeclarations)(Vector(module)).map(read => sofar :+ (module -> read.declarations))
-            })
-          }
-        }
-    }
 }

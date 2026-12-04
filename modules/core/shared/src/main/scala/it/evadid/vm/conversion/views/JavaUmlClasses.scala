@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
 
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.vm.conversion.SourceSteps.JavaDeclared
+import it.evadid.vm.conversion.Pipelines.Declared
 
 
 /** A Java program's classes in the language-independent UML model, read from its syntax tree as written (before
@@ -21,12 +21,12 @@ import it.evadid.vm.conversion.SourceSteps.JavaDeclared
   */
 private[conversion] object JavaUmlClasses {
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
-  val step: SyncPipeline[JavaDeclared, UmlClassDiagram] = Pipeline.syncFromFunction[JavaDeclared, UmlClassDiagram](
+  val step: SyncPipeline[Declared, UmlClassDiagram] = Pipeline.syncFromFunction[Declared, UmlClassDiagram](
     PipelineStepInfo("java-uml-classes", PipelineLayer.Parsed, "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   /** The boxes and relations of the program's declarations ([[ProgramDeclarations]], the structure editors' reading). */
-  def apply(read: JavaDeclared): UmlClassDiagram = {
+  def apply(read: Declared): UmlClassDiagram = {
     val classes = read.declarations.classes
     val paths = StructurePath.definitions(read.declarations, it.evadid.core.datastructures.language.AppLanguage.Java)
     UmlClassDiagram(classes.map(box(read.source, _, paths)), classes.filterNot(_.library).flatMap(relations).distinct)

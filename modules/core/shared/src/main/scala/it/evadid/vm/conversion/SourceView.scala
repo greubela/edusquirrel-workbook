@@ -4,11 +4,12 @@ import it.evadid.vm.conversion.layer.{CodeLexer, ParsedAstElement, ProgramDeclar
 import it.evadid.vm.conversion.layer.SourceSpan
 
 /** A Java or Python text as written, as editors read it ([[ProgrammingStateConverter.source]]): the Parsed layer of the
-  * text as a program's only module (the frontend's parse step), its declarations and definitions and what the grammar
-  * cannot read; the lexer ([[CodeLexer]]) tells whether brackets, strings and comments close. Views are kept per text
-  * ([[SourceSteps.javaSourceView]]); no syntax tree is exposed.
+  * text as a program's only module (the frontend's parse step), its declarations (read when asked, by the reading's
+  * cached step) and definitions and what the grammar cannot read; the lexer ([[CodeLexer]]) tells whether brackets,
+  * strings and comments close. Views are kept per text ([[Pipelines.TextReading.sourceView]]); no syntax tree is
+  * exposed.
   */
-final class SourceView private[conversion] (parsed: ParsedProgram) {
+final class SourceView private[conversion] (parsed: ParsedProgram, declared: => ProgramDeclarations) {
   private val python = parsed.isInstanceOf[ParsedProgram.Python]
   private val (text, root): (String, ParsedAstElement) = parsed match {
     case ParsedProgram.Java(read) => read.texts.values.head -> read.program.classDefinitions.head
@@ -16,10 +17,7 @@ final class SourceView private[conversion] (parsed: ParsedProgram) {
   }
 
   /** The classes, functions and attributes the text declares as written. */
-  lazy val declarations: ProgramDeclarations = parsed match {
-    case ParsedProgram.Java(read) => SourceSteps.javaDeclarations(read).orThrow.declarations
-    case ParsedProgram.Python(read) => SourceSteps.pythonDeclarations(read).orThrow.declarations
-  }
+  lazy val declarations: ProgramDeclarations = declared
 
   /** Every definition the text declares, with its path and span, as [[ProgrammingStateConverter.definitionPaths]] names
     * those of a program's module ([[StructurePath.definitions]]): how editors find a definition's text.

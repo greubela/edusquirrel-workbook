@@ -4,13 +4,14 @@ import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.uml.UmlClassDiagram
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.binding.JavaToExpression
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.binding.PythonToExpression
-import it.evadid.vm.conversion.project.{RawModule, RawProgram}
+import it.evadid.vm.conversion.project.{ModuleId, RawModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.JavaFrontend
 import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
@@ -18,8 +19,8 @@ import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
-import it.evadid.vm.conversion.views.LayoutFreeProgram
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.vm.conversion.views.{JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, PythonUmlClasses, PythonUmlDiagram}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation}
 
 /** Module 7: the routes, assembled in one place from the language frontends' layer steps
   * ([[it.evadid.vm.conversion.layer.LanguageFrontend]]) and the language-independent steps after them. The layers'
@@ -31,8 +32,10 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * //   neutralReading on each part; bound by each part's language with the program's dependencies
   * }}}
   *
-  * Each text reading keeps its Normalized layer and its neutral program per text ([[TextReading]]); the parsers keep
-  * their trees per text ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]).
+  * Each text frontend has one reading ([[TextReading]]: [[java]], [[python]]), which keeps its Normalized layer and
+  * neutral program per text and reads its texts as written; the parsers keep their trees per text
+  * ([[it.evadid.vm.conversion.javacode.JavaProgramParser.parseModuleStep]]). A program of one text language reaches its
+  * reading through one dispatch ([[textModules]]), a text by its language ([[textReading]]).
   */
 private[conversion] object Pipelines {
   private val bindInfo = PipelineStepInfo("bind", PipelineLayer.BeExpression, "Bind the program to the shared tree", "Das Programm an den gemeinsamen Baum binden")
@@ -41,9 +44,23 @@ private[conversion] object Pipelines {
   def afterParsing(frontend: LanguageFrontend): SyncPipeline[frontend.Layer[Parsed], frontend.Lowered] =
     frontend.normalize.andThen(frontend.adjust).andThen(frontend.lower)
 
-  /** A text frontend's routes with their per-layer caches, keyed by the text the layer was read from. */
-  final class TextReading[F <: TextFrontend & Singleton](val frontend: F) {
-    private val id = frontend.language.name.toLowerCase
+  /** A read text and the declarations its syntax tree holds, which the class diagram steps draw. */
+  final case class Declared(source: String, declarations: ProgramDeclarations)
+
+  /** Each module's definitions with their paths ([[StructurePath.definitions]]), and the module's language. */
+  type ModuleDefinitions = Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]
+
+  /** A text frontend's routes with their per-layer caches, keyed by the text the layer was read from: reading to the
+    * neutral layer, and reading as written (the Parsed layer, no rewrites: [[parsed]], [[declarations]], [[sourceView]],
+    * [[umlDiagram]], [[definitionPaths]]). The text languages differ only in their frontend and in what is their own:
+    * how their Parsed program is held (`asParsed`) and how their declarations become UML boxes, per text (`umlClasses`)
+    * and per state ([[stateDiagram]]).
+    */
+  final class TextReading[F <: TextFrontend & Singleton, U](val frontend: F, umlClasses: SyncPipeline[Declared, U],
+      val stateDiagram: ProgrammingStateInternalRepresentation => UmlClassDiagram)(
+      asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(using Declarations[frontend.Node[Parsed]]) {
+    private val name = frontend.language.name
+    private val id = name.toLowerCase
 
     /** The Normalized layer of a read program, kept per text. */
     val normalize: SyncPipeline[SourceProgram[frontend.Node[Parsed]], SourceProgram[frontend.Node[Normalized]]] =
@@ -62,12 +79,53 @@ private[conversion] object Pipelines {
     /** A text as its layout-free Normalized program: two texts are the same program when these are equal; round trips
       * compare them.
       */
-    val comparable: SyncPipeline[Vector[RawModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, s"Compare ${frontend.language}",
-      s"${frontend.language} vergleichen")((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
+    val comparable: SyncPipeline[Vector[RawModule], LayoutFreeProgram] = normalized.andThen(step(s"$id-comparable", PipelineLayer.Normalized, s"Compare $name",
+      s"$name vergleichen")((read: SourceProgram[frontend.Node[Normalized]]) => LayoutFreeProgram.of(read.program, read.texts)))
+
+    /** Layer 1: modules as written, the frontend's parse step (each module's tree is kept per text). */
+    val parsed: SyncPipeline[Vector[RawModule], ParsedProgram] = frontend.parse.map(asParsed)
+
+    /** The declarations of a read text as written (its first module's), which the structure editors and class diagrams
+      * show; kept per text.
+      */
+    val declarations: SyncPipeline[SourceProgram[frontend.Node[Parsed]], Declared] = step(s"$id-declarations", PipelineLayer.Parsed,
+      s"Read the $name declarations", s"$name-Deklarationen lesen") { (read: SourceProgram[frontend.Node[Parsed]]) =>
+      val tree = read.program.children.head
+      Declared(read.textOf(tree), Declarations.of(read.textOf(tree), tree))
+    }.cachedBy(_.texts, Some(64))
+
+    /** A text as editors read it: its Parsed layer as a program's only module ([[SourceView]], its declarations read
+      * when asked), kept per text.
+      */
+    val sourceView: SyncPipeline[String, SourceView] = frontend.parse.andThen(step(s"$id-source-view", PipelineLayer.Parsed,
+      s"View the $name text as written", s"Den $name-Text wie geschrieben ansehen")((read: SourceProgram[frontend.Node[Parsed]]) =>
+      SourceView(asParsed(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single).cachedBy(identity, Some(64))
+
+    /** A text's declarations as UML boxes, read as written. */
+    val umlDiagram: SyncPipeline[String, U] = frontend.parse.andThen(declarations).andThen(umlClasses).adaptedFrom(frontend.single)
+
+    /** Every definition of each module with its path, as the module's view of its text names them
+      * ([[SourceView.definitions]]), and the module's language.
+      */
+    val definitionPaths: SyncPipeline[Vector[RawModule], ModuleDefinitions] = new SyncPipeline[Vector[RawModule], ModuleDefinitions] {
+      override val steps: Vector[PipelineStepInfo] = sourceView.steps ++ declarations.steps
+      override def apply(modules: Vector[RawModule]): PipelineResult[ModuleDefinitions] =
+        modules.foldLeft[PipelineResult[ModuleDefinitions]](PipelineResult.Succeeded(Map.empty)) { (done, module) =>
+          Pipeline.continue(done)(sofar => sourceView(module.text).map(view => sofar.updated(module.id, frontend.language -> view.definitions)))
+        }
+    }
   }
 
-  val java: TextReading[JavaFrontend.type] = TextReading(JavaFrontend)
-  val python: TextReading[PythonFrontend.type] = TextReading(PythonFrontend)
+  val java: TextReading[JavaFrontend.type, UmlClassDiagram] =
+    TextReading(JavaFrontend, JavaUmlClasses.step, JavaUmlDiagram(_))(ParsedProgram.Java(_))
+  val python: TextReading[PythonFrontend.type, PythonUmlClasses.PythonUml] =
+    TextReading(PythonFrontend, PythonUmlClasses.step, PythonUmlDiagram(_))(ParsedProgram.Python(_))
+
+  /** The readings of the text frontends, one each: the one table texts and programs of a text language are read by. */
+  val textReadings: Vector[TextReading[?, ?]] = Vector(java, python)
+
+  /** The reading of texts in `language`, if it is a text language. */
+  def textReading(language: ProgrammingLanguage): Option[TextReading[?, ?]] = textReadings.find(_.frontend.language == language)
 
   /** Modules 5–6, the language-independent layer: the shared patterns. */
   val neutralReading: SyncPipeline[NeutralProgram, NeutralProgram] =
@@ -91,10 +149,8 @@ private[conversion] object Pipelines {
     LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns)
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
-  private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[RawModule], NeutralProgram])] = Vector(
-    JavaFrontend -> java.toNeutral,
-    PythonFrontend -> python.toNeutral,
-    SnapFrontend -> SnapFrontend.fromModules.andThen(afterParsing(SnapFrontend)))
+  private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[RawModule], NeutralProgram])] =
+    textReadings.map(reading => reading.frontend -> reading.toNeutral) :+ (SnapFrontend -> SnapFrontend.fromModules.andThen(afterParsing(SnapFrontend)))
 
   /** A program at the language-independent layer: each language's part, in the order the languages first appear, and
     * the program's dependencies. The parts share one node family; binding keeps each part's language.
@@ -183,35 +239,36 @@ private[conversion] object Pipelines {
     }.cached(Some(32))
   }
 
-  private[conversion] val textInfo = PipelineStepInfo("text-modules", PipelineLayer.Raw, "Take the text modules", "Die Textmodule nehmen")
+  private val textInfo = PipelineStepInfo("text-modules", PipelineLayer.Raw, "Take the text modules", "Die Textmodule nehmen")
 
-  /** The modules of a program in one text language, or why it is not one. */
-  private[conversion] def textModules(raw: RawProgram): StepResult[(TextFrontend, Vector[RawModule])] =
-    Vector[TextFrontend](JavaFrontend, PythonFrontend).find(frontend => raw.modules.nonEmpty && raw.modules.forall(module => frontend.kinds(module.format.kind)))
+  /** The reading of a program in one text language with its modules, or why it is not one. */
+  private def textModules(raw: RawProgram): StepResult[(TextReading[?, ?], Vector[RawModule])] =
+    textReadings.find(reading => raw.modules.nonEmpty && raw.modules.forall(module => reading.frontend.kinds(module.format.kind)))
       .fold(StepResult.Failed(PipelineDiagnostic(PipelineMessage("Only programs of Java or Python modules of one language have a text layer.",
-        "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.")))) (frontend => StepResult.Succeeded(frontend -> raw.modules))
+        "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.")))) (reading => StepResult.Succeeded(reading -> raw.modules))
 
-  /** Layer 1: a program of one text language as written, its frontend's parse step (each module's tree is cached by
-    * its text), so states and the routes after it ([[TextReading.fromParsed]]) share the trees.
+  /** A program of one text language read by its reading's `route` ([[textModules]] picks the reading), listing every
+    * reading's steps.
     */
-  val parse: SyncPipeline[RawProgram, ParsedProgram] = new SyncPipeline[RawProgram, ParsedProgram] {
-    override val steps: Vector[PipelineStepInfo] = textInfo +: (JavaFrontend.parse.steps ++ PythonFrontend.parse.steps)
-    override def apply(raw: RawProgram): PipelineResult[ParsedProgram] =
-      Pipeline.continue(PipelineResult.of(textInfo, textModules(raw))) {
-        case (JavaFrontend, modules) => JavaFrontend.parse(modules).map(ParsedProgram.Java(_))
-        case (_, modules) => PythonFrontend.parse(modules).map(ParsedProgram.Python(_))
-      }
-  }
+  private def byTextReading[O](route: TextReading[?, ?] => SyncPipeline[Vector[RawModule], O]): SyncPipeline[RawProgram, O] =
+    new SyncPipeline[RawProgram, O] {
+      override val steps: Vector[PipelineStepInfo] = textInfo +: textReadings.flatMap(reading => route(reading).steps).distinct
+      override def apply(raw: RawProgram): PipelineResult[O] =
+        Pipeline.continue(PipelineResult.of(textInfo, textModules(raw)))((reading, modules) => route(reading)(modules))
+    }
+
+  /** Layer 1: a program of one text language as written ([[TextReading.parsed]]: each module's tree is cached by its
+    * text), so states and the routes after it ([[TextReading.fromParsed]]) share the trees.
+    */
+  val parse: SyncPipeline[RawProgram, ParsedProgram] = byTextReading(_.parsed)
 
   /** A program of one text language as its layout-free Normalized program ([[TextReading.comparable]]). */
-  val rawComparable: SyncPipeline[RawProgram, LayoutFreeProgram] = new SyncPipeline[RawProgram, LayoutFreeProgram] {
-    override val steps: Vector[PipelineStepInfo] = textInfo +: java.comparable.steps
-    override def apply(raw: RawProgram): PipelineResult[LayoutFreeProgram] =
-      Pipeline.continue(PipelineResult.of(textInfo, textModules(raw))) {
-        case (JavaFrontend, modules) => java.comparable(modules)
-        case (_, modules) => python.comparable(modules)
-      }
-  }
+  val rawComparable: SyncPipeline[RawProgram, LayoutFreeProgram] = byTextReading(_.comparable)
+
+  /** Every definition of each module of a program of one text language with its path, and the module's language
+    * ([[TextReading.definitionPaths]]).
+    */
+  val definitionPaths: SyncPipeline[RawProgram, ModuleDefinitions] = byTextReading(_.definitionPaths)
 
   /** `program`, depending on `dependencies`, bound by `language`'s binder, with where its bound parts come from, its
     * source functions and the libraries it calls without depending on them.
