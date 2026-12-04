@@ -12,7 +12,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
-import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -102,9 +102,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
     else if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
     else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)
-    else if definition.intrinsic.contains(BeIntrinsic.Print) && call.arguments.isEmpty then "print(\"\")"
-    else if definition.intrinsic.contains(BeIntrinsic.PrintErr) then
-      s"print(${(call.arguments.map(value(_, scope)) :+ "file=sys.stderr").mkString(", ")})"
+    else if SystemFunctionality.isOutput(definition) then print(call, scope)
     else if call.isOperator then operator(call, scope)
     else {
       if definition.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
@@ -112,6 +110,38 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       // Positional arguments, as Java's: Snap slot literals stay in place when read again.
       s"${callName(call, scope)}(${definition.inputs.map(input => if definition.intrinsic.nonEmpty then value(call.parameterValueMap(input), scope) else typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
     }
+  }
+
+  /** Console output as Python's `print`, the form [[PythonToNeutral]] reads: `file=sys.stderr` for the error stream;
+    * inline text with `end=""`, or, when its last value is a text `+` ending with a literal other than "" and a line
+    * break, with that literal as `end` (`print(i, end=" ")` for `print_inline(i + " ")`). A value already converted
+    * with `str` keeps the `+`, as `end` reads back without the conversion.
+    */
+  private def print(call: BeFunctionCall, scope: PythonScope): String = {
+    val intrinsic = call.funcDef.intrinsic.get
+    val (values, end) =
+      if !SystemFunctionality.inline(intrinsic) then (call.arguments, None)
+      else call.arguments.lastOption match {
+        case Some(joined: BeFunctionCall) if joined.isOperator && joined.funcDef.functionTypeInfo.displayName.universalInterpretation() == "+" =>
+          joined.arguments match {
+            case Seq(text, BeUseValue(BeDataValueLiteral(raw), _)) if StringLiteral.isQuoted(raw) &&
+                !Set("", "\n")(StringLiteral.content(raw)) && !isToText(text) =>
+              (call.arguments.init :+ text, Some(StringLiteral.quote(StringLiteral.content(raw))))
+            case _ => (call.arguments, Some("\"\""))
+          }
+        case _ => (call.arguments, Some("\"\""))
+      }
+    val written = values.map(value(_, scope)) match {
+      case Seq() if end.isEmpty && !SystemFunctionality.toErrorStream(intrinsic) => Seq("\"\"")
+      case other => other
+    }
+    val keywords = end.map(text => s"end=$text") ++ Option.when(SystemFunctionality.toErrorStream(intrinsic))("file=sys.stderr")
+    s"print(${(written ++ keywords).mkString(", ")})"
+  }
+
+  private def isToText(expression: BeExpression): Boolean = expression match {
+    case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
+    case _ => false
   }
 
   private def textOperation(call: BeFunctionCall, scope: PythonScope): String = {
@@ -136,8 +166,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     val definition = call.funcDef
     val name = entityName(definition.functionTypeInfo.displayName)
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
-    if definition.intrinsic.contains(BeIntrinsic.Print) then spelled(Seq("print"), call.arguments.size)
-    else if TurtleFunctionality.isTurtleMethod(definition) then
+    if TurtleFunctionality.isTurtleMethod(definition) then
       spelled(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), call.arguments.size)
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
     else call.target match {

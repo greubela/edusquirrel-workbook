@@ -58,7 +58,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case (owner: S.ClassDef) +: rest =>
       def open(field: S.Field) = field.isStatic && field.initial.isEmpty
       val (values, after) = rest.foldLeft((Vector.empty[(String, NeutralExpression)], Vector.empty[NeutralStatement])) {
-        case ((values, Seq()), S.AssignMember(E.Name(name), member, value)) if name == owner.name &&
+        case ((values, Seq()), S.AssignMember(E.Name(name), member, value, _)) if name == owner.name &&
             !values.exists(_._1 == member) && owner.fields.exists(field => field.name == member && open(field)) =>
           (values :+ (member -> value), Vector.empty)
         case ((values, after), statement) => (values, after :+ statement)
@@ -88,7 +88,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         definition = unsupported.definition.orElse(Option.unless(summon[ProgramNames].insideFunction)(value.asDefinition).flatten))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.span))
-      case other => other
+      case other => S.located(other, value.span)
     }
 
   private def unsupported(node: PythonAstElement[Adjusted], reason: String): NeutralStatement = S.Unsupported(text(node), reason, unparsable = false)
@@ -278,7 +278,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val earlier = done.filter(_.isStatic).map(_.name).toSet
         val value = field.value.map(expression).map(E.renamed(_) { case name if earlier(name) => E.Member(E.Name(definition.name), name) })
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
-        done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic)
+        done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.span))
       }
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText)
     }
@@ -370,8 +370,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case other => names(other).fold(text(other))(_.mkString("."))
   }
 
-  /** A call of a dotted name. Keyword arguments have no shared meaning and stay explicit placeholders (`print(...,
-    * file=sys.stderr)` is [[PrintToErrorStream]]'s).
+  /** A call of a dotted name. Keyword arguments have no shared meaning and stay explicit placeholders, but for `print`'s
+    * `end` ([[printEnding]]; `print(..., file=sys.stderr)` is [[PrintToErrorStream]]'s).
     */
   private def call(path: Seq[String], arguments: Seq[PythonExpression[Adjusted]]): NeutralExpression = {
     val (keywords, positional) = arguments.partitionMap {
@@ -393,9 +393,30 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
       case Seq() => E.Call(path, positional.map(expression))
+      case Seq(("end", ending)) if printed.contains(path) && !ownCallables(path.head) => printEnding(path, positional, ending)
       case _ => E.Unsupported(s"${path.mkString(".")}(${keywords.map((name, _) => s"$name=...").mkString(", ")})")
     }
   }
+
+  /** Console output and the shared function that prints the same without ending the line; `print_to_err` is
+    * [[PrintToErrorStream]]'s `print(…, file=sys.stderr)`.
+    */
+  private val printed: Map[Seq[String], String] = Map(Seq("print") -> "print_inline", Seq("print_to_err") -> "print_inline_to_err")
+
+  /** `print(…, end=…)` with a text literal: a line break ends the line as `print` does; another text is printed inline
+    * after the last value, as the text `+` of both (`print(i, end=" ")` is `print_inline(i + " ")`, `print(end="")`
+    * prints nothing inline). Other endings have no shared form.
+    */
+  private def printEnding(path: Seq[String], values: Seq[PythonExpression[Adjusted]], ending: PythonExpression[Adjusted]): NeutralExpression =
+    ending match {
+      case literal @ PythonLiteral(_, PythonLiteralKind.Text, raw) =>
+        val text = it.evadid.vm.types.StringLiteral.content(raw)
+        val shown = values.map(expression)
+        if text == "\n" then E.Call(path, shown)
+        else E.Call(Seq(printed(path)), if text.isEmpty then shown else shown.lastOption.fold(Seq(expression(literal)))(last =>
+          shown.init :+ E.Binary(NeutralOperator.Plus, last, expression(literal))))
+      case _ => E.Unsupported("print(end=...)", reason = "Only a text literal as print's end has a shared form.")
+    }
 
   /** A dotted name such as `turtle.forward` or `self.walker.walk`. */
   private def names(value: PythonExpression[Adjusted]): Option[Seq[String]] = value match {

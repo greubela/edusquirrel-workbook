@@ -281,7 +281,8 @@
     pointer-events: none;
 }
 /* A line's markers: the green flag that runs a main method (as in the class diagram) first, then one warning sign
-   summarising the line's warnings, e.g. what switching editors or languages changes in the element starting there. */
+   summarising the line's warnings, e.g. what switching editors or languages changes in the element starting there,
+   then one information sign summarising what the line's code means in the shared model (its built-ins). */
 .edusquirrel-code-mirror .cm-edusquirrel-line-markers {
     min-width: 0;
 }
@@ -294,6 +295,13 @@
 }
 .edusquirrel-code-mirror .cm-edusquirrel-line-note {
     color: rgb(var(--edusquirrel-diag-warning));
+    cursor: help;
+}
+/* Information is no warning: drawn in the gutter's own (neutral) text colour, slightly smaller than the signs. */
+.edusquirrel-code-mirror .cm-edusquirrel-line-info {
+    width: 0.9em;
+    height: 0.9em;
+    opacity: 0.7;
     cursor: help;
 }
 .edusquirrel-code-mirror .cm-edusquirrel-run-flag {

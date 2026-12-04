@@ -80,7 +80,7 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("unsupported source blocks the static drawing but not dynamic execution") {
-    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("print('a', end='')\nforward(1)\n", Python, KnownDependencies.libraries))
+    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("print('a', sep='')\nforward(1)\n", Python, KnownDependencies.libraries))
     assertEquals(analysis.unsupportedSource.size, 1)
     assert(analysis.drawing.isLeft)
     assert(analysis.completedCommands.isLeft, "the interpreter stops at the unsupported line, as graders see it")

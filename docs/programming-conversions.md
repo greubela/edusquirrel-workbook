@@ -144,12 +144,29 @@ text as dependencies of the program (`readState`). Edited copies remain user cod
 `IntrinsicSpellings` lists the intrinsic themes (operators, math, text, conversions, lists, sets, dictionaries, library
 calls, Turtle, System), each defining its shared functions once with their spellings per language (Java, Python, and
 Snap where it has a block), read and written alike. `ReadIntrinsicCalls` reads most themes on the neutral layer. Turtle
-(`TurtleIntrinsics`) and System (`SystemIntrinsics`: `print`, `print_to_err`) are `NamedIntrinsicTheme`s that the binder
+(`TurtleIntrinsics`) and System (`SystemIntrinsics`: `print`, `print_to_err`, `print_inline`, `print_inline_to_err`) are `NamedIntrinsicTheme`s that the binder
 reads by name through `IntrinsicSpellings.named`, accepting any language's alias (`fd`, `Turtle.turnRight`,
 `System.out.println`), because a parameter, variable or definition of that name shadows them in its scope and a call
 of a library the state does not depend on keeps its written name. Turtle calls need the turtle library
 (`BeIntrinsic.Turtle`, `KnownDependencies.libraryOf`); console output is built in. `TurtleFunctionality` stays the
 runtime side: the operations, their library class and the decoding of drawing commands.
+
+`print_inline` and `print_inline_to_err` print without ending the line (Java `System.out.print`, `System.err.print`).
+Python lowering reads `print(…, end=e)` for a text literal `e` (`PythonToNeutral.printEnding`): `""` prints inline, a
+line break is `print`, any other text is joined to the last value (`print(i, end=" ")` is `print_inline(i + " ")`, Java
+`System.out.print(i + " ")`). The Python writer writes it back as `end=` where the last value is such a `+` of a
+value not converted with `str`, else with `end=""`. Other `end` values and `sep=` have no shared form, nor has Snap a
+block for inline output: writing Snap fails with that reason. The runtime and the console panel keep a line open
+until a later print ends it.
+
+Editors show where reading binds code to a built-in as gutter information ([conversion analysis](#conversion-analysis)):
+`ConversionAnalysis.intrinsics` holds, per line of a one-module state, the distinct `IntrinsicUse`s of its calls
+(intrinsic, `IntrinsicThemeId`, meaning in English and German from `IntrinsicMeanings`), e.g. Java `prime[p]` and
+Python `prime[p]` → "list item (get)", `new boolean[p]` → "new list of p items", `forward(10)` → "turtle command
+forward", `System.out.println` → "print". It comes from the binder's records, not from the text: neutral statements and
+fields carry the `origin` of the source statement they were lowered from, the binder records what it builds from each
+(`ParsedSources.statement`, `ReadProgram.sourceOrigins`), and a line lists the intrinsic calls in its statements outside
+their nested statements. A call the program's own definitions shadow is no built-in and is not listed.
 
 Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
@@ -614,7 +631,8 @@ losses), and per target a `TargetConversion`: `Blocked(error, message)` (the rea
 without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Applied patterns whose change is
 not [relevant](#applied-patterns-and-diagnostics) are left out of both: they are no changes. Each `ConversionChange` keeps
 its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
-module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,
+module) and the path of the innermost definition holding it. `intrinsics` ([`IntrinsicLine`](#libraries-and-built-ins))
+are information, no change. It is serializable with literal tags (`blocked`,
 `lossless`, `with-changes`) and runs in the page's analysis worker (`WorkerCommands.conversionAnalysis`).
 
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a

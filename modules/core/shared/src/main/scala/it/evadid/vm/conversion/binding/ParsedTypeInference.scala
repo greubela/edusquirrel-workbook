@@ -136,8 +136,8 @@ private[conversion] object ParsedTypeInference {
     def assigned(name: String, hint: Option[NeutralType], value: Option[E]) =
       hint.orElse(value.flatMap(typeOf(_, known, functions))).fold(known)(kind => known.updated(name, kind))
     statement match {
-      case S.Assign(name, hint, value) => assigned(name, hint, Some(value))
-      case S.Declare(name, hint, value) => assigned(name, Some(hint), value)
+      case S.Assign(name, hint, value, _) => assigned(name, hint, Some(value))
+      case S.Declare(name, hint, value, _) => assigned(name, Some(hint), value)
       case _: S.FunctionDef | _: S.ClassDef => known
       case other => bodies(other).foldLeft(known)((scope, body) => variableTypes(body, scope, functions))
     }
@@ -216,7 +216,7 @@ private[conversion] object ParsedTypeInference {
 
   /** Values returned by this body, not counting nested definitions. */
   private def returns(statements: Seq[NeutralStatement]): Seq[NeutralExpression] = statements.flatMap {
-    case S.Return(Some(value)) => Seq(value)
+    case S.Return(Some(value), _) => Seq(value)
     case _: S.FunctionDef | _: S.ClassDef => Nil
     case other => bodies(other).flatMap(returns)
   }
@@ -226,18 +226,18 @@ private[conversion] object ParsedTypeInference {
 
   /** The expressions of these statements; with `nested`, also those inside nested definitions and classes. */
   private def expressionsIn(statements: Seq[NeutralStatement], nested: Boolean = false): Seq[NeutralExpression] = statements.flatMap {
-    case S.Declare(_, _, initial) => initial.toSeq.flatMap(subexpressions)
-    case S.Assign(_, _, value) => subexpressions(value)
-    case S.AssignMember(receiver, _, value) => subexpressions(receiver) ++ subexpressions(value)
-    case S.AssignIndex(receiver, index, value, _) => Seq(receiver, index, value).flatMap(subexpressions)
+    case S.Declare(_, _, initial, _) => initial.toSeq.flatMap(subexpressions)
+    case S.Assign(_, _, value, _) => subexpressions(value)
+    case S.AssignMember(receiver, _, value, _) => subexpressions(receiver) ++ subexpressions(value)
+    case S.AssignIndex(receiver, index, value, _, _) => Seq(receiver, index, value).flatMap(subexpressions)
     case S.DeleteIndex(receiver, index, _) => Seq(receiver, index).flatMap(subexpressions)
-    case S.If(condition, thenBody, elseBody) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
+    case S.If(condition, thenBody, elseBody, _) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
     case S.While(condition, body, _) => subexpressions(condition) ++ expressionsIn(body, nested)
-    case S.Repeat(times, body) => subexpressions(times) ++ expressionsIn(body, nested)
-    case S.For(_, start, end, body, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
+    case S.Repeat(times, body, _) => subexpressions(times) ++ expressionsIn(body, nested)
+    case S.For(_, start, end, body, _, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
     case S.ForEach(_, collection, body, _) => subexpressions(collection) ++ expressionsIn(body, nested)
-    case S.Return(value) => value.toSeq.flatMap(subexpressions)
-    case S.Evaluate(value) => subexpressions(value)
+    case S.Return(value, _) => value.toSeq.flatMap(subexpressions)
+    case S.Evaluate(value, _) => subexpressions(value)
     case definition: S.FunctionDef if nested => expressionsIn(definition.body, nested)
     case definition: S.ClassDef if nested => definition.methods.flatMap(method => expressionsIn(method.body, nested))
     case _ => Nil
@@ -261,10 +261,10 @@ private[conversion] object ParsedTypeInference {
   })
 
   private def bodies(statement: NeutralStatement): Seq[Seq[NeutralStatement]] = statement match {
-    case S.If(_, thenBody, elseBody) => Seq(thenBody, elseBody)
+    case S.If(_, thenBody, elseBody, _) => Seq(thenBody, elseBody)
     case S.While(_, body, _) => Seq(body)
-    case S.Repeat(_, body) => Seq(body)
-    case S.For(_, _, _, body, _, _) => Seq(body)
+    case S.Repeat(_, body, _) => Seq(body)
+    case S.For(_, _, _, body, _, _, _) => Seq(body)
     case S.ForEach(_, _, body, _) => Seq(body)
     case _ => Nil
   }

@@ -141,6 +141,8 @@ private[vm] object CoreLibrary {
     builtinFunctionDefinition("random", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Random)),
     builtinFunctionDefinition("print_to_err", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintErr)),
     builtinFunctionDefinition("print", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.Print)),
+    builtinFunctionDefinition("print_inline", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintInline)),
+    builtinFunctionDefinition("print_inline_to_err", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintInlineErr)),
     builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))
   )
 

@@ -56,7 +56,7 @@ class BeProgramInterpreterSpec extends FunSuite {
   }
 
   test("Python keyword arguments: print(..., file=sys.stderr) is the error stream, other keywords stay placeholders") {
-    val written = ProgrammingState.fromRaw("import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", end=\"\")\n", Python, KnownDependencies.libraries)
+    val written = ProgrammingState.fromRaw("import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", sep=\"\")\n", Python, KnownDependencies.libraries)
     val expression = written.toBeExpression
     assertEquals(expression.programExecution.stderr, "a 1\n")
     assertEquals(expression.programExecution.stdout, "b\n")

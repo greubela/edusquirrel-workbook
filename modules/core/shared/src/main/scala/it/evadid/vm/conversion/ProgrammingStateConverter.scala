@@ -167,7 +167,8 @@ object ProgrammingStateConverter {
     * located by definition, and what reading a Java or Python state changes: the relevant patterns its reading steps
     * applied before a failure (the parts made unsupported included; not its losses), each located by the innermost
     * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program
-    * is converted). The state's own language converts losslessly. Workers compute it for editors ([[ConversionAnalysis]]).
+    * is converted). The state's own language converts losslessly. With them, where reading binds a one-module state's code
+    * to shared built-ins, per line ([[IntrinsicLine]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
     val raw = state match {
@@ -175,9 +176,11 @@ object ProgrammingStateConverter {
       case _ => None
     }
     val definitions = ConversionAnalysis.definitionsOf(raw)
-    ConversionAnalysis(raw.fold(Vector.empty)(program => ConversionAnalysis.changes(read(program).warnings, definitions)
+    val reading = raw.map(read)
+    ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
         .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
-      targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap)
+      targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap,
+      reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)))
   }
 
   /** The patterns reading `language` may apply, per layer in pipeline order, each layer's in the order they apply: what

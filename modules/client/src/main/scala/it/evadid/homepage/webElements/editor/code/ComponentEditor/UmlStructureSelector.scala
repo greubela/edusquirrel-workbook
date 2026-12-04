@@ -34,6 +34,10 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     labels: UmlStructureSelector.OriginLabels,
     /** Notes on entries, shown as a warning sign whose title holds them (e.g. what switching languages changes). */
     notes: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
+    /** Information on entries, no warning: only their accessible description holds it (the editors' gutters show it,
+      * which assistive technology does not read), e.g. the shared built-ins their code means.
+      */
+    information: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
     unknown: Signal[UmlStructureSelector.Unknown] = Val(UmlStructureSelector.Unknown.none),
     editable: Signal[Boolean] = Val(true),
     mainFlags: Option[UmlStructureSelector.MainFlags] = None) extends HtmlAppElement {
@@ -176,13 +180,15 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     else {
       val selected = key.combineWith(selection).map((entryKey, chosen) => chosen.contains(entryKey))
       val entryNotes = key.combineWith(notes).map((entryKey, all) => all.getOrElse(entryKey, Nil))
+      val entryInformation = key.combineWith(information).map((entryKey, all) => all.getOrElse(entryKey, Nil))
       button(tpe := "button", cls := "uml-entry",
         disabled <-- editable.map(!_),
         cls("uml-entry--selected") <-- selected,
         aria.pressed <-- selected.map(_.toString),
         child.text <-- label,
         // The note describes the entry without renaming it: the sign is hidden from its accessible name.
-        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- entryNotes.map(_.mkString("\n")),
+        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- entryNotes.combineWith(entryInformation)
+          .map(_ ++ _).map(_.mkString("\n")),
         child.maybe <-- entryNotes.map(found => Option.when(found.nonEmpty)(span(cls := "uml-entry__note", aria.hidden := true,
           title := found.mkString("\n"), "⚠"))),
         modifiers,

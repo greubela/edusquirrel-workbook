@@ -145,6 +145,7 @@
   "CodeComponentEditor-DraftWarning": "Dein Entwurf bleibt erhalten. Schließe hier die Klammern oder Kommentare oder öffne den gesamten Quelltext, um weiterzuarbeiten.",
   "CodeComponentEditor-Unreadable": "Dieser Code kann noch nicht gelesen werden.",
   "CodeComponentEditor-Transformation": "Beim Übernehmen oder beim Wechsel der Sprache ändert sich: {description}",
+  "CodeComponentEditor-Intrinsics": "Hier genutzte eingebaute Funktionen (in jeder Sprache gleich): {meanings}",
   "CodeComponentEditor-Commit": "Übernehmen",
   "CodeComponentEditor-CommitHint": "Deine Änderungen jetzt übernehmen (Strg+S); lesbare Änderungen werden nach einer Pause von selbst übernommen.",
   "CodeComponentEditor-Committed": "Keine ungespeicherten Änderungen",

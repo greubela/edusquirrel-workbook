@@ -4,7 +4,8 @@ import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
 import org.scalajs.dom
 import scala.scalajs.js
 
-/** One gutter of line markers: a line's green flag first, then a single warning sign summarising its warnings.
+/** One gutter of line markers: a line's green flag first, then a single warning sign summarising its warnings, then a
+  * single information sign summarising its information.
   *
   * Flags are `{line, title, label, icon, description, warning, disabled}` (lines from 1; the first flag of a line
   * wins): a button that runs a main method from its first line, holding the icon at `icon`, with `title` as its tooltip,
@@ -14,8 +15,10 @@ import scala.scalajs.js
   * CodeMirror hides its gutters from assistive technology, so the buttons stay out of the tab order: the class
   * diagram's flags are the accessible ones.
   *
-  * Notes are `{line, message}`, e.g. what switching editors or languages changes in the element starting on that line.
-  * A line's flag warning and notes share one sign, whose title lists them separated by blank lines.
+  * Notes are `{line, message, severity, icon}`, e.g. what switching editors or languages changes in the element starting
+  * on that line. A line's flag warning and notes share one sign, whose title lists them separated by blank lines. Notes
+  * of `severity` "info" (e.g. the shared built-ins the line's code means) share a neutral sign instead, drawn as the
+  * single-colour icon at `icon`: they are no warning and do not make the warning sign appear.
   */
 private[evadid] final class CodeMirrorLineMarkers {
   import CodeMirrorApi.*
@@ -47,12 +50,14 @@ private[evadid] final class CodeMirrorLineMarkers {
       val number = view.state.doc.lineAt(line.from.asInstanceOf[Int]).number.toString
       def text(value: js.Dynamic, name: String) = value.selectDynamic(name).asInstanceOf[js.UndefOr[String]].getOrElse("")
       val flag = view.state.field(flags).get(number).flatMap(_.headOption)
-      val messages = flag.map(text(_, "warning")).filter(_.nonEmpty).toSeq ++
-        view.state.field(notes).get(number).toSeq.flatMap(_.toSeq).map(text(_, "message")).filter(_.nonEmpty)
-      if flag.isEmpty && messages.isEmpty then null
+      val (information, warningNotes) = view.state.field(notes).get(number).toSeq.flatMap(_.toSeq).filter(text(_, "message").nonEmpty)
+        .partition(text(_, "severity") == "info")
+      val messages = flag.map(text(_, "warning")).filter(_.nonEmpty).toSeq ++ warningNotes.map(text(_, "message"))
+      if flag.isEmpty && messages.isEmpty && information.isEmpty then null
       else new Marker(number, flag.fold("")(text(_, "title")), flag.fold("")(text(_, "label")), flag.fold("")(text(_, "icon")),
         flag.fold("")(text(_, "description")), flag.exists(value => text(value, "warning").nonEmpty),
-        flag.exists(_.disabled.asInstanceOf[js.UndefOr[Boolean]].getOrElse(false)), flag.nonEmpty, messages.mkString("\n\n"))
+        flag.exists(_.disabled.asInstanceOf[js.UndefOr[Boolean]].getOrElse(false)), flag.nonEmpty, messages.mkString("\n\n"),
+        information.map(text(_, "message")).mkString("\n\n"), information.headOption.fold("")(text(_, "icon")))
     }): js.Function2[View, js.Dynamic, GutterMarker],
     lineMarkerChange = ((event: ViewUpdate) =>
       event.transactions.exists(_.effects.exists(effect => effect.is(flagsEffect) || effect.is(notesEffect)))
@@ -67,12 +72,14 @@ private object CodeMirrorLineMarkers {
     * ("Mismatched size for class captures").
     */
   private class Marker(val line: String, val title: String, val label: String, val icon: String, val description: String,
-      val warned: Boolean, val disabled: Boolean, val flagged: Boolean, val warnings: String) extends GutterMarker {
+      val warned: Boolean, val disabled: Boolean, val flagged: Boolean, val warnings: String, val information: String,
+      val informationIcon: String) extends GutterMarker {
     // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
     override def eq(other: GutterMarker): Boolean = {
       val that = other.asInstanceOf[js.Dynamic]
       Seq[(String, Any)]("line" -> line, "title" -> title, "label" -> label, "icon" -> icon, "description" -> description,
-        "warned" -> warned, "disabled" -> disabled, "flagged" -> flagged, "warnings" -> warnings)
+        "warned" -> warned, "disabled" -> disabled, "flagged" -> flagged, "warnings" -> warnings, "information" -> information,
+        "informationIcon" -> informationIcon)
         .forall((name, value) => (that.selectDynamic(name): Any) == value)
     }
     override def toDOM(view: View): dom.Element = {
@@ -86,6 +93,16 @@ private object CodeMirrorLineMarkers {
         sign.setAttribute("aria-label", warnings)
         sign.setAttribute("role", "img")
         sign.textContent = "⚠"
+        markers.appendChild(sign)
+      }
+      if information.nonEmpty then {
+        // As UiIcon renders a single-colour icon: a mask in the sign's (neutral) text colour.
+        val sign = dom.document.createElement("span")
+        sign.setAttribute("class", "ui-icon cm-edusquirrel-line-info")
+        sign.setAttribute("title", information)
+        sign.setAttribute("aria-label", information)
+        sign.setAttribute("role", "img")
+        sign.setAttribute("style", s"--icon: url(\"$informationIcon\")")
         markers.appendChild(sign)
       }
       markers

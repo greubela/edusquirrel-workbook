@@ -26,7 +26,9 @@ object JavaCorpus {
 
   val printing: Seq[RoundTripCase] = Seq(
     supported("empty line", main("System.out.println();", "System.out.println(1);")),
-    unsupported("print without line break", main("""System.out.print("a");""", """System.out.println("b");"""), "System.out.print"),
+    supported("print without line break", main("""System.out.print("a");""", """System.out.println("b");""")),
+    supported("print values on one line", main("for (int i = 1; i <= 3; i++) {", "System.out.print(i + \" \");", "}", "System.out.println();")),
+    supported("error stream without line break", main("""System.err.print("a");""", """System.err.println("b");""")),
     supported("joined values", main("""System.out.println(1 + " " + "a" + " " + 2.5);""")),
     supported("error stream", main("""System.err.println("oops");""")),
     supported("line comment", main("// a note", "System.out.println(1);")),

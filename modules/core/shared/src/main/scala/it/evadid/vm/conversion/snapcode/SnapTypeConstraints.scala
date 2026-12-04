@@ -20,7 +20,7 @@ private[vm] object SnapTypeConstraints {
     val declaredIntegers = locals.collect { case (name, _) if headerTypes.get(name).contains(BeDataType.Int) => key(name) }.toSet
     val nodes = body.flatMap(_.subtree)
     val counters = if declaredIntegers.isEmpty then Set.empty[String] else {
-      val assigned = nodes.collect { case S.Assign(target, _, _) => key(target) }.toSet
+      val assigned = nodes.collect { case S.Assign(target, _, _, _) => key(target) }.toSet
       nodes.foldLeft(Set.empty[String]) {
         case (known, loop: S.For) if !assigned(key(loop.variable)) && scope.isWholeNumber(loop.start, known) && scope.isWholeNumber(loop.endInclusive, known) =>
           known + key(loop.variable)
@@ -28,9 +28,9 @@ private[vm] object SnapTypeConstraints {
       }
     }
     nodes.foreach {
-      case S.Assign(target, _, value) if declaredIntegers(key(target)) && !scope.isWholeNumber(value, counters) =>
+      case S.Assign(target, _, value, _) if declaredIntegers(key(target)) && !scope.isWholeNumber(value, counters) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' needs a whole-number value.")
-      case S.Assign(target, _, value) if localKeys(key(target)) && !headerTypes.contains(target) &&
+      case S.Assign(target, _, value, _) if localKeys(key(target)) && !headerTypes.contains(target) &&
           (scope.variable(target) == BeDataType.AnyType || !scope.variable(target).canTakeValuesFrom(scope.reported(value)).possibleWithoutSyntaxErrors) =>
         throw ProgrammingConversionException.unsupported(s"The script variable '${key(target)}' has no single supported type.")
       case _ => ()

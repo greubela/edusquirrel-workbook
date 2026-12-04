@@ -46,6 +46,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   // Notes
   /** Something changes, such as the program when switching to a language tab. */
   case Warning extends UiIcon("warning")
+  /** Information that is no warning, such as the shared built-ins a line's code means. */
+  case Info extends UiIcon("info")
 
   /** The icon's file, served with the workbook. */
   def url: String = BrowserLoading.resource(s"icons/$file.svg")
