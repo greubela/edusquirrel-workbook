@@ -162,14 +162,13 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
   private def mainFlag(path: Signal[Option[StructurePath]]): Modifier[HtmlElement] = mainFlags.fold(emptyMod) { flags =>
     val flagged = path.combineWith(flags.paths).map((at, mains) => at.filter(mains.contains)).distinct
     Seq(cls("uml-class__member--main") <-- flagged.map(_.isDefined),
-      child.maybe <-- flagged.map(_.map(main => button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element,
-        cls("uml-entry__run--warning") <-- flags.state.map(_.warning.nonEmpty),
-        child.maybe <-- flags.state.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "uml-entry__run-warning"))),
-        title <-- labels.runMain.combineWith(flags.state).map((text, state) => state.flagTitle(text)),
-        aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
-        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- flags.state.map(_.explanation.getOrElse("")),
-        disabled <-- flags.state.map(!_.runnable),
-        onClick.stopPropagation --> (_ => flags.run.onNext(main))))))
+      child.maybe <-- flagged.map(_.map { main =>
+        // Named by its label, the flag holds its description itself and stays its row's last element.
+        val run = ProgramRunState.entry(flags.state, labels.runMain, labelShown = false, "uml-entry__run-warning")
+        button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element, run.button, run.description,
+          aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
+          onClick.stopPropagation --> (_ => flags.run.onNext(main)))
+      }))
   }
 
   private def entry(origin: UmlClassOrigin, key: Signal[UmlEntityKey], label: Signal[String], modifiers: Modifier[HtmlElement]*): HtmlElement =
