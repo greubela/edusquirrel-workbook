@@ -59,9 +59,10 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
 
 object EvaConversionTexts {
   /** The texts in the display language `text` resolves, for Eva and for a structure editor's commit button. */
-  def fromContent(text: LanguageMapContentId => Signal[String]): Signal[EvaConversionTexts] = {
-    def eva(key: String) = text(InteractionEditorLabel.EvaEditor(key))
-    Signal.combine(eva("ConversionUnparsable"), eva("ConversionUnsupported"), eva("ConversionLine"), eva("ConversionWarnings"),
-      eva("ConversionPending"), eva("ConversionChanges"), eva("CommitRewrites")).map(EvaConversionTexts.apply)
-  }
+  def fromContent(text: LanguageMapContentId => Signal[String]): Signal[EvaConversionTexts] =
+    Signal.combine(text(InteractionEditorLabel.EvaEditor("ConversionUnparsable")),
+      text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
+      text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
+      text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("CommitRewrites")))
+      .map(EvaConversionTexts.apply)
 }
