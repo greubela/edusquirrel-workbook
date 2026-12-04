@@ -59,6 +59,13 @@ Do not infer a format from an element ID, reconstruct histories with raw JSON, o
 add compatibility readers. See [docs/interaction-format.md](docs/interaction-format.md)
 and [docs/database/interaction-history.md](docs/database/interaction-history.md).
 
+## Hover and focus styles
+
+Hovering or focusing must never move or resize anything: do not add or widen borders, padding, margins, outlines
+that take space, or transforms on hover (the generic `button:hover` once framed the gutter's green flag and made
+the editor jump). Highlight a hovered element by changing its background colour; recolouring an existing border
+is fine.
+
 ## Pull requests
 
 Never push to the branch of a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, put the new commits on a new branch from the current base branch and open a new pull request.
