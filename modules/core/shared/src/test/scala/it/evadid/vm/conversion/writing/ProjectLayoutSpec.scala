@@ -90,9 +90,42 @@ class ProjectLayoutSpec extends FunSuite {
     assert(failure(archive(java, snap), turtle).contains("holds the whole program"))
   }
 
-  test("Java loose code is not written yet") {
-    assert(failure(ProgrammingProjectFormat.Archive(ArchiveLayout.default)).contains(".jsh"))
+  test("the default layout writes classes as .java, the global code and the unused code as .jsh") {
+    val written = raw(ProgrammingProjectFormat.Archive(ArchiveLayout.default))
+    assertEquals(written.modules.map(_.id.path), Vector("Counter.java", "main.jsh"))
+    assertEquals(written.modules.last.text, "Counter counter = new Counter(3);\nSystem.out.println(counter.next());")
   }
+
+  /** Detached scripts, as converting Snap places them: the `unused_code` functions before the start. */
+  private val detached = ProgrammingState.fromRaw(
+    """count = 0
+      |def helper():
+      |    global count
+      |    count = count + 1
+      |def unused_code():
+      |    helper()
+      |    right(count)
+      |def main():
+      |    forward(1)
+      |    helper()
+      |main()
+      |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
+  private val fromSnap = ProgrammingStateSnapScalaModel.fromRaw(raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), detached)
+    .modules.head.text).toBeExpression
+
+  for (name, program) <- Seq("Java" -> program, "Python" -> detached, "Snap" -> fromSnap) do
+    test(s"$name: the default layout's bytes read back as the program written as .java") {
+      val format = ProgrammingProjectFormat.Archive(ArchiveLayout.default)
+      val bytes = ProgrammingStateConverter.toBytes(program, format).toOption.get
+      ProgrammingStateConverter.readProject(bytes, format).map { read =>
+        val modules = read.toOption.get
+        assertEquals(modules.modules.map(_.format.kind).toSet.contains(SourceKind.JavaStatements), true)
+        val expression = ProgrammingStateConverter.toBeExpression(modules).toOption.get.expression
+        assertEquals(expression, program.toJavaState.toBeExpression.expression)
+        if name != "Java" then assert(modules.modules.exists(_.id.path == "UnusedCode.jsh"), modules.modules.map(_.id.path))
+        else assertEquals(expression, program.expression)
+      }
+    }
 
   test("plain source drops meta information with a warning; an annotated module keeps it") {
     val visibilities = ProgrammingState.fromRaw(

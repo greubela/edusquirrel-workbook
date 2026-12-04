@@ -34,8 +34,8 @@ final case class WrittenProgram(kind: SourceKind, imports: Option[String], parts
   def classNames: Vector[BeEntityName] = parts.collect { case WrittenPart(PartRole.ClassDefinition(name), _, _, _) => name }
 }
 
-/** Converter 3 for one source kind: one writer per kind, wrapping its language's printer (`BeToJava`, `BeToPython`,
-  * `BeToSnap`). It writes the Normalized form, which reading leaves as it is (the round-trip law of each writer's spec),
+/** Converter 3 for one source kind: one writer per kind, wrapping its language's printer (`BeToJava` for `.java` and
+  * `.jsh`, `BeToPython`, `BeToSnap`). It writes the Normalized form, which reading leaves as it is (the round-trip law of each writer's spec),
   * and composes any selection of its parts into one module's text ([[module]]); [[ProjectLayout]] decides the
   * selection.
   */
@@ -79,8 +79,8 @@ trait LanguageWriter {
 }
 
 object LanguageWriter {
-  val all: Vector[LanguageWriter] = Vector(it.evadid.vm.conversion.javacode.JavaWriter, it.evadid.vm.conversion.pythoncode.PythonWriter,
-    it.evadid.vm.conversion.snapcode.SnapWriter)
+  val all: Vector[LanguageWriter] = Vector(it.evadid.vm.conversion.javacode.JavaWriter, it.evadid.vm.conversion.javacode.JavaStatementsWriter,
+    it.evadid.vm.conversion.pythoncode.PythonWriter, it.evadid.vm.conversion.snapcode.SnapWriter)
 
   def forKind(kind: SourceKind): Option[LanguageWriter] = all.find(_.kind == kind)
 

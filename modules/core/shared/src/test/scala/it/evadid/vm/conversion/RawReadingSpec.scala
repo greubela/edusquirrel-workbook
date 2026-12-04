@@ -86,6 +86,33 @@ class RawReadingSpec extends FunSuite {
     assert(python.contains("print(x + 1)"), python)
   }
 
+  test("a .jsh module's static fields and methods are module code, its other statements the body of main") {
+    val script = RawProgram(Vector(RawModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements),
+      """import java.util.List;
+        |static int count = 0;
+        |// Counts its calls.
+        |int twice(int x) {
+        |    count = count + 1;
+        |    return 2 * x;
+        |}
+        |int y = twice(3);
+        |System.out.println(y + count);
+        |""".stripMargin)))
+    val program = output(ProgrammingStateConverter.toBeExpression(script))
+    assertEquals(program.programExecution.stdout, "7\n")
+    assertEquals(written(single(SourceKind.PythonModule), program).modules.head.text.trim,
+      """count: int = 0
+        |# Counts its calls.
+        |def twice(x: int) -> int:
+        |    global count
+        |    count = count + 1
+        |    return 2 * x
+        |def main():
+        |    y: int = twice(3)
+        |    print(y + count)
+        |main()""".stripMargin)
+  }
+
   test("visibilities the text cannot show are read from the modules' meta information") {
     val visible = ProgrammingState.fromRaw(
       """class Box {

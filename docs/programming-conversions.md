@@ -361,7 +361,7 @@ locals of `main`. Readers build it from each language's start:
 
 | | Python | Java | Snap |
 | --- | --- | --- | --- |
-| entry function | `def main()` + final `main()` | `main(String[] args)`; loose code is a snippet of it | the green flag script |
+| entry function | `def main()` + final `main()` | `main(String[] args)`; loose code (`.jsh`) is a snippet of it | the green flag script |
 | program variables | module variables | static fields of `Main` (also `static` loose declarations) | project variables a custom block or loose script uses |
 | locals of `main` | `main`'s variables | `main`'s variables, loose declarations | all other project variables |
 
@@ -470,7 +470,7 @@ imported. Core logic is [`ProgramImport`](../modules/core/shared/src/main/scala/
 - **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
   whose reading also takes an archive with its manifest at the root); pasted code as one module (`readText`). One Java,
   Python or Snap module becomes a state by converter 1 (`readState`), an `.evacode` file by the state's serializer, other
-  programs (BlueJ's several classes) by `toBeExpression(raw)`; Java modules that are a library's class verbatim leave
+  programs (BlueJ's several classes, a `.jsh`) by `toBeExpression(raw)`; Java modules that are a library's class verbatim leave
   as that library, as in `readState`.
 - **Detection** (`ProgramImport.detect`, when "Detect automatically" is chosen): text starting with `<` whose XML holds a
   Snap project is Snap; otherwise Java or Python, whichever parse step leaves fewer unparsable nodes in the Parsed layer

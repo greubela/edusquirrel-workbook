@@ -45,7 +45,9 @@ All six goals and S1–S7 are done. Open:
   (`ProgramImport`, `ProjectImportDialog`; [docs](../../docs/programming-conversions.md#project-imports)) reads files
   through `readProject`, pasted code through `readText`/`readState`, and reports `calledLibraries` beyond the answer's.
 - Deliberate text scans remain (§1 "Left as text"); revisit only if a rule needs the tree.
-- Language features beyond the layering: `d.get(k)` without a default, `.jsh` reading/writing. Done: set algebra (see
+- Language features beyond the layering: `d.get(k)` without a default. Done: `.jsh` reading and writing
+  ([project formats](../../docs/programming-project-formats.md#java-statements-jsh); `ArchiveLayout.default` round-trips,
+  `JShellExecutionSpec` agrees with JShell). Done: set algebra (see
   [programming conversions](../../docs/programming-conversions.md#sets-and-dictionaries); no symmetric difference,
   which Java's sets lack) and the interpreter's bitwise operators. Done: Turtle and System as intrinsic themes
   (`TurtleIntrinsics`, `SystemIntrinsics`, read by the binder through `IntrinsicSpellings.named`;

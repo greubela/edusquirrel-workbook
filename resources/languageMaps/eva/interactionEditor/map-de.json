@@ -274,7 +274,7 @@
   "ProjectImport-Button": "Importieren",
   "ProjectImport-Title": "Programm importieren",
   "ProjectImport-FileHeading": "Datei hochladen",
-  "ProjectImport-FileHint": "Wähle eine .java-, .py-, Snap-.xml-, .evacode- oder .zip-Datei (BlueJ) oder lege sie hier ab; ihre Endung bestimmt, wie sie gelesen wird.",
+  "ProjectImport-FileHint": "Wähle eine .java-, .jsh-, .py-, Snap-.xml-, .evacode- oder .zip-Datei (BlueJ) oder lege sie hier ab; ihre Endung bestimmt, wie sie gelesen wird.",
   "ProjectImport-TextHeading": "Code einfügen",
   "ProjectImport-ReadAs": "Lesen als",
   "ProjectImport-Detect": "Automatisch erkennen",
