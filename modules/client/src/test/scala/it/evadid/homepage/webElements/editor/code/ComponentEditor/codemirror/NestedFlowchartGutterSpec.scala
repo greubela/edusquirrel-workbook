@@ -44,15 +44,29 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 60.0, 1e-9)
   }
 
-  test("lines too low for their rows take the rows' minimum heights, which the chart reports for the editor") {
-    val rendered = python("while True:\n    print(1)\nprint(2)")
-    // Five-pixel segments: start (3) and loop split (8); statement (2) and loop union (5); statement (2) and stop (3).
-    assertEquals(rendered.minLineHeights, Map(1 -> 55.0, 2 -> 35.0, 3 -> 25.0))
-    assertEquals(rendered.rows.toList.sortBy(_._1).map(_._2.slices.head.span), List(55.0, 35.0, 25.0))
-  }
-
-  test("flow lines are one pixel wide") {
-    val drawn = svg(python("while True:\n    if x:\n        a()").rows(1).slices.head.image)
+  test("a program with calls, a loop and decisions draws its rows on their lines with 1 px flow lines") {
+    val source = """void main() {
+                   |    a();
+                   |    while (x > 0) {
+                   |        if (x > 3) {
+                   |            b();
+                   |        }
+                   |        if (y) {
+                   |            c();
+                   |        } else {
+                   |            d();
+                   |        }
+                   |    }
+                   |}""".stripMargin
+    val chart = JavaFlowchartGutter.fromJava(source)
+    val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
+    assertEquals(chart.flow.head.filter(_.kind == "else").map(_.line), List(9), "only the decision with an else crosses")
+    assertEquals(rendered.rows.keySet, (1 to 13).toSet)
+    // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop and decision splits (8), the cross
+    // on the else line (5); the ends move onto the closing braces: if (7), if (7), loop (5), stop (3).
+    assertEquals(rendered.minLineHeights, Map(1 -> 15.0, 2 -> 10.0, 3 -> 40.0, 4 -> 40.0, 5 -> 10.0, 6 -> 35.0, 7 -> 40.0,
+      8 -> 10.0, 9 -> 25.0, 10 -> 10.0, 11 -> 35.0, 12 -> 25.0, 13 -> 15.0))
+    val drawn = svg(rendered.rows(1).slices.head.image)
     val nodes = drawn.querySelectorAll("path")
     val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
       .flatMap(node => Option(node.getAttribute("stroke-width")).map(_.toDouble))
