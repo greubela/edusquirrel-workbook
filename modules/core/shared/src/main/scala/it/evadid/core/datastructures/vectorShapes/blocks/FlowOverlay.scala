@@ -198,8 +198,8 @@ enum FlowShape {
         val truePath = SvgPathBuilder(end).lineToRel(Dimension(3 * segment, 3 * segment)).lineToRel(Dimension(0.0, segment))
           .verticalLineWithHeight(extra / 2)
         flow.changeFirstOpenPath(_ => parent.copy(status = FlowPathStatus.Paused))
-          .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(falsePath, false, FlowStroke.ActiveFalse),
-            FlowSegment(SvgPathBuilder(falsePath.current), false, FlowStroke.InactiveFalse))))
+          // The false branch waits in the enclosing column until the else: inactive from the split on.
+          .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(falsePath, false, FlowStroke.InactiveFalse))))
           .startNewPath(FlowPath(FlowPathStatus.Open, List(FlowSegment(truePath, false, FlowStroke.ActiveTrue))))
           .addDecoration(FlowDecorationKind.SplitSymbol, center)
           .addDecoration(FlowDecorationKind.DataArrow(true), center.moveWithDimension(Dimension(3.0 * segment, 0.0)))
@@ -233,8 +233,9 @@ enum FlowShape {
         val accept = SvgPathBuilder(end).lineToRel(Dimension(3 * segment, 3 * segment)).lineToRel(Dimension(0.0, segment))
           .verticalLineWithHeight(extra / 2)
         flow.changeFirstOpenPath(_ => parent)
-          .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(stop, false, FlowStroke.ActiveFalse),
-            FlowSegment(SvgPathBuilder(stop.current).verticalLineWithHeight(extra / 2), false, FlowStroke.InactiveFalse))))
+          // The exit waits in the enclosing column until the loop ends: inactive from the split on.
+          .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(stop.verticalLineWithHeight(extra / 2), false,
+            FlowStroke.InactiveFalse))))
           .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(loopback, false, FlowStroke.Inactive))))
           .startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(accept, false, FlowStroke.ActiveTrue))))
           .addDecoration(FlowDecorationKind.SplitSymbol, center.moveWithDimension(Dimension(0.0, segment / 2.0)))
@@ -286,13 +287,12 @@ object FlowShape {
     def x(distance: Double) = if toTheRight then distance else -distance
     def middle(builder: SvgPathBuilder[Double]) =
       builder.horizontalLineWithWidth(x(2 * segment)).lineToRel(Dimension(x(segment), segment)).horizontalLineWithWidth(x(2 * segment))
-    val down = path.lastSegment.path.verticalLineWithHeight(extra / 2).verticalLineWithHeight(segment)
-      .lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
-    val continued = if toTheRight then middle(down) else down
-    val start = SvgPathBuilder(continued.current)
-    val second = (if toTheRight then start else middle(start)).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
+    // The path takes its new style where it leaves its column: the crossing belongs to the column it moves to.
+    val waiting = path.lastSegment.path.verticalLineWithHeight(extra / 2)
+    val crossing = middle(SvgPathBuilder(waiting.current).verticalLineWithHeight(segment)
+      .lineToRel(Dimension(x(segment / 2.0), segment / 2.0))).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
       .verticalLineWithHeight(2 * segment).verticalLineWithHeight(extra / 2)
-    path.changeLastPath(_ => continued).appendSegment(FlowSegment(second, true, stroke))
+    path.changeLastPath(_ => waiting).appendSegment(FlowSegment(crossing, true, stroke))
   }
 }
 
