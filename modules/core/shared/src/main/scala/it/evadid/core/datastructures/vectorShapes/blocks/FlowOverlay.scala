@@ -155,13 +155,16 @@ enum FlowShape {
   def naturalSize(segment: Double): Dimension[Double] =
     Dimension(segment * widthInIndentations * FlowShape.columnSegments, segment * minHeightInSegments)
 
-  /** The connector background, stretched to the row. */
-  def background(bounds: Bounds[Double], segment: Double): SvgPathBuilder[Double] = {
+  /** The connector background, stretched to the row. A split carries a bracket to the right with
+    * `conditionBeside`: its condition is the text beside it (in the CodeMirror gutter), not a block it holds.
+    */
+  def background(bounds: Bounds[Double], segment: Double, conditionBeside: Boolean = false): SvgPathBuilder[Double] = {
     val paths = FlowDecorationPaths[Double](segment)
     this match {
       case ProgramStarter => paths.buildControlFlowStart(bounds)
       case ProgramStopper => paths.buildControlFlowStop(bounds)
-      case IfElseSplit | RepetitionSplit => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (false, true)), false)
+      case IfElseSplit | RepetitionSplit =>
+        paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (false, true)), conditionBeside)
       case IfElseCross => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (true, true)), false)
       case IfElseUnion | RepetitionUnion => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (true, false)), false)
       case _ => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true)), true)
@@ -186,10 +189,12 @@ enum FlowShape {
       case Empty => flow.changeFirstOpenPath(_.changeLastPath(_.moveToRel(Dimension(0.0, lineHeight))))
       case Gap => flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
       case FunctionCall => Directed(true, true).continueFlow(flow, segment, center, lineHeight)
-      case Directed(down, active) =>
+      case Directed(down, true) =>
         val (path, arrows) = FlowShape.directed(flow.firstOpenPath, segment, center, lineHeight)
         arrows.foldLeft(flow.changeFirstOpenPath(_ => path))((current, arrow) =>
-          current.addDecoration(FlowDecorationKind.UpDownArrow(down, active), arrow))
+          current.addDecoration(FlowDecorationKind.UpDownArrow(down, true), arrow))
+      // A path waiting in an enclosing column runs straight on: arrows mark only the path being taken.
+      case Directed(_, false) => flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
       case DownUp(_) =>
         flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
           .changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
@@ -251,8 +256,10 @@ enum FlowShape {
           .addDecoration(FlowDecorationKind.UnionSymbol, union.moveWithDimension(Dimension(0.0, -segment / 2.0)))
           .addDecoration(FlowDecorationKind.UpDownArrow(true, true), union.moveWithDimension(Dimension(0.0, -segment / 2.0)))
       case RepetitionUnion =>
-        val stopped = flow.firstOpenPath.appendSegmentAtEnd(position => FlowSegment(SvgPathBuilder(position).verticalLineWithHeight(segment)
-          .lineToRel(Dimension(segment / 2, segment / 2)).verticalLineWithHeight(segment * 1.5), false, FlowStroke.ActiveFalse))
+        // The exit becomes active one segment down, where the body's path turns back and becomes inactive.
+        val stopped = flow.firstOpenPath.changeLastPath(_.verticalLineWithHeight(segment))
+          .appendSegmentAtEnd(position => FlowSegment(SvgPathBuilder(position).lineToRel(Dimension(segment / 2, segment / 2))
+            .verticalLineWithHeight(segment * 1.5), false, FlowStroke.ActiveFalse))
           .copy(status = FlowPathStatus.Finished)
         val end = stopped.lastSegment.path.current
         flow.changeFirstOpenPath(_ => stopped)
@@ -273,23 +280,21 @@ object FlowShape {
   /** The width of one control-flow column in segments; its flow line runs in the middle. */
   val columnSegments = 4
 
-  /** A straight row with start and end marks and an arrow per four segments of height. */
+  /** A straight row with an arrow per four segments of height. */
   private def directed(path: FlowPath, segment: Double, center: Point[Double], lineHeight: Double): (FlowPath, List[Point[Double]]) = {
     val arrowStep = segment * 4
     val arrowHeight = segment / 5.0 * 9.0
     val gap = segment / 5.0
     val lineLength = arrowStep - arrowHeight - gap
     val top = center.y - lineHeight / 2
-    def mark(builder: SvgPathBuilder[Double]) =
-      builder.moveToRel(Dimension(-segment / 2, 0.0)).horizontalLineWithWidth(segment).moveToRel(Dimension(-segment / 2, 0.0))
     val arrows = (0 until (lineHeight / arrowStep).toInt).toList
-    val withArrows = arrows.foldLeft(path.changeLastPath(mark)) { (current, _) =>
+    val withArrows = arrows.foldLeft(path) { (current, _) =>
       current.changeLastPath(_.verticalLineWithHeight(lineLength / 2).moveToRel(Dimension(0.0, arrowHeight + 2 * gap))
         .verticalLineWithHeight(lineLength / 2))
     }
     val step = lineLength + arrowHeight + 2 * gap
     val centers = arrows.map(index => Point(center.x, top + step * index + lineLength / 2 + gap + arrowHeight / 2))
-    (withArrows.changeLastPath(_.verticalLineWithHeight(lineHeight - step * arrows.size)).changeLastPath(mark), centers)
+    (withArrows.changeLastPath(_.verticalLineWithHeight(lineHeight - step * arrows.size)), centers)
   }
 
   private def cross(path: FlowPath, lineHeight: Double, segment: Double, toTheRight: Boolean, stroke: FlowStroke,
@@ -298,14 +303,14 @@ object FlowShape {
     def x(distance: Double) = if toTheRight then distance else -distance
     // Between the two columns' flow lines: half a segment, a step, the crossing and the same back.
     val step = segment * FlowShape.columnSegments / 2 - segment
-    def middle(builder: SvgPathBuilder[Double]) =
-      builder.horizontalLineWithWidth(x(step)).lineToRel(Dimension(x(segment), segment)).horizontalLineWithWidth(x(step))
-    // The path takes its new style where it leaves its column: the crossing belongs to the column it moves to.
-    val waiting = path.lastSegment.path.verticalLineWithHeight(extra / 2)
-    val crossing = middle(SvgPathBuilder(waiting.current).verticalLineWithHeight(segment)
-      .lineToRel(Dimension(x(segment / 2.0), segment / 2.0))).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
+    // The paths take their new styles where they meet, in the middle of the crossing.
+    val toMeeting = path.lastSegment.path.verticalLineWithHeight(extra / 2).verticalLineWithHeight(segment)
+      .lineToRel(Dimension(x(segment / 2.0), segment / 2.0)).horizontalLineWithWidth(x(step))
+      .lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
+    val fromMeeting = SvgPathBuilder(toMeeting.current).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
+      .horizontalLineWithWidth(x(step)).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
       .verticalLineWithHeight(2 * segment).verticalLineWithHeight(extra / 2)
-    path.changeLastPath(_ => waiting).appendSegment(FlowSegment(crossing, true, stroke))
+    path.changeLastPath(_ => toMeeting).appendSegment(FlowSegment(fromMeeting, true, stroke))
   }
 }
 
@@ -351,6 +356,7 @@ final case class FlowLayout(lines: Seq[FlowLine]) {
 
   /** The connector backgrounds under `overlay` for rows of the same heights: each row's own flow shape, and each
     * enclosing column as one strip per run of rows it encloses, as the nested blocks of the block editor show them.
+    * The rows hold no expression blocks, so splits carry a bracket for the condition beside them.
     */
   def backgrounds(segment: Double, heights: Seq[Double]): Seq[SvgPathBuilder[Double]] = {
     require(heights.size == lines.size, "Every flow row needs a height")
@@ -367,7 +373,8 @@ final case class FlowLayout(lines: Seq[FlowLine]) {
         .buildControlFlowBackground(Bounds(Point(offsets(column), top), Dimension(widths(column), bottom - top)), false, true))
     }
     val own = stacked.zip(rows).map { case ((line, _), (depth, top, height)) =>
-      line.shape.background(Bounds(Point(offsets(depth), top), Dimension(line.shape.naturalSize(segment).width, height)), segment)
+      line.shape.background(Bounds(Point(offsets(depth), top), Dimension(line.shape.naturalSize(segment).width, height)), segment,
+        conditionBeside = true)
     }
     strips ++ own
   }
