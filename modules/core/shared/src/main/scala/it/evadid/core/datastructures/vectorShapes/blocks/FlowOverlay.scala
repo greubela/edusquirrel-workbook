@@ -225,11 +225,18 @@ enum FlowShape {
         FlowShape.split(flow.changeFirstOpenPath(_ => parent.copy(status = FlowPathStatus.Paused)), parent.lastSegment.path.current,
           segment, half, extra, 3 * segment, Some(center))
       case IfElseCross =>
-        // The finished true path turns back into the left column, deactivated from where the false path crosses it; the
-        // false path takes over the right column.
-        val (deactivated, taken) = FlowShape.turnBack(flow, segment, lineHeight, extra)
-        val crossed = taken.changeLastPath(_.horizontalLineWithWidth(2 * half - 2 * segment).lineToRel(Dimension(segment, segment))
-          .verticalLineWithHeight(segment).verticalLineWithHeight(extra / 2))
+        // The paths swap columns one segment down, crossing in the middle, where the finished true path becomes
+        // deactivated and the false path active.
+        def cross(path: FlowPath, toTheRight: Boolean, stroke: FlowStroke) = {
+          def x(distance: Double) = if toTheRight then distance else -distance
+          def step(builder: SvgPathBuilder[Double]) = builder.lineToRel(Dimension(x(segment / 2), segment / 2))
+            .horizontalLineWithWidth(x(half - segment)).lineToRel(Dimension(x(segment / 2), segment / 2))
+          val toMeeting = step(path.lastSegment.path.verticalLineWithHeight(extra / 2 + segment))
+          path.changeLastPath(_ => toMeeting).appendSegment(FlowSegment(step(SvgPathBuilder(toMeeting.current))
+            .verticalLineWithHeight(segment + extra / 2), true, stroke))
+        }
+        val crossed = cross(flow.firstOpenPath, true, FlowStroke.ActiveFalse)
+        val deactivated = cross(flow.secondOpenPath, false, FlowStroke.Inactive)
         flow.changeFirstOpenPath(_ => deactivated).changeFirstOpenPath(_ => crossed)
       case ElseIfSplit =>
         // As at an else, but the false path runs on into the nested decision between the second and third column.
@@ -371,7 +378,7 @@ object FlowShape {
       .addDecoration(FlowDecorationKind.DataArrow(true), symbol.getOrElse(decision).moveWithDimension(Dimension(half, 0.0)))
   }
 
-  /** The first two open paths of an else: the true path (right) turns left one segment down and back into the
+  /** The first two open paths of an else if: the true path (right) turns left one segment down and back into the
     * left column, where it waits, deactivated from where the false path (left) crosses it on its way right. Returns the
     * true path, finished to the row's bottom, and the false path, ending a segment right of the left column and two
     * segments down.
