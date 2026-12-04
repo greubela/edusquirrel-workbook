@@ -73,7 +73,9 @@ object CodeMirrorFlowchartGutter {
       val span = (rows.map(_.line).min, rows.map(_.line).max)
       val units = perLine(weighted)
       val heights = weighted.map((row, weight) => lineHeight(row.line) * weight / units(row.line))
-      val overlay = layout.overlay(config, heights)
+      // The flow runs one segment below its rows' connectors: it passes the connector before it turns and ends in the
+      // middle of the last block.
+      val overlay = layout.overlay(config, heights, top = Some(2 * segment))
       val widths = layout.columnWidths(segment)
       val width = (overlay.displaySize(segment).width :: layout.stacked.toList.map((line, stack) =>
         widths.take(stack.size).sum + line.shape.naturalSize(segment).width)).max + 1

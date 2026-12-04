@@ -66,6 +66,8 @@ sharing its line moves up onto a free line (or the header line CodeMirror shows 
 first line while the chart uses it). The segment size is fixed at 5 px, so flow lines are
 1 px wide; each line is as high as the larger of its text and its rows' minimum heights
 (`Flowchart.minLineHeights`, applied as line decorations by `CodeMirrorFlowchartRendering`).
+Its flow overlay starts one segment below the rows' connectors, so it passes each connector
+before turning and ends in the middle of the last block.
 The gutter is shown by default.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions
