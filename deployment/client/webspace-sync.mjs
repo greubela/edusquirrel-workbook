@@ -4,8 +4,8 @@
 // node webspace-sync.mjs stage <repo> <out-dir> <client-env>
 //   Copies the published part of the repository into <out-dir>, in the repository's layout (the
 //   webspace mirrors it): homepage/, resources/, favicon.ico, the client and worker of
-//   artifacts/newest/ and artifacts/stable/ (never artifacts/history/ or server builds) and
-//   <client-env> as deployment/client/.env. Hidden files, node_modules and links are left out.
+//   artifacts/newest/ and artifacts/stable/ (never artifacts/history/ or server builds), artifacts.htaccess
+//   as artifacts/.htaccess (bundles revalidated on every load) and <client-env> as deployment/client/.env. Hidden files, node_modules and links are left out.
 // node webspace-sync.mjs sync <site-dir> [--dry-run] [--trust PREFIX]...
 //   Uploads <site-dir> to CLIENT_FTP_ROOT. The connection comes from the environment
 //   (CLIENT_FTP_HOST, CLIENT_FTP_PORT, CLIENT_FTP_USER, CLIENT_FTP_PASSWORD, CLIENT_FTP_TLS), so the
@@ -65,6 +65,8 @@ export function stageWebspace(repo, out, clientEnv) {
     mkdirSync(dirname(join(out, file)), { recursive: true });
     copyFileSync(join(repo, file), join(out, file));
   }
+  mkdirSync(join(out, "artifacts"), { recursive: true });
+  copyFileSync(join(repo, "deployment", "client", "artifacts.htaccess"), join(out, "artifacts", ".htaccess"));
   mkdirSync(join(out, "deployment", "client"), { recursive: true });
   copyFileSync(clientEnv, join(out, "deployment", "client", ".env"));
   return warnings;
