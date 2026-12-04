@@ -356,8 +356,9 @@ built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
 A program's main methods are where a run can start (the green flags of the class diagram and the editor gutter).
 `ProgrammingStateConverter.mainEntries(raw)` lists them as [`MainEntry`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/MainEntry.scala)s
 (`path`, a [`StructurePath`](#conversion-analysis) such as `[class Second, function main(String[])]`, `module`, and
-the definition's `span` as `definitionPaths` gives it, for Python from its `def` line after any decorators, where the
-flag sits), in program order, from the cached layers:
+the definition's `span` as `definitionPaths` gives it, from its signature, where the flag sits: Java's after any
+annotations, `JavaMethodDef.signature`, Python's `def` line after any decorators, `PythonFunctionDef.signature`), in
+program order, from the cached layers:
 
 - Java (decision D7): each class whose global script `MoveMainMethodsToGlobalCode` makes, at the method it starts
   (`startOf`: `static void main(String[])`, else a static parameterless `main`); an instance `main` never counts.

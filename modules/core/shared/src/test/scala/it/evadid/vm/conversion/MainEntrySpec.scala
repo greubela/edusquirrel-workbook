@@ -35,6 +35,19 @@ class MainEntrySpec extends FunSuite {
     assertEquals(found.map(entry => definitions(entry.module)._2.find(_.path == entry.path).map(_.span)), found.map(entry => Some(entry.span)))
   }
 
+  test("Java: an annotated main's span starts at its signature, after its annotations, as Python's starts after decorators") {
+    val annotated = "class Main {\n    @SuppressWarnings(\"unused\")\n    @Deprecated // old\n    public static void main(String[] args) {\n" +
+      "        Turtle.forward(1);\n    }\n}"
+    val Vector(found) = mains(annotated, Java): @unchecked
+    assertEquals(found.path, javaMain("Main"))
+    assertEquals(found.span.startLine, 4, "the flag's line is the signature's")
+    assert(found.span.text(annotated).startsWith("public static void main(String[] args) {"), found.span.text(annotated))
+    val definition = ProgrammingStateConverter.definitionPaths(raw(annotated, Java)).orThrow(found.module)._2.find(_.path == found.path).get.span
+    assertEquals((definition.startLine, definition.end), (2, found.span.end), "the definition keeps its annotations")
+    val inline = "class Main {\n    @Deprecated public static void main(String[] args) {\n    }\n}"
+    assert(mains(inline, Java).head.span.text(inline).startsWith("public static"), "an annotation on the signature's line")
+  }
+
   test("Java: an instance main never counts, a static parameterless one does; loose code and library classes have none") {
     assertEquals(mains("class Main {\n    void main() {\n        Turtle.forward(1);\n    }\n}", Java), Vector.empty)
     assertEquals(mains("class Main {\n    static void main() {\n        Turtle.forward(1);\n    }\n}", Java).map(_.path),

@@ -107,7 +107,7 @@ private[vm] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed
       definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.origin, constant.name,
         constant.arguments.map(expression), constant.body.map(block), constant.annotations.map(annotation))), definition.annotations.map(annotation))
     case method: JavaMethodDef[Parsed] => JavaMethodDef(method.origin, method.name, method.modifiers, method.returnType, method.parameters.map(variable),
-      method.body.map(block), method.typeParameters, method.throws, method.annotations.map(annotation), method.bracketsAfterName,
+      method.body.map(block), method.signature, method.typeParameters, method.throws, method.annotations.map(annotation), method.bracketsAfterName,
       method.defaultValue.map(expression), method.compact)
     case declaration: JavaVariableDeclaration[Parsed] => variable(declaration)
     case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))

@@ -133,8 +133,10 @@ says what a request asks besides the answer: `OfAnswer` (the default; automatic 
 run from a chosen main method. Requests are not saved; the format decides whether a recorded value answers one
 (`AnnotationFormat.answers`: a `ProgramTrace` records the main method it ran, from the run's start (`empty(state,
 request)`), for a plain Run the program's first main method; `None` only for programs without one: Python module code,
-Snap and block programs). A request that the latest record does
+Snap and block programs). A request that the latest record (completion wins a time tie) does
 not answer generates anew, and starting it stops a running annotation of the same answer for another request.
+`cleanedHistory` drops stopped and failed records that a completed one of the same answer, format and request
+supersedes (`AnnotationFormat.sameRequest`: runs of the same main method); those of other requests stay.
 
 ## Verification
 
