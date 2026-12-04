@@ -87,25 +87,26 @@ private object CodeMirrorLineMarkers {
       markers.setAttribute("class", "cm-edusquirrel-line-marker")
       if flagged then markers.appendChild(flag())
       if warnings.nonEmpty then {
-        val sign = dom.document.createElement("span")
-        sign.setAttribute("class", "cm-edusquirrel-line-note")
-        sign.setAttribute("title", warnings)
-        sign.setAttribute("aria-label", warnings)
-        sign.setAttribute("role", "img")
-        sign.textContent = "⚠"
-        markers.appendChild(sign)
+        val warning = sign("cm-edusquirrel-line-note", warnings)
+        warning.textContent = "⚠"
+        markers.appendChild(warning)
       }
       if information.nonEmpty then {
         // As UiIcon renders a single-colour icon: a mask in the sign's (neutral) text colour.
-        val sign = dom.document.createElement("span")
-        sign.setAttribute("class", "ui-icon cm-edusquirrel-line-info")
-        sign.setAttribute("title", information)
-        sign.setAttribute("aria-label", information)
-        sign.setAttribute("role", "img")
-        sign.setAttribute("style", s"--icon: url(\"$informationIcon\")")
-        markers.appendChild(sign)
+        val info = sign("ui-icon cm-edusquirrel-line-info", information)
+        info.setAttribute("style", s"--icon: url(\"$informationIcon\")")
+        markers.appendChild(info)
       }
       markers
+    }
+    /** A sign of class `classes` whose tooltip and accessible name are `text`. */
+    private def sign(classes: String, text: String): dom.Element = {
+      val element = dom.document.createElement("span")
+      element.setAttribute("class", classes)
+      element.setAttribute("title", text)
+      element.setAttribute("aria-label", text)
+      element.setAttribute("role", "img")
+      element
     }
     private def flag(): dom.Element = {
       val button = dom.document.createElement("button")

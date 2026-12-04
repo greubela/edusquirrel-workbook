@@ -126,7 +126,8 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     val selection = Var(Option.empty[UmlEntityKey])
     val selector = UmlStructureSelector(source.signal.map(ProgrammingStateConverter.umlDiagram(_)), selection.signal, selection.writer.contramap(Some(_)), labels = labels)
     val owner = ManualOwner()
-    val selected = selector.selectedEntitySignal.observe(using owner)
+    val selected = source.signal.combineWith(selection.signal)
+      .map((program, key) => key.flatMap(ProgrammingStateConverter.umlDiagram(program).entity)).observe(using owner)
     val unmount = mount(selector.getDomElement())
     try {
       def entries = (0 until dom.document.querySelectorAll(".uml-entry").length)

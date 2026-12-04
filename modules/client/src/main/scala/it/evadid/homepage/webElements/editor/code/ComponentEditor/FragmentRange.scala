@@ -39,16 +39,17 @@ final case class FragmentRange(owner: BeEntityName, start: Int, end: Int) {
     */
   def localize[S](state: S, diagnostic: CodeMirrorEditor.Diagnostic)(using sources: FragmentSource[S]): Option[CodeMirrorEditor.Diagnostic] = {
     val printed = sources.written(state).text
-    val lineStarts = 0 +: printed.indices.filter(printed(_) == '\n').map(_ + 1)
-    def lineEnd(line: Int) = lineStarts.lift(line).fold(printed.length)(_ - 1)
+    val lines = SourceLines(printed)
+    def lineStart(line: Int) = Option.when(line >= 1 && line <= lines.lineCount)(lines.offset(line, 1))
+    def lineEnd(line: Int) = lineStart(line + 1).fold(printed.length)(_ - 1)
     val endLine = diagnostic.endLine.getOrElse(diagnostic.line)
     for {
       code <- sources.source(state, owner).filter(within)
       first <- printedOffset(state, 0)
       last <- printedOffset(state, end - start)
       // A whole-line mark keeps only the part of its line within the fragment.
-      from <- lineStarts.lift(diagnostic.line - 1).map(lineStart => diagnostic.fromCh.fold(lineStart.max(first))(lineStart + _))
-      to <- lineStarts.lift(endLine - 1).map(lineStart => diagnostic.toCh.fold(lineEnd(endLine).min(last))(lineStart + _))
+      from <- lineStart(diagnostic.line).map(start => diagnostic.fromCh.fold(start.max(first))(start + _))
+      to <- lineStart(endLine).map(start => diagnostic.toCh.fold(lineEnd(endLine).min(last))(start + _))
       // A whole-line mark of a line before or after the fragment keeps nothing of it.
       if first <= from && from <= to && to <= last
       localFrom <- fragmentOffset(state, from)
@@ -56,10 +57,8 @@ final case class FragmentRange(owner: BeEntityName, start: Int, end: Int) {
       localTo <- fragmentOffset(state, to).orElse(Option.when(diagnostic.toCh.isEmpty)(())
         .flatMap(_ => fragmentOffset(state, (from until to).findLast(printed(_) > ' ').fold(from)(_ + 1))))
     } yield {
-      def local(offset: Int): (Int, Int) = {
-        val before = code.substring(start, start + offset)
-        (before.count(_ == '\n') + 1, before.length - before.lastIndexOf('\n') - 1)
-      }
+      val own = SourceLines(code.substring(start, end))
+      def local(offset: Int): (Int, Int) = (own.line(offset), own.column(offset) - 1)
       val ((line, fromCh), (lastLine, toCh)) = (local(localFrom), local(localTo))
       diagnostic.copy(line = line, endLine = Some(lastLine), fromCh = diagnostic.fromCh.map(_ => fromCh), toCh = diagnostic.toCh.map(_ => toCh))
     }

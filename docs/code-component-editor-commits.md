@@ -85,7 +85,7 @@ final case class CodeComponentEditorState(
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
   remain (`EvaEditorEnvironment.partialAnswer`).
-- Commit button (`CodeComponentEditor.commitStatus`): what a forced commit writes is computed in a Future and kept
+- Commit button (`CodeComponentCommits.status`): what a forced commit writes is computed in a Future and kept
   with the drafts it was computed from (`forced`); compared with the current drafts, the button shows «Keine
   ungespeicherten Änderungen» (check mark, disabled) while no draft changes the program, «(Änderungen werden
   analysiert)» while the result is of earlier drafts, «Mit Änderungen übernehmen» (warning icon; tooltip and
@@ -100,7 +100,7 @@ final case class CodeComponentEditorState(
 The mode (Program, Class, Function), the selection and what the editor shows (`currentlyShowing`) change only on an
 explicit switch or choice, or when the committed program changes; drafts alone, read or not, never change them.
 
-- Navigation reads the class diagram of `fullProgram` (`CodeComponentEditor.committedDiagram`), not the drafts'.
+- Navigation reads the class diagram of `fullProgram` (`CodeComponentEditorState.committedDiagram`), not the drafts'.
 - Between commits, the fragment editor keeps the fragment being edited, also when the draft holds more than one
   declaration or renames it. A commit, whole or in parts, is seen with the fragment as it was shown
   (`FragmentCodeEditor.committed`, `FragmentSource.committedSince`): the selection follows a renamed function and the
@@ -145,7 +145,8 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
   `sizes`, `automatic`, `forced`, `rewrites`, `pending`, `rebased`), `DraftParts.scala` and `vm/editing/text/ProgramOwners.scala` (`of`,
   `written` with the owners' pieces); tests in `ProgramCommitsSpec`, `DraftPartsSpec`, `ProgramOwnersSpec`.
 - Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
-  `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
+  `CodeComponentCommits.scala` (commits, commit status), `CodeComponentEditor.scala` (views, navigation wiring); fragment
+  editors (`MemberCodeEditor`, `OwnerCodeEditor`) through `FragmentSource`, showing the editor's `ProgramOverlays`. Behaviour (drafts only on keystrokes, pause,
   held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in
   `JavaCodeComponentEditorSpec`.
 - Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab warnings, `ProgramRunState`),

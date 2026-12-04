@@ -45,9 +45,9 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(initial(single, Mode.Function), Position(Mode.Class, ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))))
     assertEquals(initial(ProgrammingStateInternalRepresentation.empty(Java), Mode.Function), Position(Mode.Program, None))
     val script = ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    return 2\nprint(helper())\n", Python)
-    assertEquals(Position.initial(python.entryPoint(shown(script)), Mode.Function, python.diagram(shown(script)).editable).mode, Mode.Program)
+    assertEquals(Position.initial(python.entryPoint(shown(script)), Mode.Function, shown(script).diagram.editable).mode, Mode.Program)
     val withMain = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\nmain()\n", Python)
-    assertEquals(Position.initial(python.entryPoint(shown(withMain)), Mode.Function, python.diagram(shown(withMain)).editable).selection
+    assertEquals(Position.initial(python.entryPoint(shown(withMain)), Mode.Function, shown(withMain).diagram.editable).selection
       .flatMap(_.member).map(_.name), Some("main"))
   }
 
