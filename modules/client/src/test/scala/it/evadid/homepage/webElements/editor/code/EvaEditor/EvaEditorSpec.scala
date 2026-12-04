@@ -192,6 +192,21 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("a Java answer edited to public class Main keeps it through Python and back") {
+    def main(modifier: String) = ProgrammingState.fromRaw(
+      s"${modifier}class Main {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val f = new Fixture(main(""), List(Java, Python))
+    f.state.set(main("public "))
+    f.editor.setActiveTab(Python).flatMap { _ =>
+      assertEquals(f.state.now().associatedLanguage, Python)
+      f.editor.setActiveTab(Java)
+    }.map { _ =>
+      assert(f.state.now().toString.startsWith("public class Main {"), f.state.now().toString)
+      assertEquals(f.editor.error, None)
+    }.andThen { case _ => f.close() }
+  }
+
   test("all central changes are observed without an editor-specific edit channel") {
     val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
     try {

@@ -65,8 +65,10 @@ with its modifiers on class members and classes. Python shows members by name: `
 (`PythonMemberVisibility`, a lowering step; dunder names are public); `BeToPython` prints the prefixes. A language's meta
 information keeps what its text cannot show, keyed by `BeVisibility.classKey`/`memberKey` (`Owner`, `Owner.member`;
 a constructor under its class's name): Python the package-private members and non-package classes, Snap every member
-that is not public and every non-package class. Module variables and functions have no visibility; Java's global code
-(`Main`'s static members) is public. Programs run without checking visibility. Test: `VisibilityRoundTripSpec`.
+that is not public and every non-package class. Module variables and functions have no visibility; Java's global code is
+public: Java writes it as `public class Main`, whatever the name and modifiers of the class that held the start
+(`MoveMainMethodsToGlobalCode`), so `public class Main` survives every route.
+Programs run without checking visibility. Test: `VisibilityRoundTripSpec`.
 
 ## Snap header
 

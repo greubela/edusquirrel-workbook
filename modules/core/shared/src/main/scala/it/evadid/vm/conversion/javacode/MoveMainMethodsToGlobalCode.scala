@@ -75,8 +75,9 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[M
 }
 
 private[conversion] object MoveMainMethodsToGlobalCode {
-  /** Not relevant (the user's decision): it is how Java holds a program's start, and Java writes global code back as the
-    * class with its static members and `main`.
+  /** Not relevant (the user's decision): it is how Java holds a program's start, and Java writes global code back as
+    * `public class Main` with its static members and `main` (global code is public, so the class's name and modifiers
+    * are not kept).
     */
   val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code", relevant = false,
     "A class with a main method holds global code: its static members and main become global code.",

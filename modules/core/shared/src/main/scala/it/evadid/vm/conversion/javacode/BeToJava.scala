@@ -25,7 +25,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   * `x = x + y`; no `++` or `+=`). Choices that need types, bound calls or scopes are made here: casts or parsing,
   * `.equals` for text, truth values, true division, list item casts, `Main.f(…)`, declarations on first assignment.
   *
-  * A program is its object classes followed by `class Main`, whose static members hold the module and whose `main` runs
+  * A program is its object classes followed by `public class Main`, whose static members hold the module and whose `main` runs
   * the main sequence ([[ModuleLayout]]); a program of classes started by one class's static `main`
   * ([[EntryFunction.entryClass]]) is just its classes. Each class is one part of the written program ([[JavaWriter]]);
   * the generated `Main` is its global code. Written apart, the unused code (the `unused_code` functions) is the class
@@ -110,7 +110,7 @@ private[vm] object BeToJava {
 
     // Programs
 
-    /** Object classes, then `class Main` with static fields and methods and the `main` entry point. */
+    /** Object classes, then `public class Main` (global code is public) with static fields and methods and the `main` entry point. */
     def classes(whole: BeStartProgram, unusedCodeApart: Boolean): Vector[WrittenPart] = EntryFunction.entryClass(whole) match {
       case entry @ Some(_) => classesOnly(whole, initialScope.copy(entryClass = entry), withEntryCall = false)
       case None => moduleClass(whole, unusedCodeApart)
@@ -217,7 +217,7 @@ private[vm] object BeToJava {
           WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(name), name, if loose then methods else s"class $name {\n${indent(methods)}\n}")
         }
         val global = if loose then (members ++ Option.when(body.nonEmpty)(body)).mkString("\n\n")
-          else s"class Main {\n${indent((members :+ s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}").mkString("\n\n"))}\n}"
+          else s"public class Main {\n${indent((members :+ s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}").mkString("\n\n"))}\n}"
         (parts.classes :+ part(None, global)) ++ unusedCode
       }
     }
