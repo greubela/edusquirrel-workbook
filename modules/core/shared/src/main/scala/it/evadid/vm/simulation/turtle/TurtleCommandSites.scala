@@ -1,6 +1,7 @@
 package it.evadid.vm.simulation.turtle
 
 import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
@@ -48,7 +49,7 @@ private[simulation] object TurtleCommandSites {
       val values = literals.flatten
       TurtleCommand.fromCall(name, values.flatMap(_.left.toOption), values.flatMap(_.toOption))
     }
-    TurtleCommandSite(path, TurtleFunctionality.canonicalName(name), arguments, command)
+    TurtleCommandSite(path, TurtleIntrinsics.canonical(name), arguments, command)
   }
 
   /** Only literal arguments are classified here; arithmetic and variables remain symbolic. */

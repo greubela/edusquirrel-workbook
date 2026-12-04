@@ -13,8 +13,13 @@ private[vm] object IntrinsicSpellings {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
     LibraryIntrinsics, TurtleIntrinsics, SystemIntrinsics)
 
-  /** The spellings reading rewrites to their meaning; themes the binder reads by name are only written. */
-  val all: Seq[IntrinsicSpelling] = themes.filterNot(_.readByName).flatMap(_.spellings)
+  private val namedThemes: Seq[NamedIntrinsicTheme] = themes.collect { case theme: NamedIntrinsicTheme => theme }
+
+  /** The spellings reading rewrites to their meaning; themes the binder reads by name ([[named]]) are only written. */
+  val all: Seq[IntrinsicSpelling] = themes.filterNot(namedThemes.contains).flatMap(_.spellings)
+
+  /** The shared function a call of `written` means in a theme the binder reads by name, in any language. */
+  def named(written: String): Option[NamedIntrinsic] = namedThemes.iterator.flatMap(_.named(written)).nextOption()
 
   private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 

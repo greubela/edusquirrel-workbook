@@ -1,8 +1,7 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.conversion.neutral.*
-import it.evadid.vm.conversion.intrinsics.CoreLibrary
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.usage.BeUseValue
@@ -122,7 +121,7 @@ private[conversion] object ParsedTypeInference {
       .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
 
   private def known(name: String): Option[BeDefineFunction] =
-    TurtleFunctionality.resolveTurtleMethod(name)
+    IntrinsicSpellings.named(name).flatMap(_.definition)
       .orElse(CoreLibrary.builtinFunctionDefinitions.collectFirst { case (`name`, definition) => definition })
 
   private def returnedType(definition: S.FunctionDef, functions: Map[(String, Int), S.FunctionDef], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {

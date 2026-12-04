@@ -144,8 +144,9 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
   lists), `del d[k]`, copies of computed collections (`ListFrom`/`SetFrom`/`DictFrom`), and negative indices decided by
   the binder (`NeutralExpression.Index.fromEnd`), so `d[-1]` keeps its key. Remaining: set algebra and `d.get(k)` without
   a default (no shared missing value).
-- Turtle and System (`print`, `print_to_err`) as intrinsic themes: today the binder resolves them by name
-  (`TurtleCommand.resolveTurtleMethod`, `KnownBeEntityNames` in `SymbolTable` and `ParsedTypeInference`).
+- Done: Turtle and System (`print`, `print_to_err`) as intrinsic themes (`TurtleIntrinsics`, `SystemIntrinsics`):
+  spelled per language (Snap's blocks included) and read by the binder by name through `IntrinsicSpellings.named`
+  (scope shadowing and missing libraries keep that in the binder); `TurtleFunctionality` keeps the runtime.
 
 ## Editor commits (agreed; after the reading and writing pipelines are finished)
 

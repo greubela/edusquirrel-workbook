@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -18,10 +19,6 @@ final case class IntrinsicSpelling(language: ProgrammingLanguage, path: Seq[Stri
 trait IntrinsicTheme {
   def spellings: Seq[IntrinsicSpelling]
 
-  /** Whether the binder reads this theme's calls by name (with aliases, and keeping the written name where the
-    * program does not depend on the library), so only the writers use its spellings.
-    */
-  def readByName: Boolean = false
   def definitions: Seq[(String, it.evadid.vm.code.defining.BeDefineFunction)] = Seq.empty
 
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
@@ -31,6 +28,21 @@ trait IntrinsicTheme {
 
   /** The operation `language` writes as the method `name` with `arity` arguments of this theme's type, if any. */
   final def method(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = methods.get((language, name, arity))
+}
+
+/** The shared function a call names: its canonical `name`, its `intrinsic` (none for commands that are only drawn,
+  * such as turtle stitches) and, where it has a fixed signature, its `definition`.
+  */
+final case class NamedIntrinsic(name: BeEntityName, intrinsic: Option[BeIntrinsic], definition: Option[BeDefineFunction])
+
+/** A theme the binder reads by name ([[named]]) instead of [[ReadIntrinsicCalls]]: a call is resolved in its scope,
+  * where a parameter, variable or definition of the same name shadows it, and keeps its written name when the program
+  * does not depend on the library of its intrinsic ([[it.evadid.vm.conversion.dependencies.KnownDependencies.libraryOf]]).
+  * Its [[spellings]] are only written.
+  */
+trait NamedIntrinsicTheme extends IntrinsicTheme {
+  /** The shared function a name written in any language means (`fd`, `turtle.forward`, `System.out.println`). */
+  def named(written: String): Option[NamedIntrinsic]
 }
 
 private[intrinsics] object IntrinsicTheme {
