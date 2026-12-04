@@ -10,9 +10,9 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
-import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -87,8 +87,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
     case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
     case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
-    case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.isEmpty => s"${printer(call)}(\"\")"
-    case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size > 1 =>
+    case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.isEmpty => s"${printer(call)}(\"\")"
+    case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.size > 1 =>
       // Joining is left-associative, just like the shared text + operator read from this source.
       val terms = call.arguments.map(operand(_, scope)).flatMap(argument => Seq("\" \"", argument)).drop(1)
       val joined = terms.reduceLeft((left, right) => s"($left + $right)")
@@ -154,9 +154,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     }
   }
 
-  /** `System.out.println` or `System.err.println`, as the intrinsic table spells console output. */
-  private def printer(call: BeFunctionCall): String =
-    spelled(Seq(if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "print_to_err" else "print"), 1)
+  /** `System.out.println`, `System.err.print`, …, as the intrinsic table spells console output. */
+  private def printer(call: BeFunctionCall): String = spelled(Seq(SystemIntrinsics.sharedName(call.funcDef.intrinsic.get)), 1)
 
   /** The Java path of the shared function `path`, from the intrinsic table. */
   private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Java, path, arity).map(_.mkString("."))
@@ -169,7 +168,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     definition.intrinsic match {
       case None if call.target.isInstanceOf[BeCallTarget.StaticMethod] && scope.ownClass.exists(own =>
           definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
-      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) => printer(call)
+      case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => printer(call)
       case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), call.arguments.size)
       case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
       case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&

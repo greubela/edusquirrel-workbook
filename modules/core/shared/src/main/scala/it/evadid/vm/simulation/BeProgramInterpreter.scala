@@ -11,7 +11,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand}
+import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, NumericLiteral}
@@ -562,10 +562,11 @@ object BeProgramInterpreter {
   private def cannotRun(placeholder: BeSourcePlaceholder): Nothing =
     throw IllegalArgumentException(s"This part of the program cannot run: ${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
 
-  /** Records a print: its arguments' text, separated by spaces and ending the line. */
+  /** Records a print: its arguments' text, separated by spaces and, unless it prints inline, ending the line. */
   private def recordPrint(call: BeFunctionCall, state: State): State = {
-    val message = call.arguments.map(shownText(_, state)).mkString(" ") + "\n"
-    val command = if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then SystemCommand.PrintToErr(message)
+    val intrinsic = call.funcDef.intrinsic.get
+    val message = call.arguments.map(shownText(_, state)).mkString(" ") + (if SystemFunctionality.inline(intrinsic) then "" else "\n")
+    val command = if SystemFunctionality.toErrorStream(intrinsic) then SystemCommand.PrintToErr(message)
       else SystemCommand.PrintToOut(message)
     state.copy(recorded = state.recorded :+ ModuleCommand.System(command))
   }

@@ -31,6 +31,8 @@ object KnownBeEntityNames {
     BeEntityName.fromUniversalNameInParts("abs"),
     SystemIntrinsics.print,
     SystemIntrinsics.printToErr,
+    SystemIntrinsics.printInline,
+    SystemIntrinsics.printInlineToErr,
     BeEntityName.fromUniversalNameInParts("input"),
     BeEntityName.fromUniversalNameInParts("len"),
     BeEntityName.fromUniversalNameInParts("range"),

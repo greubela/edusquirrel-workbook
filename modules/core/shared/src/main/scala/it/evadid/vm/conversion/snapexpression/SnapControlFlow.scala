@@ -11,7 +11,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrins
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
-import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
@@ -409,9 +409,12 @@ object SnapControlFlow {
     else if ListFunctionality.isListOperation(call.funcDef) then
       if !call.funcDef.intrinsic.exists(listCommands) then Some(s"$name(...) reports a value; Snap has no command block for a reporter")
       else Option.when(!listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
+    // Snap's say and think bubbles show one value each; no block continues a line.
+    else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
+      Some(s"$name(...) prints without ending the line; Snap has no block for it")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
         !TurtleFunctionality.isTurtleMethod(call.funcDef) &&
-        !call.funcDef.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr) then
+        !SystemFunctionality.isOutput(call.funcDef) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")
     else

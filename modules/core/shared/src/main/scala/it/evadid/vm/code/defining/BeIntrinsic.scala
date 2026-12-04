@@ -16,8 +16,13 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("ListRemoveAt") case ListRemoveAt
   @upickle.implicits.key("ListInsert") case ListInsert
   @upickle.implicits.key("Turtle") case Turtle
+  /** Console output ([[it.evadid.vm.modules.SystemFunctionality]]): a line to the output or the error stream, and the
+    * same text without ending the line (Java `System.out.print`, Python `print(…, end="")`).
+    */
   @upickle.implicits.key("Print") case Print
   @upickle.implicits.key("PrintErr") case PrintErr
+  @upickle.implicits.key("PrintInline") case PrintInline
+  @upickle.implicits.key("PrintInlineErr") case PrintInlineErr
   /** The text behind a URL. */
   @upickle.implicits.key("FetchText")
   case FetchText
