@@ -28,26 +28,41 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   * of the module ([[program]]); execution runs the module as one text ([[script]]).
   */
 object BeToPython {
-  /** `program` as Python's state holds it: its classes as parts and the rest of the module, names spelled in
+  /** `program` as Python's state holds it: its classes as parts, the rest of the module and, by each class's spelled
+    * name, where in that rest the class is written (offsets: the module keeps [[ModuleLayout]]'s order); names spelled in
     * `humanLanguage`; startup runs in `def main()` ([[PythonWriter]]).
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage): (Vector[WrittenPart], String) = {
+  def program(program: BeExpression, humanLanguage: HumanLanguage): (Vector[WrittenPart], String, Map[BeEntityName, Int]) = {
     val module = asProgram(program) match {
       case start: BeStartProgram => entryPoint(start)
     }
     val writer = Writer(module, humanLanguage, withoutUnparsable = false)
-    val (classes, rest) = module.startSequence.toSeq.flatMap(_.body).partition(ModuleLayout.isClass)
     val scope = writer.initialScope
-    val written = classes.collect {
-      case source @ BeExpressionUnsupported.OfClass(name) =>
-        WrittenPart(PartRole.ClassDefinition(name), name, writer.names.className(name), source.sourceFor(Python))
-      case owner: BeDefineClass =>
+    // Each class written apart, the other statements in order: the classes each statement follows.
+    val (classes, lines, placed, _) = module.startSequence.toSeq.flatMap(_.body).foldLeft(
+        (Vector.empty[WrittenPart], Vector.empty[String], Vector.empty[Int], scope)) {
+      case ((classes, lines, before, current), source @ BeExpressionUnsupported.OfClass(name)) =>
+        (classes :+ WrittenPart(PartRole.ClassDefinition(name), name, writer.names.className(name), source.sourceFor(Python)), lines,
+          before :+ lines.size, current)
+      case ((classes, lines, before, current), owner: BeDefineClass) =>
         val spelled = writer.names.className(owner.name)
-        WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(spelled), spelled, writer.node(owner, scope)._1)
-    }.toVector
-    val (lines, _) = writer.statements(rest, scope)
-    val body = lines.filter(_.nonEmpty).mkString("\n")
-    (written, writer.withPreamble(body, (written.map(_.text) :+ body).mkString("\n")))
+        (classes :+ WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(spelled), spelled, writer.node(owner, scope)._1),
+          lines, before :+ lines.size, current)
+      case ((classes, lines, before, current), statement) =>
+        val (text, after) = writer.node(statement, current)
+        (classes, lines :+ text, before, after)
+    }
+    // A class defined again replaces the earlier definition, as in Python.
+    val (written, before) = classes.zip(placed).zipWithIndex
+      .collect { case ((part, at), index) if !classes.drop(index + 1).exists(_.spelled == part.spelled) => part -> at }.unzip
+    val kept = lines.zipWithIndex.filter(_._1.nonEmpty)
+    val body = kept.map(_._1).mkString("\n")
+    val script = writer.withPreamble(body, (written.map(_.text) :+ body).mkString("\n"))
+    val preamble = script.length - body.length
+    // A class is written before the first nonempty line of the statements after it.
+    val offsets = kept.map(_._2).zip(kept.map(_._1.length + 1).scanLeft(0)(_ + _))
+    val at = written.zip(before).map((part, index) => part.spelled -> (preamble + offsets.find(_._1 >= index).fold(body.length)(_._2))).toMap
+    (written, script, at)
   }
 
   /** `expression` as one Python module, as execution runs it: startup as it is, without `def main()`. */
@@ -100,7 +115,8 @@ object BeToPython {
 
   /** The module's layout, statements and definitions; values are [[PythonValues]]'. */
   private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
-    val names: PythonNames = PythonNames(humanLanguage)
+    val names: PythonNames = PythonNames(humanLanguage,
+      root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet)
     import names.*
     val initialScope: PythonScope = PythonScope(Set.empty, Set.empty)
     private val values = PythonValues(names, humanLanguage, withoutUnparsable, node)

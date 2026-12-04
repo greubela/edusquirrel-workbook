@@ -33,6 +33,43 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
     CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer)
 
+  /** An editor of `state` writing the answer's definition order as `temporaryAnswer`, whose texts `written` records. */
+  private final class Opened(text: String) {
+    val state: Var[ProgrammingStateInternalRepresentation] = Var(ProgrammingStateInternalRepresentation.fromRaw(text, Python))
+    val written: Var[Vector[String]] = Var(Vector.empty)
+    private val temporary = state.zoomLazy[ProgrammingStateInternalRepresentation](current => current)((_, next) => { written.update(_ :+ next.text); next })
+    val component: CodeComponentEditor = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
+      config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
+      temporaryAnswer = Some(temporary))
+  }
+  private def later(milliseconds: Int): Future[Unit] = {
+    val done = scala.concurrent.Promise[Unit]()
+    js.timers.setTimeout(milliseconds)(done.success(()))
+    done.future
+  }
+
+  test("an opened answer whose module code sits on both sides of a class is written once in definition order, as TEMPORARY") {
+    val opened = Opened("print(1)\n\nclass Box:\n    pass\n\nprint(Box())")
+    val ordered = "class Box:\n    pass\n\nprint(1)\n\nprint(Box())"
+    mountedAsync(view(opened.component)) { root =>
+      eventually(opened.written.now().nonEmpty, "the ordered answer is written").flatMap(_ => later(100)).map { _ =>
+        assertEquals(opened.written.now(), Vector(ordered), "written once")
+        assertEquals(opened.state.now().text, ordered)
+        click(buttonNamed(root, "Full Mode"))
+        assertEquals(valueOf(one(root, "textarea.code-mirror-editor__fallback")), ordered, "the editor shows the ordered answer")
+      }
+    }
+  }
+
+  test("an opened answer already in definition order, or one that cannot be ordered, is not written") {
+    Seq("import json\n\nclass Box:\n    pass\n\nprint(Box())", "n = int(input())\n\nclass Grid:\n    size = n\n\nprint(Grid.size)").foldLeft(Future.unit) {
+      (done, text) => done.flatMap { _ =>
+        val opened = Opened(text)
+        mountedAsync(view(opened.component))(_ => later(200).map(_ => assertEquals(opened.written.now(), Vector.empty, text)))
+      }
+    }
+  }
+
   test("Python opens main, retains unfinished method edits, and full mode keeps the classes") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n", Python))
     val component = editor(state)

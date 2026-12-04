@@ -170,8 +170,8 @@ private[vm] object BeToJava {
           case BeAssignVariable(target, _) => javaName(target)
           case variable: BeDefineVariable => javaName(variable)
         }.toSet)
-        final case class Parts(classes: Vector[WrittenPart] = Vector.empty, fields: Vector[String] = Vector.empty,
-            methods: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty) {
+        final case class Parts(classes: Vector[WrittenPart] = Vector.empty, members: Vector[(Boolean, String)] = Vector.empty,
+            comments: Vector[String] = Vector.empty) {
           def withComments(text: String): String = (comments :+ text).mkString("\n")
         }
         // Comments stay with the item that follows them.
@@ -183,16 +183,20 @@ private[vm] object BeToJava {
             parts.copy(classes = parts.classes :+ part(Some(definition),
               parts.withComments(node(definition, scope.copy(insideMain = false))._1)), comments = Vector.empty)
           case (parts, BeAssignVariable(target, value)) =>
-            parts.copy(fields = parts.fields :+ parts.withComments(s"static ${javaType(target)} ${javaName(target)} = ${values.value(value, scope)};"),
+            parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${javaType(target)} ${javaName(target)} = ${values.value(value, scope)};")),
               comments = Vector.empty)
           case (parts, variable: BeDefineVariable) =>
-            parts.copy(fields = parts.fields :+ parts.withComments(s"static ${variableLine(variable, scope)};"), comments = Vector.empty)
+            parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${variableLine(variable, scope)};")), comments = Vector.empty)
           case (parts, other) =>
-            parts.copy(methods = parts.methods :+ parts.withComments(node(other, scope)._1), comments = Vector.empty)
+            parts.copy(members = parts.members :+ (false -> parts.withComments(node(other, scope)._1)), comments = Vector.empty)
         }
         val body = node(BeSequence.optionalBody((layout.main ++ entryBody).toList), scope)._1.trim
         val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
-        val groups = Seq(parts.fields.mkString("\n")).filter(_.nonEmpty) ++ parts.methods :+ main
+        // Members in the module's order; consecutive fields form one group.
+        val groups = parts.members.foldLeft(Vector.empty[(Boolean, String)]) {
+          case (done, (true, field)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + field))
+          case (done, member) => done :+ member
+        }.map(_._2) :+ main
         // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
         // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
         parts.classes :+ part(None, s"class Main {\n${indent(groups.mkString("\n\n"))}\n}")

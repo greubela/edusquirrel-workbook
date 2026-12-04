@@ -2,7 +2,7 @@ package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.ParsedProgram
-import it.evadid.vm.conversion.pythoncode.PythonModuleText
+import it.evadid.vm.conversion.DefinitionOrder
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceSpan
 
@@ -58,7 +58,7 @@ object ProgramOwners {
     val replacements = Option.when(current.size == edited.size)(current.zip(edited)).flatMap(_.foldLeft(Option(Vector.empty[Option[Replacement]])) {
       case (done, ((_, ranges), (_, after))) => done.flatMap(found => replacement(text, ranges, after.trim).map(found :+ _))
     })
-    replacements.fold(joinedWritten(parsed.language, edited)) { found =>
+    replacements.fold(joinedWritten(parsed.language, text, current, edited)) { found =>
       // Each range with the length its replacement adds, in text order: a range moves by what those before it add.
       val ranges = current.zip(found).zipWithIndex.flatMap { case (((_, owned), replaced), owner) =>
         owned.zipWithIndex.map { case ((start, end), index) =>
@@ -78,11 +78,13 @@ object ProgramOwners {
     }
   }
 
-  /** `owners` as one new text, where [[written]] cannot place them: Java's classes; Python's module imports, classes and
-    * the rest of its module code ([[PythonModuleText.join]]: class bodies may use the imports); separated by a blank line.
+  /** `owners` as one new text, where [[written]] cannot place them, separated by a blank line: Java's classes; Python's
+    * module code with each class where it was read from (while the module code is unchanged), a new class next to the
+    * one before it, and otherwise all classes after the module code; classes after the module code's first script
+    * statement then move before it as [[DefinitionOrder]] allows ([[ordered]]).
     */
-  private def joinedWritten(language: ProgrammingLanguage, owners: Owners): Written = {
-    val found = parts(language, owners)
+  private def joinedWritten(language: ProgrammingLanguage, text: String, current: Placed, owners: Owners): Written = {
+    val found = parts(language, text, current, owners)
     val at = found.scanLeft(0)((offset, part) => offset + part._3.length + 2)
     Written(found.map(_._3).mkString("\n\n"), owners.zipWithIndex.map { case ((name, _), owner) =>
       name -> found.zip(at).collect { case ((`owner`, from, part), offset) => Piece(from, offset, part.length) }
@@ -90,16 +92,85 @@ object ProgramOwners {
   }
 
   /** The parts [[joinedWritten]] joins, in order: each owner's index, the part's offset in the owner's text and the part. */
-  private def parts(language: ProgrammingLanguage, owners: Owners): Vector[(Int, Int, String)] = language match {
+  private def parts(language: ProgrammingLanguage, text: String, current: Placed, owners: Owners): Vector[(Int, Int, String)] = language match {
     case Python =>
       val module = owners.indexWhere(_._1 == PythonMethodEditing.module)
-      val classes = owners.indices.filterNot(_ == module)
+      val classes = owners.indices.filterNot(_ == module).toVector
       val script = owners.lift(module).fold("")(_._2)
-      PythonModuleText.parts(classes.map(owners(_)._2.trim), script.trim).map {
-        case (Left(index), part) => (classes(index), leading(owners(classes(index))._2), part)
-        case (Right(offset), part) => (module, leading(script) + offset, part)
-      }
+      val ranges = current.find(_._1 == PythonMethodEditing.module).fold(Vector.empty)(_._2)
+      val read = ranges.map((start, end) => text.substring(start, end))
+      val unchanged = script.trim == read.mkString("\n\n")
+      val pieces = if unchanged then read.zip(read.scanLeft(leading(script))((from, piece) => from + piece.length + 2)).map((piece, from) => from -> piece)
+        else Vector(leading(script) -> script.trim)
+      // The index of the piece each class is written before: where it was read from, else next to a class before or after it.
+      val known = classes.map(index => current.find((name, _) => unchanged && sameName(name, owners(index)._1))
+        .map((_, placed) => ranges.count(_._1 < placed.headOption.fold(0)(_._1))))
+      val anchors = known.indices.map(index => known(index).orElse(known.take(index).flatten.lastOption).orElse(known.drop(index).flatten.headOption)
+        .getOrElse(pieces.size))
+      val joined = (0 to pieces.size).toVector.flatMap { piece =>
+        classes.indices.filter(anchors(_) == piece).map(index => (classes(index), leading(owners(classes(index))._2), owners(classes(index))._2.trim)) ++
+          pieces.lift(piece).map((from, part) => (module, from, part))
+      }.filter(_._3.nonEmpty)
+      ordered(joined, module, classes.indices.filter(known(_).isEmpty && known.forall(_.isEmpty)).map(classes).toSet)
     case _ => owners.indices.map(index => (index, leading(owners(index)._2), owners(index)._2.trim)).filter(_._3.nonEmpty).toVector
+  }
+
+  /** `joined`, the parts of a Python module (`module` the module code's owner), with the classes after the module code's
+    * first script statement moved before it, as [[DefinitionOrder]] reads the joined text: those of its definitions
+    * block, up to the first class that stays or module definition after that statement (the module code keeps its
+    * order). The owners `unplaced` were joined after the module code for want of a place, so what the script reads of
+    * their names does not keep them there.
+    */
+  private def ordered(joined: Vector[(Int, Int, String)], module: Int, unplaced: Set[Int]): Vector[(Int, Int, String)] = {
+    val text = joined.map(_._3).mkString("\n\n")
+    val starts = joined.scanLeft(0)((offset, part) => offset + part._3.length + 2)
+    def partOf(offset: Int) = starts.lastIndexWhere(_ <= offset).min(joined.size - 1)
+    val parsed = it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation.single(Python, text, Set.empty).parsed
+    parsed.definitionStatements.map(statements => DefinitionOrder.of(statements.map(statement =>
+      if unplaced(joined(partOf(statement.value.end - 1))._1) then statement.copy(binds = Set.empty) else statement))).flatMap { order =>
+      val block = order.definitions.toSet
+      order.rest.minByOption(_.start).flatMap { first =>
+        val part = partOf(first.end - 1)
+        // The parts after the first script statement, each as often as it holds statements, and whether they are in the block.
+        val after = order.all.filter(_.start >= first.start).sortBy(_.start).map(span => partOf(span.end - 1) -> block(span))
+        val moving = after.foldLeft((Vector.empty[Int], false)) { case ((done, blocked), (index, inBlock)) =>
+          if blocked then (done, true)
+          else if joined(index)._1 == module then (done, inBlock)
+          else if inBlock then (done :+ index, false)
+          else (done, true)
+        }._1.distinct
+        Option.when(moving.nonEmpty) {
+          val (owner, from, code) = joined(part)
+          val cut = (first.start - starts(part)).max(0)
+          val rest = code.substring(cut)
+          val split = Vector((owner, from, code.substring(0, cut).trim), (owner, from + cut + leading(rest), rest.trim))
+          joined.indices.toVector.flatMap { index =>
+            if index == part then (split.head +: moving.map(joined) :+ split.last).filter(_._3.nonEmpty)
+            else if moving.contains(index) then Vector.empty
+            else Vector(joined(index))
+          }
+        }
+      }
+    }.getOrElse(joined)
+  }
+
+  /** `text` (read as `parsed`) in [[DefinitionOrder]]'s order, where Python's module code sits on both sides of a class
+    * and moving its definitions above its script statements changes the text; `None` otherwise. Each moved statement
+    * keeps its comments and the whitespace before it.
+    */
+  def inDefinitionOrder(parsed: ParsedProgram, text: String): Option[String] = {
+    val gaps = python(text, parsed.classes).lastOption.fold(Vector.empty)(_._2)
+    val split = parsed.classes.exists((_, span) => gaps.exists(_._2 <= span.start) && gaps.exists(_._1 >= span.end))
+    parsed.definitionOrder.filter(_ => split && parsed.language == Python).flatMap { order =>
+      val source = order.all.sortBy(_.start)
+      Option.when(order.all != source) {
+        val before = source.zip("" +: source.zip(source.drop(1)).map((previous, next) => text.substring(previous.end, next.start))).toMap
+        text.substring(0, source.head.start) + order.all.zipWithIndex.map { (span, index) =>
+          val separator = if index == 0 then "" else Some(before(span)).filter(_.contains('\n')).getOrElse("\n\n")
+          separator + text.substring(span.start, span.end)
+        }.mkString + text.substring(source.last.end)
+      }
+    }
   }
 
   /** The length of the whitespace `code` starts with, as `String.trim` trims it. */

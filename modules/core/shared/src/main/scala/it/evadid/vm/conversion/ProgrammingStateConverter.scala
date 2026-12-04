@@ -205,7 +205,7 @@ object ProgrammingStateConverter {
       writer => writer.step(humanLanguage)(program))
 
   /** `program` written as one Java or Python module, names spelled in `humanLanguage`: Java's classes (global code as
-    * `Main`), Python's classes before its module code (an empty program as its called entry function); the module meta
+    * `Main`), Python's module code with its classes where the writer places them (an empty program as its called entry function); the module meta
     * holds what Python cannot show (visibilities).
     */
   def writtenModule(program: ProgrammingStateBeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English)
@@ -213,9 +213,8 @@ object ProgrammingStateConverter {
     if language == AppLanguage.Java then written(program, SourceKind.JavaCompilationUnit, humanLanguage)
       .map(code => javacode.JavaWriter.classTexts(code).values.mkString("\n\n") -> ModuleMeta.empty)
     else written(program, SourceKind.PythonModule, humanLanguage).map { code =>
-      val (classes, script) = pythoncode.PythonWriter.sources(code)
-      pythoncode.PythonModuleText.join(classes.values.toSeq, if script.trim.isEmpty && classes.isEmpty then emptyPythonModule else script.trim) ->
-        code.meta
+      val module = pythoncode.PythonWriter.whole(code)
+      (if module.isEmpty then emptyPythonModule else module) -> code.meta
     }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */

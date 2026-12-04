@@ -10,11 +10,13 @@ import it.evadid.util.logging.Logger
   * has no such tab. `resetToDefault` records a manual reset through the interaction controller, which owns the
   * exercise's default answer. Editors that keep drafts ([[EvaCommitControls]]) write commits leaving drafts to
   * `partialAnswer` (the answer as a MINOR change; Eva's answer without one) and commit everything on
-  * `commitRequests` (before grading or running).
+  * `commitRequests` (before grading or running). An opened Python answer whose module code sits on both sides of a
+  * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; Eva's answer without one).
   */
 final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, humanLanguage: Signal[HumanLanguage],
     projectName: String = "program",
     trace: Option[it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource] = None,
     resetToDefault: Option[() => Unit] = None,
     partialAnswer: Option[Var[it.evadid.workbook.interactions.programming.state.ProgrammingState]] = None,
+    temporaryAnswer: Option[Var[it.evadid.workbook.interactions.programming.state.ProgrammingState]] = None,
     commitRequests: EventStream[Unit] = EventStream.empty)

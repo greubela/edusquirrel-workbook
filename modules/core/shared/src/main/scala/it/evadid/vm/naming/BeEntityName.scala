@@ -69,10 +69,11 @@ object BeEntityName {
     // programs printed names so (GdpDeployedData).
     override def toString: String = s"BeEntityNamePartsBased($languageMapWithPartsString)"
 
+    /** A constant's spelling (`DEFAULT`, `MAX_SIZE`, [[NamingStyle.isConstant]]) is kept in every naming style. */
     override def getNameIn(humanLanguage: HumanLanguage, namingStyle: NamingStyle): String = {
       val partsString: String = languageMapWithPartsString.getInLanguage(humanLanguage)
-      val parts: List[String] = NamingStyle.fromAnyNotationToParts(partsString)
-      namingStyle.applyStyle(parts)
+      if NamingStyle.isConstant(partsString) then partsString
+      else namingStyle.applyStyle(NamingStyle.fromAnyNotationToParts(partsString))
     }
 
     override def spelling(humanLanguage: HumanLanguage): String = languageMapWithPartsString.getInLanguage(humanLanguage)

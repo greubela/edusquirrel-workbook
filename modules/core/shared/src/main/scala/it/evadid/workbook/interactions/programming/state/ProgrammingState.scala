@@ -314,6 +314,14 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
     ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(
       text = it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited).text))))
 
+  /** This Python program with its module code's definitions moved above its script statements where its module code
+    * sits on both sides of a class and that changes the text ([[it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder]]),
+    * as an editor saves it once on opening; `None` otherwise.
+    */
+  def inDefinitionOrder: Option[ProgrammingStateInternalRepresentation] =
+    it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder(parsed, text).map(ordered =>
+      ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(text = ordered)))))
+
   /** This program with the classes `classes` (Python's module code stays). */
   def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateInternalRepresentation =
     withOwners(classes.toVector ++ owners.filter(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))

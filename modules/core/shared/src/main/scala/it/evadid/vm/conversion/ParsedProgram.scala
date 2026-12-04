@@ -49,4 +49,15 @@ enum ParsedProgram {
     }
     case Python(read) => read.program.globalCode.flatMap(_.statements).collect { case owner: PythonClassDef[?] => owner.name -> owner.span }
   }
+
+  /** Python's top-level statements in [[DefinitionOrder]]'s order, each by its span with the comments before it;
+    * `None` for Java and for a module with a line the grammar cannot read.
+    */
+  private[vm] def definitionOrder: Option[DefinitionOrder.Ordered[SourceSpan]] = definitionStatements.map(DefinitionOrder.of)
+
+  /** Python's top-level statements as [[DefinitionOrder]] reads them, in source order; `None` as for [[definitionOrder]]. */
+  private[vm] def definitionStatements: Option[Vector[DefinitionOrder.Statement[SourceSpan]]] = this match {
+    case Java(_) => None
+    case Python(read) => read.program.globalCode.headOption.flatMap(pythoncode.PythonDefinitionOrder.statements)
+  }
 }
