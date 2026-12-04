@@ -44,7 +44,9 @@ case class CodeMirrorEditor(
     caret: Var[Option[Int]] = Var(None),
     /** Marks of the document's uncommitted changes. */
     changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil),
-    /** Notes in the line gutter (their lines and messages; columns are ignored). */
+    /** Notes in the line gutter (their lines, messages and severities; columns are ignored): those of severity
+      * [[CodeMirrorEditor.Diagnostic.info]] share an information sign, the others a warning sign.
+      */
     lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     /** Green flags in the run gutter, each running a main method ([[mainRuns]]). */
     runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil)
@@ -135,7 +137,8 @@ case class CodeMirrorEditor(
                   diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(note =>
-                    js.Dynamic.literal(line = note.line, message = note.message).asInstanceOf[js.Object])*)))(using ctx.owner)
+                    js.Dynamic.literal(line = note.line, message = note.message, severity = note.severity,
+                      icon = if note.severity == Diagnostic.info then UiIcon.Info.url else "").asInstanceOf[js.Object])*)))(using ctx.owner)
                   runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
                   caret.signal.foreach(_.foreach { offset =>
@@ -190,6 +193,11 @@ object CodeMirrorEditor {
     def toJs: js.Object = js.Dynamic.literal(line = line, title = run.title(label, labelShown = false), label = s"$label: ${main.label}",
       icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warning = run.warning.getOrElse(""),
       disabled = !run.runnable).asInstanceOf[js.Object]
+  }
+
+  object Diagnostic {
+    /** The severity of information that is no warning: a gutter note's neutral sign. */
+    val info: String = "info"
   }
 
   final case class Diagnostic(

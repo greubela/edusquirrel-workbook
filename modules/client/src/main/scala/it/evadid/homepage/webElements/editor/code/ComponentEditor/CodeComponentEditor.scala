@@ -166,7 +166,7 @@ final class CodeComponentEditor(
     case _ => Nil
   }
   private val marking = UncommittedMarks(state.signal, () => state.now(), language.diagram, conversion, humanLanguage,
-    labels(Key.Unreadable), labels(Key.Transformation))
+    labels(Key.Unreadable), labels(Key.Transformation), labels(Key.Intrinsics))
   /** The green flags on the first shown line of each main method in the printed program, none without `runMain`; the
     * fragment editors show those within their fragment.
     */
@@ -221,6 +221,7 @@ final class CodeComponentEditor(
     showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
     labels = labels.uml,
     notes = marking.diagramNotes,
+    information = marking.diagramInformation,
     unknown = unknownClasses,
     editable = structureReady,
     mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(mains.map(_.map(_.path).toSet).distinct, Observer(run), runState)))

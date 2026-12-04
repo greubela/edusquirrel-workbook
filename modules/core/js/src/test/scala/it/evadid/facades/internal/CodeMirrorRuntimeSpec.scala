@@ -150,6 +150,26 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
+  test("line notes of severity info share a neutral information sign; other notes the warning sign") {
+    withLibraries { _ =>
+      val parent = host()
+      val handle = editor(parent, "a = [1]\nb = a[0]\nc = 2")
+      def signs(selector: String) = parent.querySelectorAll(selector).toList
+      handle.setLineNotes(js.Array[js.Object](
+        js.Dynamic.literal(line = 1, message = "new list", severity = "info", icon = "info.svg"),
+        js.Dynamic.literal(line = 2, message = "rewritten", severity = "warning"),
+        js.Dynamic.literal(line = 2, message = "list item (get)", severity = "info", icon = "info.svg"),
+        js.Dynamic.literal(line = 2, message = "print", severity = "info", icon = "info.svg")))
+      tick().map { _ =>
+        assertEquals(signs(".cm-edusquirrel-line-info").map(_.getAttribute("title")), List("new list", "list item (get)\n\nprint"))
+        assertEquals(signs(".cm-edusquirrel-line-note").map(_.getAttribute("title")), List("rewritten"),
+          "information alone shows no warning sign")
+        assert(signs(".cm-edusquirrel-line-info").forall(_.getAttribute("style").contains("info.svg")))
+        handle.destroy()
+      }
+    }
+  }
+
   test("diagnostics decorate the document until replaced, cleared or a new document is set") {
     withLibraries { libs =>
       val parent = host()

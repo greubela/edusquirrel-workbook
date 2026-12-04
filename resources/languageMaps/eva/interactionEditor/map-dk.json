@@ -146,6 +146,7 @@
   "CodeComponentEditor-DraftWarning": "Dit udkast bevares. Afslut parenteser eller kommentarer her, eller åbn hele kildekoden for at fortsætte.",
   "CodeComponentEditor-Unreadable": "Denne kode kan endnu ikke læses.",
   "CodeComponentEditor-Transformation": "Ved overførsel eller skift af sprog ændres dette: {description}",
+  "CodeComponentEditor-Intrinsics": "Indbyggede funktioner brugt her (ens i alle sprog): {meanings}",
   "CodeComponentEditor-Commit": "Overfør",
   "CodeComponentEditor-CommitHint": "Overfør dine ændringer nu (Ctrl+S); læsbare ændringer overføres af sig selv efter en pause.",
   "CodeComponentEditor-Committed": "Ingen ugemte ændringer",

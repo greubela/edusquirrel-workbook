@@ -109,6 +109,11 @@ final case class CodeComponentEditorState(
   (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description. Drafts the forced commit leaves
   (`EvaCommitControls.forcedLeft`) disable Run and the flags, naming their definitions
   ([run state](program-analysis-and-execution.md#run-state)).
+- Built-ins: from the same analysis, a line's shared built-ins (`ConversionAnalysis.intrinsics`) are a gutter note of
+  severity `info` (`UncommittedMarks.notes`): a neutral information sign (`UiIcon.Info`) after the flag and the warning
+  sign (`CodeMirrorLineMarkers`), its title listing them. It is no warning: it neither shows the warning sign nor affects
+  Run or commits. CodeMirror hides gutters from assistive technology, so the class diagram's entries carry the same text
+  in their accessible description only (`UncommittedMarks.diagramInformation`).
 
 ## Key code
 
