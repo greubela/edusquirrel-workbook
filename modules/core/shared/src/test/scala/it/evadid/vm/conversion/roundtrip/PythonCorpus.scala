@@ -27,7 +27,13 @@ object PythonCorpus {
     supported("comment line", py("# a note", "print(1)")),
     supported("comment after code", py("print(1)  # a note")),
     supported("module docstring", py("\"\"\"What this does.\"\"\"", "print(1)")),
-    unsupported("print end", py("print(1, end=\"\")"), "end="),
+    supported("print end", py("print(1, end=\"\")", "print(2)")),
+    supported("print end text", py("for i in range(3):", "    print(i, end=\" \")", "print()")),
+    // Java joins several values to one text and prints at least the empty text, as for print.
+    supported("print end several values", py("print(\"a\", 1, end=\", \")", "print(end=\"\")", "print(2, end=\"\\n\")")).copy(
+      normalizedThroughJava = Some(py("print((\"a\" + \" \") + (str(1) + \", \"), end=\"\")", "print(\"\", end=\"\")", "print(2)"))),
+    supported("print end to stderr", py("import sys", "print(\"oops\", end=\"\", file=sys.stderr)", "print(\"!\", file=sys.stderr)")),
+    unsupported("print end variable", py("ending = \";\"", "print(1, end=ending)"), "end="),
     unsupported("print sep", py("print(1, 2, sep=\",\")"), "sep=")
   )
 

@@ -64,6 +64,9 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     assertEquals(IntrinsicSpellings.spelling(SnapLanguage, Seq("turtle", "speed"), 1), None)
     assertEquals(IntrinsicSpellings.spelling(Java, Seq("print_to_err"), 1), Some(Seq("System", "err", "println")))
     assertEquals(IntrinsicSpellings.spelling(SnapLanguage, Seq("print"), 1), Some(Seq("bubble")))
+    assertEquals(IntrinsicSpellings.spelling(Java, Seq("print_inline"), 1), Some(Seq("System", "out", "print")))
+    assertEquals(IntrinsicSpellings.spelling(Java, Seq("print_inline_to_err"), 1), Some(Seq("System", "err", "print")))
+    assertEquals(IntrinsicSpellings.spelling(SnapLanguage, Seq("print_inline"), 1), None)
     // Themes the binder reads by name are only written.
     assert(IntrinsicSpellings.of(Java, Seq("Turtle", "turnRight")).isEmpty)
   }
