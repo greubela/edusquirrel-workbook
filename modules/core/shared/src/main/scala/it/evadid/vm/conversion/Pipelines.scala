@@ -94,12 +94,18 @@ private[conversion] object Pipelines {
       Declared(read.textOf(tree), Declarations.of(read.textOf(tree), tree))
     }.cachedBy(_.texts, Some(64))
 
-    /** A text as editors read it: its Parsed layer as a program's only module ([[SourceView]], its declarations read
-      * when asked), kept per text.
+    /** A text as editors read it: its Parsed layer as a program's only module ([[SourceView]]), then its declarations,
+      * read when asked; kept per text.
       */
-    val sourceView: SyncPipeline[String, SourceView] = frontend.parse.andThen(step(s"$id-source-view", PipelineLayer.Parsed,
-      s"View the $name text as written", s"Den $name-Text wie geschrieben ansehen")((read: SourceProgram[frontend.Node[Parsed]]) =>
-      SourceView(asParsed(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single).cachedBy(identity, Some(64))
+    val sourceView: SyncPipeline[String, SourceView] = {
+      val viewing = frontend.parse.andThen(step(s"$id-source-view", PipelineLayer.Parsed, s"View the $name text as written",
+        s"Den $name-Text wie geschrieben ansehen")((read: SourceProgram[frontend.Node[Parsed]]) =>
+        SourceView(asParsed(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single)
+      new SyncPipeline[String, SourceView] {
+        override val steps: Vector[PipelineStepInfo] = viewing.steps ++ declarations.steps
+        override def apply(text: String): PipelineResult[SourceView] = viewing(text)
+      }.cachedBy(identity, Some(64))
+    }
 
     /** A text's declarations as UML boxes, read as written. */
     val umlDiagram: SyncPipeline[String, U] = frontend.parse.andThen(declarations).andThen(umlClasses).adaptedFrom(frontend.single)
@@ -108,7 +114,7 @@ private[conversion] object Pipelines {
       * ([[SourceView.definitions]]), and the module's language.
       */
     val definitionPaths: SyncPipeline[Vector[RawModule], ModuleDefinitions] = new SyncPipeline[Vector[RawModule], ModuleDefinitions] {
-      override val steps: Vector[PipelineStepInfo] = sourceView.steps ++ declarations.steps
+      override val steps: Vector[PipelineStepInfo] = sourceView.steps
       override def apply(modules: Vector[RawModule]): PipelineResult[ModuleDefinitions] =
         modules.foldLeft[PipelineResult[ModuleDefinitions]](PipelineResult.Succeeded(Map.empty)) { (done, module) =>
           Pipeline.continue(done)(sofar => sourceView(module.text).map(view => sofar.updated(module.id, frontend.language -> view.definitions)))
