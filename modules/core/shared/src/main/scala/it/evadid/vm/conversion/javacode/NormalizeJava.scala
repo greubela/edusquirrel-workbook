@@ -12,7 +12,8 @@ import it.evadid.vm.conversion.layer.AppliedPattern
   * assignments are Parsed only: `x op= y` becomes `x = x op y`, except `x /= y` and `x %= y`, whose implicit narrowing
   * depends on the operands' widths: they become `x = narrowed(x op y)` ([[JavaNarrowed]]). An increment `i++` or `--i`
   * as a statement or a loop's update becomes `i = i + 1`; inside other expressions it stays (and has no shared form).
-  * The other normalizing patterns run on the Normalized tree ([[JavaTreePattern]], [[MoveMainMethodsToGlobalCode]]).
+  * Array brackets after a declared name belong to its type: `int a[]` (a field, local or parameter) is `int[] a`, and
+  * `int values()[]` returns `int[]`. The other normalizing patterns run on the Normalized tree ([[JavaTreePattern]], [[MoveMainMethodsToGlobalCode]]).
   */
 private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] {
   override val id = "java-normalize"
@@ -20,7 +21,8 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
   override val layer: PipelineLayer = PipelineLayer.Normalized
 
   override val description: LanguageMap[HumanLanguage] = PipelineMessage(
-    "Java's shorthand assignments become plain assignments.", "Javas Kurzformen von Zuweisungen werden einfache Zuweisungen.")
+    "Java's shorthand assignments and array brackets after names become their plain forms.",
+    "Javas Kurzformen von Zuweisungen und Array-Klammern nach Namen werden ihre einfachen Formen.")
 
   /** Relevant: written back, `x += y` reads `x = x + y`. */
   val compoundAssignment: PatternInfo = PatternInfo("java-compound-assignment", relevant = true,
@@ -29,7 +31,11 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
   val increment: PatternInfo = PatternInfo("java-increment", relevant = true, "An increment i++ becomes i = i + 1.",
     "Ein Inkrement i++ wird i = i + 1.")
 
-  override val patterns: Vector[PatternInfo] = Vector(compoundAssignment, increment)
+  /** Relevant: written back, `int a[]` reads `int[] a`. */
+  val bracketsAfterName: PatternInfo = PatternInfo("java-array-brackets-after-name", relevant = true,
+    "Array brackets after a name, int a[], move to the type: int[] a.", "Array-Klammern nach einem Namen, int a[], gehören zum Typ: int[] a.")
+
+  override val patterns: Vector[PatternInfo] = Vector(compoundAssignment, increment, bracketsAfterName)
 
   override def rewrite(read: SourceProgram[JavaCompilationUnit[Parsed]]): StepResult[Program[JavaCompilationUnit[Normalized]]] =
     StepResult.Succeeded(read.program.map(unit), read.program.subtree.toVector.flatMap {
@@ -39,6 +45,8 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
         Some(AppliedPattern.diagnostic(increment, PipelineLocation.of(statement.origin)))
       case loop: JavaFor[?] => loop.update.collect { case update: JavaUpdate[?] if assignable(update.operand) =>
         AppliedPattern.diagnostic(increment, PipelineLocation.of(update.origin)) }
+      case node: JavaVariableDeclaration[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, PipelineLocation.of(node.origin)))
+      case node: JavaMethodDef[?] if node.bracketsAfterName > 0 => Some(AppliedPattern.diagnostic(bracketsAfterName, PipelineLocation(Some(node.origin.module), node.signature)))
       case _ => None
     })
 
@@ -65,9 +73,15 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
 
   private def annotation(value: JavaAnnotation[Parsed]): JavaAnnotation[Normalized] = JavaAnnotation(value.origin, value.name, value.arguments.map(expression))
 
+  /** `javaType` with `brackets` array dimensions more. */
+  private def arrayOf(javaType: JavaType, brackets: Int): JavaType = (0 until brackets).foldLeft(javaType)((element, _) => JavaType.ArrayOf(element))
+
+  /** The origin of a declaration with `brackets` after its name, which moves them to its type. */
+  private def declared(origin: Origin, brackets: Int): Origin = if brackets > 0 then origin.replacedBy(bracketsAfterName.id) else origin
+
   def variable(value: JavaVariableDeclaration[Parsed]): JavaVariableDeclaration[Normalized] =
-    JavaVariableDeclaration(value.origin, value.name, value.javaType, value.value.map(expression), value.modifiers, value.annotations.map(annotation),
-      value.varargs, value.bracketsAfterName)
+    JavaVariableDeclaration(declared(value.origin, value.bracketsAfterName), value.name, arrayOf(value.javaType, value.bracketsAfterName),
+      value.value.map(expression), value.modifiers, value.annotations.map(annotation), value.varargs)
 
   private def switchCase(value: JavaSwitchCase[Parsed]): JavaSwitchCase[Normalized] =
     JavaSwitchCase(value.origin, value.labels.map(expression), block(value.body))
@@ -109,9 +123,9 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
       definition.implementsTypes, block(definition.body), definition.kind, definition.typeParameters, definition.permits,
       definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.origin, constant.name,
         constant.arguments.map(expression), constant.body.map(block), constant.annotations.map(annotation))), definition.annotations.map(annotation))
-    case method: JavaMethodDef[Parsed] => JavaMethodDef(method.origin, method.name, method.modifiers, method.returnType, method.parameters.map(variable),
-      method.body.map(block), method.signature, method.typeParameters, method.throws, method.annotations.map(annotation), method.bracketsAfterName,
-      method.defaultValue.map(expression), method.compact)
+    case method: JavaMethodDef[Parsed] => JavaMethodDef(declared(method.origin, method.bracketsAfterName), method.name, method.modifiers,
+      method.returnType.map(arrayOf(_, method.bracketsAfterName)), method.parameters.map(variable), method.body.map(block), method.signature,
+      method.typeParameters, method.throws, method.annotations.map(annotation), defaultValue = method.defaultValue.map(expression), compact = method.compact)
     case declaration: JavaVariableDeclaration[Parsed] => variable(declaration)
     case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))
     case JavaCompoundAssignment(origin, target, operator, assigned) =>

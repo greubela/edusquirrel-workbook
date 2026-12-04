@@ -66,7 +66,6 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       "    static <T> T first(T value) { return value; }" -> "Generic methods are not supported",
       "    static void read() throws Exception { }" -> "throws clauses are not supported",
       "    static int sum(int... values) { return 0; }" -> "Variable arguments",
-      "    static int first(int values[]) { return 0; }" -> "Array brackets after a name",
       "    static synchronized void step() { }" -> "The modifier synchronized is not supported",
       "    static java.util.TreeMap<String, Integer> counts() { return null; }" -> "generic type java.util.TreeMap<String, Integer>",
       "    static { System.out.println(1); }" -> "Static initializer blocks are not supported",
@@ -77,7 +76,6 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
   test("statements without a shared form are unsupported") {
     Seq(
       "int a = 1, b = 2;" -> "several variables",
-      "int values[] = {1, 2};" -> "Array brackets after a name",
       "java.util.TreeMap<String, Integer> m = null;" -> "generic type",
       "assert 1 > 0 : \"positive\";" -> "assert statements are not supported",
       "outer: for (int i = 0; i < 3; i++) { break outer; }" -> "Labeled statements are not supported",
