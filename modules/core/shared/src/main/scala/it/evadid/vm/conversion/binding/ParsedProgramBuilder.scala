@@ -44,6 +44,16 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   def build(source: NeutralProgram, dependencies: Set[BeDependency]): Result =
     ParsedProgramBuilder.bindParts(Seq(this -> source), dependencies, readsSnap = language == SnapLanguage)
 
+  /** A part's bound top-level `statements` in the order and form this language runs them: Java's methods before the
+    * fields calling them ([[JavaToExpression.arranged]]), Python without an empty entry function
+    * ([[PythonToExpression.arranged]]). Every part of this language is arranged so, alone or with parts of others.
+    */
+  private def arranged(statements: List[BeExpression]): List[BeExpression] = language match {
+    case Java => JavaToExpression.arranged(statements)
+    case Python => PythonToExpression.arranged(statements)
+    case _ => statements
+  }
+
   /** `value`, recorded as coming from `origin` in the source. */
   private def located(value: BeExpression, origin: Option[SourceSpan]): ParseStep[BeExpression] =
     ParseStep(context => (value, origin.fold(context)(span => context.withSources(_.origin(value, span)))))
@@ -631,7 +641,11 @@ private[conversion] object ParsedProgramBuilder {
       case definition: S.FunctionDef => definition.name
       case definition: S.ClassDef => definition.name
     }.toSet, overloaded(inferred))
-    val (statements, context) = ParseStep.traverse(bound.toList)((builder, statements) => builder.block(statements)).map(_.flatten).run(reserved)
-    Result(BeSequence.optionalBody(statements), context, context.sources.functions, context.sources.origins, context.sources.missingLibraries)
+    val (blocks, context) = ParseStep.traverse(bound.toList)((builder, statements) =>
+      builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved)
+    // A definition a language's arrangement leaves out (Python's empty entry function) is no source function.
+    val left = blocks.flatMap((block, kept) => if block.size == kept.size then Nil else block.filterNot(statement => kept.exists(_ eq statement)))
+    Result(BeSequence.optionalBody(blocks.flatMap(_._2)), context, context.sources.functions.filterNot((_, definition) => left.exists(_ eq definition)),
+      context.sources.origins, context.sources.missingLibraries)
   }
 }
