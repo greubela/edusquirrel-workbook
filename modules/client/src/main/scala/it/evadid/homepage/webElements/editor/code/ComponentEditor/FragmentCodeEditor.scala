@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import com.raquo.airstream.core.Transaction
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -215,7 +216,10 @@ abstract class FragmentCodeEditor[S, I](
   override def getDomElement(): Element = div(
     cls := cssClass,
     onMountCallback { ctx =>
-      state.signal.foreach(source => fragment.now().foreach(refresh(source, _)))(using ctx.owner)
+      // Each refresh reads the fragment and its text in a transaction of its own, after the writes already queued: the
+      // selection that mounts this editor selects its fragment first, which the fragment of its last mount must not
+      // replace.
+      state.signal.foreach(_ => new Transaction(_ => fragment.now().foreach(refresh(state.now(), _))))(using ctx.owner)
       // After the edit that opened this editor has reached the answer.
       Future(placePendingCursor())
       val lifetime = new Subscription(ctx.owner, () => ())
