@@ -104,7 +104,7 @@ private[conversion] object StateConversion {
     */
   val converting: SyncPipeline[(ProgrammingState, ProgrammingLanguage), ProgrammingState] =
     new SyncPipeline[(ProgrammingState, ProgrammingLanguage), ProgrammingState] {
-      override val steps: Vector[PipelineStepInfo] = reading.steps ++ LanguageWriter.all.map(_.stepInfo) :+ treeInfo
+      override val steps: Vector[PipelineStepInfo] = reading.steps ++ LanguageWriter.all.flatMap(_.step(English).steps) :+ treeInfo
       override def apply(input: (ProgrammingState, ProgrammingLanguage)): PipelineResult[ProgrammingState] = {
         val (state, language) = input
         if language == state.associatedLanguage then own(state) else Pipeline.continue(reading(state))(writing(language).apply)

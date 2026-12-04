@@ -2,7 +2,8 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineStepInfo, SyncPipeline}
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, SyncPipeline}
+import it.evadid.vm.conversion.SourceSteps
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.LanguageFrontend
@@ -42,8 +43,13 @@ private[vm] object SnapFrontend extends LanguageFrontend {
     * text ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]]) and a program's Snap module ([[fromModules]])
     * are read by it.
     */
-  def readXml(dependencies: Set[BeDependency]): SyncPipeline[String, ProgrammingStateSnapScalaModel] =
-    step("snap-state", PipelineLayer.Parsed, "Read the Snap project", "Das Snap-Projekt lesen")(ProgrammingStateSnapScalaModel.fromRaw(_, dependencies))
+  def readXml(dependencies: Set[BeDependency]): SyncPipeline[String, ProgrammingStateSnapScalaModel] = new SyncPipeline[String, ProgrammingStateSnapScalaModel] {
+    private val reading = step("snap-state", PipelineLayer.Parsed, "Read the Snap project", "Das Snap-Projekt lesen")(
+      ProgrammingStateSnapScalaModel.fromRaw(_, dependencies))
+    /** The XML steps [[SourceParsing]] runs for it, then the project. */
+    override val steps: Vector[PipelineStepInfo] = SourceSteps.snapStructure.steps ++ SourceSteps.snapDocument.steps ++ reading.steps
+    override def apply(xml: String): PipelineResult[ProgrammingStateSnapScalaModel] = reading(xml)
+  }
 
   /** The Parsed layer of a program's one Snap module: its project XML read with the meta information its scene header
     * holds ([[readXml]]), then [[parse]].
