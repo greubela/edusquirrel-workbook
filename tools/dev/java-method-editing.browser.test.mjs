@@ -227,6 +227,32 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await page.waitForFunction(() => !document.querySelector('dialog[open] .cm-edusquirrel-uncommitted'));
     await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await waitForDocumentPrefix('public class Drawing {\n  ' + members + rewritten + 'static void square(int side)');
+    // Code that does not compile, typed in a method and after it, keeps the Function mode on that method: the mode
+    // follows commits only. Ctrl+S commits it, and the method with the field after it opens in the Class mode.
+    const selectedMode = () => page.evaluate(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
+      .filter(tab => tab.getAttribute('aria-selected') === 'true').map(tab => tab.textContent.trim()).join());
+    await openDiagram();
+    await diagramEntry('instanceMethod()').click();
+    await waitForDocumentPrefix('public void instanceMethod()');
+    assert.equal(await selectedMode(), 'Function');
+    await page.evaluate(() => {
+      const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+      const text = view.state.doc.toString();
+      view.dispatch({changes: [{from: text.indexOf('{') + 1, insert: '\n    int broken = ;'},
+        {from: text.length, insert: '\n\nstatic int extra = ;'}]});
+    });
+    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'No unsaved changes');
+    await page.waitForTimeout(2500);
+    assert.equal(await selectedMode(), 'Function', 'drafts that do not compile keep the mode');
+    assert.equal(await editor.locator('.java-function-editor__workspace-heading h3').textContent(), 'Drawing.instanceMethod');
+    const drafted = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
+    assert(drafted.startsWith('public void instanceMethod() {\n    int broken = ;') && drafted.endsWith('static int extra = ;'), drafted);
+    await editor.locator('.cm-content').click();
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s');
+    await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
+      .some(tab => tab.textContent.trim() === 'Class' && tab.getAttribute('aria-selected') === 'true'));
+    await waitForDocumentPrefix('public class Drawing {');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

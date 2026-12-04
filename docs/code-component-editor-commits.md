@@ -101,11 +101,11 @@ The mode (Program, Class, Function), the selection and what the editor shows (`c
 explicit switch or choice, or when the committed program changes; drafts alone, read or not, never change them.
 
 - Navigation reads the class diagram of `fullProgram` (`CodeComponentEditor.committedDiagram`), not the drafts'.
-- While drafts are left, the fragment editor keeps the fragment being edited, also when the draft holds more than one
-  declaration or renames it. Once nothing is left uncommitted and the program text the fragment was found in is the
-  committed one (`FragmentCodeEditor.committed`), the selection follows a renamed function and the mode widens to a
-  fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;` typed after a
-  method keeps Function Mode until Ctrl+S, which opens the class.
+- Between commits, the fragment editor keeps the fragment being edited, also when the draft holds more than one
+  declaration or renames it. A commit, whole or in parts, is seen with the fragment as it was shown
+  (`FragmentCodeEditor.committed`, `FragmentSource.committedSince`): the selection follows a renamed function and the
+  mode widens to a fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;`
+  typed after a method stays in the Function mode until Ctrl+S, which opens the class.
 - The diagram's boxes, flags, notes and marks still show the drafts. A selected entry that a draft makes unreadable is
   therefore not highlighted until the draft reads again or commits.
 

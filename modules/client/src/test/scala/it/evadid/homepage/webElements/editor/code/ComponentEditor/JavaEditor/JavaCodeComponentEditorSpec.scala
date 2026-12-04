@@ -647,14 +647,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val central = Central()
     val component = central.editor()
     mountedAsync(view(component)) { root =>
-      assertEquals(shows(root, component), (List("Function Mode"), "Function view", "Main.main", "Main.main(String[])"))
+      assertEquals(shows(root, component), (List("Function"), "Function view", "Main.main", "Main.main(String[])"))
       // A renamed method stays shown under its old name until the rename commits; then the selection follows it.
       typeInto(field(root), valueOf(field(root)).replace("void main(", "void start("))
       eventually(component.state.now().uncommittedChanges.nonEmpty, "the rename is a draft").flatMap { _ =>
         assertEquals(heading(root), "Main.main", "the selection waits for the commit")
         eventually(heading(root) == "Main.start", "the committed rename moves the selection")
       }.flatMap { _ =>
-        val inStart = (List("Function Mode"), "Function view", "Main.start", "Main.start(String[])")
+        val inStart = (List("Function"), "Function view", "Main.start", "Main.start(String[])")
         assertEquals(shows(root, component), inStart)
         assert(central.main.contains("void start("), central.main)
         // Code typed after the method, not yet readable: the function editor keeps showing all of it until it commits.
@@ -670,7 +670,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
             eventually(status(root) == "Class view", "the commit shows the method and the field in Class Mode")
           }
       }.flatMap { _ =>
-        val inMain = (List("Class Mode"), "Class view", "class Main", "Main")
+        val inMain = (List("Class"), "Class view", "class Main", "Main")
         assertEquals(shows(root, component), inMain)
         // A method signature broken in Class Mode reads as code outside the class's declaration; until it commits,
         // the class stays shown.
