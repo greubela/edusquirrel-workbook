@@ -15,10 +15,13 @@ and how the pipelines build on each other; `PipelineOverviewSpec` keeps its cata
    (`ProgrammingStateInternalRepresentation.single`, on `RawProgram.single`).
 2. **State → `ProgrammingStateBeExpression`**: `ProgrammingStateConverter.toBeExpression(state)`, guided by the
    state's meta information. A `RawProgram` is read by `read` from the cached Parsed layer, a Snap state by `readSnap`;
-   both routes end in the one binding step `bind` (`Pipelines`).
+   both routes end in the one binding step `bind` (`Pipelines`), which binds a program part by part
+   (`ParsedProgramBuilder.bindParts`), each language arranging its own part (`JavaToExpression.arranged`: methods
+   before the first field whose initializer calls one; `PythonToExpression.arranged`: an empty entry function dropped).
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateInternalRepresentation.of(program, language)` and
    `ProgrammingStateSnapScalaModel.of` write the program and record the meta information its structure implies. The
-   internal representation's text goes through the parse step ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D2); other printed text is never read back.
+   internal representation's text goes through the parse step ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D2);
+   other printed text is never read back.
 
 ```
 raw text → (1) → language state → (2) → BeExpression → (3) → language state
