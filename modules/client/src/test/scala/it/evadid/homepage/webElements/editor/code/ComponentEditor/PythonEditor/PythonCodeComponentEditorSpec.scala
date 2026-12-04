@@ -9,6 +9,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
+import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import scala.scalajs.js
@@ -165,6 +166,43 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       eventually(state.now().text.contains("forward(20)"), "the click commits the drafts")
         .flatMap(_ => eventually(shows == ("No unsaved changes", true), "nothing is left to commit"))
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
+    }
+  }
+
+  test("an attribute and a method typed right before a method in the class view commit after a pause, in their place") {
+    val classText = "class Box:\n    def a(self):\n        return 1\n\n    def b(self):\n        return 2"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(classText + "\n\n\nprint(Box().a())\n", Python))
+    val component = editor(state)
+    val edited = classText.replace("    def b(self)", "    size = 3\n\n    def scaled(self):\n        return self.size * 2\n\n    def b(self)")
+    val expected = state.now().text.replace(classText, edited)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      click(withText(root, ".uml-entry", "Box").find(_.textContent == "Box").getOrElse(fail("no entry Box")))
+      assertEquals(buttonNamed(root, "Class Mode").getAttribute("aria-selected"), "true")
+      assertEquals(valueOf(field), classText)
+      typeInto(field, edited)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
+        val current = component.state.now()
+        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges).values.toSet, Set(CommitSize.Easy))
+        eventually(state.now().text == expected, s"the pause commits them before the method: ${state.now().text}")
+      }.map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
+    }
+  }
+
+  test("a function typed right before a class in the full source stays there, also once committed") {
+    val source = "def f():\n    return 1\n\n\nclass Box:\n    def a(self):\n        return f()\n\n\nprint(Box().a())\n"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Python))
+    val component = editor(state)
+    val typed = source.replace("    return 1\n", "    return 1\n\ndef g():\n    return 2\n")
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      click(buttonNamed(root, "Full Mode"))
+      typeInto(field, typed)
+      assertEquals(component.state.now().text, typed, "the full source shows it where it was typed")
+      eventually(state.now().text == typed, s"the pause commits the program as typed: ${state.now().text}").map { _ =>
+        assertEquals(valueOf(field), typed)
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+      }
     }
   }
 

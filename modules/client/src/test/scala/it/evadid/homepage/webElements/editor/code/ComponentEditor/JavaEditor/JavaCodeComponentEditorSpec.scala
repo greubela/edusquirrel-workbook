@@ -19,7 +19,7 @@ import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig,
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits}
+import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
@@ -561,6 +561,45 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
           assertEquals(component.state.now().uncommittedChanges, Map.empty)
           assertEquals(rewrites.now(), Seq.empty, "moving the main methods is no rewrite to warn of")
         }.andThen { case _ => owner.killSubscriptions() }
+    }
+  }
+
+  test("a field and a method typed right before a method in the class view are marked, then commit after a pause") {
+    val central = Central()
+    val component = central.editor()
+    val members = "static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n  "
+    val edited = mainClass.replace("static int twice", members + "static int twice")
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "Main"))
+      assertEquals(status(root), "Class view")
+      typeInto(field(root), edited)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
+        val current = component.state.now()
+        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges), Map(ProgramCommits.ownerPath(main) -> CommitSize.Easy),
+          "an addition to the class, not an impossible draft of the next method")
+        val marked = UncommittedChanges.of(Java, current.fullProgram.text, current.definedClasses.toSeq, current.written).spans
+        assertEquals(marked.map(span => (span.kind, current.text.substring(span.shown.start.offset, span.shown.end.offset).trim)),
+          Vector((SourceDiff.Kind.Added, members.trim)), "the new members are marked as added where they are shown")
+        assertEquals(marked.map(_.shown.start.line), Vector(6))
+        eventually(central.main == edited, "the pause commits the members before the method")
+      }.map { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        assertEquals(valueOf(field(root)), edited)
+      }
+    }
+  }
+
+  test("a field typed right before the method in the function view opens its class and commits after a pause") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      assertEquals(status(root), "Function view")
+      typeInto(field(root), "static int count = 0;\n\n" + valueOf(field(root)))
+      eventually(status(root) == "Class view", "the class view shows the field and the method")
+        .flatMap(_ => eventually(central.main == mainClass.replace("  public static void main", "  static int count = 0;\n\n  public static void main"),
+          s"the pause commits the field before the method: ${central.main}"))
+        .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }
   }
 
