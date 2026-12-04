@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnosti
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
+import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
@@ -131,15 +131,12 @@ object ProgrammingStateConverter {
     */
   def calledLibraries(raw: RawProgram): Set[BeDependency] = read(raw).toOption.fold(Set.empty)(_.calledLibraries)
 
-  /** Every definition of each text module of `raw` with its path ([[it.evadid.vm.conversion.layer.StructurePath.definitions]]),
-    * and the module's language: how conversion changes, class diagram entries and editor drafts name what belongs to a
-    * definition. Programs of Java or of Python modules only.
+  /** Every definition of each text module of `raw` with its path, as the module's view of its text names them
+    * ([[SourceView.definitions]]), and the module's language: how conversion changes, class diagram entries and editor
+    * drafts name what belongs to a definition. Programs of Java or of Python modules only.
     */
   def definitionPaths(raw: RawProgram): PipelineResult[Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]] =
-    SourceSteps.rawModuleDeclarations(raw).map(_.map { (module, declarations) =>
-      val language = module.format.kind.language
-      module.id -> (language -> StructurePath.definitions(declarations, language))
-    }.toMap)
+    Pipelines.definitionPaths(raw)
 
   /** The main methods of `raw` ([[MainEntry]]), in the order the program has them: a run starts at the first one unless
     * another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as reading
@@ -242,11 +239,8 @@ object ProgrammingStateConverter {
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */
-  def source(text: String, language: ProgrammingLanguage): SourceView = language match {
-    case AppLanguage.Java => SourceSteps.javaSourceView(text).orThrow
-    case AppLanguage.Python => SourceSteps.pythonSourceView(text).orThrow
-    case other => throw ProgrammingConversionException.unsupported(s"$other texts have no source view.")
-  }
+  def source(text: String, language: ProgrammingLanguage): SourceView = Pipelines.textReading(language)
+    .fold(throw ProgrammingConversionException.unsupported(s"$language texts have no source view."))(_.sourceView(text).orThrow)
 
   /** The statements of a Java or Python text as written, nested as they run, each on its line with its code
     * ([[FlowStatement]]), as control-flow charts draw them; `None` while the text holds other control flow (`break`,
@@ -278,7 +272,7 @@ object ProgrammingStateConverter {
     * keyed by the owner that stores it.
     */
   def umlDiagram(state: ProgrammingStateInternalRepresentation): UmlClassDiagram =
-    if state.associatedLanguage == AppLanguage.Java then JavaUmlDiagram(state) else PythonUmlDiagram(state)
+    Pipelines.textReading(state.associatedLanguage).fold(UmlClassDiagram(Nil))(_.stateDiagram(state))
 
   /** Read-only «library» boxes of a program in `language` (Java or Python) depending on `dependencies`: their classes or
     * modules, as the language calls them ([[ExternalUmlClasses.libraries]]), whether or not the program reads.
