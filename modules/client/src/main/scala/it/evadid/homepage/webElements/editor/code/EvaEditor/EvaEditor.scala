@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -23,7 +23,9 @@ import scala.concurrent.Future
   * are disabled, ignoring clicks, while `analyzer` analyses what converting the answer (as that commit writes it)
   * does, at first and on every change, then follow that analysis: a blocked
   * language stays disabled with its reason, one converting with changes, or whose commit rewrites drafts, is marked
-  * with a warning listing them, as are Run and the green flags while that commit would rewrite code. The configured
+  * with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
+  * executes, the answer as that commit writes it: disabled while it is analysed, disabled with the reason while drafts
+  * stay behind or it cannot run, warned while the commit rewrites code. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
   * structure editors observe and change their part of the configuration without being rebuilt.
   */
@@ -55,20 +57,27 @@ final case class EvaEditor(
     Val(()).flatMapSwitch(_ => editor.map(_.collect { case controls: EvaCommitControls => controls }))
   /** What committing the selected editor's drafts rewrites. */
   private val rewrites: Signal[Seq[it.evadid.vm.conversion.ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
-  private val conversion = EvaConversionController(underlyingVar,
-    committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer)), tabsSignal.map(_.map(_.language)), analyzer)
+  /** The answer as committing the selected editor's drafts writes it: what switching languages converts and what
+    * running executes.
+    */
+  private val forcedAnswer: Signal[ProgrammingState] = committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer))
+  private val conversion = EvaConversionController(underlyingVar, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
   /** What committing the drafts before running rewrites, which Run and the green flags warn of. */
   private val runWarning: Signal[Option[String]] = rewrites.combineWith(environment.labels.conversion, environment.humanLanguage)
     .map((found, texts, human) => texts.committing(found, human))
-  /** Runs of a main method chosen in the editor (its green flag), which the program output tab then shows. */
+  /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
+    * unless it leaves drafts.
+    */
+  private val run: Signal[ProgramRunState] = ProgramRunState.of(forcedAnswer,
+    committing.flatMapSwitch(_.fold(Val(Option(Seq.empty[StructurePath])))(_.forcedLeft)), runWarning, analyzer, environment.labels)
+  /** Main methods chosen in the editor (their green flags), run while what running executes can run. */
+  private val mainRequests = new EventBus[StructurePath]
+  /** Runs of a main method chosen in the editor, which the program output tab then shows. */
   private val mainRuns = new EventBus[StructurePath]
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests),
-    runMain = environment.trace.map(trace => main => {
-      trace.run(AnnotationRequest.RunMain(main))
-      mainRuns.emit(main)
-    }),
-    runWarning = runWarning)
+    runMain = environment.trace.map(_ => mainRequests.writer.onNext),
+    run = run, analyzer = analyzer)
   private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
     current.find(_.language == source.associatedLanguage)).distinct
 
@@ -104,7 +113,7 @@ final case class EvaEditor(
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
-      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _, runWarning))
+      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _, run))
 
   private def conversionNotice: Signal[Option[Element]] =
     conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion, environment.humanLanguage).map {
@@ -122,6 +131,11 @@ final case class EvaEditor(
       cls <-- selected.map(tab => "eva-editor editor-appearance" + tab.fold("")(_.css)),
       dataAttr("editor-theme") <-- appearance.theme,
       conversion.binders,
+      environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
+        main =>
+          trace.run(AnnotationRequest.RunMain(main))
+          mainRuns.emit(main)
+      }),
       language.map(_.signal.distinct --> (chosen => tabs.find(_.language == chosen).foreach(conversion.switchTo))),
       onMountCallback(context => appearance.watch(context.owner))),
     header = Seq(cls := "eva-editor__toolbar",

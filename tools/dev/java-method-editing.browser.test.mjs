@@ -191,6 +191,42 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     assert.match(edited, /public static void staticAgain\(\)/);
     assert.match(edited, /public void instanceMethod\(\)\s*\{\s*Turtle\.forward\(7\);/,
       'method edits update the central full program and preserve other methods');
+    // Members typed right before a method in Class Mode are an addition to the class: they commit after the pause, or,
+    // when committing rewrites them (a compound assignment), stay marked as added on their lines until Ctrl+S.
+    await diagramPanel.getByRole('button', {name: 'Drawing', exact: true}).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
+      .some(tab => tab.textContent.trim() === 'Class Mode' && tab.getAttribute('aria-selected') === 'true'));
+    const commitShows = label => page.waitForFunction(label =>
+      document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === label, label);
+    async function insertBeforeSquare(members) {
+      // Class Mode mounts its editor after the tab is selected; it is read-only until bound to the answer.
+      await page.waitForFunction(() => {
+        const editor = document.querySelector('dialog[open] .cm-editor');
+        return editor?.querySelector('.cm-content')?.getAttribute('contenteditable') === 'true' &&
+          EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(editor)?.state.doc.toString().includes('static void square(int side)');
+      });
+      await page.evaluate(members => {
+        const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+        view.dispatch({changes: {from: view.state.doc.toString().indexOf('static void square(int side)'), insert: members}});
+      }, members);
+      await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'No unsaved changes');
+    }
+    const members = 'static int count = 0;\n\n  static void triangle(int side) {\n  }\n\n  ';
+    await insertBeforeSquare(members);
+    await commitShows('No unsaved changes');
+    const rewritten = 'static void step(int side) {\n    side += 2;\n  }\n\n  ';
+    await insertBeforeSquare(rewritten);
+    await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .cm-line')]
+      .filter(line => line.querySelector('.cm-edusquirrel-uncommitted-added')).map(line => line.textContent.trim()).join('\n')
+      === 'static void step(int side) {\nside += 2;\n}');
+    await commitShows('Commit with changes');
+    await editor.locator('.cm-content').click();
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s');
+    await commitShows('No unsaved changes');
+    // Marks follow the drafts at most once a second (UncommittedMarks), so they leave shortly after the commit.
+    await page.waitForFunction(() => !document.querySelector('dialog[open] .cm-edusquirrel-uncommitted'));
+    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await waitForDocumentPrefix('public class Drawing {\n  ' + members + rewritten + 'static void square(int side)');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

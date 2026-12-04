@@ -1,0 +1,116 @@
+package it.evadid.vm.conversion
+
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.English
+import it.evadid.vm.conversion.javacode.{JavaFrontend, JavaWriter}
+import it.evadid.vm.conversion.layer.{PipelineStepInfo, SyncPipeline}
+import it.evadid.vm.conversion.project.{ArchiveLayout, ProgrammingProjectFormat}
+import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonWriter}
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter}
+import it.evadid.vm.conversion.writing.ProjectLayout
+
+import java.nio.file.{Files, Path}
+
+/** The pipeline overview (`docs/programming-pipeline-overview.html`) lists exactly the steps the pipelines report, each
+  * at its layer, and exactly the reading patterns with their relevance; each step is defined by one of its pipelines,
+  * and each pipeline named after its code (`code`) holds, with the pipelines it includes, exactly that code's steps.
+  */
+class PipelineOverviewSpec extends munit.FunSuite {
+  private val page = Files.readString(Path.of(sys.props("user.dir"), "docs", "programming-pipeline-overview.html"))
+
+  private def block(id: String): Vector[ujson.Value] = s"""(?s)<script type="application/json" id="$id">(.*?)</script>""".r
+    .findFirstMatchIn(page).fold(fail(s"The overview has no $id block."))(found => ujson.read(found.group(1)).arr.toVector)
+
+  private val listed = block("pipeline-steps")
+  private val routes = block("pipeline-routes")
+  private val routeById = routes.map(route => route("id").str -> route).toMap
+
+  /** A route's sequence: the steps it defines (`Left`) and the pipelines it includes (`Right`), through alternatives. */
+  private def items(sequence: ujson.Value): Vector[Either[String, String]] = sequence.arr.toVector.flatMap {
+    case ujson.Str(step) => Vector(Left(step))
+    case item if item.obj.contains("ref") => Vector(Right(item("ref").str))
+    case item => item("rows").arr.toVector.flatMap(row => items(row("seq")))
+  }
+  private def defined(route: ujson.Value) = items(route("seq")).collect { case Left(step) => step }
+  private def included(route: ujson.Value) = items(route("seq")).collect { case Right(id) => id }
+  private def expanded(id: String): Set[String] = defined(routeById(id)).toSet ++ included(routeById(id)).flatMap(expanded)
+
+  /** The pipelines routes are named after, with the steps they report; a [[Pipelines.TextReading]] member with both
+    * readings' steps.
+    */
+  private val pipelines: Map[String, Vector[PipelineStepInfo]] = {
+    def ofReadings(member: Pipelines.TextReading[?, ?] => SyncPipeline[?, ?]) = Pipelines.textReadings.flatMap(reading => member(reading).steps)
+    Map(
+      "JavaFrontend.parse" -> JavaFrontend.parse.steps, "JavaFrontend.normalize" -> JavaFrontend.normalize.steps,
+      "JavaFrontend.adjust" -> JavaFrontend.adjust.steps, "JavaFrontend.lower" -> JavaFrontend.lower.steps,
+      "PythonFrontend.parse" -> PythonFrontend.parse.steps, "PythonFrontend.normalize" -> PythonFrontend.normalize.steps,
+      "PythonFrontend.adjust" -> PythonFrontend.adjust.steps, "PythonFrontend.lower" -> PythonFrontend.lower.steps,
+      "SnapFrontend.parse" -> SnapFrontend.parse.steps, "SnapFrontend.readXml" -> SnapFrontend.readXml(Set.empty).steps,
+      "SnapFrontend.fromModules" -> SnapFrontend.fromModules.steps, "SnapFrontend.normalize" -> SnapFrontend.normalize.steps,
+      "SnapFrontend.adjust" -> SnapFrontend.adjust.steps, "SnapFrontend.lower" -> SnapFrontend.lower.steps,
+      "Pipelines.neutralReading" -> Pipelines.neutralReading.steps,
+      "JavaWriter" -> Vector(JavaWriter.stepInfo), "PythonWriter" -> Vector(PythonWriter.stepInfo), "SnapWriter" -> SnapWriter.step(English).steps,
+      "SnapWriter.document" -> SnapWriter.document(English).steps,
+      "WritingSteps.javaFragment" -> WritingSteps.javaFragment(English).steps,
+      "WritingSteps.pythonFragment" -> WritingSteps.pythonFragment(English).steps,
+      "WritingSteps.pythonForExecution" -> WritingSteps.pythonForExecution.steps,
+      "Pipelines.parse" -> Pipelines.parse.steps, "Pipelines.rawComparable" -> Pipelines.rawComparable.steps,
+      "Pipelines.definitionPaths" -> Pipelines.definitionPaths.steps,
+      "TextReading.declarations" -> ofReadings(_.declarations), "TextReading.sourceView" -> ofReadings(_.sourceView),
+      "TextReading.umlDiagram" -> ofReadings(_.umlDiagram), "TextReading.normalize" -> ofReadings(_.normalize),
+      "TextReading.fromParsed" -> ofReadings(_.fromParsed),
+      "Pipelines.rawToBe" -> Pipelines.rawToBe.steps, "Pipelines.snapFromParsed" -> Pipelines.snapFromParsed.steps,
+      "Pipelines.snapToBe" -> Pipelines.snapToBe.steps, "Pipelines.snapDocumentToBe" -> Pipelines.snapDocumentToBe.steps,
+      "StateConversion.reading" -> StateConversion.reading.steps, "StateConversion.converting" -> StateConversion.converting.steps)
+  }
+
+  private val reported = Vector(
+    StateConversion.converting.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
+    MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps, Pipelines.java.sourceView.steps,
+    Pipelines.python.sourceView.steps, Pipelines.java.umlDiagram.steps, Pipelines.python.umlDiagram.steps,
+    WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
+    WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.step(English).steps,
+    ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
+    ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps
+  ).flatten.distinctBy(_.id)
+
+  /** Steps that members of [[ProgrammingStateConverter]] define for themselves (readState, withEntry, toBytes). */
+  private val ofConverterMembers = Set("state-language", "start-at-main", "write-project-bytes")
+
+  test("the overview lists every step the pipelines report, and no other") {
+    val ids = listed.map(_("id").str).toSet
+    val known = reported.map(_.id.value).toSet ++ ofConverterMembers
+    assertEquals(known -- ids, Set.empty[String], "steps missing from the overview")
+    assertEquals(ids -- known, Set.empty[String], "steps the code does not have")
+  }
+
+  test("each step is listed at its layer") {
+    val layers = listed.map(step => step("id").str -> step("layer").str).toMap
+    reported.foreach(step => assertEquals(layers.get(step.id.value), Some(step.layer.id), step.id.value))
+  }
+
+  test("the overview lists the reading patterns with their relevance") {
+    val shown = listed.flatMap { step =>
+      step.obj.get("rel").map(relevant => step("id").str -> relevant.bool).toVector ++
+        step.obj.get("pats").toVector.flatMap(_.arr.map(pattern => pattern(0).str -> pattern(1).bool))
+    }.toSet
+    val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.SnapLanguage)
+      .flatMap(Pipelines.readingPatterns).flatMap(_.patterns).map(pattern => pattern.id.value -> pattern.relevant).toSet
+    assertEquals(shown, patterns)
+  }
+
+  test("each step is defined by exactly one pipeline, and each included pipeline is listed") {
+    val owners = routes.flatMap(route => defined(route).distinct.map(_ -> route("id").str)).groupMap(_._1)(_._2)
+    val ids = listed.map(_("id").str)
+    assertEquals(ids.filterNot(id => owners.get(id).exists(_.size == 1)).map(id => id -> owners.getOrElse(id, Vector.empty)),
+      Vector.empty, "steps not defined by exactly one pipeline")
+    assertEquals(owners.keySet -- ids, Set.empty[String], "pipelines define steps the catalogue does not list")
+    assertEquals(routes.flatMap(included).filterNot(routeById.contains), Vector.empty, "included pipelines not listed")
+  }
+
+  test("each pipeline named after its code holds exactly the steps that code reports") {
+    val named = routes.flatMap(route => route.obj.get("code").map(code => code.str -> route("id").str))
+    assertEquals(named.map(_._1).toSet, pipelines.keySet, "pipelines named and checked")
+    named.foreach((code, id) => assertEquals(expanded(id), pipelines(code).map(_.id.value).toSet, code))
+  }
+}

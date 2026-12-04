@@ -32,6 +32,8 @@ class PythonEditorSpec extends EditorDomSuite {
     val diagnostics = Var(Vector.empty[js.Dynamic])
     val runFlags = Var(Vector.empty[js.Dynamic])
     val destroyed = Var(false)
+    /** Whether the reader can change the document: as created, then each change. */
+    val readOnly = Var(Vector(config.readOnly))
     /** What the user types in the native editor. */
     def type_(text: String): Unit = { doc.set(text); config.onDocChange(text) }
     val handle: CodeMirror.CodeMirrorHandle = js.Dynamic.literal(
@@ -42,6 +44,7 @@ class PythonEditorSpec extends EditorDomSuite {
       setRunFlags = ((values: js.Array[js.Object]) => runFlags.set(values.toVector.map(_.asInstanceOf[js.Dynamic]))): js.Function1[js.Array[js.Object], Unit],
       setDiagnostics = ((values: js.Array[js.Object]) => diagnostics.set(values.toVector.map(_.asInstanceOf[js.Dynamic]))): js.Function1[js.Array[js.Object], Unit],
       setFirstLineNumber = ((_: Int) => ()): js.Function1[Int, Unit],
+      setReadOnly = ((value: Boolean) => readOnly.update(_ :+ value)): js.Function1[Boolean, Unit],
       focus = (() => ()): js.Function0[Unit],
       destroy = (() => destroyed.set(true)): js.Function0[Unit]
     ).asInstanceOf[CodeMirror.CodeMirrorHandle]
@@ -85,18 +88,27 @@ class PythonEditorSpec extends EditorDomSuite {
   private def finish(close: () => Unit)(run: => Future[Unit]): Future[Unit] =
     Future.fromTry(scala.util.Try(run)).flatten.transform { outcome => close(); outcome }
 
-  test("until the native editor is ready the fallback shows and edits the answer; then it hides") {
+  test("until the native editor is bound to the answer, the fallback and the native editor show it read-only") {
     val fixture = Fixture("print(1)")
     finish(fixture.close) {
       assertEquals(fallback.value, "print(1)")
       assert(!hidden(fallback) && !hidden(loading))
-      typeInFallback("print(2)")
-      assertEquals(fixture.text.now(), "print(2)")
+      assert(fallback.readOnly, "nothing typed while loading can be replaced by the native editor")
+      fixture.text.set("print(2)")
+      assertEquals(fallback.value, "print(2)")
       until(fixture.created.now().nonEmpty).map { _ =>
-        assertEquals(fixture.native.config.doc, "print(2)", "the native editor starts from the current answer")
-        assertEquals(fixture.native.config.language, "python")
+        val native = fixture.native
+        assertEquals(native.config.doc, "print(2)", "the native editor starts from the current answer")
+        assertEquals(native.config.language, "python")
+        assertEquals(native.readOnly.now(), Vector(true), "the native editor is created read-only")
+        // An answer change while the native editor is created but not yet bound reaches it as it binds.
+        fixture.text.set("print(3)")
         fixture.loadNative()
-      }.flatMap(_ => until(hidden(fallback))).map(_ => assert(hidden(loading)))
+      }.flatMap(_ => until(hidden(fallback))).map { _ =>
+        assert(hidden(loading))
+        assertEquals(fixture.native.doc.now(), "print(3)")
+        assertEquals(fixture.native.readOnly.now(), Vector(true, false), "editable once bound and synced")
+      }
     }
   }
 
@@ -199,6 +211,7 @@ class PythonEditorSpec extends EditorDomSuite {
     finish(fixture.close) {
       until(fixture.created.now().nonEmpty).map(_ => fixture.failNative()).flatMap(_ => until(hidden(loading))).map { _ =>
         assert(!hidden(fallback))
+        assert(!fallback.readOnly)
         typeInFallback("print(3)")
         assertEquals(fixture.text.now(), "print(3)")
       }
@@ -243,24 +256,37 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   test("the run gutter receives the green flags; a click on a flag the native gutter renders runs that flag's main") {
+    import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
     val source = "def main():\n    print(1)\n\nmain()\n"
     val main = ProgrammingStateConverter.mainEntries(ProgrammingStateInternalRepresentation.fromRaw(source, Python).raw).orThrow.head.path
-    val flags = Var(Seq(CodeMirrorEditor.RunFlag(1, main, "Run this main method", Some("Committing rewrites: x"))))
+    def flag(run: ProgramRunState) = CodeMirrorEditor.RunFlag(1, main, "Run this main method", run)
+    val flags = Var(Seq(flag(ProgramRunState.Runnable(Some("Committing rewrites: x")))))
     val fixture = Fixture(source, runFlags = flags.signal)
     val runs = Var(Vector.empty[StructurePath])
     val owner = com.raquo.airstream.ownership.ManualOwner()
     fixture.editor.mainRuns.foreach(path => runs.update(_ :+ path))(using owner)
     def clickFlag(line: Int): Unit = clickRunFlag(dom.document.querySelector(".code-mirror-editor"), line)
+    /** The shown flags' line, tooltip, name, description, warning mark and whether they are disabled. */
+    def shown = fixture.native.runFlags.now().map(flag => (flag.line.asInstanceOf[Int], flag.title.asInstanceOf[String],
+      flag.label.asInstanceOf[String], flag.description.asInstanceOf[String], flag.warned.asInstanceOf[Boolean], flag.disabled.asInstanceOf[Boolean]))
     finish(() => { owner.killSubscriptions(); fixture.close() }) {
       fixture.nativeLoaded().map { _ =>
-        val shown = fixture.native.runFlags.now()
-        assertEquals(shown.map(flag => (flag.line.asInstanceOf[Int], flag.title.asInstanceOf[String], flag.label.asInstanceOf[String],
-          flag.warning.asInstanceOf[String])), Vector((1, "Run this main method", s"Run this main method: ${main.label}", "Committing rewrites: x")))
-        assert(shown.head.icon.asInstanceOf[String].endsWith("icons/flag.svg"), shown.head.icon)
+        val name = s"Run this main method: ${main.label}"
+        assertEquals(shown, Vector((1, "Run this main method\nCommitting rewrites: x", name, "Committing rewrites: x", true, false)))
+        assert(fixture.native.runFlags.now().head.icon.asInstanceOf[String].endsWith("icons/flag.svg"), fixture.native.runFlags.now().head.icon)
         clickFlag(1)
         assertEquals(runs.now(), Vector(main))
         clickFlag(3)
         assertEquals(runs.now(), Vector(main), "a line without a flag runs nothing")
+        // As Run: greyed out with the reason while what running executes cannot run, without one while it is analysed.
+        flags.set(Seq(flag(ProgramRunState.Blocked("Your changes cannot be committed:\n• main"))))
+        assertEquals(shown, Vector((1, "Your changes cannot be committed:\n• main", name, "Your changes cannot be committed:\n• main", false, true)))
+        clickFlag(1)
+        assertEquals(runs.now(), Vector(main), "a disabled flag runs nothing")
+        flags.set(Seq(flag(ProgramRunState.Pending)))
+        assertEquals(shown, Vector((1, "Run this main method", name, "", false, true)))
+        clickFlag(1)
+        assertEquals(runs.now(), Vector(main), "nor does one waiting for the analysis")
         flags.set(Nil)
         assertEquals(fixture.native.runFlags.now(), Vector.empty[js.Dynamic])
         clickFlag(1)

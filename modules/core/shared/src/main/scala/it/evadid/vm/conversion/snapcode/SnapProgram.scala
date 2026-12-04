@@ -18,8 +18,11 @@ final class SnapProgram[P] private[snapcode](val project: TurtleStitchProgramMod
 object SnapProgram {
   private[snapcode] def apply[P](project: TurtleStitchProgramModel.Project, document: Option[SnapScalaModel.Document]): SnapProgram[P] =
     new SnapProgram(project, document)
-  def fromProject(project: TurtleStitchProgramModel.Project, document: Option[SnapScalaModel.Document] = None): SnapProgram[Parsed] = SnapProgram(project, document)
-  def fromDocument(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapProgram[Parsed] =
+  /** A mapped project at the Parsed layer, for the frontend's specs; programs enter it by [[SnapFrontend.parse]]. */
+  private[snapcode] def fromProject(project: TurtleStitchProgramModel.Project, document: Option[SnapScalaModel.Document] = None): SnapProgram[Parsed] =
+    SnapProgram(project, document)
+  /** [[SnapFrontend.parse]]: a document read with its meta information. */
+  private[snapcode] def fromDocument(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapProgram[Parsed] =
     SnapProgram(TurtleStitchModelMapper.toProject(document).copy(meta = meta), Some(document))
 }
 

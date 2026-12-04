@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
 
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.vm.conversion.SourceSteps.PythonDeclared
+import it.evadid.vm.conversion.Pipelines.Declared
 
 /** A Python text in the language-independent UML model, read from its declarations ([[ProgramDeclarations]], the
   * structure editors' reading): a box for its module code (functions and module variables, all static) and one per
@@ -20,11 +20,11 @@ private[conversion] object PythonUmlClasses {
   final case class PythonUml(module: UmlClass, classes: UmlClassDiagram)
 
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
-  val step: SyncPipeline[PythonDeclared, PythonUml] = Pipeline.syncFromFunction[PythonDeclared, PythonUml](
+  val step: SyncPipeline[Declared, PythonUml] = Pipeline.syncFromFunction[Declared, PythonUml](
     PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
-  def apply(read: PythonDeclared): PythonUml = {
+  def apply(read: Declared): PythonUml = {
     val declarations = read.declarations
     val classes = declarations.topLevelClasses
     val paths = StructurePath.definitions(declarations, it.evadid.core.datastructures.language.AppLanguage.Python)

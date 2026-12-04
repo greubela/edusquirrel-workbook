@@ -110,7 +110,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
   }
 
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"),
-    Val("Download"), Val("started at {main}"))
+    Val("Download"), Val("started at {main}"), Val("drafts left:"))
 
   test("the download button saves the program in its current language") {
     val recorder = Recorder()

@@ -5,10 +5,12 @@ import org.scalajs.dom
 import scala.scalajs.js
 
 /** A gutter of green flags, each running a main method from its first line. Each flag is
-  * `{line, title, label, icon, warning}` (lines from 1; the first flag of a line wins): a button holding the icon at
-  * `icon`, with `title` as its tooltip, `label` as its name and a `warning` (what running rewrites) marking it. The
-  * button carries its line as `data-line`; the editor's host handles its clicks. CodeMirror hides its gutters from
-  * assistive technology, so the buttons stay out of the tab order: the class diagram's flags are the accessible ones.
+  * `{line, title, label, icon, description, warned, disabled}` (lines from 1; the first flag of a line wins): a button
+  * holding the icon at `icon`, with `title` as its tooltip, `label` as its name and `description` as its accessible
+  * description, marked while `warned` (running rewrites code first) and disabled while `disabled` (what running
+  * executes is analysed or cannot run; the shared `run-entry` class greys it out). The button carries its line as
+  * `data-line`; the editor's host handles its clicks. CodeMirror hides its gutters from assistive technology, so the buttons stay out of the tab order: the
+  * class diagram's flags are the accessible ones.
   */
 private[evadid] final class CodeMirrorRunFlags {
   import CodeMirrorApi.*
@@ -36,7 +38,8 @@ private[evadid] final class CodeMirrorRunFlags {
     lineMarker = ((view: View, line: js.Dynamic) => {
       val number = view.state.doc.lineAt(line.from.asInstanceOf[Int]).number.toString
       view.state.field(field).get(number).map(flag => new Flag(number, flag.title.asInstanceOf[String], flag.label.asInstanceOf[String],
-        flag.icon.asInstanceOf[String], flag.warning.asInstanceOf[js.UndefOr[String]].getOrElse(""))).orNull
+        flag.icon.asInstanceOf[String], flag.description.asInstanceOf[js.UndefOr[String]].getOrElse(""),
+        flag.warned.asInstanceOf[js.UndefOr[Boolean]].getOrElse(false), flag.disabled.asInstanceOf[js.UndefOr[Boolean]].getOrElse(false))).orNull
     }): js.Function2[View, js.Dynamic, GutterMarker],
     lineMarkerChange = ((event: ViewUpdate) => event.transactions.exists(_.effects.exists(_.is(effect)))): js.Function1[ViewUpdate, Boolean]
   ))).asInstanceOf[Extension]
@@ -46,22 +49,24 @@ private object CodeMirrorRunFlags {
   import CodeMirrorApi.*
 
   /** Defined statically, like [[CodeMirrorLineNotes]]' notes: a JS class nested in a class captures its instance. */
-  private class Flag(val line: String, val title: String, val label: String, val icon: String, val warning: String) extends GutterMarker {
+  private class Flag(val line: String, val title: String, val label: String, val icon: String, val description: String,
+      val warned: Boolean, val disabled: Boolean) extends GutterMarker {
     // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
     override def eq(other: GutterMarker): Boolean = {
       val that = other.asInstanceOf[js.Dynamic]
-      Seq("line" -> line, "title" -> title, "label" -> label, "icon" -> icon, "warning" -> warning)
-        .forall((name, value) => (that.selectDynamic(name): Any) == value)
+      Seq[(String, Any)]("line" -> line, "title" -> title, "label" -> label, "icon" -> icon, "description" -> description,
+        "warned" -> warned, "disabled" -> disabled).forall((name, value) => (that.selectDynamic(name): Any) == value)
     }
     override def toDOM(view: View): dom.Element = {
       val button = dom.document.createElement("button")
       button.setAttribute("type", "button")
-      button.setAttribute("class", "cm-edusquirrel-run-flag" + (if warning.nonEmpty then " cm-edusquirrel-run-flag--warning" else ""))
+      button.setAttribute("class", "run-entry cm-edusquirrel-run-flag" + (if warned then " cm-edusquirrel-run-flag--warning" else ""))
       button.setAttribute("data-line", line)
       button.setAttribute("tabindex", "-1")
-      button.setAttribute("title", if warning.nonEmpty then s"$title\n$warning" else title)
+      button.setAttribute("title", title)
       button.setAttribute("aria-label", label)
-      if warning.nonEmpty then button.setAttribute("aria-description", warning)
+      if description.nonEmpty then button.setAttribute("aria-description", description)
+      if disabled then button.setAttribute("disabled", "")
       // As UiIcon renders a logo: the icon keeps its own colours.
       val image = dom.document.createElement("span")
       image.setAttribute("class", "ui-icon ui-icon--logo")

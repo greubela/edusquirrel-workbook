@@ -51,7 +51,7 @@ object ProgramOwners {
 
   /** `text`, read as `parsed`, with its owners replaced by `edited` (trimmed), position by position: each changed owner's
     * text replaces the range it was read from (in Python's module code, the range holding the whole change), so the
-    * rest stays as written. Owners added or removed, emptied or without such a range are [[joined]].
+    * rest stays as written. Owners added or removed, emptied or without such a range are joined anew ([[joinedWritten]]).
     */
   def written(parsed: ParsedProgram, text: String, edited: Owners): Written = {
     val current = placed(parsed, text)
@@ -81,8 +81,6 @@ object ProgramOwners {
   /** `owners` as one new text, where [[written]] cannot place them: Java's classes; Python's module imports, classes and
     * the rest of its module code ([[PythonModuleText.join]]: class bodies may use the imports); separated by a blank line.
     */
-  def joined(language: ProgrammingLanguage, owners: Owners): String = parts(language, owners).map(_._3).mkString("\n\n")
-
   private def joinedWritten(language: ProgrammingLanguage, owners: Owners): Written = {
     val found = parts(language, owners)
     val at = found.scanLeft(0)((offset, part) => offset + part._3.length + 2)
@@ -91,7 +89,7 @@ object ProgramOwners {
     })
   }
 
-  /** The parts [[joined]] joins, in order: each owner's index, the part's offset in the owner's text and the part. */
+  /** The parts [[joinedWritten]] joins, in order: each owner's index, the part's offset in the owner's text and the part. */
   private def parts(language: ProgrammingLanguage, owners: Owners): Vector[(Int, Int, String)] = language match {
     case Python =>
       val module = owners.indexWhere(_._1 == PythonMethodEditing.module)
@@ -128,7 +126,9 @@ object ProgramOwners {
   private final case class Replacement(range: Int, start: Int, end: Int, code: String)
 
   /** How the `ranges` of `text` come to read `after`: no change, or one replacement within the range holding the whole
-    * change, aligned to the change's start or to its end; `None` when no range holds it.
+    * change, aligned to the change's start or to its end, preferably one leaving its range trimmed (a change at the
+    * blank line joining two ranges of Python's module code belongs to the range it can be read back from); `None` when
+    * no range holds it.
     */
   private def replacement(text: String, ranges: Vector[(Int, Int)], after: String): Option[Option[Replacement]] = {
     val before = ranges.map((start, end) => text.substring(start, end)).mkString("\n\n")
@@ -139,11 +139,17 @@ object ProgramOwners {
       val prefix = before.iterator.zip(after.iterator).takeWhile(_ == _).size
       val suffix = before.reverseIterator.zip(after.reverseIterator).takeWhile(_ == _).size.min(shorter)
       // The changed part `before[from, before.length - to)`, which `after[from, after.length - to)` replaces.
-      Vector(prefix -> suffix.min(shorter - prefix), prefix.min(shorter - suffix) -> suffix).flatMap { (from, to) =>
+      val found = Vector(prefix -> suffix.min(shorter - prefix), prefix.min(shorter - suffix) -> suffix).flatMap { (from, to) =>
         ranges.indices.find(index => starts(index) <= from && before.length - to <= starts(index) + ranges(index)._2 - ranges(index)._1)
           .map(index => Replacement(index, ranges(index)._1 + from - starts(index), ranges(index)._1 + before.length - to - starts(index),
             after.substring(from, after.length - to)))
-      }.headOption.map(Some(_))
+      }
+      def trimmedAfter(change: Replacement) = {
+        val (start, end) = ranges(change.range)
+        val written = text.substring(start, change.start) + change.code + text.substring(change.end, end)
+        written == written.trim
+      }
+      found.find(trimmedAfter).orElse(found.headOption).map(Some(_))
     }.flatten
   }
 

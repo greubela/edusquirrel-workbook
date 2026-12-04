@@ -10,14 +10,14 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
   PipelineStepInfo, SourceSpan, StepResult, StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
-import it.evadid.vm.conversion.snapcode.SnapFrontend
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter}
 import it.evadid.vm.conversion.project.*
-import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
+import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
-  ProgrammingStateSnapScalaModel, SnapStateMetaInformation}
+  SnapStateMetaInformation}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -68,7 +68,6 @@ object ProgrammingStateConverter {
   def parse(raw: RawProgram): PipelineResult[ParsedProgram] = Pipelines.parse(raw)
 
   private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw, "Take the program's language", "Die Sprache des Programms nehmen")
-  private val snapStateInfo = PipelineStepInfo("snap-state", PipelineLayer.Parsed, "Read the Snap project", "Das Snap-Projekt lesen")
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
     * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]] throws its failure). Java and
@@ -77,8 +76,8 @@ object ProgrammingStateConverter {
     * ([[ProgrammingStateInternalRepresentation.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
     * e.g. the exercise's) and, for Java, those whose verbatim classes it holds (the `Turtle` of a downloaded project):
     * such classes leave the text, as they are the library's, not the program's; edited copies stay the program's.
-    * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project
-    * ([[ProgrammingStateSnapScalaModel.fromRaw]]); other languages have no state.
+    * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project, read by Snap's step that
+    * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
     */
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
       meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingState] = language match {
@@ -97,8 +96,7 @@ object ProgrammingStateConverter {
               libraries.map(_._2).toSet))
         case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
       }
-    case AppLanguage.SnapLanguage =>
-      Pipeline.syncFromFunction(snapStateInfo)((xml: String) => StepResult.Succeeded(ProgrammingStateSnapScalaModel.fromRaw(xml, dependencies)))(typed)
+    case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
     case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"$other source has no programming state.",
       s"$other-Quelltext hat keinen Programmzustand.")))
   }
@@ -112,8 +110,9 @@ object ProgrammingStateConverter {
   /** `raw` as the shared tree ([[read]]). */
   def toBeExpression(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] = read(raw).map(_.program)
 
-  /** Converter 2 of any state, kept per state: a Java or Python state's program [[read]], a Snap project by
-    * [[readSnap]], the shared tree as it is; a program defining a class of a library it depends on fails.
+  /** Converter 2 of any state: a Java or Python state's program [[read]] (kept per program), a Snap project by
+    * [[readSnap]] (kept per project), the shared tree as it is; a program defining a class of a library it depends on
+    * fails.
     */
   def toBeExpression(state: ProgrammingState): PipelineResult[ProgrammingStateBeExpression] = StateConversion.reading(state).map(_.program)
 
@@ -131,15 +130,12 @@ object ProgrammingStateConverter {
     */
   def calledLibraries(raw: RawProgram): Set[BeDependency] = read(raw).toOption.fold(Set.empty)(_.calledLibraries)
 
-  /** Every definition of each text module of `raw` with its path ([[it.evadid.vm.conversion.layer.StructurePath.definitions]]),
-    * and the module's language: how conversion changes, class diagram entries and editor drafts name what belongs to a
-    * definition. Programs of Java or of Python modules only.
+  /** Every definition of each text module of `raw` with its path, as the module's view of its text names them
+    * ([[SourceView.definitions]]), and the module's language: how conversion changes, class diagram entries and editor
+    * drafts name what belongs to a definition. Programs of Java or of Python modules only.
     */
   def definitionPaths(raw: RawProgram): PipelineResult[Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]] =
-    SourceSteps.rawModuleDeclarations(raw).map(_.map { (module, declarations) =>
-      val language = module.format.kind.language
-      module.id -> (language -> StructurePath.definitions(declarations, language))
-    }.toMap)
+    Pipelines.definitionPaths(raw)
 
   /** The main methods of `raw` ([[MainEntry]]), in the order the program has them: a run starts at the first one unless
     * another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as reading
@@ -226,14 +222,18 @@ object ProgrammingStateConverter {
   private lazy val emptyPythonModule: String =
     written(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), SourceKind.PythonModule).orThrow.globalCode.fold("")(_.text).trim
 
-  /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`. */
+  /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`:
+    * the Snap writer's document step ([[SnapWriter.document]]).
+    */
   def toSnapDocument(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage = English)
       : PipelineResult[(SnapScalaModel.Document, SnapStateMetaInformation)] =
-    WritingSteps.snapWriting(humanLanguage)(program)
+    SnapWriter.document(humanLanguage)(program)
 
-  /** A Snap document with its meta information read to the shared tree, bound to the meta information's dependencies. */
-  def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): PipelineResult[BeStartProgram] =
-    SnapFrontend.parse.andThen(Pipelines.snapToBe)(document -> meta)
+  /** A Snap document with its meta information read to the shared tree, bound to the meta information's dependencies
+    * ([[Pipelines.snapDocumentToBe]]); kept per document and meta information.
+    */
+  def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): PipelineResult[ProgrammingStateBeExpression] =
+    Pipelines.snapDocumentToBe(document -> meta).map(_.program)
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
   def snapDocument(xml: String): Either[it.evadid.vm.conversion.snapcode.SyntaxFailure, SnapScalaModel.Document] =
@@ -242,11 +242,8 @@ object ProgrammingStateConverter {
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */
-  def source(text: String, language: ProgrammingLanguage): SourceView = language match {
-    case AppLanguage.Java => SourceSteps.javaSourceView(text).orThrow
-    case AppLanguage.Python => SourceSteps.pythonSourceView(text).orThrow
-    case other => throw ProgrammingConversionException.unsupported(s"$other texts have no source view.")
-  }
+  def source(text: String, language: ProgrammingLanguage): SourceView = Pipelines.textReading(language)
+    .fold(throw ProgrammingConversionException.unsupported(s"$language texts have no source view."))(_.sourceView(text).orThrow)
 
   /** The statements of a Java or Python text as written, nested as they run, each on its line with its code
     * ([[FlowStatement]]), as control-flow charts draw them; `None` while the text holds other control flow (`break`,
@@ -278,7 +275,7 @@ object ProgrammingStateConverter {
     * keyed by the owner that stores it.
     */
   def umlDiagram(state: ProgrammingStateInternalRepresentation): UmlClassDiagram =
-    if state.associatedLanguage == AppLanguage.Java then JavaUmlDiagram(state) else PythonUmlDiagram(state)
+    Pipelines.textReading(state.associatedLanguage).fold(UmlClassDiagram(Nil))(_.stateDiagram(state))
 
   /** Read-only «library» boxes of a program in `language` (Java or Python) depending on `dependencies`: their classes or
     * modules, as the language calls them ([[ExternalUmlClasses.libraries]]), whether or not the program reads.

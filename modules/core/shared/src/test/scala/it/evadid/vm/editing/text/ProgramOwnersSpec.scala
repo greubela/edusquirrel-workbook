@@ -44,4 +44,14 @@ class ProgramOwnersSpec extends FunSuite {
     assertPlaced(joined, added)
     assertEquals(joined.offsetIn(PythonMethodEditing.module, joined.text.indexOf("b = ")), Some(program.mainScript.indexOf("b = ")))
   }
+
+  test("a change at the blank line joining two pieces of Python's module code goes to the piece it reads back from") {
+    val text = "def f():\n    pass\n\n\nclass Box:\n    size = 1\n\n\nf()"
+    val program = ProgrammingStateInternalRepresentation.fromRaw(text, Python)
+    val edited = program.owners.map((owner, source) => owner -> source.replace("pass\n\nf()", "pass\n\n\ndef g():\n    pass\n\nf()"))
+    val written = ProgramOwners.written(program.parsed, text, edited)
+    assertEquals(written.text, text.replace("pass\n\n\nclass", "pass\n\n\ndef g():\n    pass\n\n\nclass"))
+    assertEquals(ProgrammingStateInternalRepresentation.fromRaw(written.text, Python).owners, edited, "it reads back as written")
+    assertPlaced(written, edited)
+  }
 }

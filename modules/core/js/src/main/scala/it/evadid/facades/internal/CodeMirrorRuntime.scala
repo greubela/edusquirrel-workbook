@@ -122,6 +122,10 @@ private[evadid] object CodeMirrorRuntime {
     private val theme = new Compartment
     private val editorLanguage = new Compartment
     private val lineNumbers = new Compartment
+    private val access = new Compartment
+    private def accessOf(readOnly: Boolean): Extension =
+      if readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
+      else js.Array[Extension]()
     private def numberGutter(firstLine: Int): Extension = {
       val start = math.max(1, firstLine)
       Libraries.lineNumbers(js.Dynamic.literal(
@@ -150,8 +154,7 @@ private[evadid] object CodeMirrorRuntime {
         else undoHistory.of(Libraries.history()),
         theme.of(currentTheme()), editorLanguage.of(languageExtension(language)),
         lineNumbers.of(numberGutter(config.firstLineNumber)),
-        if config.readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
-        else js.Array[Extension](),
+        access.of(accessOf(config.readOnly)),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
             (update.startState.field(CodeMirrorJavaLineEndings.field) ne update.state.field(CodeMirrorJavaLineEndings.field))
@@ -219,6 +222,9 @@ private[evadid] object CodeMirrorRuntime {
         annotations = Libraries.Transaction.addToHistory.of(false)))
     def setFirstLineNumber(value: Int): Unit = if !destroyed then
       view.dispatch(js.Dynamic.literal(effects = lineNumbers.reconfigure(numberGutter(value)),
+        annotations = Libraries.Transaction.addToHistory.of(false)))
+    def setReadOnly(readOnly: Boolean): Unit = if !destroyed then
+      view.dispatch(js.Dynamic.literal(effects = access.reconfigure(accessOf(readOnly)),
         annotations = Libraries.Transaction.addToHistory.of(false)))
     def focus(): Unit = view.focus()
     def hasFocus(): Boolean = view.hasFocus

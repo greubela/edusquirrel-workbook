@@ -9,6 +9,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels
+import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import scala.scalajs.js
@@ -152,6 +153,62 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => owner.killSubscriptions() }
   }
 
+  test("an import typed before the GdP workbook's main commits and runs; until it reads, Run and the flag name what cannot be read") {
+    import it.evadid.homepage.webElements.basic.HtmlTabbedElement
+    import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaTestContext}
+    import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
+    import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
+    import it.evadid.workbook.interactions.programming.state.ProgrammingState
+    import org.scalajs.dom
+    // The first task's Python answer, converted from its empty Snap project.
+    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("def main():\n    pass\nmain()", Python,
+      TurtleRecreateShapeInteraction.defaultDependencies))
+    val requests = Var(Vector.empty[AnnotationRequest])
+    val trace = ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
+    val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
+      Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
+    def field = one(dom.document.body, "textarea.code-mirror-editor__fallback")
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    def status = one(dom.document.body, ".programming-execution [role=status]").textContent
+    def tab(name: String) = click(one(dom.document.body, s"[role=tab][aria-label='$name']"))
+    def flag = one(dom.document.body, ".eva-side-tab .uml-entry__run")
+    val unavailable = english("programexecution-unavailable")
+    val unread = english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
+    Future.unit.flatMap { _ =>
+      tab("Program output")
+      assert(valueOf(field).startsWith("def main():"), "main's editor is open")
+      eventually(!isDisabled(run), "the starting answer runs", attempts = 1000)
+    }.flatMap { _ =>
+      // Typed before main, which starts the module code: a draft of the module code, which running writes as it is;
+      // unfinished, it does not read, so the program cannot run.
+      typeInto(field, "import turtle\ndef main():\n    turtle.forward(")
+      eventually(isDisabled(run) && status.startsWith(unavailable + "\n• "), s"Run names what cannot be read: $status", attempts = 1000)
+    }.flatMap { _ =>
+      val reason = status
+      assert(reason.contains(unread) && reason.contains("line "), reason)
+      assertEquals(run.getAttribute("title"), reason)
+      tab("Class diagram")
+      eventually(dom.document.querySelector(".eva-side-tab .uml-entry__run") != null && isDisabled(flag), "the flag follows Run")
+        .map(_ => reason)
+    }.flatMap { reason =>
+      assertEquals(flag.getAttribute("title"), reason)
+      // Finished, it reads: the module code's draft, which commits after the pause and runs.
+      typeInto(field, valueOf(field).replace("turtle.forward(", "turtle.forward(100)"))
+      eventually(state.now().asInstanceOf[ProgrammingStateInternalRepresentation].text.startsWith("import turtle\ndef main():\n    turtle.forward(100)"),
+        s"the import commits: ${state.now()}", attempts = 1000)
+    }.flatMap(_ => eventually(!isDisabled(flag), "the flag runs again", attempts = 1000))
+      .map { _ =>
+        click(flag)
+        assertEquals(requests.now().size, 1)
+        tab("Program output")
+        assert(!isDisabled(run))
+        assertEquals(status, "")
+      }.andThen { case _ => close() }
+  }
+
   test("the commit button commits drafts it still analyses, as Ctrl+S does, then shows that nothing is left") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\n", Python))
     val component = editor(state)
@@ -165,6 +222,60 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       eventually(state.now().text.contains("forward(20)"), "the click commits the drafts")
         .flatMap(_ => eventually(shows == ("No unsaved changes", true), "nothing is left to commit"))
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
+    }
+  }
+
+  test("an attribute and a method typed right before a method in the class view commit after a pause, in their place") {
+    val classText = "class Box:\n    def a(self):\n        return 1\n\n    def b(self):\n        return 2"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(classText + "\n\n\nprint(Box().a())\n", Python))
+    val component = editor(state)
+    val edited = classText.replace("    def b(self)", "    size = 3\n\n    def scaled(self):\n        return self.size * 2\n\n    def b(self)")
+    val expected = state.now().text.replace(classText, edited)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      click(withText(root, ".uml-entry", "Box").find(_.textContent == "Box").getOrElse(fail("no entry Box")))
+      assertEquals(buttonNamed(root, "Class Mode").getAttribute("aria-selected"), "true")
+      assertEquals(valueOf(field), classText)
+      typeInto(field, edited)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
+        val current = component.state.now()
+        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges).values.toSet, Set(CommitSize.Easy))
+        eventually(state.now().text == expected, s"the pause commits them before the method: ${state.now().text}")
+      }.map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
+    }
+  }
+
+
+  test("a function typed right before a class in the full source stays there, also once committed") {
+    val source = "def f():\n    return 1\n\n\nclass Box:\n    def a(self):\n        return f()\n\n\nprint(Box().a())\n"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Python))
+    val component = editor(state)
+    val typed = source.replace("    return 1\n", "    return 1\n\ndef g():\n    return 2\n")
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      click(buttonNamed(root, "Full Mode"))
+      typeInto(field, typed)
+      assertEquals(component.state.now().text, typed.trim, "the full source shows it where it was typed")
+      eventually(state.now().text == typed.trim, s"the pause commits the program as typed: ${state.now().text}").map { _ =>
+        assertEquals(valueOf(field), typed)
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+      }
+    }
+  }
+
+  test("a block typed over the whole full source commits with pass after a pause and stays as typed") {
+    val old = "import turtle\n\ndef main():\n    turtle.forward(60)\n    turtle.left(90)\n    turtle.forward(20)\nmain()"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(old, Python))
+    val component = editor(state)
+    val typed = "import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        "
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      click(buttonNamed(root, "Full Mode"))
+      typeInto(field, typed)
+      eventually(state.now().text == typed + "pass", s"the pause commits the block, read with pass: ${state.now().text}").map { _ =>
+        assertEquals(valueOf(field), typed, "the editor keeps the typed text, without pass")
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+      }
     }
   }
 

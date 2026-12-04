@@ -2,20 +2,22 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineStepInfo, SyncPipeline}
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, SyncPipeline}
+import it.evadid.vm.conversion.SourceSteps
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.LanguageFrontend
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.NeutralProgram
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.project.{RawModule, SourceKind}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateSnapScalaModel, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** Snap's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.LanguageFrontend]]): a document
-  * with its meta information, or a program's Snap module ([[fromModules]]). The native blocks are the same at every
-  * layer ([[SnapProgram]]).
+  * with its meta information ([[parse]], the one way into the Parsed layer), which a program's Snap module is read to
+  * first ([[readXml]], [[fromModules]]). The native blocks are the same at every layer ([[SnapProgram]]).
   *
   *  - Normalized: [[NormalizeSnap]], then the variable getter's one spelling ([[SnapPatterns.VariableGetter]]).
   *  - Adjusted: the writer's helper definitions dropped ([[SnapPatterns.IntrinsicHelperDefinitions]]), say and think
@@ -36,15 +38,27 @@ private[vm] object SnapFrontend extends LanguageFrontend {
   override val parse: SyncPipeline[Input, SnapProgram[Parsed]] =
     step("snap-syntax", PipelineLayer.Parsed, "Read Snap", "Snap lesen")((document, meta) => SnapProgram.fromDocument(document, meta))
 
-  /** The same layer from a program's one Snap module: its project XML, with the meta information its scene header
-    * holds ([[ProgrammingStateSnapScalaModel.fromRaw]]).
+  /** Snap XML read to its project state: the document and the meta information its scene header holds, depending on
+    * `dependencies` too ([[ProgrammingStateSnapScalaModel.fromRaw]], converter 1); unreadable XML fails. A Snap state's
+    * text ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]]) and a program's Snap module ([[fromModules]])
+    * are read by it.
     */
-  val fromModules: SyncPipeline[Vector[RawModule], SnapProgram[Parsed]] = step("snap-syntax", PipelineLayer.Parsed, "Read Snap", "Snap lesen") {
-    case Vector(module) =>
-      val state = ProgrammingStateSnapScalaModel.fromRaw(module.text)
-      SnapProgram.fromDocument(state.model, state.metaInformation)
-    case modules => throw ProgrammingConversionException.unsupported(s"A Snap program is one project; this one has ${modules.size} Snap modules.")
+  def readXml(dependencies: Set[BeDependency]): SyncPipeline[String, ProgrammingStateSnapScalaModel] = new SyncPipeline[String, ProgrammingStateSnapScalaModel] {
+    private val reading = step("snap-state", PipelineLayer.Parsed, "Read the Snap project", "Das Snap-Projekt lesen")(
+      ProgrammingStateSnapScalaModel.fromRaw(_, dependencies))
+    /** The XML steps [[SourceParsing]] runs for it, then the project. */
+    override val steps: Vector[PipelineStepInfo] = SourceSteps.snapStructure.steps ++ SourceSteps.snapDocument.steps ++ reading.steps
+    override def apply(xml: String): PipelineResult[ProgrammingStateSnapScalaModel] = reading(xml)
   }
+
+  /** The Parsed layer of a program's one Snap module: its project XML read with the meta information its scene header
+    * holds ([[readXml]]), then [[parse]].
+    */
+  val fromModules: SyncPipeline[Vector[RawModule], SnapProgram[Parsed]] =
+    step[Vector[RawModule], String]("snap-module", PipelineLayer.Raw, "Take the Snap project's module", "Das Modul des Snap-Projekts nehmen") {
+      case Vector(module) => module.text
+      case modules => throw ProgrammingConversionException.unsupported(s"A Snap program is one project; this one has ${modules.size} Snap modules.")
+    }.andThen(readXml(Set.empty)).andThen(parse.adaptedFrom((state: ProgrammingStateSnapScalaModel) => state.model -> state.metaInformation))
 
   override val normalize: SyncPipeline[SnapProgram[Parsed], SnapProgram[Normalized]] =
     step("snap-normalize", PipelineLayer.Normalized, "Normalize Snap", "Snap normalisieren")(NormalizeSnap(_))

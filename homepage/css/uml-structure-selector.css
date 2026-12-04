@@ -352,7 +352,7 @@
     cursor: pointer;
 }
 
-.uml-structure-selector .uml-entry__run:hover {
+.uml-structure-selector .uml-entry__run:hover:not(:disabled) {
     background: var(--uml-hover);
 }
 
@@ -374,7 +374,7 @@
     color: var(--editor-console-warning, #c58a00);
 }
 
-/* While the source has unfinished brackets or comments, the entries wait; the flags still run. */
+/* While the source has unfinished brackets or comments, the entries wait; the flags follow Run. */
 .uml-structure-selector .uml-entry:disabled {
     opacity: 0.55;
     cursor: default;

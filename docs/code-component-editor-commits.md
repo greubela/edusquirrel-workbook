@@ -19,6 +19,13 @@ final case class CodeComponentEditorState(
   Python's module code is its own owner). Paths, not offsets, key drafts, so committing one draft does not move another.
   A draft is a whole method, a whole owner (a class with the text before it, Python's module code) or the whole
   program (owners added, removed or reordered); drafts are disjoint.
+- A change is a method's draft only while it lies within that method (its annotations, decorators and signature
+  included) and the rest of the owner keeps its definitions (`ProgramCommits.changedMethods`). Members inserted before,
+  between or after methods (also right before a method or its annotations), and methods renamed or removed, are drafts
+  of their owner, so they commit like any owner change.
+- The full source is read like raw text (`ProgramCommits.typed`: trimmed, Python's open blocks with `pass`, which only
+  the draft holds; the editor keeps the typed text). When the owners it reads as would be written elsewhere (e.g.
+  Python code typed between classes), it is one program draft.
 - The state lives in one `Var` owned by the editor (`CodeComponentEditor.state`); its drafts are released on unmount.
   A keystroke only updates `uncommittedChanges` (after CodeMirror's typing buffer), so writes return to the UI at once.
 - The editors read and change the shown owners (`owners`, `definedClasses`, `mainScript`): `fullProgram`'s owners with
@@ -47,8 +54,9 @@ final case class CodeComponentEditorState(
   code, are no rewrites: a draft needing only them commits after the pause, and nothing warns of them.
 - **As written:** a commit puts each changed owner back into the range of the program text it was read from
   (`ProgramOwners.written`), so blank lines, comments, imports and Python's module code between classes stay where the
-  student wrote them. Owners added or removed (a program draft) are joined anew (`ProgramOwners.joined`), Python's
-  imports before its classes, as class bodies may use them.
+  student wrote them; a change at the blank line joining two ranges of Python's module code goes to the range it reads
+  back from. A program draft is committed as its text; owners added or removed in the structure editors are joined anew
+  (`ProgramOwners.written`), Python's imports before its classes, as class bodies may use them.
 - Timing: the automatic commit is computed in a Future 1 s after the drafts last changed (`debounce` + `flatMapSwitch`);
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
@@ -72,20 +80,22 @@ final case class CodeComponentEditorState(
   `ProgramOwners.Written.at`/`offsetIn`, `FragmentRange`), also for line numbers.
 - Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
   notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
-  flags (`EvaEditorContext.runWarning`) warn with the list of what the forced commit rewrites
+  flags (`EvaEditorContext.run`) warn with the list of what the forced commit rewrites
   (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`): a warning icon beside the control's own icon
-  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description.
+  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description. Drafts the forced commit leaves
+  (`EvaCommitControls.forcedLeft`) disable Run and the flags, naming their definitions
+  ([run state](program-analysis-and-execution.md#run-state)).
 
 ## Key code
 
-- Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `sizes`,
-  `automatic`, `forced`, `rewrites`, `pending`, `rebased`) and `vm/editing/text/ProgramOwners.scala` (`of`, `written`
-  with the owners' pieces, `joined`); tests in `ProgramCommitsSpec`, `ProgramOwnersSpec`.
+- Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `typed`,
+  `sizes`, `automatic`, `forced`, `rewrites`, `pending`, `rebased`) and `vm/editing/text/ProgramOwners.scala` (`of`,
+  `written` with the owners' pieces); tests in `ProgramCommitsSpec`, `ProgramOwnersSpec`.
 - Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
   `CodeComponentEditor.scala`; fragment editors through `FragmentSource`. Behaviour (drafts only on keystrokes, pause,
   held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in
   `JavaCodeComponentEditorSpec`.
-- Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab and Run warnings),
+- Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab warnings, `ProgramRunState`),
   `WorkbookEvaEditor.environment` (MINOR Var, commit requests).
 
 ## Not kept

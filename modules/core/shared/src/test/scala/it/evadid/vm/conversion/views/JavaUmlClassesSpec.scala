@@ -3,13 +3,13 @@ package it.evadid.vm.conversion.views
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.conversion.SourceSteps
+import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.layer.{PipelineResult, PipelineStepId}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 import munit.FunSuite
 
 class JavaUmlClassesSpec extends FunSuite {
-  private def diagram(code: String): UmlClassDiagram = SourceSteps.javaUmlDiagram(code) match {
+  private def diagram(code: String): UmlClassDiagram = Pipelines.java.umlDiagram(code) match {
     case PipelineResult.Succeeded(output, _) => output
     case failed: PipelineResult.Failed => fail(failed.toString)
   }
@@ -38,7 +38,7 @@ class JavaUmlClassesSpec extends FunSuite {
       |}""".stripMargin
 
   test("the route reads the text and its declarations, then draws its classes") {
-    assertEquals(SourceSteps.javaUmlDiagram.steps.map(_.id), Vector(PipelineStepId("java-syntax"), PipelineStepId("java-declarations"), PipelineStepId("java-uml-classes")))
+    assertEquals(Pipelines.java.umlDiagram.steps.map(_.id), Vector(PipelineStepId("java-syntax"), PipelineStepId("java-declarations"), PipelineStepId("java-uml-classes")))
   }
 
   test("classes become boxes with attributes and functions in source order, overloads told apart") {

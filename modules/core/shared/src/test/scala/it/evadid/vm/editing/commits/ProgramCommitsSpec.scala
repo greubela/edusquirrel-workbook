@@ -59,6 +59,28 @@ class ProgramCommitsSpec extends FunSuite {
     val forced = ProgramCommits.forced(program, found)
     assertEquals(forced.program, program)
     assertEquals(forced.drafts, found)
+    Seq(
+      "an unclosed block in the last method" -> original.replace("int y = 2;", "int y = 2;\n    if (true) {"),
+      "an unclosed method before a method" -> original.replace("void b()", "void c() {\n\n  void b()")
+    ).foreach((clue, edited) => assertEquals(ProgramCommits.sizes(program, drafts(program, edited)), Map(method("b") -> CommitSize.Impossible), clue))
+  }
+
+  test("an import typed before the GdP workbook's main is a draft of the module code, which commits, unfinished only when forced") {
+    // The GdP workbook's first Python answer: its main starts the module code, so text typed before it lies at its start.
+    val start = python("def main():\n    pass\nmain()")
+    val imported = "import turtle\ndef main():\n    turtle.forward(100)\nmain()"
+    val found = ProgramCommits.drafts(start, Vector(PythonMethodEditing.module -> imported))
+    assertEquals(found.keySet, Set(StructurePath.moduleCode))
+    assertEquals(ProgramCommits.sizes(start, found).values.toSet, Set(CommitSize.Easy))
+    val forced = ProgramCommits.forced(start, found)
+    assertEquals((forced.program.text, forced.drafts), (imported, Map.empty))
+    // Unfinished, the module code does not read: a forced commit (Run) writes it as it is.
+    val text = "import turtle\ndef main():\n    turtle.forward(\nmain()"
+    val unfinished = ProgramCommits.drafts(start, Vector(PythonMethodEditing.module -> text))
+    assertEquals(ProgramCommits.sizes(start, unfinished), Map(StructurePath.moduleCode -> CommitSize.Unreadable))
+    assertEquals(ProgramCommits.automatic(start, unfinished).drafts, unfinished)
+    val written = ProgramCommits.forced(start, unfinished)
+    assertEquals((written.program.text, written.drafts), (text, Map.empty))
   }
 
   test("automatic commits hold back drafts whose reading applies a new replacement pattern") {
@@ -90,6 +112,134 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(moved(automatic.program) - moved(start), 2, "reading moves the new members to global code")
     val increment = drafts(automatic.program, edited.replace("count = count + 1;", "count++;"))
     assert(ProgramCommits.automatic(automatic.program, increment).rewritten.nonEmpty, "a relevant pattern is still held back")
+  }
+
+  /** `source` with `member` inserted right before the first `at`. */
+  private def inserted(source: String, at: String, member: String) = {
+    val index = source.indexOf(at)
+    assert(index >= 0, s"$at in $source")
+    source.substring(0, index) + member + source.substring(index)
+  }
+
+  /** Asserts that `program` showing `shown` is one draft at `path` that commits after the pause as shown. */
+  private def commitsAfterPause(program: ProgrammingStateInternalRepresentation, shown: ProgramCommits.Owners, path: StructurePath,
+      clue: String): Unit = {
+    val found = ProgramCommits.drafts(program, shown)
+    assertEquals(found.keySet, Set(path), clue)
+    assertEquals(ProgramCommits.sizes(program, found).values.toSet, Set(CommitSize.Easy), clue)
+    val automatic = ProgramCommits.automatic(program, found)
+    assertEquals((automatic.rewritten, automatic.drafts), (Map.empty, Map.empty), clue)
+    assertEquals(automatic.program.owners, shown, clue)
+  }
+
+  /** Asserts that `owner`'s text in `program` edited to `edited` is a draft of the owner that commits after the pause. */
+  private def addsToOwner(program: ProgrammingStateInternalRepresentation, owner: BeEntityName, edited: String, clue: String): Unit =
+    commitsAfterPause(program, program.owners.map((key, text) => key -> (if key == owner then edited else text)), ProgramCommits.ownerPath(owner), clue)
+
+  test("a Java member inserted between members, also right before a method or its annotation, is an addition to its class") {
+    val annotated = java("class Main {\n  int count = 0;\n\n  void a() {\n    int x = 1;\n  }\n\n  /** Doc. */\n  @Deprecated\n  void b() {\n    int y = 2;\n  }\n}")
+    val field = "int z = 0;\n\n  "
+    val method = "void c() {\n    int z = 3;\n  }\n\n  "
+    Seq(
+      "a field before a method" -> inserted(original, "void b()", field),
+      "a method before a method" -> inserted(original, "void b()", method),
+      "a method named like the next one's start" -> inserted(original, "void b()", "void b2() {\n  }\n\n  "),
+      "a constructor before a method" -> inserted(original, "void b()", "Main() {\n    int z = 3;\n  }\n\n  "),
+      "a field before the first member" -> inserted(original, "void a()", field),
+      "a method before the first member" -> inserted(original, "void a()", method),
+      "a method after the last member" -> inserted(original, "\n}", "\n\n  void c() {\n  }"),
+      "a field and a change of the next method" -> inserted(original, "void b()", field).replace("int y = 2;", "int y = 4;")
+    ).foreach((clue, edited) => addsToOwner(program, main, edited, clue))
+    Seq(
+      "a field before a method's annotation" -> inserted(annotated.text, "@Deprecated", field),
+      "a method before a method's annotation" -> inserted(annotated.text, "@Deprecated", method),
+      "a method before a method's doc comment" -> inserted(annotated.text, "/** Doc.", method),
+      "a field between a field and a method" -> inserted(annotated.text, "void a()", field)
+    ).foreach((clue, edited) => addsToOwner(annotated, main, edited, clue))
+  }
+
+  test("a method renamed, given other parameters or removed is a change of its class") {
+    Seq(
+      "renamed" -> original.replace("void b()", "void c()"),
+      "given a parameter" -> original.replace("void b()", "void b(int n)"),
+      "removed" -> original.replace("void b() {\n    int y = 2;\n  }", "")
+    ).foreach((clue, edited) => addsToOwner(program, main, edited, clue))
+  }
+
+  test("an annotation or modifier typed at a method's start is the method's draft; its annotations stay with it") {
+    val annotation = inserted(original, "void b()", "@Deprecated\n  ")
+    val annotated = drafts(program, annotation)
+    assertEquals(annotated, Map(method("b") -> "@Deprecated\n  void b() {\n    int y = 2;\n  }"))
+    assertEquals(ProgramCommits.automatic(program, annotated).rewritten.keySet, Set(method("b")), "annotations are not supported")
+    assertEquals(ProgramCommits.forced(program, annotated).program.definedClasses(main), annotation)
+    val modifier = drafts(program, inserted(original, "void b()", "static "))
+    assertEquals(modifier.keySet, Set(method("b")))
+    assertEquals(ProgramCommits.automatic(program, modifier).drafts, Map.empty)
+    val start = java("class Main {\n  @Deprecated\n  public static void main(String[] args) {\n    int x = 1;\n  }\n}")
+    val mainMethod = mainClass / StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))
+    assertEquals(drafts(start, inserted(start.text, "public static", "@SuppressWarnings(\"all\")\n  ")).keySet, Set(mainMethod),
+      "an annotation beside a main's annotation, before its signature, is the main's")
+    addsToOwner(start, main, inserted(start.text, "@Deprecated", "static int z = 0;\n\n  "), "a field before an annotated main")
+  }
+
+  test("a Python member inserted between members, also right before a method or its decorator, is an addition to its owner") {
+    val box = BeEntityName.fromCodeString("Box")
+    val classText = "class Box:\n    size = 1\n\n    def a(self):\n        x = 1\n\n    def b(self):\n        y = 2\n\n" +
+      "    @staticmethod\n    def c():\n        z = 3"
+    Seq(
+      "an attribute before a method" -> inserted(classText, "    def b", "    count = 0\n\n"),
+      "a method before a method" -> inserted(classText, "    def b", "    def d(self):\n        y = 3\n\n"),
+      "a constructor before the first method" -> inserted(classText, "    def a", "    def __init__(self):\n        self.size = 2\n\n"),
+      "a method before a method's decorator" -> inserted(classText, "    @staticmethod", "    def d(self):\n        x = 1\n\n"),
+      "a method after the last method" -> (classText + "\n\n    def d(self):\n        z = 3")
+    ).foreach((clue, edited) => addsToOwner(python(classText), box, edited, clue))
+    val script = "def a():\n    x = 1\n\ndef b():\n    y = 2\n\na()"
+    Seq(
+      "a function before a function" -> inserted(script, "def b", "def c():\n    y = 3\n\n"),
+      "a function before the first function" -> inserted(script, "def a", "def c():\n    z = 3\n\n"),
+      "a variable before a function" -> inserted(script, "def b", "count = 0\n\n")
+    ).foreach((clue, edited) => addsToOwner(python(script), PythonMethodEditing.module, edited, clue))
+  }
+
+  test("a full source typed before a method or class is shown and committed as typed, after the pause") {
+    def typedAs(program: ProgrammingStateInternalRepresentation, text: String, path: StructurePath, clue: String): Unit = {
+      val found = ProgramCommits.typed(program, text)
+      assertEquals(found.keySet, Set(path), clue)
+      assertEquals(ProgramCommits.showing(program, found).text, text, clue)
+      val automatic = ProgramCommits.automatic(program, found)
+      assertEquals((automatic.rewritten, automatic.drafts, automatic.program.text), (Map.empty, Map.empty, text), clue)
+    }
+    val javaProgram = java("class Main {\n  void a() {\n  }\n}")
+    typedAs(javaProgram, inserted(javaProgram.text, "void a()", "int z = 0;\n\n  "), mainClass, "a field before the only method")
+    typedAs(javaProgram, inserted(javaProgram.text, "class Main", "class Box {\n}\n\n"), StructurePath.program, "a class before a class")
+    val source = "def f():\n    pass\n\n\nclass Box:\n    def a(self):\n        pass\n\n\nf()"
+    val pythonProgram = python(source)
+    val box = ProgramCommits.ownerPath(BeEntityName.fromCodeString("Box"))
+    typedAs(pythonProgram, inserted(source, "    def a", "    def b(self):\n        pass\n\n"), box, "a method before the only method")
+    typedAs(pythonProgram, inserted(source, "def f", "def g():\n    pass\n\n\n"), StructurePath.moduleCode, "a function before the first one")
+    typedAs(pythonProgram, inserted(source, "class Box", "def g():\n    pass\n\n\n"), StructurePath.moduleCode,
+      "a function before a class, with a blank line more than joins module code: its owner writes it there")
+    typedAs(pythonProgram, inserted(source, "\n\n\nclass Box", "\n\ndef g():\n    pass"), StructurePath.program,
+      "a function before a class, which its owner would write after the class")
+    typedAs(pythonProgram, inserted(source, "\n\n\nclass Box", "\n\nx = 1") + "\nprint(x)", StructurePath.program,
+      "module code changed before and after a class")
+    typedAs(pythonProgram, inserted(source, "class Box", "class Ball:\n    pass\n\n\n"), StructurePath.program, "a class before a class")
+  }
+
+  test("a full source replaced by a block being typed is read like raw text: its open block with pass, nothing of the old text") {
+    val old = python("import turtle\n\ndef main():\n    turtle.forward(60)\n    turtle.left(90)\n    turtle.forward(20)\nmain()")
+    val typed = "import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        "
+    val read = "import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        pass"
+    val found = ProgramCommits.typed(old, typed)
+    assertEquals(found, Map(StructurePath.moduleCode -> read))
+    assertEquals(ProgramCommits.sizes(old, found), Map(StructurePath.moduleCode -> CommitSize.Easy))
+    val automatic = ProgramCommits.automatic(old, found)
+    assertEquals((automatic.program.text, automatic.drafts, automatic.rewritten), (read, Map.empty, Map.empty), "it commits after the pause")
+    def code(text: String) = text.filterNot(_.isWhitespace)
+    (0 to typed.length).map(typed.take).foreach { prefix =>
+      assertEquals(code(ProgramCommits.showing(old, ProgramCommits.typed(old, prefix)).text), code(old.withText(prefix).text),
+        s"typed up to: $prefix")
+    }
   }
 
   test("Python functions are drafts within the module code") {

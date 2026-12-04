@@ -343,6 +343,9 @@ object CodeMirror {
 
     def setFirstLineNumber(value: Int): Unit = js.native
 
+    /** Whether the reader can change the document; programmatic changes ([[setDoc]]) apply either way. */
+    def setReadOnly(readOnly: Boolean): Unit = js.native
+
     def focus(): Unit = js.native
 
     def hasFocus(): Boolean = js.native
@@ -372,7 +375,7 @@ object CodeMirror {
       */
     flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
     firstLineNumber: Int = 1,
-    /** Shows the document without letting the reader change it. */
+    /** Shows the document without letting the reader change it, until [[CodeMirrorHandle.setReadOnly]] allows it. */
     readOnly: Boolean = false
   )
 

@@ -69,6 +69,29 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
+  test("a read-only editor accepts programmatic documents and becomes editable through setReadOnly") {
+    withLibraries { libs =>
+      val parent = host()
+      val handle = CodeMirrorRuntime.createEditor(EditorConfig(parent, "x = 1", readOnly = true))
+      val view = viewIn(libs, parent)
+      def readOnly = view.state.readOnly.asInstanceOf[Boolean]
+      def editable = parent.querySelector(".cm-content").getAttribute("contenteditable")
+      assert(readOnly)
+      assertEquals(editable, "false")
+      handle.setDoc("x = 2")
+      assertEquals(handle.getDoc(), "x = 2")
+      handle.setReadOnly(false)
+      assert(!readOnly)
+      assertEquals(editable, "true")
+      assertEquals(handle.getDoc(), "x = 2")
+      handle.setReadOnly(true)
+      assert(readOnly)
+      handle.destroy()
+      handle.setReadOnly(false)
+      Future.unit
+    }
+  }
+
   test("Enter indents unfinished Python and Java functions without a complete syntax tree") {
     withLibraries { libs =>
       Seq(("python", "def draw():", "def draw():\n    "),

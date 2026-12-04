@@ -34,13 +34,12 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateInternalR
   def mainScript: String = owners.find(_._1 == PythonMethodEditing.module).fold("")(_._2)
 
   /** The program as shown, drafts included: what the class diagram and the full source show. */
-  lazy val program: ProgrammingStateInternalRepresentation =
-    if uncommittedChanges.isEmpty then fullProgram else fullProgram.withOwners(owners)
+  lazy val program: ProgrammingStateInternalRepresentation = ProgramCommits.showing(fullProgram, uncommittedChanges)
 
-  /** The shown program's text with where each shown owner is written in it ([[ProgramOwners.written]], as [[program]]
+  /** The shown program's text with where each shown owner is written in it ([[ProgramCommits.written]], as [[program]]
     * writes them): the fragment editors place their fragments, marks and flags through it.
     */
-  lazy val written: ProgramOwners.Written = ProgramOwners.written(fullProgram.parsed, fullProgram.text, owners)
+  lazy val written: ProgramOwners.Written = ProgramCommits.written(fullProgram, uncommittedChanges, owners)
 
   /** The shown program's text. */
   def text: String = written.text
@@ -59,8 +58,8 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateInternalR
   /** This state showing the whole program `shown` (the full source's text, or a structure dialog's result). */
   def withProgram(shown: ProgrammingStateInternalRepresentation): CodeComponentEditorState = withOwners(shown.owners)
 
-  /** This state showing the program text `edited`, read like raw text. */
-  def withText(edited: String): CodeComponentEditorState = withProgram(fullProgram.withText(edited))
+  /** This state showing the program text `edited` as typed in the full source ([[ProgramCommits.typed]]). */
+  def withText(edited: String): CodeComponentEditorState = copy(uncommittedChanges = ProgramCommits.typed(fullProgram, edited))
 
   /** This state after `commit`. */
   def committed(commit: ProgramCommits.Commit): CodeComponentEditorState =

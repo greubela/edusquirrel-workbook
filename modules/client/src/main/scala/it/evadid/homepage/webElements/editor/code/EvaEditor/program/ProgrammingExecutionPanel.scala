@@ -3,70 +3,52 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.simulation.python.{ProgramLogKind, ProgramTrace}
 import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** Eva's console, shown in its program output side tab: the trace annotation of the current answer
   * ([[ProgramTraceSource]]) in one read-only console that is always shown: printed output, the error stream and
   * traced calls in the order they happened, each in its own colour, live while the program runs. Run requests a new
-  * trace and Stop stops it; the trace stays with its answer. Whether the answer can run, and why not, comes from the
-  * [[ProgramAnalyzer]]; it depends only on the programming state, not on the editor's language. Run shows `runWarning`
-  * (the relevant changes committing the editor's drafts before running makes) as a warning icon beside its own, as its
-  * tooltip and as its description; the status names the main method the shown run started at
-  * ([[ProgramTrace.main]]). Further `actions` (such as the project download) join Run and Stop in its action bar.
+  * trace and Stop stops it; the trace stays with its answer. Run follows `run`, whether what a run executes can run
+  * ([[ProgramRunState]], shared with the green flags): disabled while it is analysed, disabled with the reason (also
+  * the status) while it cannot run, and with a warning icon beside its own while committing the editor's drafts first
+  * rewrites code; the reason or the rewrites are its tooltip and description. The status names the main method the
+  * shown run started at ([[ProgramTrace.main]]). Further `actions` (such as the project download) join Run and Stop in
+  * its action bar.
   */
 final class ProgrammingExecutionPanel(
-    source: Signal[ProgrammingState],
+    run: Signal[ProgramRunState],
     labels: ProgrammingExecutionLabels,
     trace: ProgramTraceSource,
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
-    actions: Seq[Element] = Nil,
-    runWarning: Signal[Option[String]] = Val(None)
+    actions: Seq[Element] = Nil
 ) extends HtmlAppElement {
   import ProgrammingExecutionPanel.{lineClass, lines}
 
-  private val runWarningId = s"run-warning-${java.util.UUID.randomUUID()}"
-
   override def getDomElement(): Element = {
-    val status = analyzer.statusOf(source)
-    /** Why the program cannot run, or `None` while it can or is still analysed. */
-    val unavailable: Signal[Option[String]] = status.map {
-      case Status.Failed(reason) => Some(reason)
-      case Status.Ready(analysis) => analysis.python.left.toOption
-      case Status.Pending => None
-    }
-    val runnable = status.map {
-      case Status.Ready(analysis) => analysis.python.isRight
-      case _ => false
-    }
     val running = trace.annotation.map(_.exists(_.isInstanceOf[AnnotationState.Running[?]]))
+    val runEntry = ProgramRunState.entry(run, labels.run, labelShown = true, "programming-execution__warning", busy = running)
 
     /** Running, stopped, or why the program cannot run. */
-    val state = trace.annotation.combineWith(unavailable, labels.running, labels.stopped, labels.unavailable).map {
-      case (Some(_: AnnotationState.Running[?]), _, runningText, _, _) => runningText
-      case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _, stoppedText, _) => stoppedText
-      case (_, Some(reason), _, _, unavailableText) => s"$unavailableText ($reason)"
+    val state = trace.annotation.combineWith(run.map(_.reason), labels.running, labels.stopped).map {
+      case (Some(_: AnnotationState.Running[?]), _, runningText, _) => runningText
+      case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _, stoppedText) => stoppedText
+      case (_, Some(reason), _, _) => reason
       case _ => ""
     }
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
-        // As a language tab: the warning icon beside Run's own, its tooltip and description list the changes.
-        button(typ := "button", UiIcon.Run.element,
-          child.maybe <-- runWarning.map(_.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "programming-execution__warning"))),
+        // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say
+        // why it cannot run.
+        button(typ := "button", UiIcon.Run.element, runEntry.button,
           span(child.text <-- labels.run),
-          title <-- runWarning.combineWith(labels.run).map((warning, run) => warning.getOrElse(run)),
-          aria.describedBy := runWarningId,
-          disabled <-- runnable.combineWith(running).map((can, busy) => busy || !can),
           onClick --> (_ => trace.run(AnnotationRequest.OfAnswer))),
-        span(idAttr := runWarningId, cls := "sr-only", child.text <-- runWarning.map(_.getOrElse(""))),
+        runEntry.description,
         button(typ := "button", UiIcon.Stop.element, span(child.text <-- labels.stop),
           disabled <-- running.map(!_),
           onClick --> (_ => trace.stop())),
         actions),
-      p(role := "status", child.text <-- state,
+      p(cls := "programming-execution__status", role := "status", child.text <-- state,
         child.maybe <-- trace.annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).flatMap(_.main)).distinct
           .combineWith(labels.startedAt).map((main, text) =>
             main.map(path => span(cls := "programming-execution__main", text.replace("{main}", path.label))))),

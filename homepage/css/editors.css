@@ -73,6 +73,8 @@
     margin-left: -4px;
     color: var(--editor-warning-ink, currentColor);
 }
+/* Why the program cannot run may list where, one line each. */
+.programming-execution__status { white-space: pre-line; }
 /* The status names the main method the shown run started at, on a line of its own. */
 .programming-execution__main {
     display: block;
@@ -291,8 +293,16 @@
     background: transparent;
     cursor: pointer;
 }
-.edusquirrel-code-mirror .cm-edusquirrel-run-flag:hover {
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag:hover:not(:disabled) {
     background: rgba(63, 191, 58, 0.18);
+}
+/* Every run entry (Run, the class diagram's and the gutter's green flags; ProgramRunState) is greyed out while what
+   running executes is analysed or cannot run; its tooltip says why. The state variant outranks the entries' own. */
+.run-entry:disabled,
+.run-entry:disabled:is(:hover, :focus, :active) {
+    opacity: 0.4;
+    filter: grayscale(1);
+    cursor: not-allowed;
 }
 .edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon {
     width: 1.1em;

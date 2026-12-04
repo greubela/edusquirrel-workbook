@@ -84,8 +84,10 @@ Panels receive the central answer and task configuration directly. They do not r
 state back from editors or use an activation protocol; drawings and the console follow
 [program analysis and execution](program-analysis-and-execution.md).
 
-CodeMirror derives fallback visibility from its native handle. Startup and mounted
-editors share the library load; failure leaves an editable fallback and permits retry.
+CodeMirror derives fallback visibility and editability from its native handle: until the native editor is
+bound to the answer and synced (it becomes the handle), the fallback and the native editor are read-only, so no input
+can be replaced by the binding. Startup and mounted editors share the library load; failure leaves an editable
+fallback and permits retry.
 Diagnostics and worker-generated flowcharts arrive through signals; a chart reads the text with the answer's
 dependencies (`FlowchartRequest`, `ProgrammingStateConverter.controlFlow`). The gutter reuses
 `FlowLayout` on physical source lines; CodeMirror alone renders source text.
@@ -123,7 +125,7 @@ beyond its declaration keeps its code and switches to the most local view that s
 Both languages share one UML model (`core.datastructures.uml`), derived by `JavaUmlDiagram` and
 `PythonUmlDiagram` (reached as `ProgrammingStateConverter.umlDiagram`) and rendered by
 `UmlStructureSelector`. Java's diagram comes from the syntax tree as written
-(`SourceSteps.javaUmlDiagram`: `JavaFrontend.parse` then the cached `pipeline/uml/JavaUmlClasses` step, built on the
+(`Pipelines.java.umlDiagram`: `JavaFrontend.parse` then the cached `views/JavaUmlClasses` step, built on the
 structure editors' `ProgramDeclarations`, which read unsupported declarations such as interfaces from their
 `JavaDeclarationOutline`). Program classes are editable; classes and members carry their definition's `StructurePath`, and
 entries holding a change of the conversion analysis show a warning sign (`UmlClassDiagram.entityOf`);
@@ -137,8 +139,9 @@ Each main method of the shown program (`ProgramAnalysis.mains`, the worker's `Pr
 reading notes are (`UncommittedMarks.shownLines`), and the fragment editors show those within their fragment. While drafts leave brackets or comments open, the last flags stay. Clicking a flag runs that main as the
 output tab's Run does (force-commit the drafts, then `ProgramTraceSource.run(AnnotationRequest.RunMain(path))`) through
 `EvaEditorContext.runMain`, and Eva shows the program output tab, whose status names the main a run started at
-(`ProgramTrace.main`); without a way to run the answer there are no flags. Like Run, the flags stay enabled while the diagram's entries wait for balanced source, and warn of what the forced
-commit rewrites (`EvaEditorContext.runWarning`). Gutter flags are pointer shortcuts outside the tab order (CodeMirror
+(`ProgramTrace.main`); without a way to run the answer there are no flags. The flags follow Run
+(`EvaEditorContext.run`, [run state](program-analysis-and-execution.md#run-state)): disabled and greyed out with the
+reason as tooltip while it cannot run, warned of what the forced commit rewrites. Gutter flags are pointer shortcuts outside the tab order (CodeMirror
 hides its gutters from assistive technology); the diagram's flags are the accessible ones.
 
 Design rule: UML classes are drawn with square corners; rounded corners are reserved for object cards.

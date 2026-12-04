@@ -11,6 +11,7 @@ import scala.scalajs.js
 import java.util.UUID
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.core.datastructures.uml.*
 import it.evadid.vm.conversion.layer.StructurePath
 
@@ -21,7 +22,8 @@ import it.evadid.vm.conversion.layer.StructurePath
   * analysis that finds them runs, and their implied members are marked. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
   * to its title without changing selection. While not `editable` (e.g. while the source has unfinished brackets), the
-  * entries cannot be chosen. With `mainFlags`, each main method's row ends in a green flag running it, also then.
+  * entries cannot be chosen. With `mainFlags`, each main method's row ends in a green flag running it, also then, as
+  * far as what running executes can run.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
@@ -153,18 +155,20 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       if key._2 || !origin.editable then emptyMod else mainFlag(member.map(_.path)))))
 
   /** A main method's green flag at the far right of its row, after the return type: a click runs that main without
-    * choosing the row. Like Run, it warns (sign, tooltip, description) while running would rewrite code first.
+    * choosing the row. Like Run, it follows the run state: it warns (sign, tooltip, description) while running would
+    * rewrite code first, and is disabled while what running executes is analysed or cannot run (the reason its tooltip
+    * and description).
     */
   private def mainFlag(path: Signal[Option[StructurePath]]): Modifier[HtmlElement] = mainFlags.fold(emptyMod) { flags =>
     val flagged = path.combineWith(flags.paths).map((at, mains) => at.filter(mains.contains)).distinct
     Seq(cls("uml-class__member--main") <-- flagged.map(_.isDefined),
-      child.maybe <-- flagged.map(_.map(main => button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element,
-        cls("uml-entry__run--warning") <-- flags.warning.map(_.nonEmpty),
-        child.maybe <-- flags.warning.map(_.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "uml-entry__run-warning"))),
-        title <-- labels.runMain.combineWith(flags.warning).map((text, warning) => (text +: warning.toSeq).mkString("\n")),
-        aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
-        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- flags.warning.map(_.getOrElse("")),
-        onClick.stopPropagation --> (_ => flags.run.onNext(main))))))
+      child.maybe <-- flagged.map(_.map { main =>
+        // Named by its label, the flag holds its description itself and stays its row's last element.
+        val run = ProgramRunState.entry(flags.state, labels.runMain, labelShown = false, "uml-entry__run-warning")
+        button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element, run.button, run.description,
+          aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
+          onClick.stopPropagation --> (_ => flags.run.onNext(main)))
+      }))
   }
 
   private def entry(origin: UmlClassOrigin, key: Signal[UmlEntityKey], label: Signal[String], modifiers: Modifier[HtmlElement]*): HtmlElement =
@@ -196,9 +200,10 @@ object UmlStructureSelector {
   }
 
   /** The program's main methods by their definition's path ([[it.evadid.vm.conversion.MainEntry.path]]), whose rows
-    * end in a green flag, what a flag's click runs, and what running rewrites first, which the flags warn of.
+    * end in a green flag, what a flag's click runs, and whether what running executes can run, which the flags follow.
     */
-  final case class MainFlags(paths: Signal[Set[StructurePath]], run: Observer[StructurePath], warning: Signal[Option[String]] = Val(None))
+  final case class MainFlags(paths: Signal[Set[StructurePath]], run: Observer[StructurePath],
+      state: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)))
 
   /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
     * `ClassDiagram` entry of the interaction-editor map.

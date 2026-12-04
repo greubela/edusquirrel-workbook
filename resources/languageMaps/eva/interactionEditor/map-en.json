@@ -175,6 +175,7 @@
   "ProgramExecution-Running": "Running…",
   "ProgramExecution-Stopped": "Stopped.",
   "ProgramExecution-StartedAt": "Started at {main}",
+  "ProgramExecution-DraftsLeft": "Your changes cannot be committed and run like this, as they change how the code after them reads (e.g. an unclosed bracket, string or comment):",
   "EvaEditor-ConversionUnparsable": "The editor cannot read part of this program",
   "EvaEditor-ConversionUnsupported": "This construct cannot be converted to the other language",
   "EvaEditor-ConversionLine": "line {line}",

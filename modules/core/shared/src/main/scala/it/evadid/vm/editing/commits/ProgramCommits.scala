@@ -14,10 +14,11 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateInterna
   *
   * A draft is the text of a whole method (`[class Main, function draw(int)]`), of a whole owner (a class with the text
   * before it, `[class Main]`, or Python's module code, [[StructurePath.moduleCode]]) or of the whole program
-  * ([[StructurePath.program]], when owners are added, removed or reordered). Drafts are disjoint: no draft's path lies
-  * within another's. Owner and method drafts keep the text as the editor wrote it ([[shown]]), so committing never
-  * changes what an editor shows, and a commit puts each owner back where it was read from
-  * ([[ProgramOwners.written]]), so the rest of the program stays as written. An owner's methods and their spans are its
+  * ([[StructurePath.program]], when owners are added, removed or reordered, or a full source typed where its owners
+  * would be written elsewhere, [[typed]]). Drafts are disjoint: no draft's path lies within another's. Owner and method
+  * drafts keep the text as the editor wrote it ([[shown]]), so committing never changes what an editor shows, and a
+  * commit puts each owner back where it was read from ([[ProgramOwners.written]]), so the rest of the program stays as
+  * written; a program draft is committed as its text. An owner's methods and their spans are its
   * text's definitions ([[it.evadid.vm.conversion.SourceView.definitions]]). Each draft has a [[CommitSize]]; automatic
   * commits ([[automatic]]) take the `Easy` ones whose reading applies no replacement pattern and makes no part
   * unsupported, forced ones ([[forced]]) everything up to `Unreadable`.
@@ -72,16 +73,39 @@ object ProgramCommits {
           .fold(Map(path -> after))(_.map((definition, text) => (path / definition) -> text))
       }
     }.toMap).filter(found => shown(program, found) == owners).getOrElse {
-      val text = ProgramOwners.joined(language, owners)
+      val text = program.withOwners(owners).text
       if text == program.text then Map.empty else Map(StructurePath.program -> text)
     }
   }
+
+  /** The drafts with which `program` shows the program text `text` typed as a whole (the full source), read like raw
+    * text (`ProgrammingStateInternalRepresentation.withText`: trimmed, Python's open blocks with `pass`): those of its
+    * owners ([[drafts]]) where [[written]] writes them as read, up to the whitespace around owners; else a program draft
+    * of the text read, e.g. for Python's module code typed right before a class, which its owner alone would write after it.
+    */
+  def typed(program: ProgrammingStateInternalRepresentation, text: String): Drafts = {
+    val read = program.withText(text)
+    val found = drafts(program, read.owners)
+    def code(value: String) = value.filterNot(_.isWhitespace)
+    if code(written(program, found, shown(program, found)).text) == code(read.text) then found else Map(StructurePath.program -> read.text)
+  }
+
+  /** The program text `program` shows with `drafts` (as its owners `owners`, [[shown]]) and where each owner is written
+    * in it: a program draft's text, else the owners written where `program` holds them ([[ProgramOwners.written]]).
+    */
+  def written(program: ProgrammingStateInternalRepresentation, drafts: Drafts, owners: Owners): ProgramOwners.Written =
+    drafts.get(StructurePath.program).fold(ProgramOwners.written(program.parsed, program.text, owners))(text =>
+      ProgramOwners.written(withText(program, text).parsed, text, owners))
+
+  /** `program` as it shows `drafts`: with the text they write ([[written]]). */
+  def showing(program: ProgrammingStateInternalRepresentation, drafts: Drafts): ProgrammingStateInternalRepresentation =
+    if drafts.isEmpty then program else withText(program, written(program, drafts, shown(program, drafts)).text)
 
   /** Whether committing `drafts` changes `program`'s text: drafts that differ from it only in the whitespace around an
     * owner are none.
     */
   def pending(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Boolean =
-    drafts.nonEmpty && program.withOwners(shown(program, drafts)).text != program.text
+    drafts.nonEmpty && showing(program, drafts).text != program.text
 
   /** The size of each draft: a method's by [[methodSize]], an owner's by whether it reads completely, the program's by
     * whether all its owners do. A draft of nothing `program` defines is `Impossible`.
@@ -112,7 +136,7 @@ object ProgramCommits {
     val chosen = drafts.filter((path, _) => paths(path))
     if chosen.isEmpty then (program, drafts)
     else {
-      val next = program.withOwners(shown(program, chosen))
+      val next = showing(program, chosen)
       (next, this.drafts(next, shown(program, drafts)))
     }
   }
@@ -186,7 +210,8 @@ object ProgramCommits {
 
   /** The methods whose text changed from `before` to `after`, both texts of the owner at `owner`: each changed method
     * where the owner keeps its text besides its methods and their definitions, else the one method holding every change
-    * (it may read differently now, [[methodSize]]); `None` when the change is the owner's.
+    * if that change makes the rest of the owner read differently (it is `Impossible`, [[methodSize]]); `None` when the
+    * change is the owner's: members added or removed, also right before a method, or a method renamed.
     */
   private def changedMethods(language: ProgrammingLanguage, owner: StructurePath, before: String, after: String): Option[Map[StructureDefinition, String]] =
     outline(language, owner, before).filter(old => old.methods.map(_._1).distinct.size == old.methods.size).flatMap { old =>
@@ -194,9 +219,24 @@ object ProgramCommits {
         .map(now => old.methods.zip(now.methods).collect {
           case ((definition, span), (_, edited)) if span.text(before) != edited.text(after) => definition -> edited.text(after)
         }.toMap)
-        .orElse(changedWithin(before, after, old).map(method => Map(method._1 -> after.substring(method._2.start,
-          method._2.end + after.length - before.length))))
+        .orElse(changedWithin(before, after, old).filterNot((_, span) => keepsRest(language, before, after, span))
+          .map(method => Map(method._1 -> after.substring(method._2.start, method._2.end + after.length - before.length))))
     }
+
+  /** Whether `after`, which is `before` with its method at `span` replaced, reads the rest of `before` as it does: every
+    * definition outside the replaced text stays where it was, every one around it keeps its extent. Text typed at a
+    * method's start, which the common prefix of both texts places within it, may be a new member read before it.
+    */
+  private def keepsRest(language: ProgrammingLanguage, before: String, after: String, span: SourceSpan): Boolean = {
+    /** The definitions of `text` outside its replaced `[span.start, end)`, at their offsets in `before`. */
+    def rest(text: String, end: Int): Set[(StructurePath, Option[Int], Option[Int])] = {
+      def back(offset: Int) = Option.when(offset <= span.start || end <= offset)(if end <= offset then offset - end + span.end else offset)
+      ProgrammingStateConverter.source(text, language).definitions.collect {
+        case StructurePath.Defined(path, at) if !(span.start <= at.start && at.end <= end) => (path, back(at.start), back(at.end))
+      }.toSet
+    }
+    rest(after, span.end + after.length - before.length) == rest(before, span.end)
+  }
 
   /** An owner's text with its methods cut out (`skeleton`), and its methods' definitions and spans in order. */
   private final case class Outline(skeleton: String, methods: Vector[(StructureDefinition, SourceSpan)])

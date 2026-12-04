@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramCont
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{structureButtonsShownVar, codeMirrorConfigVar, modeVar, privateMembersShownVar}
 import it.evadid.util.logging.Logger
@@ -58,8 +58,8 @@ final class CodeComponentEditor(
     commitRequests: EventStream[Unit] = EventStream.empty,
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
     runMain: Option[StructurePath => Unit] = None,
-    /** What committing the drafts before running rewrites, which the green flags warn of as Run does. */
-    runWarning: Signal[Option[String]] = Val(None)
+    /** Whether what running executes can run ([[EvaEditorContext.run]]), which the green flags follow as Run does. */
+    runState: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None))
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls with EvaCommitControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -113,6 +113,8 @@ final class CodeComponentEditor(
       .startWith(ForcedCommit.of(Drafted.of(state.now())))
   override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.commit.program).distinct
   override def forcedRewrites: Signal[Seq[ConversionChange]] = forced.map(_.rewrites).distinct
+  override def forcedLeft: Signal[Option[Seq[StructurePath]]] =
+    drafted.combineWith(forced).map((current, analysed) => Option.when(analysed.from == current)(analysed.left)).distinct
 
   /** Whether the drafts change the committed program, for the commit button. */
   private val pending = state.signal.map(_.pending).distinct
@@ -155,8 +157,8 @@ final class CodeComponentEditor(
     */
   private[code] lazy val printedFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] =
     if runMain.isEmpty then Val(Nil)
-    else mains.combineWith(marking.shownLines(located.map(_._2).distinct), labels.uml.runMain, runWarning).map((found, line, label, warning) =>
-      found.map(main => CodeMirrorEditor.RunFlag(line(main.span.startLine), main.path, label, warning))).distinct
+    else mains.combineWith(marking.shownLines(located.map(_._2).distinct), labels.uml.runMain, runState).map((found, line, label, run) =>
+      found.map(main => CodeMirrorEditor.RunFlag(line(main.span.startLine), main.path, label, run))).distinct
   /** Marks of the printed program; the fragment editors show those within their fragment. */
   private lazy val marks = diagnostics.combineWith(warnings, marking.unreadable).map(_ ++ _ ++ _)
   /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
@@ -206,7 +208,7 @@ final class CodeComponentEditor(
     notes = marking.diagramNotes,
     unknown = unknownClasses,
     editable = structureReady,
-    mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(mains.map(_.map(_.path).toSet).distinct, Observer(run), runWarning)))
+    mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(mains.map(_.map(_.path).toSet).distinct, Observer(run), runState)))
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, marks)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, marks)
   private val source = state.zoomLazy(_.text)((current, text) => language.parse(text, current)).distinct
@@ -254,7 +256,7 @@ final class CodeComponentEditor(
     navTag(aria.label <-- labels.navigation, cls := "class-diagram-tab",
       p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),
       // While the source has unfinished brackets or comments, the diagram's entries and buttons wait (`editable`); its
-      // green flags still run, as Run does: running commits what reads.
+      // green flags follow Run (`runState`), whether what running commits first can run.
       fieldSet(cls := "java-component-editor__diagram", diagram.getDomElement()),
       child.maybe <-- diagramModel.map(_.editable.classes.isEmpty).distinct.map(empty => Option.when(empty)(
         div(cls := "java-function-editor__empty-diagram",
@@ -386,6 +388,10 @@ object CodeComponentEditor {
   private final case class ForcedCommit(from: Drafted, commit: ProgramCommits.Commit) {
     /** What reading the drafts it commits rewrites. */
     lazy val rewrites: Seq[ConversionChange] = commit.rewritten.values.flatten.toSeq.distinct
+    /** The definitions of the drafts it leaves that change the program (not only the whitespace around an owner),
+      * computed with the commit.
+      */
+    val left: Seq[StructurePath] = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toSeq.sortBy(_.label)
   }
   private object ForcedCommit {
     def of(from: Drafted): ForcedCommit = ForcedCommit(from,
@@ -438,10 +444,10 @@ object CodeComponentEditor {
       val context = binding.context
       CodeComponentEditor(componentLanguage(context), context.logger, view(binding.answer), context.loading,
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
-        conversion = context.conversion,
+        analyzer = context.analyzer, conversion = context.conversion,
         humanLanguage = context.environment.humanLanguage,
         partialAnswer = context.environment.partialAnswer.map(view), commitRequests = context.commitRequests,
-        runMain = context.runMain, runWarning = context.runWarning)
+        runMain = context.runMain, runState = context.run)
     }
   }
 }

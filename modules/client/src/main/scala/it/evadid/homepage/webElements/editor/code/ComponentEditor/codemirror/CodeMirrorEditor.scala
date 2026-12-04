@@ -13,6 +13,7 @@ import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
@@ -83,9 +84,9 @@ case class CodeMirrorEditor(
     // Before the structure editor commits on Ctrl+S, which reaches it after this element.
     onKeyDown.filter(isSaveShortcut) --> (_ => writeTypedText()),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
-    // The native gutter renders the flags; their clicks reach this host.
+    // The native gutter renders the flags; their clicks reach this host. A disabled flag runs nothing.
     onClick.compose(_.map(flagLine).collect { case Some(line) => line }.withCurrentValueOf(runFlags)) -->
-      ((line, flags) => flags.find(_.line == line).foreach(flag => flagClicks.emit(flag.main))),
+      ((line, flags) => flags.find(_.line == line).filter(_.run.runnable).foreach(flag => flagClicks.emit(flag.main))),
     child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
       div(
         cls := ("code-editor code-mirror-editor" + (if showFlowchart && flowchart.nonEmpty then " code-mirror-editor-flowchart" else "")),
@@ -94,7 +95,9 @@ case class CodeMirrorEditor(
         p(cls := "code-mirror-editor__loading", role := "status",
           hidden <-- handle.signal.combineWith(loadFailed.signal).map((ready, failed) => ready.nonEmpty || failed),
           child.text <-- loadingLabel),
-        textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty),
+        // Read-only while the native editor loads, so nothing is typed that the native editor then replaces; editable
+        // once loading failed.
+        textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty), readOnly <-- loadFailed.signal.map(!_),
           inContext(fallback => underlyingVar.signal --> (answer => if !sameSource(fallback.ref.value, answer) then fallback.ref.value = answer)),
           onInput.mapToValue --> (typed => if !sameSource(underlyingVar.now(), typed) then underlyingVar.set(typed))),
         onMountCallback { ctx =>
@@ -111,7 +114,7 @@ case class CodeMirrorEditor(
                   unwrittenText.set(Some(value)),
                 languageToJs(language), analysis.map(current => (source, heights) =>
                   current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
-                firstLineNumber = lineNumbers.now()))
+                firstLineNumber = lineNumbers.now(), readOnly = true))
               created.foreach { native =>
                 if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
                 else {
@@ -122,11 +125,13 @@ case class CodeMirrorEditor(
                     native.destroy()
                     handle.update(_.filterNot(_ == native))
                   })
-                  handle.set(Some(native))
                   underlyingVar.signal.foreach(value => if !sameSource(native.getDoc(), value) then {
                     unwrittenText.set(None)
                     native.setDoc(value)
                   })(using ctx.owner)
+                  // Bound and synced with the answer: the native editor becomes the handle, and only the handle is editable.
+                  handle.set(Some(native))
+                  handle.signal.map(_.contains(native)).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
                   diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(note =>
@@ -177,11 +182,14 @@ object CodeMirrorEditor {
   }
 
   /** A green flag on `line` that runs the main method `main`: `label` names the action (its tooltip), the flag's name adds
-    * the method, and `warning` (what running rewrites first) marks it.
+    * the method. It follows `run` as Run does ([[ProgramRunState]]): marked while running rewrites code first, disabled
+    * while what running executes is analysed or cannot run, its tooltip and description listing the rewrites or the
+    * reason.
     */
-  final case class RunFlag(line: Int, main: StructurePath, label: String, warning: Option[String] = None) {
-    def toJs: js.Object = js.Dynamic.literal(line = line, title = label, label = s"$label: ${main.label}",
-      icon = UiIcon.Flag.url, warning = warning.fold[js.Any](js.undefined)(identity)).asInstanceOf[js.Object]
+  final case class RunFlag(line: Int, main: StructurePath, label: String, run: ProgramRunState = ProgramRunState.Runnable(None)) {
+    def toJs: js.Object = js.Dynamic.literal(line = line, title = run.title(label, labelShown = false), label = s"$label: ${main.label}",
+      icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warned = run.warning.nonEmpty,
+      disabled = !run.runnable).asInstanceOf[js.Object]
   }
 
   final case class Diagnostic(

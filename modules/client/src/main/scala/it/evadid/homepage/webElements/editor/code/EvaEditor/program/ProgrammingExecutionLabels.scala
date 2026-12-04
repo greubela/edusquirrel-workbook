@@ -15,13 +15,16 @@ final case class ProgrammingExecutionLabels(
     unavailable: Signal[String],
     download: Signal[String],
     /** Which main method a run started at, its `{main}`. */
-    startedAt: Signal[String]
+    startedAt: Signal[String],
+    /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
+    draftsLeft: Signal[String]
 )
 
 object ProgrammingExecutionLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = {
     def label(key: String) = text(InteractionEditorLabel.ProgramExecution(key))
     ProgrammingExecutionLabels(label("Console"), label("Run"), label("Stop"), label("Running"),
-      label("Stopped"), label("Unavailable"), label("DownloadProject"), label("StartedAt"))
+      label("Stopped"), label("Unavailable"), label("DownloadProject"), label("StartedAt"),
+      label("DraftsLeft"))
   }
 }

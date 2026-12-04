@@ -15,11 +15,12 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponent
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits}
+import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
@@ -288,15 +289,16 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the gutters flag each main method's first shown line, drafts shifting it; flags run their main, also while a draft is unbalanced") {
+  test("the gutters flag each main method's first shown line, drafts shifting it; flags follow the run state, also while a draft is unbalanced") {
     val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
       "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n}"
     val state = answer(source)
     val Vector(first, second) = ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.map(_.path): @unchecked
     val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
     val warning = "Committing rewrites: x"
+    val run = Var[ProgramRunState](ProgramRunState.Runnable(Some(warning)))
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
-      runMain = Some(main => runs.update(_ :+ main)), runWarning = Val(Some(warning)))
+      runMain = Some(main => runs.update(_ :+ main)), runState = run.signal)
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     def flagged = printed.now().map(flag => flag.line -> flag.main)
@@ -309,7 +311,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         eventually(root.querySelector(".java-function-editor__editor-panel .code-mirror-editor") != null, "the entry's editor is shown")
       }
       eventually(flagged == Seq(2 -> first, 8 -> second), s"the full source flags both mains' first lines: $flagged", attempts = 600).flatMap { _ =>
-        assert(printed.now().forall(_.warning.contains(warning)), printed.now())
+        assert(printed.now().forall(_.run.warning.contains(warning)), printed.now())
         // The function editor of Second.main flags its first line, the class editor of First its second.
         open(withText(root, ".uml-entry", mainEntry).filter(_.textContent == mainEntry)(1))
       }.flatMap { _ =>
@@ -331,12 +333,24 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       }.map { _ =>
         val flag = all(root, ".uml-entry__run").find(_.getAttribute("aria-label").endsWith("First.main(String[])"))
           .getOrElse(fail("First's flag stays while its draft is unbalanced"))
-        assert(!isDisabled(flag), "the flags run, as Run does")
-        assertEquals(flag.getAttribute("aria-description"), warning)
+        assert(!isDisabled(flag), "the flags run while Run does")
+        assertEquals(described(flag), warning)
         assertEquals(flag.getAttribute("title"), english("classdiagram-runmain") + "\n" + warning)
         assert(flag.querySelector(".uml-entry__run-warning") != null, "the flag carries Run's warning sign")
         click(flag)
         assertEquals(runs.now(), Vector(second, first, first))
+        // Run cannot run what the commit before it writes: the flags are disabled with the reason, as Run is.
+        run.set(ProgramRunState.Blocked("Your changes cannot be committed:\n• First.main(String[])"))
+        assert(isDisabled(flag), "a flag of a program that cannot run is disabled")
+        assertEquals((flag.getAttribute("title"), described(flag)),
+          ("Your changes cannot be committed:\n• First.main(String[])", "Your changes cannot be committed:\n• First.main(String[])"))
+        assert(flag.querySelector(".uml-entry__run-warning") == null, "it warns of no rewrite")
+        assert(printed.now().forall(!_.run.runnable), "the gutters' flags follow")
+        click(flag)
+        assertEquals(runs.now(), Vector(second, first, first), "a disabled flag runs nothing")
+        run.set(ProgramRunState.Pending)
+        assert(isDisabled(flag), "a flag waits while what running executes is analysed")
+        assertEquals((flag.getAttribute("title"), described(flag)), (english("classdiagram-runmain"), ""))
       }
     }.andThen { case _ => owner.killSubscriptions() }
   }
@@ -564,11 +578,52 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a field and a method typed right before a method in the class view are marked, then commit after a pause") {
+    val central = Central()
+    val component = central.editor()
+    val members = "static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n  "
+    val edited = mainClass.replace("static int twice", members + "static int twice")
+    mountedAsync(view(component)) { root =>
+      click(entry(root, "Main"))
+      assertEquals(status(root), "Class view")
+      typeInto(field(root), edited)
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
+        val current = component.state.now()
+        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges), Map(ProgramCommits.ownerPath(main) -> CommitSize.Easy),
+          "an addition to the class, not an impossible draft of the next method")
+        val marked = UncommittedChanges.of(Java, current.fullProgram.text, current.definedClasses.toSeq, current.written).spans
+        assertEquals(marked.map(span => (span.kind, current.text.substring(span.shown.start.offset, span.shown.end.offset).trim)),
+          Vector((SourceDiff.Kind.Added, members.trim)), "the new members are marked as added where they are shown")
+        assertEquals(marked.map(_.shown.start.line), Vector(6))
+        eventually(central.main == edited, "the pause commits the members before the method")
+      }.map { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        assertEquals(valueOf(field(root)), edited)
+      }
+    }
+  }
+
+  test("a field typed right before the method in the function view opens its class and commits after a pause") {
+    val central = Central()
+    val component = central.editor()
+    mountedAsync(view(component)) { root =>
+      assertEquals(status(root), "Function view")
+      typeInto(field(root), "static int count = 0;\n\n" + valueOf(field(root)))
+      eventually(status(root) == "Class view", "the class view shows the field and the method")
+        .flatMap(_ => eventually(central.main == mainClass.replace("  public static void main", "  static int count = 0;\n\n  public static void main"),
+          s"the pause commits the field before the method: ${central.main}"))
+        .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
+    }
+  }
+
   /** The commit button's icon (its file's name), its label and whether it is disabled. */
   private def commitShows(root: dom.Element) = {
     val button = commitButton(root)
     (all(button, ".ui-icon").map(_.getAttribute("style").split('/').last.takeWhile(_ != '.')), button.textContent, isDisabled(button))
   }
+  /** The accessible description `button` points at. */
+  private def described(button: dom.Element) = one(dom.document.body, s"#${button.getAttribute("aria-describedby")}").textContent
   /** The commit button's tooltip and accessible description. */
   private def commitExplained(root: dom.Element) = {
     val button = commitButton(root)
@@ -759,6 +814,66 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.map { _ =>
       assertEquals(state.now().associatedLanguage, Python)
       assert(state.now().toPythonCode.contains("x: int = 1"), state.now().toPythonCode)
+    }.andThen { case _ => close() }
+  }
+
+  test("Run and the green flags follow what running executes: an answer that cannot run and drafts left behind disable them, drafts fixing it enable them") {
+    val broken = mainClass.replace("forward(10);", "int y = = ;")
+    val state = Var[ProgrammingState](read(broken))
+    val requests = Var(Vector.empty[it.evadid.workbook.abstractions.annotation.AnnotationRequest])
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
+    val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
+      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
+    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    def explained(button: dom.Element) = (button.getAttribute("title"), one(dom.document.body, "#" + button.getAttribute("aria-describedby")).textContent)
+    def status = one(dom.document.body, ".programming-execution [role=status]").textContent
+    def tab(name: String) = click(one(dom.document.body, s"[role=tab][aria-label='$name']"))
+    def flag = one(dom.document.body, ".eva-side-tab .uml-entry__run")
+    val unavailable = english("programexecution-unavailable")
+    val left = english("programexecution-draftsleft") + "\n• Main.main(String[])"
+    Future.unit.flatMap { _ =>
+      tab("Program output")
+      eventually(isDisabled(run) && status.startsWith(unavailable), s"the committed answer cannot run: $status", attempts = 1000)
+    }.flatMap { _ =>
+      assertEquals(explained(run), (status, status), "tooltip and description say why, as the status does")
+      assert(status.contains("“int y = = ;”"), status)
+      val reason = status
+      tab("Class diagram")
+      eventually(dom.document.querySelector(".eva-side-tab .uml-entry__run") != null && isDisabled(flag), "the flag follows Run")
+        .map(_ => reason)
+    }.flatMap { reason =>
+      assertEquals((flag.getAttribute("title"), described(flag)), (reason, reason))
+      click(flag)
+      assertEquals(requests.now(), Vector.empty, "a disabled flag runs nothing")
+      tab("Program output")
+      // A draft fixing main: its compound assignment holds it back from the pause, but running commits it first.
+      typeInto(textarea, rewriting)
+      eventually(!isDisabled(run), "what running executes can run", attempts = 1000)
+    }.flatMap { _ =>
+      assert(run.querySelector(".programming-execution__warning") != null, "Run warns of the rewrite")
+      assert(state.now().toString.contains("int y = = ;"), "the fix is not committed yet")
+      click(run)
+      assertEquals(requests.now(), Vector(it.evadid.workbook.abstractions.annotation.AnnotationRequest.OfAnswer))
+      // A draft changing how the rest of its class reads stays behind: running would run the committed program.
+      typeInto(textarea, "public static void main(String[] args) {\n  forward(10);\n  if (true) {\n  }")
+      eventually(isDisabled(run) && status == left, s"the draft left disables Run: $status", attempts = 1000)
+    }.flatMap { _ =>
+      assertEquals(explained(run), (left, left))
+      assert(run.querySelector(".programming-execution__warning") == null)
+      click(run)
+      assertEquals(requests.now().size, 1, "a disabled Run runs nothing")
+      // While the draft leaves its class unread, the diagram shows no flag; a readable draft runs again.
+      typeInto(textarea, "public static void main(String[] args) {\n  forward(10);\n}")
+      eventually(!isDisabled(run), "a readable draft runs again", attempts = 1000)
+    }.flatMap { _ =>
+      tab("Class diagram")
+      eventually(dom.document.querySelector(".eva-side-tab .uml-entry__run") != null && !isDisabled(flag), "the flag follows Run")
+    }.map { _ =>
+      assertEquals(flag.getAttribute("title"), english("classdiagram-runmain"))
+      click(flag)
+      assertEquals(requests.now().size, 2, "an enabled flag runs its main")
     }.andThen { case _ => close() }
   }
 
