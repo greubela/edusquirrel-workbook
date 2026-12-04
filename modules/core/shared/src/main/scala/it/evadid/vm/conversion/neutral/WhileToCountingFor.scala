@@ -63,9 +63,10 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
   }
 
   private def loops(statements: List[NeutralStatement], whole: Seq[NeutralStatement], foreign: Set[String]): List[NeutralStatement] = statements match {
-    case (init @ S.Assign(counter, typeHint, start)) :: (loop: S.While) :: rest =>
+    case (init @ S.Assign(counter, typeHint, start, _)) :: (loop: S.While) :: rest =>
       counting(counter, typeHint, start, loop, whole, foreign) match {
-        case Some(replacement) => replacement.toList ++ loops(rest, whole, foreign)
+        // The counting loop stands where its counter was set (a Java `for` loop's header).
+        case Some(replacement) => replacement.toList.map(statement => init.origin.fold(statement)(S.located(statement, _))) ++ loops(rest, whole, foreign)
         case None => init :: loops(loop :: rest, whole, foreign)
       }
     case first :: rest => first :: loops(rest, whole, foreign)
@@ -77,7 +78,7 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
 
   private def counting(counter: String, typeHint: Option[NeutralType], start: NeutralExpression, loop: S.While,
       whole: Seq[NeutralStatement], foreign: Set[String]): Option[Seq[NeutralStatement]] = (loop.condition, loop.body.lastOption) match {
-    case (E.Binary(comparison, E.Name(`counter`), bound), Some(S.Assign(`counter`, None, E.Binary(change, E.Name(`counter`), amount))))
+    case (E.Binary(comparison, E.Name(`counter`), bound), Some(S.Assign(`counter`, None, E.Binary(change, E.Name(`counter`), amount), _)))
         if (ascending(comparison) || descending(comparison)) && (change == NeutralOperator.Plus || change == NeutralOperator.Minus) =>
       val body = loop.body.init
       val step = E.wholeNumber(amount).map(value => if change == NeutralOperator.Plus then value else -value).filter(_ != 0)
@@ -100,9 +101,9 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
 
   /** The variables a statement assigns, nested statements included. */
   private def assigned(statement: NeutralStatement): Seq[String] = (statement match {
-    case S.Assign(name, _, _) => Seq(name)
-    case S.Declare(name, _, _) => Seq(name)
-    case S.For(variable, _, _, _, _, _) => Seq(variable)
+    case S.Assign(name, _, _, _) => Seq(name)
+    case S.Declare(name, _, _, _) => Seq(name)
+    case S.For(variable, _, _, _, _, _, _) => Seq(variable)
     case S.ForEach(variable, _, _, _) => Seq(variable)
     case _ => Nil
   }) ++ statement.children.collect { case nested: NeutralStatement => nested }.flatMap(assigned)

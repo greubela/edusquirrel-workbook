@@ -11,10 +11,11 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand}
+import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, NumericLiteral}
+import it.evadid.vm.types.BeDataType.{AnyType, DictType, ListType, SetType}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 
 import scala.annotation.tailrec
@@ -427,11 +428,21 @@ object BeProgramInterpreter {
           case BeIntrinsic.SetRemove => changed(Stored.SetItems(members.filterNot(_ == key(arguments.head))))
           case BeIntrinsic.SetContains => (truth(members.contains(key(arguments.head))), evaluated)
           case BeIntrinsic.SetSize => (Value.Num(members.size.toDouble), evaluated)
+          // Set algebra keeps the receiver's order, joined items after its own.
+          case BeIntrinsic.SetUnion => created(Stored.SetItems((members ++ itemsOf(arguments.head).map(key)).distinct))
+          case BeIntrinsic.SetIntersection => created(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetDifference => created(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetAddAll =>
+            val joined = (members ++ itemsOf(arguments.head).map(key)).distinct
+            if total + joined.size - members.size > maxListItems then limited else changed(Stored.SetItems(joined))
+          case BeIntrinsic.SetRetainAll => changed(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetRemoveAll => changed(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetContainsAll => (truth(itemsOf(arguments.head).forall(members.contains)), evaluated)
           case BeIntrinsic.DictOf => created(Stored.DictEntries(arguments.grouped(2).foldLeft(Vector.empty[(Value, Value)]) { (done, pair) =>
             put(done, pair.head, pair(1))
           }))
           case BeIntrinsic.DictGet => (value(arguments.head).getOrElse(
-            throw java.util.NoSuchElementException(s"The dictionary has no key ${shown(arguments.head, evaluated)}.")), evaluated)
+            throw java.util.NoSuchElementException(s"The dictionary has no key ${shown(arguments.head, AnyType, evaluated)}.")), evaluated)
           case BeIntrinsic.DictGetOrDefault => (value(arguments.head).getOrElse(arguments(1)), evaluated)
           case BeIntrinsic.DictPut =>
             if value(arguments.head).nonEmpty then changed(Stored.DictEntries(put(entries, arguments.head, arguments(1))))
@@ -512,20 +523,20 @@ object BeProgramInterpreter {
           val isAnd = SnapControlFlow.operatorSymbol(call) == "and"
           val (left, afterLeft) = resolveCalls(call.arguments.head, state)
           val leftTrue = evalBool(left, afterLeft)
-          if leftTrue != isAnd then (literal(truth(leftTrue)), afterLeft)
+          if leftTrue != isAnd then (literal(truth(leftTrue), BeDataType.Boolean), afterLeft)
           else {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
-            (literal(truth(evalBool(right, afterRight))), afterRight)
+            (literal(truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
           }
         case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
           val (value, after) = collectionOperation(call, state)
-          (literal(value), after)
+          (literal(value, call.staticInformationExpression.staticType), after)
         case call: BeFunctionCall =>
           val (resolved, evaluated) = resolveArguments(call, state)
           userDefinition(resolved, evaluated) match {
             case Some(definition) =>
               val (value, after) = invoke(definition, resolved.arguments.map(eval(_, evaluated)), evaluated)
-              (literal(value), after)
+              (literal(value, resolved.staticInformationExpression.staticType), after)
             case None => (resolved, evaluated)
           }
         case sequence: BeSequence =>
@@ -551,10 +562,11 @@ object BeProgramInterpreter {
   private def cannotRun(placeholder: BeSourcePlaceholder): Nothing =
     throw IllegalArgumentException(s"This part of the program cannot run: ${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
 
-  /** Records a print: its arguments' text, separated by spaces and ending the line. */
+  /** Records a print: its arguments' text, separated by spaces and, unless it prints inline, ending the line. */
   private def recordPrint(call: BeFunctionCall, state: State): State = {
-    val message = call.arguments.map(argument => display(eval(argument, state), state)).mkString(" ") + "\n"
-    val command = if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then SystemCommand.PrintToErr(message)
+    val intrinsic = call.funcDef.intrinsic.get
+    val message = call.arguments.map(shownText(_, state)).mkString(" ") + (if SystemFunctionality.inline(intrinsic) then "" else "\n")
+    val command = if SystemFunctionality.toErrorStream(intrinsic) then SystemCommand.PrintToErr(message)
       else SystemCommand.PrintToOut(message)
     state.copy(recorded = state.recorded :+ ModuleCommand.System(command))
   }
@@ -567,8 +579,13 @@ object BeProgramInterpreter {
 
   private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)
 
-  private def literal(value: Value): BeExpression = value match
+  /** `value` standing in an expression for what computed it; a number keeps whether it is floating-point or boolean. */
+  private def literal(value: Value, dataType: BeDataType = BeDataType.AnyType): BeExpression = value match
     case Value.Nothing => BeUseValue(it.evadid.vm.types.BeDataValueUnit(), None)
+    case Value.Num(number) if dataType == BeDataType.Boolean => BeUseValue(BeDataValueLiteral(if number != 0 then "true" else "false"), None)
+    case Value.Num(number) if dataType == BeDataType.Numeric && number.isFinite =>
+      BeUseValue(BeDataValueLiteral(NumericLiteral.decimalText(number)), None)
+    case Value.Num(number) if number == math.rint(number) && number.abs <= Int.MaxValue => BeUseValue(BeDataValueLiteral(text(value)), None)
     case Value.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
     case Value.Text(text) => BeUseValue(BeDataValueLiteral(stringLiterals.serialize(text)), None)
     case Value.Ref(index) => BeUseValue(BeDataValueLiteral(collectionMarker + index), None)
@@ -576,20 +593,37 @@ object BeProgramInterpreter {
   /** How a computed collection stands in its consumer's expression; no source literal starts with this. */
   private val collectionMarker = "\u0000list:"
 
-  /** A value as `print` shows it; collections show their items like Python (in insertion order), text items quoted. */
-  private def display(value: Value, state: State): String = value match
-    case Value.Ref(index) => state.collections(index) match {
-      case Stored.ListItems(items) => items.map(shown(_, state)).mkString("[", ", ", "]")
-      case Stored.SetItems(items) if items.isEmpty => "set()"
-      case Stored.SetItems(items) => items.map(shown(_, state)).mkString("{", ", ", "}")
-      case Stored.DictEntries(entries) => entries.map((key, value) => s"${shown(key, state)}: ${shown(value, state)}").mkString("{", ", ", "}")
+  /** What `expression` computes, as `print` and `str` show it by its static type. */
+  private def shownText(expression: BeExpression, state: State): String =
+    display(eval(expression, state), expression.staticInformationExpression.staticType, state)
+
+  /** A value of `dataType` as `print` shows it; collections show their items like Python (in insertion order), text
+    * items quoted. Floating-point numbers (`Numeric`: Python's `float`, Java's `double`) show whole values with a
+    * decimal point (`2.0`) as both languages do, in Python's notation (up to 10^16); others show them as integers.
+    * Booleans show as Python's `True` and `False`, as the program runs as Python.
+    */
+  private def display(value: Value, dataType: BeDataType, state: State): String = value match
+    case Value.Num(number) if dataType == BeDataType.Boolean => if number != 0 then "True" else "False"
+    case Value.Num(number) if dataType == BeDataType.Numeric && number == math.rint(number) && number.abs < 1e16 =>
+      (if number == 0 && 1 / number < 0 then "-" else "") + text(value) + ".0"
+    case Value.Ref(index) => (state.collections(index), dataType) match {
+      case (Stored.ListItems(items), ListType(item)) => items.map(shown(_, item, state)).mkString("[", ", ", "]")
+      case (Stored.ListItems(items), _) => items.map(shown(_, AnyType, state)).mkString("[", ", ", "]")
+      case (Stored.SetItems(items), _) if items.isEmpty => "set()"
+      case (Stored.SetItems(items), SetType(item)) => items.map(shown(_, item, state)).mkString("{", ", ", "}")
+      case (Stored.SetItems(items), _) => items.map(shown(_, AnyType, state)).mkString("{", ", ", "}")
+      case (Stored.DictEntries(entries), types) =>
+        val (keyType, valueType) = types match
+          case DictType(key, value) => (key, value)
+          case _ => (AnyType, AnyType)
+        entries.map((key, value) => s"${shown(key, keyType, state)}: ${shown(value, valueType, state)}").mkString("{", ", ", "}")
     }
     case other => text(other)
 
-  /** An item as a collection shows it: text quoted. */
-  private def shown(item: Value, state: State): String = item match
+  /** An item of `dataType` as a collection shows it: text quoted. */
+  private def shown(item: Value, dataType: BeDataType, state: State): String = item match
     case Value.Text(text) => "'" + text + "'"
-    case other => display(other, state)
+    case other => display(other, dataType, state)
 
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
@@ -639,7 +673,7 @@ object BeProgramInterpreter {
       case call: BeFunctionCall if call.isOperator => evalOperator(call, state)
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToText) =>
-        Value.Text(call.arguments.headOption.map(argument => display(eval(argument, state), state)).getOrElse(""))
+        Value.Text(call.arguments.headOption.map(shownText(_, state)).getOrElse(""))
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToBoolean) =>
         truth(call.arguments.headOption.exists(evalBool(_, state)))
       case call: BeFunctionCall if it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
@@ -709,7 +743,7 @@ object BeProgramInterpreter {
       case "<=" if isText => truth(chained(values.map(text))(_ <= _))
       case ">" if isText => truth(chained(values.map(text))(_ > _))
       case ">=" if isText => truth(chained(values.map(text))(_ >= _))
-      case "+" if isText => Value.Text(values.map(display(_, state)).mkString)
+      case "+" if isText => Value.Text(values.zip(call.arguments).map((value, argument) => display(value, argument.staticInformationExpression.staticType, state)).mkString)
       case "is" => truth(values.head == values(1))
       case "is not" => truth(values.head != values(1))
       case "==" if isText || values.contains(Value.Nothing) => truth(chained(values)(_ == _))
@@ -717,7 +751,43 @@ object BeProgramInterpreter {
       case "and" => truth(values.forall(truthy))
       case "or" => truth(values.exists(truthy))
       case "not" => truth(!values.headOption.exists(truthy))
+      case "&" | "|" | "^" | "<<" | ">>" | "~" => Value.Num(bitwise(op, values.map(number)).toDouble)
       case _ => Value.Num(arithmetic(op, values.map(number)))
+  }
+
+  /** Whole numbers the runtime's `Double`s hold exactly. */
+  private val exactWhole = 1L << 53
+
+  /** The bitwise operators on whole numbers, as Python computes them on its unbounded integers: `&`, `|`, `^` and `~` on
+    * two's complement, `>>` shifting with the sign (floor division by a power of two), `<<` multiplying by one. Other
+    * numbers, negative shift counts and results beyond what the runtime holds exactly stop the run. Java's `int` agrees
+    * within its range and for shift counts below 32 (it wraps and masks counts: an overflow the shared numbers do not keep).
+    */
+  private def bitwise(op: String, args: List[Double]): Long = {
+    val whole = args.map { value =>
+      if value != math.rint(value) || value.abs > exactWhole then
+        throw IllegalArgumentException(s"The operator $op computes with whole numbers, not ${text(Value.Num(value))}.")
+      value.toLong
+    }
+    def shift(count: Long): Int = {
+      if count < 0 then throw IllegalArgumentException(s"The operator $op cannot shift by a negative count ($count).")
+      count.min(63).toInt
+    }
+    val result = (op, whole) match {
+      case ("&", List(a, b)) => a & b
+      case ("|", List(a, b)) => a | b
+      case ("^", List(a, b)) => a ^ b
+      case ("~", List(a)) => ~a
+      case (">>", List(a, b)) => a >> shift(b)
+      case ("<<", List(a, b)) =>
+        val count = shift(b)
+        if a != 0 && (count >= 54 || (a << count >> count) != a) then
+          throw ArithmeticException(s"$a << $b is too large for the shared numbers.")
+        a << count
+      case _ => throw IllegalArgumentException(s"The operator $op takes ${if op == "~" then "one value" else "two values"}.")
+    }
+    if result.abs > exactWhole then throw ArithmeticException(s"The result of $op is too large for the shared numbers.")
+    result
   }
 
   /** Booleans are the numbers 1 and 0. */

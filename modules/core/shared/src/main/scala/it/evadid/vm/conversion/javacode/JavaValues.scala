@@ -10,9 +10,9 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
-import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -42,7 +42,8 @@ private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
 
 /** Java values: literals, variables, members, calls of functions and intrinsics, operators, text and collection
   * operations, with the casts and conversions Java's types need. A statement that appears as a value is written by
-  * `statement`; `moduleFunctions` are `Main`'s static methods and `loopCounters` the variables Java declares as `int`.
+  * `statement`; `moduleFunctions` are `Main`'s static methods, which classes
+  * call as `Main.f(…)` (none in loose code, whose classes call them by name), and `loopCounters` the variables Java declares as `int`.
   */
 private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanLanguage, moduleFunctions: Set[String],
     loopCounters: Set[BeDefineVariable], statement: (BeExpression, JavaScope) => (String, JavaScope)) {
@@ -86,8 +87,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
     case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
     case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
-    case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.isEmpty => s"${printer(call)}(\"\")"
-    case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) if call.arguments.size > 1 =>
+    case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.isEmpty => s"${printer(call)}(\"\")"
+    case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.size > 1 =>
       // Joining is left-associative, just like the shared text + operator read from this source.
       val terms = call.arguments.map(operand(_, scope)).flatMap(argument => Seq("\" \"", argument)).drop(1)
       val joined = terms.reduceLeft((left, right) => s"($left + $right)")
@@ -153,9 +154,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     }
   }
 
-  /** `System.out.println` or `System.err.println`, as the intrinsic table spells console output. */
-  private def printer(call: BeFunctionCall): String =
-    spelled(Seq(if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "print_to_err" else "print"), 1)
+  /** `System.out.println`, `System.err.print`, …, as the intrinsic table spells console output. */
+  private def printer(call: BeFunctionCall): String = spelled(Seq(SystemIntrinsics.sharedName(call.funcDef.intrinsic.get)), 1)
 
   /** The Java path of the shared function `path`, from the intrinsic table. */
   private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Java, path, arity).map(_.mkString("."))
@@ -168,7 +168,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     definition.intrinsic match {
       case None if call.target.isInstanceOf[BeCallTarget.StaticMethod] && scope.ownClass.exists(own =>
           definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
-      case Some(BeIntrinsic.Print | BeIntrinsic.PrintErr) => printer(call)
+      case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => printer(call)
       case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), call.arguments.size)
       case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
       case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&
@@ -276,7 +276,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     * duplicates), `s.add(x)`, `s.remove(x)`, `s.contains(x)`, `s.size()`; `new LinkedHashMap<>()`,
     * `new LinkedHashMap<>(Map.of(k, v, …))` (more than ten entries with
     * `Map.ofEntries(Map.entry(k, v), …)`), `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`,
-    * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`; copies
+    * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`; `a.addAll(b)`,
+    * `a.retainAll(b)`, `a.removeAll(b)`, `a.containsAll(b)`; copies
     * `new LinkedHashSet<>(c)`, `new LinkedHashMap<>(d)`. Items, keys and values are cast to the boxed type like list items.
     */
   private def setOrDictOperation(call: BeFunctionCall, scope: JavaScope): String = {
@@ -305,6 +306,12 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.SetRemove, Seq(argument)) => s"$receiver.remove(${item(argument)})"
       case (BeIntrinsic.SetContains, Seq(argument)) => s"$receiver.contains(${item(argument)})"
       case (BeIntrinsic.SetSize, Nil) => s"$receiver.size()"
+      case (BeIntrinsic.SetAddAll, Seq(items)) => s"$receiver.addAll(${value(items, scope)})"
+      case (BeIntrinsic.SetRetainAll, Seq(items)) => s"$receiver.retainAll(${value(items, scope)})"
+      case (BeIntrinsic.SetRemoveAll, Seq(items)) => s"$receiver.removeAll(${value(items, scope)})"
+      case (BeIntrinsic.SetContainsAll, Seq(items)) => s"$receiver.containsAll(${value(items, scope)})"
+      // Only an assignment's whole value, written by the statement writer as a copy and the in-place operation.
+      case (operation, _) if SetFunctionality.algebra.contains(operation) => throw ProgrammingConversionException.unsupported(SetFunctionality.unplacedReason)
       case (BeIntrinsic.DictOf, Nil) => "new LinkedHashMap<>()"
       case (BeIntrinsic.DictOf, _) =>
         val entries = DictFunctionality.entries(call).map((entryKey, entryValue) => (keyed(entryKey), valued(entryValue)))

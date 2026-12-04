@@ -7,11 +7,14 @@ import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineStep
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
 /** What a written part of a program holds: one of its classes, keyed by the class's name in the program (the key of
-  * [[it.evadid.vm.conversion.project.ArchiveLayout.classOverrides]], whichever spelling is written), or its global code.
+  * [[it.evadid.vm.conversion.project.ArchiveLayout.classOverrides]], whichever spelling is written), its global code,
+  * or its unused code (the `unused_code` functions, [[it.evadid.vm.BeProgram.isUnusedCode]]) when written apart
+  * ([[LanguageWriter.writeWithUnusedCodeApart]]).
   */
 enum PartRole {
   case ClassDefinition(name: BeEntityName)
   case GlobalCode
+  case UnusedCode
 }
 
 /** One part of a written program: its role, the name its text spells (states key their texts by it), the file stem a
@@ -25,13 +28,14 @@ final case class WrittenPart(role: PartRole, spelled: BeEntityName, fileStem: St
   */
 final case class WrittenProgram(kind: SourceKind, imports: Option[String], parts: Vector[WrittenPart], meta: ModuleMeta = ModuleMeta.empty,
     classesAt: Map[BeEntityName, Int] = Map.empty) {
-  def classes: Vector[WrittenPart] = parts.filter(_.role != PartRole.GlobalCode)
+  def classes: Vector[WrittenPart] = parts.filter(_.role.isInstanceOf[PartRole.ClassDefinition])
   def globalCode: Option[WrittenPart] = parts.find(_.role == PartRole.GlobalCode)
+  def unusedCode: Option[WrittenPart] = parts.find(_.role == PartRole.UnusedCode)
   def classNames: Vector[BeEntityName] = parts.collect { case WrittenPart(PartRole.ClassDefinition(name), _, _, _) => name }
 }
 
-/** Converter 3 for one source kind: one writer per kind, wrapping its language's printer (`BeToJava`, `BeToPython`,
-  * `BeToSnap`). It writes the Normalized form, which reading leaves as it is (the round-trip law of each writer's spec),
+/** Converter 3 for one source kind: one writer per kind, wrapping its language's printer (`BeToJava` for `.java` and
+  * `.jsh`, `BeToPython`, `BeToSnap`). It writes the Normalized form, which reading leaves as it is (the round-trip law of each writer's spec),
   * and composes any selection of its parts into one module's text ([[module]]); [[ProjectLayout]] decides the
   * selection.
   */
@@ -48,6 +52,13 @@ trait LanguageWriter {
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
     */
   def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram
+
+  /** [[write]], with the program's unused code as a part of its own ([[PartRole.UnusedCode]]) that a module of it
+    * alone holds (Java's class `UnusedCode`, Python's module `unused_code`), and that reading such a module gives back
+    * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]). A writer whose module holds the whole program
+    * (Snap's detached scripts) keeps it in place.
+    */
+  def writeWithUnusedCodeApart(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = write(program, humanLanguage)
 
   /** The text of one module holding `parts` of `written` (with the imports they need). */
   def module(written: WrittenProgram, parts: Vector[WrittenPart]): String
@@ -68,8 +79,8 @@ trait LanguageWriter {
 }
 
 object LanguageWriter {
-  val all: Vector[LanguageWriter] = Vector(it.evadid.vm.conversion.javacode.JavaWriter, it.evadid.vm.conversion.pythoncode.PythonWriter,
-    it.evadid.vm.conversion.snapcode.SnapWriter)
+  val all: Vector[LanguageWriter] = Vector(it.evadid.vm.conversion.javacode.JavaWriter, it.evadid.vm.conversion.javacode.JavaStatementsWriter,
+    it.evadid.vm.conversion.pythoncode.PythonWriter, it.evadid.vm.conversion.snapcode.SnapWriter)
 
   def forKind(kind: SourceKind): Option[LanguageWriter] = all.find(_.kind == kind)
 

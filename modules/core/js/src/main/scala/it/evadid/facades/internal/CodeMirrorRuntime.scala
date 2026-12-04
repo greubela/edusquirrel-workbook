@@ -16,6 +16,7 @@ private[evadid] object CodeMirrorRuntime {
   private lazy val diagnostics = new CodeMirrorDiagnostics
   private lazy val changeMarks = new CodeMirrorChangeMarks
   private lazy val lineMarkers = new CodeMirrorLineMarkers
+  private lazy val linkMark = new CodeMirrorLinkMark
 
   val facade: js.Object = js.Dynamic.literal(createEditor =
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
@@ -90,6 +91,7 @@ private[evadid] object CodeMirrorRuntime {
     )).concat(Libraries.closeBracketsKeymap, Libraries.defaultKeymap, Libraries.historyKeymap, Libraries.foldKeymap, Libraries.searchKeymap)),
     diagnostics.field,
     changeMarks.field,
+    linkMark.field,
     lineMarkers.extension
   )
 
@@ -217,6 +219,14 @@ private[evadid] object CodeMirrorRuntime {
     def setRunFlags(value: js.Array[js.Object]): Unit = if !destroyed then
       view.dispatch(js.Dynamic.literal(effects = lineMarkers.flagsEffect.of(
         if value == null || js.isUndefined(value) then js.Array[js.Object]() else value),
+        annotations = Libraries.Transaction.addToHistory.of(false)))
+    def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = if destroyed then js.undefined else
+      Option(view.posAtCoords(js.Dynamic.literal(x = x, y = y))).map(_.asInstanceOf[Int])
+        .flatMap(position => Option(view.state.wordAt(position)).map(_.asInstanceOf[SelectionRange]))
+        .map(word => js.Dynamic.literal(from = word.from, to = word.to, name = view.state.doc.sliceString(word.from, word.to)))
+        .fold[js.UndefOr[js.Dynamic]](js.undefined)(found => found)
+    def setLink(from: Int, to: Int): Unit = if !destroyed then
+      view.dispatch(js.Dynamic.literal(effects = linkMark.effect.of(js.Array(from, to)),
         annotations = Libraries.Transaction.addToHistory.of(false)))
     def setFirstLineNumber(value: Int): Unit = if !destroyed then
       view.dispatch(js.Dynamic.literal(effects = lineNumbers.reconfigure(numberGutter(value)),

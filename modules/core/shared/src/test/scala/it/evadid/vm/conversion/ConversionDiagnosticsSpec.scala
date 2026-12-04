@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.code.errors.ProgrammingConversionKind
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer}
+import it.evadid.vm.conversion.layer.PipelineLayer
 import munit.FunSuite
 
 class ConversionDiagnosticsSpec extends FunSuite {
@@ -55,29 +55,20 @@ class ConversionDiagnosticsSpec extends FunSuite {
       source.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
-  test("integer widening is reported as a conversion loss rather than silently hidden") {
-    val source = ProgrammingState.fromRaw("class Main { static int value = 5 / 2; public static void main(String[] args) {} }", Java, KnownDependencies.libraries)
-    val result = ProgrammingStateConverter.convertToLanguage(source, Python)
-    assert(result.toOption.nonEmpty)
-    assert(result.losesFunctionality)
-    assert(result.messages.exists(_.text.contains("integer")))
-    assert(!ProgrammingStateConverter.convertToLanguage(source, Java).messages.exists(_.text.contains("integer")))
-  }
-
-  test("a conversion reports reading's patterns by layer, each with its pattern id, and the loss of Java's integers as its lowering's") {
+  test("a conversion reports reading's patterns by layer, each with its pattern id, and no loss for Java's integers") {
     val source = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i += 2;\n    i++;\n  }\n}", Java, KnownDependencies.libraries)
     val result = ProgrammingStateConverter.convertToLanguage(source, Python)
     val layers = result.byLayer.map((layer, steps) => layer -> steps.map(_.step.id.value))
     assert(layers.contains(PipelineLayer.Normalized -> Vector("java-normalize", "java-move-main-methods-to-global-code")), layers)
-    assertEquals(layers.last, PipelineLayer.LanguageIndependent -> Vector("java-lowering"))
     assertEquals(result.appliedPatterns.map(_.patternId.value).filter(_.startsWith("java-")).distinct,
       Vector("java-compound-assignment", "java-increment", "java-move-main-methods-to-global-code"))
-    assertEquals(result.byLayer.last._2.flatMap(_.diagnostics).map(_.kind), Vector(PipelineDiagnosticKind.Loss))
+    assert(!result.losesFunctionality, result.messages.toString)
   }
 
   test("each frontend lists its patterns per layer in the order they apply") {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
-      PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-move-main-methods-to-global-code"),
+      PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
+        "java-move-main-methods-to-global-code"),
       PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
@@ -92,7 +83,8 @@ class ConversionDiagnosticsSpec extends FunSuite {
     val relevance = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.readingPatterns).flatMap(_.patterns)
       .map(pattern => pattern.id.value -> pattern.relevant).toMap
     assertEquals(relevance, Map(
-      "java-compound-assignment" -> true, "java-increment" -> true, "java-move-main-methods-to-global-code" -> false,
+      "java-compound-assignment" -> true, "java-increment" -> true, "java-array-brackets-after-name" -> true,
+      "java-move-main-methods-to-global-code" -> false,
       "java-text-comparisons-to-operators" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
       "intrinsics-read-java" -> true,
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-remove-main-guard" -> true,

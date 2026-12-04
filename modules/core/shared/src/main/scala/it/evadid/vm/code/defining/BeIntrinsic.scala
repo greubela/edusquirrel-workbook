@@ -16,8 +16,13 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("ListRemoveAt") case ListRemoveAt
   @upickle.implicits.key("ListInsert") case ListInsert
   @upickle.implicits.key("Turtle") case Turtle
+  /** Console output ([[it.evadid.vm.modules.SystemFunctionality]]): a line to the output or the error stream, and the
+    * same text without ending the line (Java `System.out.print`, Python `print(…, end="")`).
+    */
   @upickle.implicits.key("Print") case Print
   @upickle.implicits.key("PrintErr") case PrintErr
+  @upickle.implicits.key("PrintInline") case PrintInline
+  @upickle.implicits.key("PrintInlineErr") case PrintInlineErr
   /** The text behind a URL. */
   @upickle.implicits.key("FetchText")
   case FetchText
@@ -59,6 +64,18 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("SetSize") case SetSize
   /** A new set of the items of a list or set (Python `set(xs)`, Java `new LinkedHashSet<>(xs)`). */
   @upickle.implicits.key("SetFrom") case SetFrom
+  /** Set algebra: a new set of the receiver's items joined with, kept in or taken out by the other set's (Python
+    * `a | b`, `a & b`, `a - b`); the operands stay unchanged.
+    */
+  @upickle.implicits.key("SetUnion") case SetUnion
+  @upickle.implicits.key("SetIntersection") case SetIntersection
+  @upickle.implicits.key("SetDifference") case SetDifference
+  /** The same in place, with a list's or set's items (Java `addAll`, `retainAll`, `removeAll`; Python `update`, …). */
+  @upickle.implicits.key("SetAddAll") case SetAddAll
+  @upickle.implicits.key("SetRetainAll") case SetRetainAll
+  @upickle.implicits.key("SetRemoveAll") case SetRemoveAll
+  /** Whether the set holds every item of a list or set (Java `containsAll`, Python `a >= b`, `a.issuperset(b)`). */
+  @upickle.implicits.key("SetContainsAll") case SetContainsAll
   /** Dictionary objects ([[it.evadid.vm.modules.DictFunctionality]]): constructing one from its entries, reading a key's
     * value (a missing key stops the run) or a default, putting, membership of keys, removing (a missing key is
     * ignored), size, and the keys and values as new lists.

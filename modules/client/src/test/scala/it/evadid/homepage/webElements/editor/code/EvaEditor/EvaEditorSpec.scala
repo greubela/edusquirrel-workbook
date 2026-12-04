@@ -29,7 +29,8 @@ class EvaEditorSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val changed = ProgrammingStateInternalRepresentation.fromRaw("print(42)", Python)
       pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
-      val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")))
+      val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")),
+        projectImport = specLabels.projectImport.copy(button = Val("import")))
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
       val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
         Var(EvaEditorConfig()), environment)
@@ -37,7 +38,7 @@ class EvaEditorSpec extends EditorDomSuite {
       val close = mount(side)
       try {
         val actions = side.ref.querySelectorAll("[role=toolbar] button").toList
-        assertEquals(actions.takeRight(2).map(_.textContent), List("download", "reset"))
+        assertEquals(actions.takeRight(3).map(_.textContent), List("download", "import", "reset"))
         actions.last.asInstanceOf[dom.HTMLButtonElement].click()
         assertEquals(pageInfo.interactions.currentValue(exercise), exercise.defaultValue)
         assertEquals(pageInfo.interactions.currentHistory(exercise).latestAnswer.map(_.updateImportance), Some(UpdateImportance.MAJOR))
@@ -191,6 +192,21 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("a Java answer edited to public class Main keeps it through Python and back") {
+    def main(modifier: String) = ProgrammingState.fromRaw(
+      s"${modifier}class Main {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}", Java,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val f = new Fixture(main(""), List(Java, Python))
+    f.state.set(main("public "))
+    f.editor.setActiveTab(Python).flatMap { _ =>
+      assertEquals(f.state.now().associatedLanguage, Python)
+      f.editor.setActiveTab(Java)
+    }.map { _ =>
+      assert(f.state.now().toString.startsWith("public class Main {"), f.state.now().toString)
+      assertEquals(f.editor.error, None)
+    }.andThen { case _ => f.close() }
+  }
+
   test("all central changes are observed without an editor-specific edit channel") {
     val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
     try {
@@ -294,6 +310,26 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
       click(python)
       eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
+    }.andThen { case _ => f.close() }
+  }
+
+  test("a switch's warnings can be closed") {
+    // Python defines one function per name, so the switch reports the overload it renames.
+    val source = ProgrammingState.fromRaw(
+      """class Main {
+        |  static void draw(double size) { forward(size); }
+        |  static void draw(double size, double angle) { right(angle); forward(size); }
+        |}""".stripMargin, Java)
+    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
+    def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
+    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
+      click(tab("Python"))
+      eventually(notice.nonEmpty, "the switch reports what it changes", attempts = 1000)
+    }.map { _ =>
+      assert(notice.get.textContent.contains("Python defines one function per name"), notice.get.textContent)
+      click(notice.get.querySelector(".eva-editor__dismiss"))
+      assertEquals(notice, None)
+      assertEquals(f.state.now().associatedLanguage, Python, "closing keeps the converted answer")
     }.andThen { case _ => f.close() }
   }
 

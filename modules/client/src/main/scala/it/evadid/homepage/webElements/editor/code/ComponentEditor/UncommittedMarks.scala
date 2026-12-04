@@ -13,7 +13,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** What the structure editors mark on their state ([[CodeComponentEditorState]]): its drafts (backgrounds), the
   * unreadable code among them (underlined), and what reading the program into the shared tree changes, from the latest
-  * `conversion` analysis of what a forced commit writes (gutter notes and diagram entries), drafts included. The drafts'
+  * `conversion` analysis of what a forced commit writes (gutter notes and diagram entries), drafts included, and, as
+  * information, the shared built-ins its lines mean (from the same analysis). The drafts'
   * changes are computed locally in a Future at most once per second while the state changes ([[intervalMillis]]), the
   * last one after the changes stop.
   *
@@ -24,7 +25,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 final class UncommittedMarks(answer: Signal[CodeComponentEditorState], current: () => CodeComponentEditorState,
     diagram: CodeComponentEditorState => UmlClassDiagram, conversion: Signal[Option[EvaConversionController.Analysed]],
-    humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String])
+    humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String],
+    intrinsicsText: Signal[String])
     (using sources: FragmentSource[CodeComponentEditorState]) {
   import UncommittedMarks.*
 
@@ -53,16 +55,19 @@ final class UncommittedMarks(answer: Signal[CodeComponentEditorState], current: 
     text.replace("{description}", change.message.getInLanguage(human))
 
   /** What switching editors or languages changes, as gutter notes on the first shown line of each changed element: the
-    * located reading changes, each on the shown line of its first line in the analysed text.
+    * located reading changes, each on the shown line of its first line in the analysed text. With them, as information
+    * (severity [[CodeMirrorEditor.Diagnostic.info]]), the shared built-ins each analysed line means, on its shown line.
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
-    conversion.combineWith(settled, humanLanguage, transformationText).map { (found, value, human, text) =>
-      found.flatMap(analysed => analysed.text.map(_ -> analysed.analysis.reading.filter(_.location.nonEmpty))).filter(_._2.nonEmpty)
-        .toSeq.flatMap { (analysedText, changes) =>
-          val line = shownLine(analysedText, value.shown)
-          changes.flatMap(change => change.location.map(at => line(at.span.startLine) -> described(change, human, text))).distinct
-            .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
-        }
+    conversion.combineWith(settled, humanLanguage, transformationText, intrinsicsText).map { (found, value, human, text, information) =>
+      found.flatMap(analysed => analysed.text.map(_ -> analysed.analysis)).toSeq.flatMap { (analysedText, analysis) =>
+        val line = shownLine(analysedText, value.shown)
+        val changes = analysis.reading.flatMap(change => change.location.map(at => line(at.span.startLine) -> described(change, human, text))).distinct
+          .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
+        changes ++ analysis.intrinsics.map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
+          message = information.replace("{meanings}", found.uses.map(_.meaning.getInLanguage(human)).distinct.mkString(", ")),
+          severity = CodeMirrorEditor.Diagnostic.info))
+      }
     }.distinct
 
   /** The shown line of each line of a program text `analysed` (e.g. the text an analysis read, which drafts typed since
@@ -79,6 +84,20 @@ final class UncommittedMarks(answer: Signal[CodeComponentEditorState], current: 
         val shown = diagram(value)
         changes.flatMap(change => change.path.flatMap(shown.entityOf).map(_ -> described(change, human, text)))
           .groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
+      }
+    }.distinct
+
+  /** The shared built-ins the code of the shown class diagram's entries means, found by the definition holding each line:
+    * the accessible counterpart of the gutter's information.
+    */
+  val diagramInformation: Signal[Map[UmlEntityKey, Seq[String]]] =
+    conversion.combineWith(answer, humanLanguage, intrinsicsText).map { (found, value, human, text) =>
+      val lines = found.toSeq.flatMap(_.analysis.intrinsics).filter(_.path.nonEmpty)
+      if lines.isEmpty then Map.empty
+      else {
+        val shown = diagram(value)
+        lines.flatMap(line => line.path.flatMap(shown.entityOf).map(_ -> line.uses.map(_.meaning.getInLanguage(human))))
+          .groupMap(_._1)(_._2).view.mapValues(meanings => Seq(text.replace("{meanings}", meanings.flatten.distinct.mkString(", ")))).toMap
       }
     }.distinct
 }

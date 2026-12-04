@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.BeProgram
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
@@ -11,6 +12,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
@@ -23,23 +25,30 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   * `x = x + y`; no `++` or `+=`). Choices that need types, bound calls or scopes are made here: casts or parsing,
   * `.equals` for text, truth values, true division, list item casts, `Main.f(…)`, declarations on first assignment.
   *
-  * A program is its object classes followed by `class Main`, whose static members hold the module and whose `main` runs
+  * A program is its object classes followed by `public class Main`, whose static members hold the module and whose `main` runs
   * the main sequence ([[ModuleLayout]]); a program of classes started by one class's static `main`
   * ([[EntryFunction.entryClass]]) is just its classes. Each class is one part of the written program ([[JavaWriter]]);
-  * the generated `Main` is its global code.
+  * the generated `Main` is its global code. Written apart, the unused code (the `unused_code` functions) is the class
+  * `UnusedCode` of their static methods.
   */
 private[vm] object BeToJava {
   /** `program`'s classes and `Main` as parts, names spelled in `humanLanguage`, with the imports they share; an
-    * expression other than a program is a program of it.
+    * expression other than a program is a program of it. With `unusedCodeApart`, the `unused_code` functions are the
+    * last part, the class `UnusedCode`, instead of members of `Main`.
+    *
+    * As loose code (`kind` [[SourceKind.JavaStatements]], JShell's `.jsh`), `Main`'s members stand outside any class,
+    * followed by the body of its `main` as statements, and the unused code is its static methods alone: the reader
+    * reads static fields and methods outside a class as module code and the other statements as `main`'s body.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage): (Option[String], Vector[WrittenPart]) = {
+  def program(program: BeExpression, humanLanguage: HumanLanguage, kind: SourceKind = SourceKind.JavaCompilationUnit,
+      unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart]) = {
     val whole = program match {
       case start: BeStartProgram => start
       case sequence: BeSequence => BeStartProgram(Some(sequence))
       case other => BeStartProgram(Some(BeSequence.optionalBody(List(other))))
     }
-    val writer = new Writer(whole, humanLanguage)
-    (writer.imports(whole), writer.classes(whole))
+    val writer = new Writer(whole, humanLanguage, kind == SourceKind.JavaStatements)
+    (writer.imports(whole), writer.classes(whole, unusedCodeApart))
   }
 
   /** One statement or value as Java, e.g. for labels and messages. A whole program is its classes' texts. */
@@ -48,7 +57,7 @@ private[vm] object BeToJava {
       val (imports, parts) = program(whole, humanLanguage)
       JavaWriter.module(imports, parts)
     case other =>
-      val writer = new Writer(other, humanLanguage)
+      val writer = new Writer(other, humanLanguage, loose = false)
       writer.node(other, writer.initialScope)._1
   }
 
@@ -62,7 +71,8 @@ private[vm] object BeToJava {
   val mapImports: String = "import java.util.LinkedHashMap;\nimport java.util.Map;"
 
   /** The program's layout and statements; values are [[JavaValues]]'. */
-  private final class Writer(root: BeExpression, humanLanguage: HumanLanguage) {
+  /** With `loose`, the program's module is written as loose code (see [[program]]). */
+  private final class Writer(root: BeExpression, humanLanguage: HumanLanguage, loose: Boolean) {
     private val names = JavaNames(humanLanguage)
     import names.*
     private val nodes = root.subtree
@@ -95,15 +105,15 @@ private[vm] object BeToJava {
 
     val initialScope: JavaScope = JavaScope(Set.empty, insideMain = false, None, Set.empty, 0, None)
 
-    private val values = JavaValues(names, humanLanguage, moduleFunctions, loopCounters, node)
+    private val values = JavaValues(names, humanLanguage, if loose then Set.empty else moduleFunctions, loopCounters, node)
     import values.{asNumber, isJavaInt, operand, truthValue, value}
 
     // Programs
 
-    /** Object classes, then `class Main` with static fields and methods and the `main` entry point. */
-    def classes(whole: BeStartProgram): Vector[WrittenPart] = EntryFunction.entryClass(whole) match {
+    /** Object classes, then `public class Main` (global code is public) with static fields and methods and the `main` entry point. */
+    def classes(whole: BeStartProgram, unusedCodeApart: Boolean): Vector[WrittenPart] = EntryFunction.entryClass(whole) match {
       case entry @ Some(_) => classesOnly(whole, initialScope.copy(entryClass = entry), withEntryCall = false)
-      case None => moduleClass(whole)
+      case None => moduleClass(whole, unusedCodeApart)
     }
 
     /** The `java.util` imports of the lists, sets and dictionaries `whole` uses, sorted; a dictionary's keys and values are
@@ -128,6 +138,7 @@ private[vm] object BeToJava {
       case Some(BeExpressionUnsupported.OfClass(name)) => WrittenPart(PartRole.ClassDefinition(name), name, className(name), text)
       case Some(owner: BeDefineClass) =>
         WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(className(owner.name)), className(owner.name), text)
+      case _ if loose => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", text)
       case _ => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("Main"), "Main", text)
     }
 
@@ -145,7 +156,7 @@ private[vm] object BeToJava {
       else grouped.init :+ grouped.last.copy(text = (grouped.last.text +: trailing).mkString("\n"))
     }
 
-    private def moduleClass(whole: BeStartProgram): Vector[WrittenPart] = {
+    private def moduleClass(whole: BeStartProgram, unusedCodeApart: Boolean): Vector[WrittenPart] = {
       // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
       val (program, entryBody) = EntryFunction.split(whole)
       // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function is
@@ -171,7 +182,7 @@ private[vm] object BeToJava {
           case variable: BeDefineVariable => javaName(variable)
         }.toSet)
         final case class Parts(classes: Vector[WrittenPart] = Vector.empty, members: Vector[(Boolean, String)] = Vector.empty,
-            comments: Vector[String] = Vector.empty) {
+            unused: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty) {
           def withComments(text: String): String = (comments :+ text).mkString("\n")
         }
         // Comments stay with the item that follows them.
@@ -182,6 +193,8 @@ private[vm] object BeToJava {
           case (parts, definition: BeDefineClass) =>
             parts.copy(classes = parts.classes :+ part(Some(definition),
               parts.withComments(node(definition, scope.copy(insideMain = false))._1)), comments = Vector.empty)
+          case (parts, definition: BeDefineFunction) if unusedCodeApart && BeProgram.isUnusedCode(definition) =>
+            parts.copy(unused = parts.unused :+ parts.withComments(node(definition, scope)._1), comments = Vector.empty)
           case (parts, BeAssignVariable(target, value)) =>
             parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${javaType(target)} ${javaName(target)} = ${values.value(value, scope)};")),
               comments = Vector.empty)
@@ -191,15 +204,21 @@ private[vm] object BeToJava {
             parts.copy(members = parts.members :+ (false -> parts.withComments(node(other, scope)._1)), comments = Vector.empty)
         }
         val body = node(BeSequence.optionalBody((layout.main ++ entryBody).toList), scope)._1.trim
-        val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
         // Members in the module's order; consecutive fields form one group.
-        val groups = parts.members.foldLeft(Vector.empty[(Boolean, String)]) {
+        val members = parts.members.foldLeft(Vector.empty[(Boolean, String)]) {
           case (done, (true, field)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + field))
           case (done, member) => done :+ member
-        }.map(_._2) :+ main
+        }.map(_._2)
         // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
         // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
-        parts.classes :+ part(None, s"class Main {\n${indent(groups.mkString("\n\n"))}\n}")
+        val unusedCode = Option.when(parts.unused.nonEmpty) {
+          val name = className(BeProgram.unusedCodeName(1))
+          val methods = parts.unused.mkString("\n\n")
+          WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(name), name, if loose then methods else s"class $name {\n${indent(methods)}\n}")
+        }
+        val global = if loose then (members ++ Option.when(body.nonEmpty)(body)).mkString("\n\n")
+          else s"public class Main {\n${indent((members :+ s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}").mkString("\n\n"))}\n}"
+        (parts.classes :+ part(None, global)) ++ unusedCode
       }
     }
 
@@ -416,7 +435,20 @@ private[vm] object BeToJava {
       case BeVisibility.Package => ""
     }
 
-    private def assignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = {
+    /** Set algebra, which Java has no expression for, as a copy of the receiver and the in-place operation on it
+      * (`c = new LinkedHashSet<>(a);` and `c.addAll(b)`), which the reader joins again.
+      */
+    private def assignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = assigned match {
+      case call: BeFunctionCall if SetFunctionality.isAlgebra(call) && SetFunctionality.placed(target, call) =>
+        val copy = SetFunctionality.from(call.target.receiver.get)
+        val (copied, after) = assignment(target, copy, scope)
+        val change = SetFunctionality.call(SetFunctionality.algebra(call.funcDef.intrinsic.get), BeUseValue(BeUseValueReference(target), Some(target)),
+          call.arguments)
+        s"$copied;\n${value(change, after)}" -> after
+      case _ => plainAssignment(target, assigned, scope)
+    }
+
+    private def plainAssignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = {
       val name = javaName(target)
       val targetType = javaType(target)
       val written = if targetType == "int" && !isJavaInt(assigned) && isJavaInt(assigned, wholeRemainder = true) then s"(int) ${operand(assigned, scope)}"

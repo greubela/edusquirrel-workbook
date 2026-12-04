@@ -44,10 +44,16 @@ case class CodeMirrorEditor(
     caret: Var[Option[Int]] = Var(None),
     /** Marks of the document's uncommitted changes. */
     changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil),
-    /** Notes in the line gutter (their lines and messages; columns are ignored). */
+    /** Notes in the line gutter (their lines, messages and severities; columns are ignored): those of severity
+      * [[CodeMirrorEditor.Diagnostic.info]] share an information sign, the others a warning sign.
+      */
     lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     /** Green flags in the run gutter, each running a main method ([[mainRuns]]). */
-    runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil)
+    runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil),
+    /** Whether a name leads to a definition: underlined under the pointer while Ctrl or Cmd is held, and reported in
+      * [[definitionClicks]] when clicked so.
+      */
+    definitions: Signal[String => Boolean] = Val(_ => false)
 ) extends SimpleWebEditor[String, CodeMirrorEditorConfig] {
   import CodeMirrorEditor.*
 
@@ -62,6 +68,18 @@ case class CodeMirrorEditor(
     case element: dom.Element => Option(element.closest(".cm-edusquirrel-run-flag")).flatMap(_.getAttribute("data-line").toIntOption)
     case _ => None
   }
+
+  private val linkClicks = new EventBus[String]
+  /** The names leading to a definition ([[definitions]]) clicked with Ctrl or Cmd held. */
+  val definitionClicks: EventStream[String] = linkClicks.events
+  private val pointedLinks = new EventBus[Option[Link]]
+
+  /** The name leading to a definition under the pointer of `event` while Ctrl or Cmd is held. */
+  private def linkAt(event: dom.MouseEvent, leads: String => Boolean): Option[Link] =
+    if !(event.ctrlKey || event.metaKey) then None
+    else handle.now().flatMap(_.nameAt(event.clientX, event.clientY).toOption)
+      .map(found => Link(found.from.asInstanceOf[Int], found.to.asInstanceOf[Int], found.name.asInstanceOf[String]))
+      .filter(link => leads(link.name))
 
   /** The cursor's document offset while the editor has focus. */
   def focusedCursor: Option[Int] = handle.now().filter(_.hasFocus()).map(_.cursor())
@@ -87,6 +105,17 @@ case class CodeMirrorEditor(
     // The native gutter renders the flags; their clicks reach this host. A disabled flag runs nothing.
     onClick.compose(_.map(flagLine).collect { case Some(line) => line }.withCurrentValueOf(runFlags)) -->
       ((line, flags) => flags.find(_.line == line).filter(_.run.runnable).foreach(flag => flagClicks.emit(flag.main))),
+    // Ctrl/Cmd+click on a name leading to a definition reports it instead of placing a cursor.
+    onMouseMove.compose(_.withCurrentValueOf(definitions).map(linkAt)) --> pointedLinks.writer,
+    onMouseLeave.mapTo(None) --> pointedLinks.writer,
+    documentEvents(_.onKeyUp).filter(event => event.key == "Control" || event.key == "Meta").mapTo(None) --> pointedLinks.writer,
+    pointedLinks.events.distinct --> (link => handle.now().foreach(_.setLink(link.fold(0)(_.from), link.fold(0)(_.to)))),
+    onMouseDown.useCapture.compose(_.withCurrentValueOf(definitions).map((event, leads) => linkAt(event, leads).map(event -> _))
+      .collect { case Some(found) => found }) --> { (event, link) =>
+      event.preventDefault()
+      event.stopPropagation()
+      linkClicks.emit(link.name)
+    },
     child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
       div(
         cls := ("code-editor code-mirror-editor" + (if showFlowchart && flowchart.nonEmpty then " code-mirror-editor-flowchart" else "")),
@@ -135,7 +164,8 @@ case class CodeMirrorEditor(
                   diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(note =>
-                    js.Dynamic.literal(line = note.line, message = note.message).asInstanceOf[js.Object])*)))(using ctx.owner)
+                    js.Dynamic.literal(line = note.line, message = note.message, severity = note.severity,
+                      icon = if note.severity == Diagnostic.info then UiIcon.Info.url else "").asInstanceOf[js.Object])*)))(using ctx.owner)
                   runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
                   caret.signal.foreach(_.foreach { offset =>
@@ -172,6 +202,9 @@ object CodeMirrorEditor {
   def mark(error: ProgrammingConversionError, message: String): Seq[Diagnostic] =
     error.line.toSeq.map(line => Diagnostic(line, fromCh = error.column.map(_ - 1), toCh = error.column, message = message, severity = "error"))
 
+  /** A name `[from, to)` of the document under the pointer. */
+  private final case class Link(from: Int, to: Int, name: String)
+
   /** An uncommitted change `[from, to)` of the document; a removal is empty. */
   final case class ChangeMark(from: Int, to: Int, kind: it.evadid.vm.editing.commits.SourceDiff.Kind) {
     def toJs: js.Object = js.Dynamic.literal(from = from, to = to, kind = kind match {
@@ -190,6 +223,11 @@ object CodeMirrorEditor {
     def toJs: js.Object = js.Dynamic.literal(line = line, title = run.title(label, labelShown = false), label = s"$label: ${main.label}",
       icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warning = run.warning.getOrElse(""),
       disabled = !run.runnable).asInstanceOf[js.Object]
+  }
+
+  object Diagnostic {
+    /** The severity of information that is no warning: a gutter note's neutral sign. */
+    val info: String = "info"
   }
 
   final case class Diagnostic(

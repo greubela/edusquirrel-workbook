@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.vm.modules.TurtleFunctionality
-import it.evadid.vm.conversion.intrinsics.CoreLibrary
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.core.datastructures.language.*
@@ -12,7 +11,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
-import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 
 private[conversion] object SymbolTable {
@@ -205,8 +204,8 @@ private[conversion] object SymbolTable {
       declaredCallableNames.contains(owner) || lookupVariable(owner).nonEmpty || structures.classes.contains(owner)
     }
 
-    /** The definition a call of `name` binds to: a cached one, or one made for a turtle command, a data library
-      * method, a known name such as `print`, or else an unknown function with `arity` untyped parameters.
+    /** The definition a call of `name` binds to: a cached one, or one made for a turtle command, console output
+      * ([[newFunction]]), or else an unknown function with `arity` untyped parameters.
       * A callable parameter/local shadows a cached builtin or turtle alias in this scope and is not cached.
       * An [[overloaded]] name binds to its overload of `arity` parameters, declared so far or later.
       */
@@ -221,34 +220,28 @@ private[conversion] object SymbolTable {
         }
       // print/println accepts zero or several arguments; one call must not fix later calls' arity.
       resolved.intrinsic match {
-        case Some(value @ (BeIntrinsic.Print | BeIntrinsic.PrintErr)) => (SystemFunctionality.function(value, arity), next)
+        case Some(value) if SystemFunctionality.intrinsics(value) => (SystemFunctionality.function(value, arity), next)
         case _ => (resolved, next)
       }
     }
 
-    private def provides(function: BeDefineFunction): Boolean = KnownDependencies.provides(dependencies, function)
-
+    /** A function for a call of `name` that no cached definition answers: the shared function of an intrinsic theme the
+      * binder reads by name ([[IntrinsicSpellings.named]]) unless the source binds `name` itself; one of a library the
+      * program does not depend on stays the written, undefined name.
+      */
     private def newFunction(name: String, arity: Int): BeDefineFunction = {
-      val sourceBinding = hasSourceBinding(name)
-      (if sourceBinding then None else TurtleFunctionality.resolveTurtleMethod(name).filter(provides)).map { method =>
+      val named = Option.unless(hasSourceBinding(name))(IntrinsicSpellings.named(name)).flatten
+        .filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
+      named.flatMap(_.definition).map { method =>
         // Preserve the class signature while binding only the arguments supplied by this call.
         if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
-      }.getOrElse {
-        // A canonical name of a library the program does not depend on stays the written, undefined name.
-        val canonical = (if sourceBinding then None else KnownBeEntityNames.resolveCanonicalNames(name))
-          .filter(canonical => ParseContext.consoleOutput.get(canonical).forall(KnownDependencies.provides(dependencies, _)) &&
-            TurtleFunctionality.resolveTurtleMethod(canonical).forall(provides))
-        BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
-          BeDefineFunction.functionInfo(canonical.getOrElse(BeEntityName.fromCodeString(name))), canonical.flatMap(ParseContext.consoleOutput.get))
-      }
+      }.getOrElse(BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
+        BeDefineFunction.functionInfo(named.fold(BeEntityName.fromCodeString(name))(_.name)), named.flatMap(_.intrinsic)))
     }
 
     /** The library a call of `name` would bind to if the program depended on it, when it does not. */
     private def missingLibrary(name: String): Option[BeDependency] = {
-      val canonical = KnownBeEntityNames.resolveCanonicalNames(name)
-      val intrinsics = TurtleFunctionality.resolveTurtleMethod(name).flatMap(_.intrinsic) ++
-        canonical.flatMap(ParseContext.consoleOutput.get) ++ canonical.flatMap(TurtleFunctionality.resolveTurtleMethod).flatMap(_.intrinsic) ++
-        ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
+      val intrinsics = IntrinsicSpellings.named(name).flatMap(_.intrinsic) ++ ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
       intrinsics.find(!KnownDependencies.provides(dependencies, _)).flatMap(KnownDependencies.libraryOf)
     }
 
@@ -334,11 +327,6 @@ private[conversion] object SymbolTable {
   }
 
   object ParseContext {
-    /** The canonical names of console output, which the binder reads by name. */
-    private val consoleOutput: Map[BeEntityName, BeIntrinsic] = Map(
-      KnownBeEntityNames.resolveSystemMethods("print").get -> BeIntrinsic.Print,
-      KnownBeEntityNames.resolveSystemMethods("print_to_err").get -> BeIntrinsic.PrintErr)
-
     /** The built-in functions of libraries, by name ([[KnownDependencies.libraryOf]]): what a program calls without them. */
     private val libraryFunctions: Map[String, BeDefineFunction] = defaultKnownStructures.collect {
       case KnownStructure.Function(name, function) if function.intrinsic.exists(KnownDependencies.libraryOf(_).nonEmpty) => name -> function
@@ -366,14 +354,23 @@ private[conversion] object SymbolTable {
     }
   }
 
-  /** What binding recorded about the source: where built definitions and placeholders came from (functions by the span
-    * of their declaration, placeholders, unsupported or unreadable code, by identity, for located diagnostics), and the
-    * libraries the program calls without depending on them (their calls are part of its unknown dependency).
+  /** What binding recorded about the source: where built definitions and parts came from (functions by the span
+    * of their declaration; placeholders, unsupported or unreadable code, and each statement and field value read from a
+    * text, by identity, for located diagnostics and notes), and the libraries the program calls without depending on them
+    * (their calls are part of its unknown dependency).
     */
   final case class ParsedSources(functions: Map[SourceSpan, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], SourceSpan],
       missingLibraries: Set[BeDependency] = Set.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
+    /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
+      * locates it where reading knows one (a placeholder the statement is need not be another warning).
+      */
+    def statement(value: BeExpression, origin: SourceSpan): ParsedSources = value match {
+      case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => this
+      case _ if origins.contains(SourceIdentity(value)) => this
+      case _ => this.origin(value, origin)
+    }
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
   }
 

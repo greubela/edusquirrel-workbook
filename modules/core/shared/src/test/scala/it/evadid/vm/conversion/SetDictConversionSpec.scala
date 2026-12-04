@@ -58,9 +58,8 @@ class SetDictConversionSpec extends FunSuite {
       |print(counts)
       |""".stripMargin)
 
-  // The shared runtime prints truth values as 1 and 0.
-  private val setOutput = "2\n1\n1\n{3, 2}\n{'x'}\n1\n"
-  private val dictOutput = "21\n0\n1\n2\n{'bob': 21, 'cy': 7}\n['bob', 'cy']\n[21, 7]\n{1: 1}\n"
+  private val setOutput = "2\nTrue\nTrue\n{3, 2}\n{'x'}\nTrue\n"
+  private val dictOutput = "21\n0\nTrue\n2\n{'bob': 21, 'cy': 7}\n['bob', 'cy']\n[21, 7]\n{1: 1}\n"
 
   test("Python sets read into the shared set operations and run like Python, in insertion order") {
     assertEquals(unsupported(pythonSets), Vector.empty)
@@ -126,7 +125,7 @@ class SetDictConversionSpec extends FunSuite {
 
   test("Java sets and maps read into the shared operations, run, and survive Java -> Python -> Java") {
     assertEquals(unsupported(javaCollections), Vector.empty)
-    assertEquals(javaCollections.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1}\n")
+    assertEquals(javaCollections.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
     val printed = javaCollections.toBeExpression.toPythonCode
     Seq("primes: set[int] = {2, 3, 5}", "names: set[str] = {\"a\"}", "scores: dict[str, int] = {}", "scores[\"a\"] = 1",
       "halves: dict[int, float] = {1: 0.5, 2: 1.0}", "if ((7 in primes) and (not (\"b\" in names))) and (\"a\" in scores):",
@@ -134,12 +133,12 @@ class SetDictConversionSpec extends FunSuite {
     val viaPython = python(printed)
     val back = ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries)
     assertEquals(back.toBeExpression.toJavaCode, javaCollections.toBeExpression.toJavaCode)
-    assertEquals(viaPython.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1}\n")
+    assertEquals(viaPython.toBeExpression.programExecution.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
   }
 
   test("membership and size work on lists too") {
     val state = python("items = [1, 2]\nprint(2 in items)\nprint(5 not in items)\n")
-    assertEquals(state.toBeExpression.programExecution.stdout, "1\n1\n")
+    assertEquals(state.toBeExpression.programExecution.stdout, "True\nTrue\n")
     assert(state.toBeExpression.toJavaCode.contains("items.contains(2)"), state.toBeExpression.toJavaCode)
     assertEquals(ProgrammingState.fromRaw(state.toJavaCode, Java, KnownDependencies.libraries).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
   }
@@ -169,10 +168,6 @@ class SetDictConversionSpec extends FunSuite {
     assert(unsupported(python("x = 3\nfor v in x:\n    print(v)\n")).nonEmpty)
     assert(unsupported(python("xs = [1]\ndel xs[0]\n")).nonEmpty)
     assert(unsupported(python("n = 3\nc = list(n)\n")).nonEmpty)
-    // Set algebra has no shared form.
-    Seq("|", "&", "-").foreach(operator => assert(unsupported(python(s"a = {1}\nb = {2}\nc = a $operator b\n")).nonEmpty, operator))
-    Seq("addAll", "retainAll", "removeAll").foreach(method =>
-      assert(unsupported(java(s"Set<Integer> a = new HashSet<>();\nSet<Integer> b = Set.of(1);\na.$method(b);")).nonEmpty, method))
   }
 
   private val pythonLoops = python(

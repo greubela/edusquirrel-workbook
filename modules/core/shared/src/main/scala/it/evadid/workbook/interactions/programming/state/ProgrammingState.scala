@@ -356,7 +356,7 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
       case it.evadid.vm.editing.text.ProgramEntryPoint.Java.Class(name) => name
       case it.evadid.vm.editing.text.ProgramEntryPoint.Java.Whole => main
     }
-    val source = definedClasses.getOrElse(ownerName, "class Main {\n}")
+    val source = definedClasses.getOrElse(ownerName, "public class Main {\n}")
     val owner = it.evadid.vm.editing.text.JavaMethodEditing.discover(source).headOption
       .getOrElse(throw IllegalArgumentException(s"The class ${ownerName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} is unfinished."))
     val named = owner.functions.filter(_.name == functionName)

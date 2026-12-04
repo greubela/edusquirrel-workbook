@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import com.raquo.airstream.core.Transaction
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -51,6 +52,9 @@ abstract class FragmentCodeEditor[S, I](
     */
   val runFlags: Var[Seq[CodeMirrorEditor.RunFlag]] = Var(Nil)
 
+  /** Which names lead to a definition; their Ctrl/Cmd+clicks are reported in [[definitionClicks]]. */
+  val definitions: Var[String => Boolean] = Var(_ => false)
+
   /** What the editor edits, e.g. a class name or a method; `None` until something is selected. */
   val target: Signal[Option[I]] = fragment.signal.map(_.map(_.identity)).distinct
 
@@ -61,10 +65,18 @@ abstract class FragmentCodeEditor[S, I](
   val located: Signal[Boolean] = fragment.signal.map(_.exists(_.range.nonEmpty)).distinct
 
   /** The scope that shows the whole selected fragment once it holds more than one declaration; its component
-    * switches to that scope's mode.
+    * switches to that scope's mode once that is committed ([[committed]]).
     */
   val widened: Signal[Option[Scope]] = fragment.signal
     .map(_.flatMap(current => current.range.flatMap(widening(current.source, _)))).distinct
+
+  /** Whether what the fragment was found in has been committed since, or needed no commit
+    * ([[FragmentSource.committedSince]]): its component follows [[targetInAnswer]] and [[widened]] only then, so its
+    * mode and selection change with commits, never with drafts alone. A commit is seen with the fragment as it was
+    * shown, before the editor locates it in the committed program.
+    */
+  val committed: Signal[Boolean] = fragment.signal.combineWith(state.signal)
+    .map((current, now) => current.exists(found => sources.committedSince(found.source, now))).distinct
 
   /** The range of the fragment identified by `identity` in `source`. */
   protected def locate(source: S, identity: I): Option[FragmentRange]
@@ -182,10 +194,14 @@ abstract class FragmentCodeEditor[S, I](
       current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(range.localize(source, _)))),
     runFlags = state.signal.combineWith(fragment.signal, runFlags.signal).map((source, current, all) =>
       current.flatMap(_.range).toSeq.flatMap(range => all.flatMap(flag =>
-        range.localize(source, CodeMirrorEditor.Diagnostic(flag.line)).map(local => flag.copy(line = local.line))))))
+        range.localize(source, CodeMirrorEditor.Diagnostic(flag.line)).map(local => flag.copy(line = local.line))))),
+    definitions = definitions.signal)
 
   /** The main methods whose green flag in this editor was clicked. */
   def mainRuns: EventStream[StructurePath] = editor.mainRuns
+
+  /** The names leading to a definition clicked with Ctrl or Cmd held in this editor. */
+  def definitionClicks: EventStream[String] = editor.definitionClicks
 
   /** The marks of `changes` within the fragment at `range`, in the editor's (presented) text. */
   private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
@@ -200,7 +216,10 @@ abstract class FragmentCodeEditor[S, I](
   override def getDomElement(): Element = div(
     cls := cssClass,
     onMountCallback { ctx =>
-      state.signal.foreach(source => fragment.now().foreach(refresh(source, _)))(using ctx.owner)
+      // Each refresh reads the fragment and its text in a transaction of its own, after the writes already queued: the
+      // selection that mounts this editor selects its fragment first, which the fragment of its last mount must not
+      // replace.
+      state.signal.foreach(_ => new Transaction(_ => fragment.now().foreach(refresh(state.now(), _))))(using ctx.owner)
       // After the edit that opened this editor has reached the answer.
       Future(placePendingCursor())
       val lifetime = new Subscription(ctx.owner, () => ())

@@ -8,8 +8,14 @@ Status: merged into `andre-dev`; remaining items in [GOALS.md](GOALS.md). Done: 
 spell built-ins through `IntrinsicSpellings.spelling` (the first spelling of a meaning is the written one); `JavaSpelling`
 is deleted (Java's operator symbols in `OperatorIntrinsics`, casts in `ConversionIntrinsics`, type-dependent choices in
 `BeToJava`). W6 dropped: Java writes no library code (libraries are the state's dependencies, exported as files) and
-Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Open: Turtle and System as
-intrinsic themes (`BeToPython.standardTurtleNames`, the binder's by-name resolution) and human-language names in Snap (W9).
+Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Turtle and System are intrinsic
+themes (`TurtleIntrinsics`, `SystemIntrinsics`; the binder reads them through `IntrinsicSpellings.named`, the writers
+spell them through `IntrinsicSpellings.spelling`, Snap's blocks included). W9 is done (`SnapSpelling`).
+Unused code: a single text keeps the `unused_code` functions; `BeToJava` / `BeToPython` write them apart for archives
+(class `UnusedCode`, module `unused_code`, `LanguageWriter.writeWithUnusedCodeApart`). `.jsh` done: `BeToJava` writes
+Java loose code too (`JavaStatementsWriter`, same `be-to-java` step): `Main`'s members outside a class, then `main`'s
+body as statements; `ArchiveLayout.default` is written and read back
+([project formats](../../docs/programming-project-formats.md#java-statements-jsh)).
 
 ```
 BeExpression ─ beToJava (one match; type-dependent choices) → RawProgram (normalized Java, one module per class)
@@ -67,7 +73,6 @@ Python alike; Snap: beToSnap → (SnapScalaModel.Document, SnapStateMetaInformat
   | `vm/editing/BeValueInput.scala:43` | a value as Python |
   | `core/datastructures/vectorShapes/renderer/BeExpressionToFlowchart.scala:58` | flowchart labels as Python |
   | `core/datastructures/vectorShapes/blocks/BeExpressionBlocks.scala:154` | block labels as Python |
-  | `vm/structure/PythonUmlDiagram.scala:37` | `standardTurtleNames` for method names |
   | client `BlockEditor/BlockLibraryPanel.scala:37` | aria labels as Python |
   | client `legacy/.../BlockFeedbackModel.scala:36` | feedback as Python |
   | tests (`PythonParserSpec`, …) | also `JavaScript`, printed by the Java printer |
@@ -87,7 +92,7 @@ are deleted as soon as nothing uses them.
    naming and reserved words, `IntrinsicSpellings`.
 3. **W2 Bidirectional spellings.** `IntrinsicSpellings` gets the write direction (shared intrinsic → language call);
    where several spellings read to one meaning, one is canonical for writing. It absorbs `JavaSpelling` (reading in
-   `JavaToNeutral` uses it too) and `standardTurtleNames`; Turtle and System become intrinsic themes (spelling side).
+   `JavaToNeutral` uses it too) and `standardTurtleNames`; Turtle and System become intrinsic themes (done).
 4. **W3 Normalization and round-trip specs.** `Pipelines.javaNormalized` / `pythonNormalized` (reading steps
    up to the patterns, spans erased); one round-trip spec per language over the existing sample programs, through every
    other language, plus the fixpoint check. Patterns' `inverter`s are removed where nothing uses them.

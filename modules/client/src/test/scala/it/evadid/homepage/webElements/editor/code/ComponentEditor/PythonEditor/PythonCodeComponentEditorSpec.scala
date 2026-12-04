@@ -45,6 +45,9 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
       temporaryAnswer = Some(temporary))
   }
+  /** Presses Ctrl+S in `field`, which commits the drafts up to unreadable statements. */
+  private def save(field: org.scalajs.dom.Element): Unit = field.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+    js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[org.scalajs.dom.Event])
   private def later(milliseconds: Int): Future[Unit] = {
     val done = scala.concurrent.Promise[Unit]()
     js.timers.setTimeout(milliseconds)(done.success(()))
@@ -58,7 +61,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       eventually(opened.written.now().nonEmpty, "the ordered answer is written").flatMap(_ => later(100)).map { _ =>
         assertEquals(opened.written.now(), Vector(ordered), "written once")
         assertEquals(opened.state.now().text, ordered)
-        click(buttonNamed(root, "Full Mode"))
+        click(buttonNamed(root, "Program"))
         assertEquals(valueOf(one(root, "textarea.code-mirror-editor__fallback")), ordered, "the editor shows the ordered answer")
       }
     }
@@ -88,7 +91,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field, "def main():\n    forward(")
       eventually(component.state.now().mainScript.contains("forward("), "the unfinished Python draft is retained").map { _ =>
         assert(!state.now().mainScript.contains("forward(\n"), "an unreadable draft does not commit by itself")
-        click(buttonNamed(root, "Full Mode"))
+        click(buttonNamed(root, "Program"))
         assert(valueOf(field).contains("class Box:"))
         assert(valueOf(field).contains("def helper():"))
         assert(component.state.now().definedClasses.contains(BeEntityName.fromCodeString("Box")))
@@ -102,17 +105,86 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
       typeInto(field, "def main():\n    forward(10)\n\ndef helper():\n    return 2")
-      eventually(selected("Class Mode"), "Class Mode shows the module").flatMap { _ =>
+      eventually(selected("Class"), "Class Mode shows the module").flatMap { _ =>
         assert(valueOf(field).contains("def helper():") && valueOf(field).contains("main()"), valueOf(field))
         click(withText(root, ".uml-entry", "+f()").head)
         typeInto(field, "def f(self):\n    return 1\n\nsize = 3")
-        eventually(selected("Class Mode"), "Class Mode shows the method and the attribute")
+        eventually(selected("Class"), "Class Mode shows the method and the attribute")
       }.flatMap { _ =>
         assert(component.state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
         assert(valueOf(field).startsWith("class Box:"), valueOf(field))
         typeInto(field, valueOf(field) + "\nclass Crate:\n    pass\n")
-        eventually(selected("Full Mode"), "Full Mode shows both classes")
+        eventually(selected("Program"), "once committed, the classes are shown in the Program mode")
       }.map(_ => assert(valueOf(field).contains("class Crate:"), valueOf(field)))
+    }
+  }
+
+  test("unreadable drafts keep the mode and the edited method; the commit opens their class".tag(it.evadid.homepage.support.DesignDecision)) {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      def shows = (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent),
+        one(root, ".java-function-editor__workspace-heading h3").textContent)
+      click(withText(root, ".uml-entry", "+f()").head)
+      assertEquals(shows, (List("Function"), "Box.f"))
+      typeInto(field, "def f(self):\n    return 1 +\n\nsize = = 3")
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
+        .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+        .flatMap { _ =>
+          assertEquals(shows, (List("Function"), "Box.f"), "the unreadable draft keeps the method shown")
+          assertEquals(valueOf(field), "def f(self):\n    return 1 +\n\nsize = = 3")
+          save(field)
+          eventually(shows == (List("Class"), "class Box"), s"the commit shows the method and the attribute in Class mode: $shows")
+        }.map(_ => assert(state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("size = = 3")))
+    }
+  }
+
+  test("a committed rename keeps the Function mode on the renamed function".tag(it.evadid.homepage.support.DesignDecision)) {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main1():\n    forward(10)\n\ndef helper():\n    return 2\n\nmain1()\n", Python))
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      def shows = (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent),
+        one(root, ".java-function-editor__workspace-heading h3").textContent, valueOf(field))
+      click(withText(root, ".uml-entry", "+main1()").head)
+      assertEquals(shows, (List("Function"), "main1", "def main1():\n    forward(10)"))
+      typeInto(field, "def main2():\n    forward(10)")
+      eventually(state.now().text.contains("def main2():"), "the rename commits")
+        .flatMap(_ => eventually(shows._2 == "main2", s"the renamed function stays shown: $shows"))
+        .map(_ => assertEquals(shows, (List("Function"), "main2", "def main2():\n    forward(10)")))
+    }
+  }
+
+  test("a method edited in Function mode, left for another mode, never reaches another method chosen afterwards") {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(
+      "class Box:\n    def f(self):\n        return 1\n\n    def g(self):\n        return 2\n", Python))
+    val component = editor(state)
+    def box = state.now().definedClasses(BeEntityName.fromCodeString("Box"))
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      def heading = one(root, ".java-function-editor__workspace-heading h3").textContent
+      click(withText(root, ".uml-entry", "+f()").head)
+      typeInto(field, "def f(self):\n    return 7")
+      eventually(box.contains("return 7"), "the edit commits").flatMap { _ =>
+        click(buttonNamed(root, "Class"))
+        // An attribute typed before the method moves it within its class.
+        typeInto(field, valueOf(field).replace("    def f(self):", "    size = 3\n\n    def f(self):"))
+        eventually(box.contains("size = 3"), "the attribute commits")
+      }.flatMap { _ =>
+        click(withText(root, ".uml-entry", "+g()").head)
+        later(CodeComponentEditor.commitDelayMillis + 500)
+      }.flatMap { _ =>
+        val moved = "class Box:\n    size = 3\n\n    def f(self):\n        return 7\n\n    def g(self):\n        return 2"
+        assertEquals(heading, "Box.g")
+        assertEquals(valueOf(field), "def g(self):\n    return 2")
+        assertEquals(box, moved)
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+        // What is typed there changes the chosen method only.
+        typeInto(field, "def g(self):\n    return 8")
+        eventually(box.contains("return 8"), "the chosen method's edit commits")
+          .map(_ => assertEquals(box, moved.replace("return 2", "return 8")))
+      }
     }
   }
 
@@ -130,7 +202,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assert(entries.exists(_.contains("__secret")), entries)
       assert(entries.exists(_.contains("__hidden_count")), entries)
       assert(withText(root, "button", "Add class").nonEmpty)
-      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(root, "Program"))
       assertEquals(config.now().mode, FractionalEditorMode.Program)
     }
   }

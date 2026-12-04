@@ -40,7 +40,7 @@ private[vm] object SnapProgramLayout {
     // The exporter declares variables with defaults even when startup initializes them: the initial literal
     // assignments stay ahead of the definitions, as module variables do, and need no saved value.
     val initialCount = startup.takeWhile {
-      case S.Assign(_, _, _: E.Literal) => true
+      case S.Assign(_, _, _: E.Literal, _) => true
       case _ => false
     }.size
     val initialized = startup.take(initialCount).collect { case assignment: S.Assign => key(assignment.name) }.toSet
@@ -56,7 +56,7 @@ private[vm] object SnapProgramLayout {
     def setFirst(name: String) = !shared(name) && startup.find(SnapScopes.mentions(_, name)).exists {
       case loop: S.For => key(loop.variable) == name && !SnapScopes.reads(loop.start, name) && !SnapScopes.reads(loop.endInclusive, name)
       case loop: S.ForEach => key(loop.variable) == name && !SnapScopes.reads(loop.collection, name)
-      case S.Assign(target, _, value) => key(target) == name && !SnapScopes.mentions(value, name)
+      case S.Assign(target, _, value, _) => key(target) == name && !SnapScopes.mentions(value, name)
       case _ => false
     }
     // A program variable that startup sets before anything (a custom block called earlier included) can read it is
@@ -66,12 +66,12 @@ private[vm] object SnapProgramLayout {
     val globalSetters: Map[String, Int] = shared.flatMap { name =>
       val index = startup.indexWhere(SnapScopes.mentions(_, name))
       Option.when(index >= 0)(startup(index)).collect {
-        case S.Assign(target, _, value) if key(target) == name && !SnapScopes.mentions(value, name) &&
+        case S.Assign(target, _, value, _) if key(target) == name && !SnapScopes.mentions(value, name) &&
             !startup.take(index).exists(callsUserFunction) => name -> index
       }
     }.toMap
     val hoisted = globalSetters.values.filter(index => startup(index) match {
-      case S.Assign(_, _, _: E.Literal) => true
+      case S.Assign(_, _, _: E.Literal, _) => true
       case _ => false
     }).toSet
     def isList(variable: TurtleStitchProgramModel.Variable) = typeOf(variable.name).isInstanceOf[BeDataType.ListType]
@@ -91,7 +91,7 @@ private[vm] object SnapProgramLayout {
       S.Assign(variable.name, None, E.Literal(literal))
     }
     def isShared(statement: NeutralStatement) = statement match {
-      case S.Assign(target, _, _) => shared(key(target))
+      case S.Assign(target, _, _, _) => shared(key(target))
       case _ => false
     }
     val (savedShared, savedLocal) = saved.toList.partition(isShared)
@@ -101,8 +101,8 @@ private[vm] object SnapProgramLayout {
     }
     val localValues = savedLocal ++ startup.take(initialCount).filterNot(isShared)
     // Program variables without a value before the green flag (lists, computed values) are declared with their type.
-    val valued = (savedShared ++ moduleVariables).collect { case S.Assign(target, _, _) => key(target) }.toSet
-    val declarations = startup.flatMap(_.subtree.collect { case S.Assign(target, _, _) => target })
+    val valued = (savedShared ++ moduleVariables).collect { case S.Assign(target, _, _, _) => key(target) }.toSet
+    val declarations = startup.flatMap(_.subtree.collect { case S.Assign(target, _, _, _) => target })
       .filter(target => shared(key(target)) && !valued(key(target))).distinctBy(key)
       .map(target => S.Declare(target, SnapValueTypes.neutral(typeOf(target)), None))
     val programVariables = SnapScopes.typed(savedShared ++ moduleVariables ++ declarations, _ => true, keyedType)
@@ -129,7 +129,7 @@ private[vm] object SnapProgramLayout {
   /** The names (as written) of the variables with these keys that `function` uses. */
   private def originalNames(function: S.FunctionDef, keys: Seq[String]): Seq[String] = {
     val written = function.subtree.collect {
-      case S.Assign(name, _, _) => name
+      case S.Assign(name, _, _, _) => name
       case E.Name(name) => name
       case loop: S.For => loop.variable
       case loop: S.ForEach => loop.variable

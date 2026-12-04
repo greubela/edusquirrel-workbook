@@ -75,6 +75,53 @@ class ListConversionSpec extends FunSuite {
     assertEquals(result.stdout, "[5, 0] [0, 0, 9] [5, 0]\n")
   }
 
+  test("array brackets after a name declare an array: locals, fields and parameters read as with T[] name") {
+    val cStyle = java("boolean flags[] = new boolean[2];\nint a[] = {1, 2};\nflags[1] = a[0] == 1;\nSystem.out.println(sum(a) + total[0]);",
+      "static int total[] = {4};\nstatic int sum(int xs[]) { return xs[0] + xs[1]; }")
+    val canonical = java("boolean[] flags = new boolean[2];\nint[] a = {1, 2};\nflags[1] = a[0] == 1;\nSystem.out.println(sum(a) + total[0]);",
+      "static int[] total = {4};\nstatic int sum(int[] xs) { return xs[0] + xs[1]; }")
+    assertEquals(cStyle.toBeExpression.toJavaCode, canonical.toBeExpression.toJavaCode)
+    assertEquals(cStyle.toBeExpression.programExecution.stdout, "7\n")
+  }
+
+  test("the sieve of Eratosthenes with boolean prime[] reads with only its redeclared p as a warning; its notices are the relevant patterns") {
+    // As written, with the counter p redeclaring the local p, which javac rejects (SieveExecutionSpec compiles it renamed).
+    val sieve = ProgrammingState.fromRaw(
+      """class Main {
+        |    public static void main(String[] args) {
+        |        int n = 30;
+        |        int p = n + 1;
+        |        boolean prime[] = new boolean[p];
+        |        for(int i=0;i<=n;i++)
+        |            prime[i] = true;
+        |
+        |        for(int p = 2; p*p <=n; p++)
+        |        {
+        |            // If prime[p] is not changed, then it is a prime
+        |            if(prime[p] == true)
+        |            {
+        |                // Update all multiples of p
+        |                for(int i = p*p; i <= n; i += p)
+        |                    prime[i] = false;
+        |            }
+        |        }
+        |        for(int i = 2; i <= n; i++)
+        |            if(prime[i])
+        |                System.out.println(i);
+        |    }
+        |}
+        |""".stripMargin, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(sieve).warnings.map(warning => (warning.kind, warning.subject, warning.startLine)),
+      Seq((it.evadid.vm.analysis.SourceWarning.Kind.Redeclared, "p", 9)))
+    val notices = ProgrammingStateConverter.conversionAnalysis(sieve, Seq(Python)).reading.collect {
+      case ConversionChange(_, _, it.evadid.vm.conversion.layer.PipelineDiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at)) =>
+        pattern.value -> at.span.startLine
+    }
+    assertEquals(notices, Vector("java-array-brackets-after-name" -> 5, "java-increment" -> 6, "java-increment" -> 9,
+      "java-compound-assignment" -> 15, "java-increment" -> 19))
+    assertEquals(sieve.toBeExpression.programExecution.stdout, Seq(2, 3, 5, 7, 11, 13, 17, 19, 23, 29).mkString("", "\n", "\n"))
+  }
+
   test("an index outside the list stops the run") {
     val result = python("items = [1]\nprint(\"before\")\nprint(items[3])\n").toBeExpression.programExecution
     assert(!result.completed)

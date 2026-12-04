@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
 import it.evadid.vm.conversion.javacode.BeToJava
 import it.evadid.vm.conversion.pythoncode.BeToPython
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -59,7 +59,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       case definition: S.ClassDef => definition.name
     }.toSet, ParsedProgramBuilder.overloaded(statements)))
     built <- ParseStep.traverse(typedCounters(statements))(statement)
-  } yield built.filter(keep)
+  } yield SetAlgebraStatements.placed(SetAlgebraStatements.joined(built.filter(keep)), language, written)
 
   /** A declaration without a value right before a loop over that name is the loop counter's type (Python's
     * `d: float` before `for d in range(3)`), as Python cannot annotate the counter itself. Before a loop over a
@@ -67,9 +67,9 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     * its type.
     */
   private def typedCounters(statements: Seq[NeutralStatement]): Seq[NeutralStatement] = statements match {
-    case S.Declare(name, typeHint, None) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
+    case S.Declare(name, typeHint, None, _) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
       loop.copy(typeHint = Some(typeHint)) +: typedCounters(rest)
-    case S.Declare(name, _, None) +: (loop: S.ForEach) +: rest if loop.variable == name => loop +: typedCounters(rest)
+    case S.Declare(name, _, None, _) +: (loop: S.ForEach) +: rest if loop.variable == name => loop +: typedCounters(rest)
     case first +: rest => first +: typedCounters(rest)
     case _ => Seq.empty
   }
@@ -80,10 +80,17 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   private def defineParameter(parameter: NeutralParameter): ParseStep[BeDefineVariable] = defineVariable(parameter.name, dataType(parameter.typeHint))
 
+  /** `parsed` built, recorded as coming from the source statement it was read from: definitions record their own. */
   private def statement(parsed: NeutralStatement): ParseStep[BeExpression] = parsed match {
+    case _: S.ClassDef | _: S.FunctionDef => statementValue(parsed)
+    case _ => statementValue(parsed).flatMap(built => S.originOf(parsed).fold(ParseStep.pure(built))(span =>
+      ParseStep(context => (built, context.withSources(_.statement(built, span))))))
+  }
+
+  private def statementValue(parsed: NeutralStatement): ParseStep[BeExpression] = parsed match {
     case definition: S.ClassDef => buildClass(definition)
     case definition: S.FunctionDef => buildFunction(definition)
-    case S.Declare(name, typeHint, initial) => for {
+    case S.Declare(name, typeHint, initial, _) => for {
       variable <- defineVariable(name, dataType(typeHint))
       value <- ParseStep.traverse(initial.toList)(typedExpression(_, dataType(typeHint)))
     } yield variable.copy(initValue = value.headOption)
@@ -91,24 +98,31 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     // scope's loops count with.
     case S.Global(names) =>
       ParseStep.traverse(names)(name => ParseStep(_.globalVariable(name))).map(_ => BeExpression.pass)
-    case S.Assign(name, Some(typeHint), value) => for {
+    case S.Assign(name, Some(typeHint), value, _) => for {
       variable <- defineVariable(name, dataType(typeHint))
       built <- typedExpression(value, variable.variableType)
     } yield BeAssignVariable(variable, built)
-    case S.Assign(name, None, value) => for {
-      built <- expression(value)
-      variable <- ParseStep(_.assignVariable(name, inferredType(built)))
-    } yield if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
-        !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
-        !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
-      BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form."))
-    else BeAssignVariable(variable, coerced(built, variable.variableType))
-    case S.AssignMember(receiver, member, value) =>
+    // Python's `a op= b` changes a set in place; other values are assigned `a op b`.
+    case S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)), _) => for {
+      first <- expression(target)
+      second <- expression(change)
+      built <- (first.staticInformationExpression.staticType, second.staticInformationExpression.staticType) match {
+        case (_: SetType, _: SetType) => ParseStep.pure((operator match {
+          case NeutralOperator.BitOr => SetFunctionality.bound(BeIntrinsic.SetAddAll, first, List(second))
+          case NeutralOperator.BitAnd => SetFunctionality.bound(BeIntrinsic.SetRetainAll, first, List(second))
+          case NeutralOperator.Minus => SetFunctionality.bound(BeIntrinsic.SetRemoveAll, first, List(second))
+          case _ => Left(SetFunctionality.symmetricDifferenceReason)
+        }).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
+        case _ => binary(operator, first, second).flatMap(assigned(name, _))
+      }
+    } yield built
+    case S.Assign(name, None, value, _) => expression(value).flatMap(assigned(name, _))
+    case S.AssignMember(receiver, member, value, _) =>
       expression(E.Member(receiver, member)).flatMap {
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
         case _ => expression(value).map(unknownAssignment(s"${describe(receiver)}.$member", _))
       }
-    case S.AssignIndex(receiver, index, value, fromEnd) => for {
+    case S.AssignIndex(receiver, index, value, fromEnd, _) => for {
       list <- expression(receiver)
       position <- indexOf(list, receiver, index, fromEnd)
       built <- expression(value)
@@ -126,7 +140,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
         case _ => located(BeExpressionUnsupported(s"del ${describe(receiver)}[...]", Some(language), "Only dictionary entries can be deleted."), origin)
       }
     } yield built
-    case S.If(condition, thenBody, elseBody) => for {
+    case S.If(condition, thenBody, elseBody, _) => for {
       test <- expression(condition)
       thenBranch <- body(thenBody)
       elseBranch <- body(elseBody)
@@ -135,11 +149,11 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       test <- expression(condition)
       repeated <- body(loopBody)
     } yield BeWhile(BeSequence.conditionalBody(List(test)), repeated)
-    case S.Repeat(times, loopBody) => for {
+    case S.Repeat(times, loopBody, _) => for {
       count <- expression(times)
       repeated <- body(loopBody)
     } yield BeRepeatNr(count, repeated)
-    case S.For(variable, start, end, loopBody, direction, typeHint) => for {
+    case S.For(variable, start, end, loopBody, direction, typeHint, _) => for {
       first <- expression(start)
       last <- expression(end)
       // The variable of the loop's own scope; a new one has the declared type, else Python's `range` counts with whole numbers.
@@ -168,8 +182,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
           else s"for $variable in ${describe(collection)}:", Some(language), "Only lists, sets and dictionaries can be iterated."), origin)
       }
     }
-    case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
-    case S.Evaluate(value) => expression(value)
+    case S.Return(value, _) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
+    case S.Evaluate(value, _) => expression(value)
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
     case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
@@ -177,6 +191,16 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       BeSourceDefinition(BeEntityName.fromCodeString(definition.identifierGiven),
         if definition.typeToDefine == StructureType.Class then BeSourceDefinitionKind.Class else BeSourceDefinitionKind.Function))), value.origin)
   }
+
+  /** `built` assigned to the variable `name`, which keeps its type. */
+  private def assigned(name: String, built: BeExpression): ParseStep[BeExpression] =
+    ParseStep(_.assignVariable(name, inferredType(built))).map { variable =>
+      if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
+          !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
+          !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
+        BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form."))
+      else BeAssignVariable(variable, coerced(built, variable.variableType))
+    }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
   private def buildFunction(definition: S.FunctionDef): ParseStep[BeDefineFunction] = for {
@@ -227,7 +251,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
       (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(_._1), field.visibility),
-        initial.fold(sources)(_._2.sources))
+        initial.fold(sources)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
   }
@@ -244,10 +268,14 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1), field.visibility),
-        value.fold(sources)(_._2.sources))
+        value.fold(sources)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.toList, after)
   }
+
+  /** `sources` with the initial value `built` of `field` recorded as coming from the field's declaration. */
+  private def fieldSource(field: S.Field, built: BeExpression, sources: ParsedSources): ParsedSources =
+    field.origin.fold(sources)(sources.statement(built, _))
 
   private def classSignatures(definition: S.ClassDef, context: ParseContext): (BeDefineClass, ParsedSources) = {
     val (attributes, instanceSources) = fields(definition, context)
@@ -418,18 +446,11 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       value <- expression(operand)
       function <- ParseStep(_.resolveOperator(operator.symbol, 1, List(value)))
     } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> coerced(value, function.inputs.head.variableType)))
-    // Computing with collections (Python's set algebra `a | b`, list concatenation `xs + ys`) has no shared form.
+    // Operators on values; on collections only Python's set algebra ([[binary]]).
     case E.Binary(operator, left, right) if !collectionOperators(operator) => for {
       first <- expression(left)
       second <- expression(right)
-      // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
-      joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
-      built <- if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
-          ParseStep.pure(BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language),
-            s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
-        else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
-          .map(function => BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
-            parameter -> (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else argument)).toMap))
+      built <- binary(operator, first, second)
     } yield built
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
@@ -459,6 +480,32 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     }, list, bound)
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
+
+  /** `operator` of two values that are no collections or of two sets (Python's set algebra, decided by their types:
+    * values of unknown type compute as before). Other collections (list concatenation `xs + ys`) have no shared form.
+    */
+  private def binary(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[BeExpression] = {
+    def unsupported(reason: String) = BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language), reason)
+    // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
+    val joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
+    val sets = language == Python && Seq(first, second).forall(_.staticInformationExpression.staticType.isInstanceOf[SetType])
+    if sets && (setOperators.contains(operator) || operator == NeutralOperator.LessEqual || operator == NeutralOperator.BitXor) then
+      ParseStep.pure((operator match {
+        case NeutralOperator.LessEqual => SetFunctionality.contained(first, second)
+        case NeutralOperator.BitXor => Left(SetFunctionality.symmetricDifferenceReason)
+        case other => SetFunctionality.bound(setOperators(other), first, List(second))
+      }).fold(unsupported, identity))
+    else if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
+      ParseStep.pure(unsupported(s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
+    else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
+      .map(function => BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
+        parameter -> (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else argument)).toMap))
+  }
+
+  /** Python's operators on two sets, besides `<=` (the other set's `containsAll`) and `^` (no shared form). */
+  private val setOperators: Map[NeutralOperator, BeIntrinsic] = Map(NeutralOperator.BitOr -> BeIntrinsic.SetUnion,
+    NeutralOperator.BitAnd -> BeIntrinsic.SetIntersection, NeutralOperator.Minus -> BeIntrinsic.SetDifference,
+    NeutralOperator.GreaterEqual -> BeIntrinsic.SetContainsAll)
 
   /** An assignment to an attribute nothing defines (`Config.limit = 3`) keeps its source, like a read of one;
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.

@@ -136,7 +136,7 @@ object KnownDependencies {
     // Python's `math` import, for `fmod`, `pi` and rounding half up.
     Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
-    Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr), Seq("sys"),
+    Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr), Seq("sys"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
@@ -202,7 +202,7 @@ object KnownDependencies {
 
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =
     requiredBy(expression).flatMap(_.definition(language)) ++ Option.when(language == Python && expression.subtree.exists {
-      case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr)
+      case call: BeFunctionCall => call.funcDef.intrinsic.exists(SystemFunctionality.toErrorStream)
       case _ => false
     })(pythonErrorStreamImport)
 

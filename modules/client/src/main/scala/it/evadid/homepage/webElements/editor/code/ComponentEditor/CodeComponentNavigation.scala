@@ -6,19 +6,20 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEd
 import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
 
 /** What a [[CodeComponentEditor]] shows: its editing mode, the configuration's `mode`, and the entry selected in the
-  * class diagram of the answer (`diagram`).
+  * class diagram of the committed answer (`diagram`), never of its drafts.
   *
   * Both change together, in one transaction, only through the transitions of [[CodeComponentNavigation.Position]].
   * The editor opens at the program's entry point `entry` in the configured mode ([[Position.initial]]). Choosing a
   * class or member picks the matching mode; switching to a mode picks a matching entry; a function renamed or
-  * rewritten in Function Mode stays selected; a draft that grew beyond its entry widens the mode.
+  * rewritten in Function Mode stays selected once committed; a committed draft that grew beyond its entry widens the
+  * mode.
   */
 final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeComponentNavigation.Position,
-    diagram: () => UmlClassDiagram) {
+    diagram: StrictSignal[UmlClassDiagram]) {
   import CodeComponentNavigation.*
 
   private val selected = Var(Option.empty[UmlEntityKey])
-  move(_ => Position.initial(entry, configuredMode.now(), diagram()))
+  move(_ => Position.initial(entry, configuredMode.now(), diagram.now()))
 
   val mode: Signal[Mode] = configuredMode.signal.distinct
   val selection: Signal[Option[UmlEntityKey]] = selected.signal.distinct
@@ -27,23 +28,40 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
     * mode switched to again continues where it was.
     */
   val highlighted: Signal[Option[UmlEntityKey]] =
-    configuredMode.signal.combineWith(selected.signal).map((mode, key) => Position(mode, key).highlight(diagram())).distinct
+    configuredMode.signal.combineWith(selected.signal, diagram).map((mode, key, classes) => Position(mode, key).highlight(classes)).distinct
 
+  /** The current mode and selection. */
+  def position: Position = Position(configuredMode.now(), selected.now())
+
+  /** A transition that keeps the position writes nothing: the configuration it belongs to stays as it is. */
   private def move(transition: Position => Position): Unit = {
-    val next = transition(Position(configuredMode.now(), selected.now()))
-    Var.set(configuredMode -> next.mode, selected -> next.selection)
+    val current = position
+    val next = transition(current)
+    if next != current then Var.set(configuredMode -> next.mode, selected -> next.selection)
   }
 
   /** A click in the diagram, or an entry that was just added. */
   val choose: Observer[UmlEntityKey] = Observer(key => move(_.choose(key)))
 
-  def switchTo(next: Mode): Unit = move(_.switchTo(next, diagram()))
+  def switchTo(next: Mode): Unit = move(_.switchTo(next, diagram.now()))
 
-  /** Shows the whole draft of the editor of mode `from` once it holds several declarations. */
-  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram()))
+  /** Shows the whole fragment of the editor of mode `from` once it holds several declarations. */
+  def widen(from: Mode, scope: Scope): Unit = move(_.widen(from, scope, diagram.now()))
 
   /** Keeps the edited function, now at `key` of the answer, selected while its source changes in Function Mode. */
   def follow(key: Option[UmlEntityKey]): Unit = move(_.follow(key))
+
+  /** Whether a name leads to a definition near the selection ([[Position.definition]]). */
+  val definitions: Signal[String => Boolean] = diagram.combineWith(selected.signal)
+    .map((classes, key) => name => Position.definition(name, classes, key).nonEmpty)
+
+  /** Chooses the definition that `name` leads to near the selection ([[Position.definition]]), as a click in the diagram
+    * does; nothing for a name that leads to none.
+    */
+  def goTo(name: String): Unit = move(current => Position.definition(name, diagram.now(), current.selection).fold(current)(current.choose))
+
+  /** Keeps the mode on the entry that a committed rename turned the selection into ([[Position.renamed]]). */
+  def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next))
 }
 
 object CodeComponentNavigation {
@@ -78,6 +96,14 @@ object CodeComponentNavigation {
       case Mode.Program => None
     }
 
+    /** The mode kept on the entry that took the place of the selection when `previous` became `next` by a rename
+      * ([[Position.renamedKey]]); any other selection stays.
+      */
+    def renamed(previous: UmlClassDiagram, next: UmlClassDiagram): Position = selection match {
+      case Some(key) if next.entity(key).isEmpty => Position.renamedKey(key, previous, next).fold(this)(found => copy(selection = Some(found)))
+      case _ => this
+    }
+
     /** A function not found in the answer never falls back to its class. */
     def follow(key: Option[UmlEntityKey]): Position =
       if mode != Mode.Function then this
@@ -85,6 +111,41 @@ object CodeComponentNavigation {
   }
 
   object Position {
+    /** The entry of `next` that took the place of `key` of `previous` in a rename: as many classes, and in its class as
+      * many members, with exactly one of them, of the kind of `key`, named anew. A renamed class keeps its members'
+      * names. `None` when the counts differ or the rename is ambiguous.
+      */
+    def renamedKey(key: UmlEntityKey, previous: UmlClassDiagram, next: UmlClassDiagram): Option[UmlEntityKey] = {
+      def replacement[A](before: Seq[A], after: Seq[A], found: A, same: (A, A) => Boolean): Option[A] =
+        if after.contains(found) then Some(found)
+        else Option.when(before.size == after.size)((before.filterNot(after.contains), after.filterNot(before.contains))).collect {
+          case (Seq(gone), Seq(added)) if gone == found && same(gone, added) => added
+        }
+      def classes(diagram: UmlClassDiagram) = diagram.editable.classes
+      for {
+        className <- replacement(classes(previous).map(_.name), classes(next).map(_.name), key.className, (_, _) => true)
+        renamed <- key.member.fold(Option(UmlEntityKey(className, None))) { member =>
+          def members(diagram: UmlClassDiagram, name: String) =
+            classes(diagram).find(_.name == name).toSeq.flatMap(_.members.flatMap(_.key.member))
+          replacement(members(previous, key.className), members(next, className), member, _.kind == _.kind)
+            .map(found => UmlEntityKey(className, Some(found)))
+        }
+      } yield renamed
+    }
+
+    /** The definition a name in the source leads to: the class of that name, else the function of that name in the
+      * class of `near` or, if there is none there, in exactly one class (its first overload). Variables and attributes
+      * lead nowhere.
+      */
+    def definition(name: String, diagram: UmlClassDiagram, near: Option[UmlEntityKey]): Option[UmlEntityKey] = {
+      val classes = diagram.editable.classes
+      classes.find(_.name == name).map(_.key).orElse {
+        val functions = classes.flatMap(_.functions.map(_.key)).filter(_.member.exists(_.name == name))
+        val candidates = Some(functions.filter(key => near.exists(_.className == key.className))).filter(_.nonEmpty).getOrElse(functions)
+        candidates.headOption.filter(first => candidates.forall(_.className == first.className))
+      }
+    }
+
     /** The configured `mode` at the program's `entry` point. A program without an entry function opens where its
       * entry point does (its main class, or the whole program) instead of Function Mode; any other mode is kept.
       */

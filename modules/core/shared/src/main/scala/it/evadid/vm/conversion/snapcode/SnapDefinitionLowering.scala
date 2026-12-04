@@ -99,10 +99,10 @@ private[vm] object SnapDefinitionLowering {
         case Some(loop: S.For) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.start, key(name)) && !SnapScopes.reads(loop.endInclusive, key(name)) =>
           (name, dataType, false)
         case Some(loop: S.ForEach) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.collection, key(name)) => (name, dataType, false)
-        case Some(S.Assign(target, _, value)) if key(target) == key(name) && !SnapScopes.reads(value, key(name)) =>
+        case Some(S.Assign(target, _, value, _)) if key(target) == key(name) && !SnapScopes.reads(value, key(name)) =>
           val localScope = scope.withVariables(declaredTypes)
           val assignedTypes = first.flatMap(_.subtree.collect {
-            case S.Assign(target, _, assigned) if key(target) == key(name) => localScope.reported(assigned)
+            case S.Assign(target, _, assigned, _) if key(target) == key(name) => localScope.reported(assigned)
           }).distinct
           val inferred = if assignedTypes.nonEmpty && assignedTypes.forall(Set(BeDataType.Int, BeDataType.Numeric)) then
             (if assignedTypes.contains(BeDataType.Numeric) then BeDataType.Numeric else BeDataType.Int)
@@ -123,6 +123,6 @@ private[vm] object SnapDefinitionLowering {
 
   /** The values this body reports, also from nested branches and loops. */
   private def reports(body: Seq[NeutralStatement]): Seq[it.evadid.vm.conversion.neutral.NeutralExpression] = body.flatMap(_.subtree).collect {
-    case S.Return(Some(value)) => value
+    case S.Return(Some(value), _) => value
   }
 }

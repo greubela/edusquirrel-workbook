@@ -36,7 +36,7 @@ private[conversion] object JavaUmlClasses {
     case field: AttributeDeclaration => Some((UmlEntityKind.Attribute, field.name, s"${field.name}: ${field.typeText.getOrElse("")}", field.modifiers))
     case method: FunctionDeclaration => Some((UmlEntityKind.Function, method.name,
       s"${method.name}(${method.parameters.map(parameter => s"${parameter.name}: ${parameter.typeText.getOrElse("")}").mkString(", ")})" +
-        method.returnType.fold("")(": " + _), method.modifiers))
+        method.returnType.filterNot(_ == "void").fold("")(": " + _), method.modifiers))
     case _: OtherMemberDeclaration => None
   }
 

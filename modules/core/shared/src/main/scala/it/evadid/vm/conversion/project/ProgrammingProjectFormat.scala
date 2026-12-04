@@ -56,7 +56,10 @@ object ModuleSplitting {
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module splitting: $name")))
 }
 
-/** Layout is an instruction to a language writer; the storage codec never rearranges or converts modules. */
+/** Layout is an instruction to a language writer; the storage codec never rearranges or converts modules.
+  * `unusedCode` is the format of the module holding the unused code (`UnusedCode.java`, `UnusedCode.jsh`, `unused_code.py`); `None`
+  * leaves it out.
+  */
 final case class ArchiveLayout(classes: ModuleFormat, classOverrides: Map[BeEntityName, ModuleFormat],
     globalCode: ModuleFormat, unusedCode: Option[ModuleFormat], splitting: ModuleSplitting) derives ReadWriter
 object ArchiveLayout {

@@ -95,6 +95,30 @@ final case class CodeComponentEditorState(
   language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
   switch converts the committed answer after that commit.
 
+## Mode and selection follow commits
+
+The mode (Program, Class, Function), the selection and what the editor shows (`currentlyShowing`) change only on an
+explicit switch or choice, or when the committed program changes; drafts alone, read or not, never change them.
+
+- Navigation reads the class diagram of `fullProgram` (`CodeComponentEditor.committedDiagram`), not the drafts'.
+- Between commits, the fragment editor keeps the fragment being edited, also when the draft holds more than one
+  declaration or renames it. A commit, whole or in parts, is seen with the fragment as it was shown
+  (`FragmentCodeEditor.committed`, `FragmentSource.committedSince`): the selection follows a renamed function and the
+  mode widens to a fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;`
+  typed after a method stays in the Function mode until Ctrl+S, which opens the class.
+- A committed rename keeps the mode on the renamed entry (`Position.renamed`): with as many classes, and in the
+  selected entry's class as many members, as before, and exactly one of the selected kind named anew, the selection
+  moves to it (`main1` → `main2` stays in the Function mode on `main2`; a renamed class keeps Class mode and its
+  members). Otherwise the fallbacks above apply.
+- Ctrl/Cmd+click on a class or function name commits the drafts, then chooses the definition in the committed
+  diagram, like a click in the diagram ([navigation](eva-editor-programming-state.md)).
+- A fragment editor mounted by a new choice shows the chosen fragment: on mount it locates its fragment in a
+  transaction of its own, after the choice's (`FragmentCodeEditor` mount refresh), so the fragment of its last mount,
+  e.g. a method edited before leaving the Function mode, never replaces it (`JavaCodeComponentEditorSpec`,
+  `PythonCodeComponentEditorSpec`: «… never reaches another method chosen afterwards»).
+- The diagram's boxes, flags, notes and marks still show the drafts. A selected entry that a draft makes unreadable is
+  therefore not highlighted until the draft reads again or commits.
+
 ## Marks
 
 - Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text: red wavy underline
@@ -109,6 +133,11 @@ final case class CodeComponentEditorState(
   (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description. Drafts the forced commit leaves
   (`EvaCommitControls.forcedLeft`) disable Run and the flags, naming their definitions
   ([run state](program-analysis-and-execution.md#run-state)).
+- Built-ins: from the same analysis, a line's shared built-ins (`ConversionAnalysis.intrinsics`) are a gutter note of
+  severity `info` (`UncommittedMarks.notes`): a neutral information sign (`UiIcon.Info`) after the flag and the warning
+  sign (`CodeMirrorLineMarkers`), its title listing them. It is no warning: it neither shows the warning sign nor affects
+  Run or commits. CodeMirror hides gutters from assistive technology, so the class diagram's entries carry the same text
+  in their accessible description only (`UncommittedMarks.diagramInformation`).
 
 ## Key code
 

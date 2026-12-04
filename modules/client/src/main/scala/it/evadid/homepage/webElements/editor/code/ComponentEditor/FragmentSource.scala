@@ -33,6 +33,11 @@ trait FragmentSource[S] {
 
   /** Whether `code` closes its brackets, strings and comments. */
   def balanced(code: String): Boolean
+
+  /** Whether `shown` held nothing to commit, or the committed program changed (a commit, whole or in parts) between
+    * `shown` and `current`.
+    */
+  def committedSince(shown: S, current: S): Boolean
 }
 object FragmentSource {
   /** A structure editor's state ([[CodeComponentEditorState]]) as its shown owners; the editors of a language pass
@@ -44,6 +49,8 @@ object FragmentSource {
     def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
       ProgrammingStateConverter.source(code, language).onlyTriviaAround(start, end, spans)
     def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, language).balanced
+    def committedSince(shown: CodeComponentEditorState, current: CodeComponentEditorState): Boolean =
+      shown.fullProgram != current.fullProgram || !shown.pending
 
     /** A class is stored under the class its source declares ([[ProgramOwners.keyAfter]]). */
     def updated(state: CodeComponentEditorState, owner: BeEntityName, code: String): (CodeComponentEditorState, BeEntityName) = {

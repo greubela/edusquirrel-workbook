@@ -101,6 +101,9 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
       }
     }
 
+  /** Closes the last switch's notice (its warnings or failure, with the failure's mark in the source). */
+  def dismiss(): Unit = lastSwitch.set(None)
+
   private def forget(): Unit = Var.set(request -> None, lastSwitch -> None)
 
   /** Binds the controller's lifetime to the editor element: unmounting and answer changes drop pending work. */

@@ -1,9 +1,8 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.intrinsics.CoreLibrary
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralListOperation, NeutralOperator, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -87,7 +86,7 @@ object SnapValueTypes {
 
   /** The result type of a library or built-in function. */
   private def library(name: String): Option[BeDataType] =
-    TurtleFunctionality.resolveTurtleMethod(name).orElse(CoreLibrary.builtinFunctionsByName.get(name)).flatMap(_.outputs).map(_.variableType)
+    IntrinsicSpellings.named(name).flatMap(_.definition).orElse(CoreLibrary.builtinFunctionsByName.get(name)).flatMap(_.outputs).map(_.variableType)
 
   /** A new list's item type, as [[it.evadid.vm.modules.ListFunctionality.commonType]] gives it: whole-number literals are `int`s. */
   private def common(items: Seq[NeutralExpression]): BeDataType = items.map {

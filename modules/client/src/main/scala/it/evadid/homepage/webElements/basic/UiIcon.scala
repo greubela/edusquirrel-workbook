@@ -14,6 +14,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Flag extends UiIcon("flag", logo = true)
   case Stop extends UiIcon("stop")
   case Download extends UiIcon("download")
+  /** Imports a program into the answer. */
+  case Upload extends UiIcon("upload")
   case Chevron extends UiIcon("chevron")
   // Workbook navigation
   case Outline extends UiIcon("outline")
@@ -44,6 +46,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   // Notes
   /** Something changes, such as the program when switching to a language tab. */
   case Warning extends UiIcon("warning")
+  /** Information that is no warning, such as the shared built-ins a line's code means. */
+  case Info extends UiIcon("info")
 
   /** The icon's file, served with the workbook. */
   def url: String = BrowserLoading.resource(s"icons/$file.svg")

@@ -12,18 +12,18 @@ private[conversion] object NeutralTree {
     case program: NeutralProgram => program.statements
     case definition: S.ClassDef => definition.fields.flatMap(field => field.initial.toSeq ++ field.assigned.map(_._1)) ++ definition.methods
     case definition: S.FunctionDef => definition.body
-    case S.Declare(_, _, initial) => initial.toSeq
-    case S.Assign(_, _, value) => Seq(value)
-    case S.AssignMember(receiver, _, value) => Seq(receiver, value)
-    case S.AssignIndex(receiver, index, value, _) => Seq(receiver, index, value)
+    case S.Declare(_, _, initial, _) => initial.toSeq
+    case S.Assign(_, _, value, _) => Seq(value)
+    case S.AssignMember(receiver, _, value, _) => Seq(receiver, value)
+    case S.AssignIndex(receiver, index, value, _, _) => Seq(receiver, index, value)
     case S.DeleteIndex(receiver, index, _) => Seq(receiver, index)
-    case S.If(condition, thenBody, elseBody) => (condition +: thenBody) ++ elseBody
+    case S.If(condition, thenBody, elseBody, _) => (condition +: thenBody) ++ elseBody
     case S.While(condition, body, _) => condition +: body
-    case S.Repeat(times, body) => times +: body
-    case S.For(_, start, end, body, _, _) => Seq(start, end) ++ body
+    case S.Repeat(times, body, _) => times +: body
+    case S.For(_, start, end, body, _, _, _) => Seq(start, end) ++ body
     case S.ForEach(_, collection, body, _) => collection +: body
-    case S.Return(value) => value.toSeq
-    case S.Evaluate(value) => Seq(value)
+    case S.Return(value, _) => value.toSeq
+    case S.Evaluate(value, _) => Seq(value)
     case _: S.Global | _: S.Comment | S.Pass | _: S.Unsupported => Nil
     case E.Unary(_, operand) => Seq(operand)
     case E.Binary(_, left, right) => Seq(left, right)
@@ -57,9 +57,9 @@ private[conversion] object NeutralTree {
   def names(node: NeutralElement): Set[String] = {
     val own: Set[String] = node match {
       case E.Name(name) => Set(name)
-      case S.Declare(name, _, _) => Set(name)
-      case S.Assign(name, _, _) => Set(name)
-      case S.For(variable, _, _, _, _, _) => Set(variable)
+      case S.Declare(name, _, _, _) => Set(name)
+      case S.Assign(name, _, _, _) => Set(name)
+      case S.For(variable, _, _, _, _, _, _) => Set(variable)
       case S.ForEach(variable, _, _, _) => Set(variable)
       case S.Global(globals) => globals.toSet
       case definition: S.FunctionDef => definition.parameters.map(_.name).toSet
@@ -71,8 +71,8 @@ private[conversion] object NeutralTree {
   /** How often `node` names the variable `name` (reads, assignments, declarations, loop counters, parameters). */
   def occurrences(node: NeutralElement, name: String): Int = {
     val own = node match {
-      case E.Name(`name`) | S.Declare(`name`, _, _) | S.Assign(`name`, _, _) => 1
-      case S.For(`name`, _, _, _, _, _) => 1
+      case E.Name(`name`) | S.Declare(`name`, _, _, _) | S.Assign(`name`, _, _, _) => 1
+      case S.For(`name`, _, _, _, _, _, _) => 1
       case S.ForEach(`name`, _, _, _) => 1
       case S.Global(globals) => globals.count(_ == name)
       case definition: S.FunctionDef => definition.parameters.count(_.name == name)
@@ -105,9 +105,9 @@ private[conversion] object NeutralTree {
     def statement(value: NeutralStatement): NeutralStatement = withBodies(value match {
       case definition: S.ClassDef => definition.copy(fields = definition.fields.map(field =>
         field.copy(initial = field.initial.map(expression), assigned = field.assigned.map((value, parameters) => (expression(value), parameters)))))
-      case S.Declare(name, typeHint, initial) => S.Declare(name, typeHint, initial.map(expression))
-      case S.Assign(name, typeHint, value) => S.Assign(name, typeHint, expression(value))
-      case S.AssignMember(receiver, member, value) => S.AssignMember(expression(receiver), member, expression(value))
+      case declaration: S.Declare => declaration.copy(initial = declaration.initial.map(expression))
+      case assignment: S.Assign => assignment.copy(value = expression(assignment.value))
+      case assignment: S.AssignMember => assignment.copy(receiver = expression(assignment.receiver), value = expression(assignment.value))
       case assignment: S.AssignIndex => assignment.copy(receiver = expression(assignment.receiver), index = expression(assignment.index),
         value = expression(assignment.value))
       case deletion: S.DeleteIndex => deletion.copy(receiver = expression(deletion.receiver), index = expression(deletion.index))
@@ -116,8 +116,8 @@ private[conversion] object NeutralTree {
       case loop: S.Repeat => loop.copy(times = expression(loop.times))
       case loop: S.For => loop.copy(start = expression(loop.start), endInclusive = expression(loop.endInclusive))
       case loop: S.ForEach => loop.copy(collection = expression(loop.collection))
-      case S.Return(value) => S.Return(value.map(expression))
-      case S.Evaluate(value) => S.Evaluate(expression(value))
+      case result: S.Return => result.copy(value = result.value.map(expression))
+      case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
       case other => other
     })(_.map(statement))
     NeutralProgram(program.statements.map(statement))
@@ -167,20 +167,24 @@ private[conversion] object NeutralTree {
         methods = definition.methods.map(function(_, isMember = true)))
       case definition: S.FunctionDef => function(definition)
       case S.Global(names) => S.Global(names.map(rename))
-      case S.Declare(name, typeHint, initial) => S.Declare(rename(name), typed(typeHint), initial.map(expression))
-      case S.Assign(name, typeHint, value) => S.Assign(rename(name), typeHint.map(typed), expression(value))
-      case S.AssignMember(receiver, name, value) => S.AssignMember(expression(receiver), memberName(name), expression(value))
+      case declaration: S.Declare => declaration.copy(name = rename(declaration.name), typeHint = typed(declaration.typeHint),
+        initial = declaration.initial.map(expression))
+      case assignment: S.Assign => assignment.copy(name = rename(assignment.name), typeHint = assignment.typeHint.map(typed),
+        value = expression(assignment.value))
+      case assignment: S.AssignMember => assignment.copy(receiver = expression(assignment.receiver), member = memberName(assignment.member),
+        value = expression(assignment.value))
       case assignment: S.AssignIndex => assignment.copy(receiver = expression(assignment.receiver), index = expression(assignment.index),
         value = expression(assignment.value))
       case deletion: S.DeleteIndex => deletion.copy(receiver = expression(deletion.receiver), index = expression(deletion.index))
-      case S.If(condition, thenBody, elseBody) => S.If(expression(condition), thenBody.map(statement), elseBody.map(statement))
+      case branch: S.If => branch.copy(condition = expression(branch.condition), thenBody = branch.thenBody.map(statement),
+        elseBody = branch.elseBody.map(statement))
       case loop: S.While => loop.copy(condition = expression(loop.condition), body = loop.body.map(statement))
-      case S.Repeat(times, body) => S.Repeat(expression(times), body.map(statement))
+      case loop: S.Repeat => loop.copy(times = expression(loop.times), body = loop.body.map(statement))
       case loop: S.For => loop.copy(variable = rename(loop.variable), start = expression(loop.start), endInclusive = expression(loop.endInclusive),
         body = loop.body.map(statement), typeHint = loop.typeHint.map(typed))
       case loop: S.ForEach => loop.copy(variable = rename(loop.variable), collection = expression(loop.collection), body = loop.body.map(statement))
-      case S.Return(value) => S.Return(value.map(expression))
-      case S.Evaluate(value) => S.Evaluate(expression(value))
+      case result: S.Return => result.copy(value = result.value.map(expression))
+      case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
       case other @ (_: S.Comment | S.Pass | _: S.Unsupported) => other
     }
     NeutralProgram(program.statements.map(statement))

@@ -18,8 +18,11 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
   * [[NeutralProgram]]. Global code holds module variables and functions; the first global script's `main` is the entry
   * function (`main1` when that script overloads `main` and later scripts have starts), further scripts' are the
   * uncalled functions `main2`, `main3`, … Classes are object classes. Loose
-  * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
-  * by their dependencies and skipped. Each node's text is its module's (`texts`, by its origin).
+  * statements outside any class (a `.jsh` module's) are the entry function's body; methods and static fields among
+  * them are module code. The static methods of the unused code's class
+  * (`UnusedCode`, [[Program.unusedCode]]) are module functions of the first global script, before its start. Library
+  * classes (the generated `Turtle`, …) are provided by their dependencies and skipped. Each node's text is its
+  * module's (`texts`, by its origin).
   */
 private[conversion] object JavaToNeutral {
   def apply(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[Adjusted]]): NeutralProgram = new JavaToNeutral(texts, program).program
@@ -101,21 +104,74 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val nested = classes.flatMap(_.members.collect { case inner: JavaClassDef[Adjusted] => inner })
     val objectClasses = (classes ++ nested).map(classDef)
     val moduleScope = Scope(None, Map.empty)
-    val loose = statements(topLevel.filterNot(_.isInstanceOf[JavaClassDef[Adjusted]]), moduleScope)
+    val looseStatements = topLevel.filterNot(_.isInstanceOf[JavaClassDef[Adjusted]])
     // Statements outside a class are the body of `main`, as a snippet of it: they become the entry function, so their
-    // variables are locals of main; methods among them stay the program's functions.
-    val (definitions, code) = loose.partition {
-      case _: S.FunctionDef | _: S.ClassDef => true
-      case source: S.Unsupported if source.definition.nonEmpty => true
-      case _ => false
+    // variables are locals of main. Methods and static fields among them (JShell's top-level declarations, a `.jsh`
+    // module's) are the program's functions and variables, as global code's are; comments stay with what follows them.
+    val looseCode = looseStatements.filter {
+      case _: JavaMethodDef[Adjusted] => false
+      case field: JavaVariableDeclaration[Adjusted] => !field.isStatic
+      case _ => true
     }
-    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
-    val global = javaProgram.globalCode.zipWithIndex.flatMap(module(_, _, moduleScope))
-    val snippet = if javaProgram.globalCode.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
-      else definitions :+ S.FunctionDef("main", Nil, None, code, NeutralFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
+    val loose = lowerLoose(looseStatements, moduleScope.copy(reassigned = looseCode.flatMap(assigned).toSet))
+    val (definitions, code, trailing) = loose.foldLeft((Vector.empty[NeutralStatement], Vector.empty[NeutralStatement], Vector.empty[NeutralStatement])) {
+      case ((definitions, code, comments), (_, comment: S.Comment)) => (definitions, code, comments :+ comment)
+      case ((definitions, code, comments), (true, statement)) => (definitions ++ comments :+ statement, code, Vector.empty)
+      case ((definitions, code, comments), (false, statement)) => (definitions, code ++ comments :+ statement, Vector.empty)
+    }
+    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main" && function.parameters.isEmpty; case _ => false }
+    val unused = unusedCode(moduleScope)
+    val global = javaProgram.globalCode.zipWithIndex.flatMap((script, index) => module(script, index, moduleScope, if index == 0 then unused else Nil))
+    // Without global code, the unused code's functions follow the module's definitions, before the start.
+    val unusedHere = if javaProgram.globalCode.isEmpty then unused else Nil
+    val snippet = if javaProgram.globalCode.nonEmpty || ownMain || code.isEmpty then loose.map(_._2) ++ unusedHere
+      else definitions ++ unusedHere :+ S.FunctionDef("main", Nil, None, code ++ trailing, NeutralFunctionKind.Function) :+
+        S.Evaluate(E.Call(Seq("main"), Nil))
     NeutralProgram(objectClasses ++ snippet ++ global)
   }
 
+  /** Loose statements, each marked whether it defines part of the program's module (functions, classes, static fields)
+    * rather than running in `main`. A static field is a module variable ([[moduleField]]) and ends a run of statements
+    * lowered together, so it is never a loop's counter declaration.
+    */
+  private def lowerLoose(values: Seq[JavaStatement[Adjusted]], scope: Scope): Vector[(Boolean, NeutralStatement)] = {
+    val runs = values.foldLeft(Vector.empty[Either[JavaVariableDeclaration[Adjusted], Vector[JavaStatement[Adjusted]]]]) {
+      case (done, field: JavaVariableDeclaration[Adjusted]) if field.isStatic => done :+ Left(field)
+      case (done :+ Right(run), other) => done :+ Right(run :+ other)
+      case (done, other) => done :+ Right(Vector(other))
+    }
+    runs.foldLeft((Vector.empty[(Boolean, NeutralStatement)], scope)) {
+      case ((done, current), Left(field)) => (done ++ located(field)(moduleField(field, current)).map(true -> _), current)
+      case ((done, current), Right(run)) => (done ++ statements(run, current).map {
+        case definition @ (_: S.FunctionDef | _: S.ClassDef) => true -> definition
+        case source: S.Unsupported if source.definition.nonEmpty => true -> source
+        case other => false -> other
+      }, run.foldLeft(current) {
+        case (next, declaration: JavaVariableDeclaration[Adjusted]) => next.withLocal(declaration)
+        case (next, _) => next
+      })
+    }._1
+  }
+
+  /** A module variable: a static field of global code, or of loose code. */
+  private def moduleField(field: JavaVariableDeclaration[Adjusted], scope: Scope): Seq[NeutralStatement] =
+    unsupportedType(field.javaType).fold(Seq[NeutralStatement](S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope)),
+      Some(field.span))))(reason =>
+      Seq(S.Unsupported(text(field), reason, unparsable = false)))
+
+  /** The static methods of the unused code's classes (`UnusedCode.java`) and its methods outside a class
+    * (`UnusedCode.jsh`) as module functions; anything else there has no shared form.
+    */
+  private def unusedCode(scope: Scope): Seq[NeutralStatement] = javaProgram.unusedCode.flatMap(_.statements).filterNot(isTrivia).flatMap {
+    case method: JavaMethodDef[Adjusted] => Seq(located(method)(moduleFunction(method, scope)))
+    case owner: JavaClassDef[Adjusted] => owner.members.filterNot(isTrivia).map {
+      case method: JavaMethodDef[Adjusted] if method.isStatic => located(method)(moduleFunction(method, scope))
+      case other => S.Unsupported(other.span.relativeText(source(other)), "The unused code holds static methods only.", unparsable = false,
+        Some(other.span), other.asDefinition)
+    }
+    case other => Seq(S.Unsupported(other.span.relativeText(source(other)), "The unused code holds static methods only.",
+      unparsable = false, Some(other.span), other.asDefinition))
+  }
 
   /** The name a member of a global script declares in the namespace global scripts share. */
   private def declaredName(member: JavaStatement[Adjusted]): Option[String] = member match {
@@ -134,7 +190,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * choose instead, as the called function `main1` (unless the program declares a `main1` itself). An empty `main`
     * starts nothing, so an empty program stays empty.
     */
-  private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
+  private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope, unused: Seq[NeutralStatement]): Seq[NeutralStatement] = located(script) {
     val members = script.statements.filterNot(isTrivia)
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
@@ -150,13 +206,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case member: JavaUnsupportedStatement => statement(member, scope)
       case member if declaredName(member).exists(declaredBefore) =>
         Seq(S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
-      case field: JavaVariableDeclaration[Adjusted] if unsupportedType(field.javaType).nonEmpty =>
-        Seq(S.Unsupported(text(field), unsupportedType(field.javaType).get, unparsable = false))
-      case field: JavaVariableDeclaration[Adjusted] =>
-        Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
+      case field: JavaVariableDeclaration[Adjusted] => moduleField(field, scope)
       case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
-    }
+    } ++ unused
     val empty = main.statements.forall(isTrivia)
     val calledStart = index == 0 && mains.size > 1 && !empty && javaProgram.globalCode.size > 1 &&
       !javaProgram.globalCode.flatMap(declaredNames).contains(JavaToNeutral.overloadedStartName)
@@ -228,7 +281,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
           field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic,
-          visibility = visibility(field.modifiers)))
+          visibility = visibility(field.modifiers), origin = Some(field.span)))
         S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers))
       }
     }
@@ -274,7 +327,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * declaration with the type's default value of a variable a loop over a collection copies its items into.
     */
   private def counterDeclarations(values: Seq[JavaStatement[Adjusted]], scope: Scope): Seq[JavaStatement[Adjusted]] = values match {
-    case (declaration @ JavaVariableDeclaration(_, name, _, Some(initial), _, _, _, _)) +: (loop: JavaFor[Adjusted]) +: rest
+    case (declaration @ JavaVariableDeclaration(_, name, _, _, Some(initial), _, _, _, _)) +: (loop: JavaFor[Adjusted]) +: rest
         if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
     case first +: rest => first +: counterDeclarations(rest, first match {
@@ -286,7 +339,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   /** The variable a counting loop copies its counter into, see [[copiedCounter]]. */
   private def copiedInto(loop: JavaFor[Adjusted], scope: Scope): Option[String] = loop.init match {
-    case Seq(JavaVariableDeclaration(_, counter, _, Some(_), _, _, _, _)) => copiedCounter(counter, loop.body, scope).map(_._1)
+    case Seq(JavaVariableDeclaration(_, counter, _, _, Some(_), _, _, _, _)) => copiedCounter(counter, loop.body, scope).map(_._1)
     case _ => None
   }
 
@@ -295,7 +348,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)),
         definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.conversion.layer.StructureType.Variable)))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
-      case other => other
+      case other => S.located(other, value.span)
     }
   }
 
@@ -311,9 +364,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       Seq(S.Unsupported(text(assignment), scope.unsupported(name), unparsable = false))
     case declaration: JavaVariableDeclaration[Adjusted] if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
-    case value @ JavaVariableDeclaration(_, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
-    case JavaVariableDeclaration(_, name, javaType, Some(initial), _, _, _, _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
-    case JavaVariableDeclaration(_, name, javaType, None, _, _, _, _) => Seq(S.Declare(name, parsedType(javaType)))
+    case value @ JavaVariableDeclaration(_, _, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
+    case JavaVariableDeclaration(_, name, _, javaType, Some(initial), _, _, _, _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
+    case JavaVariableDeclaration(_, name, _, javaType, None, _, _, _, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(_, target, JavaNarrowed(_, JavaBinary(_, _, operator, assigned))) =>
       Seq(assign(target, compoundValue(target, operator, assigned, scope), scope))
     case JavaAssignment(_, target, assigned) => Seq(assign(target, expression(assigned, scope), scope))
@@ -407,7 +460,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private val comparisons = Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual, JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)
 
   private def countingLoop(loop: JavaFor[Adjusted], scope: Scope): Option[Seq[NeutralStatement]] = loop match {
-    case JavaFor(_, Vector(declaration @ JavaVariableDeclaration(_, counter, _, Some(start), _, _, _, _)),
+    case JavaFor(_, Vector(declaration @ JavaVariableDeclaration(_, counter, _, _, Some(start), _, _, _, _)),
         Some(JavaBinary(_, JavaName(_, compared), comparison, limit)), Vector(update), body)
         if compared == counter && comparisons(comparison) =>
       def literal(value: JavaExpression[Adjusted]): Option[Int] = E.wholeNumber(expression(value, scope))

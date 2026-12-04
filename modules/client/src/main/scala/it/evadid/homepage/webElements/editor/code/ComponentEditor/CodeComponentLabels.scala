@@ -41,7 +41,7 @@ object CodeComponentLabels {
     case NoClasses, NoClassesHint
     case ModeClass, ModeFunction, ModeFull
     case ViewFunction, ViewClass, ViewSource, ViewEmpty
-    case SelectionHeading, ChooseEntry, ChooseEntryHint, DraftWarning, Unreadable, Transformation
+    case SelectionHeading, ChooseEntry, ChooseEntryHint, DraftWarning, Unreadable, Transformation, Intrinsics
     case Commit, CommitHint, Committed, CommitAnalysing, CommitWithChanges
 
     def entry: LanguageMapContentId = this match {

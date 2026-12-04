@@ -72,7 +72,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
 | `EvaSideTab` | Base of Eva's side tabs (settings, class diagram, program output); the side panel supplies Eva's shell and theme |
-| `ProgrammingExecutionPanel` | Program output tab: Run, Stop and `ProjectDownloadButton`, then an always-shown, full-height read-only console with the run's log (output, errors, traced calls), showing the trace annotation of the committed answer, which the exercise's `FeedbackControl` runs (`ProgramTraceSource`); without a trace source Eva has no output tab |
+| `ProgrammingExecutionPanel` | Program output tab: Run, Stop, `ProjectDownloadButton` and the [import](programming-conversions.md#project-imports) (`ProjectImportDialog`), then an always-shown, full-height read-only console with the run's log (output, errors, traced calls), showing the trace annotation of the committed answer, which the exercise's `FeedbackControl` runs (`ProgramTraceSource`); without a trace source Eva has no output tab |
 
 Panels receive the central answer and task configuration directly. They do not read
 state back from editors or use an activation protocol; drawings and the console follow
@@ -96,6 +96,11 @@ fragment editors and the dialogs adding classes and members (`JavaComponentLangu
 `CodeComponentNavigation` changes mode and selection together; the diagram highlights what the mode
 shows (`highlighted`): the function in Function Mode, its class in Class Mode and nothing in Full Mode,
 while the selection is kept for the next switch.
+Ctrl/Cmd+click on a class or function name in any of the code editors chooses its definition like a
+click in the diagram (`CodeComponentNavigation.goTo`, `Position.definition`: the class of that name,
+else the function in the selected class or in exactly one class; variables and attributes lead nowhere).
+While the key is held, such a name under the pointer is underlined (`CodeMirrorEditor.definitions`,
+the runtime's `nameAt`/`setLink`).
 
 `FractionalCodeEditorConfig` (`editor/config`) holds everything the editor configures: the selected
 `FractionalEditorMode` (`Function`, `Class`, `Program`), the class diagram's `UmlDisplayConfig`

@@ -60,7 +60,7 @@ private[conversion] object AdjustJavaUnsupported extends PhaseRewrite[JavaCompil
 
     /** A declaration in a typed place, rebuilt as it is. */
     private def variable(value: JavaVariableDeclaration[Normalized]): JavaVariableDeclaration[Adjusted] =
-      JavaVariableDeclaration(value.origin, value.name, value.javaType, value.value.map(expression), value.modifiers, value.annotations.map(annotation),
+      JavaVariableDeclaration(value.origin, value.name, value.nameSpan, value.javaType, value.value.map(expression), value.modifiers, value.annotations.map(annotation),
         value.varargs, value.bracketsAfterName)
 
     private def reason(value: JavaStatement[Normalized]): Option[String] = JavaUnsupported.statement(value).orElse(overloads.get(value.origin).map(_.english))

@@ -15,7 +15,7 @@ import munit.FunSuite
   */
 class JavaGlobalCodeSpec extends FunSuite {
   private val classText =
-    """class Main {
+    """public class Main {
       |    static int count = 3;
       |
       |    static int twice(int n) {
@@ -32,7 +32,6 @@ class JavaGlobalCodeSpec extends FunSuite {
     "def main():\n    global count\n    y: int = twice(count)\n    count = count + 1\n    forward(y + count)\n\nmain()\n", Python, KnownDependencies.libraries)
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    // From the expression: Java's notice that int overflow is not kept does not count here.
     val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     assert(!result.losesFunctionality, s"$language: ${result.messages}")
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))

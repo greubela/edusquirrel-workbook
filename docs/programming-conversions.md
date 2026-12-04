@@ -57,7 +57,7 @@ See [reading text as written](#reading-text-as-written) for the textual entry po
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `DraftParts`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), converting (`convertToLanguage`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), what readers outside the package take from the Parsed layer as plain results (`controlFlow`: `FlowStatement`s for the flowchart gutters; `uses`, `unsupportedParts`: `UnsupportedPart`s for the source warnings; `SourceView.statements`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The layers (node families, `Phase`, frontends, patterns, `Pipeline`) and the step objects behind it are `private[conversion]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
+| Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads) and [import](#project-imports)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), converting (`convertToLanguage`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), what readers outside the package take from the Parsed layer as plain results (`controlFlow`: `FlowStatement`s for the flowchart gutters; `uses`, `redeclaredLocals`, `unsupportedParts`: `UnsupportedPart`s for the source warnings; `SourceView.statements`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The layers (node families, `Phase`, frontends, patterns, `Pipeline`) and the step objects behind it are `private[conversion]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats (single file, archive, BlueJ), `RawProgram`, `ProjectCodec` (the one project writer; `ZipDirectory` reads and writes ZIPs), manifest | `conversion.project` |
 | Route assembly (`private[conversion]`): the layers' fixed order, per-layer caches, each text frontend's reading (to the neutral layer and [as written](#reading-text-as-written)), Snap's reading after its Parsed layer, a program's modules merged at the language-independent layer, binding; whole states read and converted | `conversion` (`Pipelines`: `TextReading`, `snapFromParsed`, `rawToBe`, `snapToBe`, `snapDocumentToBe`, `bind`; `StateConversion`) |
 | Steps beside the route (`private[conversion]`): Snap's XML document as written and writing parts (fragments, Python to run) | `conversion` (`SourceSteps`, `WritingSteps`) |
@@ -86,7 +86,8 @@ the entry function, detached scripts to `unused_code…`, `Owner.member` names t
 which passes `Pipelines.neutralReading` and the shared `bind` step. Snap's untyped variables take their types from
 the meta information, else from the values the program assigns them (`SnapVariableTypes`), before binding.
 
-The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of operations, with real Python `turtle` names
+The offered Turtle commands are the shared subset in `TurtleFunctionality.turtleClass`, read from its one table of
+operations and spelled by the intrinsic theme `TurtleIntrinsics` ([below](#libraries-and-built-ins)), with real Python `turtle` names
 and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
 are excluded. Use `circle(radius, extent, steps)` for arcs/polygons. Exported Java supports `#RRGGBB`/`#RGB` colours
 and common named colours; movement, pen settings, dots and reset are retained.
@@ -104,11 +105,18 @@ printed from its BeExpression; there is no separate Java runtime. Declared types
 `short` and Python `int` become `BeDataType.Int` and print as `int`, Java `double`/`float` and Python `float` become
 `Numeric` (`double`/`float`). Whole decimal literals within the Java `int` range infer `Int`; decimal literals stay
 `Numeric`. Integer-preserving arithmetic, `abs`/`min`/`max` and nonnegative literal powers keep `Int`; mixed operands
-widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n)`), including parameters and list items. Java's `char` and `byte` (also boxed or
+widen to `Numeric`. Decimal slots explicitly widen whole values (`3.0`, `float(n)`), including parameters and list items.
+The interpreter's numbers are untyped doubles, so `print`, `str` and text `+` show a value by its expression's static
+type: whole `Numeric` values show a decimal point (`4 / 2` is `2.0`, as in CPython and Java), others as integers
+(`NumberPrintingSpec`); Snap shows its own values. As programs run as Python, booleans show as `True`/`False` (also
+in collections) and large whole floats in Python's notation, in Java programs too (`println` would write `true`, `1.0E7`). Java's `char` and `byte` (also boxed or
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
-shared numeric type has no fixed width, so `int` overflow is not preserved (Java's lowering reports the loss). Java integer division
+shared numeric type has no fixed width, so `int` overflow is not preserved (no conversion reports it). The bitwise
+operators (`&`, `|`, `^`, `~`, `<<`, `>>`) compute like Python's integers, exactly up to 2^53; fractions, negative shift
+counts and larger results stop the run. Java's `int` agrees within its range and for shift counts below 32 (it wraps and
+masks the count, the same unpreserved overflow). Java integer division
 requires known 32-bit operands and a proven constant divisor other than `0` or `-1`; other cases remain unsupported. Snap shows the truncation
 `int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
 whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types: state meta information keeps variables' types and places, custom blocks' signatures and the program's dependencies. Exported
@@ -131,7 +139,34 @@ subsets with semantic round-trip tests, not alternate interpreters or source rep
 `BeIntrinsic` identifies built-in behavior independently of names. `BeDependency`
 holds library definitions; `KnownDependencies` supplies them. Printers add required
 libraries, and parsers mask only exact library definitions (ignoring layout); Java's verbatim library classes leave the
-text as dependencies of the program (`readState`). Edited copies remain user code. `IntrinsicSpellings` owns Java's and Python's built-in spellings in both directions.
+text as dependencies of the program (`readState`). Edited copies remain user code.
+
+`IntrinsicSpellings` lists the intrinsic themes (operators, math, text, conversions, lists, sets, dictionaries, library
+calls, Turtle, System), each defining its shared functions once with their spellings per language (Java, Python, and
+Snap where it has a block), read and written alike. `ReadIntrinsicCalls` reads most themes on the neutral layer. Turtle
+(`TurtleIntrinsics`) and System (`SystemIntrinsics`: `print`, `print_to_err`, `print_inline`, `print_inline_to_err`) are `NamedIntrinsicTheme`s that the binder
+reads by name through `IntrinsicSpellings.named`, accepting any language's alias (`fd`, `Turtle.turnRight`,
+`System.out.println`), because a parameter, variable or definition of that name shadows them in its scope and a call
+of a library the state does not depend on keeps its written name. Turtle calls need the turtle library
+(`BeIntrinsic.Turtle`, `KnownDependencies.libraryOf`); console output is built in. `TurtleFunctionality` stays the
+runtime side: the operations, their library class and the decoding of drawing commands.
+
+`print_inline` and `print_inline_to_err` print without ending the line (Java `System.out.print`, `System.err.print`).
+Python lowering reads `print(…, end=e)` for a text literal `e` (`PythonToNeutral.printEnding`): `""` prints inline, a
+line break is `print`, any other text is joined to the last value (`print(i, end=" ")` is `print_inline(i + " ")`, Java
+`System.out.print(i + " ")`). The Python writer writes it back as `end=` where the last value is such a `+` of a
+value not converted with `str`, else with `end=""`. Other `end` values and `sep=` have no shared form, nor has Snap a
+block for inline output: writing Snap fails with that reason. The runtime and the console panel keep a line open
+until a later print ends it.
+
+Editors show where reading binds code to a built-in as gutter information ([conversion analysis](#conversion-analysis)):
+`ConversionAnalysis.intrinsics` holds, per line of a one-module state, the distinct `IntrinsicUse`s of its calls
+(intrinsic, `IntrinsicThemeId`, meaning in English and German from `IntrinsicMeanings`), e.g. Java `prime[p]` and
+Python `prime[p]` → "list item (get)", `new boolean[p]` → "new list of p items", `forward(10)` → "turtle command
+forward", `System.out.println` → "print". It comes from the binder's records, not from the text: neutral statements and
+fields carry the `origin` of the source statement they were lowered from, the binder records what it builds from each
+(`ParsedSources.statement`, `ReadProgram.sourceOrigins`), and a line lists the intrinsic calls in its statements outside
+their nested statements. A call the program's own definitions shadow is no built-in and is not listed.
 
 Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
@@ -173,7 +208,8 @@ print them; Java arrays are lists too:
 
 Indices count from 0; Snap's positions are shifted where Snap is read and written. `new int[n]` holds the type's
 default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty, as in Java. Whole-number literals make
-`int` lists; Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
+`int` lists; brackets after a declared name (`boolean prime[]`, `int xs[]` as a field or parameter) belong to the type,
+normalized by the relevant pattern `java-array-brackets-after-name`. Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
 list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
 passed lists are shared and changes show everywhere. Python's literal negative indices count from the end of a list
 (`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`): Python's lowering marks its indices
@@ -198,6 +234,7 @@ methods in the intrinsic themes `SetIntrinsics`/`DictIntrinsics`, bound by the r
 | new | `{1, 2}`, `set()`, `set([1, 2])`; `{"a": 1}`, `{}`, `dict()` | `new LinkedHashSet<>(List.of(1, 2))`, `new LinkedHashSet<>()`, `new HashSet<>(…)`, `Set.of(…)`; `new LinkedHashMap<>(Map.of("a", 1))` (more than ten entries `Map.ofEntries(Map.entry(…), …)`), `new LinkedHashMap<>()`, `new HashMap<>(…)`, `Map.of(…)` |
 | set | `s.add(x)`, `s.discard(x)` (`s.remove(x)`), `x in s`, `len(s)` | `s.add(x)`, `s.remove(x)`, `s.contains(x)`, `s.size()` |
 | dict | `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)` (`d.pop(k)`), `len(d)`, `list(d.keys())`, `list(d.values())` | `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`, `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())` |
+| algebra | `c = a \| b`, `c = a & b`, `c = a - b` (`a.union(b)`, …); `a.update(b)` (`a \|= b`), `a.intersection_update(b)` (`a &= b`), `a.difference_update(b)` (`a -= b`); `a >= b` (`a.issuperset(b)`, `b <= a`, `b.issubset(a)`) | `c = new LinkedHashSet<>(a); c.addAll(b);`, … `retainAll`, … `removeAll`; `a.addAll(b)`, `a.retainAll(b)`, `a.removeAll(b)`; `a.containsAll(b)` |
 | list | `x in xs` | `xs.contains(x)` |
 | copy | `list(c)`, `set(c)`, `dict(d)`; `list(d)` is `list(d.keys())`, `set(d)` is `set(list(d.keys()))` | `new ArrayList<>(c)`, `new LinkedHashSet<>(c)`, `new LinkedHashMap<>(d)` |
 | loop | `for x in xs:`, `for k in d:` (`for k in d.keys():`) | `for (int x : xs)`, `for (String k : d.keySet())` |
@@ -217,12 +254,24 @@ Shared meaning: sets and dictionaries are mutable and keep insertion order (also
 order, so only order-independent uses of those agree everywhere); items and keys are
 numbers or text; removing a missing item or key does nothing (also `del d[k]` and `d.pop(k)`, which Python would stop
 for); reading a missing key stops the run (Java's `get` would give `null`); changing a collection's size while a loop
-iterates it stops the run (Java and, for sets and dictionaries, Python fail; Python would go on over a list). Not
-supported: `d.get(k)` without a default (its missing value `None` has no shared form), deleting list items, and set
-algebra (`|`, `&`, `-`, `addAll`, `retainAll`, `removeAll`: Java's methods change the set and return a truth value,
-Python's operators make a new set, so neither reads as the other without new shared operations). Snap has no sets,
-dictionaries or copies of computed lists: converting such a program to Snap fails with a reason.
-`SetDictConversionSpec`, `CollectionIntrinsicsSpec` and the JVM `SetDictExecutionSpec` (javac and CPython) cover them.
+iterates it stops the run (Java and, for sets and dictionaries, Python fail; Python would go on over a list).
+
+Set algebra ([`SetFunctionality`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/SetFunctionality.scala)):
+the intrinsics `SetUnion`, `SetIntersection`, `SetDifference` make a new set in the receiver's order and leave the
+operands unchanged; `SetAddAll`, `SetRetainAll`, `SetRemoveAll` change the receiver in place (also with a list's items),
+`SetContainsAll` tests containment. The binder reads Python's operators by type: only on two sets (other collections
+stay unsupported, values of unknown type keep the number operators); `a op= b` (neutral `CollectionOperation(Update(op),
+…)`) changes a set in place and is `a = a op b` otherwise. Java has no expression for a new set, so the new-set
+operations are only the whole value of an assignment `c = a | b` whose right set neither reads `c` nor calls functions
+(`SetFunctionality.placed`); Java writes it as a copy and the in-place operation, which the binder joins again
+(`SetAlgebraStatements`), also Python's `c = set(a)` followed by `c.update(b)`. Elsewhere (`len(a | b)`, `return a | b`)
+it is unsupported with a reason. `b <= a` and `b.issubset(a)` evaluate `a` first as `a.containsAll(b)`, so they need
+operands without calls. Not supported: the symmetric difference (`^`, `^=`, `symmetric_difference`: Java's sets have
+none), strict subsets (`<`, `>`), `d.get(k)` without a default (its missing value `None` has no shared form) and
+deleting list items. Snap has no sets, dictionaries or copies of computed lists: converting such a program to Snap
+fails with a reason.
+`SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec` and the JVM `SetDictExecutionSpec` (javac
+and CPython) cover them.
 
 ## Loops
 
@@ -334,7 +383,7 @@ locals of `main`. Readers build it from each language's start:
 
 | | Python | Java | Snap |
 | --- | --- | --- | --- |
-| entry function | `def main()` + final `main()` | `main(String[] args)`; loose code is a snippet of it | the green flag script |
+| entry function | `def main()` + final `main()` | `main(String[] args)`; loose code (`.jsh`) is a snippet of it | the green flag script |
 | program variables | module variables | static fields of `Main` (also `static` loose declarations) | project variables a custom block or loose script uses |
 | locals of `main` | `main`'s variables | `main`'s variables, loose declarations | all other project variables |
 
@@ -360,7 +409,8 @@ dissolved, so they read its variables.
 
 Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
 `unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)
-and exports as a separate loose script, so scripts are never merged. Empty source remains an empty program across all conversions, including
+and exports as a separate loose script, so scripts are never merged. A single Java or Python text keeps them as these
+functions; an archive writes them as a module of their own ([project formats](programming-project-formats.md#writing-a-project)). Empty source remains an empty program across all conversions, including
 a green flag in Snap. `StructuredProgrammingStateSpec` tests these contracts.
 
 Language-specific spellings are printer concerns: Snap slots hold a string's text (never its
@@ -429,8 +479,32 @@ is Layer 0's writing API: `ProgrammingStateConverter.toBytes` in the format of t
 for Java, a single source file for Python (`.py`), Snap (`.xml`) and Eva (`.evacode`, the shared tree's
 `ProgrammingState.serializer` JSON) — saved as `InfoUtil.downloadName` (time, then subject) plus the format's
 extension; archive entries carry the download time. When nothing is saved, the failed step's message (localized; a
-`ProjectError` fails the packing step) is shown beside the button. `readProject` is the reading half; no editor
-uploads projects yet. `ProjectDownloadSpec` pins every language's download in a reference file.
+`ProjectError` fails the packing step) is shown beside the button. `ProjectDownloadSpec` pins every language's download
+in a reference file.
+
+### Project imports
+
+The Import button beside it ([`ProjectImportDialog`](../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectImportDialog.scala))
+opens a modal dialog with a file area (chosen or dropped) and a code area; the last one used is previewed and
+imported. Core logic is [`ProgramImport`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ProgramImport.scala)
+(`ProgramImportSpec`), using only the public converter API:
+
+- **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
+  whose reading also takes an archive with its manifest at the root); pasted code as one module (`readText`). One Java,
+  Python or Snap module becomes a state by converter 1 (`readState`), an `.evacode` file by the state's serializer, other
+  programs (BlueJ's several classes, a `.jsh`) by `toBeExpression(raw)`; Java modules that are a library's class verbatim leave
+  as that library, as in `readState`.
+- **Detection** (`ProgramImport.detect`, when "Detect automatically" is chosen): text starting with `<` whose XML holds a
+  Snap project is Snap; otherwise Java or Python, whichever parse step leaves fewer unparsable nodes in the Parsed layer
+  (`SourceView.unreadable` of the text as `readState` reads it); later layers (parts without a shared form) do not count.
+  Ties go to the answer's language if Java or Python, then Java. The detected language is shown and can be overridden.
+- **Libraries:** the state depends only on the libraries of the exercise's starting answer (`EvaEditorEnvironment.startingAnswer`,
+  so libraries an answer gained later don't widen it); those it holds or calls beyond them (`calledLibraries`) are
+  listed as not provided, never added.
+- **Preview and import:** in a Future, debounced: the language, `unsupportedParts`, the relevant reading changes and
+  what converting to the answer's language does (`conversionAnalysis`, listed as a language tab lists it). A blocked
+  conversion disables Import. Import writes `convertToLanguage(state, answer's language)` to Eva's answer Var as a MAJOR
+  change, like a language switch; Cancel and Escape change nothing.
 
 ## Applied patterns and diagnostics
 
@@ -458,7 +532,7 @@ lists them, in this order, each with its relevance:
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name` (`int a[]` is written `int[] a`) | yes |
 | | | `java-move-main-methods-to-global-code` | no: how Java holds a program's start (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators` (`s.isEmpty()` is written `s.equals("")`), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | yes |
@@ -538,7 +612,8 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   source fragments.
 - **Readers outside the package** see no trees. The flowchart gutters chart `controlFlow` (Python's read with the
   program's dependencies, which decide what binding supports; Java's support is syntactic); the located source
-  warnings (`vm.analysis`) place `uses`, `unsupportedParts` and `SourceView.unreadable`; `ProgramEntryPoint` opens
+  warnings (`vm.analysis`) place `uses`, `unsupportedParts`, `SourceView.unreadable` and Java's `redeclaredLocals` (a local
+  declared again while one of its name is in scope, JLS 6.4: a warning only, reading assigns the earlier local); `ProgramEntryPoint` opens
   Java at the `mainEntries` paths. Of the Java and Python steps, only those `vm` code outside `conversion` must see
   stay `private[vm]`:
   feedback's `PythonSourceFacts` (read from the unmasked tree by `views.PythonSourceFactsReading`) and the writer and
@@ -556,7 +631,8 @@ losses), and per target a `TargetConversion`: `Blocked(error, message)` (the rea
 without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Applied patterns whose change is
 not [relevant](#applied-patterns-and-diagnostics) are left out of both: they are no changes. Each `ConversionChange` keeps
 its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
-module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,
+module) and the path of the innermost definition holding it. `intrinsics` ([`IntrinsicLine`](#libraries-and-built-ins))
+are information, no change. It is serializable with literal tags (`blocked`,
 `lossless`, `with-changes`) and runs in the page's analysis worker (`WorkerCommands.conversionAnalysis`).
 
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a

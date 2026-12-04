@@ -41,14 +41,25 @@
 ## Status (2026-12-04, `claude/relaxed-gates-hky99j` at `6c027cf5c`)
 
 All six goals and S1–S7 are done. Open:
-- `ProgrammingStateConverter.calledLibraries` has no editor caller (no editor reads outside text yet: pastes and edits
-  keep the answer's dependencies).
-- `readingPatterns` (the pattern catalogue) and `readProject` (no editor uploads or imports projects) are unused outside
-  `vm/conversion`.
+- `readingPatterns` (the pattern catalogue) is unused outside `vm/conversion`. Done: Eva's project import
+  (`ProgramImport`, `ProjectImportDialog`; [docs](../../docs/programming-conversions.md#project-imports)) reads files
+  through `readProject`, pasted code through `readText`/`readState`, and reports `calledLibraries` beyond the answer's.
 - Deliberate text scans remain (§1 "Left as text"); revisit only if a rule needs the tree.
-- `docs/programming-pipeline-overview.html` (generated) names outdated callers: `withEntry` lists `InteractionSync`
-  (whose `withEntry` is unrelated; the converter's caller is `ProgramAnalysis`), and `mainEntries` names
-  `ProgramEntryPoint` for the green flags, which come from `ProgramAnalysis.mains`.
+- Language features beyond the layering: `d.get(k)` without a default. Done: `.jsh` reading and writing
+  ([project formats](../../docs/programming-project-formats.md#java-statements-jsh); `ArchiveLayout.default` round-trips,
+  `JShellExecutionSpec` agrees with JShell). Done: set algebra (see
+  [programming conversions](../../docs/programming-conversions.md#sets-and-dictionaries); no symmetric difference,
+  which Java's sets lack) and the interpreter's bitwise operators. Done: Turtle and System as intrinsic themes
+  (`TurtleIntrinsics`, `SystemIntrinsics`, read by the binder through `IntrinsicSpellings.named`;
+  [programming conversions](../../docs/programming-conversions.md#libraries-and-built-ins)). Left: Snap's block catalog
+  (`SnapTurtleCatalog`: palette, input kinds, Python names of blocks) stays its own table; Snap reading still lowers
+  blocks to the catalog's Python names, which the binder reads as aliases. Done: `ArchiveLayout.unusedCode`: an
+  archive's unused code is its own module (`UnusedCode.java` / `unused_code.py`), read back as the `unused_code`
+  functions; single texts keep the functions.
+  Left: Snap's block catalog (`SnapTurtleCatalog`: palette, input kinds, Python names of blocks) stays its own table;
+  Snap reading still lowers blocks to the catalog's Python names, which the binder reads as aliases. Done:
+  `ArchiveLayout.unusedCode`: an archive's unused code is its own module (`UnusedCode.java` / `unused_code.py`), read
+  back as the `unused_code` functions; single texts keep the functions.
 
 Status of the six goals in [USER_PROMPT.txt](USER_PROMPT.txt) (2026-12-03, base `andre-dev` at `50bb6ef7`). This file
 supersedes the status lines of [DESIGN.md](DESIGN.md), [EDITORS.md](EDITORS.md) and [PORTING_PLAN.md](PORTING_PLAN.md)
@@ -88,7 +99,7 @@ Refactor:
   `StateConversion` (`private[conversion]`). The state's `toBeExpression`, `toJavaState`, … are their results (throwing).
 - Done (S2): `ConversionResult`/`ConversionInfo` are gone; `convertToLanguage` returns `PipelineResult[ProgrammingState]`
   with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
-  Done: the integer-width loss is Java's lowering step's `Loss` (`JavaFrontend.integerWidths`); the parts without a
+  Done: Java's unpreserved `int` overflow is documented, not reported (user decision); the parts without a
   form in the target fail the target's writing step (`StateConversion`).
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
   gone. `LegacyPayload` became `GdpDeployedData` (D5). S5 removed `SnapCustomBlockMerge` and the structure step.
@@ -115,8 +126,8 @@ Duplicates and leftovers (sweep of 2026-12-03):
   patterns), test-code call names in `FunctionNameChecker`, LLM-output checks in `QualityGate`, and
   `PythonModuleText.splitImports` (the Python writer's leading imports only). S5b moved the BlueJ export's classes (now
   `ProjectLayout.classes`) onto the Parsed tree.
-- API members unused outside `vm/conversion`: `readingPatterns` (the pattern catalogue) and `readProject`, the reading
-  half of the download (no editor uploads or imports projects yet). S5 removed `toBeExpressionAsync`, `comparable`,
+- API members unused outside `vm/conversion`: `readingPatterns` (the pattern catalogue); `readProject` is used by the
+  project import. S5 removed `toBeExpressionAsync`, `comparable`,
   `declarations`, `diagnostics` and `readingChanges` (callers use `toBeExpression(raw).stepDiagnostics` and
   `conversionAnalysis`).
 
@@ -268,7 +279,7 @@ the base; later streams get their own branch and PR into the base, which merges 
   dependencies, so Snap XML is self-contained (the mini project names turtle); an unknown member of a library class
   (`System.out2`, `turtle.spin`) shows in its own «unknown» box beside the library box; `import turtle` alone is no
   called library. Python's flowchart gutter reads with the answer's dependencies (S5c: they decide what binding
-  supports, so a library call's chart depends on them). Open: `calledLibraries` has no editor caller (see Status).
+  supports, so a library call's chart depends on them). `calledLibraries` is used by the project import, which reports libraries the answer does not provide.
 - **S7 Green flags (addendum in USER_PROMPT.txt):** core first (in parallel with S4/S6): the program's main methods
   as `StructurePath`s from the pipeline (Java: every `static void main(String[])`, D7; Python: its entry function /
   the class `main` its module code starts), running a chosen main (`ProgramEntry` selecting that global script; the

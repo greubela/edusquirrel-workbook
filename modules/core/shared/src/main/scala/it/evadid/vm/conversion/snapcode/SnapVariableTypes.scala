@@ -41,8 +41,8 @@ private[vm] object SnapVariableTypes {
     def typed(hint: Option[NeutralType]) = hint.fold(BeDataType.AnyType)(SnapValueTypes.dataType)
     val globals = function.body.collect { case S.Global(names) => names }.flatten.map(key).toSet
     function.parameters.map(parameter => parameter.name -> typed(parameter.typeHint)) ++ function.body.flatMap(_.subtree).collect {
-      case S.Declare(name, hint, _) => name -> typed(Some(hint))
-      case S.Assign(name, hint @ Some(_), _) if !globals(key(name)) => name -> typed(hint)
+      case S.Declare(name, hint, _, _) => name -> typed(Some(hint))
+      case S.Assign(name, hint @ Some(_), _, _) if !globals(key(name)) => name -> typed(hint)
     }
   }
 }

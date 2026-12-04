@@ -36,6 +36,17 @@ class JavaSourcePatternsSpec extends FunSuite {
     assert(normalized("x = a[i++];").contains("JavaUpdate("))
   }
 
+  test("normalizing moves array brackets after a name to its type: locals, fields, parameters, several declarators and return types") {
+    assertEquals(normalized("boolean prime[] = new boolean[p];"), normalized("boolean[] prime = new boolean[p];"))
+    assertEquals(normalized("int a[] = {1, 2};"), normalized("int[] a = {1, 2};"))
+    assertEquals(normalized("static int grid[][];"), normalized("static int[][] grid;"))
+    assertEquals(normalized("int[] a[];"), normalized("int[][] a;"))
+    assertEquals(normalized("int a[], b;"), "JavaVariableDeclarations([JavaVariableDeclaration(a ArrayOf(Int) None [] [] false 0) " +
+      "JavaVariableDeclaration(b Int None [] [] false 0)])")
+    assertEquals(normalized("void f(int xs[]) {}"), normalized("void f(int[] xs) {}"))
+    assertEquals(normalized("int values()[] { return null; }"), normalized("int[] values() { return null; }"))
+  }
+
   test("text comparisons become the shared operators") {
     assertEquals(applied(TextComparisonsToOperators, "b = s.equals(t);"), "JavaAssignment(JavaName(b) JavaBinary(JavaName(s) Equal JavaName(t)))")
     assertEquals(applied(TextComparisonsToOperators, "b = !s.equals(t);"), "JavaAssignment(JavaName(b) JavaBinary(JavaName(s) NotEqual JavaName(t)))")

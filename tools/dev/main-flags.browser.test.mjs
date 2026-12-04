@@ -28,8 +28,8 @@ async function scenario(run) {
 
 /** The workbook design page in English with the editor of its `which` ('first' or 'last') program open in Full Mode,
   * in the editor's `language` tab when one is named. */
-async function openEditor(pages, {which = 'last', language} = {}) {
-  const page = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light'});
+async function openEditor(pages, {which = 'last', language, deviceScaleFactor = 1} = {}) {
+  const page = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light', deviceScaleFactor});
   pages.push(page);
   page.setDefaultTimeout(60000);
   const errors = [];
@@ -63,7 +63,7 @@ async function openEditor(pages, {which = 'last', language} = {}) {
     while (await tab.getAttribute('aria-selected') !== 'true') { await tab.click(); await page.waitForTimeout(200); }
   }
   await editor.locator('.cm-content').waitFor();
-  await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+  await editor.getByRole('tab', {name: 'Program', exact: true}).click();
   await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
   return {page, editor, panel: page.locator('dialog[open] .editor-side-panel'), errors};
 }
@@ -143,7 +143,7 @@ describe('main flags', {concurrency: true}, () => {
     const rows = panel.locator('.uml-class__member--main');
     // An entry's text may end in the warning sign of what converting changes there.
     assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(node => node.firstElementChild.textContent.replace('⚠', ''))),
-      ['+main(args: String[]): void', '+main(args: String[]): void'], 'only the main methods have flags');
+      ['+main(args: String[])', '+main(args: String[])'], 'only the main methods have flags');
     // The flag sits after the return type, at the right edge of its class box, and keeps its green.
     const placement = await rows.nth(1).evaluate(row => {
       const flag = row.querySelector('.uml-entry__run').getBoundingClientRect();
@@ -276,3 +276,26 @@ describe('main flags', {concurrency: true}, () => {
     assert.deepEqual(java.errors, []);
   }));
 });
+
+test('lines whose code means shared built-ins (a list, a turtle command) carry a neutral information sign in the gutter, not a warning', () => scenario(async openEditor => {
+    const {page, editor, errors} = await openEditor({which: 'first', language: 'Python', deviceScaleFactor: 2});
+    await written(page, 'def main():\n    xs = [0] * 3\n    xs[0] = 1\n    forward(10)\n\n\nmain()\n', 1);
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-line-info').length >= 3,
+      undefined, {timeout: 120000});
+    // Each sign with its line (by its vertical position), tooltip and colour.
+    const signs = await editor.locator('.cm-edusquirrel-line-marker').evaluateAll(markers => markers.map(marker => {
+      const box = marker.getBoundingClientRect();
+      const lines = [...marker.closest('.cm-editor').querySelectorAll('.cm-line')];
+      const line = lines.findIndex(shown => { const at = shown.getBoundingClientRect(); return at.top <= (box.top + box.bottom) / 2 && (box.top + box.bottom) / 2 <= at.bottom; }) + 1;
+      const info = marker.querySelector('.cm-edusquirrel-line-info');
+      return {line, info: info?.getAttribute('title') ?? null, warning: !!marker.querySelector('.cm-edusquirrel-line-note'),
+        masked: info ? (getComputedStyle(info).maskImage ?? getComputedStyle(info).webkitMaskImage).includes('info.svg') : null};
+    }).filter(sign => sign.info));
+    const prefix = 'Built-ins used here (the same in every language): ';
+    assert.deepEqual(signs.filter(sign => sign.line >= 2 && sign.line <= 4), [
+      {line: 2, info: prefix + 'new list of 3 items', warning: false, masked: true},
+      {line: 3, info: prefix + 'list item (set)', warning: false, masked: true},
+      {line: 4, info: prefix + 'turtle command forward', warning: false, masked: true}]);
+    if (process.env.SCREENSHOT_DIR) await editor.locator('.cm-editor').screenshot({path: path.join(process.env.SCREENSHOT_DIR, 'gutter-info.png')});
+    assert.deepEqual(errors, []);
+}));

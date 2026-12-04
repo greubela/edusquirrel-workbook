@@ -14,6 +14,7 @@
   "EvaEditor-Unavailable": "Ce brouillon n'est pas disponible dans les langues configurées.",
   "EvaEditor-Languages": "Langages de programmation",
   "EvaEditor-SwitchFailed": "Impossible de changer de langage",
+  "EvaEditor-DismissNotice": "Fermer l’avis",
   "EvaEditor-Loading": "Chargement de l'éditeur…",
   "BlockEditor-Library": "Blocs",
   "BlockEditor-LibraryHint": "Fais glisser un bloc dans le programme. Ramène un bloc du programme ici pour le supprimer.",

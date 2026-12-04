@@ -25,9 +25,10 @@ private[javacode] final class JavaProgramFacts(val texts: Map[ModuleId, String],
 
   def isClass(name: String): Boolean = classes.exists(_.name == name)
 
-  /** The variables of global code, by name. */
+  /** The variables of global code and the static fields of loose code (outside any class), by name. */
   lazy val globalFields: Map[String, JavaType] =
-    program.globalCode.flatMap(_.statements.collect { case field: JavaVariableDeclaration[?] => field.name -> field.javaType }).toMap
+    (program.globalCode.flatMap(_.statements.collect { case field: JavaVariableDeclaration[?] => field.name -> field.javaType }) ++
+      program.classDefinitions.flatMap(_.statements.collect { case field: JavaVariableDeclaration[?] if field.isStatic => field.name -> field.javaType })).toMap
 
   /** The fields of the program's classes, by class and field name. */
   lazy val classFields: Map[(String, String), JavaType] = classes.flatMap(owner =>

@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
-import it.evadid.vm.naming.{BeEntityName, KnownBeEntityNames}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
 /** Module 5: the core library, which every program has: the shared operators and built-in functions (`str`, `int`,
@@ -60,7 +60,7 @@ private[vm] object CoreLibrary {
     val output = returnType.map(dataType =>
       BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), dataType)
     )
-    val functionInfo = BeDefineFunction.functionInfo(KnownBeEntityNames.resolveCanonicalNames(name)
+    val functionInfo = BeDefineFunction.functionInfo(SystemIntrinsics.named(name).map(_.name)
       .getOrElse(BeEntityName.fromUniversalNameInParts(name)))
     val function = BeDefineFunction(inputs, output, BeExpression.pass, functionInfo, intrinsic)
     name -> function
@@ -141,6 +141,8 @@ private[vm] object CoreLibrary {
     builtinFunctionDefinition("random", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Random)),
     builtinFunctionDefinition("print_to_err", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintErr)),
     builtinFunctionDefinition("print", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.Print)),
+    builtinFunctionDefinition("print_inline", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintInline)),
+    builtinFunctionDefinition("print_inline_to_err", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintInlineErr)),
     builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))
   )
 

@@ -58,7 +58,7 @@ final case class ArchiveLayout(
     classes: ModuleFormat,                     // default format of a class module
     classOverrides: Map[BeEntityName, ModuleFormat], // per class, e.g. Turtle as .py and the rest as .java
     globalCode: ModuleFormat,
-    unusedCode: Option[ModuleFormat],          // None: unused code is not written
+    unusedCode: Option[ModuleFormat],          // None: unused code is not written (with a warning)
     splitting: ModuleSplitting
 )
 enum ModuleSplitting { case OneModulePerClass, OneModulePerPart }
@@ -270,8 +270,8 @@ within a language, e.g. a class's static members), cached by their texts; `adjus
 (intrinsics are read at the end of `lower`, see Decisions). The merged program keeps each language's part (`NeutralRead.parts`):
 binding keeps per-language semantics (unsupported parts' spelling, method names resolved by the receiver's type), so a
 program of several languages is bound part by part in one context (`ParsedProgramBuilder.bindParts`), all parts'
-classes and functions known to every part. `.jsh` (`JavaStatements`) modules are read like compilation units, whose loose
-statements are startup code. `Program` has no language, and the part-based `ast/RawProgram` route is gone.
+classes and functions known to every part. `.jsh` (`JavaStatements`) modules are read like compilation units: loose
+static fields and methods are module code, the other loose statements the entry function's body. `Program` has no language, and the part-based `ast/RawProgram` route is gone.
 
 ### B.4 Writing (BeExpression → Raw)
 
@@ -286,8 +286,11 @@ Round-trip law per language pair: reading a writer's output up to Normalized giv
 Status: done. `LanguageWriter` (`pipeline/writing`) with `JavaWriter`, `PythonWriter`, `SnapWriter`; `ProjectLayout`
 selects their parts as modules; `ProgrammingStateConverter.toRaw` / `toBytes`. Writers report parts keyed by the
 class's canonical `BeEntityName`. `WritingRoundTripLawSpec` checks the law: no normalizing pattern rewrites a writer's
-output (per part and whole), and writing what was read gives the same Normalized program. Not yet: `.jsh` writing (no
-reader either), `ArchiveLayout.unusedCode` (writers keep detached scripts as `unused_code` functions).
+output (per part and whole), and writing what was read gives the same Normalized program. `.jsh` done:
+`JavaStatementsWriter` (`BeToJava` as loose code) writes global code and unused code as JShell text, which reads back
+as `.java` does; `ArchiveLayout.default` round-trips. `ArchiveLayout.unusedCode` is done: archive writers write the `unused_code` functions apart
+(`writeWithUnusedCodeApart`) as `UnusedCode.java` / `unused_code.py`; the frontends read a module of that reserved name
+(`ModuleId.holdsUnusedCode`) into `Program.unusedCode`, lowered as module functions before the start.
 
 ### B.5 Patterns
 

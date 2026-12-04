@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.BeProgram
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.util.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
@@ -13,7 +13,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -30,16 +29,23 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
 object BeToPython {
   /** `program` as Python's state holds it: its classes as parts, the rest of the module and, by each class's spelled
     * name, where in that rest the class is written (offsets: the module keeps [[ModuleLayout]]'s order); names spelled in
-    * `humanLanguage`; startup runs in `def main()` ([[PythonWriter]]).
+    * `humanLanguage`; startup runs in `def main()` ([[PythonWriter]]). With `unusedCodeApart`, the `unused_code`
+    * functions are left out of the module and returned as a text of their own; the module's imports are the whole
+    * program's.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage): (Vector[WrittenPart], String, Map[BeEntityName, Int]) = {
+  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false)
+      : (Vector[WrittenPart], String, Map[BeEntityName, Int], Option[String]) = {
     val module = asProgram(program) match {
       case start: BeStartProgram => entryPoint(start)
     }
     val writer = Writer(module, humanLanguage, withoutUnparsable = false)
     val scope = writer.initialScope
     // Each class written apart, the other statements in order: the classes each statement follows.
-    val (classes, lines, placed, _) = module.startSequence.toSeq.flatMap(_.body).foldLeft(
+    val (statements, unusedCode) = module.startSequence.toSeq.flatMap(_.body).partition {
+      case definition: BeDefineFunction => !unusedCodeApart || !BeProgram.isUnusedCode(definition)
+      case _ => true
+    }
+    val (classes, lines, placed, _) = statements.foldLeft(
         (Vector.empty[WrittenPart], Vector.empty[String], Vector.empty[Int], scope)) {
       case ((classes, lines, before, current), source @ BeExpressionUnsupported.OfClass(name)) =>
         (classes :+ WrittenPart(PartRole.ClassDefinition(name), name, writer.names.className(name), source.sourceFor(Python)), lines,
@@ -57,12 +63,13 @@ object BeToPython {
       .collect { case ((part, at), index) if !classes.drop(index + 1).exists(_.spelled == part.spelled) => part -> at }.unzip
     val kept = lines.zipWithIndex.filter(_._1.nonEmpty)
     val body = kept.map(_._1).mkString("\n")
-    val script = writer.withPreamble(body, (written.map(_.text) :+ body).mkString("\n"))
+    val unused = Option.when(unusedCode.nonEmpty)(unusedCode.map(writer.node(_, scope)._1).mkString("\n"))
+    val script = writer.withPreamble(body, ((written.map(_.text) :+ body) ++ unused).mkString("\n"))
     val preamble = script.length - body.length
     // A class is written before the first nonempty line of the statements after it.
     val offsets = kept.map(_._2).zip(kept.map(_._1.length + 1).scanLeft(0)(_ + _))
     val at = written.zip(before).map((part, index) => part.spelled -> (preamble + offsets.find(_._1 >= index).fold(body.length)(_._2))).toMap
-    (written, script, at)
+    (written, script, at, unused)
   }
 
   /** `expression` as one Python module, as execution runs it: startup as it is, without `def main()`. */
@@ -77,11 +84,6 @@ object BeToPython {
     val writer = Writer(expression, humanLanguage, withoutUnparsable)
     writer.node(expression, writer.initialScope)._1
   }
-
-  /** A turtle command as Python's standard `turtle` module spells it (`turtle.penup`), from the intrinsic table. */
-  def turtleCall(definition: BeDefineFunction): String =
-    IntrinsicSpellings.spelling(Python, Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), definition.inputs.size)
-      .getOrElse(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation())).mkString(".")
 
   private def asProgram(expression: BeExpression): BeExpression = expression match {
     case start: BeStartProgram => start

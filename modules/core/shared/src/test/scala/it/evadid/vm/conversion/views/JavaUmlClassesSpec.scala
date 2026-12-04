@@ -48,11 +48,11 @@ class JavaUmlClassesSpec extends FunSuite {
     val Seq(coachBox, playerBox) = found.classes: @unchecked
     assertEquals(coachBox.code, coach)
     assertEquals(coachBox.attributes.map(_.label), Seq("+name: String", "+role: String", "+experience: int"))
-    assertEquals(coachBox.functions.map(_.label), Seq("+trainTeam(): void", "+makeStrategy(): void"))
+    assertEquals(coachBox.functions.map(_.label), Seq("+trainTeam()", "+makeStrategy()"))
     assertEquals(playerBox.attributes.map(_.label), Seq("-count: int", "#position: String", "~jerseyNumber: int"))
     assertEquals(playerBox.attributes.map(_.isStatic), Seq(true, false, false))
     assertEquals(playerBox.functions.map(_.label), Seq("+Player(position: String, jerseyNumber: int)",
-      "+toString(): String", "+train(plan: java.util.Map<String, Integer>): void", "+train(): void"))
+      "+toString(): String", "+train(plan: java.util.Map<String, Integer>)", "+train()"))
     assertEquals(playerBox.functions.map(_.key.member.map(_.occurrence)), Seq(Some(0), Some(0), Some(0), Some(1)))
     assertEquals(found.entity(playerBox.key), Some(UmlSelectedEntity(UmlEntityKind.Class, "Player", player)))
     assertEquals(playerBox.attributes.head.entity, UmlSelectedEntity(UmlEntityKind.Attribute, "count", "private static int count;"))
@@ -100,7 +100,7 @@ class JavaUmlClassesSpec extends FunSuite {
     assertEquals(student.functions.map(_.label), Seq("+Student(name: String, age: int)", "~Student()", "+toString(): String",
       "-first(values: List<T>, rest: String...): T"))
     assert(student.functions.last.isStatic)
-    assertEquals(box(found, "Inner").functions.map(_.label), Seq("~f(): void"))
+    assertEquals(box(found, "Inner").functions.map(_.label), Seq("~f()"))
     assertEquals(found.relations, Seq(UmlRelation("Student", "Person", UmlRelation.Kind.Inheritance),
       UmlRelation("Student", "Comparable", UmlRelation.Kind.Realization), UmlRelation("Student", "Serializable", UmlRelation.Kind.Realization),
       UmlRelation("Student", "Course", UmlRelation.Kind.Association, Some("grades"), many = true),
@@ -115,7 +115,7 @@ class JavaUmlClassesSpec extends FunSuite {
     assertEquals(shape.functions.map(member => (member.label, member.isAbstract)), Seq("+area(): double" -> true, "+label(): String" -> false))
     val base = box(found, "Base")
     assert(base.isAbstract && !base.isInterface)
-    assertEquals(base.functions.map(member => (member.label, member.isAbstract)), Seq("#run(): void" -> true))
+    assertEquals(base.functions.map(member => (member.label, member.isAbstract)), Seq("#run()" -> true))
     assert(found.relations.contains(UmlRelation("Shape", "Named", UmlRelation.Kind.Inheritance)))
   }
 
@@ -123,7 +123,7 @@ class JavaUmlClassesSpec extends FunSuite {
     val found = diagram("class Main {\n  static int count = 0;\n  public static void main(String[] args) { draw(); }\n  static void draw() { }\n}")
     val main = box(found, "Main")
     assertEquals(main.attributes.map(_.label), Seq("~count: int"))
-    assertEquals(main.functions.map(_.label), Seq("+main(args: String[]): void", "~draw(): void"))
+    assertEquals(main.functions.map(_.label), Seq("+main(args: String[])", "~draw()"))
     assert(main.members.forall(_.isStatic))
   }
 
@@ -131,6 +131,6 @@ class JavaUmlClassesSpec extends FunSuite {
     val state = ProgrammingStateInternalRepresentation.single(Java, "class Open { void f() {", Set.empty)
     val Seq(open) = JavaUmlDiagram(state).classes: @unchecked
     assertEquals((open.name, open.code, open.members), ("open", "class Open { void f() {", Nil), "named by its entry")
-    assertEquals(box(diagram("class A { int x; this is not java; void f() { } }"), "A").members.map(_.label), Seq("~x: int", "~f(): void"))
+    assertEquals(box(diagram("class A { int x; this is not java; void f() { } }"), "A").members.map(_.label), Seq("~x: int", "~f()"))
   }
 }

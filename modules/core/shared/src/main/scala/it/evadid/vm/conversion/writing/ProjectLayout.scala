@@ -20,8 +20,10 @@ import scala.util.Try
   * in the format its [[ArchiveLayout.classOverrides]] entry names. The result is Layer 0 ([[RawProgram]]), which
   * [[it.evadid.vm.conversion.ProgrammingStateConverter.writeProject]] packs.
   *
-  * Writers keep detached scripts as `unused_code` functions of the global code, so [[ArchiveLayout.unusedCode]] has no
-  * modules to place yet.
+  * An archive's writers write the unused code (detached scripts, the `unused_code` functions) apart
+  * ([[LanguageWriter.writeWithUnusedCodeApart]]): it is the last module, in the format [[ArchiveLayout.unusedCode]]
+  * names (`UnusedCode.java`, `UnusedCode.jsh`, `unused_code.py`), or not written (with a warning) without one. A single file keeps it
+  * as the functions.
   */
 private[conversion] object ProjectLayout {
   /** The writers' output for one program, by source kind, in the order the format names the kinds. */
@@ -77,17 +79,20 @@ private[conversion] object ProjectLayout {
   private def parts(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, Written] =
     Pipeline.syncFromFunction(writeInfo) { program =>
       val kinds = this.kinds(format)
+      def written(writer: LanguageWriter) = format match {
+        case _: ProgrammingProjectFormat.Archive => writer.writeWithUnusedCodeApart(program, humanLanguage)
+        case _ => writer.write(program, humanLanguage)
+      }
       kinds.find(LanguageWriter.forKind(_).isEmpty) match {
         case Some(kind) => StepResult.Failed(unwritable(kind))
-        case None => StepResult.Succeeded(Written(program,
-          VectorMap.from(kinds.map(kind => kind -> LanguageWriter.forKind(kind).get.write(program, humanLanguage)))))
+        case None => StepResult.Succeeded(Written(program, VectorMap.from(kinds.map(kind => kind -> written(LanguageWriter.forKind(kind).get)))))
       }
     }
 
   private def kinds(format: ProgrammingProjectFormat): Vector[SourceKind] = format match {
     case ProgrammingProjectFormat.SingleFile(module) => Vector(module.kind)
     case ProgrammingProjectFormat.Archive(layout) =>
-      (layout.classes.kind +: layout.classOverrides.values.toVector.map(_.kind) :+ layout.globalCode.kind).distinct
+      ((layout.classes.kind +: layout.classOverrides.values.toVector.map(_.kind) :+ layout.globalCode.kind) ++ layout.unusedCode.map(_.kind)).distinct
     case ProgrammingProjectFormat.BlueJ(_) => Vector(SourceKind.JavaCompilationUnit)
   }
 
@@ -105,12 +110,8 @@ private[conversion] object ProjectLayout {
 
   private def failed(english: String, german: String): StepResult.Failed = StepResult.Failed(PipelineDiagnostic(PipelineMessage(english, german)))
 
-  private def unwritable(kind: SourceKind): PipelineDiagnostic = kind match {
-    case SourceKind.JavaStatements => PipelineDiagnostic(PipelineMessage(
-      "Java loose code (.jsh) is not written yet; Java's global code is written as the compilation unit Main.java.",
-      "Losen Java-Code (.jsh) schreibt noch kein Writer; Javas globaler Code wird als Übersetzungseinheit Main.java geschrieben."))
-    case other => PipelineDiagnostic(PipelineMessage(s"No writer writes ${other.persistedName}.", s"Kein Writer schreibt ${other.persistedName}."))
-  }
+  private def unwritable(kind: SourceKind): PipelineDiagnostic =
+    PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Writer schreibt ${kind.persistedName}."))
 
   /** Kinds whose text keeps the program's dependencies: Snap's project in its scene header
     * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), Eva's state in its JSON.
@@ -158,9 +159,13 @@ private[conversion] object ProjectLayout {
       else {
         val reference = written.byKind(layout.classes.kind)
         val unknown = layout.classOverrides.keySet -- reference.classNames
+        val unwritten = layout.unusedCode.isEmpty && written.byKind.values.exists(_.unusedCode.nonEmpty)
         val warnings = Option.when(unknown.nonEmpty)(PipelineDiagnostic(PipelineMessage(
           s"The program has no class ${unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", ")} to write in another format.",
-          s"Das Programm hat keine Klasse ${unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", ")}, die in einem anderen Format zu schreiben wäre."))).toVector
+          s"Das Programm hat keine Klasse ${unknown.map(_.universalInterpretation()).toVector.sorted.mkString(", ")}, die in einem anderen Format zu schreiben wäre."))).toVector ++
+          Option.when(unwritten)(PipelineDiagnostic(PipelineMessage(
+            "The layout writes no unused code: the program's detached scripts are left out.",
+            "Das Layout schreibt keinen ungenutzten Code: Die losen Skripte des Programms fehlen.")))
         val classes = reference.classNames.map { name =>
           val format = layout.classOverrides.getOrElse(name, layout.classes)
           format -> written.byKind(format.kind).parts.find(_.role == PartRole.ClassDefinition(name)).get
@@ -171,7 +176,8 @@ private[conversion] object ProjectLayout {
             classes.map(_._1).distinct.map(format => ("classes", format, classes.filter(_._1 == format).map(_._2)))
         }
         val global = written.byKind(layout.globalCode.kind).globalCode.map(part => (part.fileStem, layout.globalCode, Vector(part)))
-        val planned = classModules ++ global
+        val unused = layout.unusedCode.flatMap(format => written.byKind(format.kind).unusedCode.map(part => (part.fileStem, format, Vector(part))))
+        val planned = classModules ++ global ++ unused
         val ids = uniqueIds(planned.map((stem, format, _) => s"$stem.${format.fileExtension}"))
         val modules = planned.zip(ids).map { case ((_, format, parts), id) =>
           RawModule(ModuleId(id), format, writer(format.kind).module(written.byKind(format.kind), parts))

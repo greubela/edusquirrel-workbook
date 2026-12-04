@@ -57,24 +57,57 @@ it rejects encrypted entries, symlinks, split archives and unsupported compressi
 of the state's own kind holds it as written (Java or Python text trimmed, Snap's project XML); Eva's holds the shared
 tree's state. Otherwise [`ProjectLayout`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/ProjectLayout.scala)
 runs one [`LanguageWriter`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/LanguageWriter.scala) per kind the
-format names (`JavaWriter`, `PythonWriter`, `SnapWriter`, wrapping `BeToJava`, `BeToPython`, `BeToSnap`). Each writes the whole
+format names (`JavaWriter` and `JavaStatementsWriter`, `PythonWriter`, `SnapWriter`, wrapping `BeToJava`, `BeToPython`, `BeToSnap`). Each writes the whole
 program as parts — one per class, keyed by the class's canonical name, and the global code — and composes any selection of
 them into one module's text with the imports it needs. The layout then selects:
 
 | Format | Modules |
 | --- | --- |
 | `SingleFile` | One module `main.<ext>`, the whole program as its state of that language prints it |
-| `Archive`, `OneModulePerClass` | `<Class>.<ext>` per class (in its override's format), and the global code (`Main.java`, `main.py`) |
-| `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, and the global code |
+| `Archive`, `OneModulePerClass` | `<Class>.<ext>` per class (in its override's format), the global code (`Main.java`, `main.jsh`, `main.py`), and the unused code |
+| `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, the global code, and the unused code |
 | `BlueJ` | `<Class>.java` per class as written, with all imports and the comments before it, without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
 
 File names are unique ignoring case (`_2`, `_3`, … otherwise). A writer's meta information (Python's unshown
 visibilities) goes on its global-code module; Snap keeps it in the project's scene header. Writing fails, with a step
-diagnostic, when no writer writes a kind (Java loose code, `.jsh`, is not written yet, so `ArchiveLayout.default` cannot be
-written for now), when a Snap project would share the program with other kinds (it holds the whole program), or when the
+diagnostic, when a Snap project would share the program with other kinds (it holds the whole program), or when the
 writers of a mixed layout disagree on the classes (Python writes classes of static members only as module code). A plain
-single file drops meta information and libraries its text does not call, with a warning. Detached scripts stay
-`unused_code` functions of the global code, so `ArchiveLayout.unusedCode` places no modules yet.
+single file drops meta information and libraries its text does not call, with a warning.
+
+Unused code (detached scripts, the `unused_code` functions) stays in a single file's text. An archive's writers write it
+apart (`LanguageWriter.writeWithUnusedCodeApart`) as the last module, in the format `ArchiveLayout.unusedCode` names:
+`UnusedCode.java`, a class of the functions as static methods, `UnusedCode.jsh`, those methods alone, or `unused_code.py`, the functions; `None` leaves it
+out with a warning (`ArchiveLayout.default` writes it in its global code's format). Reading recognizes such a module by
+its reserved name (`ModuleId.holdsUnusedCode`, Layer 1's `Program.unusedCode`) and lowers its functions as module
+functions before the start (`def main()`, Java's first `main`), where converting Snap places detached scripts; so an
+archive reads back as its single file does (`UnusedCodeLayoutSpec`).
+
+### Java statements (`.jsh`)
+
+A `.jsh` module is loose Java code in JShell's syntax: imports, class declarations, methods and statements without an
+enclosing class. The Java frontend reads it as it reads loose code beside classes (`JavaToNeutral`): static fields and
+methods outside a class are module code, a `main` among them is the program's start, all other statements are the
+body of the entry function `main` (their variables are its locals); comments stay with what follows them.
+`JavaStatementsWriter` writes the generated `Main`'s members outside a class in the same spellings as `.java`, then
+its `main`'s body as statements, so it runs in JShell (`static` is optional there) and reads back as the `.java` does:
+
+```java
+static int count = 0;
+
+static int twice(int x) {
+    count = count + 1;
+    return 2 * x;
+}
+
+int y = twice(3);
+System.out.println(y + count);
+```
+
+`WritingRoundTripLawSpec` checks that law, `JShellExecutionSpec` the output against JShell. A `.jsh` keeps module
+comments, which `.java` drops. A program started by a class's static `main` (`class Main` + `Main.main()`) is
+written as that class, which reading starts as it starts a `.java` class, while JShell does not. JShell continues
+after a statement that throws; the libraries (`Turtle`) are not defined in a plain JShell. Importing a `.jsh` reads it
+to the shared tree, so the editor's Java state stays class-based.
 
 Each writer writes the Normalized form: no normalizing pattern rewrites anything a writer writes, alone or as a whole
 (`WritingRoundTripLawSpec`).

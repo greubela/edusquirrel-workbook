@@ -231,10 +231,10 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
 
   /** `catch (A e)` or `catch (A | B e)`. */
   private def catchClause[$: P](depth: Int): P[JavaCatchClause[Parsed]] =
-    P(ws ~ captured(P(keyword("catch") ~ ws ~ LPAR ~ ws ~ captured(P(modifiersAndAnnotations ~ javaType.rep(1, sep = ws ~ "|" ~ !"|" ~ ws) ~ ws ~ NAME)) ~
+    P(ws ~ captured(P(keyword("catch") ~ ws ~ LPAR ~ ws ~ captured(P(modifiersAndAnnotations ~ javaType.rep(1, sep = ws ~ "|" ~ !"|" ~ ws) ~ ws ~ captured(NAME))) ~
       ws ~ RPAR ~ ws ~ block(depth)))).map {
-      case (range, (parameterRange, (Decorations(modifiers, annotations), types, name), body)) =>
-        JavaCatchClause(range, JavaVariableDeclaration(parameterRange, name, types.head, None, modifiers, annotations), body, types.tail.toVector)
+      case (range, (parameterRange, (Decorations(modifiers, annotations), types, (nameRange, name)), body)) =>
+        JavaCatchClause(range, JavaVariableDeclaration(parameterRange, name, nameRange.span, types.head, None, modifiers, annotations), body, types.tail.toVector)
     }
 
   // Declarations and assignments
@@ -268,21 +268,21 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
 
   /** A declared name with brackets after it and its value, completed by the declaration's type and modifiers. */
   private def declarator[$: P]: P[(JavaType, Vector[JavaModifier], Vector[JavaAnnotation[Parsed]]) => JavaVariableDeclaration[Parsed]] =
-    captured(P(NAME ~ brackets ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
-      case (range, (name, bracketCount, value)) => (javaType, modifiers, annotations) =>
-        JavaVariableDeclaration(range, name, javaType, value, modifiers, annotations, bracketsAfterName = bracketCount)
+    captured(P(captured(NAME) ~ brackets ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
+      case (range, (nameRange, name, bracketCount, value)) => (javaType, modifiers, annotations) =>
+        JavaVariableDeclaration(range, name, nameRange.span, javaType, value, modifiers, annotations, bracketsAfterName = bracketCount)
     }
 
   private def variableDeclarationNoSemi[$: P]: P[JavaVariableDeclaration[Parsed]] =
-    captured(P(modifiersAndAnnotations ~ javaType ~ ws ~ NAME ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
-      case (range, (Decorations(modifiers, annotations), typ, name, value)) => JavaVariableDeclaration(range, name, typ, value, modifiers, annotations)
+    captured(P(modifiersAndAnnotations ~ javaType ~ ws ~ captured(NAME) ~ (ws ~ ASSIGN ~ ws ~ (arrayInitializer | expression)).?)).map {
+      case (range, (Decorations(modifiers, annotations), typ, (nameRange, name), value)) => JavaVariableDeclaration(range, name, nameRange.span, typ, value, modifiers, annotations)
     }
 
   /** A parameter: `final int x`, `String... rest`, `int values[]`. */
   private def parameter[$: P]: P[JavaVariableDeclaration[Parsed]] =
-    captured(P(modifiersAndAnnotations ~ javaType ~ (ws ~ "...").!.? ~ ws ~ NAME ~ brackets)).map {
-      case (range, (Decorations(modifiers, annotations), typ, varargs, name, bracketCount)) =>
-        JavaVariableDeclaration(range, name, typ, None, modifiers, annotations, varargs.nonEmpty, bracketCount)
+    captured(P(modifiersAndAnnotations ~ javaType ~ (ws ~ "...").!.? ~ ws ~ captured(NAME) ~ brackets)).map {
+      case (range, (Decorations(modifiers, annotations), typ, varargs, (nameRange, name), bracketCount)) =>
+        JavaVariableDeclaration(range, name, nameRange.span, typ, None, modifiers, annotations, varargs.nonEmpty, bracketCount)
     }
 
   private def assignment[$: P]: P[JavaStatement[Parsed]] =
@@ -376,8 +376,10 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
       case (range, (parameters, body)) => JavaLambda(range, parameters.toVector, body)
     }
 
-  private def lambdaParameters[$: P]: P[Seq[String]] =
-    P(NAME.map(Seq(_)) | LPAR ~ ws ~ (parameter.map(_.name) | NAME).rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR)
+  private def lambdaParameters[$: P]: P[Seq[(String, SourceSpan)]] = {
+    def untyped = captured(NAME).map((range, name) => (name, range.span))
+    P(untyped.map(Seq(_)) | LPAR ~ ws ~ (parameter.map(value => (value.name, value.nameSpan)) | untyped).rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR)
+  }
 
   private def conditional[$: P]: P[JavaExpression[Parsed]] =
     P(logicalOr ~ (ws ~ "?" ~ ws ~ expression ~ ws ~ ":" ~ ws ~ expression).?).map {
