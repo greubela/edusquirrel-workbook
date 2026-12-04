@@ -33,18 +33,18 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
   }
 
   test("each line's slice spans exactly the height the editor reports for it where its rows fit") {
-    val first = python("while True:\n    print(1)", List(0.0, 60.0, 70.0))
-    val second = python("while True:\n    print(123456789)", List(0.0, 60.0, 70.0))
+    val first = python("while True:\n    print(1)", List(0.0, 70.0, 70.0))
+    val second = python("while True:\n    print(123456789)", List(0.0, 70.0, 70.0))
     assertEquals(first.rows.keySet, Set(1, 2))
     assertEquals(first.rows(1).slices.head.image, second.rows(1).slices.head.image, "drawings ignore expression labels")
-    assertEquals(first.rows(1).slices.head.span, 60.0)
+    assertEquals(first.rows(1).slices.head.span, 70.0)
     assertEquals(first.rows(2).slices.head.span, 70.0)
     val slice = first.rows(2).slices.head
     assertEqualsDouble(slice.top + slice.span, slice.height, 1e-9, "the last line's slice ends with the drawing")
-    assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 60.0, 1e-9)
+    assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 70.0, 1e-9)
   }
 
-  test("a program with calls, a loop and decisions draws its rows on their lines with 1 px flow lines") {
+  test("a program with calls, a loop and decisions draws its rows on their lines with 2 px flow lines") {
     val source = """void main() {
                    |    a();
                    |    while (x > 0) {
@@ -70,16 +70,16 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
       .map(row => row.line -> row.kind),
       List(4 -> "if", 6 -> "endif", 7 -> "if", 9 -> "elseif", 11 -> "nextelseif", 13 -> "else", 15 -> "endelseif"))
     assertEquals(rendered.rows.keySet, (1 to 17).toSet)
-    // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop split (8), decision splits (6), the
+    // Lines are as high as their rows in 6 px segments: start (3), calls (2), loop split (8), decision splits (6), the
     // else ifs' splits (6), the cross on the else line (4); the ends move onto the closing braces: if (7), the else if
     // chain's union (5), loop (5), stop (3).
-    assertEquals(rendered.minLineHeights, Map(1 -> 15.0, 2 -> 10.0, 3 -> 40.0, 4 -> 30.0, 5 -> 10.0, 6 -> 35.0, 7 -> 30.0,
-      8 -> 10.0, 9 -> 30.0, 10 -> 10.0, 11 -> 30.0, 12 -> 10.0, 13 -> 20.0, 14 -> 10.0, 15 -> 25.0, 16 -> 25.0, 17 -> 15.0))
+    assertEquals(rendered.minLineHeights, Map(1 -> 18.0, 2 -> 12.0, 3 -> 48.0, 4 -> 36.0, 5 -> 12.0, 6 -> 42.0, 7 -> 36.0,
+      8 -> 12.0, 9 -> 36.0, 10 -> 12.0, 11 -> 36.0, 12 -> 12.0, 13 -> 24.0, 14 -> 12.0, 15 -> 30.0, 16 -> 30.0, 17 -> 18.0))
     val drawn = svg(rendered.rows(1).slices.head.image)
     val nodes = drawn.querySelectorAll("path")
     val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
       .flatMap(node => Option(node.getAttribute("stroke-width")).map(_.toDouble))
-    assert(strokes.nonEmpty && strokes.forall(_ >= 1.0), strokes)
+    assert(strokes.nonEmpty && strokes.forall(_ == 2.0), strokes)
   }
 
   test("closing rows move onto the closing-brace lines that follow them") {
@@ -94,7 +94,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
 
   test("function diagrams stay independent and blank source rows do not become content shapes") {
     val rendered = python("def draw():\n    print(1)\n\nprint(2)")
-    assertEquals(rendered.rows.keySet, Set(1, 2, 3), "the graph's end takes the blank line after it")
+    assertEquals(rendered.rows.keySet, Set(1, 2), "the graph ends on its last statement, not the blank line after it")
     assertEquals(rendered.rows(2).slices.size, 1)
     assertEquals(rendered.rows(2).slices.head.x, 0.0)
     assert(rendered.rows.values.flatMap(_.slices).forall(slice => svg(slice.image).querySelectorAll("text").length == 0))

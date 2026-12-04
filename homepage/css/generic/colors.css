@@ -251,9 +251,7 @@
 
     /* REMOVE DEFAULTS FROM EVERYTHING */
 
-    textarea, textarea:hover, textarea:focus,
-    button, button:hover, button:focus,
-    input, input:hover, input:focus {
+    textarea, button, input {
         padding: var(--space-md);
 
         outline: none;
@@ -274,18 +272,16 @@
         cursor: pointer;
     }
 
+    /* Hover and focus only recolour: they never change padding, borders or other geometry (see AGENTS.md). */
     textarea:hover,
     button:hover {
-        background-color: var(--color-background-workarea-interactible);
-        border: var(--space-borders) solid var(--color-background-colored-accented);
-        outline: none;
+        background-color: var(--color-button-hover);
+        border-color: var(--color-background-colored-accented);
     }
 
     textarea:focus,
     button:focus {
-        background-color: var(--color-background-workarea-interactible);
-        border: var(--space-borders) solid var(--color-background-colored-accented-strong);
-        outline: none;
+        border-color: var(--color-background-colored-accented-strong);
     }
 
     .button-svg {

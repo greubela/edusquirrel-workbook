@@ -268,11 +268,9 @@
     border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
     pointer-events: none;
 }
-/* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); the gutters beside them
-   centre theirs alike. */
-.edusquirrel-code-mirror .cm-lineNumbers .cm-gutterElement,
-.edusquirrel-code-mirror .cm-foldGutter .cm-gutterElement,
-.edusquirrel-code-mirror .cm-edusquirrel-line-markers .cm-gutterElement {
+/* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
+   them centres its elements alike. */
+.edusquirrel-code-mirror .cm-gutter:not(.cm-flowchart-gutter) .cm-gutterElement {
     display: flex;
     align-items: center;
 }

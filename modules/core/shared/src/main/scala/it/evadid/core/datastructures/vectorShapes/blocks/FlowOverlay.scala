@@ -350,14 +350,20 @@ object FlowShape {
   /** The width of one control-flow column in segments; its flow line runs in the middle. */
   val columnSegments = 4
 
-  /** A straight row with an arrow per four segments of height. */
+  /** A straight row with an arrow per four segments of height; a row of at least three of them still takes one,
+    * closer to the line pieces around it.
+    */
   private def directed(path: FlowPath, segment: Double, center: Point[Double], lineHeight: Double): (FlowPath, List[Point[Double]]) = {
     val arrowStep = segment * 4
     val arrowHeight = segment / 5.0 * 9.0
     val gap = segment / 5.0
-    val lineLength = arrowStep - arrowHeight - gap
+    val count = (lineHeight / arrowStep).toInt match {
+      case 0 if lineHeight >= 0.75 * arrowStep => 1
+      case whole => whole
+    }
+    val lineLength = math.min(arrowStep - arrowHeight - gap, lineHeight - arrowHeight - 2 * gap)
     val top = center.y - lineHeight / 2
-    val arrows = (0 until (lineHeight / arrowStep).toInt).toList
+    val arrows = (0 until count).toList
     val withArrows = arrows.foldLeft(path) { (current, _) =>
       current.changeLastPath(_.verticalLineWithHeight(lineLength / 2).moveToRel(Dimension(0.0, arrowHeight + 2 * gap))
         .verticalLineWithHeight(lineLength / 2))

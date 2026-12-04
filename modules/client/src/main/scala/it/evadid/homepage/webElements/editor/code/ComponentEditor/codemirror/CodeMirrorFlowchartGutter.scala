@@ -12,8 +12,8 @@ object CodeMirrorFlowchartGutter {
   private val gutterLogger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("CodeMirrorFlowchartGutter"))
   /** The height of a line the editor has not reported. */
   private val fallbackLineHeight = 20.0
-  /** The control-flow unit in pixels; flow lines are a fifth of it wide, so 5 keeps them at least 1 px wide. */
-  private val segment = 5.0
+  /** The control-flow unit in pixels; flow lines are a third of it (2 px) wide. */
+  private val segment = 6.0
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). An
     * else row stays on its own line: the `else`, or the decision of an `else if`/`elif`.
     */
@@ -70,7 +70,7 @@ object CodeMirrorFlowchartGutter {
       .filter(_._2 > 0)
     def lineHeight(line: Int) =
       math.max(lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight), required.getOrElse(line, 0.0))
-    val config = BlockRenderingConfig(segmentSize = segment)
+    val config = BlockRenderingConfig(segmentSize = segment, flowStrokeFraction = 1.0 / 3)
 
     def depthOf(plan: List[FlowchartGutter.FlowLine]) =
       chart.nodes.filter(node => plan.exists(_.line == node.line)).map(_.depth).minOption.getOrElse(0)
