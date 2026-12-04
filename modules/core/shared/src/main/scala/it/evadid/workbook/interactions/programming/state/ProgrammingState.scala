@@ -40,26 +40,29 @@ sealed trait ProgrammingState {
     case state: ProgrammingStateInternalRepresentation => state.copy(raw = state.raw.copy(dependencies = state.availableDependencies ++ added))
   }
 
-  /** Parsing, conversions and analyses of this state, computed once; calls into libraries it does not depend on are
-    * its unknown dependency.
+  /** This program as the shared tree ([[it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression]], kept per
+    * state); a program that does not read throws its failure. Calls into libraries it does not depend on are its unknown
+    * dependency.
     */
-  lazy val derivations: it.evadid.vm.conversion.ProgrammingStateDerivations = new it.evadid.vm.conversion.ProgrammingStateDerivations(this)
-  /** This program in `language` ([[it.evadid.vm.conversion.ProgrammingStateDerivations.convertToLanguage]]). */
-  def convertToLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage)
-      : it.evadid.vm.conversion.layer.PipelineResult[ProgrammingState] = derivations.convertToLanguage(language)
-  def toBeExpression: ProgrammingStateBeExpression = derivations.expression
-  /** Java source text of this state. */
-  def toJavaCode: String = derivations.javaCode
-  /** Python source text of this state. */
-  def toPythonCode: String = derivations.pythonCode
-  /** Snap project XML of this state. */
-  def toSnapXml: String = derivations.snapXml
-  /** The Snap project of this state; unreadable or unconvertible programs fail like their conversion. */
-  def toSnapScalaModel: ProgrammingStateSnapScalaModel = derivations.snapModel.fold(failure => throw failure, identity)
-  /** This program as a Java state: a Java state itself, otherwise converter 3 of [[toBeExpression]]. */
-  def toJavaState: ProgrammingStateInternalRepresentation = derivations.javaState
-  /** This program as a Python state: a Python state itself, otherwise converter 3 of [[toBeExpression]]. */
-  def toPythonState: ProgrammingStateInternalRepresentation = derivations.pythonState
+  def toBeExpression: ProgrammingStateBeExpression = it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression(this).orThrow
+  /** Java source text of this state ([[toJavaState]]). */
+  def toJavaCode: String = toJavaState.text
+  /** Python source text of this state ([[toPythonState]]). */
+  def toPythonCode: String = toPythonState.text
+  /** Snap project XML of this state ([[toSnapScalaModel]]). */
+  def toSnapXml: String = toSnapScalaModel.projectXml
+  /** The Snap project of this state: a Snap state itself, otherwise its conversion. */
+  def toSnapScalaModel: ProgrammingStateSnapScalaModel = in(SnapLanguage) { case state: ProgrammingStateSnapScalaModel => state }
+  /** This program as a Java state: a Java state itself, otherwise its conversion. */
+  def toJavaState: ProgrammingStateInternalRepresentation = in(Java) { case state: ProgrammingStateInternalRepresentation => state }
+  /** This program as a Python state: a Python state itself, otherwise its conversion. */
+  def toPythonState: ProgrammingStateInternalRepresentation = in(Python) { case state: ProgrammingStateInternalRepresentation => state }
+
+  /** This program in `language` as that language's state: itself in its own language, otherwise
+    * [[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]] (kept per state), whose failure it throws.
+    */
+  private def in[S](language: ProgrammingLanguage)(state: PartialFunction[ProgrammingState, S]): S =
+    state(if language == associatedLanguage then this else it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage(this, language).orThrow)
 
   def associatedLanguage: ProgrammingLanguage = this match {
     case _: ProgrammingStateSnapScalaModel => SnapLanguage
@@ -75,21 +78,17 @@ sealed trait ProgrammingLanguageState extends ProgrammingState {
 }
 
 object ProgrammingState {
-  /** The explicit state of `rawString` written in `language`: Java and Python its internal representation, read by the
-    * language's parse step ([[ProgrammingStateInternalRepresentation.fromRaw]]), Snap XML its project model (blank XML
-    * the empty project). Its dependencies are `dependencies`, the text's context (e.g. the exercise's): text without a
+  /** The explicit state of `rawString` written in `language`, converter 1
+    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]], which keeps the reading's diagnostics): Java and
+    * Python its internal representation, read by the language's parse step, Snap XML its project model (blank XML the
+    * empty project). Its dependencies are `dependencies`, the text's context (e.g. the exercise's): text without a
     * context has none, and calls of a library it does not depend on are its unknown dependency
-    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.calledLibraries]] reports them). This dispatches to the one
-    * raw-to-state converter of each language.
-    * @throws IllegalArgumentException for a language without a programming state
-    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for unreadable Snap XML
+    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.calledLibraries]] reports them).
+    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for unreadable Snap XML and a language without a
+    *   programming state
     */
   def fromRaw(rawString: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingState =
-    language match {
-      case Java | Python => ProgrammingStateInternalRepresentation.fromRaw(rawString, language, dependencies)
-      case SnapLanguage => ProgrammingStateSnapScalaModel.fromRaw(rawString, dependencies)
-      case other => throw IllegalArgumentException(s"$other source has no programming state.")
-    }
+    it.evadid.vm.conversion.ProgrammingStateConverter.readState(rawString, language, dependencies).orThrow
 
   // The current wire schema, derived from typed payloads; Java and Python are always written as their internal
   // representation.
@@ -294,7 +293,7 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
 
   /** This program with its text replaced by `edited`, read as raw text keeping the meta information and libraries. */
   def withText(edited: String): ProgrammingStateInternalRepresentation =
-    it.evadid.vm.conversion.ProgrammingStateConverter.readState(edited, associatedLanguage, availableDependencies, raw.modules.head.meta).orThrow
+    ProgrammingStateInternalRepresentation.fromRaw(edited, associatedLanguage, availableDependencies, raw.modules.head.meta)
 
   /** This program with its owners replaced by `edited`, each where it was read from, the rest of the text as written
     * ([[it.evadid.vm.editing.text.ProgramOwners.written]]): the meta information and libraries stay.
@@ -428,11 +427,16 @@ object ProgrammingStateInternalRepresentation {
   /** The empty program of `language`. */
   def empty(language: ProgrammingLanguage): ProgrammingStateInternalRepresentation = single(language, "", Set.empty)
 
-  /** Converter 1 for Java and Python: raw text read by the language's parse step
+  /** Converter 1 for Java and Python: raw text read by the language's parse step as the only module with `meta`
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]], which also keeps the reading's warnings).
+    * @throws IllegalArgumentException for another language
     */
-  def fromRaw(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateInternalRepresentation =
-    it.evadid.vm.conversion.ProgrammingStateConverter.readState(text, language, dependencies).orThrow
+  def fromRaw(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
+      meta: it.evadid.vm.conversion.project.ModuleMeta = it.evadid.vm.conversion.project.ModuleMeta.empty): ProgrammingStateInternalRepresentation =
+    it.evadid.vm.conversion.ProgrammingStateConverter.readState(text, language, dependencies, meta).orThrow match {
+      case state: ProgrammingStateInternalRepresentation => state
+      case _ => throw IllegalArgumentException(s"$language source has no internal representation.")
+    }
 
   private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python).map(language =>
     language -> of(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), language).text).toMap

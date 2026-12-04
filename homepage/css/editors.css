@@ -63,6 +63,8 @@
     border-color: var(--control-accent);
     color: var(--control-accent);
 }
+/* Its icon warns, as Run's and the tabs' do, while committing would rewrite code. */
+.eva-editor__commit > .eva-editor__commit-warning { color: var(--editor-warning-ink, currentColor); }
 /* Run warns while committing the drafts first would rewrite code; its tooltip and description list the rewrites. */
 .programming-execution__warning {
     width: 14px;

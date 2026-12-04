@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode
+import it.evadid.vm.conversion.javacode.{JavaMethodDef, MoveMainMethodsToGlobalCode}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
@@ -10,8 +10,9 @@ import upickle.default.ReadWriter
 
 /** A main method of a program: where a run of it can start ([[ProgrammingStateConverter.mainEntries]]). `path` names it
   * as definitions are named ([[StructurePath]], e.g. `[class Main, function main(String[])]`); `span` is its
-  * definition's span in the text of `module`, as [[ProgrammingStateConverter.definitionPaths]] gives it, without
-  * Python's decorators: it starts on the line declaring it (`def main():`), where editors place its flag.
+  * definition's span in the text of `module`, as [[ProgrammingStateConverter.definitionPaths]] gives it, without Java's
+  * annotations or Python's decorators: it starts at its signature (`public static void main(…)`, the line of
+  * `def main():`), where editors place its flag.
   */
 final case class MainEntry(path: StructurePath, module: ModuleId, span: SourceSpan) derives ReadWriter {
   /** What holds it: its class (`[class Main]`), or Python's module code. */
@@ -46,12 +47,13 @@ object MainEntry {
             val offset = function.span.start
             val path = StructurePath.at(defined, language, offset)
             val span = defined.find(entry => entry.path == path && entry.span.contains(offset)).fold(function.span)(_.span)
-            MainEntry(path, function.origin.module, function match {
-              case python: PythonFunctionDef[?] =>
-                val text = parsed.source.texts(function.origin.module)
-                SourceLines(text).span(SourceText.indentationStart(text, python.signature.start), span.end)
-              case _ => span
-            })
+            val text = parsed.source.texts(function.origin.module)
+            val signature = function match {
+              case java: JavaMethodDef[?] => java.signature.start
+              case python: PythonFunctionDef[?] => SourceText.indentationStart(text, python.signature.start)
+              case _ => span.start
+            }
+            MainEntry(path, function.origin.module, SourceLines(text).span(signature, span.end))
           })))
       }
   }.cached(Some(32))

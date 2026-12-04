@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.ProgramExecution
 import it.evadid.vm.simulation.data.SudokuGrid
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
@@ -23,13 +24,14 @@ final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataV
   private given ExecutionContext = ExecutionContext.global
 
   private def run(value: ProgrammingState): Either[String, ProgramExecution] =
-    try {
-      val program = value.toBeExpression
-      if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
-        Left("The program contains unsupported or unfinished source.")
-      else Right(program.execute(view.call))
+    ProgrammingStateConverter.toBeExpression(value).toEither.left.map(_.getMessage).flatMap { program =>
+      try {
+        if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
+          Left("The program contains unsupported or unfinished source.")
+        else Right(program.execute(view.call))
+      }
+      catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
     }
-    catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
 
   private val executions: Signal[Option[Either[String, ProgramExecution]]] =
     state.signal.changes.debounce(300).toSignal(state.now())

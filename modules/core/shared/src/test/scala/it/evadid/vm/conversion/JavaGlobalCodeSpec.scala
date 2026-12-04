@@ -33,7 +33,7 @@ class JavaGlobalCodeSpec extends FunSuite {
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     // From the expression: Java's notice that int overflow is not kept does not count here.
-    val result = state.toBeExpression.convertToLanguage(language)
+    val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     assert(!result.losesFunctionality, s"$language: ${result.messages}")
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }

@@ -38,16 +38,12 @@ while IFS= read -r -d '' key && IFS= read -r -d '' _; do
   fi
 done < "$DEPLOY_TMP/client-env"
 
-# The FTP client and the CodeMirror packages are locked dependencies of the repository; reinstall
-# whenever node_modules is missing a package or no longer matches package-lock.json.
+# The FTP client is a locked dependency of the repository; reinstall whenever node_modules is
+# missing a package or no longer matches package-lock.json.
 if ! (cd "$REPO_ROOT" && npm ls --all >/dev/null 2>&1); then
   log "node_modules does not match package-lock.json; installing the repository's Node dependencies (npm ci)"
   (cd "$REPO_ROOT" && npm ci --no-audit --no-fund) || die "npm ci failed"
 fi
-
-# The client loads CodeMirror from a bundle of the locked packages.
-log "building the CodeMirror bundle"
-(cd "$REPO_ROOT" && node tools/dev/build-codemirror.mjs) || die "building the CodeMirror bundle failed"
 
 # The webspace mirrors the repository layout; stage its published part.
 SITE="$REPO_ROOT/tmp/work/deployment/webspace"

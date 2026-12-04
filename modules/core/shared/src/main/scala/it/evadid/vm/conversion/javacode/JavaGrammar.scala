@@ -305,20 +305,26 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
     P(LESS ~ ws ~ ((annotation ~ ws).rep ~ NAME ~ (ws1 ~ keyword("extends") ~ ws1 ~ javaType.rep(1, sep = ws ~ "&" ~ !"&" ~ ws)).?)
       .rep(1, sep = ws ~ COMMA ~ ws) ~ ws ~ GREATER).map(_.map((_, name, bounds) => JavaTypeParameter(name, bounds.toVector.flatten)).toVector)
 
+  /** Annotations written before a declaration's modifiers. */
+  private def leadingAnnotations[$: P]: P[Vector[JavaAnnotation[Parsed]]] = P((annotation ~ ws).rep).map(_.toVector)
+
   /** A method or constructor; a method with a result type may have no body (`;`), an annotation type's member a
-    * `default` value. A record's compact constructor has no parameter list.
+    * `default` value. A record's compact constructor has no parameter list. Its signature follows its leading
+    * annotations.
     */
   private def methodDef[$: P](depth: Int): P[JavaStatement[Parsed]] =
-    captured(P(modifiersAndAnnotations ~ (typeParameters ~ ws).? ~ methodNameAndType ~ ws ~ LPAR ~ ws ~ parameters.? ~ ws ~ RPAR ~ brackets ~
-      (ws ~ keyword("throws") ~ ws1 ~ javaType.rep(1, sep = ws ~ COMMA ~ ws)).? ~ (ws ~ keyword("default") ~ ws1 ~ (arrayInitializer | expression)).? ~
+    captured(P(leadingAnnotations ~ captured(modifiersAndAnnotations ~ (typeParameters ~ ws).? ~ methodNameAndType ~ ws ~ LPAR ~ ws ~
+      parameters.? ~ ws ~ RPAR ~ brackets ~ (ws ~ keyword("throws") ~ ws1 ~ javaType.rep(1, sep = ws ~ COMMA ~ ws)).?) ~
+      (ws ~ keyword("default") ~ ws1 ~ (arrayInitializer | expression)).? ~
       ws ~ (block(depth + 1).map(Option(_)) | SEMI.map(_ => Option.empty[JavaBlock[Parsed]])))
-      .filter { case (_, _, (returnType, _), _, _, _, _, body) => body.nonEmpty || returnType.nonEmpty }).map {
-      case (range, (Decorations(modifiers, annotations), typeParameters, (returnType, name), params, bracketCount, throws, defaultValue, body)) =>
-        JavaMethodDef(range, name, modifiers, returnType, params.getOrElse(Vector.empty), body, typeParameters.getOrElse(Vector.empty),
-          throws.toVector.flatten, annotations, bracketCount, defaultValue)
-    } | captured(P(modifiersAndAnnotations ~ NAME ~ ws ~ block(depth + 1))).map {
-      case (range, (Decorations(modifiers, annotations), name, body)) =>
-        JavaMethodDef(range, name, modifiers, None, Vector.empty, Some(body), annotations = annotations, compact = true)
+      .filter { case (_, (_, (_, _, (returnType, _), _, _, _)), _, body) => body.nonEmpty || returnType.nonEmpty }).map {
+      case (range, (leading, (signature, (Decorations(modifiers, annotations), typeParameters, (returnType, name), params, bracketCount, throws)),
+          defaultValue, body)) =>
+        JavaMethodDef(range, name, modifiers, returnType, params.getOrElse(Vector.empty), body, signature.span, typeParameters.getOrElse(Vector.empty),
+          throws.toVector.flatten, leading ++ annotations, bracketCount, defaultValue)
+    } | captured(P(leadingAnnotations ~ captured(modifiersAndAnnotations ~ NAME) ~ ws ~ block(depth + 1))).map {
+      case (range, (leading, (signature, (Decorations(modifiers, annotations), name)), body)) =>
+        JavaMethodDef(range, name, modifiers, None, Vector.empty, Some(body), signature.span, annotations = leading ++ annotations, compact = true)
     }
 
   private def typeKind[$: P]: P[JavaTypeKind] = P(

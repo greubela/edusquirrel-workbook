@@ -7,8 +7,8 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, SourceSpan,
-  StepResult, StructurePath}
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
+  PipelineStepInfo, SourceSpan, StepResult, StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.project.*
@@ -17,7 +17,7 @@ import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenPr
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
-  SnapStateMetaInformation}
+  ProgrammingStateSnapScalaModel, SnapStateMetaInformation}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -67,29 +67,40 @@ object ProgrammingStateConverter {
     */
   def parse(raw: RawProgram): PipelineResult[ParsedProgram] = Pipelines.parse(raw)
 
-  /** Converter 1 for Java and Python: `typed` read by the language's parse step as the program's only module with
-    * `meta`, keeping the reading's diagnostics; the text is trimmed and Python's block headers without a body receive
-    * `pass`, as students type them; a blank text is the empty program ([[ProgrammingStateInternalRepresentation.emptyProgramText]]).
-    * Its libraries are `dependencies` (the text's context, e.g. the exercise's) and, for Java, those whose verbatim
-    * classes it holds (the `Turtle` of a downloaded project): such classes leave the text, as they are the library's,
-    * not the program's; edited copies stay the program's. Libraries the text calls are not added ([[calledLibraries]]).
+  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw, "Take the program's language", "Die Sprache des Programms nehmen")
+  private val snapStateInfo = PipelineStepInfo("snap-state", PipelineLayer.Parsed, "Read the Snap project", "Das Snap-Projekt lesen")
+
+  /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
+    * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]] throws its failure). Java and
+    * Python: `typed` read by the language's parse step as the program's only module with `meta`; the text is trimmed and
+    * Python's block headers without a body receive `pass`, as students type them; a blank text is the empty program
+    * ([[ProgrammingStateInternalRepresentation.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
+    * e.g. the exercise's) and, for Java, those whose verbatim classes it holds (the `Turtle` of a downloaded project):
+    * such classes leave the text, as they are the library's, not the program's; edited copies stay the program's.
+    * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project
+    * ([[ProgrammingStateSnapScalaModel.fromRaw]]); other languages have no state.
     */
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
-      meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingStateInternalRepresentation] = {
-    val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
-      else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
-    def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
-      dependencies ++ libraries, meta)
-    val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies, meta)
-    Pipeline.continue(parse(read.raw)) {
-      case ParsedProgram.Java(parsed) =>
-        val libraries = parsed.program.classDefinitions.flatMap(_.statements).collect { case owner: javacode.JavaClassDef[?] => owner.span }
-          .flatMap(span => it.evadid.vm.conversion.dependencies.KnownDependencies.ofJavaDefinition(text.substring(span.start, span.end)).map(span -> _))
-        PipelineResult.Succeeded(if libraries.isEmpty then state(text, Set.empty)
-          else state(it.evadid.vm.conversion.layer.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
-            libraries.map(_._2).toSet))
-      case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
-    }
+      meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingState] = language match {
+    case AppLanguage.Java | AppLanguage.Python =>
+      val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
+        else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
+      def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
+        dependencies ++ libraries, meta)
+      val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies, meta)
+      Pipeline.continue(parse(read.raw)) {
+        case ParsedProgram.Java(parsed) =>
+          val libraries = parsed.program.classDefinitions.flatMap(_.statements).collect { case owner: javacode.JavaClassDef[?] => owner.span }
+            .flatMap(span => it.evadid.vm.conversion.dependencies.KnownDependencies.ofJavaDefinition(text.substring(span.start, span.end)).map(span -> _))
+          PipelineResult.Succeeded(if libraries.isEmpty then state(text, Set.empty)
+            else state(it.evadid.vm.conversion.layer.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
+              libraries.map(_._2).toSet))
+        case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
+      }
+    case AppLanguage.SnapLanguage =>
+      Pipeline.syncFromFunction(snapStateInfo)((xml: String) => StepResult.Succeeded(ProgrammingStateSnapScalaModel.fromRaw(xml, dependencies)))(typed)
+    case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"$other source has no programming state.",
+      s"$other-Quelltext hat keinen Programmzustand.")))
   }
 
   /** `raw` read to the shared tree, with the patterns reading applied, where the bound parts come from and the libraries
@@ -100,6 +111,19 @@ object ProgrammingStateConverter {
 
   /** `raw` as the shared tree ([[read]]). */
   def toBeExpression(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] = read(raw).map(_.program)
+
+  /** Converter 2 of any state, kept per state: a Java or Python state's program [[read]], a Snap project by
+    * [[readSnap]], the shared tree as it is; a program defining a class of a library it depends on fails.
+    */
+  def toBeExpression(state: ProgrammingState): PipelineResult[ProgrammingStateBeExpression] = StateConversion.reading(state).map(_.program)
+
+  /** `state` in `language`, kept per state and language: in its own language itself (a Snap project without its
+    * generated images); otherwise what reading it to the shared tree applied and reported ([[toBeExpression]]), then the
+    * writing step of `language` (converter 3) with what that language cannot hold. Unfinished or unsupported source of
+    * another language fails the writing step at the part, located in the text and described as reading reported it.
+    */
+  def convertToLanguage(state: ProgrammingState, language: ProgrammingLanguage): PipelineResult[ProgrammingState] =
+    StateConversion.converting(state -> language)
 
   /** The known libraries `raw`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]]);
     * none when it does not read. Reading never adds them: an editor or exercise reading text without a context adds
@@ -143,12 +167,11 @@ object ProgrammingStateConverter {
         case _ => program
       })))
 
-  /** What converting `state` to each of `targets` does ([[ProgrammingState.convertToLanguage]]): blocked, lossless or
-    * with its changes located by definition, and what reading a Java or Python state changes: its reading steps'
-    * diagnostics before a failure (the patterns applied, the parts made unsupported), each located by the innermost
-    * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the
-    * program is converted). The state's own language converts losslessly. Workers compute it for editors
-    * ([[ConversionAnalysis]]).
+  /** What converting `state` to each of `targets` does ([[convertToLanguage]]): blocked, lossless or with its changes
+    * located by definition, and what reading a Java or Python state changes: the patterns its reading steps applied
+    * before a failure (the parts made unsupported included; not its losses), each located by the innermost definition
+    * holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program is
+    * converted). The state's own language converts losslessly. Workers compute it for editors ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
     val raw = state match {
@@ -156,8 +179,9 @@ object ProgrammingStateConverter {
       case _ => None
     }
     val definitions = ConversionAnalysis.definitionsOf(raw)
-    ConversionAnalysis(raw.fold(Vector.empty)(program => ConversionAnalysis.changes(read(program).warnings, definitions)),
-      targets.distinct.map(language => language -> ConversionAnalysis.target(state.convertToLanguage(language), definitions)).toMap)
+    ConversionAnalysis(raw.fold(Vector.empty)(program => ConversionAnalysis.changes(read(program).warnings, definitions)
+        .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
+      targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap)
   }
 
   /** The patterns reading `language` may apply, per layer in pipeline order, each layer's in the order they apply: what

@@ -276,12 +276,15 @@ private[conversion] final case class JavaClassDef[P](origin: Origin, name: Strin
   def members: Vector[JavaStatement[P]] = body.statements
 }
 
-/** A method, or a constructor (no `returnType`); an abstract or interface method has no `body`. `bracketsAfterName`
-  * counts `[]` after the parameters (`int values()[]`); an annotation type's member may have a `defaultValue`; a
-  * record's compact constructor has no parameter list (`compact`).
+/** A method, or a constructor (no `returnType`); an abstract or interface method has no `body`. Its span includes its
+  * annotations; `signature` spans its header after the annotations written before it, from its first modifier (or
+  * type parameters, type or name) to the end of its parameters or `throws` clause, where its name is written.
+  * `bracketsAfterName` counts `[]` after the parameters (`int values()[]`); an annotation type's member may have a
+  * `defaultValue`; a record's compact constructor has no parameter list (`compact`).
   */
 private[conversion] final case class JavaMethodDef[P](origin: Origin, name: String, modifiers: Vector[JavaModifier], returnType: Option[JavaType],
-    parameters: Vector[JavaVariableDeclaration[P]], body: Option[JavaBlock[P]], typeParameters: Vector[JavaTypeParameter] = Vector.empty,
+    parameters: Vector[JavaVariableDeclaration[P]], body: Option[JavaBlock[P]], signature: SourceSpan,
+    typeParameters: Vector[JavaTypeParameter] = Vector.empty,
     throws: Vector[JavaType] = Vector.empty, annotations: Vector[JavaAnnotation[P]] = Vector.empty, bracketsAfterName: Int = 0,
     defaultValue: Option[JavaExpression[P]] = None, compact: Boolean = false) extends JavaStatement[P] {
   override def children: Seq[GenericAstElement] = (annotations ++ parameters ++ defaultValue) ++ body

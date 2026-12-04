@@ -9,7 +9,7 @@ import munit.FunSuite
 /** Printed Java compiles and runs as the shared program does; every program of the suite is compiled in one run. */
 class JavaCompilationRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage) =
-    state.toBeExpression.convertToLanguage(language).toOption.getOrElse(fail(s"no $language state for $state"))
+    ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.getOrElse(fail(s"no $language state for $state"))
 
   private val objects = ProgrammingState.fromRaw("class Counter:\n    def __init__(self, value: float):\n        self.value = value\n    def read(self) -> float:\n        return self.value\ncounter = Counter(3)\ncounter.value = 7\nresult = counter.read()\ndef answer() -> float:\n    return result\n", Python, KnownDependencies.libraries)
 
@@ -104,7 +104,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
       |""".stripMargin, Java, KnownDependencies.libraries)
   private val staticRoutes = List(List(Java), List(Python, Java))
   private def staticPrinted(route: List[ProgrammingLanguage]) =
-    route.foldLeft(staticMembers)((state, language) => state.toBeExpression.convertToLanguage(language).toOption.get)
+    route.foldLeft(staticMembers)((state, language) => ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.get)
 
   private val conditions = ProgrammingState.fromRaw("""name = "ab"
     |new = 2
@@ -120,7 +120,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     |""".stripMargin, Python, KnownDependencies.libraries)
 
   private def javaOf(state: ProgrammingState): String = {
-    val result = state.convertToLanguage(Java)
+    val result = ProgrammingStateConverter.convertToLanguage(state, Java)
     result.toOption.getOrElse(fail(result.messages.toString)).toString
   }
 

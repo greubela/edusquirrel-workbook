@@ -42,11 +42,7 @@ object EvaEditorLabels {
     noClassDiagram = text(InteractionEditorLabel.EvaEditor("NoClassDiagram")),
     outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
     reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
-    conversion = Signal.combine(text(InteractionEditorLabel.EvaEditor("ConversionUnparsable")),
-      text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
-      text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
-      text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("CommitRewrites")))
-      .map(EvaConversionTexts.apply),
+    conversion = EvaConversionTexts.fromContent(text),
     execution = ProgrammingExecutionLabels.fromContent(text),
     sourceWarnings = SourceWarningLabels(text),
     blocks = BlockEditorLabels.fromContent(text),

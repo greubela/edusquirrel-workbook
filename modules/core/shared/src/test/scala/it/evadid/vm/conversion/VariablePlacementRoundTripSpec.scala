@@ -14,7 +14,7 @@ import java.util.regex.Pattern
   */
 class VariablePlacementRoundTripSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = state.toBeExpression.convertToLanguage(language)
+    val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}")
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
@@ -113,12 +113,12 @@ class VariablePlacementRoundTripSpec extends FunSuite {
   test("char and byte variables are unsupported, as Python has neither type") {
     for declaration <- Seq("static char letter = 'x';", "static byte small = 2;") do {
       val program = ProgrammingState.fromRaw(s"class Main {\n    $declaration\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n", Java, KnownDependencies.libraries)
-      val result = program.toBeExpression.convertToLanguage(Python)
+      val result = ProgrammingStateConverter.convertToLanguage(program.toBeExpression, Python)
       assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
     }
     for declaration <- Seq("char letter = 'x';", "byte small = 2;", "List<Character> letters = new ArrayList<>();") do {
       val program = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n        $declaration\n    }\n}\n", Java, KnownDependencies.libraries)
-      val result = program.toBeExpression.convertToLanguage(SnapLanguage)
+      val result = ProgrammingStateConverter.convertToLanguage(program.toBeExpression, SnapLanguage)
       assert(result.losesFunctionality && result.messages.exists(_.text.contains("is not supported")), s"$declaration: ${result.messages}")
     }
   }
