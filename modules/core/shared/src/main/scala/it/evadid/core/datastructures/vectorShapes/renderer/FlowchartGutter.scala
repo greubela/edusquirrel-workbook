@@ -96,9 +96,14 @@ object FlowchartGutter {
       val end = otherwise.lastOption.map(_.line).orElse(item.elseLine).orElse(body.lastOption.map(_.line)).getOrElse(item.line)
       item.kind match {
         case "decision" =>
-          // Only a decision with an else branch (a physical `else` or an `else if`/`elif`) swaps its paths.
-          val elseRow = item.elseLine.orElse(otherwise.headOption.map(_.line)).map(FlowLine(_, "else")).toList
-          FlowLine(item.line, "if") :: body ::: elseRow ::: otherwise ::: List(FlowLine(end, "endif"))
+          // Only a decision with an else branch swaps its paths. An `else if`/`elif` swaps them on the nested
+          // decision's row, which then splits beside them.
+          val branches = (item.elseLine, item.otherwise, otherwise) match {
+            case (None, List(nested), head :: rest) if nested.kind == "decision" && head.line == nested.line && head.kind == "if" =>
+              head.copy(kind = "elseif") :: rest
+            case _ => item.elseLine.orElse(otherwise.headOption.map(_.line)).map(FlowLine(_, "else")).toList ::: otherwise
+          }
+          FlowLine(item.line, "if") :: body ::: branches ::: List(FlowLine(end, "endif"))
         case "loop" => FlowLine(item.line, "loop") :: body ::: List(FlowLine(end, "endloop"))
         case "function" | "class" => Nil
         case _ => List(FlowLine(item.line, item.kind))

@@ -53,19 +53,24 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
                    |        }
                    |        if (y) {
                    |            c();
-                   |        } else {
+                   |        } else if (z) {
                    |            d();
+                   |        } else {
+                   |            e();
                    |        }
                    |    }
                    |}""".stripMargin
     val chart = JavaFlowchartGutter.fromJava(source)
     val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
-    assertEquals(chart.flow.head.filter(_.kind == "else").map(_.line), List(9), "only the decision with an else crosses")
-    assertEquals(rendered.rows.keySet, (1 to 13).toSet)
+    // Only decisions with an else cross; the else if crosses and splits on its own line.
+    assertEquals(chart.flow.head.filter(row => Set("if", "elseif", "else")(row.kind)).map(row => row.line -> row.kind),
+      List(4 -> "if", 7 -> "if", 9 -> "elseif", 11 -> "else"))
+    assertEquals(rendered.rows.keySet, (1 to 15).toSet)
     // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop split (8), decision splits (6), the
-    // cross on the else line (5); the ends move onto the closing braces: if (7), if (7), loop (5), stop (3).
+    // else if's cross and split (9), the cross on the else line (5); the ends move onto the closing braces while there
+    // are some: if (7), the inner if of the else if (7, beside e() on 12), the outer if (7), loop (5), stop (3).
     assertEquals(rendered.minLineHeights, Map(1 -> 15.0, 2 -> 10.0, 3 -> 40.0, 4 -> 30.0, 5 -> 10.0, 6 -> 35.0, 7 -> 30.0,
-      8 -> 10.0, 9 -> 25.0, 10 -> 10.0, 11 -> 35.0, 12 -> 25.0, 13 -> 15.0))
+      8 -> 10.0, 9 -> 45.0, 10 -> 10.0, 11 -> 25.0, 12 -> 45.0, 13 -> 35.0, 14 -> 25.0, 15 -> 15.0))
     val drawn = svg(rendered.rows(1).slices.head.image)
     val nodes = drawn.querySelectorAll("path")
     val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
