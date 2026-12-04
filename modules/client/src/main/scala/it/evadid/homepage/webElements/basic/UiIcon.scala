@@ -14,6 +14,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Flag extends UiIcon("flag", logo = true)
   case Stop extends UiIcon("stop")
   case Download extends UiIcon("download")
+  /** Imports a program into the answer. */
+  case Upload extends UiIcon("upload")
   case Chevron extends UiIcon("chevron")
   // Workbook navigation
   case Outline extends UiIcon("outline")

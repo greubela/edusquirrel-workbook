@@ -29,7 +29,8 @@ class EvaEditorSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val changed = ProgrammingStateInternalRepresentation.fromRaw("print(42)", Python)
       pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
-      val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")))
+      val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")),
+        projectImport = specLabels.projectImport.copy(button = Val("import")))
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
       val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
         Var(EvaEditorConfig()), environment)
@@ -37,7 +38,7 @@ class EvaEditorSpec extends EditorDomSuite {
       val close = mount(side)
       try {
         val actions = side.ref.querySelectorAll("[role=toolbar] button").toList
-        assertEquals(actions.takeRight(2).map(_.textContent), List("download", "reset"))
+        assertEquals(actions.takeRight(3).map(_.textContent), List("download", "import", "reset"))
         actions.last.asInstanceOf[dom.HTMLButtonElement].click()
         assertEquals(pageInfo.interactions.currentValue(exercise), exercise.defaultValue)
         assertEquals(pageInfo.interactions.currentHistory(exercise).latestAnswer.map(_.updateImportance), Some(UpdateImportance.MAJOR))

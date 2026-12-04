@@ -72,7 +72,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
 | `EvaSideTab` | Base of Eva's side tabs (settings, class diagram, program output); the side panel supplies Eva's shell and theme |
-| `ProgrammingExecutionPanel` | Program output tab: Run, Stop and `ProjectDownloadButton`, then an always-shown, full-height read-only console with the run's log (output, errors, traced calls), showing the trace annotation of the committed answer, which the exercise's `FeedbackControl` runs (`ProgramTraceSource`); without a trace source Eva has no output tab |
+| `ProgrammingExecutionPanel` | Program output tab: Run, Stop, `ProjectDownloadButton` and the [import](programming-conversions.md#project-imports) (`ProjectImportDialog`), then an always-shown, full-height read-only console with the run's log (output, errors, traced calls), showing the trace annotation of the committed answer, which the exercise's `FeedbackControl` runs (`ProgramTraceSource`); without a trace source Eva has no output tab |
 
 Panels receive the central answer and task configuration directly. They do not read
 state back from editors or use an activation protocol; drawings and the console follow
