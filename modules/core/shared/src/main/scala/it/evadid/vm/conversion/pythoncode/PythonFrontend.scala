@@ -37,11 +37,16 @@ private[conversion] object PythonFrontend extends TextFrontend {
     step("python-library-code", PipelineLayer.Raw, "Leave out the library code", "Bibliothekscode auslassen")(
       _.map(module => module.copy(text = PythonLibraryCode.masked(module.text))))
 
-  /** Every module is read, one module of global code each; unreadable lines stay as nodes. The texts are the masked ones. */
+  /** Every module is read, one module of global code each, or of unused code
+    * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]); unreadable lines stay as nodes. The texts are the
+    * masked ones.
+    */
   override val parse: SyncPipeline[Vector[RawModule], SourceProgram[PythonModule[Parsed]]] =
-    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen") {
-      (masked: Vector[RawModule]) => SourceProgram(masked.map(module => module.id -> module.text).toMap, Program(globalCode =
-        masked.map(module => PythonProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))))
+    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen") { (masked: Vector[RawModule]) =>
+      val (unused, global) = masked.partition(_.id.holdsUnusedCode)
+      def parsed(modules: Vector[RawModule]) = modules.map(module =>
+        PythonProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))
+      SourceProgram(masked.map(module => module.id -> module.text).toMap, Program(globalCode = parsed(global), unusedCode = parsed(unused)))
     })
 
   /** The Normalized layer, in order. Negative indices count from the end of lists only, which the binder decides from

@@ -7,6 +7,16 @@ import upickle.default.*
 /** A portable, relative archive path, also used to locate diagnostics and edits. */
 final case class ModuleId(path: String) {
   require(ModuleId.valid(path), s"Invalid module path: $path")
+
+  /** Whether the module holds the program's unused code: its file name is the unused code's in its language
+    * (`UnusedCode.java`, `unused_code.py`; names reserved by [[it.evadid.vm.BeProgram.isUnusedCodeName]]), as a layout
+    * writes it ([[ArchiveLayout.unusedCode]]). Reading gives its functions back as the program's `unused_code` functions.
+    */
+  def holdsUnusedCode: Boolean = {
+    val file = path.substring(path.lastIndexOf('/') + 1)
+    val stem = if file.contains('.') then file.substring(0, file.lastIndexOf('.')) else file
+    it.evadid.vm.BeProgram.isUnusedCodeName(it.evadid.vm.naming.BeEntityName.fromCodeString(stem).universalInterpretation())
+  }
 }
 object ModuleId {
   given ReadWriter[ModuleId] = readwriter[String].bimap(_.path, ModuleId(_))

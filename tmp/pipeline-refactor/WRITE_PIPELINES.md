@@ -11,6 +11,8 @@ is deleted (Java's operator symbols in `OperatorIntrinsics`, casts in `Conversio
 Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Turtle and System are intrinsic
 themes (`TurtleIntrinsics`, `SystemIntrinsics`; the binder reads them through `IntrinsicSpellings.named`, the writers
 spell them through `IntrinsicSpellings.spelling`, Snap's blocks included). W9 is done (`SnapSpelling`).
+Unused code: a single text keeps the `unused_code` functions; `BeToJava` / `BeToPython` write them apart for archives
+(class `UnusedCode`, module `unused_code`, `LanguageWriter.writeWithUnusedCodeApart`).
 
 ```
 BeExpression ─ beToJava (one match; type-dependent choices) → RawProgram (normalized Java, one module per class)

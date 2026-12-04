@@ -18,8 +18,10 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
   * [[NeutralProgram]]. Global code holds module variables and functions; the first global script's `main` is the entry
   * function (`main1` when that script overloads `main` and later scripts have starts), further scripts' are the
   * uncalled functions `main2`, `main3`, … Classes are object classes. Loose
-  * statements and methods outside any class are module code. Library classes (the generated `Turtle`, …) are provided
-  * by their dependencies and skipped. Each node's text is its module's (`texts`, by its origin).
+  * statements and methods outside any class are module code. The static methods of the unused code's class
+  * (`UnusedCode`, [[Program.unusedCode]]) are module functions of the first global script, before its start. Library
+  * classes (the generated `Turtle`, …) are provided by their dependencies and skipped. Each node's text is its
+  * module's (`texts`, by its origin).
   */
 private[conversion] object JavaToNeutral {
   def apply(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[Adjusted]]): NeutralProgram = new JavaToNeutral(texts, program).program
@@ -110,10 +112,22 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case _ => false
     }
     val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main"; case _ => false }
-    val global = javaProgram.globalCode.zipWithIndex.flatMap(module(_, _, moduleScope))
+    val unused = unusedCode(moduleScope)
+    val global = javaProgram.globalCode.zipWithIndex.flatMap((script, index) => module(script, index, moduleScope, if index == 0 then unused else Nil))
     val snippet = if javaProgram.globalCode.nonEmpty || ownMain || code.forall(_.isInstanceOf[S.Comment]) then loose
       else definitions :+ S.FunctionDef("main", Nil, None, code, NeutralFunctionKind.Function) :+ S.Evaluate(E.Call(Seq("main"), Nil))
-    NeutralProgram(objectClasses ++ snippet ++ global)
+    NeutralProgram(objectClasses ++ snippet ++ global ++ (if javaProgram.globalCode.isEmpty then unused else Nil))
+  }
+
+  /** The members of the unused code's classes as module functions; anything else there has no shared form. */
+  private def unusedCode(scope: Scope): Seq[NeutralStatement] = javaProgram.unusedCode.flatMap(_.statements).filterNot(isTrivia).flatMap {
+    case owner: JavaClassDef[Adjusted] => owner.members.filterNot(isTrivia).map {
+      case method: JavaMethodDef[Adjusted] if method.isStatic => located(method)(moduleFunction(method, scope))
+      case other => S.Unsupported(other.span.relativeText(source(other)), "The unused code holds static methods only.", unparsable = false,
+        Some(other.span), other.asDefinition)
+    }
+    case other => Seq(S.Unsupported(other.span.relativeText(source(other)), "The unused code holds a class of static methods only.",
+      unparsable = false, Some(other.span), other.asDefinition))
   }
 
 
@@ -134,7 +148,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * choose instead, as the called function `main1` (unless the program declares a `main1` itself). An empty `main`
     * starts nothing, so an empty program stays empty.
     */
-  private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope): Seq[NeutralStatement] = located(script) {
+  private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope, unused: Seq[NeutralStatement]): Seq[NeutralStatement] = located(script) {
     val members = script.statements.filterNot(isTrivia)
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
@@ -156,7 +170,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope))))
       case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
-    }
+    } ++ unused
     val empty = main.statements.forall(isTrivia)
     val calledStart = index == 0 && mains.size > 1 && !empty && javaProgram.globalCode.size > 1 &&
       !javaProgram.globalCode.flatMap(declaredNames).contains(JavaToNeutral.overloadedStartName)

@@ -58,7 +58,7 @@ final case class ArchiveLayout(
     classes: ModuleFormat,                     // default format of a class module
     classOverrides: Map[BeEntityName, ModuleFormat], // per class, e.g. Turtle as .py and the rest as .java
     globalCode: ModuleFormat,
-    unusedCode: Option[ModuleFormat],          // None: unused code is not written
+    unusedCode: Option[ModuleFormat],          // None: unused code is not written (with a warning)
     splitting: ModuleSplitting
 )
 enum ModuleSplitting { case OneModulePerClass, OneModulePerPart }
@@ -287,7 +287,9 @@ Status: done. `LanguageWriter` (`pipeline/writing`) with `JavaWriter`, `PythonWr
 selects their parts as modules; `ProgrammingStateConverter.toRaw` / `toBytes`. Writers report parts keyed by the
 class's canonical `BeEntityName`. `WritingRoundTripLawSpec` checks the law: no normalizing pattern rewrites a writer's
 output (per part and whole), and writing what was read gives the same Normalized program. Not yet: `.jsh` writing (no
-reader either), `ArchiveLayout.unusedCode` (writers keep detached scripts as `unused_code` functions).
+reader either). `ArchiveLayout.unusedCode` is done: archive writers write the `unused_code` functions apart
+(`writeWithUnusedCodeApart`) as `UnusedCode.java` / `unused_code.py`; the frontends read a module of that reserved name
+(`ModuleId.holdsUnusedCode`) into `Program.unusedCode`, lowered as module functions before the start.
 
 ### B.5 Patterns
 

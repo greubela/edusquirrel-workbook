@@ -45,11 +45,13 @@ All six goals and S1–S7 are done. Open:
   (`ProgramImport`, `ProjectImportDialog`; [docs](../../docs/programming-conversions.md#project-imports)) reads files
   through `readProject`, pasted code through `readText`/`readState`, and reports `calledLibraries` beyond the answer's.
 - Deliberate text scans remain (§1 "Left as text"); revisit only if a rule needs the tree.
-- Language features beyond the layering: set algebra and `d.get(k)` without a default, `.jsh` reading/writing,
-  `ArchiveLayout.unusedCode`. Done: Turtle and System as intrinsic themes (`TurtleIntrinsics`, `SystemIntrinsics`,
-  read by the binder through `IntrinsicSpellings.named`; [programming conversions](../../docs/programming-conversions.md#libraries-and-built-ins)).
+- Language features beyond the layering: set algebra and `d.get(k)` without a default, `.jsh` reading/writing.
+  Done: Turtle and System as intrinsic themes (`TurtleIntrinsics`, `SystemIntrinsics`, read by the binder through
+  `IntrinsicSpellings.named`; [programming conversions](../../docs/programming-conversions.md#libraries-and-built-ins)).
   Left: Snap's block catalog (`SnapTurtleCatalog`: palette, input kinds, Python names of blocks) stays its own table;
-  Snap reading still lowers blocks to the catalog's Python names, which the binder reads as aliases.
+  Snap reading still lowers blocks to the catalog's Python names, which the binder reads as aliases. Done:
+  `ArchiveLayout.unusedCode`: an archive's unused code is its own module (`UnusedCode.java` / `unused_code.py`), read
+  back as the `unused_code` functions; single texts keep the functions.
 
 Status of the six goals in [USER_PROMPT.txt](USER_PROMPT.txt) (2026-12-03, base `andre-dev` at `50bb6ef7`). This file
 supersedes the status lines of [DESIGN.md](DESIGN.md), [EDITORS.md](EDITORS.md) and [PORTING_PLAN.md](PORTING_PLAN.md)

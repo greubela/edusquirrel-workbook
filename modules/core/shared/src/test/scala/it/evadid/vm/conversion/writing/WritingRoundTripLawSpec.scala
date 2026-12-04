@@ -88,6 +88,15 @@ class WritingRoundTripLawSpec extends FunSuite {
       }
     }
 
+  for writer <- Seq(JavaWriter, PythonWriter) do
+    test(s"unused code written apart: ${writer.kind.persistedName} modules read up to Normalized unchanged") {
+      val program = ProgrammingState.fromRaw("def helper():\n    print(1)\ndef unused_code():\n    total = 0\n    total += 2\n    helper()\n" +
+        "def main():\n    helper()\nmain()\n", Python).toBeExpression
+      val written = writer.writeWithUnusedCodeApart(program, English)
+      assert(written.unusedCode.nonEmpty)
+      written.parts.map(part => writer.module(written, Vector(part))).foreach(text => assertEquals(rewrites(text, writer.kind), Vector.empty, text))
+    }
+
   for (name, source, language) <- programs.filter(_._3 == Python) do
     test(s"$name: Snap output reads up to Normalized unchanged") {
       val xml = SnapWriter.whole(SnapWriter.write(ProgrammingState.fromRaw(source, language).toBeExpression, English))
