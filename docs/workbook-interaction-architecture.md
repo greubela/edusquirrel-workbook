@@ -101,7 +101,7 @@ automatically. LLM grading and hints run only on explicit request; each LLM grad
 one criterion. Programming exercises share `ProgrammingHintScaffolder`.
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
-or literal content), resolved by `LaminarRenderHelper.workbookContentSignal` without
+or literal content), resolved by `HomepageSignalInfo.contentSignal` without
 flattening the saved model to strings. Grader codecs are registered in the interaction's
 `InteractionFormat`. Feedback is recorded per answer, independently of display language;
 a language change reuses it and merges feedback translations. Request rules are in
@@ -159,7 +159,7 @@ feedback” section.
   `it.evadid.facades`. Optional preloading must not block the initial page render.
 - Register the element factory and `HtmlRenderFactory` renderer. Add grader codecs
   to the formats that allow them in `InteractionFormat`; element-definition codecs
-  also use `WorkbookInteractionGrader.universalSerializer`.
+  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `knownCodecs`).
 - Test shared behavior/codecs on JVM and Scala.js, and browser workflows involving
   persistence, language changes and editor lifetimes.
 
