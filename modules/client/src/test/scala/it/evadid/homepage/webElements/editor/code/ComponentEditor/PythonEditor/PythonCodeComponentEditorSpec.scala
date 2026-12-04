@@ -189,6 +189,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+
   test("a function typed right before a class in the full source stays there, also once committed") {
     val source = "def f():\n    return 1\n\n\nclass Box:\n    def a(self):\n        return f()\n\n\nprint(Box().a())\n"
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Python))
@@ -198,9 +199,25 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       def field = one(root, "textarea.code-mirror-editor__fallback")
       click(buttonNamed(root, "Full Mode"))
       typeInto(field, typed)
-      assertEquals(component.state.now().text, typed, "the full source shows it where it was typed")
-      eventually(state.now().text == typed, s"the pause commits the program as typed: ${state.now().text}").map { _ =>
+      assertEquals(component.state.now().text, typed.trim, "the full source shows it where it was typed")
+      eventually(state.now().text == typed.trim, s"the pause commits the program as typed: ${state.now().text}").map { _ =>
         assertEquals(valueOf(field), typed)
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+      }
+    }
+  }
+
+  test("a block typed over the whole full source commits with pass after a pause and stays as typed") {
+    val old = "import turtle\n\ndef main():\n    turtle.forward(60)\n    turtle.left(90)\n    turtle.forward(20)\nmain()"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(old, Python))
+    val component = editor(state)
+    val typed = "import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        "
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      click(buttonNamed(root, "Full Mode"))
+      typeInto(field, typed)
+      eventually(state.now().text == typed + "pass", s"the pause commits the block, read with pass: ${state.now().text}").map { _ =>
+        assertEquals(valueOf(field), typed, "the editor keeps the typed text, without pass")
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
       }
     }

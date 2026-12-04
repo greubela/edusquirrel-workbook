@@ -208,6 +208,22 @@ class ProgramCommitsSpec extends FunSuite {
     typedAs(pythonProgram, inserted(source, "class Box", "class Ball:\n    pass\n\n\n"), StructurePath.program, "a class before a class")
   }
 
+  test("a full source replaced by a block being typed is read like raw text: its open block with pass, nothing of the old text") {
+    val old = python("import turtle\n\ndef main():\n    turtle.forward(60)\n    turtle.left(90)\n    turtle.forward(20)\nmain()")
+    val typed = "import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        "
+    val read = "import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        pass"
+    val found = ProgramCommits.typed(old, typed)
+    assertEquals(found, Map(StructurePath.moduleCode -> read))
+    assertEquals(ProgramCommits.sizes(old, found), Map(StructurePath.moduleCode -> CommitSize.Easy))
+    val automatic = ProgramCommits.automatic(old, found)
+    assertEquals((automatic.program.text, automatic.drafts, automatic.rewritten), (read, Map.empty, Map.empty), "it commits after the pause")
+    def code(text: String) = text.filterNot(_.isWhitespace)
+    (0 to typed.length).map(typed.take).foreach { prefix =>
+      assertEquals(code(ProgramCommits.showing(old, ProgramCommits.typed(old, prefix)).text), code(old.withText(prefix).text),
+        s"typed up to: $prefix")
+    }
+  }
+
   test("Python functions are drafts within the module code") {
     val source = "def a():\n    x = 1\n\ndef b():\n    y = 2\n\na()"
     val state = python(source)

@@ -23,8 +23,9 @@ final case class CodeComponentEditorState(
   included) and the rest of the owner keeps its definitions (`ProgramCommits.changedMethods`). Members inserted before,
   between or after methods (also right before a method or its annotations), and methods renamed or removed, are drafts
   of their owner, so they commit like any owner change.
-- The full source keeps its text as typed (`ProgramCommits.typed`): when the owners it reads as would be written
-  elsewhere (e.g. Python code typed between classes), it is one program draft.
+- The full source is read like raw text (`ProgramCommits.typed`: trimmed, Python's open blocks with `pass`, which only
+  the draft holds; the editor keeps the typed text). When the owners it reads as would be written elsewhere (e.g.
+  Python code typed between classes), it is one program draft.
 - The state lives in one `Var` owned by the editor (`CodeComponentEditor.state`); its drafts are released on unmount.
   A keystroke only updates `uncommittedChanges` (after CodeMirror's typing buffer), so writes return to the UI at once.
 - The editors read and change the shown owners (`owners`, `definedClasses`, `mainScript`): `fullProgram`'s owners with
