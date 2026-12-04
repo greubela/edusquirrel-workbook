@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -12,7 +13,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 trait EvaEditorTab extends ProgrammingLanguageTab[EvaEditorTab.Binding] {
   def css: String = ""
   /** `source` in this tab's language. */
-  def convert(source: ProgrammingState): PipelineResult[ProgrammingState] = source.convertToLanguage(language)
+  def convert(source: ProgrammingState): PipelineResult[ProgrammingState] = ProgrammingStateConverter.convertToLanguage(source, language)
 }
 
 object EvaEditorTab {

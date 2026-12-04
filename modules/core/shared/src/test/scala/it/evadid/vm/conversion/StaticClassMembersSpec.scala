@@ -14,7 +14,7 @@ import munit.FunSuite
   */
 class StaticClassMembersSpec extends FunSuite {
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
-    val result = state.toBeExpression.convertToLanguage(language)
+    val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
   private def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)

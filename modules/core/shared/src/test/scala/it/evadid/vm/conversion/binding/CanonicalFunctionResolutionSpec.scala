@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -128,7 +129,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("Java rejects a user class that would hide native turtle operations") {
     val source = ProgrammingState.fromRaw(
       "class Turtle:\n    pass\nforward(3)\n", Python, KnownDependencies.libraries)
-    val result = source.convertToLanguage(it.evadid.core.datastructures.language.AppLanguage.Java)
+    val result = ProgrammingStateConverter.convertToLanguage(source, it.evadid.core.datastructures.language.AppLanguage.Java)
     assert(result.toOption.isEmpty)
     assert(result.messages.exists(_.text.contains("conflicts")))
   }

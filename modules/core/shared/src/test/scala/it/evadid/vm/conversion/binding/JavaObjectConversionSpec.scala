@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.vm.code.tree.BeExpressionReference
@@ -54,11 +55,11 @@ class JavaObjectConversionSpec extends FunSuite {
   }
   test("ordinary instance methods convert, and array parameters become lists") {
     val instance = ProgrammingState.fromRaw("class Drawing { public void draw() { Turtle.forward(12); } }", Java)
-    assert(instance.convertToLanguage(Python).toOption.nonEmpty)
-    assert(instance.convertToLanguage(SnapLanguage).toOption.isEmpty)
+    assert(ProgrammingStateConverter.convertToLanguage(instance, Python).toOption.nonEmpty)
+    assert(ProgrammingStateConverter.convertToLanguage(instance, SnapLanguage).toOption.isEmpty)
     val withArray = ProgrammingState.fromRaw("class Drawing { public void main(String[] args) { Turtle.forward(12); } }", Java)
-    assert(withArray.convertToLanguage(Python).toOption.exists(_.toPythonCode.contains("args: list[str]")))
-    assert(withArray.convertToLanguage(SnapLanguage).toOption.isEmpty)
+    assert(ProgrammingStateConverter.convertToLanguage(withArray, Python).toOption.exists(_.toPythonCode.contains("args: list[str]")))
+    assert(ProgrammingStateConverter.convertToLanguage(withArray, SnapLanguage).toOption.isEmpty)
   }
 
 }
