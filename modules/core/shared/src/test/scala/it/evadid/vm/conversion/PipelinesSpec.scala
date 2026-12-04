@@ -45,8 +45,8 @@ class PipelinesSpec extends FunSuite {
   }
 
   test("every reading of a text is a pipeline step: the editors' view, the syntax and Snap's document") {
-    assertEquals(Pipelines.java.sourceView.steps.map(_.id.value).lastOption, Some("java-source-view"))
-    assertEquals(Pipelines.python.sourceView.steps.map(_.id.value).lastOption, Some("python-source-view"))
+    assertEquals(Pipelines.java.sourceView.steps.map(_.id.value), Vector("java-syntax", "java-source-view", "java-declarations"))
+    assertEquals(Pipelines.python.sourceView.steps.map(_.id.value).takeRight(2), Vector("python-source-view", "python-declarations"))
     val view = ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java)
     assertEquals(view.declarations.classes.map(_.name), Vector("Main"))
     assert(view eq ProgrammingStateConverter.source(java, it.evadid.core.datastructures.language.AppLanguage.Java), "views are kept per text")
