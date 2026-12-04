@@ -57,7 +57,7 @@ object CodeMirrorFlowchartGutter {
         case "endif" => FlowLine.Decrease(FlowShape.IfElseUnion)
         case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
         case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
-        case _ => FlowLine.Plain(FlowShape.Directed(true, false))
+        case _ => FlowLine.Plain(FlowShape.Directed(true, true))
       }})
       (plan, rows, layout, rows.zip(layout.flowHeights(1.0)))
     }
