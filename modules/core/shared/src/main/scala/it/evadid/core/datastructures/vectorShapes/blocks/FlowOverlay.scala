@@ -162,7 +162,7 @@ enum FlowShape {
     case IfElseCross | RepetitionUnion => 5
     case IfElseUnion => 7
     case ElseIfSplit => 8
-    case ElseIfResplit => 7
+    case ElseIfResplit => 5
     case ElseIfUnion => 5
   }
 
@@ -223,7 +223,7 @@ enum FlowShape {
           .lineToRel(Dimension(half, 0.0)).lineToRel(Dimension(0.0, 2 * segment)))
         // The decision lies in the middle of its row: three segments above and below it.
         FlowShape.split(flow.changeFirstOpenPath(_ => parent.copy(status = FlowPathStatus.Paused)), parent.lastSegment.path.current,
-          segment, half, extra, symbol = Some(center))
+          segment, half, extra, 3 * segment, Some(center))
       case IfElseCross =>
         val leftToRight = FlowShape.cross(flow.firstOpenPath, extra, segment, true, FlowStroke.ActiveFalse, 2 * segment)
         val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 2 * segment)
@@ -240,27 +240,29 @@ enum FlowShape {
         val decision = leftToRight.lastSegment.path.current
         // The slots swap their paths as at an else; the path into the nested decision ends there.
         FlowShape.split(flow.changeFirstOpenPath(_ => rightToLeft)
-          .changeFirstOpenPath(_ => leftToRight.copy(status = FlowPathStatus.Finished)), decision, segment, half, extra)
+          .changeFirstOpenPath(_ => leftToRight.copy(status = FlowPathStatus.Finished)), decision, segment, half, extra,
+          3 * segment)
       case ElseIfResplit =>
-        // The false path runs straight from its column, one segment down, to above the new decision; the true path
-        // crosses it, straight on into a union with the first column. Both change their styles where they cross.
+        // One segment down, the true path turns left across the false path; both change their styles there. The false
+        // path runs straight on into the new decision, the true path into a union with the first column level with it.
         val throughFirst = flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
-        val toCrossing = throughFirst.firstOpenPath.changeLastPath(_.verticalLineWithHeight(extra / 2 + segment)
-          .lineToRel(Dimension(half / 2, half / 2)))
+        val toCrossing = throughFirst.firstOpenPath.changeLastPath(_.verticalLineWithHeight(extra / 2 + segment))
         val crossing = toCrossing.lastSegment.path.current
-        val takenOn = toCrossing.appendSegment(FlowSegment(SvgPathBuilder(crossing).lineToRel(Dimension(half / 2, half / 2))
-          .verticalLineWithHeight(segment), true, FlowStroke.ActiveFalse))
+        val takenOn = toCrossing.appendSegment(FlowSegment(SvgPathBuilder(crossing).lineToRel(Dimension(half, half)), true,
+          FlowStroke.ActiveFalse))
         val decision = takenOn.lastSegment.path.current
-        val joint = Point(flow.firstOpenPath.lastSegment.path.current.x, crossing.y)
+        val joint = Point(flow.firstOpenPath.lastSegment.path.current.x, decision.y)
         val withFalse = throughFirst.changeFirstOpenPath(_ => takenOn.copy(status = FlowPathStatus.Finished))
         val joined = withFalse.firstOpenPath
         val start = joined.lastSegment.path.current
         val toJoint = joined.changeLastPath(_.verticalLineWithHeight(crossing.y - start.y - segment / 2)
           .lineToRel(Dimension(-segment / 2, segment / 2)).horizontalLineWithWidth(crossing.x - start.x + segment / 2))
-          .appendSegment(FlowSegment(SvgPathBuilder(crossing).horizontalLineWithWidth(joint.x - crossing.x), true,
+          .appendSegment(FlowSegment(SvgPathBuilder(crossing).horizontalLineWithWidth(joint.x - crossing.x + segment / 2)
+            .lineToRel(Dimension(-segment / 2, segment / 2)).verticalLineWithHeight(joint.y - crossing.y - segment / 2), true,
             FlowStroke.InactiveTrue))
+        // The branches reach their columns at the row's bottom.
         FlowShape.split(withFalse.changeFirstOpenPath(_ => toJoint.copy(status = FlowPathStatus.Finished)), decision, segment,
-          half, extra)
+          half, extra, half)
           .addDecoration(FlowDecorationKind.UnionSymbol, joint)
           .addDecoration(FlowDecorationKind.UpDownArrow(true, true), joint)
       case ElseIfUnion =>
@@ -359,13 +361,14 @@ object FlowShape {
   }
 
   /** A decision at `decision` splitting into the false path to the left, which waits inactive in its column, and the
-    * active true path to the right, both running three segments down and then the other half of the row's `extra`
-    * height. Its symbols lie at the decision unless `symbol` is given (the middle of a row lower than its minimum).
+    * active true path to the right, both running `down` and then the other half of the
+    * row's `extra` height. Its symbols lie at the decision unless `symbol` is given (the middle of a row lower than its
+    * minimum).
     */
   private def split(flow: FlowOverlayBuilder, decision: Point[Double], segment: Double, half: Double, extra: Double,
-                    symbol: Option[Point[Double]] = None): FlowOverlayBuilder = {
+                    down: Double, symbol: Option[Point[Double]] = None): FlowOverlayBuilder = {
     def branch(toTheRight: Boolean) = SvgPathBuilder(decision).lineToRel(Dimension(if toTheRight then half else -half, half))
-      .lineToRel(Dimension(0.0, 3 * segment - half)).verticalLineWithHeight(extra / 2)
+      .verticalLineWithHeight(down - half).verticalLineWithHeight(extra / 2)
     flow.startNewPath(FlowPath(FlowPathStatus.Handled, List(FlowSegment(branch(false), false, FlowStroke.InactiveFalse))))
       .startNewPath(FlowPath(FlowPathStatus.Open, List(FlowSegment(branch(true), false, FlowStroke.ActiveTrue))))
       .addDecoration(FlowDecorationKind.SplitSymbol, symbol.getOrElse(decision))

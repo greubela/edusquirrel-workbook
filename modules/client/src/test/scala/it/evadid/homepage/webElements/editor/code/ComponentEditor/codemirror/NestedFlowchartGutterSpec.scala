@@ -71,10 +71,10 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
       List(4 -> "if", 5 -> "endif", 7 -> "if", 9 -> "elseif", 11 -> "nextelseif", 13 -> "else", 14 -> "endelseif"))
     assertEquals(rendered.rows.keySet, (1 to 17).toSet)
     // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop split (8), decision splits (6), the
-    // first else if's cross and split (8), the next else if's split (7), the cross on the else line (5); the ends move
+    // first else if's cross and split (8), the next else if's split (5), the cross on the else line (5); the ends move
     // onto the closing braces: if (7), the else if chain's union (5), loop (5), stop (3).
     assertEquals(rendered.minLineHeights, Map(1 -> 15.0, 2 -> 10.0, 3 -> 40.0, 4 -> 30.0, 5 -> 10.0, 6 -> 35.0, 7 -> 30.0,
-      8 -> 10.0, 9 -> 40.0, 10 -> 10.0, 11 -> 35.0, 12 -> 10.0, 13 -> 25.0, 14 -> 10.0, 15 -> 25.0, 16 -> 25.0, 17 -> 15.0))
+      8 -> 10.0, 9 -> 40.0, 10 -> 10.0, 11 -> 25.0, 12 -> 10.0, 13 -> 25.0, 14 -> 10.0, 15 -> 25.0, 16 -> 25.0, 17 -> 15.0))
     val drawn = svg(rendered.rows(1).slices.head.image)
     val nodes = drawn.querySelectorAll("path")
     val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
