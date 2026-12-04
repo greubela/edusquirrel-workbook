@@ -48,4 +48,4 @@ directly. The design and its key code locations are in [docs/code-component-edit
 
 - Done: the structure dialogs, fragment editors, `JavaMethodEditing`, `PythonMethodEditing` and `ProgramEntryPoint` read
   the pipeline's trees (`JavaSource.declarations`, `PythonSource.declarations`). The old structure step remains for
-  raw-text splitting (`StructuredProgramConversions`), Python's flowchart rows and Java's integer-width warning.
+  raw-text splitting (`StructuredProgramConversions`) and Python's flowchart rows.

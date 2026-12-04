@@ -220,7 +220,7 @@ private[conversion] object SymbolTable {
         }
       // print/println accepts zero or several arguments; one call must not fix later calls' arity.
       resolved.intrinsic match {
-        case Some(value @ (BeIntrinsic.Print | BeIntrinsic.PrintErr)) => (SystemFunctionality.function(value, arity), next)
+        case Some(value) if SystemFunctionality.intrinsics(value) => (SystemFunctionality.function(value, arity), next)
         case _ => (resolved, next)
       }
     }

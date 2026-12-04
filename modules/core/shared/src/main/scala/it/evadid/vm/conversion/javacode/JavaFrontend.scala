@@ -2,8 +2,7 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage,
-  PipelineStepInfo, ProgramPattern, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, PipelineLayer, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{RawModule, SourceKind}
 import it.evadid.vm.conversion.layer.Program
@@ -61,24 +60,8 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   override val adjust: SyncPipeline[SourceProgram[JavaCompilationUnit[Normalized]], SourceProgram[JavaCompilationUnit[Adjusted]]] = adjusting.step
 
-  /** Translating to the shared form reports what Java's integer types lose there ([[integerWidths]]). */
   override val lower: SyncPipeline[SourceProgram[JavaCompilationUnit[Adjusted]], NeutralProgram] =
-    Pipeline.syncFromFunction(PipelineStepInfo("java-lowering", PipelineLayer.LanguageIndependent, "Translate Java to the shared form",
-      "Java in die gemeinsame Form übersetzen"))((read: SourceProgram[JavaCompilationUnit[Adjusted]]) =>
-      StepResult.Succeeded(JavaToNeutral(read.texts, read.program), integerWidths(read.program).toVector))
+    step("java-lowering", PipelineLayer.LanguageIndependent, "Translate Java to the shared form", "Java in die gemeinsame Form übersetzen")(
+      (read: SourceProgram[JavaCompilationUnit[Adjusted]]) => JavaToNeutral(read.texts, read.program))
       .andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
-
-  /** The shared numeric type has no fixed width: when the program declares a variable of `byte`, `short`, `int` or
-    * `long` (a `for` loop's counter does not count), the overflow of Java's fixed-width integers is not preserved, a
-    * loss of reading Java, reported once.
-    */
-  private def integerWidths(program: Program[JavaCompilationUnit[Adjusted]]): Option[PipelineDiagnostic] = {
-    val nodes = program.subtree.toVector
-    val counters = nodes.collect { case loop: JavaFor[?] => loop.init }.flatten
-    Option.when(nodes.exists {
-      case declaration: JavaVariableDeclaration[?] => JavaNumericWidths.isIntegral(declaration.javaType) && !counters.exists(_ eq declaration)
-      case _ => false
-    })(PipelineDiagnostic(PipelineMessage("Java integer types stay whole numbers, but their fixed-width overflow is not preserved.",
-      "Javas Ganzzahltypen bleiben ganze Zahlen, ihr Überlauf fester Breite bleibt aber nicht erhalten."), kind = PipelineDiagnosticKind.Loss))
-  }
 }

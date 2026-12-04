@@ -42,6 +42,9 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
       temporaryAnswer = Some(temporary))
   }
+  /** Presses Ctrl+S in `field`, which commits the drafts up to unreadable statements. */
+  private def save(field: org.scalajs.dom.Element): Unit = field.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+    js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[org.scalajs.dom.Event])
   private def later(milliseconds: Int): Future[Unit] = {
     val done = scala.concurrent.Promise[Unit]()
     js.timers.setTimeout(milliseconds)(done.success(()))
@@ -108,8 +111,29 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         assert(component.state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
         assert(valueOf(field).startsWith("class Box:"), valueOf(field))
         typeInto(field, valueOf(field) + "\nclass Crate:\n    pass\n")
-        eventually(selected("Program"), "Full Mode shows both classes")
+        eventually(selected("Program"), "once committed, the classes are shown in the Program mode")
       }.map(_ => assert(valueOf(field).contains("class Crate:"), valueOf(field)))
+    }
+  }
+
+  test("unreadable drafts keep the mode and the edited method; the commit opens their class".tag(it.evadid.homepage.support.DesignDecision)) {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      def shows = (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent),
+        one(root, ".java-function-editor__workspace-heading h3").textContent)
+      click(withText(root, ".uml-entry", "+f()").head)
+      assertEquals(shows, (List("Function"), "Box.f"))
+      typeInto(field, "def f(self):\n    return 1 +\n\nsize = = 3")
+      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
+        .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+        .flatMap { _ =>
+          assertEquals(shows, (List("Function"), "Box.f"), "the unreadable draft keeps the method shown")
+          assertEquals(valueOf(field), "def f(self):\n    return 1 +\n\nsize = = 3")
+          save(field)
+          eventually(shows == (List("Class"), "class Box"), s"the commit shows the method and the attribute in Class mode: $shows")
+        }.map(_ => assert(state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("size = = 3")))
     }
   }
 

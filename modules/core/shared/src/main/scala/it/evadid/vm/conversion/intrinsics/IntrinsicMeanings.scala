@@ -90,6 +90,8 @@ private[conversion] object IntrinsicMeanings {
       case Turtle => at(T.Turtle, "turtle command", "Turtle-Befehl")
       case Print => at(T.System, "print", "Ausgabe")
       case PrintErr => at(T.System, "print error", "Fehlerausgabe")
+      case PrintInline => at(T.System, "print without line break", "Ausgabe ohne Zeilenumbruch")
+      case PrintInlineErr => at(T.System, "print error without line break", "Fehlerausgabe ohne Zeilenumbruch")
       case FetchText => at(T.Library, "text from a web address", "Text einer Webadresse")
     }
   }

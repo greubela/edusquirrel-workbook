@@ -11,8 +11,6 @@ private[conversion] object JavaUnsupported {
   private val sharedModifiers = Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected, JavaModifier.Static,
     JavaModifier.Final, JavaModifier.Abstract)
 
-  private val bracketsAfterName = "Array brackets after a name are not supported; write them after the type."
-
   private def unsupportedType(javaType: JavaType): Option[String] = JavaTypeLowering.unsupported(javaType)
 
   /** Annotations, and modifiers without a shared meaning (`synchronized`, `default`, `sealed`, …). */
@@ -53,7 +51,6 @@ private[conversion] object JavaUnsupported {
     Option.when(method.typeParameters.nonEmpty)("Generic methods are not supported.")
       .orElse(Option.when(method.throws.nonEmpty)("throws clauses are not supported."))
       .orElse(Option.when(method.parameters.exists(_.varargs))("Variable arguments (...) are not supported."))
-      .orElse(Option.when(method.bracketsAfterName > 0 || method.parameters.exists(_.bracketsAfterName > 0))(bracketsAfterName))
       .orElse(Option.when(method.compact)("Compact constructors are not supported."))
       .orElse(Option.when(method.body.isEmpty)("Methods without a body are not supported."))
       .orElse((method.returnType.filter(_ != JavaType.Void).toSeq ++ method.parameters.map(_.javaType)).flatMap(genericOnly).headOption)
@@ -61,8 +58,7 @@ private[conversion] object JavaUnsupported {
         modifiers(parameter.modifiers, parameter.annotations))).flatten.headOption)
 
   private def variable[P](variable: JavaVariableDeclaration[P]): Option[String] =
-    Option.when(variable.bracketsAfterName > 0)(bracketsAfterName)
-      .orElse(genericOnly(variable.javaType))
+    genericOnly(variable.javaType)
       .orElse(modifiers(variable.modifiers, variable.annotations))
 
   /** A generic type without a shared form; other unsupported types (`char`) are the lowering's to report where used. */

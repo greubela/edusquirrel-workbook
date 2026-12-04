@@ -113,7 +113,7 @@ in collections) and large whole floats in Python's notation, in Java programs to
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
-shared numeric type has no fixed width, so `int` overflow is not preserved (Java's lowering reports the loss). The bitwise
+shared numeric type has no fixed width, so `int` overflow is not preserved (no conversion reports it). The bitwise
 operators (`&`, `|`, `^`, `~`, `<<`, `>>`) compute like Python's integers, exactly up to 2^53; fractions, negative shift
 counts and larger results stop the run. Java's `int` agrees within its range and for shift counts below 32 (it wraps and
 masks the count, the same unpreserved overflow). Java integer division
@@ -144,12 +144,20 @@ text as dependencies of the program (`readState`). Edited copies remain user cod
 `IntrinsicSpellings` lists the intrinsic themes (operators, math, text, conversions, lists, sets, dictionaries, library
 calls, Turtle, System), each defining its shared functions once with their spellings per language (Java, Python, and
 Snap where it has a block), read and written alike. `ReadIntrinsicCalls` reads most themes on the neutral layer. Turtle
-(`TurtleIntrinsics`) and System (`SystemIntrinsics`: `print`, `print_to_err`) are `NamedIntrinsicTheme`s that the binder
+(`TurtleIntrinsics`) and System (`SystemIntrinsics`: `print`, `print_to_err`, `print_inline`, `print_inline_to_err`) are `NamedIntrinsicTheme`s that the binder
 reads by name through `IntrinsicSpellings.named`, accepting any language's alias (`fd`, `Turtle.turnRight`,
 `System.out.println`), because a parameter, variable or definition of that name shadows them in its scope and a call
 of a library the state does not depend on keeps its written name. Turtle calls need the turtle library
 (`BeIntrinsic.Turtle`, `KnownDependencies.libraryOf`); console output is built in. `TurtleFunctionality` stays the
 runtime side: the operations, their library class and the decoding of drawing commands.
+
+`print_inline` and `print_inline_to_err` print without ending the line (Java `System.out.print`, `System.err.print`).
+Python lowering reads `print(…, end=e)` for a text literal `e` (`PythonToNeutral.printEnding`): `""` prints inline, a
+line break is `print`, any other text is joined to the last value (`print(i, end=" ")` is `print_inline(i + " ")`, Java
+`System.out.print(i + " ")`). The Python writer writes it back as `end=` where the last value is such a `+` of a
+value not converted with `str`, else with `end=""`. Other `end` values and `sep=` have no shared form, nor has Snap a
+block for inline output: writing Snap fails with that reason. The runtime and the console panel keep a line open
+until a later print ends it.
 
 Editors show where reading binds code to a built-in as gutter information ([conversion analysis](#conversion-analysis)):
 `ConversionAnalysis.intrinsics` holds, per line of a one-module state, the distinct `IntrinsicUse`s of its calls
@@ -200,7 +208,8 @@ print them; Java arrays are lists too:
 
 Indices count from 0; Snap's positions are shifted where Snap is read and written. `new int[n]` holds the type's
 default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty, as in Java. Whole-number literals make
-`int` lists; Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
+`int` lists; brackets after a declared name (`boolean prime[]`, `int xs[]` as a field or parameter) belong to the type,
+normalized by the relevant pattern `java-array-brackets-after-name`. Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
 list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
 passed lists are shared and changes show everywhere. Python's literal negative indices count from the end of a list
 (`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`): Python's lowering marks its indices
@@ -523,7 +532,7 @@ lists them, in this order, each with its relevance:
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name` (`int a[]` is written `int[] a`) | yes |
 | | | `java-move-main-methods-to-global-code` | no: how Java holds a program's start (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators` (`s.isEmpty()` is written `s.equals("")`), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | yes |

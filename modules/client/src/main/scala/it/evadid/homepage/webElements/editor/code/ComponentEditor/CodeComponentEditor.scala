@@ -195,16 +195,28 @@ final class CodeComponentEditor(
   private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
   private val editorConfig = config.codeMirrorConfigVar
 
-  private def editableDiagram(): UmlClassDiagram = language.diagram(state.now()).editable
-  private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), () => editableDiagram())
+  /** The class diagram of the committed program: the mode, the selection and what the editor shows follow it, so
+    * drafts alone, read or not, never change them.
+    */
+  private def committedDiagramOf(current: CodeComponentEditorState): UmlClassDiagram =
+    language.diagram(CodeComponentEditorState.of(current.fullProgram)).editable
+  private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(committedDiagramOf)
+  private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
   private val structure = language.structure(state, navigation.choose, structureButtonsShown)
 
   /** Switching the editor (its mode or entry) commits the drafts first. */
   private def switchTo(mode: Mode): Unit = { forceCommit(); navigation.switchTo(mode) }
   private val choose: Observer[UmlEntityKey] = Observer(key => { forceCommit(); navigation.choose.onNext(key) })
 
-  /** The definition the editor shows: what the diagram highlights, or the whole program. */
-  private val currentlyShowing: Signal[StructurePath] = navigation.highlighted.combineWith(diagramModel)
+  /** The definition the editor shows of `current`: what the navigation highlights in its committed program, or the
+    * whole program.
+    */
+  private def showing(current: CodeComponentEditorState): StructurePath = {
+    val diagram = committedDiagramOf(current)
+    navigation.position.highlight(diagram).flatMap(diagram.pathOf).getOrElse(StructurePath.program)
+  }
+  /** Changes of what the editor shows; each writes [[showing]] of the state as it is then, so the last one wins. */
+  private val currentlyShowing: Signal[StructurePath] = navigation.highlighted.combineWith(committedDiagram)
     .map((key, diagram) => key.flatMap(diagram.pathOf).getOrElse(StructurePath.program)).distinct
 
   private def actionButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =
@@ -259,7 +271,11 @@ final class CodeComponentEditor(
     }
   }
 
-  /** Shows a draft that outgrew the editor of `mode` in the next wider mode, continuing at the same place. */
+  /** What `editor` reports in `value` while its fragment is committed ([[FragmentCodeEditor.committed]]), else nothing. */
+  private def onCommit[E <: FragmentCodeEditor[CodeComponentEditorState, ?], A](editor: E)(value: E => Signal[Option[A]]): Signal[Option[A]] =
+    value(editor).combineWith(editor.committed).map((found, committed) => found.filter(_ => committed)).distinct
+
+  /** Shows a committed fragment that outgrew the editor of `mode` in the next wider mode, continuing at the same place. */
   private def widen(from: FragmentCodeEditor[CodeComponentEditorState, ?], mode: Mode, scope: Scope): Unit = {
     // The next editor receives the cursor before the switch mounts it.
     from.printedCursor.foreach(offset => if mode == Mode.Function && scope == Scope.Owner then classEditor.placeCursor(offset)
@@ -345,8 +361,9 @@ final class CodeComponentEditor(
         editorConfig.zoomLazy(_.showFlowchartGutter)((current, shown) => current.copy(showFlowchartGutter = shown))))
   }
 
-  /** The commits, the state's sync with the answer, and the editors following the selection: the selection follows the
-    * function edited in Function Mode, and the mode widens to show a draft that holds several declarations.
+  /** The commits, the state's sync with the answer, and the editors following the selection. Once their fragment is
+    * committed ([[FragmentCodeEditor.committed]]), the selection follows the function edited in Function Mode and the
+    * mode widens to show a fragment that holds several declarations; while drafts are left, the edited fragment stays.
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
     onMountCallback { ctx =>
@@ -364,7 +381,8 @@ final class CodeComponentEditor(
       mounted.set(false)
       forceCommitSoon().foreach(_ => if !mounted.now() then state.set(CodeComponentEditorState.of(answer.now())))
     },
-    currentlyShowing --> (path => if state.now().currentlyShowing != path then state.update(_.copy(currentlyShowing = path))),
+    currentlyShowing --> (_ => if state.now().currentlyShowing != showing(state.now()) then
+      state.update(current => current.copy(currentlyShowing = showing(current)))),
     marking.changes --> functionEditor.uncommitted.writer,
     marking.changes --> classEditor.uncommitted.writer,
     marking.notes --> functionEditor.lineNotes.writer,
@@ -373,9 +391,9 @@ final class CodeComponentEditor(
     printedFlags --> classEditor.runFlags.writer,
     runMain.fold(emptyMod)(run => EventStream.merge(sourceEditor.mainRuns, functionEditor.mainRuns, classEditor.mainRuns) --> (run(_))),
     navigation.selection --> (_.foreach(open)),
-    functionEditor.targetInAnswer --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
-    functionEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
-    classEditor.widened.changes.collect { case Some(scope) => scope } --> (widen(classEditor, Mode.Class, _)),
+    onCommit(functionEditor)(_.targetInAnswer) --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
+    onCommit(functionEditor)(_.widened).changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
+    onCommit(classEditor)(_.widened).changes.collect { case Some(scope) => scope } --> (widen(classEditor, Mode.Class, _)),
   )
 
   override def getDomElement(): Element =

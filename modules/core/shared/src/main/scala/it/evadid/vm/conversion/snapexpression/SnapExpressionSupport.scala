@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.NamingStyle
 
@@ -93,11 +93,9 @@ object SnapExpressionSupport {
 
   /** Python / SnakeCase name used in printed code and allow-list checks. */
   def pythonName(call: BeFunctionCall): String =
-    if call.funcDef.intrinsic.contains(BeIntrinsic.Print) then "print"
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then "print_to_err"
-    else call.funcDef.functionTypeInfo.displayName
+    call.funcDef.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(call.funcDef.functionTypeInfo.displayName
       .getNameIn(AppLanguage.English, NamingStyle.SnakeCase)
-      .trim
+      .trim)
 
   def pythonNameOf(defn: BeDefineFunction): String =
     defn.functionTypeInfo.displayName.getNameIn(AppLanguage.English, NamingStyle.SnakeCase).trim
@@ -107,7 +105,7 @@ object SnapExpressionSupport {
     */
   def snapSelectorOf(call: BeFunctionCall): String = {
     val intrinsic = call.funcDef.intrinsic.collect {
-      case BeIntrinsic.Print | BeIntrinsic.PrintErr => Seq(pythonName(call))
+      case output if SystemIntrinsics.sharedName.contains(output) => Seq(pythonName(call))
       case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.functionTypeInfo.displayName.universalInterpretation())
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))

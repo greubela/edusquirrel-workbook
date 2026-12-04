@@ -61,10 +61,18 @@ abstract class FragmentCodeEditor[S, I](
   val located: Signal[Boolean] = fragment.signal.map(_.exists(_.range.nonEmpty)).distinct
 
   /** The scope that shows the whole selected fragment once it holds more than one declaration; its component
-    * switches to that scope's mode.
+    * switches to that scope's mode once that is committed ([[committed]]).
     */
   val widened: Signal[Option[Scope]] = fragment.signal
     .map(_.flatMap(current => current.range.flatMap(widening(current.source, _)))).distinct
+
+  /** Whether what the fragment was found in has been committed since, or needed no commit
+    * ([[FragmentSource.committedSince]]): its component follows [[targetInAnswer]] and [[widened]] only then, so its
+    * mode and selection change with commits, never with drafts alone. A commit is seen with the fragment as it was
+    * shown, before the editor locates it in the committed program.
+    */
+  val committed: Signal[Boolean] = fragment.signal.combineWith(state.signal)
+    .map((current, now) => current.exists(found => sources.committedSince(found.source, now))).distinct
 
   /** The range of the fragment identified by `identity` in `source`. */
   protected def locate(source: S, identity: I): Option[FragmentRange]

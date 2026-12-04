@@ -417,11 +417,11 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("Java integer arithmetic runs with the shared numeric semantics") {
     // Integer division and remainder keep Java's meaning; the shared numeric type has no fixed width, so int overflow
-    // is not preserved, which reading Java reports as a loss.
+    // is not preserved (programming-conversions.md), which no conversion reports.
     val state = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { " +
       "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }", Java, KnownDependencies.libraries)
     assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
-    assert(ProgrammingStateConverter.convertToLanguage(state, Python).messages.exists(_.text.contains("overflow is not preserved")))
+    assertEquals(ProgrammingStateConverter.convertToLanguage(state, Python).messages, Vector.empty)
   }
 
   test("the full Java exercise default runs without replacing its source or id") {

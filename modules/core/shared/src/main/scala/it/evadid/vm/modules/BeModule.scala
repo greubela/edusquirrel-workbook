@@ -40,7 +40,7 @@ object BeModules {
   object System extends BeModule[SystemCommand]("SystemFunctionality", BeIntrinsic.Print) {
     override def library = SystemFunctionality.library
     override def dependency = Some(KnownDependencies.system)
-    override def owns(definition: BeDefineFunction) = definition.intrinsic.exists(value => value == BeIntrinsic.Print || value == BeIntrinsic.PrintErr)
+    override def owns(definition: BeDefineFunction) = SystemFunctionality.isOutput(definition)
     override def command(recorded: ModuleCommand): Option[SystemCommand] = recorded match {
       case ModuleCommand.System(command) => Some(command)
       case _ => None
