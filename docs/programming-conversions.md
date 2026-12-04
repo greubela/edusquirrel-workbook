@@ -113,7 +113,7 @@ in collections) and large whole floats in Python's notation, in Java programs to
 as list items) are unsupported, as Python has neither type. `VariablePlacementRoundTripSpec` checks that variables of every
 supported type keep their place, type and initialization order on every route. Java keeps integer division and
 remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
-shared numeric type has no fixed width, so `int` overflow is not preserved (Java's lowering reports the loss). The bitwise
+shared numeric type has no fixed width, so `int` overflow is not preserved (no conversion reports it). The bitwise
 operators (`&`, `|`, `^`, `~`, `<<`, `>>`) compute like Python's integers, exactly up to 2^53; fractions, negative shift
 counts and larger results stop the run. Java's `int` agrees within its range and for shift counts below 32 (it wraps and
 masks the count, the same unpreserved overflow). Java integer division

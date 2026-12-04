@@ -150,11 +150,10 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
-  test("Java programs carrying the generated Turtle class do not report integer widening") {
+  test("Java programs carrying the generated Turtle class convert without a loss") {
     val generated = converted(ProgrammingState.fromRaw("for _ in range(4):\n    forward(10)\n    right(90)\n", Python, KnownDependencies.libraries), Java)
     val result = ProgrammingStateConverter.convertToLanguage(generated, Python)
     assert(!result.losesFunctionality, result.messages.toString)
-    assert(ProgrammingStateConverter.convertToLanguage(java("    static int value = 2;", "        Turtle.forward(value);"), Python).losesFunctionality)
   }
 
   test("Java integer division truncates in Python and the shared program, also before widening into a double") {

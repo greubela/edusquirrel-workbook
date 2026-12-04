@@ -299,14 +299,19 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("a switch's warnings can be closed") {
-    // Reading Java's `int` loses its fixed-width overflow, which the switch reports.
-    val source = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int x = 2;\n    System.out.println(x * 3);\n  }\n}\n", Java)
+    // Python defines one function per name, so the switch reports the overload it renames.
+    val source = ProgrammingState.fromRaw(
+      """class Main {
+        |  static void draw(double size) { forward(size); }
+        |  static void draw(double size, double angle) { right(angle); forward(size); }
+        |}""".stripMargin, Java)
     val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
     def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
     eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
       click(tab("Python"))
-      eventually(notice.nonEmpty, "the switch reports what it loses", attempts = 1000)
+      eventually(notice.nonEmpty, "the switch reports what it changes", attempts = 1000)
     }.map { _ =>
+      assert(notice.get.textContent.contains("Python defines one function per name"), notice.get.textContent)
       click(notice.get.querySelector(".eva-editor__dismiss"))
       assertEquals(notice, None)
       assertEquals(f.state.now().associatedLanguage, Python, "closing keeps the converted answer")
