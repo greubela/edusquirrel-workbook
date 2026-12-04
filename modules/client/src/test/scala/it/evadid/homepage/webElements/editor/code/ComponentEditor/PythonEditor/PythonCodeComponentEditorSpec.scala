@@ -140,6 +140,22 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a committed rename keeps the Function mode on the renamed function".tag(it.evadid.homepage.support.DesignDecision)) {
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw("def main1():\n    forward(10)\n\ndef helper():\n    return 2\n\nmain1()\n", Python))
+    val component = editor(state)
+    mountedAsync(view(component)) { root =>
+      def field = one(root, "textarea.code-mirror-editor__fallback")
+      def shows = (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent),
+        one(root, ".java-function-editor__workspace-heading h3").textContent, valueOf(field))
+      click(withText(root, ".uml-entry", "+main1()").head)
+      assertEquals(shows, (List("Function"), "main1", "def main1():\n    forward(10)"))
+      typeInto(field, "def main2():\n    forward(10)")
+      eventually(state.now().text.contains("def main2():"), "the rename commits")
+        .flatMap(_ => eventually(shows._2 == "main2", s"the renamed function stays shown: $shows"))
+        .map(_ => assertEquals(shows, (List("Function"), "main2", "def main2():\n    forward(10)")))
+    }
+  }
+
   test("the configuration hides private members (attributes and methods) and the adding buttons, and receives the chosen mode") {
     val state = Var(ProgrammingStateInternalRepresentation.fromRaw("class Box:\n    def __init__(self):\n        self.__hidden_count = 0\n        self.width = 1\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n", Python))
     val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))

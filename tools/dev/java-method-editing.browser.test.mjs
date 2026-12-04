@@ -253,6 +253,27 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
       .some(tab => tab.textContent.trim() === 'Class' && tab.getAttribute('aria-selected') === 'true'));
     await waitForDocumentPrefix('public class Drawing {');
+    // Ctrl/Cmd+click on a method's name opens it in the Function mode; the name is underlined while the key is held.
+    const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
+    const squareName = await page.evaluate(() => {
+      const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+      const at = view.state.doc.toString().indexOf('void square(') + 'void sq'.length;
+      view.dispatch({effects: EduSquirrelCodeMirrorLibraries.EditorView.scrollIntoView(at, {y: 'center'})});
+      return at;
+    });
+    await page.waitForTimeout(200);
+    const point = await page.evaluate(at => {
+      const box = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor')).coordsAtPos(at);
+      return {x: box.left + 1, y: (box.top + box.bottom) / 2};
+    }, squareName);
+    await page.keyboard.down(modifier);
+    await page.mouse.move(point.x, point.y);
+    await page.waitForFunction(() => document.querySelector('dialog[open] .cm-edusquirrel-link')?.textContent === 'square');
+    await page.mouse.click(point.x, point.y);
+    await page.keyboard.up(modifier);
+    await waitForDocumentPrefix('static void square(int side)');
+    assert.equal(await selectedMode(), 'Function');
+    assert.equal(await editor.locator('.java-function-editor__workspace-heading h3').textContent(), 'Drawing.square');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

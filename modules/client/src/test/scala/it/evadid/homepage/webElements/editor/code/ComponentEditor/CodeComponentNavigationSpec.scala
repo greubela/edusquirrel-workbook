@@ -100,4 +100,44 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(Position(Mode.Function, Some(main)).follow(java.functionKey(shown(program), function)), Position(Mode.Function, Some(main)),
       "a method not found in the answer never falls back to its class")
   }
+
+  test("a name leads to its class, else its function near the selection; Ctrl+click chooses it".tag(DesignDecision)) {
+    val shared = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw(
+      "class Main {\n  static void main(String[] args) {}\n  static void draw() {}\n}\n\nclass Helper {\n  int size;\n  void draw() {}\n  void fill() {}\n}", Java)).editable
+    def names(key: Option[it.evadid.core.datastructures.uml.UmlEntityKey]) = key.map(found => found.className -> found.member.map(_.name))
+    assertEquals(names(Position.definition("Helper", shared, None)), Some("Helper" -> None))
+    assertEquals(names(Position.definition("fill", shared, None)), Some("Helper" -> Some("fill")))
+    assertEquals(Position.definition("draw", shared, None), None, "two classes define draw")
+    assertEquals(names(Position.definition("draw", shared, Some(shared.classes.find(_.name == "Helper").get.key))), Some("Helper" -> Some("draw")))
+    assertEquals(Position.definition("size", shared, None), None, "attributes and variables lead nowhere")
+    val mode = Var(Mode.Program)
+    val navigation = CodeComponentNavigation(mode, Position(Mode.Program, None), Val(shared))
+    navigation.goTo("fill")
+    assertEquals(navigation.position, Position(Mode.Function, Position.definition("fill", shared, None)))
+    navigation.goTo("draw")
+    assertEquals(names(navigation.position.selection), Some("Helper" -> Some("draw")), "near the selected function's class")
+    navigation.goTo("Main")
+    assertEquals(navigation.position, Position(Mode.Class, Some(shared.classes.find(_.name == "Main").get.key)))
+    navigation.goTo("size")
+    assertEquals(navigation.position.mode, Mode.Class, "a name leading nowhere changes nothing")
+  }
+
+  test("a committed rename keeps the mode on the renamed entry; other changes keep the selection".tag(DesignDecision)) {
+    def diagramOf(source: String) = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
+    val source = program.toString
+    def renamedTo(edited: String, start: Position) = start.renamed(diagram, diagramOf(edited))
+    val drawn = Position(Mode.Function, Some(key("Main", Some("static void draw() {}"))))
+    assertEquals(renamedTo(source.replace("void draw()", "void paint()"), drawn).selection.flatMap(_.member).map(_.name), Some("paint"))
+    assertEquals(renamedTo(source.replace("void draw()", "void paint()"), drawn).mode, Mode.Function)
+    assertEquals(renamedTo(source.replace("class Helper", "class Tool"), Position(Mode.Class, Some(helper))),
+      Position(Mode.Class, Some(diagramOf(source.replace("class Helper", "class Tool")).key(BeEntityName.fromCodeString("Tool")).get)))
+    val renamedClass = renamedTo(source.replace("class Main", "class Start").replace("draw();", "Start.draw();"), drawn)
+    assertEquals(renamedClass.selection.map(found => found.className -> found.member.map(_.name)), Some("Start" -> Some("draw")),
+      "a renamed class keeps its members")
+    assertEquals(renamedTo(source.replace("static void draw() {}", "static void paint() {}\n\n  static void line() {}"), drawn), drawn,
+      "a function added with the rename is ambiguous")
+    assertEquals(renamedTo(source.replace("static void draw() {}", "static int draw = 0;"), drawn), drawn,
+      "a function turned into an attribute is no rename")
+    assertEquals(renamedTo(source.replace("int size = 3;", "int width = 3;"), drawn), drawn, "an entry that stays keeps its selection")
+  }
 }

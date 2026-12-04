@@ -95,6 +95,9 @@ object CodeMirror {
       def field[A](field: Field[A]): A = js.native
 
       def update(specs: js.Object*): Transaction = js.native
+
+      /** The word around `position`, if there is one. */
+      def wordAt(position: Int): SelectionRange | Null = js.native
     }
 
     @js.native trait Transaction extends js.Object {
@@ -144,6 +147,9 @@ object CodeMirror {
       val hasFocus: Boolean = js.native
 
       def lineBlockAt(position: Int): BlockInfo = js.native
+
+      /** The document position at the screen coordinates `{x, y}`, if they are within the text. */
+      def posAtCoords(coordinates: js.Object): Int | Null = js.native
 
       val defaultLineHeight: Double = js.native
 
@@ -341,6 +347,12 @@ object CodeMirror {
       * line's notes.
       */
     def setRunFlags(flags: js.Array[js.Object]): Unit = js.native
+
+    /** The word at the screen point (`clientX`, `clientY`) as `{from, to, name}`, if there is one there. */
+    def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = js.native
+
+    /** Marks `[from, to)` as a link, its class `cm-edusquirrel-link`; an empty range removes the mark. */
+    def setLink(from: Int, to: Int): Unit = js.native
 
     def setFirstLineNumber(value: Int): Unit = js.native
 

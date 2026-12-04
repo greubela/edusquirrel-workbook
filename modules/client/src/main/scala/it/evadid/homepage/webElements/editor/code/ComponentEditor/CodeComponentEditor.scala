@@ -249,6 +249,7 @@ final class CodeComponentEditor(
     lineNotes = marking.notes,
     changeMarks = marking.changeMarks,
     runFlags = printedFlags, dependencies = state.signal.map(_.availableDependencies).distinct,
+    definitions = navigation.definitions,
     sameSource = (left, right) => left == right || { val current = state.now(); language.parse(left, current) == language.parse(right, current) })
 
   private val presentation = appearance.getOrElse(new EditorAppearance)
@@ -382,6 +383,9 @@ final class CodeComponentEditor(
       mounted.set(false)
       forceCommitSoon().foreach(_ => if !mounted.now() then state.set(CodeComponentEditorState.of(answer.now())))
     },
+    // A committed rename keeps the mode, on the renamed entry.
+    committedDiagram.distinct.scanLeft(diagram => (diagram, diagram))((pair, next) => (pair._2, next)).changes -->
+      ((previous, next) => navigation.rename(previous, next)),
     currentlyShowing --> (_ => if state.now().currentlyShowing != showing(state.now()) then
       state.update(current => current.copy(currentlyShowing = showing(current)))),
     marking.changes --> functionEditor.uncommitted.writer,
@@ -392,6 +396,13 @@ final class CodeComponentEditor(
     printedFlags --> classEditor.runFlags.writer,
     runMain.fold(emptyMod)(run => EventStream.merge(sourceEditor.mainRuns, functionEditor.mainRuns, classEditor.mainRuns) --> (run(_))),
     navigation.selection --> (_.foreach(open)),
+    navigation.definitions --> functionEditor.definitions.writer,
+    navigation.definitions --> classEditor.definitions.writer,
+    // Ctrl/Cmd+click on a name chooses its definition, as a click in the diagram does.
+    EventStream.merge(sourceEditor.definitionClicks, functionEditor.definitionClicks, classEditor.definitionClicks) --> { name =>
+      forceCommit()
+      navigation.goTo(name)
+    },
     onCommit(functionEditor)(_.targetInAnswer) --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
     onCommit(functionEditor)(_.widened).changes.collect { case Some(scope) => scope } --> (widen(functionEditor, Mode.Function, _)),
     onCommit(classEditor)(_.widened).changes.collect { case Some(scope) => scope } --> (widen(classEditor, Mode.Class, _)),

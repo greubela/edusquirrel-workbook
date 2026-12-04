@@ -106,6 +106,12 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
   (`FragmentCodeEditor.committed`, `FragmentSource.committedSince`): the selection follows a renamed function and the
   mode widens to a fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;`
   typed after a method stays in the Function mode until Ctrl+S, which opens the class.
+- A committed rename keeps the mode on the renamed entry (`Position.renamed`): with as many classes, and in the
+  selected entry's class as many members, as before, and exactly one of the selected kind named anew, the selection
+  moves to it (`main1` → `main2` stays in the Function mode on `main2`; a renamed class keeps Class mode and its
+  members). Otherwise the fallbacks above apply.
+- Ctrl/Cmd+click on a class or function name commits the drafts, then chooses the definition in the committed
+  diagram, like a click in the diagram ([navigation](eva-editor-programming-state.md)).
 - The diagram's boxes, flags, notes and marks still show the drafts. A selected entry that a draft makes unreadable is
   therefore not highlighted until the draft reads again or commits.
 
