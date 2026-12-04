@@ -25,6 +25,8 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
   test("Python gutter draws the block editor's backgrounds and flow paths without expression text") {
     val rendered = python("if True:\n    print(1)\nelse:\n    print(2)")
     assertEquals(rendered.rows.keySet, Set(1, 2, 3, 4))
+    // The last call shares its line with the union and the stop, yet keeps the three segments its arrow needs.
+    assertEquals(rendered.minLineHeights.get(4), Some(78.0), "one segment more than with the call's own two")
     val actual = svg(rendered.rows(1).slices.head.image)
     assertEquals(actual.querySelectorAll("text").length, 0)
     assert(paths(actual).nonEmpty)
