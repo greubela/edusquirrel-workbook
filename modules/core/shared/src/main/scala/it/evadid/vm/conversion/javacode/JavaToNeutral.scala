@@ -93,7 +93,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** A method's body; one without a body ([[JavaUnsupported]] reports it) has an empty one. */
   private def bodyOf(method: JavaMethodDef[Adjusted]): JavaBlock[Adjusted] = method.body.getOrElse(JavaBlock(method.origin, Vector.empty))
 
-  private def isTrivia(statement: JavaStatement[Adjusted]): Boolean = statement.isInstanceOf[JavaComment[Adjusted]] || statement.isInstanceOf[JavaEmptyStatement[Adjusted]]
 
   lazy val program: NeutralProgram = {
     val topLevel = javaProgram.classDefinitions.flatMap(_.statements).filterNot {
@@ -162,9 +161,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** The static methods of the unused code's classes (`UnusedCode.java`) and its methods outside a class
     * (`UnusedCode.jsh`) as module functions; anything else there has no shared form.
     */
-  private def unusedCode(scope: Scope): Seq[NeutralStatement] = javaProgram.unusedCode.flatMap(_.statements).filterNot(isTrivia).flatMap {
+  private def unusedCode(scope: Scope): Seq[NeutralStatement] = javaProgram.unusedCode.flatMap(_.statements).filterNot(_.isTrivia).flatMap {
     case method: JavaMethodDef[Adjusted] => Seq(located(method)(moduleFunction(method, scope)))
-    case owner: JavaClassDef[Adjusted] => owner.members.filterNot(isTrivia).map {
+    case owner: JavaClassDef[Adjusted] => owner.members.filterNot(_.isTrivia).map {
       case method: JavaMethodDef[Adjusted] if method.isStatic => located(method)(moduleFunction(method, scope))
       case other => S.Unsupported(other.span.relativeText(source(other)), "The unused code holds static methods only.", unparsable = false,
         Some(other.span), other.asDefinition)
@@ -191,7 +190,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * starts nothing, so an empty program stays empty.
     */
   private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope, unused: Seq[NeutralStatement]): Seq[NeutralStatement] = located(script) {
-    val members = script.statements.filterNot(isTrivia)
+    val members = script.statements.filterNot(_.isTrivia)
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
     // Global scripts share one namespace: a static member an earlier script declares has no shared form here.
@@ -210,7 +209,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
       case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
     } ++ unused
-    val empty = main.statements.forall(isTrivia)
+    val empty = main.statements.forall(_.isTrivia)
     val calledStart = index == 0 && mains.size > 1 && !empty && javaProgram.globalCode.size > 1 &&
       !javaProgram.globalCode.flatMap(declaredNames).contains(JavaToNeutral.overloadedStartName)
     val name = if calledStart then JavaToNeutral.overloadedStartName else JavaToNeutral.startName(index)
@@ -253,7 +252,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def classDefinition(definition: JavaClassDef[Adjusted]): NeutralStatement = {
     val source = s"class ${definition.name}"
-    val members = definition.members.filterNot(member => isTrivia(member) || member.isInstanceOf[JavaClassDef[Adjusted]])
+    val members = definition.members.filterNot(member => member.isTrivia || member.isInstanceOf[JavaClassDef[Adjusted]])
     val memberReason = members.collectFirst { case JavaUnsupportedStatement(_, reason, _) => reason }
     if memberReason.nonEmpty then S.Unsupported(source, memberReason.get, unparsable = false)
     else if definition.modifiers.contains(JavaModifier.Abstract) then S.Unsupported(source, "Abstract classes have no shared form.", unparsable = false)
@@ -386,11 +385,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       Seq(assign(target, compoundValue(target, operator, assigned, scope), scope))
     case JavaAssignmentExpression(_, target, assigned) => Seq(assign(target, expression(assigned, scope), scope))
     case other => Seq(S.Evaluate(expression(other, scope)))
-  }
-
-  private def isAssignable(target: JavaExpression[Adjusted]): Boolean = target match {
-    case _: JavaName[Adjusted] | _: JavaThis[Adjusted] | _: JavaFieldAccess[Adjusted] | _: JavaSubscript[Adjusted] => true
-    case _ => false
   }
 
   private def assign(target: JavaExpression[Adjusted], value: NeutralExpression, scope: Scope): NeutralStatement = target match {

@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLocation}
 import it.evadid.vm.conversion.layer.Program
@@ -15,7 +14,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * members move along and have no shared form there. Running a program runs the first global script's `main`.
   *
   * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone; they are recognized by their
-  * text, so the pattern needs the module texts (`texts`, by module id).
+  * text ([[JavaLibraryClasses]]), so the pattern needs the module texts (`texts`, by module id).
   */
 private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id: String = MoveMainMethodsToGlobalCode.info.id.value
@@ -71,7 +70,7 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[M
     Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
 
-  private def isLibrary(owner: JavaClassDef[P]): Boolean = MoveMainMethodsToGlobalCode.isLibrary(texts)(owner)
+  private def isLibrary(owner: JavaClassDef[P]): Boolean = JavaLibraryClasses.isLibrary(texts)(owner)
 }
 
 private[conversion] object MoveMainMethodsToGlobalCode {
@@ -95,16 +94,9 @@ private[conversion] object MoveMainMethodsToGlobalCode {
     mains.find(_.parameters.size == 1).orElse(mains.headOption)
   }
 
-  /** Whether `owner` is a library class (the generated `Turtle`, …), recognized by its text among the module `texts`. */
-  private[javacode] def isLibrary(texts: Map[ModuleId, String])(owner: JavaClassDef[?]): Boolean =
-    texts.get(owner.origin.module).exists(text => KnownDependencies.isJavaDefinition(owner.span.text(text)))
-
   /** The parameters and local variables a method declares. */
   private def declaredIn(method: JavaMethodDef[?]): Set[String] =
     method.subtree.collect { case declaration: JavaVariableDeclaration[?] => declaration.name }.toSet
-
-  private[javacode] def isTrivia(statement: JavaStatement[?]): Boolean =
-    statement.isInstanceOf[JavaComment[?]] || statement.isInstanceOf[JavaEmptyStatement[?]]
 
   private[javacode] def isInstanceMember(member: JavaStatement[?]): Boolean = member match {
     case field: JavaVariableDeclaration[?] => !field.isStatic
@@ -115,5 +107,5 @@ private[conversion] object MoveMainMethodsToGlobalCode {
   /** Every member but nested classes moves to global code, instance members too: the lowering keeps those as unsupported
     * members, as the class with the start is the program's module. Comments and empty statements are dropped.
     */
-  private[javacode] def movesToGlobalCode(member: JavaStatement[?]): Boolean = !member.isInstanceOf[JavaClassDef[?]] && !isTrivia(member)
+  private[javacode] def movesToGlobalCode(member: JavaStatement[?]): Boolean = !member.isInstanceOf[JavaClassDef[?]] && !member.isTrivia
 }
