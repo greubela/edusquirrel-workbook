@@ -53,6 +53,10 @@ private[conversion] enum NeutralCollectionOperation {
     * `set(c)`, `dict(d)`; Java `new ArrayList<>(c)`, `new HashSet<>(c)`, `new HashMap<>(d)`.
     */
   case ToList, ToSet, ToDict
+  /** Python's augmented `a op= b` (`|`, `&`, `-`, `^`; not `-=` of a number), read as `a = a op b` but in place for a set
+    * (the receiver `a`, the argument `b`).
+    */
+  case Update(operator: NeutralOperator)
 }
 
 private[conversion] enum NeutralFunctionKind {

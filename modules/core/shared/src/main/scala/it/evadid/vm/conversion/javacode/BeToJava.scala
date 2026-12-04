@@ -425,7 +425,20 @@ private[vm] object BeToJava {
       case BeVisibility.Package => ""
     }
 
-    private def assignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = {
+    /** Set algebra, which Java has no expression for, as a copy of the receiver and the in-place operation on it
+      * (`c = new LinkedHashSet<>(a);` and `c.addAll(b)`), which the reader joins again.
+      */
+    private def assignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = assigned match {
+      case call: BeFunctionCall if SetFunctionality.isAlgebra(call) && SetFunctionality.placed(target, call) =>
+        val copy = SetFunctionality.from(call.target.receiver.get)
+        val (copied, after) = assignment(target, copy, scope)
+        val change = SetFunctionality.call(SetFunctionality.algebra(call.funcDef.intrinsic.get), BeUseValue(BeUseValueReference(target), Some(target)),
+          call.arguments)
+        s"$copied;\n${value(change, after)}" -> after
+      case _ => plainAssignment(target, assigned, scope)
+    }
+
+    private def plainAssignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = {
       val name = javaName(target)
       val targetType = javaType(target)
       val written = if targetType == "int" && !isJavaInt(assigned) && isJavaInt(assigned, wholeRemainder = true) then s"(int) ${operand(assigned, scope)}"

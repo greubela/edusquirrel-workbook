@@ -427,6 +427,16 @@ object BeProgramInterpreter {
           case BeIntrinsic.SetRemove => changed(Stored.SetItems(members.filterNot(_ == key(arguments.head))))
           case BeIntrinsic.SetContains => (truth(members.contains(key(arguments.head))), evaluated)
           case BeIntrinsic.SetSize => (Value.Num(members.size.toDouble), evaluated)
+          // Set algebra keeps the receiver's order, joined items after its own.
+          case BeIntrinsic.SetUnion => created(Stored.SetItems((members ++ itemsOf(arguments.head).map(key)).distinct))
+          case BeIntrinsic.SetIntersection => created(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetDifference => created(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetAddAll =>
+            val joined = (members ++ itemsOf(arguments.head).map(key)).distinct
+            if total + joined.size - members.size > maxListItems then limited else changed(Stored.SetItems(joined))
+          case BeIntrinsic.SetRetainAll => changed(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetRemoveAll => changed(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetContainsAll => (truth(itemsOf(arguments.head).forall(members.contains)), evaluated)
           case BeIntrinsic.DictOf => created(Stored.DictEntries(arguments.grouped(2).foldLeft(Vector.empty[(Value, Value)]) { (done, pair) =>
             put(done, pair.head, pair(1))
           }))
@@ -717,7 +727,43 @@ object BeProgramInterpreter {
       case "and" => truth(values.forall(truthy))
       case "or" => truth(values.exists(truthy))
       case "not" => truth(!values.headOption.exists(truthy))
+      case "&" | "|" | "^" | "<<" | ">>" | "~" => Value.Num(bitwise(op, values.map(number)).toDouble)
       case _ => Value.Num(arithmetic(op, values.map(number)))
+  }
+
+  /** Whole numbers the runtime's `Double`s hold exactly. */
+  private val exactWhole = 1L << 53
+
+  /** The bitwise operators on whole numbers, as Python computes them on its unbounded integers: `&`, `|`, `^` and `~` on
+    * two's complement, `>>` shifting with the sign (floor division by a power of two), `<<` multiplying by one. Other
+    * numbers, negative shift counts and results beyond what the runtime holds exactly stop the run. Java's `int` agrees
+    * within its range and for shift counts below 32 (it wraps and masks counts: an overflow the shared numbers do not keep).
+    */
+  private def bitwise(op: String, args: List[Double]): Long = {
+    val whole = args.map { value =>
+      if value != math.rint(value) || value.abs > exactWhole then
+        throw IllegalArgumentException(s"The operator $op computes with whole numbers, not ${text(Value.Num(value))}.")
+      value.toLong
+    }
+    def shift(count: Long): Int = {
+      if count < 0 then throw IllegalArgumentException(s"The operator $op cannot shift by a negative count ($count).")
+      count.min(63).toInt
+    }
+    val result = (op, whole) match {
+      case ("&", List(a, b)) => a & b
+      case ("|", List(a, b)) => a | b
+      case ("^", List(a, b)) => a ^ b
+      case ("~", List(a)) => ~a
+      case (">>", List(a, b)) => a >> shift(b)
+      case ("<<", List(a, b)) =>
+        val count = shift(b)
+        if a != 0 && (count >= 54 || (a << count >> count) != a) then
+          throw ArithmeticException(s"$a << $b is too large for the shared numbers.")
+        a << count
+      case _ => throw IllegalArgumentException(s"The operator $op takes ${if op == "~" then "one value" else "two values"}.")
+    }
+    if result.abs > exactWhole then throw ArithmeticException(s"The result of $op is too large for the shared numbers.")
+    result
   }
 
   /** Booleans are the numbers 1 and 0. */

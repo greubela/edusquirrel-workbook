@@ -150,6 +150,9 @@ private[conversion] object ParsedTypeInference {
       case E.Name(name) => locals.get(name)
       case E.Unary(operator, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
       case E.Unary(NeutralOperator.Minus, operand) => typeOf(operand, locals, functions).filter(isNumber)
+      case E.Binary(NeutralOperator.BitOr | NeutralOperator.BitAnd | NeutralOperator.Minus, left, right)
+          if typeOf(left, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) && typeOf(right, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) =>
+        typeOf(left, locals, functions)
       case E.Binary(operator, _, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
       case E.Binary(operator, left, right) if arithmetic(operator.symbol) =>
         (typeOf(left, locals, functions), typeOf(right, locals, functions)) match {
@@ -172,6 +175,7 @@ private[conversion] object ParsedTypeInference {
           value <- agreed(entries.map((_, value) => typeOf(value, locals, functions)))
         } yield NeutralType.DictOf(key, value)
       case E.CollectionOperation(NeutralCollectionOperation.Contains, _, _) => Some(NeutralType.Boolean)
+      case E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)) => typeOf(E.Binary(operator, target, change), locals, functions)
       case E.CollectionOperation(operation, source, _) => typeOf(source, locals, functions).collect {
         case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
         case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
