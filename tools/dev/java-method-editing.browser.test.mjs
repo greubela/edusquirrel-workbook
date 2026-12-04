@@ -37,7 +37,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await open.last().click();
     const editor = page.locator('dialog[open] .eva-editor');
     await editor.locator('.cm-content').waitFor();
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
     async function waitForDocumentPrefix(prefix) {
       await page.waitForFunction(prefix => {
@@ -57,7 +57,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     const original = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
     await checkFirstLine(1);
-    await editor.getByRole('tab', {name: 'Function Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Function', exact: true}).click();
     await waitForDocumentPrefix('public static void main(String[] args)');
     const main = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
@@ -70,7 +70,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     assert(original.includes(stored(main)), 'the method document is a source fragment without its class indentation');
     const mainFirstLine = original.slice(0, original.indexOf(stored(main))).split(/\r\n|\r|\n/).length;
     await checkFirstLine(mainFirstLine);
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await waitForDocumentPrefix(original);
     await checkFirstLine(1);
     await page.evaluate(() => {
@@ -104,10 +104,10 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     const diagramPanel = page.locator('dialog[open] .editor-side-panel');
     const openDiagram = () => diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
     await diagramPanel.getByRole('tab', {name: 'Settings', exact: true}).click();
-    await editor.getByRole('tab', {name: 'Class Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     assert.equal(await diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).getAttribute('aria-selected'), 'true',
       'choosing an editing mode shows the class diagram');
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await openDiagram();
     assert.equal(await editor.locator('.uml-class').count(), 0, 'the editor itself shows no diagram');
     const diagramEntry = label => diagramPanel.locator('.uml-entry').filter({hasText: label});
@@ -131,7 +131,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await checkFirstLine(mainFirstLine);
     assert(await page.evaluate(() => methodNumberingView === EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor'))), 'switching functions reuses the mounted function editor');
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await waitForDocumentPrefix(original);
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original,
@@ -141,7 +141,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       assert(boxes[index].top >= boxes[index - 1].bottom - 1, 'the classes stand on top of each other');
     await page.locator('.fullscreen-close-button').click();
     await open.last().click();
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await waitForDocumentPrefix(original);
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original, 'source survives reopening');
@@ -166,7 +166,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     assert.match(await addMethod('drawLine', 'int distance', true), /^public static void drawLine\(int distance\)/);
     assert.match(await addMethod('instanceMethod', '', false), /^public void instanceMethod\(\)/);
     assert.match(await addMethod('staticAgain', '', true), /^public static void staticAgain\(\)/);
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await waitForDocumentPrefix('public class Drawing {');
     const withMethods = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
@@ -179,7 +179,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
       view.dispatch({changes: {from: view.state.doc.toString().indexOf('{') + 1, insert: '\n    Turtle.forward(7);'}});
     });
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await waitForDocumentPrefix('public class Drawing {');
     await page.waitForFunction(() => {
       const node = document.querySelector('dialog[open] .cm-editor');
@@ -195,7 +195,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     // when committing rewrites them (a compound assignment), stay marked as added on their lines until Ctrl+S.
     await diagramPanel.getByRole('button', {name: 'Drawing', exact: true}).click();
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
-      .some(tab => tab.textContent.trim() === 'Class Mode' && tab.getAttribute('aria-selected') === 'true'));
+      .some(tab => tab.textContent.trim() === 'Class' && tab.getAttribute('aria-selected') === 'true'));
     const commitShows = label => page.waitForFunction(label =>
       document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === label, label);
     async function insertBeforeSquare(members) {
@@ -225,7 +225,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await commitShows('No unsaved changes');
     // Marks follow the drafts at most once a second (UncommittedMarks), so they leave shortly after the commit.
     await page.waitForFunction(() => !document.querySelector('dialog[open] .cm-edusquirrel-uncommitted'));
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await waitForDocumentPrefix('public class Drawing {\n  ' + members + rewritten + 'static void square(int side)');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

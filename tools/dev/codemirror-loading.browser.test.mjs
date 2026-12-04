@@ -72,7 +72,7 @@ test('slow CodeMirror loading without idle callbacks leaves the app usable, shar
     const dialog = page.locator('dialog[open]');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
     // The whole program is replaced, so the Python tab shows it in full rather than its main function.
-    await dialog.getByRole('tab', {name:/^(Full Mode|Programm)$/}).click();
+    await dialog.getByRole('tab', {name:/^(Program|Programm)$/}).click();
     // Until the native editor is bound to the answer, the fallback shows it read-only.
     const fallback = dialog.locator('.code-mirror-editor__fallback');
     await fallback.waitFor();
@@ -88,7 +88,7 @@ test('slow CodeMirror loading without idle callbacks leaves the app usable, shar
     // The overview's read-only program card may show Python with CodeMirror; the editor must not.
     assert.equal(await dialog.locator('.cm-editor').count(), 0, 'resolved load cannot mount a stale Python tab');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
-    await dialog.getByRole('tab', {name:/^(Full Mode|Programm)$/}).click();
+    await dialog.getByRole('tab', {name:/^(Program|Programm)$/}).click();
     await dialog.locator('.cm-content[contenteditable=true]').waitFor();
     // Eva shows the flowchart gutter by default (codemirror-flowchart.test.mjs covers its layout).
     assert.equal(await dialog.locator('.cm-flowchart-gutter').count(), 1, 'Python shows the flowchart gutter by default');
@@ -136,7 +136,7 @@ test('a failed CodeMirror request leaves the fallback editable and other tabs us
     const {page, release, errors} = await fixture(browser, {fail: true});
     const dialog = page.locator('dialog[open]');
     await dialog.getByRole('tab', {name:'Python',exact:true}).click();
-    await dialog.getByRole('tab', {name:/^(Full Mode|Programm)$/}).click();
+    await dialog.getByRole('tab', {name:/^(Program|Programm)$/}).click();
     release();
     const fallback = dialog.locator('.code-mirror-editor__fallback');
     await fallback.fill('forward(88)\n');
