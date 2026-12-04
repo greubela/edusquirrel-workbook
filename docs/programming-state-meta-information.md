@@ -25,9 +25,9 @@ enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 
 ## Raw text and converters
 
-`fromRaw(text, language, dependencies)` gives the state the `dependencies` of its context (e.g. the exercise's) and the
-libraries whose exact definitions the text holds; libraries the text merely calls are reported, not added
-([libraries and built-ins](programming-conversions.md#libraries-and-built-ins)).
+`fromRaw(text, language, dependencies)` gives the state the `dependencies` of its context (e.g. the exercise's) and,
+for Java, the libraries whose verbatim classes the text holds (they leave the text); libraries the text merely calls are
+reported, not added ([libraries and built-ins](programming-conversions.md#libraries-and-built-ins)).
 
 | Raw text (`fromRaw`) | Meta information |
 | --- | --- |

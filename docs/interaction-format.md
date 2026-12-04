@@ -99,8 +99,9 @@ format to resolve them; readers pass the current graders and the answer they ask
 Requests (grading and scaffolding starts, annotation requests) and completions default to `MAJOR`, so a history
 keeps what was asked for even when no result arrived. Codecs omit fields at their default, so an event's importance
 is saved only where it differs. `cleanedHistory()` is the one
-history cleanup: it drops DEFAULT answers once another answer exists and TEMPORARY answers
-once a later one exists, with feedback tied only to them; the current answer always stays.
+history cleanup: it drops DEFAULT answers once another answer exists, TEMPORARY answers once a later one exists and
+an answer the next one upgrades (the same value, more important, e.g. TEMPORARY committed as MAJOR), with feedback tied
+only to them; the current answer always stays.
 Transmission strategies are described with [storage](database/interaction-history.md).
 
 ## Annotations

@@ -165,7 +165,7 @@ Importance is not a debounce interval or a guarantee of immediate persistence:
 | Importance | Meaning |
 | --- | --- |
 | `DEFAULT` | Initial answer |
-| `TEMPORARY` | Transient edit or in-progress feedback |
+| `TEMPORARY` | Transient edit (mid-word typing; an opened Python answer [put in definition order](code-component-editor-commits.md#commits)) or in-progress feedback |
 | `MINOR` | Intermediate edit |
 | `MAJOR` | Significant edit or completed feedback |
 

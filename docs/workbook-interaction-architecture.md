@@ -82,7 +82,8 @@ panel is an editor shell: in the dark editor theme `colors.css` maps the page's 
 tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
 `--radius-md`, the controls inside them `--radius-sm`.
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
-whereas answer tables save entered strings.
+answer tables save entered strings, and the programming structure editors save only
+[committed drafts](code-component-editor-commits.md).
 
 ## Grading and scaffolding
 

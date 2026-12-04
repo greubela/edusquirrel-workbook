@@ -29,22 +29,15 @@ classes, each with the text before it; Python's top-level classes and its module
 The central Var is authoritative ([state rules](state-and-serialization.md)).
 
 CodeMirror and Snap buffer typing locally and publish after a pause, focus loss,
-page hiding or unmount. Eva binds directly to the answer; there is no second buffer.
+page hiding or unmount: CodeMirror to the structure editors' drafts, Snap to the answer.
 External answer changes replace pending local text.
 
 Java and Python answers hold committed text only. `CodeComponentEditor` keeps the student's drafts in its own state
-(`CodeComponentEditorState`, one Var per shown editor; not persisted, decision D4) and commits them by size
-(`vm/editing/commits`: `ProgramCommits`, `CommitSize`): whole methods, owners or the program, never less. What reads
-completely without rewriting code commits about a second after the last change; everything up to unreadable statements
-commits on Ctrl+S, the commit button, switching mode or entry, a language switch, before running or grading, on page
-hiding and unmount. A method whose new text alone changes how the rest of its class reads stays a draft. A commit
-leaving drafts is a MINOR answer change, a complete one MAJOR; the only TEMPORARY programming answer is an opened
-Python answer put in definition order once. See
-[drafts and commits](code-component-editor-commits.md).
-
-While drafts exist, the editors mark them, computed locally at most once per second while the editor state changes
-(`SourceDiff`, `UncommittedChanges`): added characters with a faint green background, changed ones blue, a thin red
-marker where characters were removed, and a red wavy underline on unreadable code among them.
+(`CodeComponentEditorState`; not saved across reloads, decision D4), marks them and commits them: automatically after a
+pause what reads completely without rewriting code (or the parts of a draft that do), and everything up to unreadable
+statements on Ctrl+S, the commit button and actions that need the committed program. A commit leaving drafts is a MINOR
+answer change, a complete one MAJOR; the only TEMPORARY programming answer is an opened Python answer put in definition
+order once. See [drafts and commits](code-component-editor-commits.md).
 
 The page's analysis worker analyses what a language switch converts (the answer as a forced commit of the drafts
 writes it, `EvaCommitControls.forcedAnswer`)
@@ -75,7 +68,7 @@ conversion completions. `setActiveTab(language)` exposes this awaitable operatio
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
 | `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |
 | `EvaClassDiagramControls` | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
-| `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, display language, appearance and diagnostics (the answer carries its libraries) |
+| `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, display language, appearance and diagnostics (the answer carries its libraries); the MINOR and TEMPORARY answer Vars, commit requests and the run state (`ProgramRunState`) |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
 | `EvaSideTab` | Base of Eva's side tabs (settings, class diagram, program output); the side panel supplies Eva's shell and theme |
@@ -127,8 +120,7 @@ Both languages share one UML model (`core.datastructures.uml`), derived by `Java
 `PythonUmlDiagram` (reached as `ProgrammingStateConverter.umlDiagram`) and rendered by
 `UmlStructureSelector`. Java's diagram comes from the syntax tree as written
 (`Pipelines.java.umlDiagram`: `JavaFrontend.parse` then the cached `views/JavaUmlClasses` step, built on the
-structure editors' `ProgramDeclarations`, which read unsupported declarations such as interfaces from their
-`JavaDeclarationOutline`). Program classes are editable; classes and members carry their definition's `StructurePath`, and
+structure editors' `ProgramDeclarations`, which also hold declarations without a shared form, such as interfaces). Program classes are editable; classes and members carry their definition's `StructurePath`, and
 entries holding a change of the conversion analysis show a warning sign (`UmlClassDiagram.entityOf`);
 `ExternalUmlClasses` adds read-only «library» boxes of the answer's own dependencies (`libraryUmlDiagram`, shown also
 while the program does not compile) and, as the selector's separate `unknown` input, dashed «unknown» boxes of the worker

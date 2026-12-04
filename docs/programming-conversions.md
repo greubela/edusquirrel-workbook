@@ -34,10 +34,10 @@ the same whatever the source language, and what `BeExpression` cannot represent 
 that language's parser or printer, tested by round-trip specs (e.g. `CrossLanguageRoundTripSpec`).
 
 States carry their `availableDependencies`, and language states their meta information
-([state meta information](programming-state-meta-information.md)): `fromRaw` gives text its language's defaults and
-detects the libraries it calls — also when it does not compile — plus optional `allowedDependencies`; edits
-(`withText`, `withOwners`, `withClasses`, `mergeInto`, Snap's `withModel`) and all three converters keep them. Views such as the UML
-diagrams read them from the state instead of re-analysing the code.
+([state meta information](programming-state-meta-information.md)): `fromRaw` gives text its language's defaults and the
+dependencies of its context (libraries it merely calls are reported, not added: [a state is self-contained](#a-state-is-self-contained));
+edits (`withText`, `withOwners`, `withClasses`, `mergeInto`, Snap's `withModel`) and all three converters keep them.
+Views such as the UML diagrams read them from the state instead of re-analysing the code.
 
 ```
 raw text → (1) → language state → (2) → BeExpression → (3) → language state
@@ -56,7 +56,7 @@ See [reading text as written](#reading-text-as-written) for the textual entry po
 
 | Responsibility | Location under `vm` |
 | --- | --- |
-| Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
+| Editing API for the editors, on top of the conversion API (never frontends or syntax trees): the shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), committing (`commits`: `ProgramCommits`, `DraftParts`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
 | Public API: Layer 0 I/O (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`: the [project download](#project-downloads)), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), converting (`convertToLanguage`), writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), what readers outside the package take from the Parsed layer as plain results (`controlFlow`: `FlowStatement`s for the flowchart gutters; `uses`, `unsupportedParts`: `UnsupportedPart`s for the source warnings; `SourceView.statements`), main methods (`mainEntries`, `withEntry`), the entry function for the block editor (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`). The layers (node families, `Phase`, frontends, patterns, `Pipeline`) and the step objects behind it are `private[conversion]`; only the types its signatures name stay public | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats (single file, archive, BlueJ), `RawProgram`, `ProjectCodec` (the one project writer; `ZipDirectory` reads and writes ZIPs), manifest | `conversion.project` |
 | Route assembly (`private[conversion]`): the layers' fixed order, per-layer caches, each text frontend's reading (to the neutral layer and [as written](#reading-text-as-written)), Snap's reading after its Parsed layer, a program's modules merged at the language-independent layer, binding; whole states read and converted | `conversion` (`Pipelines`: `TextReading`, `snapFromParsed`, `rawToBe`, `snapToBe`, `snapDocumentToBe`, `bind`; `StateConversion`) |
@@ -118,7 +118,9 @@ An `int` variable takes only whole values; a fractional assignment rejects the c
 Variables start with their type's default (`0`, `False`, `""`) where Snap needs a value; the writer's guard around a
 one-way loop with computed bounds reads back as that loop. `NativeSnapFormatSpec` checks that the bundled
 editor keeps them. Names compare by their
-parts (`Main` and `main` are one name), so Python prints no `main` entry function for a program with a class `Main`. The Java parser's input
+parts (`Main` and `main` are one name), so Python prints no `main` entry function for a program with a class `Main`.
+Names in capitals (`DEFAULT`, `MAX_SIZE`) keep their spelling in every naming style (`NamingStyle.isConstant`), and
+Python calls a class without a shared form by the class's name (`PythonNames.calledName`). The Java parser's input
 is bounded by `JavaInputLimits`. Snap rejects object features without a supported representation. Source frontends own interpretation and
 validation, printers own syntax: unsupported features are rejected or represented explicitly,
 never silently dropped, and UI components do not duplicate conversion dispatch. Extend supported
@@ -128,8 +130,8 @@ subsets with semantic round-trip tests, not alternate interpreters or source rep
 
 `BeIntrinsic` identifies built-in behavior independently of names. `BeDependency`
 holds library definitions; `KnownDependencies` supplies them. Printers add required
-libraries, and parsers mask only exact definitions (ignoring layout), which become dependencies of the program. Edited
-copies remain user code. `JavaSpelling` owns Java operator/built-in spellings in both directions.
+libraries, and parsers mask only exact library definitions (ignoring layout); Java's verbatim library classes leave the
+text as dependencies of the program (`readState`). Edited copies remain user code. `IntrinsicSpellings` owns Java's and Python's built-in spellings in both directions.
 
 Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
@@ -341,28 +343,14 @@ A program has one `main`, its start: a further Java `main` of other parameters i
 but Java, whose `main` is the start, rejects it. An empty `main` starts nothing, so an empty program stays empty.
 
 Printers follow this structure. `ModuleLayout` places startup's definitions (classes, functions, declared variables,
-first literal assignments) in source order, never sorted by kind, and the rest in `main`; Java keeps that order among
-`Main`'s members, and Python writes its classes among the module code ([`WrittenProgram.classesAt`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/LanguageWriter.scala)).
-
-**Definition order.** One rule orders a Python module wherever module code meets classes
-([`DefinitionOrder`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/DefinitionOrder.scala)): imports
-lead, then the definitions (imports, `def`, `class`, assignments to a name whose value calls nothing) as one block in
-source order, then the script statements in order. It is one linear pass: a definition stays among the script
-statements when its definition-time code (bases, decorators, class-level values and annotations, default values; not
-bodies) or its own name meets a name a script statement before it bound or used, when it binds a name again, when it
-calls a module function or has decorator arguments after a script statement; its names then join the script's. Its
-readers take the names from what the pipeline holds: `ModuleLayout` from the `BeExpression` (definitions it keeps stay
-in the module, values in `main`), `ParsedProgram.definitionOrder` from the Parsed tree (`PythonDefinitionOrder`) for
-`ProgramOwners`, which joins added classes by it and puts an opened answer in this order once
-(`ProgramOwners.inDefinitionOrder`, [editor commits](code-component-editor-commits.md)). So `DEFAULT = 5` stays before
-`class Box: size = DEFAULT`; after `n = int(input())`, `class Grid: size = n` stays where it is. Names written in
-capitals (`DEFAULT`, `MAX_SIZE`) keep their spelling in every naming style (`NamingStyle.isConstant`), and a call of a
-class without a shared form keeps the class's name. Python
-prints `def main():` with startup's other statements, whose module variables it declares `global`, before the entry
-function's body; Java prints them in `main(String[] args)`. Snap has no functions to start a program: its writer
+first literal assignments) in [definition order](#python-definition-order), never sorted by kind, and the rest in
+`main`; Java keeps that order among `Main`'s members, and Python writes its classes among the module code
+([`WrittenProgram.classesAt`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/LanguageWriter.scala)).
+Python prints `def main():` with startup's other statements, whose module variables it declares `global`, before the
+entry function's body; Java prints them in `main(String[] args)`. Snap has no functions to start a program: its writer
 dissolves the entry function into the green flag (`EntryFunction.lowered`), so its locals become project variables, and
-its reader builds it again. Snap keeps every program variable as a project variable, so the scene's `variables` header
-marks the program's own ones `global` (`global x: int`, see `SnapTypeHeaders`), and they stay global through Snap. A program variable that startup sets before anything can read it is
+its reader builds it again. Snap keeps every program variable as a project variable, so its meta information marks the
+program's own ones (`VariablePosition.Program`, in the scene header entry), and they stay global through Snap. A program variable that startup sets before anything can read it is
 declared there rather than by Snap's saved value: a literal value initializes it where the program declares its variables,
 a computed one keeps its place after a typed declaration (`static List<String> names;`). Only a
 project variable without that mark, as one made in Snap, falls back to the rule above: global when a custom block or
@@ -379,6 +367,35 @@ Language-specific spellings are printer concerns: Snap slots hold a string's tex
 quoted literal), `join`/`say`/`pick random` map to text `+`, printing and the shared `random()`
 built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
 `NativeSnapRoundTripSpec` runs a project saved by native Snap through Python and Java.
+
+### Python definition order
+
+Python runs a module from top to bottom, so where a definition stands matters: a class body reading `DEFAULT` fails
+when `DEFAULT = 5` comes later. `BeExpression` lists definitions apart from the statements that run and has no such
+order, so writing Python, and joining classes to Python's module code in the editors, must pick one.
+[`DefinitionOrder`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/DefinitionOrder.scala) is that one
+rule: imports lead, then the definitions (imports, `def`, `class`, assignments to a name whose value calls nothing) as
+one block, then the script statements, each keeping its relative order. It is one linear pass, without a dependency
+graph: a definition stays among the script statements, and its names join the script's, when its definition-time code
+(bases, decorators, class-level values and annotations, default values; not bodies) or its own name meets a name an
+earlier script statement bound or used, when it binds a name again, or when, after a script statement, it calls a
+module function or has decorator arguments. So after `n = int(input())`, `class Grid: size = n` stays where it is.
+
+The writer orders the `BeExpression`'s statements by it (`ModuleLayout`: a definition that stays keeps its place in the
+module, a variable's value moves to `main`); the editors order the Parsed tree's (`ParsedProgram.definitionOrder`,
+`PythonDefinitionOrder`), where `ProgramOwners.joinedWritten` joins added classes. Python's module code is one owner of
+the structure editors; on both sides of a class its pieces are shown joined, and text typed where they meet could belong
+to either. So an opened answer of that shape is put in definition order once (`ProgramOwners.inDefinitionOrder`),
+written as a TEMPORARY answer
+([definition order on opening](code-component-editor-commits.md#commits)):
+
+```
+as typed          in definition order
+print(1)          class Box:
+class Box:            pass
+    pass          print(1)
+print(Box())      print(Box())
+```
 
 ### Main methods
 
@@ -488,8 +505,8 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   `definitionPaths`, each module's `sourceView` definitions. A program reaches its reading through one dispatch
   (`textModules`, composing `Pipelines.parse`, `rawComparable` and `definitionPaths`, each listing both languages'
   steps; `textToNeutral` for `UnsupportedPart.of`), a text through its language (`textReading`: `source`,
-  `umlDiagram`, library stubs' boxes through `libraryClasses`). Nothing outside `TextReading` chooses `Pipelines.java` or
-  `python` by language, tests included.
+  `umlDiagram`, library stubs' boxes through `libraryClasses`). No other code picks `Pipelines.java` or `python` by
+  language.
 - **One lexer.** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala)
   holds both grammars' tokens. It also checks the closure, trivia and comments of text the grammars cannot read.
   `JavaLexer` holds only the Java grammar's keyword and name rules on top of it. There is no token-level structure step.
@@ -502,7 +519,7 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   (`ParsedProgram.classes`, which names an unfinished Java class by its header; `ProgramOwners`); a definition's path
   and span within a text from `SourceView.definitions` (`StructurePath.definitions`). Editing an owner replaces only the
   range it was read from (`ProgramOwners.written`), so the rest stays as written; owners added or removed are joined
-  anew, Python's classes in [definition order](#entry-points-and-empty-programs). The written text tells where each owner's
+  anew, Python's classes in [definition order](#python-definition-order). The written text tells where each owner's
   pieces lie (`ProgramOwners.Written`), which places the editors' fragments, marks and flags.
 - **Libraries and models.** Java and Python library definitions are masked with spaces before parsing, so source
   offsets are preserved. Typed models enter converters directly: a `SnapScalaModel.Document` is never written to XML to

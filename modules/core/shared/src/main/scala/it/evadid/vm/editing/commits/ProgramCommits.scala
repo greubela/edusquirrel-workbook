@@ -21,7 +21,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateInterna
   * written; a program draft is committed as its text. An owner's methods and their spans are its
   * text's definitions ([[it.evadid.vm.conversion.SourceView.definitions]]). Each draft has a [[CommitSize]]; automatic
   * commits ([[automatic]]) take the `Easy` ones whose reading applies no replacement pattern and makes no part
-  * unsupported, forced ones ([[forced]]) everything up to `Unreadable`.
+  * unsupported, and of the others the parts that commit alone ([[DraftParts]]); forced ones ([[forced]]) everything up
+  * to `Unreadable`, whole.
   */
 object ProgramCommits {
   type Sources = Seq[(BeEntityName, String)]

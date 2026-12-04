@@ -31,8 +31,24 @@
   `MoveMainMethodsToGlobalCode`); a non-static `void main()` does not count, also not as a fallback for the class an
   editor opens (`ProgramEntryPoint.java`, `ProgramEntryPointSpec`). Implemented in S5 with the move of
   `vm/editing/text` onto the Parsed layer.
+- D8 Unsplit drafts (user, 2026-12-04): automatic commits split held-back drafts into parts (`DraftParts`), but three
+  cases stay whole on purpose: program drafts (owners added, removed or reordered), forced commits (Ctrl+S, the commit
+  button, Run, language/mode switch, grading, page hidden), and a method whose signature changed (not split by
+  statements). Renames commit as a change of the whole owner.
 - Working rule: after every step check that callers consolidate on `ProgrammingStateConverter` (extend it only with
   small, reused, atomic members) and that layers stay separate (add a layer or data structure rather than duplicate).
+
+## Status (2026-12-04, `claude/relaxed-gates-hky99j` at `6c027cf5c`)
+
+All six goals and S1–S7 are done. Open:
+- `ProgrammingStateConverter.calledLibraries` has no editor caller (no editor reads outside text yet: pastes and edits
+  keep the answer's dependencies).
+- `readingPatterns` (the pattern catalogue) and `readProject` (no editor uploads or imports projects) are unused outside
+  `vm/conversion`.
+- Deliberate text scans remain (§1 "Left as text"); revisit only if a rule needs the tree.
+- `docs/programming-pipeline-overview.html` (generated) names outdated callers: `withEntry` lists `InteractionSync`
+  (whose `withEntry` is unrelated; the converter's caller is `ProgramAnalysis`), and `mainEntries` names
+  `ProgramEntryPoint` for the green flags, which come from `ProgramAnalysis.mains`.
 
 Status of the six goals in [USER_PROMPT.txt](USER_PROMPT.txt) (2026-12-03, base `andre-dev` at `50bb6ef7`). This file
 supersedes the status lines of [DESIGN.md](DESIGN.md), [EDITORS.md](EDITORS.md) and [PORTING_PLAN.md](PORTING_PLAN.md)
@@ -67,12 +83,6 @@ Done:
   `mainEntries` paths.
 
 Refactor:
-- *(Done in S5, see above.)* Two parallel reading front doors remain inside `vm`: the token-level structure step (`vm/parsing/source`:
-  `SourceParsing`, `JavaStructureStep`, `PythonStructureStep`, `StructuredProgramConversions.javaParts/pythonParts`)
-  and the frontends' `parse`. Editors' raw splitting, `fromRaw`, `ProgramCommits`/`OwnerSources`,
-  `JavaMethodEditing`/`PythonMethodEditing`, `mergeInto` and `KnownDependencies.detectedIn` read text again outside the
-  layered route. Target: all of them read the cached Parsed layer (`SourceProgram[Node[Parsed]]`); delete the structure
-  step afterwards (it is DESIGN.md plan step 4, still unfinished).
 - Done: `ProgrammingStateDerivations` (`state.derivations`, `state.convertToLanguage`) is gone; callers use
   `ProgrammingStateConverter.toBeExpression(state)` and `convertToLanguage(state, language)`, cached per state by
   `StateConversion` (`private[conversion]`). The state's `toBeExpression`, `toJavaState`, … are their results (throwing).
@@ -80,8 +90,6 @@ Refactor:
   with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
   Done: the integer-width loss is Java's lowering step's `Loss` (`JavaFrontend.integerWidths`); the parts without a
   form in the target fail the target's writing step (`StateConversion`).
-- *(Done in S5c, see above.)* The layers were not yet `private[conversion]` (LAYERED_PIPELINE B.6): editing,
-  analysis and flowchart gutters read Parsed trees directly.
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
   gone. `LegacyPayload` became `GdpDeployedData` (D5). S5 removed `SnapCustomBlockMerge` and the structure step.
 
@@ -92,15 +100,8 @@ Duplicates and leftovers (sweep of 2026-12-03):
   tree has them as unreadable lines or empty blocks (`PythonEmptyBodies`).
 - *(Done in S6.)* `KnownDependencies.detectedIn` and `SourceCalls` are deleted; `ProgrammingStateConverter.calledLibraries`
   reports the libraries a program calls from its reading.
-- Main detection: `ProgramEntryPoint.python` now reads the started class (`Main.main()`) from the Normalized tree, where
-  `RemoveMainGuard` has applied (S2). Left: `ProgramEntryPoint.java` opens at `JavaMethodEditing.initialMethod` (public
-  `static void main(String[])` from the declarations) and falls back to any class declaring a `main` (also non-static,
-  `ProgramEntryPointSpec`), deliberately wider than `MoveMainMethodsToGlobalCode.isEntryPoint`; it reads the Parsed
-  declarations, not text.
-- *(Done in S5.)* `SourceParsing.parse` called directly (bypassing the facade) in `ProgrammingStateDerivations`, the BlueJ export,
-  the flowchart gutters, `StructuredProgramConversions`, `Java/PythonSourceWarnings`; `JavaSource`/`PythonSource`/
-  `SnapSource` reach into `Pipelines` and keep their own per-environment caches.
-- *(Done in S5.)* Two lexers: `layer/CodeLexer` (grammars) and `parsing/source/SourceTokens` (structure step).
+- Main detection (done): `ProgramEntryPoint.python` reads the started class (`Main.main()`) from `mainEntries`;
+  `ProgramEntryPoint.java` opens at the `mainEntries` starts (D7: only a static `main`), else the class `Main`.
 - Done (S2): each frontend's layers are one ordered list (`LayerRewrites` in `JavaFrontend`/`PythonFrontend`, `patterns`;
   `NeutralPatterns.all(environment)`), listed by `ProgrammingStateConverter.readingPatterns`; inverters removed.
 - *(Done.)* Line heuristics over student text: Python feedback reads one set of facts from the text's Parsed tree as
@@ -112,7 +113,7 @@ Duplicates and leftovers (sweep of 2026-12-03):
   (`mainEntries`, then the module code's Parsed tree; a main guard included). Left as text: layout rules and metrics
   (line lengths, blank and comment lines), `PromptTemplates`' LLM observations (identity return, top-level assignment
   patterns), test-code call names in `FunctionNameChecker`, LLM-output checks in `QualityGate`, and
-  `PythonModuleText.splitImports` (writer output, and owners joined anew). S5b moved the BlueJ export's classes (now
+  `PythonModuleText.splitImports` (the Python writer's leading imports only). S5b moved the BlueJ export's classes (now
   `ProjectLayout.classes`) onto the Parsed tree.
 - API members unused outside `vm/conversion`: `readingPatterns` (the pattern catalogue) and `readProject`, the reading
   half of the download (no editor uploads or imports projects yet). S5 removed `toBeExpressionAsync`, `comparable`,
@@ -158,8 +159,10 @@ Done (2026-12-03):
 Done (S4, [docs/code-component-editor-commits.md](../../docs/code-component-editor-commits.md)):
 - Drafts live in the editor's local `Var[CodeComponentEditorState]` (`fullProgram`, `currentlyShowing`,
   `uncommittedChanges` keyed by `StructurePath`); the central answer is written only on commits, MAJOR when no drafts
-  remain, MINOR otherwise. Removed: the `uncommitted` field, TEMPORARY programming answers, `ProgrammingState.importance`,
-  `withShownEditsCommitted`, `CommittedAnswer`.
+  remain, MINOR otherwise. Removed: the `uncommitted` field, `ProgrammingState.importance`, `withShownEditsCommitted`,
+  `CommittedAnswer`. The one TEMPORARY programming answer is an opened Python answer put in definition order once
+  (`inDefinitionOrder`, `EvaEditorEnvironment.temporaryAnswer`): kept only while latest, not graded, saved by the next
+  commit or the explicit save; nothing is written without a bound TEMPORARY Var.
 - Pure commit logic in `ProgramCommits` (`drafts`/`shown`, `sizes`, `automatic`, `forced`, `rewrites`, `rebased`).
   Automatic commits run 1 s after the last draft change in a Future (`debounce` + `flatMapSwitch`, compare-and-set) and
   hold back drafts with new reading changes (`conversionAnalysis(_, Nil).reading` of the candidate minus the
@@ -168,8 +171,23 @@ Done (S4, [docs/code-component-editor-commits.md](../../docs/code-component-edit
 - Marks: draft backgrounds and red underlines (`UncommittedMarks`); Eva analyses the forced commit's answer, so gutter
   and diagram notes cover drafts; language tabs and Run warn while a forced commit would rewrite code.
 
+Done (2026-12-04):
+- Parts of held-back drafts commit automatically (`DraftParts`): owners' outlines, then methods' statement runs, checked
+  together; D8 lists what stays whole.
+- Python definition order: one linear pass keeping relative order (`DefinitionOrder`; `PythonDefinitionOrder` on the
+  Parsed tree, `ModuleLayout` on the BeExpression, `WrittenProgram.classesAt`, `ProgramOwners.joinedWritten` and
+  `inDefinitionOrder`); `PythonModuleText` is reduced to `splitImports`. Names in capitals keep their spelling
+  (`NamingStyle.isConstant`); Python calls a class without a shared form by its name (`PythonNames.calledName`).
+- `ProgramRunState`: Run, the gutter and diagram flags bind one state through `ProgramRunState.entry` (`run-entry`
+  class). CodeMirror editors stay read-only until bound to the answer.
+- Language dispatch only through `Pipelines.textReading`/`textModules`; converting to Snap runs `SnapWriter.document`;
+  block answers hash their tree once.
+- Docs: [code-component-editor-commits.md](../../docs/code-component-editor-commits.md),
+  [programming-conversions.md#python-definition-order](../../docs/programming-conversions.md#python-definition-order).
+
 Decided: D3 (no automatic commit of changes the reading rewrites; `forceCommit` on Ctrl+S, a button, tab switch and
-run, with warnings on those buttons) and D4 (drafts are not saved across reloads; closed 2026-12-04).
+run, with warnings on those buttons), D4 (drafts are not saved across reloads; closed 2026-12-04) and D8 (unsplit
+drafts).
 
 ## 4. Language tabs disabled until analysed, warning icon when lossy
 
@@ -197,7 +215,7 @@ notes come from the same analysis, mapped from the analysed to the shown lines.
 
 ## 6. `ProgrammingStateInternalRepresentation` for Java and Python
 
-**Done (S1)**, with the refactors listed below. `ProgrammingStateInternalRepresentation(raw: RawProgram, uncommitted)`
+**Done (S1)**, with the refactors listed below. `ProgrammingStateInternalRepresentation(raw: RawProgram)`
 is the Java and Python answer state: one module (text, `ModuleMeta` with Python's visibilities) and the dependencies;
 its Parsed tree (`ParsedProgram`, `Pipelines.parse`, cached per text) and owners are derived. Converter 1
 `ProgrammingStateConverter.readState` (`PipelineResult`; text trimmed, Python's empty block headers get `pass`, blank
@@ -208,25 +226,11 @@ the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version are read from their program text by `
 owners from `ProgramOwners`) and tests use the new state; classes are no longer hoisted (a nested class stays in its
 function; a Python class defined twice reads as the last definition, as Python runs it).
 
-Left for later streams:
-- S4 (done): `uncommitted` and its lens moved to the editor's local state. *(S5b)* Commits keep the text as written
-  (`ProgramOwners.written`); only owners added or removed are joined anew, Python's imports first.
-- *(Done in S5.)* S5: `StructuredProgramConversions` (only `repairEmptyBlocks` for `readState` and legacy hoisting remain),
-  `KnownDependencies.detectedIn` re-tokenizing the text (`readState`, `withOwners`), `ProgrammingStateDerivations`'
-  `javaSource`/`pythonSource` (for `ProgramAnalysis`), the token-structure fallback naming owners of unclosed Java
-  classes (`ProgramOwners`), and `SourceParsing` in `FragmentSource` and the BlueJ export.
+Follow-ups (done):
+- S4: `uncommitted` and its lens moved to the editor's local state. S5b: commits keep the text as written
+  (`ProgramOwners.written`); only owners added or removed are joined anew (`joinedWritten`, Python's classes in
+  definition order).
 - Java loose code stays as typed (owner `Main`); the BlueJ export writes it as classes (`ProjectLayout.inClasses`).
-
-Plan:
-- New state `ProgrammingStateInternalRepresentation(associatedLanguage, parsed: SourceProgram[Node[Parsed]],
-  availableDependencies)`: the Parsed layer of Java or Python together with its module texts (`Program[T]` alone
-  cannot: nodes hold spans, the text is kept once per module). Its converters are the pipeline's: `fromRaw` = parse
-  step; to BeExpression = the rest of the route from Parsed (`Pipelines.java.fromParsed`, cached); from BeExpression =
-  writer then parse step.
-- Legacy (D5, superseded: only the deployed schema is read, by `GdpDeployedData` through `ProgrammingState.fromRaw`):
-  `ProgrammingStateJavaStructured`/`…PythonStructured` become read-only legacy schemas, converted by joining their text
-  and parsing it. Editors accept any `ProgrammingState` and push only the new state.
-- Python's visibilities (module meta) must survive: keep them in `RawModule.meta` of the representation.
 
 Decided: D1 (persist the `RawProgram` text, read through the cached parse step; no zipped AST) and D2 (converter 3
 writes text and parses it). Snap and BeExpression keep their states; `associatedLanguage` is Java or Python.
@@ -264,8 +268,7 @@ the base; later streams get their own branch and PR into the base, which merges 
   dependencies, so Snap XML is self-contained (the mini project names turtle); an unknown member of a library class
   (`System.out2`, `turtle.spin`) shows in its own «unknown» box beside the library box; `import turtle` alone is no
   called library. Python's flowchart gutter reads with the answer's dependencies (S5c: they decide what binding
-  supports, so a library call's chart depends on them). Open: `calledLibraries` has no editor caller yet, as no editor reads outside text (pastes and edits keep the answer's
-  dependencies).
+  supports, so a library call's chart depends on them). Open: `calledLibraries` has no editor caller (see Status).
 - **S7 Green flags (addendum in USER_PROMPT.txt):** core first (in parallel with S4/S6): the program's main methods
   as `StructurePath`s from the pipeline (Java: every `static void main(String[])`, D7; Python: its entry function /
   the class `main` its module code starts), running a chosen main (`ProgramEntry` selecting that global script; the
