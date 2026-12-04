@@ -5,9 +5,9 @@ import it.evadid.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext
 
-/** Snap XML's reader: one [[SnapSource]] per text, whose steps are lazy values (`structured`, `syntax`, `project`,
-  * `parsed`). Java and Python text is read by their frontends. Recent sources are reused from an [[AsyncDataCache]];
-  * parsing itself stays synchronous.
+/** Snap XML's reader: one [[SnapSource]] per text, whose steps are lazy values (`structured`, `syntax`, `project`).
+  * Java and Python text is read by their frontends. Recent sources are reused from an [[AsyncDataCache]]; parsing itself
+  * stays synchronous.
   */
 private[vm] object SourceParsing {
   // Snap projects can embed large assets. Their owner keeps the stages; the shared cache must not retain them.

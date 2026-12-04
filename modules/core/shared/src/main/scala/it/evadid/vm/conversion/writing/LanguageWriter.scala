@@ -37,6 +37,7 @@ trait LanguageWriter {
   /** Whether parts may be written into separate modules; a Snap project holds the whole program. */
   def splittable: Boolean
 
+  /** The step that writes this kind's text, the writer's last ([[step]]): it reports the [[diagnostics]]. */
   def stepInfo: PipelineStepInfo
 
   /** `program` as this writer's parts, names spelled in `humanLanguage`.
@@ -55,7 +56,10 @@ trait LanguageWriter {
   /** The whole program as one module. */
   final def whole(written: WrittenProgram): String = module(written, written.parts)
 
-  final def step(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
+  /** [[write]] as steps, ending with [[stepInfo]]: one step, unless the writer writes through an earlier layer (Snap's
+    * document).
+    */
+  def step(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
     Pipeline.syncFromFunction(stepInfo)(program => StepResult.Succeeded(write(program, humanLanguage), diagnostics(program)))
 }
 

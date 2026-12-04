@@ -31,7 +31,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.
 
 /**
  * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
- * [[it.evadid.vm.conversion.WritingSteps.snapWriting]]). Live Snap edits persist `getProjectXML()` instead of going
+ * [[SnapWriter.document]]). Live Snap edits persist `getProjectXML()` instead of going
  * through this path.
  *
  * Each function becomes a custom block ([[SnapRendering.planFor]]); calls take their `s` from the definition that is

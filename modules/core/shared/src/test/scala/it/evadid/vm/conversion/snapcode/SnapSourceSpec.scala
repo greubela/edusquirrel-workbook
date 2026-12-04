@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.SourceLines
+import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
@@ -56,8 +57,14 @@ class SnapSourceSpec extends FunSuite {
   test("unreadable XML fails every later step with a located conversion error, empty text is an empty project") {
     val source = SourceParsing.snap("<project>\n<scenes>")
     assertEquals(source.syntax.swap.toOption.map(_.line), Some(2))
-    assert(source.project.isLeft && source.unsupportedSelectors.isLeft && source.parsed.isLeft)
+    assert(source.project.isLeft && source.unsupportedSelectors.isLeft)
     assertEquals(source.project.swap.toOption.flatMap(_.error.line), Some(2))
+    val state = ProgrammingStateConverter.readState("<project>\n<scenes>", SnapLanguage)
+    val module = ProgrammingStateConverter.read(ProgrammingStateConverter.readText("<project>\n<scenes>", SourceKind.SnapProject))
+    for result <- Seq(state, module) do {
+      assertEquals(result.stepDiagnostics.lastOption.map(_.step.id.value), Some("snap-state"))
+      assertEquals(result.failure.flatMap(_.conversion).flatMap(_.line), Some(2))
+    }
     assertEquals(SourceParsing.snap("").unsupportedSelectors, Right(Nil))
   }
 
@@ -66,7 +73,8 @@ class SnapSourceSpec extends FunSuite {
     assert(source eq SourceParsing.snap(xml))
     assert(source.syntax eq source.syntax)
     assert(source.project eq source.project)
-    assert(source.parsed eq source.parsed)
+    val state = ProgrammingState.fromRaw(xml, SnapLanguage)
+    assert(state.toBeExpression eq ProgrammingState.fromRaw(xml, SnapLanguage).toBeExpression)
   }
 
   test("copied block sequences become one script without altering the source document") {

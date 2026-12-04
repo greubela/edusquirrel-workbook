@@ -40,8 +40,8 @@ sealed trait ProgrammingState {
     case state: ProgrammingStateInternalRepresentation => state.copy(raw = state.raw.copy(dependencies = state.availableDependencies ++ added))
   }
 
-  /** This program as the shared tree ([[it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression]], kept per
-    * state); a program that does not read throws its failure. Calls into libraries it does not depend on are its unknown
+  /** This program as the shared tree ([[it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression]], read once
+    * per program or Snap project); a program that does not read throws its failure. Calls into libraries it does not depend on are its unknown
     * dependency.
     */
   def toBeExpression: ProgrammingStateBeExpression = it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression(this).orThrow
@@ -125,6 +125,18 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   /** Definitions the program calls without defining them and without a configured dependency providing them. */
   lazy val unknownDependency: Option[it.evadid.vm.code.defining.BeUnknownDependency] =
     it.evadid.vm.conversion.dependencies.UnknownDependencies.of(expression)
+  /** The first class the program defines with the name of a class of a library it depends on, and that library: calls of
+    * the name would be ambiguous, so reading such a state fails
+    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression]]).
+    */
+  lazy val libraryClassConflict: Option[(it.evadid.vm.code.defining.BeDefineClass, BeDependency)] = {
+    val libraries = availableDependencies.flatMap(dependency =>
+      dependency.definedClasses.map(_.name.universalInterpretation() -> dependency)).toMap
+    expression.subtree.collectFirst {
+      case owner: it.evadid.vm.code.defining.BeDefineClass if libraries.contains(owner.name.universalInterpretation()) =>
+        owner -> libraries(owner.name.universalInterpretation())
+    }
+  }
   lazy val turtleCommandSites = TurtleProgramAnalysis.commandSites(expression)
   lazy val turtleCommandExecutionInfo: TurtleCommandExecutionInfo[Double] = TurtleCommandExecutionInfo(
     programExecution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), turtleCommandSites, programExecution.status)

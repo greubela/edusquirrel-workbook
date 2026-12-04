@@ -1,16 +1,13 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
-import it.evadid.vm.conversion.{Pipelines, SourceSteps}
-import it.evadid.vm.conversion.layer.PipelineResult
+import it.evadid.vm.conversion.SourceSteps
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import scala.util.Try
 
-/** Snap's steps ([[SourceParsing.snap]]): lexical tokens, the XML document, the TurtleStitch project, and the
-  * expression tree.
+/** Snap's steps ([[SourceParsing.snap]]): lexical tokens, the XML document and the TurtleStitch project. A Snap state or
+  * module reaches the shared tree only through Snap's frontend ([[SnapFrontend.parse]]).
   */
 private[vm] final class SnapSource private[snapcode] (val source: String) {
   lazy val structured: SnapSourceStructured = SourceSteps.snapStructure(source).toOption
@@ -40,22 +37,9 @@ private[vm] final class SnapSource private[snapcode] (val source: String) {
   lazy val project: Either[ProgrammingConversionException, TurtleStitchProgramModel.Project] =
     readable.map(_.fold(TurtleStitchModelMapper.EmptyProject)(TurtleStitchModelMapper.toProject))
 
-  /** Blocks without a shared (Python) form; their presence makes [[parsed]] fail. */
+  /** Blocks without a shared (Python) form, which Snap's adjusting step rejects ([[SnapFrontend.adjust]]). */
   lazy val unsupportedSelectors: Either[ProgrammingConversionException, List[String]] =
     for { document <- readable; loaded <- project } yield document.fold(Nil)(document => SnapUnsupported.selectors(loaded, Some(document)))
-
-  /** The shared tree, read by Snap's route ([[Pipelines.snapToBe]]) with the dependencies of the project's header. */
-  lazy val parsed: Either[ProgrammingConversionException, it.evadid.vm.code.others.BeStartProgram] =
-    for {
-      loaded <- project
-      document <- readable
-      result <- Pipelines.snapToBe(SnapProgram.fromProject(loaded, document)) match {
-        case PipelineResult.Succeeded(read, _) => Right(read)
-        // A failure that is no conversion error is unreadable input.
-        case PipelineResult.Failed(_, error, _) => Left(error.conversion.fold(
-          ProgrammingConversionException.unparsable(error.message.getInLanguage(AppLanguage.English)))(_ => error.toConversionException))
-      }
-    } yield result
 }
 
 private[vm] object SnapSource {

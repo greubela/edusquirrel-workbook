@@ -21,13 +21,13 @@ class PipelineOverviewSpec extends munit.FunSuite {
     MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps, SourceSteps.javaSourceView.steps,
     SourceSteps.pythonSourceView.steps, SourceSteps.javaUmlDiagram.steps, SourceSteps.pythonUmlDiagram.steps,
     SourceSteps.rawModuleDeclarations.steps, WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
-    WritingSteps.pythonForExecution.steps, WritingSteps.snapWriting(English).steps,
+    WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.step(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps
   ).flatten.distinctBy(_.id)
 
   /** Steps that members of [[ProgrammingStateConverter]] define for themselves (readState, withEntry, toBytes). */
-  private val ofConverterMembers = Set("state-language", "snap-state", "start-at-main", "write-project-bytes")
+  private val ofConverterMembers = Set("state-language", "start-at-main", "write-project-bytes")
 
   test("the overview lists every step the pipelines report, and no other") {
     val ids = listed.map(_("id").str).toSet

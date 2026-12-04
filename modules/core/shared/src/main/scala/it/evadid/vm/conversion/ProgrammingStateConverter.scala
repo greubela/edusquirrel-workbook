@@ -10,14 +10,14 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
   PipelineStepInfo, SourceSpan, StepResult, StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
-import it.evadid.vm.conversion.snapcode.SnapFrontend
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter}
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.{ExternalUmlClasses, JavaUmlDiagram, PythonUmlDiagram}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
-  ProgrammingStateSnapScalaModel, SnapStateMetaInformation}
+  SnapStateMetaInformation}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -68,7 +68,6 @@ object ProgrammingStateConverter {
   def parse(raw: RawProgram): PipelineResult[ParsedProgram] = Pipelines.parse(raw)
 
   private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw, "Take the program's language", "Die Sprache des Programms nehmen")
-  private val snapStateInfo = PipelineStepInfo("snap-state", PipelineLayer.Parsed, "Read the Snap project", "Das Snap-Projekt lesen")
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
     * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]] throws its failure). Java and
@@ -77,8 +76,8 @@ object ProgrammingStateConverter {
     * ([[ProgrammingStateInternalRepresentation.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
     * e.g. the exercise's) and, for Java, those whose verbatim classes it holds (the `Turtle` of a downloaded project):
     * such classes leave the text, as they are the library's, not the program's; edited copies stay the program's.
-    * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project
-    * ([[ProgrammingStateSnapScalaModel.fromRaw]]); other languages have no state.
+    * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project, read by Snap's step that
+    * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
     */
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
       meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingState] = language match {
@@ -97,8 +96,7 @@ object ProgrammingStateConverter {
               libraries.map(_._2).toSet))
         case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
       }
-    case AppLanguage.SnapLanguage =>
-      Pipeline.syncFromFunction(snapStateInfo)((xml: String) => StepResult.Succeeded(ProgrammingStateSnapScalaModel.fromRaw(xml, dependencies)))(typed)
+    case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)
     case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"$other source has no programming state.",
       s"$other-Quelltext hat keinen Programmzustand.")))
   }
@@ -112,8 +110,9 @@ object ProgrammingStateConverter {
   /** `raw` as the shared tree ([[read]]). */
   def toBeExpression(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] = read(raw).map(_.program)
 
-  /** Converter 2 of any state, kept per state: a Java or Python state's program [[read]], a Snap project by
-    * [[readSnap]], the shared tree as it is; a program defining a class of a library it depends on fails.
+  /** Converter 2 of any state: a Java or Python state's program [[read]] (kept per program), a Snap project by
+    * [[readSnap]] (kept per project), the shared tree as it is; a program defining a class of a library it depends on
+    * fails.
     */
   def toBeExpression(state: ProgrammingState): PipelineResult[ProgrammingStateBeExpression] = StateConversion.reading(state).map(_.program)
 
@@ -226,14 +225,18 @@ object ProgrammingStateConverter {
   private lazy val emptyPythonModule: String =
     written(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), SourceKind.PythonModule).orThrow.globalCode.fold("")(_.text).trim
 
-  /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`. */
+  /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`:
+    * the Snap writer's document step ([[SnapWriter.document]]).
+    */
   def toSnapDocument(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage = English)
       : PipelineResult[(SnapScalaModel.Document, SnapStateMetaInformation)] =
-    WritingSteps.snapWriting(humanLanguage)(program)
+    SnapWriter.document(humanLanguage)(program)
 
-  /** A Snap document with its meta information read to the shared tree, bound to the meta information's dependencies. */
-  def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): PipelineResult[BeStartProgram] =
-    SnapFrontend.parse.andThen(Pipelines.snapToBe)(document -> meta)
+  /** A Snap document with its meta information read to the shared tree, bound to the meta information's dependencies
+    * ([[Pipelines.snapDocumentToBe]]); kept per document and meta information.
+    */
+  def readSnap(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): PipelineResult[ProgrammingStateBeExpression] =
+    Pipelines.snapDocumentToBe(document -> meta).map(_.program)
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
   def snapDocument(xml: String): Either[it.evadid.vm.conversion.snapcode.SyntaxFailure, SnapScalaModel.Document] =
