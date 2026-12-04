@@ -265,12 +265,12 @@ case class FlowDecorationPaths[T: Fractional](segmentSize: T) {
 
 
   def buildControlFlowBackgroundMultipleSize(bounds: Bounds[T], drawConnectors: List[(Boolean, Boolean)], commandBracket: Boolean): SvgPathBuilder[T] = {
-    val missingWidth = bounds.width - segmentSize * fromInt(6) * fromInt(drawConnectors.size)
+    val missingWidth = bounds.width - segmentSize * fromInt(FlowShape.columnSegments) * fromInt(drawConnectors.size)
     val hasMissingWidth = missingWidth > fromInt(0)
 
     val top = drawConnectors.map(_._1).foldLeft(SvgPathBuilder(bounds.startPoint)) { (path, connector) =>
       if (connector) path.addControlFlowConnector(segmentSize)
-      else path.horizontalLineWithWidth(segmentSize * fromInt(6))
+      else path.horizontalLineWithWidth(segmentSize * fromInt(FlowShape.columnSegments))
     }
     val topRight = if (hasMissingWidth) top.horizontalLineWithWidth(missingWidth) else top
 
@@ -281,7 +281,7 @@ case class FlowDecorationPaths[T: Fractional](segmentSize: T) {
 
     val bottom = drawConnectors.map(_._2).reverse.foldLeft(bottomStart) { (path, connector) =>
       if (connector) path.addControlFlowConnector(-segmentSize, true)
-      else path.horizontalLineWithWidth(-segmentSize * fromInt(6))
+      else path.horizontalLineWithWidth(-segmentSize * fromInt(FlowShape.columnSegments))
     }
 
     bottom
@@ -295,7 +295,7 @@ case class FlowDecorationPaths[T: Fractional](segmentSize: T) {
 
   def buildControlFlowStop(bounds: Bounds[T]): SvgPathBuilder[T] = {
 
-    val connectorW = fromInt(6) * segmentSize
+    val connectorW = fromInt(FlowShape.columnSegments) * segmentSize
     val freeWidth = if (bounds.width > connectorW) bounds.width - connectorW else fromInt(0)
 
     SvgPathBuilder(bounds.startPoint)
@@ -308,7 +308,8 @@ case class FlowDecorationPaths[T: Fractional](segmentSize: T) {
 
   def buildControlFlowStart(bounds: Bounds[T]): SvgPathBuilder[T] = {
 
-    val arcL = fromInt(2) * segmentSize
+    // Rounded corners of one segment around a flat top of two: one column wide.
+    val arcL = segmentSize
     val starterW = two * arcL + two * segmentSize
 
     val freeWidth = if (bounds.width > starterW) bounds.width - starterW else fromInt(0)

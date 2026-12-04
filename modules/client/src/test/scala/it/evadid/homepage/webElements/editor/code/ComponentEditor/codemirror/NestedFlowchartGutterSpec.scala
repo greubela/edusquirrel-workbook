@@ -62,9 +62,9 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
     assertEquals(chart.flow.head.filter(_.kind == "else").map(_.line), List(9), "only the decision with an else crosses")
     assertEquals(rendered.rows.keySet, (1 to 13).toSet)
-    // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop and decision splits (8), the cross
-    // on the else line (5); the ends move onto the closing braces: if (7), if (7), loop (5), stop (3).
-    assertEquals(rendered.minLineHeights, Map(1 -> 15.0, 2 -> 10.0, 3 -> 40.0, 4 -> 40.0, 5 -> 10.0, 6 -> 35.0, 7 -> 40.0,
+    // Lines are as high as their rows in 5 px segments: start (3), calls (2), loop split (8), decision splits (6), the
+    // cross on the else line (5); the ends move onto the closing braces: if (7), if (7), loop (5), stop (3).
+    assertEquals(rendered.minLineHeights, Map(1 -> 15.0, 2 -> 10.0, 3 -> 40.0, 4 -> 30.0, 5 -> 10.0, 6 -> 35.0, 7 -> 30.0,
       8 -> 10.0, 9 -> 25.0, 10 -> 10.0, 11 -> 35.0, 12 -> 25.0, 13 -> 15.0))
     val drawn = svg(rendered.rows(1).slices.head.image)
     val nodes = drawn.querySelectorAll("path")
