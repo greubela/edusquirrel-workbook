@@ -187,7 +187,8 @@ print them; Java arrays are lists too:
 
 Indices count from 0; Snap's positions are shifted where Snap is read and written. `new int[n]` holds the type's
 default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty, as in Java. Whole-number literals make
-`int` lists; Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
+`int` lists; brackets after a declared name (`boolean prime[]`, `int xs[]` as a field or parameter) belong to the type,
+normalized by the relevant pattern `java-array-brackets-after-name`. Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
 list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
 passed lists are shared and changes show everywhere. Python's literal negative indices count from the end of a list
 (`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`): Python's lowering marks its indices
@@ -510,7 +511,7 @@ lists them, in this order, each with its relevance:
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name` (`int a[]` is written `int[] a`) | yes |
 | | | `java-move-main-methods-to-global-code` | no: how Java holds a program's start (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators` (`s.isEmpty()` is written `s.equals("")`), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | yes |
