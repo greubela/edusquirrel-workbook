@@ -332,8 +332,9 @@
     --editor-code-muted: #66738a;
     --editor-code-comment: #66738a;
     --editor-code-accent: #3e5dcb;
-    --editor-code-active-line: #f0f3fb;
-    --editor-code-selection: #dce5ff;
+    /* Both tint the accent translucently: the active line lies over the selection layer and must let it show. */
+    --editor-code-active-line: color-mix(in srgb, var(--editor-accent) 7%, transparent);
+    --editor-code-selection: color-mix(in srgb, var(--editor-accent) 30%, transparent);
     --editor-code-indent: rgba(61, 83, 127, 0.13);
     --editor-code-indent-active: rgba(61, 83, 127, 0.32);
     --editor-diagnostic-warning: 151, 97, 29;
@@ -376,8 +377,8 @@
     --editor-code-muted: #a3b1ca;
     --editor-code-comment: #98a6b7;
     --editor-code-accent: #abc0ff;
-    --editor-code-active-line: #242e44;
-    --editor-code-selection: #354666;
+    --editor-code-active-line: color-mix(in srgb, var(--editor-accent) 9%, transparent);
+    --editor-code-selection: color-mix(in srgb, var(--editor-accent) 30%, transparent);
     --editor-code-indent: rgba(220, 229, 255, 0.12);
     --editor-code-indent-active: rgba(220, 229, 255, 0.3);
     --editor-diagnostic-warning: 255, 190, 88;
