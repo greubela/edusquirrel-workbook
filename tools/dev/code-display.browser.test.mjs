@@ -62,6 +62,27 @@ test('code views and editors share one programming language; code is per human l
     assert.equal(await selectedTab(preview), 'Java');
     await tab(preview, 'Snap!').click();
     await preview.locator('.be-program-snap-renderer').waitFor();
+    // Further down, switching a preview to blocks keeps the page in place, also when the browser then focuses
+    // Morphic's keyboard textarea (Safari and Firefox autofocus it when a clicked tab keeps no focus), which Morphic
+    // parked where the first block preview was drawn.
+    const later = page.locator('.workbook-body .code-view').filter({has:tab(page, 'Snap!')}).last();
+    const settled = async () => {
+      for (let previous = -1, height; (height = await page.evaluate(() => document.documentElement.scrollHeight)) !== previous;
+        previous = height) await page.waitForTimeout(400);
+    };
+    await later.locator('.be-program-snap-renderer__canvas').waitFor();
+    await tab(later, 'Python').click();
+    await later.locator('.code-mirror-display').waitFor();
+    await settled();
+    await later.evaluate(view => view.scrollIntoView({block:'end'}));
+    const scrolled = await page.evaluate(() => window.scrollY);
+    assert.ok(scrolled > 200, 'the last preview lies further down the page');
+    await tab(later, 'Snap!').click();
+    await later.locator('.be-program-snap-renderer__canvas').waitFor();
+    await settled();
+    assert.equal(await page.evaluate(() => window.scrollY), scrolled, 'switching to blocks keeps the page in place');
+    await page.evaluate(() => { document.activeElement?.blur(); document.getElementById('morphic_keyboard').focus(); });
+    assert.equal(await page.evaluate(() => window.scrollY), scrolled, "focusing Morphic's keyboard keeps the page in place");
 
     // The editor opens in the shared language, and its tabs change it.
     await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
