@@ -78,14 +78,16 @@ object ProgramCommits {
     }
   }
 
-  /** The drafts with which `program` shows the program text `text` typed as a whole (the full source): those of its
-    * owners ([[drafts]]) where [[written]] writes them as typed, up to the whitespace around owners; else a program draft
-    * of `text`, e.g. for Python's module code typed right before a class, which its owner alone would write after it.
+  /** The drafts with which `program` shows the program text `text` typed as a whole (the full source), read like raw
+    * text (`ProgrammingStateInternalRepresentation.withText`: trimmed, Python's open blocks with `pass`): those of its
+    * owners ([[drafts]]) where [[written]] writes them as read, up to the whitespace around owners; else a program draft
+    * of the text read, e.g. for Python's module code typed right before a class, which its owner alone would write after it.
     */
   def typed(program: ProgrammingStateInternalRepresentation, text: String): Drafts = {
-    val found = drafts(program, withText(program, text).owners)
+    val read = program.withText(text)
+    val found = drafts(program, read.owners)
     def code(value: String) = value.filterNot(_.isWhitespace)
-    if code(written(program, found, shown(program, found)).text) == code(text) then found else Map(StructurePath.program -> text)
+    if code(written(program, found, shown(program, found)).text) == code(read.text) then found else Map(StructurePath.program -> read.text)
   }
 
   /** The program text `program` shows with `drafts` (as its owners `owners`, [[shown]]) and where each owner is written
