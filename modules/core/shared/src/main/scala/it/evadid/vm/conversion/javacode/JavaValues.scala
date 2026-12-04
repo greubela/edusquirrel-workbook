@@ -42,7 +42,8 @@ private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
 
 /** Java values: literals, variables, members, calls of functions and intrinsics, operators, text and collection
   * operations, with the casts and conversions Java's types need. A statement that appears as a value is written by
-  * `statement`; `moduleFunctions` are `Main`'s static methods and `loopCounters` the variables Java declares as `int`.
+  * `statement`; `moduleFunctions` are `Main`'s static methods, which classes
+  * call as `Main.f(…)` (none in loose code, whose classes call them by name), and `loopCounters` the variables Java declares as `int`.
   */
 private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanLanguage, moduleFunctions: Set[String],
     loopCounters: Set[BeDefineVariable], statement: (BeExpression, JavaScope) => (String, JavaScope)) {

@@ -40,7 +40,7 @@ test('pasted Python and an uploaded .java file are imported into a Java exercise
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
     const source = () => page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor')).state.doc.toString());
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     const original = await source();
     const panel = page.locator('dialog[open] .editor-side-panel');
     await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
@@ -67,7 +67,7 @@ test('pasted Python and an uploaded .java file are imported into a Java exercise
     }
     await dialog.locator('.project-import__confirm').click();
     await dialog.waitFor({state: 'detached'});
-    await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
     await page.waitForFunction(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor'))?.state.doc.toString().includes('corner('));
     const imported = await source();

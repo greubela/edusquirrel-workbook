@@ -57,7 +57,7 @@ object ModuleSplitting {
 }
 
 /** Layout is an instruction to a language writer; the storage codec never rearranges or converts modules.
-  * `unusedCode` is the format of the module holding the unused code (`UnusedCode.java`, `unused_code.py`); `None`
+  * `unusedCode` is the format of the module holding the unused code (`UnusedCode.java`, `UnusedCode.jsh`, `unused_code.py`); `None`
   * leaves it out.
   */
 final case class ArchiveLayout(classes: ModuleFormat, classOverrides: Map[BeEntityName, ModuleFormat],

@@ -55,7 +55,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       eventually(opened.written.now().nonEmpty, "the ordered answer is written").flatMap(_ => later(100)).map { _ =>
         assertEquals(opened.written.now(), Vector(ordered), "written once")
         assertEquals(opened.state.now().text, ordered)
-        click(buttonNamed(root, "Full Mode"))
+        click(buttonNamed(root, "Program"))
         assertEquals(valueOf(one(root, "textarea.code-mirror-editor__fallback")), ordered, "the editor shows the ordered answer")
       }
     }
@@ -85,7 +85,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field, "def main():\n    forward(")
       eventually(component.state.now().mainScript.contains("forward("), "the unfinished Python draft is retained").map { _ =>
         assert(!state.now().mainScript.contains("forward(\n"), "an unreadable draft does not commit by itself")
-        click(buttonNamed(root, "Full Mode"))
+        click(buttonNamed(root, "Program"))
         assert(valueOf(field).contains("class Box:"))
         assert(valueOf(field).contains("def helper():"))
         assert(component.state.now().definedClasses.contains(BeEntityName.fromCodeString("Box")))
@@ -99,16 +99,16 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
       typeInto(field, "def main():\n    forward(10)\n\ndef helper():\n    return 2")
-      eventually(selected("Class Mode"), "Class Mode shows the module").flatMap { _ =>
+      eventually(selected("Class"), "Class Mode shows the module").flatMap { _ =>
         assert(valueOf(field).contains("def helper():") && valueOf(field).contains("main()"), valueOf(field))
         click(withText(root, ".uml-entry", "+f()").head)
         typeInto(field, "def f(self):\n    return 1\n\nsize = 3")
-        eventually(selected("Class Mode"), "Class Mode shows the method and the attribute")
+        eventually(selected("Class"), "Class Mode shows the method and the attribute")
       }.flatMap { _ =>
         assert(component.state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
         assert(valueOf(field).startsWith("class Box:"), valueOf(field))
         typeInto(field, valueOf(field) + "\nclass Crate:\n    pass\n")
-        eventually(selected("Full Mode"), "Full Mode shows both classes")
+        eventually(selected("Program"), "Full Mode shows both classes")
       }.map(_ => assert(valueOf(field).contains("class Crate:"), valueOf(field)))
     }
   }
@@ -149,7 +149,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assert(entries.exists(_.contains("__secret")), entries)
       assert(entries.exists(_.contains("__hidden_count")), entries)
       assert(withText(root, "button", "Add class").nonEmpty)
-      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(root, "Program"))
       assertEquals(config.now().mode, FractionalEditorMode.Program)
     }
   }
@@ -299,7 +299,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       click(withText(root, ".uml-entry", "Box").find(_.textContent == "Box").getOrElse(fail("no entry Box")))
-      assertEquals(buttonNamed(root, "Class Mode").getAttribute("aria-selected"), "true")
+      assertEquals(buttonNamed(root, "Class").getAttribute("aria-selected"), "true")
       assertEquals(valueOf(field), classText)
       typeInto(field, edited)
       eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
@@ -318,7 +318,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val typed = source.replace("    return 1\n", "    return 1\n\ndef g():\n    return 2\n")
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
-      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(root, "Program"))
       typeInto(field, typed)
       assertEquals(component.state.now().text, typed.trim, "the full source shows it where it was typed")
       eventually(state.now().text == typed.trim, s"the pause commits the program as typed: ${state.now().text}").map { _ =>
@@ -335,7 +335,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val typed = "import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        "
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
-      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(root, "Program"))
       typeInto(field, typed)
       eventually(state.now().text == typed + "pass", s"the pause commits the block, read with pass: ${state.now().text}").map { _ =>
         assertEquals(valueOf(field), typed, "the editor keeps the typed text, without pass")

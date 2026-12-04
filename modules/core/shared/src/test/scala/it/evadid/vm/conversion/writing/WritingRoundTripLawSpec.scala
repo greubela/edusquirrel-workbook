@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
-import it.evadid.vm.conversion.project.SourceKind
-import it.evadid.vm.conversion.Pipelines
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
+import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.layer.AppliedPattern
@@ -20,6 +21,7 @@ import munit.FunSuite
   */
 class WritingRoundTripLawSpec extends FunSuite {
   private val JavaWriter = it.evadid.vm.conversion.javacode.JavaWriter
+  private val JavaStatementsWriter = it.evadid.vm.conversion.javacode.JavaStatementsWriter
   private val PythonWriter = it.evadid.vm.conversion.pythoncode.PythonWriter
   private val SnapWriter = it.evadid.vm.conversion.snapcode.SnapWriter
 
@@ -80,7 +82,7 @@ class WritingRoundTripLawSpec extends FunSuite {
     assert(rewrites("x = 0\nx += 1\n", SourceKind.PythonModule).nonEmpty)
   }
 
-  for (name, source, language) <- programs; writer <- Seq(JavaWriter, PythonWriter) do
+  for (name, source, language) <- programs; writer <- Seq(JavaWriter, JavaStatementsWriter, PythonWriter) do
     test(s"$name: ${writer.kind.persistedName} output reads up to Normalized unchanged") {
       val written = writer.write(ProgrammingState.fromRaw(source, language).toBeExpression, English)
       (written.parts.map(part => writer.module(written, Vector(part))) :+ writer.whole(written)).foreach { text =>
@@ -88,13 +90,31 @@ class WritingRoundTripLawSpec extends FunSuite {
       }
     }
 
-  for writer <- Seq(JavaWriter, PythonWriter) do
+  for writer <- Seq(JavaWriter, JavaStatementsWriter, PythonWriter) do
     test(s"unused code written apart: ${writer.kind.persistedName} modules read up to Normalized unchanged") {
       val program = ProgrammingState.fromRaw("def helper():\n    print(1)\ndef unused_code():\n    total = 0\n    total += 2\n    helper()\n" +
         "def main():\n    helper()\nmain()\n", Python).toBeExpression
       val written = writer.writeWithUnusedCodeApart(program, English)
       assert(written.unusedCode.nonEmpty)
       written.parts.map(part => writer.module(written, Vector(part))).foreach(text => assertEquals(rewrites(text, writer.kind), Vector.empty, text))
+    }
+
+  private val detached = ProgrammingState.fromRaw("count = 0\ndef helper():\n    global count\n    count = count + 1\n" +
+    "def unused_code():\n    helper()\n    right(count)\ndef main():\n    forward(1)\n    helper()\nmain()\n", Python, KnownDependencies.libraries)
+
+  /** `.jsh` holds Java's global code as loose code: it reads back as the program `.java` gives, and a program read from
+    * Java as that program.
+    */
+  for (name, program, language) <- programs.map((name, source, language) => (name, ProgrammingState.fromRaw(source, language), language)) :+
+      ("unused code", detached, Python) do
+    test(s"$name: global code written as .jsh reads back as written as .java") {
+      val expression = program.toBeExpression
+      val raw = ProgrammingStateConverter.toRaw(expression, ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source)))
+        .toOption.get
+      assert(!raw.modules.head.text.contains("class Main"), raw.modules.head.text)
+      val read = ProgrammingStateConverter.toBeExpression(raw.copy(dependencies = expression.availableDependencies)).toOption.get
+      assertEquals(read.expression, expression.toJavaState.toBeExpression.expression, raw.modules.head.text)
+      if language == Java then assertEquals(read.expression, expression.expression)
     }
 
   for (name, source, language) <- programs.filter(_._3 == Python) do

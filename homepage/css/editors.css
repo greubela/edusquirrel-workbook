@@ -33,6 +33,18 @@
     overflow-wrap: anywhere;
 }
 
+.eva-editor__dismiss {
+    float: right;
+    margin-left: var(--space-sm);
+    padding: 0 var(--space-xs);
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1.25em;
+    line-height: 1;
+    cursor: pointer;
+}
+
 .code-editor__loading,
 .code-mirror-editor__loading {
     margin: 0;

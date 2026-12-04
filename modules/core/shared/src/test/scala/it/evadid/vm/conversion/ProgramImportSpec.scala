@@ -81,6 +81,18 @@ class ProgramImportSpec extends FunSuite {
     }
   }
 
+  test("a .jsh file is read as loose code and imported into a Java answer as its class Main") {
+    val script = "static int calls = 0;\nint twice(int x) {\n    calls = calls + 1;\n    return 2 * x;\n}\nSystem.out.println(twice(3) + calls);\n"
+    ProgramImport.readFile("script.jsh", script.getBytes(UTF_8)).map { raw =>
+      val plan = ProgramImport.plan(raw.toOption.get, Set.empty, Java)
+      assertEquals(plan.language, Java)
+      assert(plan.reading.toOption.exists(_.isInstanceOf[ProgrammingStateBeExpression]), "loose code is read to the shared tree")
+      val answer = plan.answer.getOrElse(fail(s"imports: ${plan.converted.failure}")).asInstanceOf[ProgrammingStateInternalRepresentation]
+      assert(answer.text.contains("class Main {\n    static int calls = 0;"), answer.text)
+      assertEquals(answer.toBeExpression.programExecution.stdout, "7\n")
+    }
+  }
+
   test("a downloaded BlueJ project imports its classes; the library class it carries is its library") {
     val state = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(Helper.twice(5));\n  }\n}\n" +
       "class Helper {\n  static int twice(int x) { return 2 * x; }\n}", Java, Set(KnownDependencies.turtle))

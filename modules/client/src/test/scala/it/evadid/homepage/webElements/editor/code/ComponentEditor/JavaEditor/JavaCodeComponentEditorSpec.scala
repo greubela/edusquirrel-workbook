@@ -114,12 +114,12 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(valueOf(field(root)).startsWith("static int twice(int x)"))
       click(entry(root, "~size: int"))
       assertEquals(heading(root), "class Helper", "an attribute is edited in its class")
-      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(root, "Program"))
       assertEquals(status(root), "Full source")
       assertEquals(valueOf(field(root)), component.state.now().text)
-      click(buttonNamed(root, "Class Mode"))
+      click(buttonNamed(root, "Class"))
       assertEquals(status(root), "Class view")
-      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(root, "Program"))
       click(entry(root, "Main"))
       assertEquals(status(root), "Class view", "choosing in the diagram leaves the full source")
       typeInto(field(root), mainClass.replace("x * 2", "x + x"))
@@ -183,7 +183,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(status(root) == "Class view", "Class Mode shows both methods").flatMap { _ =>
         assertEquals(heading(root), "class Main")
         assert(valueOf(field(root)).contains("forward(10);") && valueOf(field(root)).contains("forward(5);"), valueOf(field(root)))
-        assertEquals(buttonNamed(root, "Class Mode").getAttribute("aria-selected"), "true")
+        assertEquals(buttonNamed(root, "Class").getAttribute("aria-selected"), "true")
         typeInto(field(root), valueOf(field(root)) + "\n\nclass Extra {}")
         eventually(status(root) == "Full source", "Full Mode shows both classes")
       }.map { _ =>
@@ -421,7 +421,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(entries.contains("-hidden(): void"), entries)
       assert(entries.exists(_.contains("secretCount")), entries)
       assertEquals(addButtons, List("New attribute", "New constructor", "Add function", "Add class"))
-      click(buttonNamed(root, "Class Mode"))
+      click(buttonNamed(root, "Class"))
       assertEquals(config.now().mode, FractionalEditorMode.Class)
       assertEquals(status(root), "Class view")
       config.update(_.copy(mode = FractionalEditorMode.Program))
@@ -440,8 +440,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         .map(one(_, "input[type=radio]").asInstanceOf[dom.html.Input]).getOrElse(fail(s"No option '$caption'"))
       def pick(setting: Int, caption: String) = { val input = radio(setting, caption); input.checked = true; dispatch(input, "change") }
       // The flowchart is shown by default.
-      assert(radio(0, "Full Mode").checked && radio(1, "Hidden").checked && radio(3, "Shown").checked)
-      pick(0, "Class Mode")
+      assert(radio(0, "Program").checked && radio(1, "Hidden").checked && radio(3, "Shown").checked)
+      pick(0, "Class")
       assertEquals(config.now().mode, FractionalEditorMode.Class)
       pick(1, "Shown")
       pick(2, "Shown")
@@ -449,7 +449,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(config.now().umlConfig, UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))
       assert(!config.now().codeMirrorConfig.showFlowchartGutter)
       config.update(_.copy(mode = FractionalEditorMode.Function))
-      assert(radio(0, "Function Mode").checked, "the buttons follow the configuration")
+      assert(radio(0, "Function").checked, "the buttons follow the configuration")
       assertEquals(settings.map(setting => all(setting, "input").map(_.getAttribute("name")).distinct.size), List(1, 1, 1, 1))
     }
   }
@@ -733,7 +733,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       typeInto(field(root), "public static void main(String[] args) {\n  forward(70);\n}")
-      click(buttonNamed(root, "Full Mode"))
+      click(buttonNamed(root, "Program"))
       eventually(valueOf(field(root)).contains("forward(70)"), "the full source shows the edit")
         .flatMap(_ => eventually(state.now().definedClasses(main).contains("forward(70)"), "the edit commits"))
         .map(_ => assertEquals(component.state.now().currentlyShowing, it.evadid.vm.conversion.layer.StructurePath.program))
@@ -817,13 +817,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val close = mount(eva.getDomElement())
     Future.unit.flatMap { _ =>
       val editor = one(dom.document.body, ".java-component-editor")
-      click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Full Mode"))
+      click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Program"))
       assertEquals(config.now().fractionalConfig.mode, FractionalEditorMode.Program)
       assert(one(dom.document.body, ".java-component-editor") eq editor, "a mode switch keeps the editor")
       eva.setActiveTab(Python)
     }.map { _ =>
       assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
-      assertEquals(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Full Mode").getAttribute("aria-selected"), "true")
+      assertEquals(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Program").getAttribute("aria-selected"), "true")
     }.andThen { case _ => close() }
   }
 

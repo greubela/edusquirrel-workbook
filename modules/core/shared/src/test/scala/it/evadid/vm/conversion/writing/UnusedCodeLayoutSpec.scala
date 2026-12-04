@@ -18,6 +18,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
   private def source(kind: SourceKind) = ModuleFormat(kind, ModuleEncoding.Source)
   private val java = source(SourceKind.JavaCompilationUnit)
   private val python = source(SourceKind.PythonModule)
+  private val jsh = source(SourceKind.JavaStatements)
   private def archive(format: ModuleFormat, unused: Option[ModuleFormat]) =
     ProgrammingProjectFormat.Archive(ArchiveLayout(format, Map.empty, format, unused, ModuleSplitting.OneModulePerClass))
 
@@ -55,6 +56,9 @@ class UnusedCodeLayoutSpec extends FunSuite {
     assert(pythonModules.last.text.contains("def unused_code():\n    helper()\n    turtle.right(count)"), pythonModules.last.text)
     assert(!pythonModules.head.text.contains("unused_code"), pythonModules.head.text)
     assertEquals(modules(archive(java, Some(python))).map(_.id.path), Vector("Main.java", "unused_code.py"))
+    val jshModules = modules(archive(jsh, Some(jsh)))
+    assertEquals(jshModules.map(_.id.path), Vector("main.jsh", "UnusedCode.jsh"))
+    assert(jshModules.last.text.startsWith("static void unusedCode() {\n    helper();"), jshModules.last.text)
   }
 
   test("without an unused code format, an archive leaves the unused code out with a warning") {
@@ -72,7 +76,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
       .contains("static void unusedCode()"))
   }
 
-  for (format, language) <- Seq(python -> "Python", java -> "Java") do
+  for (format, language) <- Seq(python -> "Python", java -> "Java", jsh -> "Java statements") do
     test(s"$language: the unused code module reads back as the unused_code functions, as a single file does") {
       val single = if format == python then detached.toPythonState.toBeExpression else detached.toJavaState.toBeExpression
       val project = archive(format, Some(format))

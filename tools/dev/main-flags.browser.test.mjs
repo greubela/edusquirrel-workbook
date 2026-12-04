@@ -50,7 +50,7 @@ async function openEditor(browser, {which = 'last', language} = {}) {
     while (await tab.getAttribute('aria-selected') !== 'true') { await tab.click(); await page.waitForTimeout(200); }
   }
   await editor.locator('.cm-content').waitFor();
-  await editor.getByRole('tab', {name: 'Full Mode', exact: true}).click();
+  await editor.getByRole('tab', {name: 'Program', exact: true}).click();
   await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
   return {page, editor, panel: page.locator('dialog[open] .editor-side-panel'), errors};
 }

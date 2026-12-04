@@ -298,6 +298,21 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("a switch's warnings can be closed") {
+    // Reading Java's `int` loses its fixed-width overflow, which the switch reports.
+    val source = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int x = 2;\n    System.out.println(x * 3);\n  }\n}\n", Java)
+    val f = new Fixture(source, List(Java, Python), analyzer = LocalWorker.analyzer())
+    def notice = Option(dom.document.querySelector(".eva-editor__error--warning"))
+    eventually(tab("Python").getAttribute("aria-disabled") == "false", "the analysis enables Python", attempts = 1000).flatMap { _ =>
+      click(tab("Python"))
+      eventually(notice.nonEmpty, "the switch reports what it loses", attempts = 1000)
+    }.map { _ =>
+      click(notice.get.querySelector(".eva-editor__dismiss"))
+      assertEquals(notice, None)
+      assertEquals(f.state.now().associatedLanguage, Python, "closing keeps the converted answer")
+    }.andThen { case _ => f.close() }
+  }
+
   test("a tab blocked by an overload names it, in the page's language") {
     val source = ProgrammingState.fromRaw(
       """class Main {
