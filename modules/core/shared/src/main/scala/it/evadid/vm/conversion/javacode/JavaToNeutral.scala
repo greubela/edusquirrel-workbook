@@ -686,8 +686,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
     val path = rawPath.mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
-      case (qualifiedPath, _) if IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath, arguments.size).nonEmpty =>
-        E.Unsupported(qualifiedPath.mkString("."), reason = IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath, arguments.size).get)
+      case (qualifiedPath, _) if IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath).nonEmpty =>
+        E.Unsupported(qualifiedPath.mkString("."), reason = IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath).get)
       // Built-in and library spellings stay calls; ReadIntrinsicCalls gives them their shared meaning.
       case (qualifiedPath, _) if IntrinsicSpellings.of(AppLanguage.Java, qualifiedPath).nonEmpty =>
         if IntrinsicSpellings.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
