@@ -803,7 +803,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.flatMap { _ =>
       assert(run.getAttribute("title").startsWith(heading), run.getAttribute("title"))
       assert(run.getAttribute("title").contains("x op= y"), run.getAttribute("title"))
-      assertEquals(one(dom.document.body, "#" + run.getAttribute("aria-describedby")).textContent, run.getAttribute("title"))
+      assertEquals(run.getAttribute("aria-description"), run.getAttribute("title"))
       val icons = (0 until run.children.length).map(run.children(_)).filter(_.classList.contains("ui-icon"))
       assertEquals(icons.map(_.classList.contains("programming-execution__warning")), Seq(false, true), "the warning icon follows Run's own")
       assert(icons(1).nextElementSibling.textContent == "Run", "the label follows the icons")
@@ -825,7 +825,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
-    def explained(button: dom.Element) = (button.getAttribute("title"), one(dom.document.body, "#" + button.getAttribute("aria-describedby")).textContent)
+    def explained(button: dom.Element) = (button.getAttribute("title"), button.getAttribute("aria-description"))
     def status = one(dom.document.body, ".programming-execution [role=status]").textContent
     def tab(name: String) = click(one(dom.document.body, s"[role=tab][aria-label='$name']"))
     def flag = one(dom.document.body, ".eva-side-tab .uml-entry__run")

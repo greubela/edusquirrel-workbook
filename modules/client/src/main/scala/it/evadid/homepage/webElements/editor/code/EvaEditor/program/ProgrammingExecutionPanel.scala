@@ -24,8 +24,6 @@ final class ProgrammingExecutionPanel(
 ) extends HtmlAppElement {
   import ProgrammingExecutionPanel.{lineClass, lines}
 
-  private val explanationId = s"run-explanation-${java.util.UUID.randomUUID()}"
-
   override def getDomElement(): Element = {
     val running = trace.annotation.map(_.exists(_.isInstanceOf[AnnotationState.Running[?]]))
 
@@ -42,13 +40,9 @@ final class ProgrammingExecutionPanel(
         // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say
         // why it cannot run.
         button(typ := "button", UiIcon.Run.element,
-          child.maybe <-- run.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "programming-execution__warning"))),
+          ProgramRunState.entry(run, labels.run, labelShown = true, "programming-execution__warning", busy = running),
           span(child.text <-- labels.run),
-          title <-- run.combineWith(labels.run).map((state, text) => state.explanation.getOrElse(text)),
-          aria.describedBy := explanationId,
-          disabled <-- run.combineWith(running).map((state, busy) => busy || !state.runnable),
           onClick --> (_ => trace.run(AnnotationRequest.OfAnswer))),
-        span(idAttr := explanationId, cls := "sr-only", child.text <-- run.map(_.explanation.getOrElse(""))),
         button(typ := "button", UiIcon.Stop.element, span(child.text <-- labels.stop),
           disabled <-- running.map(!_),
           onClick --> (_ => trace.stop())),

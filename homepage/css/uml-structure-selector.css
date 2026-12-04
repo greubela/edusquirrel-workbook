@@ -356,13 +356,6 @@
     background: var(--uml-hover);
 }
 
-/* Like Run, a flag is greyed out while what running executes is analysed or cannot run; its tooltip says why. */
-.uml-structure-selector .uml-entry__run:disabled {
-    opacity: 0.4;
-    filter: grayscale(1);
-    cursor: not-allowed;
-}
-
 .uml-structure-selector .uml-entry__run:focus-visible {
     outline: 2px solid var(--uml-focus);
     outline-offset: -2px;

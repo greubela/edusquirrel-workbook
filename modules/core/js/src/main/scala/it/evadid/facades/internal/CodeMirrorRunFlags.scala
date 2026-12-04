@@ -7,9 +7,9 @@ import scala.scalajs.js
 /** A gutter of green flags, each running a main method from its first line. Each flag is
   * `{line, title, label, icon, description, warned, disabled}` (lines from 1; the first flag of a line wins): a button
   * holding the icon at `icon`, with `title` as its tooltip, `label` as its name and `description` as its accessible
-  * description, marked while `warned` (running rewrites code first) and disabled (greyed out) while `disabled` (what
-  * running executes is analysed or cannot run). The button carries its line as `data-line`; the editor's host handles
-  * its clicks. CodeMirror hides its gutters from assistive technology, so the buttons stay out of the tab order: the
+  * description, marked while `warned` (running rewrites code first) and disabled while `disabled` (what running
+  * executes is analysed or cannot run; the shared `run-entry` class greys it out). The button carries its line as
+  * `data-line`; the editor's host handles its clicks. CodeMirror hides its gutters from assistive technology, so the buttons stay out of the tab order: the
   * class diagram's flags are the accessible ones.
   */
 private[evadid] final class CodeMirrorRunFlags {
@@ -60,7 +60,7 @@ private object CodeMirrorRunFlags {
     override def toDOM(view: View): dom.Element = {
       val button = dom.document.createElement("button")
       button.setAttribute("type", "button")
-      button.setAttribute("class", "cm-edusquirrel-run-flag" + (if warned then " cm-edusquirrel-run-flag--warning" else ""))
+      button.setAttribute("class", "run-entry cm-edusquirrel-run-flag" + (if warned then " cm-edusquirrel-run-flag--warning" else ""))
       button.setAttribute("data-line", line)
       button.setAttribute("tabindex", "-1")
       button.setAttribute("title", title)

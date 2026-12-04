@@ -254,7 +254,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       case "" => child.textContent
       case classes => classes
     })
-    def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+    def description = runButton.getAttribute("aria-description")
     eventually(!runButton.disabled, "the worker analysed the program").map { _ =>
       assertEquals(shown, Seq("ui-icon", "run"))
       assertEquals((runButton.title, description), ("run", ""))
@@ -288,7 +288,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val panel = fixture.panel(left = left.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
-    def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+    def description = runButton.getAttribute("aria-description")
     def status = text(panel.ref, "[role=status]")
     Future.unit.flatMap { _ =>
       assert(runButton.disabled, "Run would not run the drafts left")

@@ -165,7 +165,7 @@ test('each main method has a green flag at the far right of its class diagram ro
       const box = element => element.getBoundingClientRect();
       return {order: [own, warning, label].map(element => element.className || element.tagName),
         beside: box(warning).left >= box(own).right - 6 && box(warning).right <= box(label).left,
-        warned: button.title.includes('x op= y') && document.getElementById(button.getAttribute('aria-describedby')).textContent === button.title};
+        warned: button.title.includes('x op= y') && button.getAttribute('aria-description') === button.title};
     });
     assert.deepEqual(runIcons, {order: ['ui-icon', 'ui-icon programming-execution__warning', 'SPAN'], beside: true, warned: true});
     assert.deepEqual(errors, []);

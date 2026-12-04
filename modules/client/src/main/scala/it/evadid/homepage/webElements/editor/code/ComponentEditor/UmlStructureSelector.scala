@@ -163,12 +163,8 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     val flagged = path.combineWith(flags.paths).map((at, mains) => at.filter(mains.contains)).distinct
     Seq(cls("uml-class__member--main") <-- flagged.map(_.isDefined),
       child.maybe <-- flagged.map(_.map(main => button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element,
-        cls("uml-entry__run--warning") <-- flags.state.map(_.warning.nonEmpty),
-        child.maybe <-- flags.state.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "uml-entry__run-warning"))),
-        title <-- labels.runMain.combineWith(flags.state).map((text, state) => state.flagTitle(text)),
+        ProgramRunState.entry(flags.state, labels.runMain, labelShown = false, "uml-entry__run-warning"),
         aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
-        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- flags.state.map(_.explanation.getOrElse("")),
-        disabled <-- flags.state.map(!_.runnable),
         onClick.stopPropagation --> (_ => flags.run.onNext(main))))))
   }
 
