@@ -4,7 +4,8 @@ Status: implemented (stream S4 of [GOALS.md](../tmp/pipeline-refactor/GOALS.md))
 
 The Java and Python structure editor (`CodeComponentEditor`) keeps what the student types apart from the answer.
 Typing never waits for parsing; the answer (central Var, `ProgrammingStateInternalRepresentation`) changes only when a
-draft is committed. The answer holds committed text only: it has no draft field and no TEMPORARY programming changes.
+draft is committed and holds committed text only. The one other write is an opened Python answer put in
+[definition order](#commits) once, as a TEMPORARY answer.
 
 ## State
 
@@ -52,26 +53,34 @@ final case class CodeComponentEditorState(
   automatically; forced commits take it. Patterns whose change is not
   [relevant](programming-conversions.md#applied-patterns-and-diagnostics), such as Java's main methods moved to global
   code, are no rewrites: a draft needing only them commits after the pause, and nothing warns of them.
-- **Parts of held-back drafts** (`DraftParts`, automatic commits only): commits split at whole definitions and whole
-  statements. An owner's draft commits its outline (its text with the changed methods as committed) with each changed
-  method that commits with it, else the committed outline with each method that commits alone; a held-back method
-  commits the runs of its body's top-level statements that differ from the committed body (`SourceDiff.hunks` over
-  `SourceView.blockStatements`) where each commits alone and all of them together, else nothing. A part is the
-  committed text with the draft's text at read spans, read back as drafts: it commits only if they are all `Easy`
-  without rewrites. The rest stays a draft (MINOR). Methods added, removed or renamed and a renamed class belong to the
-  outline: a rename commits as a change of the whole owner, as intended.
+- **Parts of held-back drafts** (`DraftParts`, automatic commits only): a held-back draft commits what it can, at whole
+  definitions, then at whole statements. An owner's draft commits its outline (its text with the changed methods as
+  committed) with each changed method that commits with it, else the committed outline with each method that commits
+  alone. A method still held back commits the runs of its body's top-level statements that differ from the committed
+  body (`SourceDiff.hunks` over `SourceView.blockStatements`) if each commits alone and all do together, else nothing. A
+  part is the committed text with the draft's text at read spans, read back as drafts; it commits only if they are all
+  `Easy` without rewrites, checked for the parts of all drafts together. The rest stays a draft (MINOR).
+- **Not split, as decided:** program drafts (owners added, removed or reordered); forced commits, which take whole
+  drafts; and a method whose signature changed, which is not split by statements. Renames commit as a change of the
+  whole owner: a path names a definition, so a renamed method is one removed and one added and, like a renamed class,
+  belongs to the owner's outline, committing whole or not at all. Renaming `area` to `size` in
+  `class Box { int area() { return w * h; } }` leaves no committed `size` to compare statements with.
 - **As written:** a commit puts each changed owner back into the range of the program text it was read from
   (`ProgramOwners.written`), so blank lines, comments, imports and Python's module code between classes stay where the
   student wrote them; a change at the blank line joining two ranges of Python's module code goes to the range it reads
-  back from. A program draft is committed as its text; owners added or removed in the structure editors are joined anew
-  (`ProgramOwners.written`): Python's classes stay where they were read from, a new one next to the class before it,
-  and classes joined after the module code move before its first script statement in
-  [definition order](programming-conversions.md#entry-points-and-empty-programs).
+  back from. A program draft is committed as its text. Owners added or removed in the structure editors are joined anew
+  (`ProgramOwners.joinedWritten`): Python's classes stay where they were read from, a new one next to the class before
+  it, and classes joined after the module code move before its first script statement as
+  [definition order](programming-conversions.md#python-definition-order) allows.
 - **Definition order on opening:** an opened Python answer whose module code sits on both sides of a class is put in
-  definition order once per editor, in a Future (`ProgrammingStateInternalRepresentation.inDefinitionOrder`), and
-  written only if that changes it, as a TEMPORARY answer (`EvaEditorEnvironment.temporaryAnswer`); without that Var
-  nothing is reordered, so opening never writes a MAJOR answer. A program that cannot be ordered safely stays as it
-  is; text typed at the blank line joining its module code then stays ambiguous.
+  [definition order](programming-conversions.md#python-definition-order) once per editor, in a Future
+  (`ProgrammingStateInternalRepresentation.inDefinitionOrder`), and written only if that changes it and the answer is
+  still the opened one, as a TEMPORARY answer (`EvaEditorEnvironment.temporaryAnswer`, bound by `WorkbookEvaEditor`).
+  It is the only TEMPORARY programming answer: kept only while it is the latest answer (`cleanedHistory`), not graded
+  automatically (`FeedbackRunningBehavior`) and not sent by `SYNC_MAJOR`; the next commit, or the explicit save
+  (`InteractionController.commitCurrentState`), writes it as part of a saved answer. Without a bound TEMPORARY Var
+  nothing is reordered, so opening never writes a MAJOR answer. An answer that cannot be ordered safely stays as
+  written.
 - Timing: the automatic commit is computed in a Future 1 s after the drafts last changed (`debounce` + `flatMapSwitch`);
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
@@ -115,5 +124,6 @@ final case class CodeComponentEditorState(
 
 ## Not kept
 
-Drafts left after a forced commit (`Impossible` ones, or typing within the last moment before a reload) are not
-saved: a reload loses them. This is deliberate: the commit button stores them explicitly.
+Drafts are not saved across reloads (decision D4): those left after a forced commit (`Impossible` ones, or typing
+within the last moment before a reload) are lost. This is deliberate: the commit button saves them explicitly, and no
+state carries uncommitted editor changes.
