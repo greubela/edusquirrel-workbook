@@ -28,7 +28,7 @@ object VmStaticRules {
 
   /** Executes all VM-based rules and returns a list of RuleResult. */
   def runAll(root: BeExpression, humanLanguage: HumanLanguage = AppLanguage.default()): Seq[RuleResult] = {
-    val allExprs: Seq[BeExpression] = collectAllExpressions(root)
+    val allExprs: Seq[BeExpression] = root.subtree
 
     (checkEmptyProgram(root, humanLanguage) ++
       Seq(checkMaxNesting(root, humanLanguage, maxDepthAllowed = 8)) ++
@@ -69,15 +69,6 @@ object VmStaticRules {
       }
   }
   
-  /** Traverses the tree and collects all BeExpression nodes in pre-order. */
-  private def collectAllExpressions(root: BeExpression): List[BeExpression] =
-    root :: directChildren(root).toList.flatMap(collectAllExpressions)
-
-  private def directChildren(expr: BeExpression): Seq[BeExpression] =
-    expr.structureInfo
-      .getChildren(withExtensions = false, GlobalScope())
-      .collect { case BeExpressionReference(_, childExpr) => childExpr }
-
   private def directChildrenWithPos(expr: BeExpression): Seq[(BeChildInfo, BeExpression)] =
     expr.structureInfo
       .getChildren(withExtensions = false, GlobalScope())
