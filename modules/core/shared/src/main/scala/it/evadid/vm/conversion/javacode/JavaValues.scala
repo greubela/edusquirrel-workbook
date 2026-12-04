@@ -276,7 +276,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     * duplicates), `s.add(x)`, `s.remove(x)`, `s.contains(x)`, `s.size()`; `new LinkedHashMap<>()`,
     * `new LinkedHashMap<>(Map.of(k, v, …))` (more than ten entries with
     * `Map.ofEntries(Map.entry(k, v), …)`), `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`,
-    * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`; copies
+    * `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())`; `a.addAll(b)`,
+    * `a.retainAll(b)`, `a.removeAll(b)`, `a.containsAll(b)`; copies
     * `new LinkedHashSet<>(c)`, `new LinkedHashMap<>(d)`. Items, keys and values are cast to the boxed type like list items.
     */
   private def setOrDictOperation(call: BeFunctionCall, scope: JavaScope): String = {
@@ -305,6 +306,12 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.SetRemove, Seq(argument)) => s"$receiver.remove(${item(argument)})"
       case (BeIntrinsic.SetContains, Seq(argument)) => s"$receiver.contains(${item(argument)})"
       case (BeIntrinsic.SetSize, Nil) => s"$receiver.size()"
+      case (BeIntrinsic.SetAddAll, Seq(items)) => s"$receiver.addAll(${value(items, scope)})"
+      case (BeIntrinsic.SetRetainAll, Seq(items)) => s"$receiver.retainAll(${value(items, scope)})"
+      case (BeIntrinsic.SetRemoveAll, Seq(items)) => s"$receiver.removeAll(${value(items, scope)})"
+      case (BeIntrinsic.SetContainsAll, Seq(items)) => s"$receiver.containsAll(${value(items, scope)})"
+      // Only an assignment's whole value, written by the statement writer as a copy and the in-place operation.
+      case (operation, _) if SetFunctionality.algebra.contains(operation) => throw ProgrammingConversionException.unsupported(SetFunctionality.unplacedReason)
       case (BeIntrinsic.DictOf, Nil) => "new LinkedHashMap<>()"
       case (BeIntrinsic.DictOf, _) =>
         val entries = DictFunctionality.entries(call).map((entryKey, entryValue) => (keyed(entryKey), valued(entryValue)))

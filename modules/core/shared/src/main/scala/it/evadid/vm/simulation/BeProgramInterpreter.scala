@@ -427,6 +427,16 @@ object BeProgramInterpreter {
           case BeIntrinsic.SetRemove => changed(Stored.SetItems(members.filterNot(_ == key(arguments.head))))
           case BeIntrinsic.SetContains => (truth(members.contains(key(arguments.head))), evaluated)
           case BeIntrinsic.SetSize => (Value.Num(members.size.toDouble), evaluated)
+          // Set algebra keeps the receiver's order, joined items after its own.
+          case BeIntrinsic.SetUnion => created(Stored.SetItems((members ++ itemsOf(arguments.head).map(key)).distinct))
+          case BeIntrinsic.SetIntersection => created(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetDifference => created(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetAddAll =>
+            val joined = (members ++ itemsOf(arguments.head).map(key)).distinct
+            if total + joined.size - members.size > maxListItems then limited else changed(Stored.SetItems(joined))
+          case BeIntrinsic.SetRetainAll => changed(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetRemoveAll => changed(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetContainsAll => (truth(itemsOf(arguments.head).forall(members.contains)), evaluated)
           case BeIntrinsic.DictOf => created(Stored.DictEntries(arguments.grouped(2).foldLeft(Vector.empty[(Value, Value)]) { (done, pair) =>
             put(done, pair.head, pair(1))
           }))

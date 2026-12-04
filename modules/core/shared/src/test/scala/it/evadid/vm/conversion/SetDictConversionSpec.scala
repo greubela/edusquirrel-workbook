@@ -169,10 +169,6 @@ class SetDictConversionSpec extends FunSuite {
     assert(unsupported(python("x = 3\nfor v in x:\n    print(v)\n")).nonEmpty)
     assert(unsupported(python("xs = [1]\ndel xs[0]\n")).nonEmpty)
     assert(unsupported(python("n = 3\nc = list(n)\n")).nonEmpty)
-    // Set algebra has no shared form.
-    Seq("|", "&", "-").foreach(operator => assert(unsupported(python(s"a = {1}\nb = {2}\nc = a $operator b\n")).nonEmpty, operator))
-    Seq("addAll", "retainAll", "removeAll").foreach(method =>
-      assert(unsupported(java(s"Set<Integer> a = new HashSet<>();\nSet<Integer> b = Set.of(1);\na.$method(b);")).nonEmpty, method))
   }
 
   private val pythonLoops = python(

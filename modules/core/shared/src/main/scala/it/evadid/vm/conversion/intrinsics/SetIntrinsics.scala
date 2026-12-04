@@ -23,5 +23,12 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     (Java, "add", 1) -> BeIntrinsic.SetAdd, (Python, "add", 1) -> BeIntrinsic.SetAdd,
     // Java's `remove` and Python's `discard` ignore a missing item; Python's `remove` is read alike.
     (Java, "remove", 1) -> BeIntrinsic.SetRemove, (Python, "discard", 1) -> BeIntrinsic.SetRemove, (Python, "remove", 1) -> BeIntrinsic.SetRemove,
-    (Java, "contains", 1) -> BeIntrinsic.SetContains, (Java, "size", 0) -> BeIntrinsic.SetSize)
+    (Java, "contains", 1) -> BeIntrinsic.SetContains, (Java, "size", 0) -> BeIntrinsic.SetSize,
+    // Set algebra: Python's methods (its operators are read by the binder); Java changes a set in place.
+    (Python, "union", 1) -> BeIntrinsic.SetUnion, (Python, "intersection", 1) -> BeIntrinsic.SetIntersection,
+    (Python, "difference", 1) -> BeIntrinsic.SetDifference,
+    (Java, "addAll", 1) -> BeIntrinsic.SetAddAll, (Python, "update", 1) -> BeIntrinsic.SetAddAll,
+    (Java, "retainAll", 1) -> BeIntrinsic.SetRetainAll, (Python, "intersection_update", 1) -> BeIntrinsic.SetRetainAll,
+    (Java, "removeAll", 1) -> BeIntrinsic.SetRemoveAll, (Python, "difference_update", 1) -> BeIntrinsic.SetRemoveAll,
+    (Java, "containsAll", 1) -> BeIntrinsic.SetContainsAll, (Python, "issuperset", 1) -> BeIntrinsic.SetContainsAll)
 }

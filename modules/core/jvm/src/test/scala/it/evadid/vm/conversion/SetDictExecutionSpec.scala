@@ -162,4 +162,38 @@ class SetDictExecutionSpec extends FunSuite {
       assertEquals(field.getDouble(null), 1 + 1.0 + 2 + 4.0 + 1.0 + 4.0 + 1 + 2)
     }
   }
+
+  // Set algebra: new sets and in-place changes (`alias` sees them), and containment.
+  private val algebra = ProgrammingState.fromRaw(
+    """a = {1, 2, 3}
+      |b = {3, 4}
+      |alias = a
+      |either = a | b
+      |both = a & b
+      |only = a.difference(b)
+      |covers = a >= both
+      |inside = both <= b
+      |a |= {7}
+      |a -= {1}
+      |b.intersection_update([4])
+      |count = len(either) * 100 + len(both) * 10 + len(only)
+      |changed = len(alias) * 10 + len(b)
+      |""".stripMargin, Python).toBeExpression
+
+  private val algebraNames = Seq("count", "changed", "covers", "inside")
+
+  test("set algebra: the shared runtime, printed Java and CPython agree") {
+    val printed = ProgrammingState.fromRaw(algebra.toPythonCode + algebraNames.map(name => s"print($name)").mkString("\n", "\n", "\n"), Python)
+    assertEquals(printed.toBeExpression.programExecution.stdout, "412\n31\n1\n1\n")
+    JavaTestRuntime.compileAndRun(algebra.toJavaCode) { loader =>
+      val values = algebraNames.map { name =>
+        val field = loader.loadClass("Main").getDeclaredField(name)
+        field.setAccessible(true)
+        field.get(null).toString
+      }
+      assertEquals(values, Seq("412", "31", "true", "true"))
+    }
+    assume(CPythonRuntime.available, "python3 is not installed")
+    assertEquals(cpython(algebra.toPythonCode + algebraNames.map(name => s"print($name)").mkString("\n", "\n", "\n")), "412\n31\nTrue\nTrue\n")
+  }
 }

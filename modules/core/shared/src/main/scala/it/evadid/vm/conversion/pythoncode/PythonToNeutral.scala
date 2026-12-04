@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.conversion.layer.Program
+import it.evadid.vm.conversion.layer.{Origin, Program}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -111,6 +111,13 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case definition: PythonClassDef[Adjusted] => Seq(classDef(definition))
     case PythonAssignment(_, _, _, Some(assigned)) if turtleObject(assigned).nonEmpty => Seq(turtleObjectUnsupported(assigned))
     case PythonExpressionStatement(_, evaluated) if turtleObject(evaluated).nonEmpty => Seq(turtleObjectUnsupported(evaluated))
+    // `a |= b` changes a set in place, unlike `a = a | b`; which it is, only the binder knows from the type.
+    case PythonAssignment(Origin.Replaced(NormalizePython.augmentedAssignment.id, _), PythonName(_, name), None,
+        Some(PythonBinary(_, PythonName(_, changed), operator @ (PythonBinaryOperator.BitOr | PythonBinaryOperator.BitAnd |
+          PythonBinaryOperator.Minus | PythonBinaryOperator.BitXor), change)))
+        if changed == name && !(operator == PythonBinaryOperator.Minus && E.wholeNumber(expression(change)).nonEmpty) =>
+      Seq(S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(NeutralOperator.bySymbol(operator.symbol).get), E.Name(name),
+        Seq(expression(change)))))
     case PythonAssignment(_, target, hint, Some(assigned)) => Seq(assign(target, hint, expression(assigned)))
     case PythonAssignment(_, PythonName(_, name), hint, None) => Seq(S.Declare(name, hint.map(parsedType).getOrElse(NeutralType.AnyValue)))
     case declaration: PythonAssignment[Adjusted] => Seq(unsupported(declaration, "This type annotation is not supported."))

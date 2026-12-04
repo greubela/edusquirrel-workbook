@@ -66,7 +66,8 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     expression match {
       case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
       case call: BeFunctionCall if call.isOperator => s"($written)"
-      case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) =>
+      case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) ||
+          SetFunctionality.isAlgebra(call) || containsAllOperator(call) =>
         s"($written)"
       case _ => written
     }
@@ -164,7 +165,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   }
 
   /** Python sets and dictionaries ([[SetFunctionality]], [[DictFunctionality]]): `{a, b}`, `set()`, `s.add(x)`,
-    * `s.discard(x)`, `x in s`, `len(s)`; `{k: v}`, `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)`,
+    * `s.discard(x)`, `x in s`, `len(s)`, `a | b`, `a & b`, `a - b`, `a.update(b)`, …, `a >= b`; `{k: v}`, `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)`,
     * `len(d)`, `list(d.keys())`, `list(d.values())`; copies `set(c)`, `dict(d)`.
     */
   private def setOrDictOperation(call: BeFunctionCall, scope: PythonScope): String = {
@@ -179,6 +180,14 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeIntrinsic.SetRemove => s"$receiver.discard(${arguments.head})"
       case BeIntrinsic.SetContains | BeIntrinsic.DictContainsKey => s"${operand(call.arguments.head, scope)} in $receiver"
       case BeIntrinsic.SetSize | BeIntrinsic.DictSize => s"len($receiver)"
+      case BeIntrinsic.SetUnion => s"$receiver | ${operand(call.arguments.head, scope)}"
+      case BeIntrinsic.SetIntersection => s"$receiver & ${operand(call.arguments.head, scope)}"
+      case BeIntrinsic.SetDifference => s"$receiver - ${operand(call.arguments.head, scope)}"
+      case BeIntrinsic.SetAddAll => s"$receiver.update(${arguments.head})"
+      case BeIntrinsic.SetRetainAll => s"$receiver.intersection_update(${arguments.head})"
+      case BeIntrinsic.SetRemoveAll => s"$receiver.difference_update(${arguments.head})"
+      case BeIntrinsic.SetContainsAll if containsAllOperator(call) => s"$receiver >= ${operand(call.arguments.head, scope)}"
+      case BeIntrinsic.SetContainsAll => s"$receiver.issuperset(${arguments.head})"
       case BeIntrinsic.DictOf =>
         DictFunctionality.entries(call).map((key, entry) => s"${value(key, scope)}: ${value(entry, scope)}").mkString("{", ", ", "}")
       case BeIntrinsic.DictGet => s"$receiver[${arguments.head}]"
@@ -190,6 +199,10 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case other => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
     }
   }
+
+  /** `a >= b` for a set's `containsAll` of a set; Python's operator takes no list. */
+  private def containsAllOperator(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.SetContainsAll) &&
+    call.arguments.head.staticInformationExpression.staticType.isInstanceOf[BeDataType.SetType]
 
   private def operator(call: BeFunctionCall, scope: PythonScope): String = {
     val declaredSymbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()

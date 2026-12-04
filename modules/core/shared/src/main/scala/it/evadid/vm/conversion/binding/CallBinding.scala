@@ -143,8 +143,13 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
         unsupportedMethod(instance, methodName, arguments))(TextIntrinsics.call(_, instance, arguments))
       case _: ListType => collectionCall(ListIntrinsics, ListFunctionality.call, instance, methodName, arguments,
         unsupportedMethod(instance, methodName, arguments))
-      case _: SetType => collectionCall(SetIntrinsics, SetFunctionality.call, instance, methodName, arguments,
-        BeExpressionUnsupported(name, Some(language), s"Sets have no method '$methodName' with ${arguments.size} arguments."))
+      case _: SetType =>
+        val bound = SetIntrinsics.method(language, methodName, arguments.size).map(SetFunctionality.bound(_, instance, arguments)).orElse(
+          Option.when(language == Python && methodName == "issubset" && arguments.size == 1)(SetFunctionality.contained(instance, arguments.head)))
+        bound.fold[BeExpression](BeExpressionUnsupported(name, Some(language),
+          if methodName.startsWith("symmetric_difference") then SetFunctionality.symmetricDifferenceReason
+          else s"Sets have no method '$methodName' with ${arguments.size} arguments."))(
+          _.fold(BeExpressionUnsupported(name, Some(language), _), identity))
       case _: DictType => collectionCall(DictIntrinsics, DictFunctionality.call, instance, methodName, arguments,
         BeExpressionUnsupported(name, Some(language), s"Dictionaries have no method '$methodName' with ${arguments.size} arguments."))
       case _ => objectCall(instance, name, methodName, arguments, context)

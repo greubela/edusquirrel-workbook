@@ -198,6 +198,7 @@ methods in the intrinsic themes `SetIntrinsics`/`DictIntrinsics`, bound by the r
 | new | `{1, 2}`, `set()`, `set([1, 2])`; `{"a": 1}`, `{}`, `dict()` | `new LinkedHashSet<>(List.of(1, 2))`, `new LinkedHashSet<>()`, `new HashSet<>(…)`, `Set.of(…)`; `new LinkedHashMap<>(Map.of("a", 1))` (more than ten entries `Map.ofEntries(Map.entry(…), …)`), `new LinkedHashMap<>()`, `new HashMap<>(…)`, `Map.of(…)` |
 | set | `s.add(x)`, `s.discard(x)` (`s.remove(x)`), `x in s`, `len(s)` | `s.add(x)`, `s.remove(x)`, `s.contains(x)`, `s.size()` |
 | dict | `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)` (`d.pop(k)`), `len(d)`, `list(d.keys())`, `list(d.values())` | `d.get(k)`, `d.getOrDefault(k, v)`, `d.put(k, v)`, `d.containsKey(k)`, `d.remove(k)`, `d.size()`, `new ArrayList<>(d.keySet())`, `new ArrayList<>(d.values())` |
+| algebra | `c = a \| b`, `c = a & b`, `c = a - b` (`a.union(b)`, …); `a.update(b)` (`a \|= b`), `a.intersection_update(b)` (`a &= b`), `a.difference_update(b)` (`a -= b`); `a >= b` (`a.issuperset(b)`, `b <= a`, `b.issubset(a)`) | `c = new LinkedHashSet<>(a); c.addAll(b);`, … `retainAll`, … `removeAll`; `a.addAll(b)`, `a.retainAll(b)`, `a.removeAll(b)`; `a.containsAll(b)` |
 | list | `x in xs` | `xs.contains(x)` |
 | copy | `list(c)`, `set(c)`, `dict(d)`; `list(d)` is `list(d.keys())`, `set(d)` is `set(list(d.keys()))` | `new ArrayList<>(c)`, `new LinkedHashSet<>(c)`, `new LinkedHashMap<>(d)` |
 | loop | `for x in xs:`, `for k in d:` (`for k in d.keys():`) | `for (int x : xs)`, `for (String k : d.keySet())` |
@@ -217,12 +218,24 @@ Shared meaning: sets and dictionaries are mutable and keep insertion order (also
 order, so only order-independent uses of those agree everywhere); items and keys are
 numbers or text; removing a missing item or key does nothing (also `del d[k]` and `d.pop(k)`, which Python would stop
 for); reading a missing key stops the run (Java's `get` would give `null`); changing a collection's size while a loop
-iterates it stops the run (Java and, for sets and dictionaries, Python fail; Python would go on over a list). Not
-supported: `d.get(k)` without a default (its missing value `None` has no shared form), deleting list items, and set
-algebra (`|`, `&`, `-`, `addAll`, `retainAll`, `removeAll`: Java's methods change the set and return a truth value,
-Python's operators make a new set, so neither reads as the other without new shared operations). Snap has no sets,
-dictionaries or copies of computed lists: converting such a program to Snap fails with a reason.
-`SetDictConversionSpec`, `CollectionIntrinsicsSpec` and the JVM `SetDictExecutionSpec` (javac and CPython) cover them.
+iterates it stops the run (Java and, for sets and dictionaries, Python fail; Python would go on over a list).
+
+Set algebra ([`SetFunctionality`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/SetFunctionality.scala)):
+the intrinsics `SetUnion`, `SetIntersection`, `SetDifference` make a new set in the receiver's order and leave the
+operands unchanged; `SetAddAll`, `SetRetainAll`, `SetRemoveAll` change the receiver in place (also with a list's items),
+`SetContainsAll` tests containment. The binder reads Python's operators by type: only on two sets (other collections
+stay unsupported, values of unknown type keep the number operators); `a op= b` (neutral `CollectionOperation(Update(op),
+…)`) changes a set in place and is `a = a op b` otherwise. Java has no expression for a new set, so the new-set
+operations are only the whole value of an assignment `c = a | b` whose right set neither reads `c` nor calls functions
+(`SetFunctionality.placed`); Java writes it as a copy and the in-place operation, which the binder joins again
+(`SetAlgebraStatements`), also Python's `c = set(a)` followed by `c.update(b)`. Elsewhere (`len(a | b)`, `return a | b`)
+it is unsupported with a reason. `b <= a` and `b.issubset(a)` evaluate `a` first as `a.containsAll(b)`, so they need
+operands without calls. Not supported: the symmetric difference (`^`, `^=`, `symmetric_difference`: Java's sets have
+none), strict subsets (`<`, `>`), `d.get(k)` without a default (its missing value `None` has no shared form) and
+deleting list items. Snap has no sets, dictionaries or copies of computed lists: converting such a program to Snap
+fails with a reason.
+`SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec` and the JVM `SetDictExecutionSpec` (javac
+and CPython) cover them.
 
 ## Loops
 

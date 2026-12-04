@@ -142,8 +142,9 @@ on TEMPORARY states unless they ask for them; most act on the last non-temporary
   [programming conversions](../../docs/programming-conversions.md#sets-and-dictionaries)). Snap: unsupported (writing
   fails with a reason). Also done: the writers, loops over collections (`BeForEach`, also Snap's `for each` over
   lists), `del d[k]`, copies of computed collections (`ListFrom`/`SetFrom`/`DictFrom`), and negative indices decided by
-  the binder (`NeutralExpression.Index.fromEnd`), so `d[-1]` keeps its key. Remaining: set algebra and `d.get(k)` without
-  a default (no shared missing value).
+  the binder (`NeutralExpression.Index.fromEnd`), so `d[-1]` keeps its key, and set algebra (union, intersection,
+  difference as an assignment's value, written in Java as a copy and `addAll`/`retainAll`/`removeAll`; in-place forms;
+  `containsAll`; no symmetric difference). Remaining: `d.get(k)` without a default (no shared missing value).
 - Turtle and System (`print`, `print_to_err`) as intrinsic themes: today the binder resolves them by name
   (`TurtleCommand.resolveTurtleMethod`, `KnownBeEntityNames` in `SymbolTable` and `ParsedTypeInference`).
 

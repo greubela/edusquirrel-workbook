@@ -59,6 +59,18 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("SetSize") case SetSize
   /** A new set of the items of a list or set (Python `set(xs)`, Java `new LinkedHashSet<>(xs)`). */
   @upickle.implicits.key("SetFrom") case SetFrom
+  /** Set algebra: a new set of the receiver's items joined with, kept in or taken out by the other set's (Python
+    * `a | b`, `a & b`, `a - b`); the operands stay unchanged.
+    */
+  @upickle.implicits.key("SetUnion") case SetUnion
+  @upickle.implicits.key("SetIntersection") case SetIntersection
+  @upickle.implicits.key("SetDifference") case SetDifference
+  /** The same in place, with a list's or set's items (Java `addAll`, `retainAll`, `removeAll`; Python `update`, …). */
+  @upickle.implicits.key("SetAddAll") case SetAddAll
+  @upickle.implicits.key("SetRetainAll") case SetRetainAll
+  @upickle.implicits.key("SetRemoveAll") case SetRemoveAll
+  /** Whether the set holds every item of a list or set (Java `containsAll`, Python `a >= b`, `a.issuperset(b)`). */
+  @upickle.implicits.key("SetContainsAll") case SetContainsAll
   /** Dictionary objects ([[it.evadid.vm.modules.DictFunctionality]]): constructing one from its entries, reading a key's
     * value (a missing key stops the run) or a default, putting, membership of keys, removing (a missing key is
     * ignored), size, and the keys and values as new lists.
