@@ -6,26 +6,27 @@ import it.evadid.core.datastructures.geometry.Dimension
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 /** Sizes, font, palette and display language of block and control-flow drawings.
-  * `segmentSize` is the unit of every control-flow width, height and stroke.
+  * `segmentSize` is the unit of every control-flow width, height and stroke; `minFlowStroke` keeps flow lines at least
+  * that wide where small segments would thin them out (such as in the CodeMirror flowchart gutter).
   */
 final case class BlockRenderingConfig(
     font: AppFont = AppFont.defaultFont,
     paddingSmall: Dimension[Double] = Dimension(2.0, 2.0),
     palette: RGBYColorPalette = AppColorPalette.defaultRGBYPalette25,
     language: HumanLanguage = English,
-    segmentSize: Double = 10
+    segmentSize: Double = 10,
+    minFlowStroke: Double = 0
 ) {
-  lazy val paints: BlockPaints = BlockPaints(palette, segmentSize)
+  lazy val paints: BlockPaints = BlockPaints(palette, math.max(segmentSize / 5.0, minFlowStroke))
 }
 
 /** Fill, stroke and stroke style of one drawn element. */
 final case class BlockPaint(fill: AppColor, stroke: AppColor, strokeWidth: Double = 1, dashArray: Option[String] = None,
                             fillEnabled: Boolean = true)
 
-/** The editor's colour roles. */
-final case class BlockPaints(palette: RGBYColorPalette, segmentSize: Double) {
+/** The editor's colour roles; `flowStroke` is the width of control-flow lines. */
+final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double) {
   private def gray(index: Int) = palette.grayscale(index)
-  private val flowStroke = segmentSize / 5.0
 
   val text: BlockPaint = BlockPaint(gray(0), gray(0))
   /** Variable names set only the outline; their fill is the SVG default, black. */
