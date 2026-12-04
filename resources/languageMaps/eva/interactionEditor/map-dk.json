@@ -273,7 +273,7 @@
   "ProjectImport-Button": "Importér",
   "ProjectImport-Title": "Importér et program",
   "ProjectImport-FileHeading": "Upload en fil",
-  "ProjectImport-FileHint": "Vælg eller slip en .java-, .py-, Snap-.xml-, .evacode- eller .zip-fil (BlueJ); dens filendelse afgør, hvordan den læses.",
+  "ProjectImport-FileHint": "Vælg eller slip en .java-, .jsh-, .py-, Snap-.xml-, .evacode- eller .zip-fil (BlueJ); dens filendelse afgør, hvordan den læses.",
   "ProjectImport-TextHeading": "Indsæt kode",
   "ProjectImport-ReadAs": "Læs som",
   "ProjectImport-Detect": "Genkend automatisk",

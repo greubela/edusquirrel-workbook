@@ -12,6 +12,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
+import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
@@ -34,14 +35,19 @@ private[vm] object BeToJava {
   /** `program`'s classes and `Main` as parts, names spelled in `humanLanguage`, with the imports they share; an
     * expression other than a program is a program of it. With `unusedCodeApart`, the `unused_code` functions are the
     * last part, the class `UnusedCode`, instead of members of `Main`.
+    *
+    * As loose code (`kind` [[SourceKind.JavaStatements]], JShell's `.jsh`), `Main`'s members stand outside any class,
+    * followed by the body of its `main` as statements, and the unused code is its static methods alone: the reader
+    * reads static fields and methods outside a class as module code and the other statements as `main`'s body.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart]) = {
+  def program(program: BeExpression, humanLanguage: HumanLanguage, kind: SourceKind = SourceKind.JavaCompilationUnit,
+      unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart]) = {
     val whole = program match {
       case start: BeStartProgram => start
       case sequence: BeSequence => BeStartProgram(Some(sequence))
       case other => BeStartProgram(Some(BeSequence.optionalBody(List(other))))
     }
-    val writer = new Writer(whole, humanLanguage)
+    val writer = new Writer(whole, humanLanguage, kind == SourceKind.JavaStatements)
     (writer.imports(whole), writer.classes(whole, unusedCodeApart))
   }
 
@@ -51,7 +57,7 @@ private[vm] object BeToJava {
       val (imports, parts) = program(whole, humanLanguage)
       JavaWriter.module(imports, parts)
     case other =>
-      val writer = new Writer(other, humanLanguage)
+      val writer = new Writer(other, humanLanguage, loose = false)
       writer.node(other, writer.initialScope)._1
   }
 
@@ -65,7 +71,8 @@ private[vm] object BeToJava {
   val mapImports: String = "import java.util.LinkedHashMap;\nimport java.util.Map;"
 
   /** The program's layout and statements; values are [[JavaValues]]'. */
-  private final class Writer(root: BeExpression, humanLanguage: HumanLanguage) {
+  /** With `loose`, the program's module is written as loose code (see [[program]]). */
+  private final class Writer(root: BeExpression, humanLanguage: HumanLanguage, loose: Boolean) {
     private val names = JavaNames(humanLanguage)
     import names.*
     private val nodes = root.subtree
@@ -98,7 +105,7 @@ private[vm] object BeToJava {
 
     val initialScope: JavaScope = JavaScope(Set.empty, insideMain = false, None, Set.empty, 0, None)
 
-    private val values = JavaValues(names, humanLanguage, moduleFunctions, loopCounters, node)
+    private val values = JavaValues(names, humanLanguage, if loose then Set.empty else moduleFunctions, loopCounters, node)
     import values.{asNumber, isJavaInt, operand, truthValue, value}
 
     // Programs
@@ -131,6 +138,7 @@ private[vm] object BeToJava {
       case Some(BeExpressionUnsupported.OfClass(name)) => WrittenPart(PartRole.ClassDefinition(name), name, className(name), text)
       case Some(owner: BeDefineClass) =>
         WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(className(owner.name)), className(owner.name), text)
+      case _ if loose => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", text)
       case _ => WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("Main"), "Main", text)
     }
 
@@ -196,19 +204,21 @@ private[vm] object BeToJava {
             parts.copy(members = parts.members :+ (false -> parts.withComments(node(other, scope)._1)), comments = Vector.empty)
         }
         val body = node(BeSequence.optionalBody((layout.main ++ entryBody).toList), scope)._1.trim
-        val main = s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}"
         // Members in the module's order; consecutive fields form one group.
-        val groups = parts.members.foldLeft(Vector.empty[(Boolean, String)]) {
+        val members = parts.members.foldLeft(Vector.empty[(Boolean, String)]) {
           case (done, (true, field)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + field))
           case (done, member) => done :+ member
-        }.map(_._2) :+ main
+        }.map(_._2)
         // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
         // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
         val unusedCode = Option.when(parts.unused.nonEmpty) {
           val name = className(BeProgram.unusedCodeName(1))
-          WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(name), name, s"class $name {\n${indent(parts.unused.mkString("\n\n"))}\n}")
+          val methods = parts.unused.mkString("\n\n")
+          WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(name), name, if loose then methods else s"class $name {\n${indent(methods)}\n}")
         }
-        (parts.classes :+ part(None, s"class Main {\n${indent(groups.mkString("\n\n"))}\n}")) ++ unusedCode
+        val global = if loose then (members ++ Option.when(body.nonEmpty)(body)).mkString("\n\n")
+          else s"class Main {\n${indent((members :+ s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}").mkString("\n\n"))}\n}"
+        (parts.classes :+ part(None, global)) ++ unusedCode
       }
     }
 

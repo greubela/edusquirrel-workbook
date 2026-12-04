@@ -22,7 +22,7 @@ import scala.util.Try
   *
   * An archive's writers write the unused code (detached scripts, the `unused_code` functions) apart
   * ([[LanguageWriter.writeWithUnusedCodeApart]]): it is the last module, in the format [[ArchiveLayout.unusedCode]]
-  * names (`UnusedCode.java`, `unused_code.py`), or not written (with a warning) without one. A single file keeps it
+  * names (`UnusedCode.java`, `UnusedCode.jsh`, `unused_code.py`), or not written (with a warning) without one. A single file keeps it
   * as the functions.
   */
 private[conversion] object ProjectLayout {
@@ -110,12 +110,8 @@ private[conversion] object ProjectLayout {
 
   private def failed(english: String, german: String): StepResult.Failed = StepResult.Failed(PipelineDiagnostic(PipelineMessage(english, german)))
 
-  private def unwritable(kind: SourceKind): PipelineDiagnostic = kind match {
-    case SourceKind.JavaStatements => PipelineDiagnostic(PipelineMessage(
-      "Java loose code (.jsh) is not written yet; Java's global code is written as the compilation unit Main.java.",
-      "Losen Java-Code (.jsh) schreibt noch kein Writer; Javas globaler Code wird als Übersetzungseinheit Main.java geschrieben."))
-    case other => PipelineDiagnostic(PipelineMessage(s"No writer writes ${other.persistedName}.", s"Kein Writer schreibt ${other.persistedName}."))
-  }
+  private def unwritable(kind: SourceKind): PipelineDiagnostic =
+    PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Writer schreibt ${kind.persistedName}."))
 
   /** Kinds whose text keeps the program's dependencies: Snap's project in its scene header
     * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), Eva's state in its JSON.

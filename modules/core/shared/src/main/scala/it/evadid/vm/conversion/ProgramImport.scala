@@ -87,10 +87,10 @@ object ProgramImport {
           PipelineMessage(s"$name cannot be read: ${error.message}", s"$name lässt sich nicht lesen: ${error.message}")))
     }
 
-  /** What importing `raw` into an answer in `target` depending on `allowed` does. One module of Java, Python or Snap
-    * is read by converter 1 ([[ProgrammingStateConverter.readState]]) with its meta information; other programs
-    * (several modules, Eva's tree) by the reading route to the shared tree ([[ProgrammingStateConverter.toBeExpression]]),
-    * Java modules holding a library's class verbatim (a downloaded project's `Turtle`) left out as that library, as
+  /** What importing `raw` into an answer in `target` depending on `allowed` does. One Java compilation unit, Python
+    * module or Snap project is read by converter 1 ([[ProgrammingStateConverter.readState]]) with its meta information;
+    * other programs (several modules, Java's loose code `.jsh`, which no state holds, Eva's tree) by the reading route
+    * to the shared tree ([[ProgrammingStateConverter.toBeExpression]]), Java modules holding a library's class verbatim (a downloaded project's `Turtle`) left out as that library, as
     * converter 1 leaves such classes out. The state depends on `allowed` only: libraries the program holds or calls
     * ([[ProgrammingStateConverter.calledLibraries]]) beyond them are `notAllowed`.
     */
@@ -104,7 +104,7 @@ object ProgramImport {
       case _ => EvaLanguage
     }
     val reading: PipelineResult[ProgrammingState] = modules match {
-      case Vector(module) if Set(Java, Python, SnapLanguage)(module.format.kind.language) =>
+      case Vector(module) if Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule, SourceKind.SnapProject)(module.format.kind) =>
         ProgrammingStateConverter.readState(module.text, module.format.kind.language, allowed, module.meta)
       case Vector(module) if module.format.kind == SourceKind.EvaExpression =>
         ProgrammingState.serializer.tryDeserialize(module.text).fold(error => PipelineResult.Failed(fileInfo,

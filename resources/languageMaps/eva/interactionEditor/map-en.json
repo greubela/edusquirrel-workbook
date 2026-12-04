@@ -273,7 +273,7 @@
   "ProjectImport-Button": "Import",
   "ProjectImport-Title": "Import a program",
   "ProjectImport-FileHeading": "Upload a file",
-  "ProjectImport-FileHint": "Choose or drop a .java, .py, Snap .xml, .evacode or .zip (BlueJ) file; its extension decides how it is read.",
+  "ProjectImport-FileHint": "Choose or drop a .java, .jsh, .py, Snap .xml, .evacode or .zip (BlueJ) file; its extension decides how it is read.",
   "ProjectImport-TextHeading": "Paste code",
   "ProjectImport-ReadAs": "Read as",
   "ProjectImport-Detect": "Detect automatically",
