@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {codeMirrorBundle} from './build-codemirror.mjs';
 
-const resource = '/' + path.relative(path.resolve(import.meta.dirname, '../..'), codeMirrorBundle).split(path.sep).join('/');
+const resource = '/resources/programs/20261203CodeMirror/codemirror.mjs';
+const codeMirrorBundle = path.resolve(import.meta.dirname, '../..' + resource);
 
 // Serves the client's vendored CodeMirror bundle as JavaScript, which the fixtures' static routes do not do for .mjs;
 // `gate` delays it, `fail` refuses it.

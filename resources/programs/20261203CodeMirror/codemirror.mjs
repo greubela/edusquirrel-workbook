@@ -1,6 +1,6 @@
 /*
     CodeMirror 6 (https://codemirror.net) for EduSquirrel: the exports of the client's CodeMirror facade,
-    bundled by esbuild from these npm packages with tools/dev/build-codemirror.mjs.
+    bundled by esbuild from these npm packages.
 
     @codemirror/autocomplete 6.20.4
     @codemirror/commands 6.11.1

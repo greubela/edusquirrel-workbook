@@ -23,10 +23,12 @@ consumers; library APIs such as Algebrite are shared. Synchronous renderers may 
 Page startup owns scheduling and configuration. Facades own imports, compatibility
 patches and native handle creation. Snap fetches dependencies in parallel and
 executes them in order; failed loads can retry. CodeMirror imports one vendored
-module, `resources/programs/20261203CodeMirror/codemirror.mjs`, which no build
-regenerates. To update it, change the CodeMirror versions in `package.json`, run
-`npm install` and [build-codemirror.mjs](../tools/dev/build-codemirror.mjs), and
-commit the bundle; a static test fails while they disagree. Python initializes Pyodide inside the command worker.
+module, `resources/programs/20261203CodeMirror/codemirror.mjs`: a third-party file
+like Snap's and JSXGraph's, which nothing in this repository builds. Its header lists
+the bundled npm packages, their versions and licence. To update it, bundle newer
+versions as one ES module exporting the names the facade reads (`CodeMirror.scala`),
+put it in a new dated `resources/programs/` folder with that header, and point the
+facade there. Python initializes Pyodide inside the command worker.
 Pyodide stays on the maintained 0.29 line because 314.x requires module workers.
 Mounted editors own cleanup and discard late completion after unmount. Scala editor
 settings and flowchart results stay typed; JavaScript conversion belongs only at
