@@ -64,8 +64,7 @@ CodeMirror's measured line heights instead of expressions: rows sharing a line s
 its height, closing rows move onto following lines without rows (such as `}`), a start
 sharing its line moves up onto a free line (or the header line CodeMirror shows above the
 first line while the chart uses it), and the segment size is the largest (up to 3 px) at
-which the most crowded line still fits; its flow lines stay at least 1 px wide
-(`BlockRenderingConfig.minFlowStroke`). The gutter is shown by default.
+which the most crowded line still fits. The gutter is shown by default.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions
 and colours are pinned by `BlockShapeFixtureSpec` against recorded legacy output

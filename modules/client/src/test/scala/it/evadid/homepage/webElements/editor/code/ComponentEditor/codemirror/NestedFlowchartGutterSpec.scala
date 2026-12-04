@@ -44,17 +44,6 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 20.0, 1e-9)
   }
 
-  test("flow lines stay at least one pixel wide when a crowded line shrinks the segments") {
-    val source = "while True:\n    if x:\n        a()"
-    val rendered = python(source)
-    val drawn = svg(rendered.rows(1).slices.head.image)
-    val nodes = drawn.querySelectorAll("path")
-    val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
-      .flatMap(node => Option(node.getAttribute("stroke-width")).map(_.toDouble))
-    assert(strokes.nonEmpty, "the flow lines carry a stroke width")
-    assert(strokes.forall(_ >= 1.0), strokes)
-  }
-
   test("closing rows move onto the closing-brace lines that follow them") {
     val source = "void main() {\n    if (x > y) {\n        a();\n    } else {\n        b();\n    }\n}"
     val rendered = CodeMirrorFlowchartGutter.render(JavaFlowchartGutter.fromJava(source), lines(source))

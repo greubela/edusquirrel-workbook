@@ -13,8 +13,6 @@ object CodeMirrorFlowchartGutter {
   private val fallbackLineHeight = 20.0
   /** The largest segment size; roomy lines would otherwise widen the gutter beyond use. */
   private val maxSegment = 3.0
-  /** The thinnest flow line in CSS pixels: segment-relative strokes of crowded lines would be barely visible. */
-  private val minFlowStroke = 1.0
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). */
   private val closing = Set("else", "endif", "endloop", "stop")
 
@@ -65,7 +63,7 @@ object CodeMirrorFlowchartGutter {
     def perLine(weighted: List[(FlowchartGutter.FlowLine, Double)]) = weighted.groupMapReduce(_._1.line)(_._2)(_ + _)
     val segment = plans.flatMap((_, _, _, weighted) => perLine(weighted).map((line, units) => lineHeight(line) / units))
       .minOption.fold(maxSegment)(math.min(maxSegment, _))
-    val config = BlockRenderingConfig(segmentSize = segment, minFlowStroke = minFlowStroke)
+    val config = BlockRenderingConfig(segmentSize = segment)
 
     def depthOf(plan: List[FlowchartGutter.FlowLine]) =
       chart.nodes.filter(node => plan.exists(_.line == node.line)).map(_.depth).minOption.getOrElse(0)
