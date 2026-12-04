@@ -37,7 +37,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * commit button, switching the mode or entry, `commitRequests` (running, grading, switching languages), hiding the page
   * and unmounting. A commit is written as `answer` (MAJOR) when no drafts are left, else as `partialAnswer` (MINOR),
   * and only while the answer is still the one the drafts were made on; an outside change of the answer rebases the
-  * drafts. [[UncommittedMarks]] marks the drafts and what committing or switching languages changes.
+  * drafts. An opened Python answer is written once in definition order as `temporaryAnswer` where that changes it
+  * ([[definitionOrder]]), only with one. [[UncommittedMarks]] marks the drafts and what committing or switching languages changes.
   */
 final class CodeComponentEditor(
     language: CodeComponentLanguage[CodeComponentEditorState],
@@ -54,6 +55,10 @@ final class CodeComponentEditor(
     humanLanguage: Signal[HumanLanguage] = Val(English),
     /** The central answer written as a MINOR change, for commits that leave drafts; `answer` without one. */
     partialAnswer: Option[Var[ProgrammingStateInternalRepresentation]] = None,
+    /** The central answer written as a TEMPORARY change, for the opened answer's definition order; without one, the
+      * opened answer is not reordered (a reorder on opening never writes a MAJOR change).
+      */
+    temporaryAnswer: Option[Var[ProgrammingStateInternalRepresentation]] = None,
     /** Requests to commit the drafts up to unreadable statements at once, e.g. before running or switching languages. */
     commitRequests: EventStream[Unit] = EventStream.empty,
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
@@ -88,6 +93,16 @@ final class CodeComponentEditor(
       if commit.program != from.fullProgram then (if next.pending then partialAnswer.getOrElse(answer) else answer).set(commit.program)
     }
   }
+
+  /** The opened answer in definition order where it changes ([[ProgrammingStateInternalRepresentation.inDefinitionOrder]]),
+    * with the answer it was computed from: computed once per editor with a `temporaryAnswer`, in a Future, and written
+    * once as it; none without one.
+    */
+  private val definitionOrder: EventStream[(ProgrammingStateInternalRepresentation, ProgrammingStateInternalRepresentation)] =
+    temporaryAnswer.fold(EventStream.empty) { _ =>
+      val opened = answer.now()
+      EventStream.fromFuture(Future(opened.inDefinitionOrder.map(opened -> _)), emitOnce = true).collect { case Some(found) => found }
+    }
 
   /** Commits every draft up to unreadable statements now ([[ProgramCommits.forced]]); impossible drafts stay. */
   def forceCommit(): Unit = {
@@ -338,6 +353,7 @@ final class CodeComponentEditor(
       presentation.watch(ctx.owner)
     },
     answer.signal --> (next => if next != state.now().fullProgram then state.update(_.rebasedOn(next))),
+    definitionOrder --> ((from, ordered) => if answer.now() == from then temporaryAnswer.foreach(_.set(ordered))),
     automaticCommits --> ((from, commit) => write(from, commit)),
     commitRequests --> (_ => forceCommit()),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => forceCommitSoon()),
@@ -446,7 +462,8 @@ object CodeComponentEditor {
         appearance = Some(context.appearance), config = binding.fractionalConfig, diagnostics = context.conversionDiagnostics,
         analyzer = context.analyzer, conversion = context.conversion,
         humanLanguage = context.environment.humanLanguage,
-        partialAnswer = context.environment.partialAnswer.map(view), commitRequests = context.commitRequests,
+        partialAnswer = context.environment.partialAnswer.map(view), temporaryAnswer = context.environment.temporaryAnswer.map(view),
+        commitRequests = context.commitRequests,
         runMain = context.runMain, runState = context.run)
     }
   }

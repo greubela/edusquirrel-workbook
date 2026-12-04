@@ -19,8 +19,12 @@ enum PartRole {
   */
 final case class WrittenPart(role: PartRole, spelled: BeEntityName, fileStem: String, text: String)
 
-/** A program as one writer writes it, its parts in program order; `meta` is what the text cannot hold. */
-final case class WrittenProgram(kind: SourceKind, imports: Option[String], parts: Vector[WrittenPart], meta: ModuleMeta = ModuleMeta.empty) {
+/** A program as one writer writes it, its parts in program order; `meta` is what the text cannot hold. A writer whose
+  * module places its classes among the global code (Python's) gives where: `classesAt` holds the offset in the global
+  * code's text of each class written there, by its spelled name.
+  */
+final case class WrittenProgram(kind: SourceKind, imports: Option[String], parts: Vector[WrittenPart], meta: ModuleMeta = ModuleMeta.empty,
+    classesAt: Map[BeEntityName, Int] = Map.empty) {
   def classes: Vector[WrittenPart] = parts.filter(_.role != PartRole.GlobalCode)
   def globalCode: Option[WrittenPart] = parts.find(_.role == PartRole.GlobalCode)
   def classNames: Vector[BeEntityName] = parts.collect { case WrittenPart(PartRole.ClassDefinition(name), _, _, _) => name }

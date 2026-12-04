@@ -26,8 +26,12 @@ private[pythoncode] final case class PythonScope(declared: Set[String], classVar
   def declaring(name: String): PythonScope = copy(declared = declared + name)
 }
 
-/** How Python spells the program's names: entities in the human language (snake case), types and classes. */
-private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage) {
+/** How Python spells the program's names: entities in the human language (snake case), types and classes. `classes`
+  * are the program's classes whose source has no shared form, which a plain call names as a class (`Box()`).
+  */
+private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty) {
+  /** The name a plain call of `name` calls: a class of [[classes]], else a function. */
+  def calledName(name: BeEntityName): String = if classes(name.universalInterpretation()) then className(name) else entityName(name)
   def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.SnakeCase), Python)
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
@@ -132,7 +136,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     else if TurtleFunctionality.isTurtleMethod(definition) then BeToPython.turtleCall(definition)
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
     else call.target match {
-      case BeCallTarget.Function(_) => name
+      case BeCallTarget.Function(_) => calledName(definition.functionTypeInfo.displayName)
       case BeCallTarget.InstanceMethod(receiver, _) => operand(receiver, scope) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
       case BeCallTarget.StaticMethod(_) => className(owner.name) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
       case BeCallTarget.Constructor(_) => className(owner.name)

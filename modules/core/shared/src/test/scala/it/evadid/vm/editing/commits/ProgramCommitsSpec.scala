@@ -289,7 +289,8 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(commit(imported), written.replace("import turtle", "import turtle\nimport math"), "an import joins the imports")
     val added = state.owners.dropRight(1) :+ (BeEntityName.fromCodeString("Ball") -> "class Ball:\n    pass") :+ state.owners.last
     val joined = commit(added)
-    assert(joined.startsWith("import turtle\n\nclass Box:") && joined.contains("class Ball:\n    pass"), s"an added class joins the owners, the imports first: $joined")
+    assert(joined.startsWith("import turtle\n\nSIZE = 50\n\nclass Box:") && joined.endsWith("class Ball:\n    pass\n\nBox().draw()"),
+      s"an added class joins the owners after the class before it, the constant they use first: $joined")
   }
 
   test("an outside change keeps the drafts of definitions it leaves alone and drops the others") {

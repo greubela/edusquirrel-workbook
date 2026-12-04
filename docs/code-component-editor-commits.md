@@ -56,7 +56,14 @@ final case class CodeComponentEditorState(
   (`ProgramOwners.written`), so blank lines, comments, imports and Python's module code between classes stay where the
   student wrote them; a change at the blank line joining two ranges of Python's module code goes to the range it reads
   back from. A program draft is committed as its text; owners added or removed in the structure editors are joined anew
-  (`ProgramOwners.written`), Python's imports before its classes, as class bodies may use them.
+  (`ProgramOwners.written`): Python's classes stay where they were read from, a new one next to the class before it,
+  and classes joined after the module code move before its first script statement in
+  [definition order](programming-conversions.md#entry-points-and-empty-programs).
+- **Definition order on opening:** an opened Python answer whose module code sits on both sides of a class is put in
+  definition order once per editor, in a Future (`ProgrammingStateInternalRepresentation.inDefinitionOrder`), and
+  written only if that changes it, as a TEMPORARY answer (`EvaEditorEnvironment.temporaryAnswer`); without that Var
+  nothing is reordered, so opening never writes a MAJOR answer. A program that cannot be ordered safely stays as it
+  is; text typed at the blank line joining its module code then stays ambiguous.
 - Timing: the automatic commit is computed in a Future 1 s after the drafts last changed (`debounce` + `flatMapSwitch`);
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts

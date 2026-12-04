@@ -38,7 +38,8 @@ Java and Python answers hold committed text only. `CodeComponentEditor` keeps th
 completely without rewriting code commits about a second after the last change; everything up to unreadable statements
 commits on Ctrl+S, the commit button, switching mode or entry, a language switch, before running or grading, on page
 hiding and unmount. A method whose new text alone changes how the rest of its class reads stays a draft. A commit
-leaving drafts is a MINOR answer change, a complete one MAJOR; there are no TEMPORARY programming answers. See
+leaving drafts is a MINOR answer change, a complete one MAJOR; the only TEMPORARY programming answer is an opened
+Python answer put in definition order once. See
 [drafts and commits](code-component-editor-commits.md).
 
 While drafts exist, the editors mark them, computed locally at most once per second while the editor state changes

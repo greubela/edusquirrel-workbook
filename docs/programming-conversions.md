@@ -340,8 +340,24 @@ A program has one `main`, its start: a further Java `main` of other parameters i
 [overload](#overloads)), and Python defines it once. A `main` that is no entry function (it takes parameters, or is not called once, last) prints in Python and Snap,
 but Java, whose `main` is the start, rejects it. An empty `main` starts nothing, so an empty program stays empty.
 
-Printers follow this structure. `ModuleLayout` places startup: classes first, then the module variables with a literal
-or no value (Java lists fields before methods), then functions; values that call functions keep their order. Python
+Printers follow this structure. `ModuleLayout` places startup's definitions (classes, functions, declared variables,
+first literal assignments) in source order, never sorted by kind, and the rest in `main`; Java keeps that order among
+`Main`'s members, and Python writes its classes among the module code ([`WrittenProgram.classesAt`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/LanguageWriter.scala)).
+
+**Definition order.** One rule orders a Python module wherever module code meets classes
+([`DefinitionOrder`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/DefinitionOrder.scala)): imports
+lead, then the definitions (imports, `def`, `class`, assignments to a name whose value calls nothing) as one block in
+source order, then the script statements in order. It is one linear pass: a definition stays among the script
+statements when its definition-time code (bases, decorators, class-level values and annotations, default values; not
+bodies) or its own name meets a name a script statement before it bound or used, when it binds a name again, when it
+calls a module function or has decorator arguments after a script statement; its names then join the script's. Its
+readers take the names from what the pipeline holds: `ModuleLayout` from the `BeExpression` (definitions it keeps stay
+in the module, values in `main`), `ParsedProgram.definitionOrder` from the Parsed tree (`PythonDefinitionOrder`) for
+`ProgramOwners`, which joins added classes by it and puts an opened answer in this order once
+(`ProgramOwners.inDefinitionOrder`, [editor commits](code-component-editor-commits.md)). So `DEFAULT = 5` stays before
+`class Box: size = DEFAULT`; after `n = int(input())`, `class Grid: size = n` stays where it is. Names written in
+capitals (`DEFAULT`, `MAX_SIZE`) keep their spelling in every naming style (`NamingStyle.isConstant`), and a call of a
+class without a shared form keeps the class's name. Python
 prints `def main():` with startup's other statements, whose module variables it declares `global`, before the entry
 function's body; Java prints them in `main(String[] args)`. Snap has no functions to start a program: its writer
 dissolves the entry function into the green flag (`EntryFunction.lowered`), so its locals become project variables, and
@@ -486,7 +502,7 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   (`ParsedProgram.classes`, which names an unfinished Java class by its header; `ProgramOwners`); a definition's path
   and span within a text from `SourceView.definitions` (`StructurePath.definitions`). Editing an owner replaces only the
   range it was read from (`ProgramOwners.written`), so the rest stays as written; owners added or removed are joined
-  anew, Python's imports before its classes (class bodies may use them). The written text tells where each owner's
+  anew, Python's classes in [definition order](#entry-points-and-empty-programs). The written text tells where each owner's
   pieces lie (`ProgramOwners.Written`), which places the editors' fragments, marks and flags.
 - **Libraries and models.** Java and Python library definitions are masked with spaces before parsing, so source
   offsets are preserved. Typed models enter converters directly: a `SnapScalaModel.Document` is never written to XML to
@@ -508,8 +524,8 @@ comments and whitespace (`onlyTriviaAround`) and lists the text's `definitions` 
   warnings (`vm.analysis`) place `uses`, `unsupportedParts` and `SourceView.unreadable`; `ProgramEntryPoint` opens
   Java at the `mainEntries` paths. Of the Java and Python steps, only those `vm` code outside `conversion` must see
   stay `private[vm]`:
-  feedback's `PythonSourceFacts` (read from the unmasked tree by `views.PythonSourceFactsReading`),
-  `PythonModuleText` (`ProgramOwners`) and the writer and diagram `vm` tests use (`BeToJava`, `PythonUmlDiagram`).
+  feedback's `PythonSourceFacts` (read from the unmasked tree by `views.PythonSourceFactsReading`) and the writer and
+  diagram `vm` tests use (`BeToJava`, `PythonUmlDiagram`).
 
 Tests: `SourceViewSpec`, `SourceTextSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`,
 `PipelinesSpec`.
