@@ -242,23 +242,23 @@ enum FlowShape {
         FlowShape.split(flow.changeFirstOpenPath(_ => rightToLeft)
           .changeFirstOpenPath(_ => leftToRight.copy(status = FlowPathStatus.Finished)), decision, segment, half, extra)
       case ElseIfResplit =>
-        // The false path leaves its column one segment down and becomes active above the new decision, where the
-        // true path passes on its way into a union with the first column.
-        val deactivated = flow.firstOpenPath
-        val joint = deactivated.lastSegment.path.current.moveWithDimension(Dimension(0.0, extra / 2 + 2 * segment))
+        // The false path runs straight from its column, one segment down, to above the new decision; the true path
+        // crosses it, straight on into a union with the first column. Both change their styles where they cross.
         val throughFirst = flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
-        val toMeeting = throughFirst.firstOpenPath.changeLastPath(_.verticalLineWithHeight(extra / 2 + segment)
-          .lineToRel(Dimension(segment / 2, segment / 2)).horizontalLineWithWidth(half - segment)
-          .lineToRel(Dimension(segment / 2, segment / 2)))
-        val meeting = toMeeting.lastSegment.path.current
-        val takenOn = toMeeting.appendSegment(FlowSegment(SvgPathBuilder(meeting).verticalLineWithHeight(2 * segment), true,
-          FlowStroke.ActiveFalse))
+        val toCrossing = throughFirst.firstOpenPath.changeLastPath(_.verticalLineWithHeight(extra / 2 + segment)
+          .lineToRel(Dimension(half / 2, half / 2)))
+        val crossing = toCrossing.lastSegment.path.current
+        val takenOn = toCrossing.appendSegment(FlowSegment(SvgPathBuilder(crossing).lineToRel(Dimension(half / 2, half / 2))
+          .verticalLineWithHeight(segment), true, FlowStroke.ActiveFalse))
         val decision = takenOn.lastSegment.path.current
+        val joint = Point(flow.firstOpenPath.lastSegment.path.current.x, crossing.y)
         val withFalse = throughFirst.changeFirstOpenPath(_ => takenOn.copy(status = FlowPathStatus.Finished))
         val joined = withFalse.firstOpenPath
         val start = joined.lastSegment.path.current
-        val toJoint = joined.changeLastPath(_.verticalLineWithHeight(extra / 2 + 1.5 * segment)
-          .lineToRel(Dimension(-segment / 2, segment / 2)).horizontalLineWithWidth(joint.x - start.x + segment / 2))
+        val toJoint = joined.changeLastPath(_.verticalLineWithHeight(crossing.y - start.y - segment / 2)
+          .lineToRel(Dimension(-segment / 2, segment / 2)).horizontalLineWithWidth(crossing.x - start.x + segment / 2))
+          .appendSegment(FlowSegment(SvgPathBuilder(crossing).horizontalLineWithWidth(joint.x - crossing.x), true,
+            FlowStroke.InactiveTrue))
         FlowShape.split(withFalse.changeFirstOpenPath(_ => toJoint.copy(status = FlowPathStatus.Finished)), decision, segment,
           half, extra)
           .addDecoration(FlowDecorationKind.UnionSymbol, joint)
