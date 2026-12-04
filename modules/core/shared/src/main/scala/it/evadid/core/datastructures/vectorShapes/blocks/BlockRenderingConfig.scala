@@ -6,16 +6,18 @@ import it.evadid.core.datastructures.geometry.Dimension
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 /** Sizes, font, palette and display language of block and control-flow drawings.
-  * `segmentSize` is the unit of every control-flow width, height and stroke.
+  * `segmentSize` is the unit of every control-flow width, height and stroke; flow lines are `flowStrokeFraction`
+  * of a segment wide, the outlines of their symbols a sixth.
   */
 final case class BlockRenderingConfig(
     font: AppFont = AppFont.defaultFont,
     paddingSmall: Dimension[Double] = Dimension(2.0, 2.0),
     palette: RGBYColorPalette = AppColorPalette.defaultRGBYPalette25,
     language: HumanLanguage = English,
-    segmentSize: Double = 10
+    segmentSize: Double = 10,
+    flowStrokeFraction: Double = 0.2
 ) {
-  lazy val paints: BlockPaints = BlockPaints(palette, segmentSize)
+  lazy val paints: BlockPaints = BlockPaints(palette, segmentSize * flowStrokeFraction, segmentSize / 6)
 }
 
 /** Fill, stroke and stroke style of one drawn element. */
@@ -23,9 +25,8 @@ final case class BlockPaint(fill: AppColor, stroke: AppColor, strokeWidth: Doubl
                             fillEnabled: Boolean = true)
 
 /** The editor's colour roles. */
-final case class BlockPaints(palette: RGBYColorPalette, segmentSize: Double) {
+final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double, symbolStroke: Double) {
   private def gray(index: Int) = palette.grayscale(index)
-  private val flowStroke = segmentSize / 5.0
 
   val text: BlockPaint = BlockPaint(gray(0), gray(0))
   /** Variable names set only the outline; their fill is the SVG default, black. */
@@ -46,7 +47,11 @@ final case class BlockPaints(palette: RGBYColorPalette, segmentSize: Double) {
   val hidden: BlockPaint = BlockPaint(RGBColor.transparent, RGBColor.transparent)
   val activeDecoration: BlockPaint = BlockPaint(gray(0), RGBColor.transparent)
   val inactiveDecoration: BlockPaint = BlockPaint(palette.yellows(3), RGBColor.transparent)
-  val flowSymbol: BlockPaint = BlockPaint(gray(4), gray(0), flowStroke)
+  val flowSymbol: BlockPaint = BlockPaint(gray(4), gray(0), symbolStroke)
+  /** A symbol on an inactive path: the control fill instead of the contrasting grey, outlined in the inactive arrows'
+    * yellow.
+    */
+  val inactiveFlowSymbol: BlockPaint = BlockPaint(control.fill, inactiveDecoration.fill, symbolStroke)
 
   def flow(stroke: FlowStroke): BlockPaint = stroke match {
     case FlowStroke.Active => BlockPaint(RGBColor.transparent, gray(0), flowStroke)

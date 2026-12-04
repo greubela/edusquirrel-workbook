@@ -140,7 +140,6 @@
   "CodeComponentEditor-ViewEmpty": "Intet valgt",
   "JavaEditor-SourceHeading": "Java-kildekode",
   "CodeComponentEditor-SelectionHeading": "Valg",
-  "CodeComponentEditor-EditsKept": "Dine ændringer bevares, også ufærdig kode.",
   "CodeComponentEditor-ChooseEntry": "Vælg en klasse eller funktion for at komme i gang",
   "CodeComponentEditor-ChooseEntryHint": "Vælg den i diagrammet. Dens fulde kildekode vises her.",
   "CodeComponentEditor-DraftWarning": "Dit udkast bevares. Afslut parenteser eller kommentarer her, eller åbn hele kildekoden for at fortsætte.",

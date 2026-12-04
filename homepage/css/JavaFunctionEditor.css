@@ -149,7 +149,6 @@
 
     .java-function-based-editor { grid-template-rows: minmax(0, 1fr); grid-template-areas: "workspace"; }
     .java-function-based-editor--with-reference { grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-areas: "workspace" "reference"; }
-    .java-function-editor__workspace-heading .java-function-editor__section-hint { display: none; }
     .java-function-editor__workspace-heading { padding: 8px; gap: 6px; }
     .java-function-editor__workspace-heading > div:first-child { display: none; }
 

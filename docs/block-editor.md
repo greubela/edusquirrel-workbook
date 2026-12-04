@@ -61,16 +61,20 @@ so they look like the block that is inserted.
 The CodeMirror flowchart gutter (`CodeMirrorFlowchartGutter`) uses the same `FlowLayout`
 with its connector backgrounds (`FlowLayout.backgrounds`). Its row heights come from
 CodeMirror's measured line heights instead of expressions: rows sharing a line split
-its height, closing rows move onto following lines without rows (such as `}`), a start
+its height (a statement among them keeps the three segments its arrow needs), a structure's closing row lies on its last line (`FlowStatement.endLine`: Java's closing brace, Python's last statement), other closing rows
+move onto following lines without rows, a start
 sharing its line moves up onto a free line (or the header line CodeMirror shows above the
-first line while the chart uses it). The segment size is fixed at 5 px, so flow lines are
-1 px wide; each line is as high as the larger of its text and its rows' minimum heights
+first line while the chart uses it). The segment size is fixed at 6 px and flow lines are a
+third of it (2 px) wide (`BlockRenderingConfig.flowStrokeFraction`), symbol outlines a sixth (1 px); each line is as high as the larger of its text and its rows' minimum heights
 (`Flowchart.minLineHeights`, applied as line decorations by `CodeMirrorFlowchartRendering`).
 Its flow overlay starts one segment below the rows' connectors, so it passes each connector
 before turning and ends in the middle of the last block.
-An `else if` (`elif`) is one row three columns wide (`FlowShape.ElseIfSplit`, a `FlowLine.Widen`
-row): the decision's paths cross as at an `else`, then the path taken on splits into the nested
-decision over the second and third column; its `else` and ends then nest as usual.
+An `else if` (`elif`) chain keeps three columns (`FlowLine.Regroup` rows): the first `else if`
+(`FlowShape.ElseIfSplit`) crosses the decision's paths, deactivates the finished branch (yellow) in the
+first column and splits the path taken on into the nested decision; each later one
+(`ElseIfResplit`) joins the last (green) branch into the yellow column and splits the false path again; a final
+`else` crosses the last two columns, and the chain ends in one union of all three (`ElseIfUnion`).
+Green paths follow a true condition, red ones a false one, yellow ones stay inactive until a union.
 The gutter is shown by default.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions

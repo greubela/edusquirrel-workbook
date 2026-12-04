@@ -13,10 +13,11 @@ import scala.util.control.NonFatal
 /** A statement of a Java or Python text as written, placed on its source line `line` (its first row) with its code
   * `text`, at nesting `depth` ([[ProgrammingStateConverter.controlFlow]]). `kind` is one of process, decision, loop,
   * function, class: decisions keep both branches (`body`, `otherwise`) and the row of a physical `else`; loops,
-  * functions and classes their `body`.
+  * functions and classes their `body`. A statement with blocks knows its `endLine`, its last line: in Java its closing
+  * brace, in Python the last line of its last statement.
   */
 final case class FlowStatement(line: Int, text: String, depth: Int, body: List[FlowStatement] = Nil, otherwise: List[FlowStatement] = Nil,
-    kind: String = "process", elseLine: Option[Int] = None)
+    kind: String = "process", elseLine: Option[Int] = None, endLine: Option[Int] = None)
 
 /** Reads the statements of a text from its Parsed tree as [[FlowStatement]]s: sequences, decisions, loops and
   * definitions only. Other control flow (`break`, `try`, `switch`, …), unreadable code and, for Python, parts reading
@@ -52,6 +53,7 @@ private[conversion] object ControlFlow {
       case block: JavaBlock[Parsed] => block.statements
     }.flatten
     def line(node: JavaAstElement[Parsed]) = node.span.startLine
+    def end(node: JavaAstElement[Parsed]) = Some(node.span.endLine)
     def text(node: JavaAstElement[Parsed]) = source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
     def items(nodes: Seq[JavaStatement[Parsed]], depth: Int): List[FlowStatement] = nodes.toList.flatMap(position(_, depth))
     def position(node: JavaStatement[Parsed], depth: Int): List[FlowStatement] = node match {
@@ -63,7 +65,7 @@ private[conversion] object ControlFlow {
       case definition if classes.contains(definition.span.start) =>
         List(FlowStatement(line(node), text(node), depth, items(body(definition), depth + 1), kind = "class"))
       case method if functions.contains(method.span.start) =>
-        List(FlowStatement(line(node), text(node), depth, items(body(method), depth + 1), kind = "function"))
+        List(FlowStatement(line(node), text(node), depth, items(body(method), depth + 1), kind = "function", endLine = end(node)))
       case JavaIf(_, _, thenBlock, elseBlock) =>
         val thenBody = items(thenBlock.statements, depth + 1)
         val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[FlowStatement])) { branch =>
@@ -73,9 +75,11 @@ private[conversion] object ControlFlow {
             case statements => (Some(line(branch)), items(statements, depth + 1))
           }
         }
-        List(FlowStatement(line(node), text(node), depth, thenBody, otherwise, "decision", elseLine))
-      case loop: JavaWhile[?] => List(FlowStatement(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
-      case loop: JavaFor[?] => List(FlowStatement(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop"))
+        List(FlowStatement(line(node), text(node), depth, thenBody, otherwise, "decision", elseLine, end(node)))
+      case loop: JavaWhile[?] =>
+        List(FlowStatement(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop", endLine = end(node)))
+      case loop: JavaFor[?] =>
+        List(FlowStatement(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop", endLine = end(node)))
       case _ => List(FlowStatement(line(node), text(node), depth))
     }
     items(unit.statements, 0)
@@ -84,7 +88,7 @@ private[conversion] object ControlFlow {
   /** A member of the wrapper class on the line and depth it has in the source without the wrapper. */
   private def unwrapped(item: FlowStatement): FlowStatement =
     item.copy(line = item.line - 1, depth = item.depth - 1, body = item.body.map(unwrapped), otherwise = item.otherwise.map(unwrapped),
-      elseLine = item.elseLine.map(_ - 1))
+      elseLine = item.elseLine.map(_ - 1), endLine = item.endLine.map(_ - 1))
 
   /** A program of one Python module: reading it to the shared tree, bound to its dependencies, decides support; its
     * Parsed tree supplies the statements, their lines and their code as written (comments aside). Library definitions
@@ -130,8 +134,12 @@ private[conversion] object ControlFlow {
 
     private def compound(node: PythonStatement[Parsed], body: PythonBlock[Parsed], depth: Int, kind: String): List[FlowStatement] = {
       val (line, label) = header(node, body)
-      List(FlowStatement(line, label, depth, items(body.statements, depth + 1), kind = kind))
+      List(FlowStatement(line, label, depth, items(body.statements, depth + 1), kind = kind, endLine = end(body)))
     }
+
+    /** The last line of a block's last statement, comments aside. */
+    private def end(block: PythonBlock[Parsed]): Option[Int] =
+      block.statements.filterNot(_.isInstanceOf[PythonComment[?]]).lastOption.map(_.span.endLine)
 
     private def position(node: PythonStatement[Parsed], depth: Int): List[FlowStatement] = node match {
       case _: PythonComment[Parsed] => Nil
@@ -142,7 +150,8 @@ private[conversion] object ControlFlow {
           if text.startsWith("elif", branch.span.start) then (None, items(branch.statements, depth))
           else (firstLine(yes.span.end, branch.span.start)(_.startsWith("else")).map(lineOf.line), items(branch.statements, depth + 1))
         }
-        List(FlowStatement(line, label, depth, items(yes.statements, depth + 1), otherwise, "decision", elseLine))
+        List(FlowStatement(line, label, depth, items(yes.statements, depth + 1), otherwise, "decision", elseLine,
+          elseBlock.fold(end(yes))(end)))
       case PythonWhile(_, _, body, None) => compound(node, body, depth, "loop")
       case PythonFor(_, _, _, body, None, _) => compound(node, body, depth, "loop")
       case function: PythonFunctionDef[Parsed] => compound(node, function.body, depth, "function")

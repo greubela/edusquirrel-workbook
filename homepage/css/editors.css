@@ -280,6 +280,16 @@
     border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
     pointer-events: none;
 }
+/* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
+   them centres its elements alike. */
+.edusquirrel-code-mirror .cm-gutter:not(.cm-flowchart-gutter) .cm-gutterElement {
+    display: flex;
+    align-items: center;
+}
+.edusquirrel-code-mirror .cm-lineNumbers .cm-gutterElement {
+    justify-content: flex-end;
+}
+
 /* A line's markers: the green flag that runs a main method (as in the class diagram) first, then one warning sign
    summarising the line's warnings, e.g. what switching editors or languages changes in the element starting there,
    then one information sign summarising what the line's code means in the shared model (its built-ins). */

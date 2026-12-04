@@ -41,9 +41,12 @@ class GdpDeployedDataSpec extends FunSuite {
     "Sha256InteractionFormat", "SlideshowFormat", "SortListExerciseFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
     "TextInputWithLlmGradingAndScaffoldingFormat", "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "TurtleProjectFormat",
     "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
-  private val histories: Seq[(String, String)] =
-    references.map(name => s"persisted-histories/$name" -> GdpDeployedFixtures.read(s"persisted-histories/$name.json")) ++
-      programFormats.map(name => s"samples/$name" -> GdpDeployedFixtures.read(s"samples/$name.json"))
+  /** Each deployed history by name: its JSON and what it reads as, read once for the suite. */
+  private lazy val histories: Seq[(String, String, InteractionHistoryJson)] =
+    (references.map(name => s"persisted-histories/$name") ++ programFormats.map(name => s"samples/$name")).map { name =>
+      val json = GdpDeployedFixtures.read(s"$name.json")
+      (name, json, InteractionHistoryJson.deserialize(json))
+    }
 
   /** The samples' answers in the order the deployed version wrote them, with the reference and fingerprint it derived. */
   private case class Answer(name: String, reference: StateReference, fingerprint: String)
@@ -53,10 +56,12 @@ class GdpDeployedDataSpec extends FunSuite {
   private def eventsOf(json: String): Seq[ujson.Value] = ujson.read(json)("historyJson")("events")("values").arr.toSeq
   // The programming formats' answers are programming states.
   private type Program = InteractionFormat.ProgrammingExerciseFormat.type
-  /** A sample history of `format` and the deployed JSON of each of its answers, by the sample's name. */
-  private def sample(format: String): (InteractionHistory[Program], Map[String, (AnswerChangedEvent[Program], ujson.Value)]) = {
-    val json = GdpDeployedFixtures.read(s"samples/$format.json")
-    val history = InteractionHistoryJson.deserialize(json).toTyped.asInstanceOf[InteractionHistory[Program]]
+  /** A sample history of `format` and the deployed JSON of each of its answers, by the sample's name; read once. */
+  private def sample(format: String): (InteractionHistory[Program], Map[String, (AnswerChangedEvent[Program], ujson.Value)]) = samples(format)
+  private lazy val samples = programFormats.map(format => format -> readSample(format)).toMap
+  private def readSample(format: String): (InteractionHistory[Program], Map[String, (AnswerChangedEvent[Program], ujson.Value)]) = {
+    val (_, json, read) = histories.find(_._1 == s"samples/$format").get
+    val history = read.toTyped.asInstanceOf[InteractionHistory[Program]]
     val saved = eventsOf(json).map(event => event("eventId").str -> event).toMap
     history -> answers.zipWithIndex.map { (answer, index) =>
       val id = f"10000000-0000-4000-8000-${100 * (index + 1)}%012d"
@@ -67,8 +72,7 @@ class GdpDeployedDataSpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
   test("every deployed history is read with all its events, and written again in the current format") {
-    histories.foreach { (name, json) =>
-      val read = InteractionHistoryJson.deserialize(json)
+    histories.foreach { (name, json, read) =>
       val history = read.toTyped
       assertEquals(history.size, eventsOf(json).size, s"$name lost events")
       // Each event also reads alone, as the server reads its rows.
@@ -83,8 +87,8 @@ class GdpDeployedDataSpec extends FunSuite {
   }
 
   test("deployed feedback and runs find the answer converted from what they refer to") {
-    histories.foreach { (name, json) =>
-      val history = InteractionHistoryJson.deserialize(json).toTyped
+    histories.foreach { (name, _, read) =>
+      val history = read.toTyped
       val answered = history.answerEvents.map(history.stateOf)
       history.events.values.foreach(event => assert(answered(history.stateOf(event)), s"$name: $event refers to no answer"))
     }
@@ -266,13 +270,11 @@ class GdpDeployedDataSpec extends FunSuite {
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
     assertEquals(upickle.default.read[SessionData](reference).knownUsageData.size, 1)
     // A GdP session holds the deployed definition of its workbook, which is not read: it continues in the current one
-    // (the client's GdpDeployedSessionSpec), and only there.
+    // (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
     val gdp = GdpDeployedFixtures.read("samples/SessionData-2026GdP1.json")
     intercept[Exception](upickle.default.read[SessionData](gdp))
     assertEquals(GdpDeployedData.session(gdp, _ => None), None)
     assertEquals(GdpDeployedData.session(reference, _ => None), None)
-    ujson.read(gdp)("knownUsageData").arr.foreach(entry => assertEquals(upickle.default.read[InteractionHistoryJson](entry(1)).toTyped.size,
-      entry(1)("historyJson")("events")("values").arr.size))
   }
 
   // That version wrote a message's author as its JSON text inside a string; its references hold no messages.

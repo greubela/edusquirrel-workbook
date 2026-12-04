@@ -68,7 +68,8 @@ class FlowDecorationPathsSpec extends FunSuite {
 
   test("decoration orientation does not alter its paint or layout size") {
     val paints = BlockRenderingConfig().paints
-    val kinds = Seq(FlowDecorationKind.StartTriangle, FlowDecorationKind.SplitSymbol, FlowDecorationKind.UnionSymbol) ++
+    val kinds = Seq(FlowDecorationKind.StartTriangle, FlowDecorationKind.SplitSymbol,
+      FlowDecorationKind.UnionSymbol(true), FlowDecorationKind.UnionSymbol(false)) ++
       (for { direction <- Seq(false, true); active <- Seq(false, true) } yield
         FlowDecorationKind.UpDownArrow(direction, active)) ++
       (for { direction <- Seq(false, true); active <- Seq(false, true) } yield
@@ -80,7 +81,8 @@ class FlowDecorationPathsSpec extends FunSuite {
       assert(kind.path(origin, 5.0).pathPoints.nonEmpty)
       val expected = kind match {
         case FlowDecorationKind.UpDownArrow(_, false) | FlowDecorationKind.LeftRightArrow(_, false) => paints.inactiveDecoration
-        case FlowDecorationKind.SplitSymbol | FlowDecorationKind.UnionSymbol => paints.flowSymbol
+        case FlowDecorationKind.SplitSymbol | FlowDecorationKind.UnionSymbol(true) => paints.flowSymbol
+        case FlowDecorationKind.UnionSymbol(false) => paints.inactiveFlowSymbol
         case _ => paints.activeDecoration
       }
       assertEquals(kind.paint(paints), expected)

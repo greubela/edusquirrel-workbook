@@ -32,7 +32,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * contents Eva settings; both and the CodeMirror settings are `config`.
   *
   * The editors change only the drafts of [[state]] ([[CodeComponentEditorState]]); nothing reaches the central
-  * `answer` until a commit ([[ProgramCommits]]): automatically a second after the last change ([[commitDelayMillis]]),
+  * `answer` until a commit ([[ProgramCommits]]): automatically `commitDelay` (a second) after the last change,
   * for the drafts that read completely without rewriting code, and forced, up to unreadable statements, on Ctrl+S, the
   * commit button, switching the mode or entry, `commitRequests` (running, grading, switching languages), hiding the page
   * and unmounting. A commit is written as `answer` (MAJOR) when no drafts are left, else as `partialAnswer` (MINOR),
@@ -64,7 +64,9 @@ final class CodeComponentEditor(
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
     runMain: Option[StructurePath => Unit] = None,
     /** Whether what running executes can run ([[EvaEditorContext.run]]), which the green flags follow as Run does. */
-    runState: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None))
+    runState: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
+    /** The pause in typing after which readable drafts commit; tests shorten it. */
+    commitDelay: Int = CodeComponentEditor.commitDelayMillis
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls with EvaCommitControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -115,7 +117,7 @@ final class CodeComponentEditor(
 
   /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
   private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
-    drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelayMillis).flatMapSwitch { _ =>
+    drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
       val from = state.now()
       EventStream.fromFuture(Future(from -> ProgramCommits.automatic(from.fullProgram, from.uncommittedChanges)))
     }
@@ -305,8 +307,7 @@ final class CodeComponentEditor(
     div(cls := "java-function-editor__workspace",
       div(cls := "java-function-editor__workspace-heading",
         div(h3(cls := "java-function-editor__section-title",
-            child.text <-- panel.combineWith(navigation.selection, labels.all, labels.sourceHeading).map(heading)),
-          p(cls := "java-function-editor__section-hint", child.text <-- labels(Key.EditsKept))),
+            child.text <-- panel.combineWith(navigation.selection, labels.all, labels.sourceHeading).map(heading))),
         span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status))),
       div(cls := "java-function-editor__editor-panel",

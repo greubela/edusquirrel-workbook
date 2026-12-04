@@ -59,6 +59,17 @@ Do not infer a format from an element ID, reconstruct histories with raw JSON, o
 add compatibility readers. See [docs/interaction-format.md](docs/interaction-format.md)
 and [docs/database/interaction-history.md](docs/database/interaction-history.md).
 
+## Hover and focus styles
+
+Hovering or focusing must never move or resize anything: do not add or widen borders, padding, margins, outlines
+that take space, or transforms on hover (the generic `button:hover` once framed the gutter's green flag and made
+the editor jump). Highlight a hovered element by changing its background colour; recolouring an existing border
+is fine.
+
+## Pull requests
+
+Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).
+
 ## Browser tests in agent containers
 
 `npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:

@@ -140,7 +140,6 @@
   "CodeComponentEditor-ViewEmpty": "No selection",
   "JavaEditor-SourceHeading": "Java source",
   "CodeComponentEditor-SelectionHeading": "Selection",
-  "CodeComponentEditor-EditsKept": "Your edits are kept, including unfinished code.",
   "CodeComponentEditor-ChooseEntry": "Choose a class or function to get started",
   "CodeComponentEditor-ChooseEntryHint": "Select it in the diagram. Its complete source will appear here.",
   "CodeComponentEditor-DraftWarning": "Your draft is kept. Finish the brackets or comments here, or open the full source to continue.",

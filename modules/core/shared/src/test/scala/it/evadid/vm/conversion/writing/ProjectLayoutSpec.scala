@@ -206,26 +206,30 @@ class ProjectLayoutSpec extends FunSuite {
   private def classFiles(of: ProgrammingState): Map[String, String] = blueJ(of).modules.map(module => module.id.path -> module.text).toMap
 
   test("a BlueJ project holds each class as written with all imports and its comments, without the package declaration") {
-    val files = classFiles(dogs)
-    assertEquals(blueJ(dogs).modules.map(_.id.path), Vector("Main.java", "Hund.java"))
+    val project = blueJ(dogs)
+    val files = project.modules.map(module => module.id.path -> module.text).toMap
+    assertEquals(project.modules.map(_.id.path), Vector("Main.java", "Hund.java"))
     files.values.foreach { text =>
       assert(text.startsWith("import java.util.List;\nimport java.util.ArrayList;"), text)
       assert(!text.contains("package workbook"), text)
     }
     assert(files("Main.java").contains("public class Main {") && !files("Main.java").contains("class Hund"), "classes are split, not repeated")
     assert(files("Hund.java").contains("// Ein Hund mit Namen.\n\nclass Hund {"), files("Hund.java"))
-    assertEquals(blueJ(dogs).dependencies, Set.empty)
+    assertEquals(project.dependencies, Set.empty)
   }
 
   test("a BlueJ project adds the library classes a program calls, as its dependencies, unless it defines that class") {
     val web = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
       "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java, libraries)
-    assert(classFiles(web)("Web.java").contains("class Web"), classFiles(web).keySet)
-    assertEquals(blueJ(web).dependencies, Set(KnownDependencies.fetchText), "so the README names its class (ProjectCodecSpec)")
+    val webProject = blueJ(web)
+    val webFiles = webProject.modules.map(module => module.id.path -> module.text).toMap
+    assert(webFiles("Web.java").contains("class Web"), webFiles.keySet)
+    assertEquals(webProject.dependencies, Set(KnownDependencies.fetchText), "so the README names its class (ProjectCodecSpec)")
     val own = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Web.fetchText(\"x\");\n    }\n}\n\n" +
       "class Web {\n    static String fetchText(String url) { return url; }\n}", Java, libraries)
-    assert(classFiles(own)("Web.java").contains("return url;"), "the student's own class is kept")
-    assertEquals((classFiles(own).size, blueJ(own).dependencies), (2, Set.empty))
+    val ownProject = blueJ(own)
+    assert(ownProject.modules.exists(module => module.id.path == "Web.java" && module.text.contains("return url;")), "the student's own class is kept")
+    assertEquals((ownProject.modules.size, ownProject.dependencies), (2, Set.empty))
   }
 
   test("the BlueJ turtle class answers to the spellings the program calls") {

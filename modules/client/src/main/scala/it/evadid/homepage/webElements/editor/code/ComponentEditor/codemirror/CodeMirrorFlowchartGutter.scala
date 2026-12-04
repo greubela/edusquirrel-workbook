@@ -12,12 +12,12 @@ object CodeMirrorFlowchartGutter {
   private val gutterLogger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("CodeMirrorFlowchartGutter"))
   /** The height of a line the editor has not reported. */
   private val fallbackLineHeight = 20.0
-  /** The control-flow unit in pixels; flow lines are a fifth of it wide, so 5 keeps them at least 1 px wide. */
-  private val segment = 5.0
+  /** The control-flow unit in pixels; flow lines are a third of it (2 px) wide. */
+  private val segment = 6.0
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). An
     * else row stays on its own line: the `else`, or the decision of an `else if`/`elif`.
     */
-  private val closing = Set("endif", "endloop", "stop")
+  private val closing = Set("endelseif", "endif", "endloop", "stop")
 
   /** `lineHeights(n)` is the height in pixels of source line `n`; `lineHeights(0)`, that of the editor's empty
     * header line above the first (0 without one). A graph's start that shares its line with other rows moves up
@@ -39,7 +39,7 @@ object CodeMirrorFlowchartGutter {
       def free(line: Int) = (if line == 0 then hasHeader else line <= lineCount) &&
         !others.exists((from, to) => from <= line && line <= to)
       val trailing = Iterator.from(last + 1).takeWhile(free)
-        .take(plan.reverse.takeWhile(row => closing(row.kind)).size).map(FlowchartGutter.FlowLine(_, "after")).toList
+        .take(plan.reverse.takeWhile(row => closing(row.kind) && !row.fixed).size).map(FlowchartGutter.FlowLine(_, "after")).toList
       val gaps = plan.zipWithIndex.flatMap { (line, index) =>
         val next = plan.lift(index + 1).map(_.line).getOrElse(line.line)
         line :: ((line.line + 1) until next).map(FlowchartGutter.FlowLine(_, "gap")).toList
@@ -54,13 +54,20 @@ object CodeMirrorFlowchartGutter {
         case "stop" => FlowLine.Plain(FlowShape.ProgramStopper)
         case "if" => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
         case "else" => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
-        case "elseif" => FlowLine.Widen(FlowShape.ElseIfSplit, FlowShape.Directed(true, false))
+        case "elseif" => FlowLine.Regroup(FlowShape.ElseIfSplit, 1, List.fill(2)(FlowShape.Directed(true, false)))
+        case "nextelseif" => FlowLine.Regroup(FlowShape.ElseIfResplit, 2, List.fill(2)(FlowShape.Directed(true, false)))
         case "endif" => FlowLine.Decrease(FlowShape.IfElseUnion)
+        case "endelseif" => FlowLine.Regroup(FlowShape.ElseIfUnion, 2, Nil)
         case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
         case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
         case _ => FlowLine.Plain(FlowShape.Directed(true, true))
       }})
-      (plan, rows, layout, rows.zip(layout.flowHeights(1.0)))
+      // A statement sharing its line with other rows still gets the three segments its arrow needs
+      // (`FlowOverlay.directed` draws one from three quarters of its four-segment step).
+      val shared = rows.groupBy(_.line).collect { case (line, together) if together.size > 1 => line }.toSet
+      (plan, rows, layout, rows.zip(layout.flowHeights(1.0)).map { (row, weight) =>
+        row -> (if row.kind == "process" && shared(row.line) then math.max(weight, 3.0) else weight)
+      })
     }
     // Rows sharing a source line split its height by their minimum heights in segments.
     def perLine(weighted: List[(FlowchartGutter.FlowLine, Double)]) = weighted.groupMapReduce(_._1.line)(_._2)(_ + _)
@@ -68,7 +75,7 @@ object CodeMirrorFlowchartGutter {
       .filter(_._2 > 0)
     def lineHeight(line: Int) =
       math.max(lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight), required.getOrElse(line, 0.0))
-    val config = BlockRenderingConfig(segmentSize = segment)
+    val config = BlockRenderingConfig(segmentSize = segment, flowStrokeFraction = 1.0 / 3)
 
     def depthOf(plan: List[FlowchartGutter.FlowLine]) =
       chart.nodes.filter(node => plan.exists(_.line == node.line)).map(_.depth).minOption.getOrElse(0)
@@ -114,14 +121,14 @@ object CodeMirrorFlowchartGutter {
     Flowchart(slices.map((_, slice) => slice.x + slice.width).maxOption.getOrElse(1.0), rows, required)
   }
 
-  /** Each run of closing rows takes the source lines of the gap rows right after it, its last rows first; trailing
-    * lines after a graph (kind `after`) serve only this and are otherwise dropped.
+  /** Each run of closing rows not yet on their closing braces takes the source lines of the gap rows right after it, its
+    * last rows first; trailing lines after a graph (kind `after`) serve only this and are otherwise dropped.
     */
   private def settle(rows: List[FlowchartGutter.FlowLine]): List[FlowchartGutter.FlowLine] = rows match {
     case Nil => Nil
     case head :: tail if head.kind == "after" => settle(tail)
-    case head :: _ if closing(head.kind) =>
-      val (closings, afterClosings) = rows.span(row => closing(row.kind))
+    case head :: _ if closing(head.kind) && !head.fixed =>
+      val (closings, afterClosings) = rows.span(row => closing(row.kind) && !row.fixed)
       val (gaps, rest) = afterClosings.span(row => row.kind == "gap" || row.kind == "after")
       val moved = math.min(closings.size, gaps.size)
       val (staying, moving) = closings.splitAt(closings.size - moved)
