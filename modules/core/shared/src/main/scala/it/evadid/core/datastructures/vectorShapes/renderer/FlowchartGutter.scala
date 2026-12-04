@@ -99,8 +99,9 @@ object FlowchartGutter {
           // Only a decision with an else branch swaps its paths. An `else if`/`elif` swaps them on the nested
           // decision's row, which then splits beside them.
           val branches = (item.elseLine, item.otherwise, otherwise) match {
+            // The nested decision ends at the same closing brace as this one (`endelseif`).
             case (None, List(nested), head :: rest) if nested.kind == "decision" && head.line == nested.line && head.kind == "if" =>
-              head.copy(kind = "elseif") :: rest
+              head.copy(kind = "elseif") :: rest.init ::: List(rest.last.copy(kind = "endelseif"))
             case _ => item.elseLine.orElse(otherwise.headOption.map(_.line)).map(FlowLine(_, "else")).toList ::: otherwise
           }
           FlowLine(item.line, "if") :: body ::: branches ::: List(FlowLine(end, "endif"))
