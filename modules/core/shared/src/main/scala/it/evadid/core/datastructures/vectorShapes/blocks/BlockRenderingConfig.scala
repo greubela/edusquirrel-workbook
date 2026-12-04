@@ -47,6 +47,8 @@ final case class BlockPaints(palette: RGBYColorPalette, segmentSize: Double) {
   val activeDecoration: BlockPaint = BlockPaint(gray(0), RGBColor.transparent)
   val inactiveDecoration: BlockPaint = BlockPaint(palette.yellows(3), RGBColor.transparent)
   val flowSymbol: BlockPaint = BlockPaint(gray(4), gray(0), flowStroke)
+  /** A symbol on an inactive path: the control fill instead of the contrasting grey. */
+  val inactiveFlowSymbol: BlockPaint = BlockPaint(control.fill, gray(0), flowStroke)
 
   def flow(stroke: FlowStroke): BlockPaint = stroke match {
     case FlowStroke.Active => BlockPaint(RGBColor.transparent, gray(0), flowStroke)
