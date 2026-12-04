@@ -94,6 +94,21 @@ class CodeMirrorFlowchartRenderingSpec extends CodeMirrorSuite {
     }
   }
 
+  test("lines and the header grow to the heights the chart needs and keep them while lines move") {
+    withEditor("a\nb\nc") { (view, parent, analysis) =>
+      def minHeights = parent.querySelectorAll(".cm-line").toList.map(_.asInstanceOf[dom.html.Element].style.minHeight)
+      waitUntil(analysis.requests.length == 1).flatMap { _ =>
+        analysis.answer(0, chart.copy(rows = chart.rows + (0 -> FlowchartRow(Nil, "Header")), minLineHeights = Map(0 -> 40.0, 2 -> 45.0)))
+        waitUntil(minHeights.contains("45px"))
+      }.map { _ =>
+        assertEquals(minHeights, List("", "45px", ""))
+        assertEquals(parent.querySelector(".cm-flowchart-header").asInstanceOf[dom.html.Element].style.minHeight, "40px")
+        view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 0, insert = "z\n")))
+        assertEquals(minHeights, List("", "", "45px", ""), "until the next chart, the height follows its line")
+      }
+    }
+  }
+
   test("edits request a new chart after a pause and stale results are ignored") {
     withEditor("x") { (view, parent, analysis) =>
       showChart(parent, analysis).flatMap { _ =>

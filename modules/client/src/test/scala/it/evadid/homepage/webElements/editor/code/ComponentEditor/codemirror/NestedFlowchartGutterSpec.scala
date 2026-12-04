@@ -32,24 +32,41 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assert(fills.exists(fill => fill != null && fill != "none" && !fill.contains("0)")), s"connector backgrounds are filled: $fills")
   }
 
-  test("each line's slice spans exactly the height the editor reports for it") {
-    val first = python("while True:\n    print(1)", List(0.0, 20.0, 30.0))
-    val second = python("while True:\n    print(123456789)", List(0.0, 20.0, 30.0))
+  test("each line's slice spans exactly the height the editor reports for it where its rows fit") {
+    val first = python("while True:\n    print(1)", List(0.0, 60.0, 70.0))
+    val second = python("while True:\n    print(123456789)", List(0.0, 60.0, 70.0))
     assertEquals(first.rows.keySet, Set(1, 2))
     assertEquals(first.rows(1).slices.head.image, second.rows(1).slices.head.image, "drawings ignore expression labels")
-    assertEquals(first.rows(1).slices.head.span, 20.0)
-    assertEquals(first.rows(2).slices.head.span, 30.0)
+    assertEquals(first.rows(1).slices.head.span, 60.0)
+    assertEquals(first.rows(2).slices.head.span, 70.0)
     val slice = first.rows(2).slices.head
     assertEqualsDouble(slice.top + slice.span, slice.height, 1e-9, "the last line's slice ends with the drawing")
-    assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 20.0, 1e-9)
+    assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 60.0, 1e-9)
+  }
+
+  test("lines too low for their rows take the rows' minimum heights, which the chart reports for the editor") {
+    val rendered = python("while True:\n    print(1)\nprint(2)")
+    // Five-pixel segments: start (3) and loop split (8); statement (2) and loop union (5); statement (2) and stop (3).
+    assertEquals(rendered.minLineHeights, Map(1 -> 55.0, 2 -> 35.0, 3 -> 25.0))
+    assertEquals(rendered.rows.toList.sortBy(_._1).map(_._2.slices.head.span), List(55.0, 35.0, 25.0))
+  }
+
+  test("flow lines are one pixel wide") {
+    val drawn = svg(python("while True:\n    if x:\n        a()").rows(1).slices.head.image)
+    val nodes = drawn.querySelectorAll("path")
+    val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
+      .flatMap(node => Option(node.getAttribute("stroke-width")).map(_.toDouble))
+    assert(strokes.nonEmpty && strokes.forall(_ >= 1.0), strokes)
   }
 
   test("closing rows move onto the closing-brace lines that follow them") {
     val source = "void main() {\n    if (x > y) {\n        a();\n    } else {\n        b();\n    }\n}"
     val rendered = CodeMirrorFlowchartGutter.render(JavaFlowchartGutter.fromJava(source), lines(source))
     assertEquals(rendered.rows.keySet, (1 to 7).toSet)
-    val spans = rendered.rows.toList.sortBy(_._1).map(_._2.slices.head.span)
-    assert(spans.forall(_ == 20.0), spans)
+    rendered.rows.foreach { (line, row) =>
+      assertEquals(row.slices.head.span, math.max(20.0, rendered.minLineHeights.getOrElse(line, 0.0)), s"line $line")
+    }
+    assert(rendered.minLineHeights.get(6).exists(_ > 20.0), s"the closing brace of the if takes its union: ${rendered.minLineHeights}")
   }
 
   test("function diagrams stay independent and blank source rows do not become content shapes") {
@@ -66,14 +83,14 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assertEquals(rendered.rows, Map.empty)
   }
 
-  test("a start sharing the first line with a statement moves onto the header line and leaves room to draw larger") {
+  test("a start sharing the first line with a statement moves onto the header line, so the first line needs less height") {
     val source = "while True:\n    print(1)"
     val withoutHeader = python(source)
     val withHeader = python(source, lines(source, header = 20.0))
     assertEquals(withoutHeader.rows.keySet, Set(1, 2))
     assertEquals(withHeader.rows.keySet, Set(0, 1, 2))
-    assertEquals(withHeader.rows(0).slices.head.span, 20.0)
-    assert(withHeader.width > withoutHeader.width, s"${withHeader.width} > ${withoutHeader.width}")
+    assertEquals(withHeader.rows(0).slices.head.span, 20.0, "the start fits the header line")
+    assert(withHeader.minLineHeights(1) < withoutHeader.minLineHeights(1), s"${withHeader.minLineHeights} ${withoutHeader.minLineHeights}")
   }
 
   test("a start alone on its line, such as a method signature, stays there") {

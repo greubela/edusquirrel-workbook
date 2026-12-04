@@ -4,15 +4,16 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 
 /** Draws a [[FlowchartGutter.Chart]] as the block editor's control-flow column: connector backgrounds with the flow
-  * lines on top, without expression shapes. The editor's line heights set the rows, so each source line's slice is
-  * drawn at the size it is shown; the segment size follows from the most crowded line.
+  * lines on top, without expression shapes. Each source line is as high as the larger of its text and its rows'
+  * minimum heights: the chart reports the latter as [[it.evadid.facades.CodeMirror.Flowchart.minLineHeights]], which
+  * the editor applies to its lines, and draws each line's slice at the resulting height.
   */
 object CodeMirrorFlowchartGutter {
   private val gutterLogger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("CodeMirrorFlowchartGutter"))
   /** The height of a line the editor has not reported. */
   private val fallbackLineHeight = 20.0
-  /** The largest segment size; roomy lines would otherwise widen the gutter beyond use. */
-  private val maxSegment = 3.0
+  /** The control-flow unit in pixels; flow lines are a fifth of it wide, so 5 keeps them at least 1 px wide. */
+  private val segment = 5.0
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). */
   private val closing = Set("else", "endif", "endloop", "stop")
 
@@ -27,7 +28,6 @@ object CodeMirrorFlowchartGutter {
     import org.scalajs.dom
     import scala.scalajs.js.URIUtils.encodeURIComponent
 
-    def lineHeight(line: Int) = lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight)
     val lineCount = lineHeights.size - 1
     val hasHeader = lineHeights.headOption.exists(_ > 0)
     val spans = chart.flow.filter(_.nonEmpty).map(plan => (plan.map(_.line).min, plan.map(_.line).max))
@@ -61,8 +61,10 @@ object CodeMirrorFlowchartGutter {
     }
     // Rows sharing a source line split its height by their minimum heights in segments.
     def perLine(weighted: List[(FlowchartGutter.FlowLine, Double)]) = weighted.groupMapReduce(_._1.line)(_._2)(_ + _)
-    val segment = plans.flatMap((_, _, _, weighted) => perLine(weighted).map((line, units) => lineHeight(line) / units))
-      .minOption.fold(maxSegment)(math.min(maxSegment, _))
+    val required = plans.flatMap((_, _, _, weighted) => perLine(weighted)).groupMapReduce(_._1)(_._2 * segment)(math.max)
+      .filter(_._2 > 0)
+    def lineHeight(line: Int) =
+      math.max(lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight), required.getOrElse(line, 0.0))
     val config = BlockRenderingConfig(segmentSize = segment)
 
     def depthOf(plan: List[FlowchartGutter.FlowLine]) =
@@ -104,7 +106,7 @@ object CodeMirrorFlowchartGutter {
       val title = chart.nodes.find(_.line == line).map(node => s"${node.kind}: ${node.label}").getOrElse("")
       line -> FlowchartRow(layers, title)
     }
-    Flowchart(slices.map((_, slice) => slice.x + slice.width).maxOption.getOrElse(1.0), rows)
+    Flowchart(slices.map((_, slice) => slice.x + slice.width).maxOption.getOrElse(1.0), rows, required)
   }
 
   /** Each run of closing rows takes the source lines of the gap rows right after it, its last rows first; trailing
