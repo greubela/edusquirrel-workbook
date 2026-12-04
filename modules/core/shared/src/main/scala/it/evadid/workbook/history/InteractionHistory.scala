@@ -75,7 +75,7 @@ case class InteractionHistory[F <: InteractionFormat](
     scaffoldingEvents.collect { case event: ScaffoldingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
       .mapValues(_.reduce(_.merge(_))).toMap
   /** Confirmation requires the latest answer (including ties) and every feedback event for it. */
-  def latestAnswerEvents: Set[InteractionEvent[F]] = {
+  lazy val latestAnswerEvents: Set[InteractionEvent[F]] = {
     val answers = InteractionEvents.latestTies(cleanedHistory().answerEvents)
     val states = answers.map(stateOf)
     answers.map(event => event: InteractionEvent[F]) ++
@@ -144,9 +144,12 @@ case class InteractionHistory[F <: InteractionFormat](
     * [[InteractionHistory.retained]]. Feedback of retained answers stays, except stopped and failed annotations that a
     * completed annotation of the same answer, format and request supersedes ([[AnnotationFormat.sameRequest]]: a run
     * of the same main method): the completed one is that request's result, whatever their times (a coarse clock, as
-    * Scala.js's, can give them the same time).
+    * Scala.js's, can give them the same time). Derived once per history; a clean history is its own cleanup, so that
+    * what it derived stays.
     */
-  def cleanedHistory(): InteractionHistory[F] = {
+  def cleanedHistory(): InteractionHistory[F] = cleaned
+
+  private lazy val cleaned: InteractionHistory[F] = {
     val states = InteractionHistory.retained(answerStates)
     val obsolete = answerEvents.filterNot(event => states(InteractionState(event.newState, event.updateImportance, event.timestamp)))
     val obsoleteAnswers = obsolete.map(stateOf) -- states.map(state => referenceOf(state.value))
@@ -155,7 +158,8 @@ case class InteractionHistory[F <: InteractionFormat](
       .groupMap((answer, record) => (answer, record.format))(_._2)
     val superseded = generated.collect { case (event, answer, record) if record.status != AnnotationStatus.Completed &&
       completed.getOrElse((answer, record.format), Nil).exists(InteractionHistory.sameRequest(_, record)) => event: InteractionEvent[F] }
-    copy(events = InteractionEvents(events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete -- superseded))
+    val kept = events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete -- superseded
+    if kept.size == events.values.size then this else copy(events = InteractionEvents(kept))
   }
 
   /** Project the latest lifecycle event per configured grader identity. Completion wins a timestamp tie. */
@@ -223,8 +227,11 @@ case class InteractionHistory[F <: InteractionFormat](
   def completedScaffolding(state: InteractionFormat.State[F]): Option[ScaffoldingResult[InteractionFormat.State[F], InteractionFormat.Scaffolding[F]]] =
     scaffoldingRecords.get(referenceOf(state)).map(_.resolve(state))
 
-  def mergeWith(other: InteractionHistory[F]): InteractionHistory[F] =
-    copy(events = events.merge(other.events))
+  /** This history with the events of `other`; itself where it holds them all, so that what it derived stays. */
+  def mergeWith(other: InteractionHistory[F]): InteractionHistory[F] = {
+    val merged = events.values ++ other.events.values
+    if merged.size == events.values.size then this else copy(events = InteractionEvents(merged))
+  }
 
   def mergeWith(others: Seq[InteractionHistory[F]]): InteractionHistory[F] =
     others.foldLeft(this)(_.mergeWith(_))

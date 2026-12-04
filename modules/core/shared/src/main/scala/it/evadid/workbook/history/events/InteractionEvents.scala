@@ -16,8 +16,6 @@ case class InteractionEvents[F <: InteractionFormat](values: Set[InteractionEven
   def updated(event: InteractionEvent[F]): InteractionEvents[F] = copy(values = values + event)
 
   lazy val timestampLastChanged: Option[Instant] = values.map(_.timestamp).maxOption
-
-  def merge(other: InteractionEvents[F]): InteractionEvents[F] = copy(values = values ++ other.values)
 }
 
 object InteractionEvents {

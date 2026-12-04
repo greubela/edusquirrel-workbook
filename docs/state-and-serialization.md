@@ -100,7 +100,8 @@ persistent state or an edit classification.
 An answer's fingerprint (`InteractionFormat.referenceOf`) is the content key of the JSON its format's codec writes
 (`ContentIdentity.key`: SHA-256 of the text with sorted object members and numbers in ECMAScript notation), so it is
 alike on the JVM and in the browser and in every run; never derive it from `toString`, object identity or iteration
-order. It identifies the stored representation, not semantic equivalence. Answer codecs are derived, but upickle writes
+order. It identifies the stored representation, not semantic equivalence; the format's codecs keep it per answer
+(an `AsyncDataCache`), since every history derives the fingerprints of all its answers. Answer codecs are derived, but upickle writes
 a `Set` or a map without text keys in iteration order, so a type holding one gives its derived codec a canonical codec
 beside it (`DefaultSerializer.canonicalSet`, `canonicalMap`, ordered by the items' JSON text). The item codecs are
 explicit arguments, the type's own codec for a recursive type:
@@ -217,7 +218,8 @@ current format is written. The current codecs read everything else that version 
 
 - **Answers** (`ProgrammingState`, saved with `usesDependencies`): taken to their plain program text (Java's classes,
   Python's classes and module code, joined as that version joined them; Snap's project XML) and libraries, and built by
-  `ProgrammingState.fromRaw`. The text is kept; the current construction decides the structure (owners, main method).
+  `ProgrammingState.fromRaw`, once per deployed answer however often its records are read. The text is kept; the
+  current construction decides the structure (owners, main method).
   Snap's type headers (scene `variables`, block `<header>` signatures) become its meta information; a block program
   keeps its tree.
 - **Runs** (`ProgramTrace` without `main`): runs from the program's start; the history names the main method a plain

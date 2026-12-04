@@ -32,7 +32,11 @@ import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.matching.MatchingInteractionState
 import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.util.logging.derived.ConsoleLogger
 import upickle.default.*
+
+import scala.concurrent.ExecutionContext
 
 /** A workbook-independent, finite association of saved state, feedback and their codecs. */
 sealed trait InteractionFormat {
@@ -59,7 +63,8 @@ object InteractionFormat {
   /** Only format definitions use three parameters; consumers carry the format singleton. An answer's fingerprint, the
     * reference its feedback uses ([[referenceOf]]), is the content key of the JSON its codec writes
     * ([[ContentIdentity.key]]): alike on every platform and in every run, as the codecs write sets and maps in one order
-    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). `gdpDeployedReference` gives the reference
+    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). It is kept per answer: every history
+    * derives the fingerprints of all its answers, and each change of an answer makes a new history. `gdpDeployedReference` gives the reference
     * the version deployed for the GdP course used for an answer it wrote, from the answer's JSON as read and as the
     * current codec writes it, where that is not the current one, and nothing for other answers:
     * [[GdpDeployedData.writtenReference]], for programs [[GdpDeployedData.programReference]].
@@ -73,7 +78,8 @@ object InteractionFormat {
     final type ScaffoldingInfoType = A
     private def reference(state: S): StateReference = StateReference(ContentIdentity.key(writeJs(state)))
     final lazy val codecs: Codecs[this.type] =
-      new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]], reference,
+      new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
+        AsyncDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
         (json, state) => gdpDeployedReference(json, writeJs(state)))
   }
 
@@ -90,7 +96,10 @@ object InteractionFormat {
 
   final class Codecs[F <: InteractionFormat](format: F,
       givenState: ReadWriter[State[F]], givenGrading: ReadWriter[Grading[F]], givenScaffolding: ReadWriter[Scaffolding[F]],
-      val fingerprint: State[F] => StateReference, gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference]) {
+      fingerprints: AsyncDataCache[State[F], StateReference], gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference]) {
+    /** The answer's fingerprint ([[referenceOf]]). */
+    def fingerprint(state: State[F]): StateReference = fingerprints.tryLoadingSync(state)(using ExecutionContext.global).get
+
     private given stateRW: ReadWriter[State[F]] = givenState
     private given gradingRW: ReadWriter[Grading[F]] = givenGrading
     private given scaffoldingRW: ReadWriter[Scaffolding[F]] = givenScaffolding
@@ -121,8 +130,19 @@ object InteractionFormat {
     private given eventsRW: ReadWriter[InteractionEvents[F]] = macroRW
     /** A saved history holds only its events; the format is the envelope's. */
     given historyReadWriter: ReadWriter[InteractionHistory[F]] = readwriter[ujson.Value].bimap[InteractionHistory[F]](
-      history => ujson.Obj("events" -> writeJs(history.events)),
+      history => historyJson(history, _ => None),
       json => InteractionHistory(format, read[InteractionEvents[F]](json("events"))))
+
+    /** The JSON [[historyReadWriter]] writes for `history`, with an event's JSON taken from `written` where it has it:
+      * JSON this codec wrote for that event, as [[eventsOf]] finds it in a history it wrote.
+      */
+    def historyJson(history: InteractionHistory[F], written: EventId => Option[ujson.Value]): ujson.Value =
+      ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(history.events.values.iterator
+        .map(event => written(event.eventId).getOrElse(writeJs(event))))))
+
+    /** The JSON of each event of a history's JSON with its ID, in the order written. */
+    def eventsOf(history: ujson.Value): Seq[(EventId, ujson.Value)] =
+      history("events")("values").arr.toSeq.map(event => EventId(event("eventId").str) -> event)
 
     val stateSerializer: Serializer[State[F]] = Serializer.fromUpickleJson
     val gradingInfoSerializer: Serializer[Grading[F]] = Serializer.fromUpickleJson

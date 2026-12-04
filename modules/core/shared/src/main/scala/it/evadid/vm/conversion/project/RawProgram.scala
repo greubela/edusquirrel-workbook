@@ -32,6 +32,11 @@ final case class RawModule(id: ModuleId, format: ModuleFormat, text: String, met
 final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency] = Set.empty) {
   require(modules.map(_.id).distinct.size == modules.size, "Module ids must be unique.")
 
+  /** The case class hash, computed once: the states holding a program are hashed by histories and caches whenever
+    * they look an answer up, and hashing a text reads all of it (Scala.js keeps no string hashes).
+    */
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
+
   def module(id: ModuleId): Option[RawModule] = modules.find(_.id == id)
   def languages: Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
 
