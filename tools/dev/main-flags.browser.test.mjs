@@ -2,7 +2,7 @@ import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-import test from 'node:test';
+import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 
 const root = path.resolve(import.meta.dirname, '../..');
@@ -14,10 +14,23 @@ const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 const program = 'public class Drawing {\n  public static void main(String[] args) {\n    System.out.println("first");\n  }\n}\n\n' +
   'class Other {\n  static void helper() {\n  }\n\n  public static void main(String[] args) {\n    System.out.println("second");\n  }\n}\n';
 
+// The scenarios share one Chromium and run concurrently; every editor opens in a context of its own.
+let browser;
+before(async () => { browser = await chromium.launch({chromiumSandbox: true, executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()}); });
+after(() => browser?.close());
+
+/** Opens editors for one scenario and closes their contexts afterwards. */
+async function scenario(run) {
+  const pages = [];
+  try { await run(options => openEditor(pages, options)); }
+  finally { await Promise.all(pages.map(page => page.context().close())); }
+}
+
 /** The workbook design page in English with the editor of its `which` ('first' or 'last') program open in Full Mode,
   * in the editor's `language` tab when one is named. */
-async function openEditor(browser, {which = 'last', language} = {}) {
+async function openEditor(pages, {which = 'last', language} = {}) {
   const page = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light'});
+  pages.push(page);
   page.setDefaultTimeout(60000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -77,11 +90,49 @@ async function committed(page, count) {
   await flagsUntil(page, count, false);
 }
 
-test('each main method has a green flag at the far right of its class diagram row and in the gutter of its first line that runs only that main', async () => {
-  const browser = await chromium.launch({chromiumSandbox: true,
-    executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
-  try {
-    const {page, editor, panel, errors} = await openEditor(browser);
+/** Replaces the first `old` in the open editor's text with `text`, at once, as typing does. */
+async function replace(page, old, text) {
+  await page.evaluate(([old, text]) => {
+    const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+    const at = view.state.doc.toString().indexOf(old);
+    view.dispatch({changes: {from: at, to: at + old.length, insert: text}});
+  }, [old, text]);
+}
+
+/** Waits until the editor shows `count` gutter flags, all `disabled` or all enabled. */
+async function flagsUntil(page, count, disabled) {
+  await page.waitForFunction(([count, disabled]) => {
+    const flags = [...document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag')];
+    return flags.length === count && flags.every(flag => flag.disabled === disabled);
+  }, [count, disabled], {timeout: 120000});
+}
+
+/** The program output tab's Run (disabled, tooltip, greyed out) and console status, once that status starts with
+  * `status`, and the gutter flags' disabled states, tooltips and greying. */
+async function runEntries(page, panel, editor, status) {
+  await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+  // The status's own text, without the main the last run started at.
+  const shown = () => page.evaluate(() => {
+    const copy = document.querySelector('dialog[open] .programming-execution__status')?.cloneNode(true);
+    copy?.querySelector('.programming-execution__main')?.remove();
+    return copy?.textContent ?? '';
+  });
+  // A run of the committed answer may still show its state.
+  for (const deadline = Date.now() + 60000; !(await shown()).startsWith(status); await page.waitForTimeout(200))
+    assert(Date.now() < deadline, `the status ${JSON.stringify(await shown())} does not start with ${JSON.stringify(status)}`);
+  // Disabled controls fade out.
+  await page.waitForTimeout(300);
+  const run = panel.getByRole('button', {name: 'Run', exact: true});
+  return {run: {disabled: await run.isDisabled(), title: await run.getAttribute('title'),
+    greyed: await run.evaluate(button => getComputedStyle(button).opacity === '0.4' && getComputedStyle(button).filter.includes('grayscale')),
+    status: await shown()},
+    flags: await editor.locator('.cm-edusquirrel-run-flag').evaluateAll(nodes => nodes.map(node =>
+      ({disabled: node.disabled, title: node.title, greyed: getComputedStyle(node).opacity === '0.4'})))};
+}
+
+describe('main flags', {concurrency: true}, () => {
+  test('each main method has a green flag at the far right of its class diagram row and in the gutter of its first line that runs only that main', () => scenario(async openEditor => {
+    const {page, editor, panel, errors} = await openEditor();
     // The program gets a second class with a main method of its own.
     await write(page, program);
     await panel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
@@ -169,60 +220,16 @@ test('each main method has a green flag at the far right of its class diagram ro
     });
     assert.deepEqual(runIcons, {order: ['ui-icon', 'ui-icon programming-execution__warning', 'SPAN'], beside: true, warned: true});
     assert.deepEqual(errors, []);
-  } finally { await browser.close(); }
-});
+  }));
 
-/** Replaces the first `old` in the open editor's text with `text`, at once, as typing does. */
-async function replace(page, old, text) {
-  await page.evaluate(([old, text]) => {
-    const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
-    const at = view.state.doc.toString().indexOf(old);
-    view.dispatch({changes: {from: at, to: at + old.length, insert: text}});
-  }, [old, text]);
-}
-
-/** Waits until the editor shows `count` gutter flags, all `disabled` or all enabled. */
-async function flagsUntil(page, count, disabled) {
-  await page.waitForFunction(([count, disabled]) => {
-    const flags = [...document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag')];
-    return flags.length === count && flags.every(flag => flag.disabled === disabled);
-  }, [count, disabled], {timeout: 120000});
-}
-
-/** The program output tab's Run (disabled, tooltip, greyed out) and console status, once that status starts with
-  * `status`, and the gutter flags' disabled states, tooltips and greying. */
-async function runEntries(page, panel, editor, status) {
-  await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
-  // The status's own text, without the main the last run started at.
-  const shown = () => page.evaluate(() => {
-    const copy = document.querySelector('dialog[open] .programming-execution__status')?.cloneNode(true);
-    copy?.querySelector('.programming-execution__main')?.remove();
-    return copy?.textContent ?? '';
-  });
-  // A run of the committed answer may still show its state.
-  for (const deadline = Date.now() + 60000; !(await shown()).startsWith(status); await page.waitForTimeout(200))
-    assert(Date.now() < deadline, `the status ${JSON.stringify(await shown())} does not start with ${JSON.stringify(status)}`);
-  // Disabled controls fade out.
-  await page.waitForTimeout(300);
-  const run = panel.getByRole('button', {name: 'Run', exact: true});
-  return {run: {disabled: await run.isDisabled(), title: await run.getAttribute('title'),
-    greyed: await run.evaluate(button => getComputedStyle(button).opacity === '0.4' && getComputedStyle(button).filter.includes('grayscale')),
-    status: await shown()},
-    flags: await editor.locator('.cm-edusquirrel-run-flag').evaluateAll(nodes => nodes.map(node =>
-      ({disabled: node.disabled, title: node.title, greyed: getComputedStyle(node).opacity === '0.4'})))};
-}
-
-test('Run and the green flags are greyed out with the reason while a draft cannot be committed or what it commits cannot run, and run what a draft commits', async () => {
-  const browser = await chromium.launch({chromiumSandbox: true,
-    executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
-  const left = 'Your changes cannot be committed and run like this, as they change how the code after them reads ' +
-    '(e.g. an unclosed bracket, string or comment):';
-  try {
+  test('Run and the green flags are greyed out with the reason while a draft cannot be committed or what it commits cannot run, and run what a draft commits', () => scenario(async openEditor => {
+    const left = 'Your changes cannot be committed and run like this, as they change how the code after them reads ' +
+      '(e.g. an unclosed bracket, string or comment):';
     const unavailable = 'This program cannot currently be executed with the shared programming model.';
     const unread = (line, text) => `${unavailable}\n• line ${line}: “${text}” cannot be read: please check its syntax. ` +
       'This statement can neither run nor be converted.';
     // Python, as in the GdP workbook's first exercise: text typed before main is a draft of the module code.
-    const python = await openEditor(browser, {which: 'first', language: 'Python'});
+    const python = await openEditor({which: 'first', language: 'Python'});
     await written(python.page, 'def main():\n    forward(10)\n\n\nmain()\n', 1);
     // Unfinished, it does not read: a forced commit would write it, so Run and the flag say what cannot be read, and where.
     await replace(python.page, 'def main():\n    forward(10)', 'import turtle\ndef main():\n    turtle.forward(');
@@ -238,7 +245,7 @@ test('Run and the green flags are greyed out with the reason while a draft canno
 
     // Java: an unclosed bracket in the main method of the only class changes how the rest of its class reads; the
     // draft stays behind, so Run and the flag name it.
-    const java = await openEditor(browser);
+    const java = await openEditor();
     const single = program.slice(0, program.indexOf('\n\nclass Other'));
     await written(java.page, single, 1);
     await replace(java.page, 'System.out.println("first");', 'if (true) {\n    System.out.println("first");');
@@ -256,25 +263,21 @@ test('Run and the green flags are greyed out with the reason while a draft canno
       {run: {disabled: true, title: swallowed, greyed: true, status: swallowed},
         flags: [{disabled: true, title: swallowed, greyed: true}, {disabled: true, title: swallowed, greyed: true}]});
     assert.deepEqual(java.errors, []);
-  } finally { await browser.close(); }
-});
+  }));
 
-/** Runs the open program from the program output tab and returns the error the console shows in red. */
-async function runToError(page, panel, error) {
-  await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
-  await panel.getByRole('button', {name: 'Run', exact: true}).click();
-  await page.waitForFunction(error => [...document.querySelectorAll('dialog[open] .program-console__error')]
+  /** Runs the open program from the program output tab and returns the error the console shows in red. */
+  async function runToError(page, panel, error) {
+    await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+    await panel.getByRole('button', {name: 'Run', exact: true}).click();
+    await page.waitForFunction(error => [...document.querySelectorAll('dialog[open] .program-console__error')]
     .some(line => line.textContent.includes(error)), error, {timeout: 120000});
-  return (await panel.locator('.program-console__error').last().textContent()).replace(/^\n/, '');
-}
+    return (await panel.locator('.program-console__error').last().textContent()).replace(/^\n/, '');
+  }
 
-test('a failing run shows only the program\'s error: Python with its frames at the lines the student sees, Java without', async () => {
-  const browser = await chromium.launch({chromiumSandbox: true,
-    executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
-  try {
+  test('a failing run shows only the program\'s error: Python with its frames at the lines the student sees, Java without', () => scenario(async openEditor => {
     const wrappers = /ExecutionClientPool|handler|PythonError|Traceback|_pyodide|<exec>|__edusquirrel_run_program/;
     // Python runs as written: the frames of its code name the lines the editor shows.
-    const python = await openEditor(browser, {which: 'first', language: 'Python'});
+    const python = await openEditor({which: 'first', language: 'Python'});
     await write(python.page, 'def koch(length, depth):\n    forward(length)\n\n\n' +
       'def main():\n    koch(270.0, 3)\n    my_test()\n\n\nmain()\n');
     const pythonError = await runToError(python.page, python.panel, 'NameError');
@@ -288,7 +291,7 @@ test('a failing run shows only the program\'s error: Python with its frames at t
     assert.deepEqual(python.errors, []);
 
     // Java runs as the Python its BeExpression prints, whose lines the student does not see: the error stands alone.
-    const java = await openEditor(browser);
+    const java = await openEditor();
     await write(java.page, 'public class Main {\n  public static void main(String[] args) {\n    System.out.println("start");\n' +
       '    my_test();\n  }\n}\n');
     assert.equal(await runToError(java.page, java.panel, 'NameError'), "NameError: name 'my_test' is not defined");
@@ -296,5 +299,5 @@ test('a failing run shows only the program\'s error: Python with its frames at t
     assert.match(javaLog, /main\(\)\nstart\nNameError/, javaLog);
     assert.doesNotMatch(javaLog, wrappers);
     assert.deepEqual(java.errors, []);
-  } finally { await browser.close(); }
+  }));
 });
