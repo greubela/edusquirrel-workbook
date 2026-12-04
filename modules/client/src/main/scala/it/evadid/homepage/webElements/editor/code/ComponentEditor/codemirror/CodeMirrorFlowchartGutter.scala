@@ -17,7 +17,7 @@ object CodeMirrorFlowchartGutter {
   /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). An
     * else row stays on its own line: the `else`, or the decision of an `else if`/`elif`.
     */
-  private val closing = Set("endif", "endloop", "stop")
+  private val closing = Set("endelseif", "endif", "endloop", "stop")
 
   /** `lineHeights(n)` is the height in pixels of source line `n`; `lineHeights(0)`, that of the editor's empty
     * header line above the first (0 without one). A graph's start that shares its line with other rows moves up
@@ -54,8 +54,10 @@ object CodeMirrorFlowchartGutter {
         case "stop" => FlowLine.Plain(FlowShape.ProgramStopper)
         case "if" => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
         case "else" => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
-        case "elseif" => FlowLine.Widen(FlowShape.ElseIfSplit, FlowShape.Directed(true, false))
+        case "elseif" => FlowLine.Regroup(FlowShape.ElseIfSplit, 1, List.fill(2)(FlowShape.Directed(true, false)))
+        case "nextelseif" => FlowLine.Regroup(FlowShape.ElseIfResplit, 2, List.fill(2)(FlowShape.Directed(true, false)))
         case "endif" => FlowLine.Decrease(FlowShape.IfElseUnion)
+        case "endelseif" => FlowLine.Regroup(FlowShape.ElseIfUnion, 2, Nil)
         case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
         case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
         case _ => FlowLine.Plain(FlowShape.Directed(true, true))

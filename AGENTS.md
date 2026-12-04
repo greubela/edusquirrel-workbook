@@ -59,6 +59,10 @@ Do not infer a format from an element ID, reconstruct histories with raw JSON, o
 add compatibility readers. See [docs/interaction-format.md](docs/interaction-format.md)
 and [docs/database/interaction-history.md](docs/database/interaction-history.md).
 
+## Pull requests
+
+Never push to the branch of a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, put the new commits on a new branch from the current base branch and open a new pull request.
+
 ## Browser tests in agent containers
 
 `npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:
