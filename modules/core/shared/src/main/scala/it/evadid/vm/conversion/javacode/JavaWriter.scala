@@ -21,6 +21,12 @@ private[conversion] object JavaWriter extends LanguageWriter {
     WrittenProgram(kind, imports, parts)
   }
 
+  /** The unused code is the class `UnusedCode` of their static methods, as `Main` would hold them. */
+  override def writeWithUnusedCodeApart(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
+    val (imports, parts) = BeToJava.program(program.expression, humanLanguage, unusedCodeApart = true)
+    WrittenProgram(kind, imports, parts)
+  }
+
   override def module(written: WrittenProgram, parts: Vector[WrittenPart]): String = module(written.imports, parts)
 
   /** The imports, then the parts' texts. */

@@ -64,8 +64,8 @@ them into one module's text with the imports it needs. The layout then selects:
 | Format | Modules |
 | --- | --- |
 | `SingleFile` | One module `main.<ext>`, the whole program as its state of that language prints it |
-| `Archive`, `OneModulePerClass` | `<Class>.<ext>` per class (in its override's format), and the global code (`Main.java`, `main.py`) |
-| `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, and the global code |
+| `Archive`, `OneModulePerClass` | `<Class>.<ext>` per class (in its override's format), the global code (`Main.java`, `main.py`), and the unused code |
+| `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, the global code, and the unused code |
 | `BlueJ` | `<Class>.java` per class as written, with all imports and the comments before it, without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
 
 File names are unique ignoring case (`_2`, `_3`, … otherwise). A writer's meta information (Python's unshown
@@ -73,8 +73,15 @@ visibilities) goes on its global-code module; Snap keeps it in the project's sce
 diagnostic, when no writer writes a kind (Java loose code, `.jsh`, is not written yet, so `ArchiveLayout.default` cannot be
 written for now), when a Snap project would share the program with other kinds (it holds the whole program), or when the
 writers of a mixed layout disagree on the classes (Python writes classes of static members only as module code). A plain
-single file drops meta information and libraries its text does not call, with a warning. Detached scripts stay
-`unused_code` functions of the global code, so `ArchiveLayout.unusedCode` places no modules yet.
+single file drops meta information and libraries its text does not call, with a warning.
+
+Unused code (detached scripts, the `unused_code` functions) stays in a single file's text. An archive's writers write it
+apart (`LanguageWriter.writeWithUnusedCodeApart`) as the last module, in the format `ArchiveLayout.unusedCode` names:
+`UnusedCode.java`, a class of the functions as static methods, or `unused_code.py`, the functions; `None` leaves it
+out with a warning (`ArchiveLayout.default` writes it in its global code's format). Reading recognizes such a module by
+its reserved name (`ModuleId.holdsUnusedCode`, Layer 1's `Program.unusedCode`) and lowers its functions as module
+functions before the start (`def main()`, Java's first `main`), where converting Snap places detached scripts; so an
+archive reads back as its single file does (`UnusedCodeLayoutSpec`).
 
 Each writer writes the Normalized form: no normalizing pattern rewrites anything a writer writes, alone or as a whole
 (`WritingRoundTripLawSpec`).

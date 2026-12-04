@@ -360,7 +360,8 @@ dissolved, so they read its variables.
 
 Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
 `unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)
-and exports as a separate loose script, so scripts are never merged. Empty source remains an empty program across all conversions, including
+and exports as a separate loose script, so scripts are never merged. A single Java or Python text keeps them as these
+functions; an archive writes them as a module of their own ([project formats](programming-project-formats.md#writing-a-project)). Empty source remains an empty program across all conversions, including
 a green flag in Snap. `StructuredProgrammingStateSpec` tests these contracts.
 
 Language-specific spellings are printer concerns: Snap slots hold a string's text (never its

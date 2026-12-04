@@ -34,11 +34,21 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
   private def parsedType(hint: PythonTypeHint): NeutralType = PythonTypeLowering.lowered(hint)
 
   lazy val program: NeutralProgram = {
-    val statements = pythonProgram.globalCode.flatMap(_.statements)
+    val statements = withUnusedCode(pythonProgram.globalCode.flatMap(_.statements), pythonProgram.unusedCode.flatMap(_.statements))
     given ProgramNames = ProgramNames(statements.flatMap(usedNames).toSet, assignedNames(statements),
       statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet)
     NeutralProgram(withClassInitializers(this.statements(statements)))
   }
+
+  /** The module code with the unused code's statements ([[Program.unusedCode]]) before its start, `def main()` and the
+    * call `main()` that end it as the writer writes them, else after it.
+    */
+  private def withUnusedCode(global: Vector[PythonStatement[Adjusted]], unused: Vector[PythonStatement[Adjusted]]): Vector[PythonStatement[Adjusted]] =
+    global.takeRight(2) match {
+      case Vector(start: PythonFunctionDef[Adjusted] @unchecked, PythonExpressionStatement(_, PythonCall(_, PythonName(_, "main"), Vector())))
+          if start.name == "main" && start.parameters.isEmpty => global.dropRight(2) ++ unused ++ global.takeRight(2)
+      case _ => global ++ unused
+    }
 
   /** Assignments `Owner.name = value` right after `class Owner`, to class attributes declared without a value, are
     * their initializers, as the printer writes values that call the class's methods (Java runs them in field order,

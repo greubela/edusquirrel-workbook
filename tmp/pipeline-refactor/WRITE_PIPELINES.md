@@ -10,6 +10,8 @@ is deleted (Java's operator symbols in `OperatorIntrinsics`, casts in `Conversio
 `BeToJava`). W6 dropped: Java writes no library code (libraries are the state's dependencies, exported as files) and
 Python's imports and helpers depend on the program's calls, so `BeToPython` writes them. Open: Turtle and System as
 intrinsic themes (`BeToPython.standardTurtleNames`, the binder's by-name resolution). W9 is done (`SnapSpelling`).
+Unused code: a single text keeps the `unused_code` functions; `BeToJava` / `BeToPython` write them apart for archives
+(class `UnusedCode`, module `unused_code`, `LanguageWriter.writeWithUnusedCodeApart`).
 
 ```
 BeExpression ─ beToJava (one match; type-dependent choices) → RawProgram (normalized Java, one module per class)
