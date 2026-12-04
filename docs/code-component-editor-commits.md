@@ -1,7 +1,5 @@
 # Code component editor: drafts and commits
 
-Status: implemented (stream S4 of [GOALS.md](../tmp/pipeline-refactor/GOALS.md)).
-
 The Java and Python structure editor (`CodeComponentEditor`) keeps what the student types apart from the answer.
 Typing never waits for parsing; the answer (central Var, `ProgrammingStateInternalRepresentation`) changes only when a
 draft is committed and holds committed text only. The one other write is an opened Python answer put in
@@ -106,15 +104,12 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
   (`FragmentCodeEditor.committed`, `FragmentSource.committedSince`): the selection follows a renamed function and the
   mode widens to a fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;`
   typed after a method stays in the Function mode until Ctrl+S, which opens the class.
-- A committed rename keeps the mode on the renamed entry (`Position.renamed`): with as many classes, and in the
-  selected entry's class as many members, as before, and exactly one of the selected kind named anew, the selection
-  moves to it (`main1` → `main2` stays in the Function mode on `main2`; a renamed class keeps Class mode and its
-  members). Otherwise the fallbacks above apply.
-- Ctrl/Cmd+click on a class or function name commits the drafts, then chooses the definition in the committed
-  diagram, like a click in the diagram ([navigation](eva-editor-programming-state.md)).
-- A fragment editor mounted by a new choice shows the chosen fragment: on mount it locates its fragment in a
-  transaction of its own, after the choice's (`FragmentCodeEditor` mount refresh), so the fragment of its last mount,
-  e.g. a method edited before leaving the Function mode, never replaces it (`JavaCodeComponentEditorSpec`,
+- A committed rename keeps mode and selection (`Position.renamed`, `CodeComponentNavigation.rename`): with as many
+  classes, and in the selected entry's class as many members, as before and exactly one of the selected kind named
+  anew, the selection moves to it (`main1` → `main2` stays in Function mode on `main2`).
+- Ctrl/Cmd+click on a name commits, then navigates ([structure editors](eva-editor-programming-state.md#structure-editors)).
+- A fragment editor mounted by a new choice locates its fragment in a transaction of its own, after the choice's, so
+  the fragment of its last mount never replaces the chosen one (`JavaCodeComponentEditorSpec`,
   `PythonCodeComponentEditorSpec`: «… never reaches another method chosen afterwards»).
 - The diagram's boxes, flags, notes and marks still show the drafts. A selected entry that a draft makes unreadable is
   therefore not highlighted until the draft reads again or commits.
@@ -144,11 +139,9 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
 - Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `typed`,
   `sizes`, `automatic`, `forced`, `rewrites`, `pending`, `rebased`), `DraftParts.scala` and `vm/editing/text/ProgramOwners.scala` (`of`,
   `written` with the owners' pieces); tests in `ProgramCommitsSpec`, `DraftPartsSpec`, `ProgramOwnersSpec`.
-- Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala`,
-  `CodeComponentCommits.scala` (commits, commit status), `CodeComponentEditor.scala` (views, navigation wiring); fragment
-  editors (`MemberCodeEditor`, `OwnerCodeEditor`) through `FragmentSource`, showing the editor's `ProgramOverlays`. Behaviour (drafts only on keystrokes, pause,
-  held-back rewrites, Ctrl+S, button, requests, unmount, MAJOR/MINOR, impossible drafts, Eva warnings and switch) in
-  `JavaCodeComponentEditorSpec`.
+- Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala` and
+  `CodeComponentCommits.scala` (commits, commit status); the editor's other parts are listed under
+  [structure editors](eva-editor-programming-state.md#structure-editors). Behaviour in `JavaCodeComponentEditorSpec`.
 - Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab warnings, `ProgramRunState`),
   `WorkbookEvaEditor.environment` (MINOR Var, commit requests).
 

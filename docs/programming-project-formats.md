@@ -4,7 +4,7 @@
 owns `readText`, asynchronous `readProject` and synchronous `writeProject`. Reading returns
 `Future[Either[ProjectError, RawProgram]]`; malformed input does not fail the Future.
 These methods do not parse, translate, guess roles or split source. Writing a program (`toRaw`, `toBytes`) is the
-language writers' job (see [Writing a project](#writing-a-project)); reading layers and editor-state migration are separate work.
+language writers' job ([writing a project](#writing-a-project)); reading is the [conversion pipeline](programming-conversions.md).
 
 The public models are in [`vm/conversion/project`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/project).
 `RawProgram` is an ordered collection of `RawModule`s plus program dependencies. Each module has a relative `ModuleId`,
@@ -111,3 +111,30 @@ to the shared tree, so the editor's Java state stays class-based.
 
 Each writer writes the Normalized form: no normalizing pattern rewrites anything a writer writes, alone or as a whole
 (`WritingRoundTripLawSpec`).
+
+## Downloads and imports
+
+The editor's download ([`ProjectDownload`](../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectDownload.scala))
+writes `ProgrammingStateConverter.toBytes` in the format of the state's language: `BlueJ(title)` for Java, a single
+`.py`, Snap `.xml` or Eva `.evacode` file otherwise, named `InfoUtil.downloadName` (time, then subject) plus the
+extension. When nothing is saved, the failed step's localized message is shown beside the button
+(`ProjectDownloadSpec` pins every language's download).
+
+The Import button ([`ProjectImportDialog`](../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectImportDialog.scala))
+opens a dialog with a file area and a code area; the last one used is previewed and imported. The logic is
+[`ProgramImport`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ProgramImport.scala) (`ProgramImportSpec`),
+on the public converter API only:
+
+- **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
+  which also takes an archive with its manifest at the root), pasted code through `readText`. One Java, Python or Snap
+  module becomes a state by `readState`, an `.evacode` file by the state's serializer, other programs (several BlueJ
+  classes, a `.jsh`) by `toBeExpression(raw)`.
+- **Detection** (`ProgramImport.detect`): XML holding a Snap project is Snap; otherwise Java or Python, whichever parse
+  leaves fewer unreadable spans (`SourceView.unreadable`); ties go to the answer's language, then Java. The user can
+  override it.
+- **Libraries:** the state depends only on the libraries of the exercise's starting answer
+  (`EvaEditorEnvironment.startingAnswer`); those it holds or calls beyond them (`calledLibraries`) are listed as not
+  provided, never added.
+- **Preview and import** (debounced, in a Future): the language, `unsupportedParts`, relevant reading changes and what
+  converting to the answer's language does (`conversionAnalysis`). A blocked conversion disables Import; Import writes
+  `convertToLanguage(state, answer's language)` as a MAJOR change, like a language switch.
