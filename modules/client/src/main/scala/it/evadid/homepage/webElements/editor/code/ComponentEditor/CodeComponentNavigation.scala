@@ -33,9 +33,11 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   /** The current mode and selection. */
   def position: Position = Position(configuredMode.now(), selected.now())
 
+  /** A transition that keeps the position writes nothing: the configuration it belongs to stays as it is. */
   private def move(transition: Position => Position): Unit = {
-    val next = transition(position)
-    Var.set(configuredMode -> next.mode, selected -> next.selection)
+    val current = position
+    val next = transition(current)
+    if next != current then Var.set(configuredMode -> next.mode, selected -> next.selection)
   }
 
   /** A click in the diagram, or an entry that was just added. */
