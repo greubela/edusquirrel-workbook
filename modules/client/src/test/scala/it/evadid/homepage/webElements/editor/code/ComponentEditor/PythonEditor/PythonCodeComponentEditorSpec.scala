@@ -61,6 +61,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("without a TEMPORARY answer, an opened answer is not reordered") {
+    val text = "print(1)\n\nclass Box:\n    pass\n\nprint(Box())"
+    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(text, Python))
+    mountedAsync(view(editor(state)))(_ => later(200).map(_ => assertEquals(state.now().text, text)))
+  }
+
   test("an opened answer already in definition order, or one that cannot be ordered, is not written") {
     Seq("import json\n\nclass Box:\n    pass\n\nprint(Box())", "n = int(input())\n\nclass Grid:\n    size = n\n\nprint(Grid.size)").foldLeft(Future.unit) {
       (done, text) => done.flatMap { _ =>

@@ -61,8 +61,9 @@ final case class CodeComponentEditorState(
   [definition order](programming-conversions.md#entry-points-and-empty-programs).
 - **Definition order on opening:** an opened Python answer whose module code sits on both sides of a class is put in
   definition order once per editor, in a Future (`ProgrammingStateInternalRepresentation.inDefinitionOrder`), and
-  written only if that changes it, as a TEMPORARY answer (`EvaEditorEnvironment.temporaryAnswer`). A program that
-  cannot be ordered safely stays as it is; text typed at the blank line joining its module code then stays ambiguous.
+  written only if that changes it, as a TEMPORARY answer (`EvaEditorEnvironment.temporaryAnswer`); without that Var
+  nothing is reordered, so opening never writes a MAJOR answer. A program that cannot be ordered safely stays as it
+  is; text typed at the blank line joining its module code then stays ambiguous.
 - Timing: the automatic commit is computed in a Future 1 s after the drafts last changed (`debounce` + `flatMapSwitch`);
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts

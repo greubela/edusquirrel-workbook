@@ -11,7 +11,7 @@ import it.evadid.util.logging.Logger
   * exercise's default answer. Editors that keep drafts ([[EvaCommitControls]]) write commits leaving drafts to
   * `partialAnswer` (the answer as a MINOR change; Eva's answer without one) and commit everything on
   * `commitRequests` (before grading or running). An opened Python answer whose module code sits on both sides of a
-  * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; Eva's answer without one).
+  * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; without one it is not reordered).
   */
 final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, humanLanguage: Signal[HumanLanguage],
     projectName: String = "program",
