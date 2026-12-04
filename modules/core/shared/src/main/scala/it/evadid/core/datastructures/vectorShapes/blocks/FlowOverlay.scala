@@ -226,11 +226,14 @@ enum FlowShape {
         val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 2 * segment)
         flow.changeFirstOpenPath(_ => rightToLeft).changeFirstOpenPath(_ => leftToRight)
       case ElseIfSplit =>
-        // The crossing takes the row's first three segments and turns straight on to the nested decision, which lies
-        // three segments above the row's bottom.
+        // The crossing takes the row's first three segments; the path taken on leaves it level, straight on to above
+        // the nested decision, which lies three segments above the row's bottom.
         val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 5 * segment)
-        val leftToRight = FlowShape.cross(flow.firstOpenPath, extra, segment, true, FlowStroke.ActiveFalse, 0.0)
-          .changeLastPath(_.horizontalLineWithWidth(half).verticalLineWithHeight(2 * segment))
+        val toMeeting = FlowShape.toMeeting(flow.firstOpenPath, extra, segment, true)
+        val leftToRight = flow.firstOpenPath.changeLastPath(_ => toMeeting).appendSegment(FlowSegment(
+          SvgPathBuilder(toMeeting.current).lineToRel(Dimension(segment / 2.0, segment / 2.0))
+            .horizontalLineWithWidth(half + segment * FlowShape.columnSegments / 2 - segment / 2.0)
+            .verticalLineWithHeight(2.5 * segment), true, FlowStroke.ActiveFalse))
         val decision = leftToRight.lastSegment.path.current
         val falsePath = SvgPathBuilder(decision).lineToRel(Dimension(-half, half)).lineToRel(Dimension(0.0, 3 * segment - half))
           .verticalLineWithHeight(extra / 2)
@@ -323,21 +326,29 @@ object FlowShape {
   }
 
   /** Moves `path` into the neighbouring column after half the row's `extra` height and a segment, then runs `after`
-    * on and the other half of `extra` when that is not zero.
+    * on and the other half of `extra`.
     */
   private def cross(path: FlowPath, extra: Double, segment: Double, toTheRight: Boolean, stroke: FlowStroke,
                     after: Double): FlowPath = {
     def x(distance: Double) = if toTheRight then distance else -distance
-    // Between the two columns' flow lines: half a segment, a step, the crossing and the same back.
     val step = segment * FlowShape.columnSegments / 2 - segment
+    val meeting = toMeeting(path, extra, segment, toTheRight)
     // The paths take their new styles where they meet, in the middle of the crossing.
-    val toMeeting = path.lastSegment.path.verticalLineWithHeight(extra / 2).verticalLineWithHeight(segment)
+    val fromMeeting = SvgPathBuilder(meeting.current).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
+      .horizontalLineWithWidth(x(step)).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
+      .verticalLineWithHeight(after).verticalLineWithHeight(extra / 2)
+    path.changeLastPath(_ => meeting).appendSegment(FlowSegment(fromMeeting, true, stroke))
+  }
+
+  /** `path` down half the row's `extra` height and a segment, then half way into the neighbouring column: between the
+    * two columns' flow lines lie half a segment, a step, the crossing and the same back.
+    */
+  private def toMeeting(path: FlowPath, extra: Double, segment: Double, toTheRight: Boolean): SvgPathBuilder[Double] = {
+    def x(distance: Double) = if toTheRight then distance else -distance
+    val step = segment * FlowShape.columnSegments / 2 - segment
+    path.lastSegment.path.verticalLineWithHeight(extra / 2).verticalLineWithHeight(segment)
       .lineToRel(Dimension(x(segment / 2.0), segment / 2.0)).horizontalLineWithWidth(x(step))
       .lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
-    val fromMeeting = SvgPathBuilder(toMeeting.current).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
-      .horizontalLineWithWidth(x(step)).lineToRel(Dimension(x(segment / 2.0), segment / 2.0))
-    val continued = if after > 0 then fromMeeting.verticalLineWithHeight(after).verticalLineWithHeight(extra / 2) else fromMeeting
-    path.changeLastPath(_ => toMeeting).appendSegment(FlowSegment(continued, true, stroke))
   }
 }
 
