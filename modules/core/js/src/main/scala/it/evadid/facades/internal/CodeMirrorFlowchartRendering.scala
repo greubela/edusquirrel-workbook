@@ -38,19 +38,34 @@ private[evadid] object CodeMirrorFlowchartRendering {
     svg
   }
   /** Line 0: the non-editable line above the first one, where a graph whose start shares the first line with a
-    * statement starts instead. It is one line high, holds no text and is shown only while the chart has a row on it.
+    * statement starts instead. It is one line high, or `minHeight` if its rows need more, holds no text and is shown
+    * only while the chart has a row on it.
     */
-  private class Header extends WidgetType {
-    override def eq(other: WidgetType): Boolean = other.isInstanceOf[Header]
+  private class Header(val minHeight: Option[Double]) extends WidgetType {
+    override def eq(other: WidgetType): Boolean = other match {
+      case header: Header => header.minHeight == minHeight
+      case _ => false
+    }
     override def toDOM(view: View): dom.Element = {
-      val header = dom.document.createElement("div")
+      val header = dom.document.createElement("div").asInstanceOf[dom.html.Div]
       header.setAttribute("class", "cm-flowchart-header")
       header.setAttribute("aria-hidden", "true")
+      minHeight.foreach(height => header.style.minHeight = s"${height}px")
       header
     }
   }
-  private def header: DecorationSet = Libraries.Decoration.set(js.Array(
-    Libraries.Decoration.widget(js.Dynamic.literal(widget = new Header, block = true, side = -1)).range(0)), false)
+  /** The header line while the chart has a row on it, and the minimum height of each line whose rows need more than
+    * its text; a line's height is then the larger of both.
+    */
+  private def decorations(chart: Flowchart, state: State): DecorationSet = {
+    val header = Option.when(chart.rows.contains(0))(Libraries.Decoration.widget(js.Dynamic.literal(
+      widget = new Header(chart.minLineHeights.get(0)), block = true, side = -1)).range(0))
+    val lines = chart.minLineHeights.toList.sortBy(_._1).filter((line, _) => line >= 1 && line <= state.doc.lines).map {
+      (line, height) => Libraries.Decoration.line(js.Dynamic.literal(
+        attributes = js.Dynamic.literal(style = s"min-height: ${height}px"))).range(state.doc.line(line).from)
+    }
+    Libraries.Decoration.set(js.Array((header.toList ++ lines)*), true)
+  }
 
   /** The height of the document text in a line block, without the block widgets beside it. */
   private def textHeight(block: BlockInfo): Double = block.`type` match {
@@ -74,7 +89,8 @@ private[evadid] object CodeMirrorFlowchartRendering {
     }
   }
   /** Charts are requested for the document and the heights of its lines (with the header line at index 0), so
-    * each row is drawn at its line's size.
+    * each row is drawn at its line's size; lines grow to the chart's `minLineHeights`, which then requests a chart for
+    * the new heights.
     */
   def extension(chartForDoc: (String, Seq[Double]) => Future[Flowchart]): Extension = {
     val ready = Libraries.StateEffect.define[Flowchart]()
@@ -149,14 +165,15 @@ private[evadid] object CodeMirrorFlowchartRendering {
         }
       }
     }, js.Dynamic.literal())
-    val headerField = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
+    // Until the next chart, the decorations follow the edited lines.
+    val lineField = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
       create = (() => Libraries.Decoration.none): js.Function0[DecorationSet],
       update = ((current: DecorationSet, transaction: Transaction) =>
-        transaction.effects.find(_.is(ready)).map(_.value.asInstanceOf[Flowchart]).fold(current)(chart =>
-          if chart.rows.contains(0) then header else Libraries.Decoration.none)
+        transaction.effects.find(_.is(ready)).map(_.value.asInstanceOf[Flowchart])
+          .fold(current.map(transaction.changes))(decorations(_, transaction.state))
       ): js.Function2[DecorationSet, Transaction, DecorationSet],
       provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]))
-    js.Array[Extension](field, headerField, analysis, Libraries.gutter(js.Dynamic.literal(
+    js.Array[Extension](field, lineField, analysis, Libraries.gutter(js.Dynamic.literal(
       `class` = "cm-flowchart-gutter", renderEmptyElements = true,
       lineMarker = ((view: View, line: js.Dynamic) => {
         val current = view.state.field(field)

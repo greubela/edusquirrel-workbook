@@ -362,7 +362,9 @@ object CodeMirror {
   final case class FlowchartSlice(image: String, width: Double, height: Double,
                                   top: Double, span: Double, x: Double = 0) derives ReadWriter
   final case class FlowchartRow(slices: List[FlowchartSlice], title: String = "") derives ReadWriter
-  final case class Flowchart(width: Double, rows: Map[Int, FlowchartRow]) derives ReadWriter
+  /** `minLineHeights`: the height in pixels each line (0: the header line) needs at least for its rows. */
+  final case class Flowchart(width: Double, rows: Map[Int, FlowchartRow], minLineHeights: Map[Int, Double] = Map.empty)
+    derives ReadWriter
   object Flowchart { val empty: Flowchart = Flowchart(1, Map.empty) }
 
   final case class EditorConfig(

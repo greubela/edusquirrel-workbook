@@ -79,8 +79,8 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
 
   private def replaced(index: Int, path: FlowPath): Seq[FlowPath] = paths.updated(index, path)
 
-  def startNewPathAtOrigin(): FlowOverlayBuilder =
-    startNewPath(FlowPath(FlowPathStatus.Open, List(FlowSegment(SvgPathBuilder(Point(0.0, 0.0)), true, FlowStroke.Active))))
+  def startNewPathAt(start: Point[Double]): FlowOverlayBuilder =
+    startNewPath(FlowPath(FlowPathStatus.Open, List(FlowSegment(SvgPathBuilder(start), true, FlowStroke.Active))))
 
   def startNewPath(path: FlowPath): FlowOverlayBuilder = copy(paths = paths :+ path)
 
@@ -170,8 +170,9 @@ enum FlowShape {
     val extra = math.max(0.0, lineHeight - segment * minHeightInSegments)
     this match {
       case ProgramStarter =>
+        // The path starts one segment above its row, at the left edge.
         val height = lineHeight + segment
-        flow.startNewPathAtOrigin()
+        flow.startNewPathAt(Point(0.0, center.y - lineHeight / 2 - segment))
           .changeFirstOpenPath(_.changeLastPath(_.moveToRel(Dimension(3 * segment, height / 2)).lineToRel(Dimension(0.0, height / 2))))
           .addDecoration(FlowDecorationKind.StartTriangle, Point(center.x, center.y - segment / 2))
       case ProgramStopper =>
@@ -358,13 +359,15 @@ final case class FlowLayout(lines: Seq[FlowLine]) {
     strips ++ own
   }
 
-  /** Draws the overlay for rows of the given heights; the first row starts one segment below the origin. */
-  def overlay(rendering: BlockRenderingConfig, heights: Seq[Double]): FlowOverlayBuilder = {
+  /** Draws the overlay for rows of the given heights; the first row starts `top` (by default one segment) below the
+    * origin.
+    */
+  def overlay(rendering: BlockRenderingConfig, heights: Seq[Double], top: Option[Double] = None): FlowOverlayBuilder = {
     require(heights.size == lines.size, "Every flow row needs a height")
     val segment = rendering.segmentSize
     val widths = columnWidths(segment)
     val centers = widths.scanLeft(0.0)(_ + _).zip(widths).map((offset, width) => offset + width / 2)
-    stacked.zip(heights).foldLeft((FlowOverlayBuilder(Nil, Nil), segment)) {
+    stacked.zip(heights).foldLeft((FlowOverlayBuilder(Nil, Nil), top.getOrElse(segment))) {
       case ((builder, top), ((line, stack), height)) =>
         val centerY = top + height / 2
         val nested = stack.reverse.zip(centers).foldLeft(builder) {

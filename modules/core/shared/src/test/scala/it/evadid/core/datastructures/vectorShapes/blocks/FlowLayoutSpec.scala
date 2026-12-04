@@ -31,7 +31,7 @@ class FlowLayoutSpec extends FunSuite {
   }
 
   test("handled paths reopen while paused and finished paths retain their status") {
-    val path = FlowOverlayBuilder(Nil, Nil).startNewPathAtOrigin().firstOpenPath
+    val path = FlowOverlayBuilder(Nil, Nil).startNewPathAt(Point(0.0, 0.0)).firstOpenPath
     val paused = path.copy(status = FlowPathStatus.Paused)
     val finished = path.copy(status = FlowPathStatus.Finished)
     val handled = path.changeLastPath(_.verticalLineWithHeight(20))
