@@ -218,14 +218,17 @@ test('Run and the green flags are greyed out with the reason while a draft canno
   const left = 'Your changes cannot be committed and run like this, as they change how the code after them reads ' +
     '(e.g. an unclosed bracket, string or comment):';
   try {
-    // Python, as in the GdP workbook's first exercise: text typed before main is a draft of the module code once it reads.
+    const unavailable = 'This program cannot currently be executed with the shared programming model.';
+    const unread = (line, text) => `${unavailable}\n• line ${line}: “${text}” cannot be read: please check its syntax. ` +
+      'This statement can neither run nor be converted.';
+    // Python, as in the GdP workbook's first exercise: text typed before main is a draft of the module code.
     const python = await openEditor(browser, {which: 'first', language: 'Python'});
     await written(python.page, 'def main():\n    forward(10)\n\n\nmain()\n', 1);
-    // Unfinished, the call swallows what follows it: the draft stays, Run and the flag say where.
+    // Unfinished, it does not read: a forced commit would write it, so Run and the flag say what cannot be read, and where.
     await replace(python.page, 'def main():\n    forward(10)', 'import turtle\ndef main():\n    turtle.forward(');
     await flagsUntil(python.page, 1, true);
-    const reason = left + '\n• main';
-    assert.deepEqual(await runEntries(python.page, python.panel, python.editor, left),
+    const reason = unread(3, 'turtle.forward(');
+    assert.deepEqual(await runEntries(python.page, python.panel, python.editor, unavailable),
       {run: {disabled: true, title: reason, greyed: true, status: reason}, flags: [{disabled: true, title: reason, greyed: true}]});
     await replace(python.page, 'turtle.forward(', 'turtle.forward(10)');
     await committed(python.page, 1);
@@ -233,18 +236,25 @@ test('Run and the green flags are greyed out with the reason while a draft canno
     assert.match(await python.editor.locator('.cm-content').textContent(), /^import turtle/);
     assert.deepEqual(python.errors, []);
 
-    // Java: an unclosed bracket swallowing the next class makes the program a draft, which a forced commit writes; as
-    // that program does not read, it cannot run: Run and every flag say what cannot be read, and where.
+    // Java: an unclosed bracket in the main method of the only class changes how the rest of its class reads; the
+    // draft stays behind, so Run and the flag name it.
     const java = await openEditor(browser);
+    const single = program.slice(0, program.indexOf('\n\nclass Other'));
+    await written(java.page, single, 1);
+    await replace(java.page, 'System.out.println("first");', 'if (true) {\n    System.out.println("first");');
+    await flagsUntil(java.page, 1, true);
+    const named = left + '\n• Drawing.main(String[])';
+    assert.deepEqual(await runEntries(java.page, java.panel, java.editor, left),
+      {run: {disabled: true, title: named, greyed: true, status: named}, flags: [{disabled: true, title: named, greyed: true}]});
+    // Swallowing the next class, it makes the program a draft, which a forced commit writes; as that program does not
+    // read, it cannot run: Run and every flag say what cannot be read, and where.
     await written(java.page, program, 2);
     await replace(java.page, 'System.out.println("first");', 'if (true) {\n    System.out.println("first");');
     await flagsUntil(java.page, 2, true);
-    const unavailable = 'This program cannot currently be executed with the shared programming model.';
-    const unread = unavailable + '\n• line 1: “public class Drawing {” cannot be read: please check its syntax. ' +
-      'This statement can neither run nor be converted.';
+    const swallowed = unread(1, 'public class Drawing {');
     assert.deepEqual(await runEntries(java.page, java.panel, java.editor, unavailable),
-      {run: {disabled: true, title: unread, greyed: true, status: unread},
-        flags: [{disabled: true, title: unread, greyed: true}, {disabled: true, title: unread, greyed: true}]});
+      {run: {disabled: true, title: swallowed, greyed: true, status: swallowed},
+        flags: [{disabled: true, title: swallowed, greyed: true}, {disabled: true, title: swallowed, greyed: true}]});
     assert.deepEqual(java.errors, []);
   } finally { await browser.close(); }
 });

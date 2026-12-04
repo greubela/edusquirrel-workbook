@@ -68,12 +68,12 @@ of what a run executes: the answer as a forced commit of the editor's drafts wri
 | State | When | Run and flags |
 | --- | --- | --- |
 | `Pending` | the forced commit is computed or its answer analysed | disabled, no reason |
-| `Blocked` | the forced commit leaves drafts (`EvaCommitControls.forcedLeft`), or its answer has no Python form | disabled, greyed out; the reason (the definitions left, or the located unreadable/unsupported source by line) as console status, tooltip and description |
+| `Blocked` | the forced commit leaves drafts (`EvaCommitControls.forcedLeft`), or its answer has no Python form or holds text that cannot be read (Python, which runs as written, has a form even then) | disabled, greyed out; the reason (the definitions left, or the located unreadable/unsupported source by line) as console status, tooltip and description |
 | `Runnable` | otherwise | enabled; a warning icon, tooltip and description list what the forced commit rewrites |
 
 For example, the console reads «Dieses Programm kann mit dem gemeinsamen Programmiermodell derzeit nicht ausgeführt
-werden.» followed by «• Zeile 3: „int y = = ;“ kann nicht gelesen werden: …», or, for a draft the commit leaves,
-«Deine Änderungen können so nicht übernommen und ausgeführt werden, …» followed by «• main».
+werden.» followed by «• Zeile 3: „turtle.forward(“ kann nicht gelesen werden: …», or, for a draft the commit leaves,
+«Deine Änderungen können so nicht übernommen und ausgeführt werden, …» followed by «• Main.main(String[])».
 
 ## Console log
 

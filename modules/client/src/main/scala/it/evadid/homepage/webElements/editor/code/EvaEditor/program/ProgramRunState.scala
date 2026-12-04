@@ -44,8 +44,9 @@ enum ProgramRunState {
 object ProgramRunState {
   /** The run state of `answer`, what a run executes, given the definitions whose drafts the forced commit writing it
     * leaves (`None` while that commit is computed) and what it rewrites (`warning`): pending until both are known and
-    * `answer` is analysed; blocked while drafts are left, as the run would not execute them, or while `answer` has no
-    * Python form; else runnable.
+    * `answer` is analysed; blocked while drafts are left, as the run would not execute them, while `answer` has no
+    * Python form or while it holds text that cannot be read (Python, which runs as written, has a form even then);
+    * else runnable.
     */
   def of(answer: Signal[ProgrammingState], left: Signal[Option[Seq[StructurePath]]], warning: Signal[Option[String]],
       analyzer: ProgramAnalyzer, labels: EvaEditorLabels): Signal[ProgramRunState] =
@@ -56,8 +57,10 @@ object ProgramRunState {
         case (Status.Pending, _, _, _, _, _, _) => Pending
         case (Status.Failed(reason), _, _, unavailable, _, _, _) => Blocked(s"$unavailable ($reason)")
         case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion) => analysis.python.fold(
-          reason => Blocked(unreadable(analysis, texts, conversion.line).fold(s"$unavailable ($reason)")(listed(unavailable, _))),
-          _ => Runnable(found))
+          reason => Blocked(located(analysis, Set(SourceWarning.Kind.Unreadable, SourceWarning.Kind.Unsupported), texts, conversion.line)
+            .fold(s"$unavailable ($reason)")(listed(unavailable, _))),
+          _ => located(analysis, Set(SourceWarning.Kind.Unreadable), texts, conversion.line)
+            .fold(Runnable(found))(unread => Blocked(listed(unavailable, unread))))
       }.distinct
 
   /** `heading` with one line per item. */
@@ -67,11 +70,12 @@ object ProgramRunState {
   private def where(path: StructurePath): String =
     if path.label.nonEmpty then path.label else path.definitions.lastOption.fold("")(_.label)
 
-  /** The located source an analysis could not read or represent, which keeps a program from running: one line per
-    * warning, at its line; `None` without such warnings.
+  /** The located source of `kinds` an analysis found, which keeps a program from running: one line per warning, at its
+    * line; `None` without such warnings.
     */
-  private def unreadable(analysis: ProgramAnalysis, texts: Map[SourceWarning.Kind, String], line: String): Option[Seq[String]] = {
-    val found = analysis.warnings.filter(warning => warning.kind == SourceWarning.Kind.Unreadable || warning.kind == SourceWarning.Kind.Unsupported)
+  private def located(analysis: ProgramAnalysis, kinds: Set[SourceWarning.Kind], texts: Map[SourceWarning.Kind, String],
+      line: String): Option[Seq[String]] = {
+    val found = analysis.warnings.filter(warning => kinds(warning.kind))
     Option.when(found.nonEmpty)(found.map(warning =>
       s"${line.replace("{line}", warning.startLine.toString)}: ${texts(warning.kind).replace("{name}", warning.subject)}"))
   }

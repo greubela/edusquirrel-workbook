@@ -1,6 +1,8 @@
 # Programming conversions
 
 For lossless module/file/archive storage before parsing, see [project formats (Layer 0)](programming-project-formats.md).
+The [pipeline overview](programming-pipeline-overview.html) (open it in a browser) shows every step by layer and language, each
+pipeline's route and how the pipelines build on each other; `PipelineOverviewSpec` keeps its step catalogue in line with the code.
 
 ## Hard rule: three converters, one implementation each
 
