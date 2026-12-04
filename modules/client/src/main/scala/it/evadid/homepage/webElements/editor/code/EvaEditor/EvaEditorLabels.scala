@@ -5,6 +5,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgrammingExecutionLabels, SourceWarningLabels}
 import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockEditorLabels
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapEditorSettings
@@ -28,7 +29,7 @@ final case class EvaEditorLabels(
     sourceWarnings: SourceWarningLabels,
     blocks: BlockEditorLabels,
     snap: SnapEditorSettings.Labels,
-    python: it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels,
+    python: PythonEditorLabels,
     java: JavaEditorLabels
 )
 
@@ -51,7 +52,7 @@ object EvaEditorLabels {
     sourceWarnings = SourceWarningLabels(text),
     blocks = BlockEditorLabels.fromContent(text),
     snap = SnapEditorSettings.Labels.fromContent(text),
-    python = new it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels(text),
-    java = JavaEditorLabels.fromContent(text)
+    python = PythonEditorLabels(text),
+    java = JavaEditorLabels(text)
   )
 }

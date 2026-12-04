@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentCodeEditor, FragmentSource, ProgramOverlays}
@@ -11,7 +10,6 @@ import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, Fra
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** Python in a [[CodeComponentEditor]]: its module (`__main__`) and classes, functions edited in a
   * [[PythonFunctionEditor]], the module and classes in a [[PythonClassEditor]], and the [[PythonStructureDialog]].
@@ -67,8 +65,5 @@ object PythonComponentLanguage {
   private val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
 
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Python, "",
-    answer => ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(Python)) {
-      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Python => value
-    }((_, value) => value),
     context => PythonComponentLanguage(context.labels.python))
 }

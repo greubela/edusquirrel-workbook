@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EditorAppearance
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EditorAppearance, ProgrammingStateView}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaClassDiagramControls, EvaCommitControls, EvaConfigControls, EvaConversionController, EvaEditorContext, EvaEditorTab, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeEditorClicks, CodeMirrorEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
@@ -327,12 +327,15 @@ object CodeComponentEditor {
     case Mode.Program => Key.ModeFull
   }
 
-  /** The Eva tab of `tabLanguage`, editing the answer as Java or Python (its `view` of Eva's answer) with
-    * `componentLanguage`; commits that leave drafts are written to the view of Eva's partial answer.
+  /** The Eva tab of `tabLanguage` (Java or Python), editing Eva's answer while it is a structured answer of that
+    * language with `componentLanguage`; commits that leave drafts are written to the same view of Eva's partial answer.
     */
   def evaTab(tabLanguage: ProgrammingLanguage, tabCss: String,
-      view: Var[ProgrammingState] => Var[ProgrammingStateInternalRepresentation],
       componentLanguage: EvaEditorContext => CodeComponentLanguage): EvaEditorTab = new EvaEditorTab {
+    private def view(answer: Var[ProgrammingState]): Var[ProgrammingStateInternalRepresentation] =
+      ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(tabLanguage)) {
+        case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == tabLanguage => value
+      }((_, value) => value)
     override val language: ProgrammingLanguage = tabLanguage
     override val css: String = tabCss
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {

@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.UmlEntityKey
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentCodeEditor, FragmentSource, ProgramOverlays}
@@ -11,7 +10,6 @@ import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, Fra
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.text.ProgramEntryPoint
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** Java in a [[CodeComponentEditor]]: its classes, methods edited in a [[JavaFunctionEditor]], classes in a
   * [[JavaClassEditor]], and the [[JavaStructureDialog]].
@@ -63,8 +61,5 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
 
 object JavaComponentLanguage {
   val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Java, " eva-editor--java",
-    answer => ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(Java)) {
-      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Java => value
-    }((_, value) => value),
     context => JavaComponentLanguage(context.labels.java))
 }
