@@ -31,10 +31,12 @@ object MainEntry {
     *    the Normalized layer, where a main guard is module code) calls a module function `main()` or the `main` of a
     *    module class (`Main.main()`) without arguments.
     *
-    * Kept per program; the trees come from the cached Parsed and Normalized layers.
+    * Kept per program; the trees come from the cached Parsed and Normalized layers, the definitions from the modules'
+    * views ([[Pipelines.definitionPaths]]).
     */
   private[conversion] val step: SyncPipeline[RawProgram, Vector[MainEntry]] = new SyncPipeline[RawProgram, Vector[MainEntry]] {
-    override val steps: Vector[PipelineStepInfo] = Pipelines.parse.steps ++ Pipelines.python.normalize.steps :+ info
+    override val steps: Vector[PipelineStepInfo] =
+      (Pipelines.parse.steps ++ Pipelines.python.normalize.steps ++ Pipelines.definitionPaths.steps).distinct :+ info
     override def apply(raw: RawProgram): PipelineResult[Vector[MainEntry]] =
       Pipeline.continue(Pipelines.parse(raw)) { parsed =>
         val starts: PipelineResult[Vector[ParsedAstElement]] = parsed match {
@@ -42,7 +44,7 @@ object MainEntry {
             PipelineResult.Succeeded(MoveMainMethodsToGlobalCode[Parsed](read.texts).starts(read.program).map(_._2))
           case ParsedProgram.Python(read) => Pipelines.python.normalize(read).map(normalized => pythonStart(normalized.program).toVector)
         }
-        Pipeline.continue(starts)(found => ProgrammingStateConverter.definitionPaths(raw).map(definitions =>
+        Pipeline.continue(starts)(found => Pipelines.definitionPaths(raw).map(definitions =>
           found.flatMap(function => definitions.get(function.origin.module).map { (language, defined) =>
             val offset = function.span.start
             val path = StructurePath.at(defined, language, offset)
