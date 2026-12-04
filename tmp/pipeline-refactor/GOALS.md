@@ -297,7 +297,7 @@ the base; later streams get their own branch and PR into the base, which merges 
     Tests: `UmlStructureSelectorSpec`, the Java/Python component editor specs, `ProgrammingExecutionPanelSpec`,
     `tools/dev/main-flags.browser.test.mjs` (end to end, Pyodide).
   - *UI part 2 done (gutter, after S4):* running from Run or a flag force-commits through S4's `requestCommit`. A flag
-    sits in the run gutter on each main's first line (`CodeMirrorRunFlags` gutter of `data-line` buttons, clicks
+    sits in the run gutter on each main's first line (`CodeMirrorLineMarkers` gutter, flag first, of `data-line` buttons, clicks
     handled by `CodeMirrorEditor.mainRuns`; `CodeComponentEditor.printedFlags` maps the analysed text's
     `span.startLine` to the shown text through `UncommittedMarks.shownLines`; fragment editors localize them). Flags keep the last analysis's mains while drafts are unbalanced, stay enabled then (the diagram's
     entries are disabled individually, `UmlStructureSelector.editable`), and carry Run's warning
