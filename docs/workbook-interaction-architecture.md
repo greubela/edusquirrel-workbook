@@ -99,6 +99,11 @@ grading was requested (the check button) or when its `runningBehavior` (`RUN_ALW
 Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
 automatically. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. Programming exercises share `ProgrammingHintScaffolder`.
+Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
+and optional public task ID for hints. The runtime scaffolder is derived from
+that value and the exercise's initial answer; it is not persisted in the
+configuration. Recreate-shape grading retains the existing order: drawing,
+command limits, structure checks, then the supplied test suite.
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without

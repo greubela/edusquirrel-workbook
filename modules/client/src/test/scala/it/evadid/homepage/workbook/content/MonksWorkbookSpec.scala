@@ -36,6 +36,17 @@ class MonksWorkbookSpec extends FunSuite {
     js.Object.keys(js.JSON.parse(json).asInstanceOf[js.Object]).toList.map(_.toLowerCase)
   }
 
+  test("programming exercise IDs, history keys and live format stay fixed") {
+    val programming = workbook.allChildrenFullSubtree.collect {
+      case task: it.evadid.workbook.abstractions.WorkbookInteractionElement[?]
+          if task.defaultValue.isInstanceOf[ProgrammingState] => task
+    }
+    val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4")
+    assertEquals(programming.map(_.elementId), ids)
+    assertEquals(programming.map(_.keyForSerialization), ids.map(_ + "_history"))
+    assertEquals(programming.map(_.interactionFormat.name), Seq.fill(ids.size)("TurtleRecreateShapeInteractionFormat"))
+  }
+
   test("each language map holds exactly the keys the workbook uses, in order of first use") {
     val used = usedKeys(workbook).distinct
     val universal = mapKeys("universal")

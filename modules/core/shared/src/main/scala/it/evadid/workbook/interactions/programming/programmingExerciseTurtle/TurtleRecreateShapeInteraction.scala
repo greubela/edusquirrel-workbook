@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
-import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.interactions.programming.{ProgrammingGraders, ProgramTraceAnnotator}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -47,13 +47,14 @@ case class TurtleRecreateShapeInteraction
 
   def exerciseConfig: RecreateTurtleDidacticConfig = customExerciseConfig.getOrElse(RecreateTurtleDidacticConfig.defaultDidacticConfig)
 
-  override val gradingElements: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]] =
+  val graders: ProgrammingGraders = ProgrammingGraders(
     List(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++
-      TurtleCommandUsageGrader.forLimits(elementId, exerciseConfig.maxCommandUsage) ++ structureTests ++ testSuite.toList.flatMap(_.graders)
+      TurtleCommandUsageGrader.forLimits(elementId, exerciseConfig.maxCommandUsage) ++ structureTests ++ testSuite.toSeq.flatMap(_.graders),
+    instructionText)
+  override val gradingElements = graders.availableGraders
   override val annotationElements = List(ProgramTraceAnnotator())
   /** The hint button asks about the current program against the public task text. */
-  override val scaffoldingElement: Option[ProgrammingHintScaffolder] = instructionText.map(task => new ProgrammingHintScaffolder(
-    ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))
+  override val scaffoldingElement = graders.scaffolderFor(defaultValue)
 
 }
 
