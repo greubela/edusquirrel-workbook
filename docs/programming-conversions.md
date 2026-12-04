@@ -151,6 +151,15 @@ of a library the state does not depend on keeps its written name. Turtle calls n
 (`BeIntrinsic.Turtle`, `KnownDependencies.libraryOf`); console output is built in. `TurtleFunctionality` stays the
 runtime side: the operations, their library class and the decoding of drawing commands.
 
+Editors show where reading binds code to a built-in as gutter information ([conversion analysis](#conversion-analysis)):
+`ConversionAnalysis.intrinsics` holds, per line of a one-module state, the distinct `IntrinsicUse`s of its calls
+(intrinsic, `IntrinsicThemeId`, meaning in English and German from `IntrinsicMeanings`), e.g. Java `prime[p]` and
+Python `prime[p]` → "list item (get)", `new boolean[p]` → "new list of p items", `forward(10)` → "turtle command
+forward", `System.out.println` → "print". It comes from the binder's records, not from the text: neutral statements and
+fields carry the `origin` of the source statement they were lowered from, the binder records what it builds from each
+(`ParsedSources.statement`, `ReadProgram.sourceOrigins`), and a line lists the intrinsic calls in its statements outside
+their nested statements. A call the program's own definitions shadow is no built-in and is not listed.
+
 Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
 requires a root `System`, an `out2` attribute and its receiver's method. Generated
 stubs make the exported structure compile; they do not implement unknown behavior.
@@ -612,7 +621,8 @@ losses), and per target a `TargetConversion`: `Blocked(error, message)` (the rea
 without diagnostics, otherwise `WithChanges` with reading's and the writer's diagnostics. Applied patterns whose change is
 not [relevant](#applied-patterns-and-diagnostics) are left out of both: they are no changes. Each `ConversionChange` keeps
 its layer, step, kind and message, the span it was reported at (`location`; module-less spans lie in the only text
-module) and the path of the innermost definition holding it. It is serializable with literal tags (`blocked`,
+module) and the path of the innermost definition holding it. `intrinsics` ([`IntrinsicLine`](#libraries-and-built-ins))
+are information, no change. It is serializable with literal tags (`blocked`,
 `lossless`, `with-changes`) and runs in the page's analysis worker (`WorkerCommands.conversionAnalysis`).
 
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a

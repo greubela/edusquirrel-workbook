@@ -58,7 +58,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case (owner: S.ClassDef) +: rest =>
       def open(field: S.Field) = field.isStatic && field.initial.isEmpty
       val (values, after) = rest.foldLeft((Vector.empty[(String, NeutralExpression)], Vector.empty[NeutralStatement])) {
-        case ((values, Seq()), S.AssignMember(E.Name(name), member, value)) if name == owner.name &&
+        case ((values, Seq()), S.AssignMember(E.Name(name), member, value, _)) if name == owner.name &&
             !values.exists(_._1 == member) && owner.fields.exists(field => field.name == member && open(field)) =>
           (values :+ (member -> value), Vector.empty)
         case ((values, after), statement) => (values, after :+ statement)
@@ -88,7 +88,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         definition = unsupported.definition.orElse(Option.unless(summon[ProgramNames].insideFunction)(value.asDefinition).flatten))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
       case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.span))
-      case other => other
+      case other => S.located(other, value.span)
     }
 
   private def unsupported(node: PythonAstElement[Adjusted], reason: String): NeutralStatement = S.Unsupported(text(node), reason, unparsable = false)
@@ -278,7 +278,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val earlier = done.filter(_.isStatic).map(_.name).toSet
         val value = field.value.map(expression).map(E.renamed(_) { case name if earlier(name) => E.Member(E.Name(definition.name), name) })
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
-        done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic)
+        done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.span))
       }
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText)
     }

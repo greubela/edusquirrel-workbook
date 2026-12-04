@@ -19,8 +19,8 @@ class CollectionIntrinsicsSpec extends FunSuite {
 
   /** The values the program assigns, in order. */
   private def assigned(program: NeutralProgram): Seq[NeutralExpression] = program.subtree.collect {
-    case S.Assign(_, _, value) => value
-    case S.Declare(_, _, Some(value)) => value
+    case S.Assign(_, _, value, _) => value
+    case S.Declare(_, _, Some(value), _) => value
   }.toSeq
 
   private def java(main: String) = neutral(Java, s"import java.util.*;\nclass Main {\npublic static void main(String[] args) {\n$main\n}\n}\n")
@@ -36,7 +36,7 @@ class CollectionIntrinsicsSpec extends FunSuite {
 
   test("Python type hints name sets and dictionaries") {
     val program = neutral(Python, "s: set[int] = set()\nd: dict[str, float] = {}\n")
-    assertEquals(program.subtree.collect { case S.Assign(_, Some(hint), _) => hint }.toSeq,
+    assertEquals(program.subtree.collect { case S.Assign(_, Some(hint), _, _) => hint }.toSeq,
       Seq(NeutralType.SetOf(NeutralType.Integer), NeutralType.DictOf(NeutralType.Text, NeutralType.Numeric)))
   }
 
@@ -71,8 +71,8 @@ class CollectionIntrinsicsSpec extends FunSuite {
     assertEquals(assigned(program), Seq(E.SetOf(Nil), E.SetOf(Seq(one, two)), E.SetOf(Seq(one, two)),
       E.DictOf(Nil), E.DictOf(Seq(a -> one, b -> two)), E.DictOf(Seq(a -> one))))
     val hints = program.subtree.collect {
-      case S.Declare(_, hint, _) => hint
-      case S.Assign(_, Some(hint), _) => hint
+      case S.Declare(_, hint, _, _) => hint
+      case S.Assign(_, Some(hint), _, _) => hint
     }.toSet
     assertEquals(hints, Set(NeutralType.SetOf(NeutralType.Integer), NeutralType.DictOf(NeutralType.Text, NeutralType.Integer)))
   }

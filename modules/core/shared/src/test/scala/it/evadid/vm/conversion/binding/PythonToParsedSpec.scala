@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement, NeutralTree, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -13,12 +13,26 @@ import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import munit.FunSuite
 
 class PythonToParsedSpec extends FunSuite {
+  /** The statements read from `source`, without the origins of definitions, unsupported parts and simple statements
+    * (loops written as such keep theirs).
+    */
   private def parse(source: String): Seq[NeutralStatement] =
-    Pipelines.python.toNeutral(PythonFrontend.single(source)).orThrow.statements.map {
-      case function: S.FunctionDef => function.copy(origin = None)
-      case unsupported: S.Unsupported => unsupported.copy(origin = None)
-      case other => other
-    }
+    Pipelines.python.toNeutral(PythonFrontend.single(source)).orThrow.statements.map(unlocated)
+
+  private def unlocated(statement: NeutralStatement): NeutralStatement = NeutralTree.withBodies(statement match {
+    case function: S.FunctionDef => function.copy(origin = None)
+    case unsupported: S.Unsupported => unsupported.copy(origin = None)
+    case value: S.Declare => value.copy(origin = None)
+    case value: S.Assign => value.copy(origin = None)
+    case value: S.AssignMember => value.copy(origin = None)
+    case value: S.AssignIndex => value.copy(origin = None)
+    case value: S.If => value.copy(origin = None)
+    case value: S.Repeat => value.copy(origin = None)
+    case value: S.For => value.copy(origin = None)
+    case value: S.Return => value.copy(origin = None)
+    case value: S.Evaluate => value.copy(origin = None)
+    case other => other
+  })(_.map(unlocated))
 
   test("simple statements, comments and declarations map to neutral statements") {
     assertEquals(parse("pass\n# note\nx: float\ny: bool = True\nz = None\nx += 2\nself_less.value = 3\n"), Seq(
@@ -83,7 +97,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("type hints map named, union and unknown types") {
     val hints = parse("a: str\nb: None\nc: int | str\nd: date\ne: Turtle\nf: Any\ng: Number\nh: void\n").collect {
-      case S.Declare(_, hint, _) => hint
+      case S.Declare(_, hint, _, _) => hint
     }
     assertEquals(hints, Seq(NeutralType.Text, NeutralType.Unit, NeutralType.Union(Seq(NeutralType.Integer, NeutralType.Text)),
       NeutralType.Date, NeutralType.Named("Turtle"), NeutralType.AnyValue, NeutralType.Numeric, NeutralType.Unit))
@@ -91,7 +105,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("expressions map calls, method calls, members and unsupported forms") {
     val evaluated = parse("turtle.forward(10)\nwalker.legs.move(1)\nmake()(2)\nnot ready\npoint.x\nitems[0]\n[1, 2]\nlambda v: v\n").collect {
-      case S.Evaluate(expression) => expression
+      case S.Evaluate(expression, _) => expression
     }
     assertEquals(evaluated.take(2), Seq(E.Call(Seq("turtle", "forward"), Seq(E.Literal("10"))),
       E.Call(Seq("walker", "legs", "move"), Seq(E.Literal("1")))))
@@ -103,7 +117,7 @@ class PythonToParsedSpec extends FunSuite {
 
   test("subscript assignments replace list items and try statements are unsupported") {
     parse("items[0] = 1\n") match {
-      case Seq(S.AssignIndex(E.Name("items"), E.Literal("0"), E.Literal("1"), true)) => ()
+      case Seq(S.AssignIndex(E.Name("items"), E.Literal("0"), E.Literal("1"), true, _)) => ()
       case other => fail(s"Unexpected $other")
     }
     parse("try:\n    x = 1\nexcept ValueError:\n    pass\n") match {
@@ -154,7 +168,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
-    val evaluated = parse("forward(items[0])\nmake().draw(1)\nprint((n := 3))\nwalker.legs[0].move()\n").collect { case S.Evaluate(e) => e }
+    val evaluated = parse("forward(items[0])\nmake().draw(1)\nprint((n := 3))\nwalker.legs[0].move()\n").collect { case S.Evaluate(e, _) => e }
     evaluated.head match {
       case E.Call(Seq("forward"), Seq(E.Index(E.Name("items"), E.Literal("0"), _, true))) => ()
       case other => fail(s"Unexpected $other")
@@ -168,7 +182,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("type hints accept common spellings from other languages") {
-    val hints = parse("a: boolean\nb: string\nc: any\nd: double\ne: unit\nf: datetime\n").collect { case S.Declare(_, hint, _) => hint }
+    val hints = parse("a: boolean\nb: string\nc: any\nd: double\ne: unit\nf: datetime\n").collect { case S.Declare(_, hint, _, _) => hint }
     assertEquals(hints, Seq(NeutralType.Boolean, NeutralType.Text, NeutralType.AnyValue, NeutralType.Numeric, NeutralType.Unit, NeutralType.Date))
   }
 

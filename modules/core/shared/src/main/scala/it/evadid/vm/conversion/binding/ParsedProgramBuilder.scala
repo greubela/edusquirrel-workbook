@@ -67,9 +67,9 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     * its type.
     */
   private def typedCounters(statements: Seq[NeutralStatement]): Seq[NeutralStatement] = statements match {
-    case S.Declare(name, typeHint, None) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
+    case S.Declare(name, typeHint, None, _) +: (loop: S.For) +: rest if loop.variable == name && loop.typeHint.isEmpty =>
       loop.copy(typeHint = Some(typeHint)) +: typedCounters(rest)
-    case S.Declare(name, _, None) +: (loop: S.ForEach) +: rest if loop.variable == name => loop +: typedCounters(rest)
+    case S.Declare(name, _, None, _) +: (loop: S.ForEach) +: rest if loop.variable == name => loop +: typedCounters(rest)
     case first +: rest => first +: typedCounters(rest)
     case _ => Seq.empty
   }
@@ -80,10 +80,17 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   private def defineParameter(parameter: NeutralParameter): ParseStep[BeDefineVariable] = defineVariable(parameter.name, dataType(parameter.typeHint))
 
+  /** `parsed` built, recorded as coming from the source statement it was read from: definitions record their own. */
   private def statement(parsed: NeutralStatement): ParseStep[BeExpression] = parsed match {
+    case _: S.ClassDef | _: S.FunctionDef => statementValue(parsed)
+    case _ => statementValue(parsed).flatMap(built => S.originOf(parsed).fold(ParseStep.pure(built))(span =>
+      ParseStep(context => (built, context.withSources(_.statement(built, span))))))
+  }
+
+  private def statementValue(parsed: NeutralStatement): ParseStep[BeExpression] = parsed match {
     case definition: S.ClassDef => buildClass(definition)
     case definition: S.FunctionDef => buildFunction(definition)
-    case S.Declare(name, typeHint, initial) => for {
+    case S.Declare(name, typeHint, initial, _) => for {
       variable <- defineVariable(name, dataType(typeHint))
       value <- ParseStep.traverse(initial.toList)(typedExpression(_, dataType(typeHint)))
     } yield variable.copy(initValue = value.headOption)
@@ -91,12 +98,12 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     // scope's loops count with.
     case S.Global(names) =>
       ParseStep.traverse(names)(name => ParseStep(_.globalVariable(name))).map(_ => BeExpression.pass)
-    case S.Assign(name, Some(typeHint), value) => for {
+    case S.Assign(name, Some(typeHint), value, _) => for {
       variable <- defineVariable(name, dataType(typeHint))
       built <- typedExpression(value, variable.variableType)
     } yield BeAssignVariable(variable, built)
     // Python's `a op= b` changes a set in place; other values are assigned `a op b`.
-    case S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change))) => for {
+    case S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)), _) => for {
       first <- expression(target)
       second <- expression(change)
       built <- (first.staticInformationExpression.staticType, second.staticInformationExpression.staticType) match {
@@ -109,13 +116,13 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
         case _ => binary(operator, first, second).flatMap(assigned(name, _))
       }
     } yield built
-    case S.Assign(name, None, value) => expression(value).flatMap(assigned(name, _))
-    case S.AssignMember(receiver, member, value) =>
+    case S.Assign(name, None, value, _) => expression(value).flatMap(assigned(name, _))
+    case S.AssignMember(receiver, member, value, _) =>
       expression(E.Member(receiver, member)).flatMap {
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
         case _ => expression(value).map(unknownAssignment(s"${describe(receiver)}.$member", _))
       }
-    case S.AssignIndex(receiver, index, value, fromEnd) => for {
+    case S.AssignIndex(receiver, index, value, fromEnd, _) => for {
       list <- expression(receiver)
       position <- indexOf(list, receiver, index, fromEnd)
       built <- expression(value)
@@ -133,7 +140,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
         case _ => located(BeExpressionUnsupported(s"del ${describe(receiver)}[...]", Some(language), "Only dictionary entries can be deleted."), origin)
       }
     } yield built
-    case S.If(condition, thenBody, elseBody) => for {
+    case S.If(condition, thenBody, elseBody, _) => for {
       test <- expression(condition)
       thenBranch <- body(thenBody)
       elseBranch <- body(elseBody)
@@ -142,11 +149,11 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       test <- expression(condition)
       repeated <- body(loopBody)
     } yield BeWhile(BeSequence.conditionalBody(List(test)), repeated)
-    case S.Repeat(times, loopBody) => for {
+    case S.Repeat(times, loopBody, _) => for {
       count <- expression(times)
       repeated <- body(loopBody)
     } yield BeRepeatNr(count, repeated)
-    case S.For(variable, start, end, loopBody, direction, typeHint) => for {
+    case S.For(variable, start, end, loopBody, direction, typeHint, _) => for {
       first <- expression(start)
       last <- expression(end)
       // The variable of the loop's own scope; a new one has the declared type, else Python's `range` counts with whole numbers.
@@ -175,8 +182,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
           else s"for $variable in ${describe(collection)}:", Some(language), "Only lists, sets and dictionaries can be iterated."), origin)
       }
     }
-    case S.Return(value) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
-    case S.Evaluate(value) => expression(value)
+    case S.Return(value, _) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
+    case S.Evaluate(value, _) => expression(value)
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
     case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
@@ -244,7 +251,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
       (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(_._1), field.visibility),
-        initial.fold(sources)(_._2.sources))
+        initial.fold(sources)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
   }
@@ -261,10 +268,14 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1), field.visibility),
-        value.fold(sources)(_._2.sources))
+        value.fold(sources)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.toList, after)
   }
+
+  /** `sources` with the initial value `built` of `field` recorded as coming from the field's declaration. */
+  private def fieldSource(field: S.Field, built: BeExpression, sources: ParsedSources): ParsedSources =
+    field.origin.fold(sources)(sources.statement(built, _))
 
   private def classSignatures(definition: S.ClassDef, context: ParseContext): (BeDefineClass, ParsedSources) = {
     val (attributes, instanceSources) = fields(definition, context)

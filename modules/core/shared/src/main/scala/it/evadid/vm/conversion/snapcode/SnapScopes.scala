@@ -15,7 +15,7 @@ private[vm] object SnapScopes {
 
   /** The variables `node` assigns, reads or counts with. */
   def names(node: NeutralElement): Set[String] = nodes(node).collect {
-    case S.Assign(name, _, _) => key(name)
+    case S.Assign(name, _, _, _) => key(name)
     case E.Name(name) => key(name)
     case loop: S.For => key(loop.variable)
     case loop: S.ForEach => key(loop.variable)
@@ -50,7 +50,7 @@ private[vm] object SnapScopes {
         (done :+ typedStatement, after)
       }
     def statementIn(value: NeutralStatement, bound: Set[String]): (NeutralStatement, Set[String]) = value match {
-      case S.Assign(name, None, assigned) if !bound(key(name)) && declares(key(name)) =>
+      case S.Assign(name, None, assigned, _) if !bound(key(name)) && declares(key(name)) =>
         (S.Assign(name, Some(SnapValueTypes.neutral(typeOf(name))), assigned), bound + key(name))
       case assignment: S.Assign => (assignment, bound + key(assignment.name))
       case declaration: S.Declare => (declaration, bound + key(declaration.name))

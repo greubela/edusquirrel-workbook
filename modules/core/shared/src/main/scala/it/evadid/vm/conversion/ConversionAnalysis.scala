@@ -27,14 +27,22 @@ enum TargetConversion derives ReadWriter {
   @key("with-changes") case WithChanges(changes: Vector[ConversionChange])
 }
 
+/** The shared built-ins reading binds the code of one line to ([[it.evadid.vm.conversion.intrinsics.IntrinsicUse]]),
+  * each once, in source order: `location` is the first statement starting on the line (`span.startLine` is the line),
+  * `path` the innermost definition holding it.
+  */
+final case class IntrinsicLine(location: PipelineLocation, path: Option[StructurePath], uses: Vector[intrinsics.IntrinsicUse])
+    derives ReadWriter
+
 /** What converting a program changes ([[ProgrammingStateConverter.conversionAnalysis]]): what reading it into the shared
   * tree changes (`reading`: the relevant patterns it applies and the parts it makes unsupported, located by definition)
   * and, per target language, whether converting is possible and what it changes. Patterns whose change is not relevant
   * ([[PatternInfo.relevant]], e.g. Java's main methods moved to global code) are no changes: what editors note, warn of
-  * and hold back from automatic commits comes from here. The worker computes it for the page.
+  * and hold back from automatic commits comes from here. `intrinsics` are what reading maps to shared built-ins, per
+  * line: information, no change. The worker computes it for the page.
   */
-final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, TargetConversion])
-    derives ReadWriter
+final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, TargetConversion],
+    intrinsics: Vector[IntrinsicLine] = Vector.empty) derives ReadWriter
 
 object ConversionAnalysis {
   /** The definitions of each text module of a program with its language, by module. */
@@ -66,6 +74,34 @@ object ConversionAnalysis {
       case found => TargetConversion.WithChanges(found)
     }
   }
+
+  /** The calls of shared built-ins in `read`, a program of one text module (binding records spans without their module),
+    * per line of that module: each statement and field value binding records ([[ReadProgram.sourceOrigins]]) with the
+    * built-ins called in it outside its nested statements, those of a line joined.
+    */
+  private[conversion] def intrinsicLines(read: ReadProgram, definitions: Definitions): Vector[IntrinsicLine] =
+    Option.when(definitions.size == 1)(definitions.head).toVector.flatMap { case (module, (language, defined)) =>
+      import it.evadid.vm.code.abstractions.BeExpression
+      import it.evadid.vm.code.tree.BeExpressionReference
+      import it.evadid.vm.code.usage.BeFunctionCall
+      val roots = read.sourceOrigins
+      def uses(value: BeExpression, root: Boolean): Vector[intrinsics.IntrinsicUse] =
+        if !root && roots.contains(SourceIdentity(value)) then Vector.empty
+        else (value match {
+          case call: BeFunctionCall => intrinsics.IntrinsicMeanings.use(call, language).toVector
+          case _ => Vector.empty
+        }) ++ value.structureInfo.getChildren(false, it.evadid.vm.types.BeScope.GlobalScope()).toVector.flatMap {
+          case BeExpressionReference(_, child) => uses(child, root = false)
+          case _ => Vector.empty
+        }
+      roots.toVector.map((identity, span) => span -> uses(identity.value, root = true)).filter(_._2.nonEmpty)
+        .groupBy(_._1.startLine).toVector.sortBy(_._1).map { (_, found) =>
+          val ordered = found.sortBy(_._1.start)
+          val first = ordered.head._1
+          IntrinsicLine(PipelineLocation(Some(module), first), Some(StructurePath.at(defined, language, first.start)),
+            ordered.flatMap(_._2).distinct)
+        }
+    }
 
   /** The definitions of `raw`'s text modules; none for other programs. */
   private[conversion] def definitionsOf(raw: Option[RawProgram]): Definitions =

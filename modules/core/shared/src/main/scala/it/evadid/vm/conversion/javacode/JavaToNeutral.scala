@@ -155,7 +155,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   /** A module variable: a static field of global code, or of loose code. */
   private def moduleField(field: JavaVariableDeclaration[Adjusted], scope: Scope): Seq[NeutralStatement] =
-    unsupportedType(field.javaType).fold(Seq(S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope)))))(reason =>
+    unsupportedType(field.javaType).fold(Seq[NeutralStatement](S.Declare(field.name, parsedType(field.javaType), field.value.map(expression(_, scope)),
+      Some(field.span))))(reason =>
       Seq(S.Unsupported(text(field), reason, unparsable = false)))
 
   /** The static methods of the unused code's classes (`UnusedCode.java`) and its methods outside a class
@@ -280,7 +281,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         // A static field is the class's own variable; inside the class its name means `Owner.name`.
         val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
           field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic,
-          visibility = visibility(field.modifiers)))
+          visibility = visibility(field.modifiers), origin = Some(field.span)))
         S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers))
       }
     }
@@ -347,7 +348,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case unsupported: S.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)),
         definition = unsupported.definition.orElse(value.asDefinition.filter(_.typeToDefine != it.evadid.vm.conversion.layer.StructureType.Variable)))
       case loop: S.ForEach => loop.copy(origin = Some(value.span))
-      case other => other
+      case other => S.located(other, value.span)
     }
   }
 

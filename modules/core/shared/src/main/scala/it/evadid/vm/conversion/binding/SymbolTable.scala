@@ -354,14 +354,23 @@ private[conversion] object SymbolTable {
     }
   }
 
-  /** What binding recorded about the source: where built definitions and placeholders came from (functions by the span
-    * of their declaration, placeholders, unsupported or unreadable code, by identity, for located diagnostics), and the
-    * libraries the program calls without depending on them (their calls are part of its unknown dependency).
+  /** What binding recorded about the source: where built definitions and parts came from (functions by the span
+    * of their declaration; placeholders, unsupported or unreadable code, and each statement and field value read from a
+    * text, by identity, for located diagnostics and notes), and the libraries the program calls without depending on them
+    * (their calls are part of its unknown dependency).
     */
   final case class ParsedSources(functions: Map[SourceSpan, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], SourceSpan],
       missingLibraries: Set[BeDependency] = Set.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
+    /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
+      * locates it where reading knows one (a placeholder the statement is need not be another warning).
+      */
+    def statement(value: BeExpression, origin: SourceSpan): ParsedSources = value match {
+      case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => this
+      case _ if origins.contains(SourceIdentity(value)) => this
+      case _ => this.origin(value, origin)
+    }
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
   }
 
