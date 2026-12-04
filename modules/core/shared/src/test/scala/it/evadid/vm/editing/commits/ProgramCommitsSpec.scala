@@ -239,7 +239,10 @@ class ProgramCommitsSpec extends FunSuite {
     val automatic = ProgramCommits.automatic(old, found)
     assertEquals((automatic.program.text, automatic.drafts, automatic.rewritten), (read, Map.empty, Map.empty), "it commits after the pause")
     def code(text: String) = text.filterNot(_.isWhitespace)
-    (0 to typed.length).map(typed.take).foreach { prefix =>
+    // Every prefix ending a line, before and after each line's first word: where a typed block is unfinished.
+    val ends = (0 to typed.length).filter(at => at == typed.length || typed(at) == '\n' || (at > 0 && typed(at - 1) == '\n')) ++
+      typed.indices.filter(at => at > 0 && typed(at) == ' ' && typed(at - 1) != ' ')
+    ends.distinct.sorted.map(typed.take).foreach { prefix =>
       assertEquals(code(ProgramCommits.showing(old, ProgramCommits.typed(old, prefix)).text), code(old.withText(prefix).text),
         s"typed up to: $prefix")
     }

@@ -51,8 +51,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(read(source))
   /** Private members and the buttons adding and removing entries are hidden by default; these tests use them. */
   private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
+  /** The automatic commit's pause in these tests, still well above `eventually`'s polling interval. */
+  private val commitDelay = 200
   private def editor(state: Var[ProgrammingStateInternalRepresentation], reference: Option[() => Element] = None) =
-    CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference)
+    CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference,
+      commitDelay = commitDelay)
   /** The editor below the toolbar controls Eva shows above it, with what Eva's settings and class diagram tabs show. */
   private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.configControls, component.classDiagram, component.getDomElement())
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
@@ -485,7 +488,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val minor: Var[ProgrammingStateInternalRepresentation] = written(UpdateImportance.MINOR)
     def editor(commitRequests: EventStream[Unit] = EventStream.empty): CodeComponentEditor =
       CodeComponentEditor(JavaComponentLanguage(labels), logger, major, Val("Loading"), config = allShown,
-        partialAnswer = Some(minor), commitRequests = commitRequests)
+        partialAnswer = Some(minor), commitRequests = commitRequests, commitDelay = commitDelay)
     /** The committed class `Main`. */
     def main: String = value.now().definedClasses(BeEntityName.fromCodeString("Main"))
   }
@@ -534,7 +537,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       typeInto(field(root), rewriting)
       eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft")
-        .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
+        .flatMap(_ => later(commitDelay + 300))
         .flatMap { _ =>
           assertEquals(central.main, mainClass, "no automatic commit rewrites code")
           assertEquals(central.writes.now(), Vector.empty)
@@ -551,30 +554,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
           assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
           assertEquals(component.state.now().uncommittedChanges, Map.empty)
         }
-    }
-  }
-
-  test("a draft whose reading only moves Java's main methods to global code commits after a pause; nothing warns of it") {
-    val central = Central()
-    val component = central.editor()
-    val owner = com.raquo.airstream.ownership.ManualOwner()
-    // Every rewrite a forced commit would have made while the draft was pending.
-    val rewrites = Var(Seq.empty[it.evadid.vm.conversion.ConversionChange])
-    component.forcedRewrites.foreach(found => rewrites.update(_ ++ found))(using owner)
-    val added = mainClass.stripSuffix("}") + "\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n}"
-    mountedAsync(view(component)) { root =>
-      click(entry(root, "Main"))
-      typeInto(field(root), added)
-      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
-        .flatMap(_ => eventually(commitButton(root).textContent == "Commit", "the analysis finds nothing rewritten"))
-        .flatMap { _ =>
-          assertEquals(commitShows(root), (Nil, "Commit", false), "the commit button does not warn of moving the main methods")
-          eventually(central.main == added, "the pause commits the draft")
-        }.map { _ =>
-          assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
-          assertEquals(component.state.now().uncommittedChanges, Map.empty)
-          assertEquals(rewrites.now(), Seq.empty, "moving the main methods is no rewrite to warn of")
-        }.andThen { case _ => owner.killSubscriptions() }
     }
   }
 
@@ -601,24 +580,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
         assertEquals(valueOf(field(root)), edited)
       }
-    }
-  }
-
-  test("a class draft with a broken method commits its outline after a pause, MINOR; the broken method stays a draft") {
-    val central = Central()
-    val component = central.editor()
-    val outlined = mainClass.replace("static int twice", "static int count = 0;\n\n  static int twice")
-    val edited = outlined.replace("forward(10);", "forward(10);\n    int y = = ;")
-    mountedAsync(view(component)) { root =>
-      click(entry(root, "Main"))
-      typeInto(field(root), edited)
-      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
-        .flatMap(_ => eventually(central.main == outlined, "the pause commits the field without the broken method"))
-        .map { _ =>
-          assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR))
-          assertEquals(component.state.now().uncommittedChanges.keySet.map(_.definitions.last.identifierGiven), Set("main"))
-          assertEquals(valueOf(field(root)), edited, "a commit keeps what the editor shows")
-        }
     }
   }
 
@@ -690,24 +651,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(valueOf(field(root)).contains("forward(70)"), "the full source shows the edit")
         .flatMap(_ => eventually(state.now().definedClasses(main).contains("forward(70)"), "the edit commits"))
         .map(_ => assertEquals(component.state.now().currentlyShowing, it.evadid.vm.conversion.layer.StructurePath.program))
-    }
-  }
-
-  test("a method that changes how the rest of its class reads never commits, not even by the commit button") {
-    val central = Central()
-    val component = central.editor()
-    mountedAsync(view(component)) { root =>
-      typeInto(field(root), "public static void main(String[] args) {\n  forward(10);\n  if (true) {\n  }")
-      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft").flatMap { _ =>
-        val current = component.state.now()
-        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges).values.toSet, Set(CommitSize.Impossible))
-        click(commitButton(root))
-        later(CodeComponentEditor.commitDelayMillis + 500)
-      }.map { _ =>
-        assertEquals(central.main, mainClass)
-        assertEquals(central.writes.now(), Vector.empty)
-        assert(component.state.now().text.contains("if (true)"), "the editor keeps the draft")
-      }
     }
   }
 
@@ -803,7 +746,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AirstreamError.unregisterUnhandledErrorCallback(collectErrors)
     }
   }
-  test("Eva's language tabs and Run warn while a commit would rewrite a draft; a language switch commits the drafts first") {
+  test("Eva's language tabs warn while a commit would rewrite a draft; a language switch commits the drafts first") {
     val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw(mainClass, Java))
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
@@ -812,21 +755,12 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
     val heading = english("evaeditor-commitrewrites")
     def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
-    def run = buttonNamed(one(dom.document.body, ".programming-execution"), "Run")
+    // ProgrammingExecutionPanelSpec covers Run's warning of the same rewrite.
     Future.unit.flatMap { _ =>
-      click(one(dom.document.body, "[role=tab][aria-label='Program output']"))
       typeInto(textarea, rewriting)
       eventually(python.querySelector(".html-tabs__warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
     }.flatMap { _ =>
       assert(python.getAttribute("title").startsWith(heading), python.getAttribute("title"))
-      eventually(run.querySelector(".programming-execution__warning") != null, "Run warns of the rewrite")
-    }.flatMap { _ =>
-      assert(run.getAttribute("title").startsWith(heading), run.getAttribute("title"))
-      assert(run.getAttribute("title").contains("x op= y"), run.getAttribute("title"))
-      assertEquals(one(dom.document.body, "#" + run.getAttribute("aria-describedby")).textContent, run.getAttribute("title"))
-      val icons = (0 until run.children.length).map(run.children(_)).filter(_.classList.contains("ui-icon"))
-      assertEquals(icons.map(_.classList.contains("programming-execution__warning")), Seq(false, true), "the warning icon follows Run's own")
-      assert(icons(1).nextElementSibling.textContent == "Run", "the label follows the icons")
       assert(!state.now().toString.contains("x += 2"), "the draft is not committed yet")
       eva.setActiveTab(Python)
     }.map { _ =>

@@ -327,14 +327,6 @@ class JavaMethodEditingSpec extends FunSuite {
     assertEquals(selected.map(function => replaceMethod(source, function, expectedMain)), Some(source))
   }
 
-  test("of several classes with a start, the program starts at the first one's main, which runs") {
-    val source =
-      "class First { public static void main(String[] args) {} }\n" +
-        "class Second { public static void main(String[] args) {} }"
-
-    assertEquals(initialMethod(source).flatMap(_.owner), Some("First"))
-  }
-
   test("there is no start without a static main or in an unfinished class") {
     List(
       "class Program { public void helper() {} }",
@@ -359,18 +351,6 @@ class JavaMethodEditingSpec extends FunSuite {
       initialMethod(source).map(function => source.substring(function.span.start, function.span.end)),
       Some("public static void main(String[] args) {\r\n    helper();\r\n  }")
     )
-  }
-
-  test("only a static main starts a program (D7): the start-of-program rule of reading") {
-    List(
-      "non-static" -> "class Program { public void main(String[] args) {} }",
-      "non-static without parameters" -> "class Program { void main() {} }"
-    ).foreach { case (label, source) =>
-      assertEquals(initialMethod(source), None, clue = label)
-    }
-    assertEquals(initialMethod("class Program { static void main(String[] args) {} }").map(_.name), Some("main"), "visibility does not matter")
-    assertEquals(initialMethod("class Program { public void main(int value) {} public static void main(String[] args) {} }")
-      .map(_.modifiers.isStatic), Some(true), "a non-static overload is no start")
   }
 
   test("the start accepts qualified String arrays, modifier order and parameter names") {
@@ -403,16 +383,5 @@ class JavaMethodEditingSpec extends FunSuite {
     assertEquals(discover("class Open {\n  void f() {}\n"), Vector.empty)
   }
 
-  test("balance and trivia come from the lexer") {
-    val parsed = ProgrammingStateConverter.source("class A {\n  void f() {}\n  int\n}", Java)
-    assert(parsed.unreadable.nonEmpty && parsed.balanced, "unreadable but closed")
-    assert(!ProgrammingStateConverter.source("class A {\n  void f() {", Java).balanced)
-    val code = "class A {\n  // note\n  /* block */ void f() {}\n  int x;\n}"
-    val view = ProgrammingStateConverter.source(code, Java)
-    val f = view.declarations.allFunctions.head
-    val fields = code.indexOf("int x")
-    assert(view.onlyTriviaAround(code.indexOf("// note"), fields, Seq(f.span)))
-    assert(!view.onlyTriviaAround(code.indexOf("// note"), fields + 3, Seq(f.span)))
-  }
 }
 

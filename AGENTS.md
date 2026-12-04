@@ -68,7 +68,7 @@ is fine.
 
 ## Pull requests
 
-Never push to the branch of a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, put the new commits on a new branch from the current base branch and open a new pull request.
+Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).
 
 ## Browser tests in agent containers
 
