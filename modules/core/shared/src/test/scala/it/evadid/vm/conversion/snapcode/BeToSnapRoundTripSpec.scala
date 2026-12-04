@@ -92,8 +92,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
       "class Main { public static void main(String[] args) { draw(7); draw(-7); } " +
       "static void draw(int steps) { int half = steps / 2; Turtle.forward(half); } }", Java, KnownDependencies.libraries)
     val result = ProgrammingStateConverter.convertToLanguage(java, SnapLanguage)
-    // Only the general warning remains that Java's fixed-width overflow is not preserved.
-    assert(result.messages.forall(_.text.contains("overflow")), result.messages.toString)
+    assertEquals(result.messages, Vector.empty)
     val snap = result.toOption.getOrElse(fail(result.messages.toString))
     val back = snap.toJavaState
     assertEquals(commands(java).map(_.args), List(List(3.0), List(-3.0)))

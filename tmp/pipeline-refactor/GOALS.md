@@ -99,7 +99,7 @@ Refactor:
   `StateConversion` (`private[conversion]`). The state's `toBeExpression`, `toJavaState`, … are their results (throwing).
 - Done (S2): `ConversionResult`/`ConversionInfo` are gone; `convertToLanguage` returns `PipelineResult[ProgrammingState]`
   with reading's diagnostics and the target writer's step (`LanguageWriter.diagnostics`, `PipelineDiagnosticKind.Loss`).
-  Done: the integer-width loss is Java's lowering step's `Loss` (`JavaFrontend.integerWidths`); the parts without a
+  Done: Java's unpreserved `int` overflow is documented, not reported (user decision); the parts without a
   form in the target fail the target's writing step (`StateConversion`).
 - Remaining removals: `CppParser`, `BeExpressionToLispString`, `TopLevelSplitter`, `PerReading`, `SnapProjectXml` are
   gone. `LegacyPayload` became `GdpDeployedData` (D5). S5 removed `SnapCustomBlockMerge` and the structure step.
