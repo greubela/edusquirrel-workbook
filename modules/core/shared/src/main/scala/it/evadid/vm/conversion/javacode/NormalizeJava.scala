@@ -80,7 +80,7 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
   private def declared(origin: Origin, brackets: Int): Origin = if brackets > 0 then origin.replacedBy(bracketsAfterName.id) else origin
 
   def variable(value: JavaVariableDeclaration[Parsed]): JavaVariableDeclaration[Normalized] =
-    JavaVariableDeclaration(declared(value.origin, value.bracketsAfterName), value.name, arrayOf(value.javaType, value.bracketsAfterName),
+    JavaVariableDeclaration(declared(value.origin, value.bracketsAfterName), value.name, value.nameSpan, arrayOf(value.javaType, value.bracketsAfterName),
       value.value.map(expression), value.modifiers, value.annotations.map(annotation), value.varargs)
 
   private def switchCase(value: JavaSwitchCase[Parsed]): JavaSwitchCase[Normalized] =

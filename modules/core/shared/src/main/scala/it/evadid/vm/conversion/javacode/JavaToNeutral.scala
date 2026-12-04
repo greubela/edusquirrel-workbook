@@ -326,7 +326,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * declaration with the type's default value of a variable a loop over a collection copies its items into.
     */
   private def counterDeclarations(values: Seq[JavaStatement[Adjusted]], scope: Scope): Seq[JavaStatement[Adjusted]] = values match {
-    case (declaration @ JavaVariableDeclaration(_, name, _, Some(initial), _, _, _, _)) +: (loop: JavaFor[Adjusted]) +: rest
+    case (declaration @ JavaVariableDeclaration(_, name, _, _, Some(initial), _, _, _, _)) +: (loop: JavaFor[Adjusted]) +: rest
         if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
     case first +: rest => first +: counterDeclarations(rest, first match {
@@ -338,7 +338,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   /** The variable a counting loop copies its counter into, see [[copiedCounter]]. */
   private def copiedInto(loop: JavaFor[Adjusted], scope: Scope): Option[String] = loop.init match {
-    case Seq(JavaVariableDeclaration(_, counter, _, Some(_), _, _, _, _)) => copiedCounter(counter, loop.body, scope).map(_._1)
+    case Seq(JavaVariableDeclaration(_, counter, _, _, Some(_), _, _, _, _)) => copiedCounter(counter, loop.body, scope).map(_._1)
     case _ => None
   }
 
@@ -363,9 +363,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       Seq(S.Unsupported(text(assignment), scope.unsupported(name), unparsable = false))
     case declaration: JavaVariableDeclaration[Adjusted] if unsupportedType(declaration.javaType).nonEmpty =>
       Seq(S.Unsupported(text(declaration), unsupportedType(declaration.javaType).get, unparsable = false))
-    case value @ JavaVariableDeclaration(_, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
-    case JavaVariableDeclaration(_, name, javaType, Some(initial), _, _, _, _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
-    case JavaVariableDeclaration(_, name, javaType, None, _, _, _, _) => Seq(S.Declare(name, parsedType(javaType)))
+    case value @ JavaVariableDeclaration(_, _, _, JavaType.Named("var"), _, _, _, _, _) => Seq(S.Unsupported(text(value), "Inferred var declarations have no shared type.", unparsable = false))
+    case JavaVariableDeclaration(_, name, _, javaType, Some(initial), _, _, _, _) => Seq(S.Assign(name, Some(parsedType(javaType)), expression(initial, scope)))
+    case JavaVariableDeclaration(_, name, _, javaType, None, _, _, _, _) => Seq(S.Declare(name, parsedType(javaType)))
     case JavaAssignment(_, target, JavaNarrowed(_, JavaBinary(_, _, operator, assigned))) =>
       Seq(assign(target, compoundValue(target, operator, assigned, scope), scope))
     case JavaAssignment(_, target, assigned) => Seq(assign(target, expression(assigned, scope), scope))
@@ -459,7 +459,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private val comparisons = Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual, JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)
 
   private def countingLoop(loop: JavaFor[Adjusted], scope: Scope): Option[Seq[NeutralStatement]] = loop match {
-    case JavaFor(_, Vector(declaration @ JavaVariableDeclaration(_, counter, _, Some(start), _, _, _, _)),
+    case JavaFor(_, Vector(declaration @ JavaVariableDeclaration(_, counter, _, _, Some(start), _, _, _, _)),
         Some(JavaBinary(_, JavaName(_, compared), comparison, limit)), Vector(update), body)
         if compared == counter && comparisons(comparison) =>
       def literal(value: JavaExpression[Adjusted]): Option[Int] = E.wholeNumber(expression(value, scope))

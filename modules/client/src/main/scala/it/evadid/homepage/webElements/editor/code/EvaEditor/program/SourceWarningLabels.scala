@@ -11,8 +11,9 @@ import it.evadid.vm.analysis.SourceWarning
 final class SourceWarningLabels(text: LanguageMapContentId => Signal[String]) {
   val all: Signal[Map[SourceWarning.Kind, String]] = Signal.combine(
     text(InteractionEditorLabel.SourceWarning("UnknownUse")), text(InteractionEditorLabel.SourceWarning("Unreadable")),
-    text(InteractionEditorLabel.SourceWarning("Unsupported"))).map { (unknown, unreadable, unsupported) =>
-      Map(SourceWarning.Kind.UnknownDependency -> unknown, SourceWarning.Kind.Unreadable -> unreadable,
-        SourceWarning.Kind.Unsupported -> unsupported)
+    text(InteractionEditorLabel.SourceWarning("Unsupported")), text(InteractionEditorLabel.SourceWarning("Redeclared"))).map {
+      (unknown, unreadable, unsupported, redeclared) =>
+        Map(SourceWarning.Kind.UnknownDependency -> unknown, SourceWarning.Kind.Unreadable -> unreadable,
+          SourceWarning.Kind.Unsupported -> unsupported, SourceWarning.Kind.Redeclared -> redeclared)
     }
 }

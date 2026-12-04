@@ -265,6 +265,15 @@ object ProgrammingStateConverter {
   def uses(raw: RawProgram, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
     parse(raw).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
 
+  /** Where the text of `raw` (one Java module) declares a local again while one of that name is in scope, which Java
+    * does not allow and reading takes as assigning the earlier one ([[javacode.JavaRedeclaredLocals]]): each name with
+    * the span it is written at, in source order; none for Python.
+    */
+  def redeclaredLocals(raw: RawProgram): Vector[(String, SourceSpan)] = parse(raw).toOption.fold(Vector.empty) {
+    case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaRedeclaredLocals.of)
+    case ParsedProgram.Python(_) => Vector.empty
+  }
+
   /** The parts of the text of `raw` (one Java or Python module) that reading keeps without a shared form, before binding
     * ([[UnsupportedPart]]); a reading that fails there is one part where it fails, if it names a place.
     */

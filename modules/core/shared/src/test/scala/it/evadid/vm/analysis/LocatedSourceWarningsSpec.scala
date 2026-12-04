@@ -57,4 +57,31 @@ class LocatedSourceWarningsSpec extends FunSuite {
     val warnings = ProgramAnalysis.of(ProgrammingState.fromRaw(text, Java)).warnings.filter(_.kind == SourceWarning.Kind.Unsupported)
     assertEquals(warnings.map(warning => (warning.startLine, warning.startColumn)), Seq((3, 28)))
   }
+
+  /** The redeclared locals of the Java `body` of `main` in a class with a field `count`: name, line and columns. */
+  private def redeclared(body: String, members: String = ""): Seq[(String, Int, Int, Int)] =
+    ProgramAnalysis.of(ProgrammingState.fromRaw(s"class Main {\n    static int count = 0;\n$members    public static void main(String[] args) {\n$body    }\n}\n",
+      Java)).warnings.filter(_.kind == SourceWarning.Kind.Redeclared).map(warning => (warning.subject, warning.startLine, warning.startColumn, warning.endColumn))
+
+  test("a Java local declared again while in scope is a warning at its name; reading keeps it") {
+    // The sieve: the loop's `p` is read as assigning the earlier `p`.
+    val sieve = "        int n = 30;\n        int p = n + 1;\n        for (int p = 2; p * p <= n; p++) { System.out.println(p); }\n"
+    assertEquals(redeclared(sieve), Seq(("p", 6, 18, 19)))
+    val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n$sieve    }\n}\n", Java))
+    assertEquals(analysis.warnings.map(_.kind), Seq(SourceWarning.Kind.Redeclared), "the program still reads")
+    // A nested block redeclaring the method's local, and a parameter redeclared as a local.
+    assertEquals(redeclared("        int total = 0;\n        if (total == 0) { int total = 1; }\n"), Seq(("total", 5, 31, 36)))
+    assertEquals(redeclared("", "    static void f(int x) {\n        int x = 1;\n    }\n"), Seq(("x", 4, 13, 14)))
+    // Several declarators, a for-each, catch and lambda parameters.
+    assertEquals(redeclared("        int a = 1, a = 2;\n").map(_._1), Seq("a"))
+    assertEquals(redeclared("        int v = 0;\n        for (int v : new int[] {1}) { }\n        try { } catch (Exception v) { }\n").map(_._1), Seq("v", "v"))
+    assertEquals(redeclared("        int y = 0;\n        Runnable task = () -> { int y = 1; };\n        java.util.function.IntUnaryOperator f = y -> y;\n").map(_._1),
+      Seq("y", "y"))
+  }
+
+  test("Java locals in sibling blocks, shadowed fields and locals of local classes are no redeclarations") {
+    assertEquals(redeclared("        for (int i = 0; i < 2; i++) { }\n        for (int i = 0; i < 2; i++) { }\n        { int j = 0; }\n        int j = 1;\n"), Nil)
+    assertEquals(redeclared("        int count = 1;\n"), Nil)
+    assertEquals(redeclared("        int k = 0;\n        Object o = new Object() { int f(int k) { return k; } };\n"), Nil)
+  }
 }

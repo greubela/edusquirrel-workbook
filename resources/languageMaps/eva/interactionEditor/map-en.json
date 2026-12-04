@@ -187,6 +187,7 @@
   "SourceWarning-UnknownUse": "“{name}” is used, but nothing defines it.",
   "SourceWarning-Unreadable": "“{name}” cannot be read: please check its syntax. This statement can neither run nor be converted.",
   "SourceWarning-Unsupported": "“{name}” is valid code, but not supported here: its behavior cannot be represented by the shared program model.",
+  "SourceWarning-Redeclared": "“{name}” is already defined here: Java does not allow declaring it again. This program reuses the earlier “{name}”.",
   "JavaEditor-AddAttribute": "New attribute",
   "JavaEditor-EditAttribute": "Edit attribute",
   "JavaEditor-AddConstructor": "New constructor",

@@ -295,10 +295,10 @@ private[conversion] final case class JavaMethodDef[P](origin: Origin, name: Stri
   def statements: Vector[JavaStatement[P]] = body.fold(Vector.empty)(_.statements)
 }
 
-/** A field, local, parameter or loop variable, e.g. `private int count = 0;`. A parameter may be `varargs`
-  * (`String... rest`); `bracketsAfterName` counts `[]` after the name (`int values[]`).
+/** A field, local, parameter or loop variable, e.g. `private int count = 0;`, with its name written at `nameSpan`. A
+  * parameter may be `varargs` (`String... rest`); `bracketsAfterName` counts `[]` after the name (`int values[]`).
   */
-private[conversion] final case class JavaVariableDeclaration[P](origin: Origin, name: String, javaType: JavaType, value: Option[JavaExpression[P]],
+private[conversion] final case class JavaVariableDeclaration[P](origin: Origin, name: String, nameSpan: SourceSpan, javaType: JavaType, value: Option[JavaExpression[P]],
     modifiers: Vector[JavaModifier] = Vector.empty, annotations: Vector[JavaAnnotation[P]] = Vector.empty, varargs: Boolean = false,
     bracketsAfterName: Int = 0) extends JavaStatement[P] {
   override def children: Seq[GenericAstElement] = annotations ++ value.toSeq
@@ -456,8 +456,8 @@ private[conversion] final case class JavaNarrowed[P <: FromNormalized](origin: O
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
-/** `x -> x + 1`; an expression body is a block of one expression statement. */
-private[conversion] final case class JavaLambda[P <: UpToNormalized](origin: Origin, parameters: Vector[String], body: JavaBlock[P]) extends JavaExpression[P] {
+/** `x -> x + 1`, each parameter with the span of its name; an expression body is a block of one expression statement. */
+private[conversion] final case class JavaLambda[P <: UpToNormalized](origin: Origin, parameters: Vector[(String, SourceSpan)], body: JavaBlock[P]) extends JavaExpression[P] {
   override def children: Seq[GenericAstElement] = Seq(body)
 }
 

@@ -84,7 +84,7 @@ class ListConversionSpec extends FunSuite {
     assertEquals(cStyle.toBeExpression.programExecution.stdout, "7\n")
   }
 
-  test("the sieve of Eratosthenes with boolean prime[] reads without warnings; its notices are the relevant patterns") {
+  test("the sieve of Eratosthenes with boolean prime[] reads with only its redeclared p as a warning; its notices are the relevant patterns") {
     // As written, with the counter p redeclaring the local p, which javac rejects (SieveExecutionSpec compiles it renamed).
     val sieve = ProgrammingState.fromRaw(
       """class Main {
@@ -111,7 +111,8 @@ class ListConversionSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
-    assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(sieve).warnings, Seq.empty)
+    assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(sieve).warnings.map(warning => (warning.kind, warning.subject, warning.startLine)),
+      Seq((it.evadid.vm.analysis.SourceWarning.Kind.Redeclared, "p", 9)))
     val notices = ProgrammingStateConverter.conversionAnalysis(sieve, Seq(Python)).reading.collect {
       case ConversionChange(_, _, it.evadid.vm.conversion.layer.PipelineDiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at)) =>
         pattern.value -> at.span.startLine

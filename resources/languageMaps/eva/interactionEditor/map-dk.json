@@ -187,6 +187,7 @@
   "SourceWarning-UnknownUse": "„{name}“ bruges, men er ikke defineret nogen steder.",
   "SourceWarning-Unreadable": "„{name}“ kan ikke læses: tjek syntaksen. Sætningen kan hverken køres eller overføres.",
   "SourceWarning-Unsupported": "„{name}“ er gyldig kode, men understøttes ikke her: dens opførsel kan den fælles programmodel ikke repræsentere.",
+  "SourceWarning-Redeclared": "„{name}“ er allerede defineret her: Java tillader ikke at erklære den igen. Programmet genbruger den tidligere „{name}“.",
   "JavaEditor-AddAttribute": "Tilføj attribut",
   "JavaEditor-EditAttribute": "Rediger attribut",
   "JavaEditor-AddConstructor": "Tilføj konstruktør",

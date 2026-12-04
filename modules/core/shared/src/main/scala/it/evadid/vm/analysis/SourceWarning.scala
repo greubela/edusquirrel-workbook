@@ -19,5 +19,8 @@ object SourceWarning {
     /** Syntax was understood, but the adapter cannot represent its behavior in the shared model. */
     @upickle.implicits.key("Unsupported")
     case Unsupported
+    /** A Java local declared again while one of its name is in scope, which Java rejects; reading reuses the earlier one. */
+    @upickle.implicits.key("Redeclared")
+    case Redeclared
   }
 }
