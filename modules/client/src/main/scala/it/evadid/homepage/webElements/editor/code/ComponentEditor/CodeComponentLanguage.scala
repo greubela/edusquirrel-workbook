@@ -1,53 +1,44 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
+import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
-import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
-/** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its class diagram, its
-  * entry point, its class and function editors and the dialogs that add classes and members.
+/** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, its
+  * class and function editors and the dialogs that add classes and members. The class diagram is the shown program's
+  * ([[CodeComponentEditorState.diagram]]) in every language.
   */
-trait CodeComponentLanguage[S] {
+trait CodeComponentLanguage {
   /** Identifies a function for the function editor. */
   type Function
 
-  def sources: FragmentSource[S]
+  def sources: FragmentSource[CodeComponentEditorState]
   def labels: CodeComponentLabels
   /** The editor's CSS modifier class. */
   def css: String
 
-  def diagram(state: S): UmlClassDiagram
-  /** Read-only boxes of the libraries a program depending on `dependencies` uses, as the language calls them. */
-  def libraries(dependencies: Set[BeDependency]): UmlClassDiagram
   /** Where the program starts, in the mode that shows it. */
-  def entryPoint(state: S): CodeComponentNavigation.Position
-  /** The whole program's edited `source` as the `current` answer's next state: read like raw text, keeping the answer's
-    * meta information (its libraries).
-    */
-  def parse(source: String, current: S): S
+  def entryPoint(state: CodeComponentEditorState): CodeComponentNavigation.Position
   /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */
   def heading(key: UmlEntityKey, ofFunction: Boolean): String
 
-  def functionEditor(logger: Logger, state: Var[S], loading: Signal[String], config: Var[CodeMirrorEditorConfig],
-      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[S, Function]
-  def classEditor(logger: Logger, state: Var[S], loading: Signal[String], config: Var[CodeMirrorEditorConfig],
-      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[S, BeEntityName]
+  def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, Function]
+  def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, BeEntityName]
 
   /** The function of the diagram entry `key` in `state`. */
-  def function(state: S, key: UmlEntityKey): Option[Function]
+  def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function]
   /** The diagram entry of `function`, as edited into `state`. */
-  def functionKey(state: S, function: Function): Option[UmlEntityKey]
+  def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey]
 
   /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
     * offered only while `removingShown` holds.
     */
-  def structure(state: Var[S], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): CodeComponentLanguage.Structure
+  def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): CodeComponentLanguage.Structure
 }
 
 object CodeComponentLanguage {

@@ -1,6 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
@@ -35,6 +37,14 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateInternalR
 
   /** The program as shown, drafts included: what the class diagram and the full source show. */
   lazy val program: ProgrammingStateInternalRepresentation = ProgramCommits.showing(fullProgram, uncommittedChanges)
+
+  /** The class diagram of the shown program, drafts included. */
+  lazy val diagram: UmlClassDiagram = ProgrammingStateConverter.umlDiagram(program)
+
+  /** The editable classes of the committed program's class diagram: the mode, the selection and what the editor shows
+    * follow it, so drafts alone, read or not, never change them.
+    */
+  lazy val committedDiagram: UmlClassDiagram = ProgrammingStateConverter.umlDiagram(fullProgram).editable
 
   /** The shown program's text with where each shown owner is written in it ([[ProgramCommits.written]], as [[program]]
     * writes them): the fragment editors place their fragments, marks and flags through it.

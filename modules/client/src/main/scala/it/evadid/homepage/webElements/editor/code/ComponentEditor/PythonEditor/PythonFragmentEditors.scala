@@ -5,24 +5,22 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentCodeEditor, FragmentRange, FragmentSource}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentRange, FragmentSource, MemberCodeEditor, OwnerCodeEditor, ProgramOverlays}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 
-/** Edits one function of the module or a method of a class, shown without its class indentation. Any code typed
-  * before or after the function needs its module or class, which then shows the whole draft.
+/** Edits one function of the module or a method of a class. Any code typed before or after the function needs its
+  * module or class, which then shows the whole draft.
   */
 final class PythonFunctionEditor(
     logger: Logger,
     state: Var[CodeComponentEditorState],
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
-    diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
-) extends FragmentCodeEditor[CodeComponentEditorState, PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, diagnostics)(using FragmentSource.python) {
+    overlays: ProgramOverlays = ProgramOverlays.none
+) extends MemberCodeEditor[CodeComponentEditorState, PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.python) {
   import PythonFunctionEditor.Function
 
   private def functions(source: CodeComponentEditorState, owner: BeEntityName) =
@@ -44,12 +42,8 @@ final class PythonFunctionEditor(
       case _ => None
     }
 
-  override protected def widening(source: CodeComponentEditorState, range: FragmentRange): Option[Scope] =
-    memberWidening(source, range, drafted(source, range).map(_.span))
-
-  override protected def present(stored: String): String = SourceText.dedent(stored)
-  override protected def store(draft: String, stored: String): String = SourceText.indentedLike(draft, stored)
-  override protected def cssClass: String = "java-function-editor__method"
+  override protected def members(source: CodeComponentEditorState, range: FragmentRange): Seq[SourceSpan] =
+    drafted(source, range).map(_.span)
 }
 
 object PythonFunctionEditor {
@@ -57,22 +51,16 @@ object PythonFunctionEditor {
   final case class Function(owner: BeEntityName, name: String, occurrence: Int)
 }
 
-/** Edits the complete source of the module or of one class; renaming a class in its declaration renames its entry.
-  * Code typed outside the class, such as a second class, needs the whole program.
-  */
+/** Edits the complete source of the module or of one class. */
 final class PythonClassEditor(
     logger: Logger,
     state: Var[CodeComponentEditorState],
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
-    diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil)
-) extends FragmentCodeEditor[CodeComponentEditorState, BeEntityName](logger, state, editorConfig, loadingLabel, diagnostics)(using FragmentSource.python) {
-  override protected def locate(source: CodeComponentEditorState, owner: BeEntityName): Option[FragmentRange] =
-    FragmentSource.python.source(source, owner).map(text => FragmentRange(owner, 0, text.length))
-  override protected def identify(source: CodeComponentEditorState, range: FragmentRange, previous: BeEntityName) = Some(range.owner)
-  /** A class; the module is the whole program's own source. */
-  override protected def widening(source: CodeComponentEditorState, range: FragmentRange): Option[Scope] =
-    ownerWidening(source, range, FragmentSource.python.source(source, range.owner).filter(_ => range.owner != PythonMethodEditing.module).toSeq
-      .flatMap(code => ProgrammingStateConverter.source(code, AppLanguage.Python).declarations.topLevelClasses.headOption.map(_.span)))
-  override protected def cssClass: String = "java-function-editor__class"
+    overlays: ProgramOverlays = ProgramOverlays.none
+) extends OwnerCodeEditor[CodeComponentEditorState](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.python) {
+  /** A class; the module is the whole program's own source and never widens. */
+  override protected def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] =
+    if owner == PythonMethodEditing.module then Nil
+    else ProgrammingStateConverter.source(code, AppLanguage.Python).declarations.topLevelClasses.headOption.map(_.span).toSeq
 }
