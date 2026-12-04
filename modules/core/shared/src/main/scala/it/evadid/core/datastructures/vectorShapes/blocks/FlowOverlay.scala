@@ -155,7 +155,7 @@ enum FlowShape {
     case RepetitionSplit => 8
     case IfElseCross | RepetitionUnion => 5
     case IfElseUnion => 7
-    case ElseIfSplit => 9
+    case ElseIfSplit => 8
   }
 
   def naturalSize(segment: Double): Dimension[Double] =
@@ -226,10 +226,11 @@ enum FlowShape {
         val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 2 * segment)
         flow.changeFirstOpenPath(_ => rightToLeft).changeFirstOpenPath(_ => leftToRight)
       case ElseIfSplit =>
-        // The crossing takes the row's first three segments; the nested decision lies three segments above its bottom.
-        val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 6 * segment)
+        // The crossing takes the row's first three segments and turns straight on to the nested decision, which lies
+        // three segments above the row's bottom.
+        val rightToLeft = FlowShape.cross(flow.secondOpenPath, extra, segment, false, FlowStroke.InactiveTrue, 5 * segment)
         val leftToRight = FlowShape.cross(flow.firstOpenPath, extra, segment, true, FlowStroke.ActiveFalse, 0.0)
-          .changeLastPath(_.verticalLineWithHeight(segment).horizontalLineWithWidth(half).verticalLineWithHeight(2 * segment))
+          .changeLastPath(_.horizontalLineWithWidth(half).verticalLineWithHeight(2 * segment))
         val decision = leftToRight.lastSegment.path.current
         val falsePath = SvgPathBuilder(decision).lineToRel(Dimension(-half, half)).lineToRel(Dimension(0.0, 3 * segment - half))
           .verticalLineWithHeight(extra / 2)
