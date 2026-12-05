@@ -103,7 +103,9 @@ class GdpDeployedDataSpec extends FunSuite {
           case Some(AnnotationState.Generated(status, trace, _)) =>
             // That version did not record the main method; its run started at the program's start.
             assertEquals(trace.main, ProgramTraceAnnotator.startMain(event.newState), s"$format $name: main")
-            assertEquals(trace.main.isDefined, name.startsWith("java"), s"$format $name: a Java program has a main method")
+            // A block program's tree converts to Java as well.
+            assertEquals(trace.main.isDefined, name.startsWith("java") || name.startsWith("blocks"),
+              s"$format $name: a Java program has a main method")
             assert(trace.entries.nonEmpty, s"$format $name: run log")
             assert(status == AnnotationStatus.Completed || status.isInstanceOf[AnnotationStatus.Failed], status.toString)
           case other => fail(s"$format $name: run $other")
@@ -259,10 +261,10 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(drawing(empty), Nil)
   }
 
-  test("deployed block programs keep their tree and libraries") {
+  test("deployed block programs convert to Java, keeping their libraries and what they draw") {
     val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
-    val blocks = ProgrammingState.readable(saved("blocks")._1.newState).asInstanceOf[ProgrammingStateBeExpression]
-    assertEquals(blocks.availableDependencies, turtle)
+    val blocks = ProgrammingState.readable(saved("blocks")._1.newState)
+    assertEquals((blocks.associatedLanguage, blocks.availableDependencies), (Java, turtle))
     assertEquals(drawing(blocks), drawing(ProgrammingState.fromRaw("def stufe(hoehe: int):\n    forward(hoehe)\n    right(90)\n    forward(20)\n" +
       "    left(90)\n\nanzahl = 3\nfor i in range(anzahl):\n    stufe(30)\nprint(\"fertig\")\n", Python, turtle)))
     assertEquals(drawing(saved("blocks-class")._1.newState), drawing(saved("java")._1.newState))

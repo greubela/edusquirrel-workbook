@@ -21,7 +21,8 @@ Answer kinds and what converts to them: [states](programming-conversions.md#stat
 
 - **Pseudo answers** (a deployed GdP answer, or the editor state Eva was opened with) convert only when the student
   asks: `EvaPseudoDialog` (`role="alertdialog"`, `EvaStateDialogs.asking`/`report`) lists what converting changes and
-  the dependencies it yields, and writes the conversion on «Convert»; a save or tab click converts as well.
+  the dependencies it yields, and writes the conversion on «Convert»; a save or tab click converts as well. A deployed
+  answer opens in its own language (a block tree in Java); converting it sets the workbook's language to it.
 - **Mixed languages:** shown in the first module's language or the chosen one (`EvaEditor.showLanguage`) without
   converting; the editors' foreign-module dialog: [drafts and commits](code-component-editor-commits.md#state).
 - **`EditorMode`** (`Standalone`/`InExercise`, `switchLanguageCallback`) is given at construction and holds outward
