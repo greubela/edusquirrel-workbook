@@ -100,6 +100,9 @@ row IDs stay on the server. Each event receives a client-generated `EventId` onc
 serialization, copies and retries preserve it, and the event is immutable. Both
 layouts confirm a replayed equal event as unchanged and reject a request that sends
 different content under a stored ID; relational rows are unique per `(sync_id, event_id)`.
+Rows the deployed GdP version wrote decode through `GdpDeployedData` and compare equal to their events sent back:
+relational rows keep that version's JSON, a blob merge writes the whole history again in the current format, and
+neither adds rows (`InteractionHistoryMysqlSpec`).
 Timestamps are never adjusted to manufacture uniqueness: distinct same-time events
 survive, while replaying an event cannot create another row. Saved events without
 an ID are unsupported. History storage grows as new events are recorded; transmission strategies do not provide deletion or retention policies.
