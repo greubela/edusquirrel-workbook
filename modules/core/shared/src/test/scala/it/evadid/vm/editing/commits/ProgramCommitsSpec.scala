@@ -86,18 +86,16 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals((written.program.text, written.drafts), (text, Map.empty))
   }
 
-  test("automatic commits hold back drafts whose reading applies a new replacement pattern") {
+  test("automatic commits take drafts whose reading applies a replacement pattern, as typed") {
     val compound = original.replace("int x = 1;", "int x = 1;\n    x += 2;")
     val found = drafts(program, compound)
     val automatic = ProgramCommits.automatic(program, found)
-    assertEquals(automatic.program, program)
-    assertEquals(automatic.drafts, found)
-    assertEquals(automatic.rewritten.keySet, Set(method("a")))
-    assert(automatic.rewritten(method("a")).nonEmpty)
-    val committed = ProgramCommits.forced(program, found).program
-    assertEquals(committed.definedClasses(main), compound, "a forced commit takes it")
-    val again = drafts(committed, compound.replace("x += 2;", "x += 3;"))
-    assertEquals(ProgramCommits.automatic(committed, again).drafts, Map.empty, "a pattern applied before is no new rewrite")
+    assertEquals((automatic.program.definedClasses(main), automatic.drafts, automatic.rewritten), (compound, Map.empty, Map.empty))
+    val forced = ProgramCommits.forced(program, found)
+    assertEquals(forced.program.definedClasses(main), compound)
+    assert(forced.rewritten(method("a")).nonEmpty, "a forced commit reports the rewrite for converting the editor's state")
+    val again = drafts(forced.program, compound.replace("x += 2;", "x += 3;"))
+    assertEquals(ProgramCommits.forced(forced.program, again).rewritten, Map.empty, "a pattern applied before is no new rewrite")
   }
 
   test("a draft whose reading only moves Java's main methods to global code commits automatically") {
@@ -114,7 +112,7 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(automatic.program.definedClasses(main), edited)
     assertEquals(moved(automatic.program) - moved(start), 2, "reading moves the new members to global code")
     val increment = drafts(automatic.program, edited.replace("count = count + 1;", "count++;"))
-    assert(ProgramCommits.automatic(automatic.program, increment).rewritten.nonEmpty, "a relevant pattern is still held back")
+    assertEquals(ProgramCommits.automatic(automatic.program, increment).drafts, Map.empty, "a relevant pattern commits as well")
   }
 
   /** `source` with `member` inserted right before the first `at`. */
@@ -173,7 +171,8 @@ class ProgramCommitsSpec extends FunSuite {
     val annotation = inserted(original, "void b()", "@Deprecated\n  ")
     val annotated = drafts(program, annotation)
     assertEquals(annotated, Map(method("b") -> "@Deprecated\n  void b() {\n    int y = 2;\n  }"))
-    assertEquals(ProgramCommits.automatic(program, annotated).rewritten.keySet, Set(method("b")), "annotations are not supported")
+    assertEquals(ProgramCommits.automatic(program, annotated).drafts, Map.empty, "unsupported annotations commit as typed")
+    assertEquals(ProgramCommits.forced(program, annotated).rewritten.keySet, Set(method("b")), "annotations are not supported")
     assertEquals(ProgramCommits.forced(program, annotated).program.definedClasses(main), annotation)
     val modifier = drafts(program, inserted(original, "void b()", "static "))
     assertEquals(modifier.keySet, Set(method("b")))

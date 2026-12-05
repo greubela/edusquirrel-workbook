@@ -20,8 +20,7 @@ import scala.util.chaining.scalaUtilChainingOps
   *     runs that commit alone commit together, or none does.
   *
   * A part is the committed text with the draft's text at the spans its reading names ([[it.evadid.vm.conversion.SourceView]]),
-  * read back as drafts: it commits only where those are all `Easy` and need no rewrite ([[clean]]), the parts of all
-  * drafts together as well.
+  * read back as drafts: it commits only where those are all `Easy` ([[clean]]), the parts of all drafts together as well.
   */
 private[commits] object DraftParts {
   /** `program` with the parts of the held-back `drafts` committed, owners' first, then methods', and the drafts left,
@@ -43,16 +42,10 @@ private[commits] object DraftParts {
     }
   }
 
-  /** Whether `program` showing `parts` commits automatically: the drafts it shows them with are all `Easy` and need no
-    * rewrite.
-    */
+  /** Whether `program` showing `parts` commits automatically: the drafts it shows them with are all `Easy`. */
   private def clean(program: SingleModule, parts: Drafts): Boolean = {
     val found = ProgramCommits.drafts(program, shown(program, parts))
-    found.nonEmpty && !found.contains(StructurePath.program) &&
-      ProgramCommits.sizes(program, found).values.forall(_ == CommitSize.Easy) && {
-        val candidate = showing(program, found)
-        found.keys.forall(ProgramCommits.rewrites(program, candidate, _).isEmpty)
-      }
+    found.nonEmpty && !found.contains(StructurePath.program) && ProgramCommits.sizes(program, found).values.forall(_ == CommitSize.Easy)
   }
 
   /** The largest part of the draft of the owner at `path` that commits: the outline with the methods that commit with

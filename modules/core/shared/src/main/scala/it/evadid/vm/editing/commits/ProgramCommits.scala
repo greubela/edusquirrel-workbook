@@ -21,16 +21,17 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBas
   * commit puts each owner back where it was read from ([[ProgramOwners.written]]), so the rest of the program stays as
   * written; a program draft is committed as its text. An owner's methods and their spans are its
   * text's definitions ([[it.evadid.vm.conversion.SourceView.definitions]]). Each draft has a [[CommitSize]]; automatic
-  * commits ([[automatic]]) take the `Easy` ones whose reading applies no replacement pattern and makes no part
-  * unsupported, and of the others the parts that commit alone ([[DraftParts]]); forced ones ([[forced]]) everything up
-  * to `Unreadable`, whole.
+  * commits ([[automatic]]) take the `Easy` ones, and of the others the parts that commit alone ([[DraftParts]]); forced
+  * ones ([[forced]]) everything up to `Unreadable`, whole. A commit stores the text as typed: what reading it changes
+  * ([[rewrites]]) matters only where the program is converted or run, which warn of it.
   */
 object ProgramCommits {
   type Sources = Seq[(BeEntityName, String)]
   type Drafts = Map[StructurePath, String]
 
-  /** A commit's outcome: the committed program, the drafts left (keyed in it) and the drafts whose reading rewrites
-    * code ([[rewrites]]), with what reading changes in each: held back by an automatic commit, committed by a forced one.
+  /** A commit's outcome: the committed program, the drafts left (keyed in it) and, of a forced commit, the committed
+    * drafts whose reading rewrites code ([[rewrites]]), with what reading changes in each, which converting the editor's
+    * state reports.
     */
   final case class Commit(program: SingleModule, drafts: Drafts,
       rewritten: Map[StructurePath, Vector[ConversionChange]])
@@ -151,20 +152,13 @@ object ProgramCommits {
       else chosen.toVector.map(path => path -> rewrites(program, next, path)).filter(_._2.nonEmpty).toMap)
   }
 
-  /** An automatic commit (D3): the `Easy` drafts, except those whose reading applies a replacement pattern or makes a
-    * part unsupported that reading `program` does not ([[rewrites]]); those are held back with their changes. Of the
-    * drafts held back, the parts that commit on their own do ([[DraftParts]]).
+  /** An automatic commit (D3): the `Easy` drafts, as typed, whatever reading them changes. Of the drafts held back, the
+    * parts that commit on their own do ([[DraftParts]]).
     */
   def automatic(program: SingleModule, drafts: Drafts): Commit = {
-    val easy = upTo(program, drafts, CommitSize.Easy)
-    val ((whole, held), rewritten) = if easy.isEmpty then ((program, drafts), Map.empty[StructurePath, Vector[ConversionChange]])
-    else {
-      val candidate = committed(program, drafts, easy)._1
-      val rewritten = easy.toVector.map(path => path -> rewrites(program, candidate, path)).filter(_._2.nonEmpty).toMap
-      (committed(program, drafts, easy -- rewritten.keySet), rewritten)
-    }
+    val (whole, held) = committed(program, drafts, upTo(program, drafts, CommitSize.Easy))
     val (next, left) = DraftParts.committed(whole, held)
-    Commit(next, left, rewritten)
+    Commit(next, left, Map.empty)
   }
 
   /** What reading `candidate` changes within the definition at `path` (the `reading` of

@@ -90,7 +90,6 @@ final class CodeComponentEditor(
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay, central)
   override def forcedAnswer: Signal[ProgrammingState] = commits.forcedAnswer
-  override def forcedRewrites: Signal[Seq[ConversionChange]] = commits.forcedRewrites
   override def forcedLeft: Signal[Option[Seq[StructurePath]]] = commits.forcedLeft
 
   private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.warnings.all)
@@ -126,7 +125,7 @@ final class CodeComponentEditor(
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */
   private val codeEditors: Seq[CodeEditorClicks] = Seq(functionEditor, classEditor)
 
-  private val controls = CodeComponentControls(labels, humanLanguage, navigation.mode, selection,
+  private val controls = CodeComponentControls(labels, navigation.mode, selection,
     selection.reachable(structureReady), commits, config)
 
   /** The question about a module of another language; «Show in original language» commits, then asks the owner. */

@@ -308,11 +308,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       "public class Main {\n  public static void main(String[] args) {\n    int y = 2;\n    y += 1;\n  }\n}", Java, KnownDependencies.libraries)
     val fixture = Fixture(broken)
     val forced = Var[ProgrammingState](fixed)
-    val panel = fixture.panel(Val(Some("Committing changes:\n• Main.main(String[]): y op= x")), forced = forced.signal)
+    val panel = fixture.panel(Val(Some("Running converts:\n• Main.main(String[]): y op= x")), forced = forced.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
     eventually(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
-      assert(runButton.querySelector(".programming-execution__warning") != null, "warned of what the commit rewrites")
+      assert(runButton.querySelector(".programming-execution__warning") != null, "warned of what running changes")
       forced.set(broken)
       eventually(runButton.disabled && runButton.title.startsWith("unavailable"), "the broken program cannot run: " + runButton.title)
     }.map { _ =>
