@@ -15,6 +15,7 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.annotation.AnnotationRecord
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
@@ -55,7 +56,7 @@ object GdpDeployedData {
       case Some(ujson.Str(xml)) => Some(xml)
       case _ => None
     }).map(xml => DeployedAnswer(ConvertibleToProgrammingState.LegacySource.Text(xml, SnapLanguage),
-      it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy.dependencies,
+      TurtleStitchRecreateShapeInteractionLegacy.dependencies,
       deployedKey(json).fingerprint))
 
   /** Where a plain Run of a deployed answer starts, per answer: a history resolves its deployed runs ([[annotation]])
