@@ -109,7 +109,10 @@ Remaining: loose Java code (`.jsh`) of several modules is lowered per module (a 
 known to the next one's lowering); `Owner.name` reads that decide a Python class attribute's staticness and the built-in
 hiding of `intrinsics-read-*` look at the language's own modules only, not at other languages'; the interpreter runs
 no object operations, so object programs across languages are checked as Python only; a `.jsh` module still converts
-to the shared tree (`convertible-raw-text`) instead of staying a text module.
+to the shared tree (`convertible-raw-text`) instead of staying a text module: the reading already takes it (adding
+`JavaStatements` to `ConvertibleReading.textKinds`, not read alone by converter 1, changes only the tests expecting the
+tree), but an imported `.jsh` would then be a Java answer whose module the structure editors cannot own
+(`ProgramOwners` knows classes, not loose statements), so it waits for the editors.
 
 ## Open (2026-12-05, multi-module work)
 
