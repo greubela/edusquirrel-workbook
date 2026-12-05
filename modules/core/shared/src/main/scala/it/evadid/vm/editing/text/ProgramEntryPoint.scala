@@ -34,7 +34,7 @@ object ProgramEntryPoint {
     */
   private def starts(state: ProgrammingStateTextBased): Vector[(BeEntityName, FunctionDeclaration)] =
     if state.associatedLanguage != AppLanguage.Java then Vector.empty
-    else ProgrammingStateConverter.mainEntries(state.raw).toOption.toVector.flatten.map(_.path.definitions).flatMap {
+    else ProgrammingStateConverter.mainEntries(state).toOption.toVector.flatten.map(_.path.definitions).flatMap {
       case Vector(StructureDefinition(StructureType.Class, owner, _), main) =>
         val name = BeEntityName.fromCodeString(owner)
         // An unfinished class (an unclosed comment or string) has no start an editor could open.
@@ -71,7 +71,7 @@ object ProgramEntryPoint {
     * ([[ProgrammingStateConverter.mainEntries]]) when a class holds it.
     */
   private def startedClass(state: ProgrammingStateTextBased): Option[String] =
-    ProgrammingStateConverter.mainEntries(state.raw).toOption.flatMap(_.headOption).map(_.path.definitions).collect {
+    ProgrammingStateConverter.mainEntries(state).toOption.flatMap(_.headOption).map(_.path.definitions).collect {
       case Vector(StructureDefinition(StructureType.Class, owner, _), StructureDefinition(StructureType.Function, "main", _)) => owner
     }
 

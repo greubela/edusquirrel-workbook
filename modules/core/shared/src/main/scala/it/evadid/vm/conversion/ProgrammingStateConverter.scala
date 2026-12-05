@@ -62,10 +62,10 @@ object ProgrammingStateConverter {
       }
     })(program)
 
-  /** Layer 1: a program of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
+  /** Layer 1: a state of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateTextBased]] holds besides its text.
     */
-  def parse(raw: RawProgram): PipelineResult[ParsedProgram] = Pipelines.parse(raw)
+  def parse(state: ProgrammingStateTextBased): PipelineResult[ParsedProgram] = Pipelines.parse(state.raw)
 
   private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw, "Take the program's language", "Die Sprache des Programms nehmen")
 
@@ -87,7 +87,7 @@ object ProgrammingStateConverter {
       def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateTextBased.single(language, program,
         dependencies ++ libraries)
       val read = ProgrammingStateTextBased.single(language, text, dependencies)
-      Pipeline.continue(parse(read.raw)) {
+      Pipeline.continue(parse(read)) {
         case ParsedProgram.Java(parsed) =>
           val (program, libraries) = javacode.JavaLibraryClasses.removed(parsed)
           PipelineResult.Succeeded(state(program, libraries))
@@ -101,8 +101,10 @@ object ProgrammingStateConverter {
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
     * deployed for the GdP course, an editor's state with drafts), as a state of `language` depending on `dependencies`,
     * with what converting reports and the dependencies it yields ([[ConvertedState]]); kept per input. Raw text is read
-    * by [[readState]], a deployed answer from its plain text, an editor's drafts committed as a forced commit; another
-    * language is reached by [[convertToLanguage]].
+    * by [[readState]] module by module (Java and Python modules stay text, other programs of several modules or `.jsh`
+    * are read to the shared tree, an Eva module is the state it serializes; [[ConvertibleReading]]), a deployed answer
+    * from its plain text, an editor's drafts committed as a forced commit; another language is reached by
+    * [[convertToLanguage]].
     */
   def convert(convertible: it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState, language: ProgrammingLanguage,
       dependencies: Set[BeDependency]): PipelineResult[ConvertedState] = ConvertibleReading.converting((convertible, language, dependencies))
@@ -114,14 +116,11 @@ object ProgrammingStateConverter {
   def convertModule(state: ProgrammingStateTextBased, module: ModuleId, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
     ConvertibleReading.convertingModule((state, module, language))
 
-  /** `raw` read to the shared tree, with the patterns reading applied, where the bound parts come from and the libraries
-    * it calls: each language's modules read by its frontend, merged at the language-independent layer and bound to the
-    * program's dependencies ([[Pipelines.rawToBe]]); kept per program.
+  /** `state` read to the shared tree, with the patterns reading applied, where the bound parts come from and the
+    * libraries it calls: each language's modules read by its frontend, merged at the language-independent layer and
+    * bound to the state's dependencies ([[Pipelines.rawToBe]]); kept per program.
     */
-  def read(raw: RawProgram): PipelineResult[ReadProgram] = Pipelines.rawToBe(raw)
-
-  /** `raw` as the shared tree ([[read]]). */
-  def toBeExpression(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] = read(raw).map(_.program)
+  def read(state: ProgrammingStateTextBased): PipelineResult[ReadProgram] = Pipelines.rawToBe(state.raw)
 
   /** Converter 2 of any state: a Java or Python state's program [[read]] (kept per program), a Snap project by
     * [[readSnap]] (kept per project), the shared tree as it is; a program defining a class of a library it depends on
@@ -137,39 +136,40 @@ object ProgrammingStateConverter {
   def convertToLanguage(state: ProgrammingState, language: ProgrammingLanguage): PipelineResult[ProgrammingState] =
     StateConversion.converting(state -> language)
 
-  /** The known libraries `raw`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]]);
-    * none when it does not read. Reading never adds them: an editor or exercise reading text without a context adds
-    * them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.updateDependencies]]).
+  /** The known libraries `state`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]],
+    * a tree's calls); none when it does not read. Reading never adds them: an editor or exercise reading text without a
+    * context adds them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.updateDependencies]]).
     */
-  def calledLibraries(raw: RawProgram): Set[BeDependency] = read(raw).toOption.fold(Set.empty)(_.calledLibraries)
+  def calledLibraries(state: ProgrammingState): Set[BeDependency] = StateConversion.reading(state).toOption.fold(Set.empty)(read =>
+    read.reading.fold(dependencies.KnownDependencies.calledIn(read.program.expression).toSet)(_.calledLibraries))
 
-  /** Every definition of each text module of `raw` with its path, as the module's view of its text names them
+  /** Every definition of each module of `state` with its path, as the module's view of its text names them
     * ([[SourceView.definitions]]), and the module's language: how conversion changes, class diagram entries and editor
-    * drafts name what belongs to a definition. Programs of Java or of Python modules only.
+    * drafts name what belongs to a definition. States of one language only.
     */
-  def definitionPaths(raw: RawProgram): PipelineResult[Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]] =
-    Pipelines.definitionPaths(raw)
+  def definitionPaths(state: ProgrammingStateTextBased): PipelineResult[Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]] =
+    Pipelines.definitionPaths(state.raw)
 
-  /** The main methods of `raw` ([[MainEntry]]), in the order the program has them: a run starts at the first one unless
-    * another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as reading
-    * moves it to a global script); Python: the function its module code starts (`main()` or `Main.main()`, at most
-    * one). Programs of Java or of Python modules only.
+  /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one
+    * unless another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as
+    * reading moves it to a global script); Python: the function its module code starts (`main()` or `Main.main()`, at
+    * most one). States of one language only.
     */
-  def mainEntries(raw: RawProgram): PipelineResult[Vector[MainEntry]] = MainEntry.step(raw)
+  def mainEntries(state: ProgrammingStateTextBased): PipelineResult[Vector[MainEntry]] = MainEntry.step(state.raw)
 
   private val entryInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression, "Start at the chosen main method",
     "Bei der gewählten main-Methode starten")
 
-  /** `raw` as the shared tree ([[toBeExpression]]), started at its main method `main` ([[mainEntries]])
+  /** `state` as the shared tree ([[toBeExpression]]), started at its main method `main` ([[mainEntries]])
     * instead of its first one: startup runs that main, the others are not run (Java's later global scripts' starts are
     * uncalled functions, [[it.evadid.vm.conversion.printing.EntryFunction.startingAt]]). Runs of a chosen main, by the
     * interpreter and as Python to execute, start from this program. Fails for a main the program does not have.
     */
-  def withEntry(raw: RawProgram, main: StructurePath): PipelineResult[ProgrammingStateBeExpression] =
-    Pipeline.continue(mainEntries(raw))(mains => Pipeline.continue(PipelineResult.of(entryInfo,
+  def withEntry(state: ProgrammingStateTextBased, main: StructurePath): PipelineResult[ProgrammingStateBeExpression] =
+    Pipeline.continue(mainEntries(state))(mains => Pipeline.continue(PipelineResult.of(entryInfo,
       Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(PipelineMessage(
         s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
-      toBeExpression(raw).map(program => program.expression match {
+      toBeExpression(state).map(program => program.expression match {
         case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start,
           it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index)),
           javacode.JavaToNeutral.firstStartNames.map(it.evadid.vm.naming.BeEntityName.fromCodeString)))
@@ -184,12 +184,12 @@ object ProgrammingStateConverter {
     * to shared built-ins, per line ([[IntrinsicLine]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
-    val raw = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
-      case value: ProgrammingStateTextBased => Some(value.raw)
+    val text = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+      case value: ProgrammingStateTextBased => Some(value)
       case _ => None
     }
-    val definitions = ConversionAnalysis.definitionsOf(raw)
-    val reading = raw.map(read)
+    val definitions = ConversionAnalysis.definitionsOf(text)
+    val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
         .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
       targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap,
@@ -275,30 +275,30 @@ object ProgrammingStateConverter {
   def controlFlow(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): Option[List[FlowStatement]] =
     language match {
       case AppLanguage.Java => ControlFlow.java(text)
-      case AppLanguage.Python => ControlFlow.python(readText(text, SourceKind.PythonModule, dependencies))
+      case AppLanguage.Python => ControlFlow.python(text, dependencies)
       case _ => None
     }
 
-  /** Where the text of `raw` (one Java or Python module) uses one of the dotted `paths`: a call's callee, an
+  /** Where the text of `state` (one Java or Python module) uses one of the dotted `paths`: a call's callee, an
     * assignment's target or an attribute read, each with its path and span, parents first in source order. A use is
     * found as a whole: its receivers are not searched, its arguments and value are.
     */
-  def uses(raw: RawProgram, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
-    parse(raw).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
+  def uses(state: ProgrammingStateTextBased, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
+    parse(state).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
 
-  /** Where the text of `raw` (one Java module) declares a local again while one of that name is in scope, which Java
+  /** Where the text of `state` (one Java module) declares a local again while one of that name is in scope, which Java
     * does not allow and reading takes as assigning the earlier one ([[javacode.JavaRedeclaredLocals]]): each name with
     * the span it is written at, in source order; none for Python.
     */
-  def redeclaredLocals(raw: RawProgram): Vector[(String, SourceSpan)] = parse(raw).toOption.fold(Vector.empty) {
+  def redeclaredLocals(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = parse(state).toOption.fold(Vector.empty) {
     case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaRedeclaredLocals.of)
     case ParsedProgram.Python(_) => Vector.empty
   }
 
-  /** The parts of the text of `raw` (one Java or Python module) that reading keeps without a shared form, before binding
-    * ([[UnsupportedPart]]); a reading that fails there is one part where it fails, if it names a place.
+  /** The parts of the text of `state` (one Java or Python module) that reading keeps without a shared form, before
+    * binding ([[UnsupportedPart]]); a reading that fails there is one part where it fails, if it names a place.
     */
-  def unsupportedParts(raw: RawProgram): Vector[UnsupportedPart] = UnsupportedPart.of(raw)
+  def unsupportedParts(state: ProgrammingStateTextBased): Vector[UnsupportedPart] = UnsupportedPart.of(state.raw)
 
   /** The classes of a Java state, or the module code and classes of a Python state, as a UML class diagram, each box
     * keyed by the owner that stores it.

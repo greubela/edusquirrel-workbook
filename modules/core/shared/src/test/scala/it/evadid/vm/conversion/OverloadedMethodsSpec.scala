@@ -159,7 +159,7 @@ class OverloadedMethodsSpec extends FunSuite {
   /** The overloads reading reports, each as its declaration's text and its English and German message. */
   private def reported(text: String): Vector[(String, String, String)] = {
     val read = ProgrammingStateTextBased.fromRaw(text, Java)
-    ProgrammingStateConverter.read(read.raw).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
+    ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
       .filter(diagnostic => diagnostic.kind == unsupportedStatement && diagnostic.text.contains("overload"))
       .map(diagnostic => (diagnostic.location.get.span.text(read.text), diagnostic.message.getInLanguage(English), diagnostic.message.getInLanguage(German)))
   }
@@ -218,7 +218,7 @@ class OverloadedMethodsSpec extends FunSuite {
   test("Python defining a function again with another number of parameters replaces it: that definition has no shared form") {
     val text = "def f(a):\n    return a\n\ndef f(a, b):\n    return a + b\n\nprint(f(1, 2))\n"
     val read = ProgrammingStateTextBased.fromRaw(text, Python)
-    val adjusted = ProgrammingStateConverter.read(read.raw).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
+    val adjusted = ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
       .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-unsupported-statement"), relevant = true))
     assertEquals(adjusted.map(diagnostic => diagnostic.location.get.span.text(text) -> diagnostic.text), Vector(
       "def f(a, b):\n    return a + b" -> ("Not supported: Python replaces the function f defined before by this one; the shared form keeps " +

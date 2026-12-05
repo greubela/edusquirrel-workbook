@@ -1,13 +1,12 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.layer.*
-import it.evadid.vm.conversion.project.{ModuleEncoding, RawProgram}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, RawProgram, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateBeExpression,
-  ProgrammingStateTextBased}
+  ProgrammingStateTextBased, PseudoProgrammingState}
 import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState.{CodeEditorState, LegacySource, LegacyProgrammingState,
   RawText}
 
@@ -37,18 +36,76 @@ private[conversion] object ConvertibleReading {
   private val dependenciesInfo = PipelineStepInfo("convertible-dependencies", PipelineLayer.BeExpression,
     "Find the dependencies the program yields", "Die Abhängigkeiten des Programms finden")
 
-  /** Raw text: one module read by converter 1 for its language ([[ProgrammingStateConverter.readState]]); Java and
-    * Python source modules of several modules as they are, once they read.
+  private def failed(english: String, german: String): PipelineResult.Failed =
+    PipelineResult.Failed(rawInfo, PipelineDiagnostic(PipelineMessage(english, german)))
+
+  /** The kinds a text-based state holds. */
+  private val textKinds: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule)
+
+  /** Raw text of any kind (a module's encoding only says how it was stored), its libraries `dependencies` and its own:
+    *  - one Java compilation unit, Python module or Snap project: converter 1 ([[ProgrammingStateConverter.readState]]);
+    *  - one Eva module (`.evacode`): the state its JSON serializes ([[ProgrammingState.serializer]]); beside other
+    *    modules it fails;
+    *  - several modules: each Java compilation unit and Python module read by converter 1 as well (trimmed, Python's
+    *    empty blocks with `pass`, a library's verbatim Java classes left out as that library, a module holding only
+    *    such classes dropped); Java and Python modules, at most one of each language (an editor shows one module per
+    *    language), stay text as a text-based state once they read; otherwise (several modules of a language, Java
+    *    statements `.jsh` or Snap projects, which no text-based state holds) the program is read to the shared tree
+    *    ([[Pipelines.rawToBe]]), which a notice reports.
     */
-  private def raw(raw: RawProgram, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = raw.modules match {
-    case Vector(module) if module.format.encoding == ModuleEncoding.Source => ProgrammingStateConverter.readState(module.text, module.format.kind.language,
-      dependencies ++ raw.dependencies)
-    case modules if modules.nonEmpty && modules.forall(module => module.format.encoding == ModuleEncoding.Source &&
-        Set(AppLanguage.Java, AppLanguage.Python)(module.format.kind.language)) =>
-      val state = ProgrammingStateTextBased(modules, dependencies ++ raw.dependencies)
-      Pipeline.continue(ProgrammingStateConverter.read(state.raw))(_ => PipelineResult.Succeeded(state))
-    case _ => PipelineResult.Failed(rawInfo, PipelineDiagnostic(PipelineMessage("Only one module, or Java and Python source modules, read as a state.",
-      "Nur ein Modul oder Java- und Python-Quelltextmodule werden als Zustand gelesen.")))
+  private def raw(raw: RawProgram, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = {
+    val libraries = dependencies ++ raw.dependencies
+    raw.modules match {
+      case Vector() => failed("The text holds no program.", "Der Text enthält kein Programm.")
+      case Vector(module) if module.format.kind == SourceKind.EvaExpression =>
+        ProgrammingState.serializer.tryDeserialize(module.text) match {
+          case Left(error) => failed(s"The Eva program cannot be read: ${error.msg}", s"Das Eva-Programm lässt sich nicht lesen: ${error.msg}")
+          case Right(_: PseudoProgrammingState) => failed("The Eva program holds no state.", "Das Eva-Programm enthält keinen Zustand.")
+          case Right(state) => PipelineResult.Succeeded(state.updateDependencies(_ ++ libraries))
+        }
+      case modules if modules.exists(_.format.kind == SourceKind.EvaExpression) =>
+        failed("An Eva program (.evacode) is read on its own.", "Ein Eva-Programm (.evacode) wird nur allein gelesen.")
+      case Vector(module) if module.format.kind != SourceKind.JavaStatements =>
+        ProgrammingStateConverter.readState(module.text, module.format.kind.language, libraries)
+      case modules if modules.size > 1 && modules.exists(blank) =>
+        val filled = modules.filterNot(blank)
+        this.raw(RawProgram(if filled.isEmpty then modules.take(1) else filled), libraries)
+      case modules => Pipeline.continue(texts(modules)) { (read, held) =>
+        if read.forall(module => textKinds(module.format.kind)) && read.groupBy(_.format.kind).forall(_._2.size == 1) then {
+          val state = ProgrammingStateTextBased(read, libraries ++ held)
+          ProgrammingStateConverter.read(state) match {
+            case failure: PipelineResult.Failed => failure
+            case _ => PipelineResult.Succeeded(state)
+          }
+        } else Pipelines.rawToBe(RawProgram(read, libraries ++ held)).map(_.program: ProgrammingState).afterWarnings(Vector(StepDiagnostics(rawInfo,
+          Vector(PipelineDiagnostic(PipelineMessage(
+            "Several modules of one language, Java statements (.jsh) and Snap projects among modules are read to the shared tree.",
+            "Mehrere Module einer Sprache, Java-Anweisungen (.jsh) und Snap-Projekte unter Modulen werden zum gemeinsamen Baum gelesen."))))))
+      }
+    }
+  }
+
+  /** Whether `module` is a Java or Python module without text, which a program of several modules leaves out. */
+  private def blank(module: TextBasedProgramModule): Boolean = textKinds(module.format.kind) && module.text.trim.isEmpty
+
+  /** `modules` with each Java compilation unit and Python module as converter 1 reads it alone, under its path, and the
+    * libraries whose verbatim classes it left out; a module of only such classes is dropped (unless all are). Other
+    * modules stay as they are.
+    */
+  private def texts(modules: Vector[TextBasedProgramModule]): PipelineResult[(Vector[TextBasedProgramModule], Set[BeDependency])] = {
+    val read = modules.foldLeft[PipelineResult[Vector[(TextBasedProgramModule, Set[BeDependency])]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
+      Pipeline.continue(done)(sofar => if !textKinds(module.format.kind) then PipelineResult.Succeeded(sofar :+ (module -> Set.empty))
+        else ProgrammingStateConverter.readState(module.text, module.format.kind.language).map {
+          case state: ProgrammingStateTextBased => sofar :+ (TextBasedProgramModule(module.id, ModuleFormat(module.format.kind, ModuleEncoding.Source),
+            state.modules.head.text) -> state.availableDependencies)
+          case _ => sofar :+ (module -> Set.empty)
+        })
+    }
+    read.map { found =>
+      val libraries = found.flatMap(_._2).toSet
+      val kept = found.filterNot((module, held) => held.nonEmpty && module.text.isEmpty).map(_._1)
+      (if kept.isEmpty then found.take(1).map(_._1) else kept, libraries)
+    }
   }
 
   /** A deployed answer: its plain text read by converter 1 (the text is kept; the current construction decides the
@@ -77,13 +134,10 @@ private[conversion] object ConvertibleReading {
     PipelineResult.of(editorInfo, StepResult.Succeeded(commit.program.updateDependencies(_ => dependencies), rewritten ++ lost))
   }
 
-  /** The dependencies `state` yields besides `before`. */
-  private def yielded(state: ProgrammingState, before: Set[BeDependency]): ConvertedState = {
-    val read = StateConversion.reading(state).toOption
-    val called = read.flatMap(_.reading).fold(read.fold(Set.empty[BeDependency])(found =>
-      it.evadid.vm.conversion.dependencies.KnownDependencies.calledIn(found.program.expression).toSet))(_.calledLibraries)
-    ConvertedState(state, state.availableDependencies -- before, called -- state.availableDependencies, read.flatMap(_.program.unknownDependency))
-  }
+  /** `state` with the dependencies it yields besides `before`. */
+  def yielded(state: ProgrammingState, before: Set[BeDependency]): ConvertedState =
+    ConvertedState(state, state.availableDependencies -- before, ProgrammingStateConverter.calledLibraries(state) -- state.availableDependencies,
+      StateConversion.reading(state).toOption.flatMap(_.program.unknownDependency))
 
   val converting: SyncPipeline[Input, ConvertedState] = new SyncPipeline[Input, ConvertedState] {
     override val steps: Vector[PipelineStepInfo] = Vector(rawInfo, legacyInfo, editorInfo) ++ StateConversion.converting.steps :+ dependenciesInfo

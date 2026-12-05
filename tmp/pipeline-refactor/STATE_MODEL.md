@@ -56,8 +56,10 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 ## Converters (hard rule unchanged, raw → state generalised)
 
 1. **Convertible → state**: `ProgrammingStateConverter.convert(convertible, language, dependencies)`, a pipeline
-   (`ConvertibleReading`) with steps per kind: `convertible-raw-text` (a `RawText`'s modules read by converter 1 for its language,
-   `readState`), `convertible-gdp-deployed` (a deployed answer's plain text or tree, then the same reading), `convertible-editor-commit` (an
+   (`ConvertibleReading`) with steps per kind: `convertible-raw-text` (a `RawText`'s modules read by converter 1 for their language,
+   `readState`; every `SourceKind`, the project import included (user, 2026-12-05): one module per language stays text, an
+   `.evacode` module is its serialized state, several modules of a language, `.jsh` and Snap among modules become the
+   shared tree with a notice), `convertible-gdp-deployed` (a deployed answer's plain text or tree, then the same reading), `convertible-editor-commit` (an
    editor state's drafts committed by `ProgramCommits.forced`; drafts that cannot commit are dropped with a warning;
    rewrites are its diagnostics), then converter 2+3 when `language` differs. Its result `ConvertedState` holds the
    state and the dependencies the conversion yields: those added (e.g. a verbatim `Turtle` class), the known libraries

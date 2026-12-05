@@ -237,7 +237,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
       analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
-    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.head.path
+    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>
@@ -257,7 +257,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
       analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
-    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.head.path
+    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>

@@ -109,7 +109,7 @@
   "EvaEditor-PseudoUnknown": "Aufgerufen, aber nirgends definiert:",
   "EvaEditor-PseudoConvert": "Umwandeln",
   "EvaEditor-PseudoAnalysing": "Umwandlung wird geprüft…",
-  "EvaEditor-PseudoFailed": "Die Antwort lässt sich nicht umwandeln",
+  "EvaEditor-PseudoFailed": "Es lässt sich nicht umwandeln",
   "EvaEditor-ModuleTitle": "Modul in einer anderen Sprache",
   "EvaEditor-ModuleDescription": "Das Modul {module} ist in {language} geschrieben.",
   "EvaEditor-ModuleConvert": "Umwandeln und anzeigen",
@@ -303,7 +303,6 @@
   "ProjectImport-Readable": "Alles ist lesbar.",
   "ProjectImport-Unsupported": "{count} Teile sind nicht lesbar oder haben keine gemeinsame Form:",
   "ProjectImport-NotAllowed": "Diese Aufgabe stellt diese Bibliotheken nicht bereit, ihre Aufrufe bleiben daher unbekannt:",
-  "ProjectImport-Blocked": "Das Programm lässt sich nicht nach {language} umwandeln und daher nicht importieren:",
   "ProjectImport-Replaces": "Der Import ersetzt deine aktuelle Antwort.",
   "ProjectImport-Confirm": "Importieren",
   "ProjectImport-Cancel": "Abbrechen"

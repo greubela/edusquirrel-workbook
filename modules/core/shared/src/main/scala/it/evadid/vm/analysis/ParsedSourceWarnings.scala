@@ -19,9 +19,9 @@ private[analysis] object ParsedSourceWarnings {
     */
   def located(state: ProgrammingStateTextBased, syntaxWarnings: Seq[SourceWarning]): Seq[SourceWarning] = {
     val text = state.text
-    val known = (syntaxWarnings ++ ProgrammingStateConverter.unsupportedParts(state.raw).map(part => at(text,
+    val known = (syntaxWarnings ++ ProgrammingStateConverter.unsupportedParts(state).map(part => at(text,
       if part.unreadable then SourceWarning.Kind.Unreadable else SourceWarning.Kind.Unsupported, part.label, part.span))).distinct
-    known ++ ProgrammingStateConverter.read(state.raw).toOption.toSeq.flatMap(read => bound(text, read.sourceOrigins, known))
+    known ++ ProgrammingStateConverter.read(state).toOption.toSeq.flatMap(read => bound(text, read.sourceOrigins, known))
   }
 
   /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is

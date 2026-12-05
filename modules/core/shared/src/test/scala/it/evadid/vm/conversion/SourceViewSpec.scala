@@ -28,8 +28,8 @@ class SourceViewSpec extends FunSuite {
 
   test("a text's definitions are named and placed as the definition paths of a program's module") {
     val text = "class A {\n  int size;\n  void grow(int by) { size = size + by; }\n}"
-    val raw = ProgrammingStateConverter.readText(text, it.evadid.vm.conversion.project.SourceKind.JavaCompilationUnit)
-    val (_, paths) = ProgrammingStateConverter.definitionPaths(raw).orThrow.values.head
+    val state = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(Java, text, Set.empty)
+    val (_, paths) = ProgrammingStateConverter.definitionPaths(state).orThrow.values.head
     assertEquals(java(text).definitions, paths)
     assertEquals(java(text).definitions.map(_.path.label), Vector("A", "A.size", "A.grow(int)"))
     val module = python("def run():\n    pass\n").definitions.map(defined => defined.path.definitions.map(_.toString))

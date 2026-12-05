@@ -110,7 +110,7 @@
   "EvaEditor-PseudoUnknown": "Kaldt, men ikke defineret nogen steder:",
   "EvaEditor-PseudoConvert": "Konverter",
   "EvaEditor-PseudoAnalysing": "Konverteringen kontrolleres…",
-  "EvaEditor-PseudoFailed": "Svaret kan ikke konverteres",
+  "EvaEditor-PseudoFailed": "Det kan ikke konverteres",
   "EvaEditor-ModuleTitle": "Modul på et andet sprog",
   "EvaEditor-ModuleDescription": "Modulet {module} er skrevet i {language}.",
   "EvaEditor-ModuleConvert": "Konverter og vis",
@@ -303,7 +303,6 @@
   "ProjectImport-Readable": "Alt kan læses.",
   "ProjectImport-Unsupported": "{count} dele kan ikke læses eller har ingen fælles form:",
   "ProjectImport-NotAllowed": "Denne opgave stiller ikke disse biblioteker til rådighed, så deres kald forbliver ukendte:",
-  "ProjectImport-Blocked": "Programmet kan ikke konverteres til {language} og kan derfor ikke importeres:",
   "ProjectImport-Replaces": "Importen erstatter dit nuværende svar.",
   "ProjectImport-Confirm": "Importér",
   "ProjectImport-Cancel": "Annuller"

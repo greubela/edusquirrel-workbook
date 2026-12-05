@@ -52,7 +52,7 @@ object ProgramAnalysis {
     * for text that does not parse.
     */
   def mainsOf(state: ProgrammingState): Vector[MainEntry] = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
-    case value: ProgrammingStateTextBased => ProgrammingStateConverter.mainEntries(value.raw).toOption.getOrElse(Vector.empty)
+    case value: ProgrammingStateTextBased => ProgrammingStateConverter.mainEntries(value).toOption.getOrElse(Vector.empty)
     case _ => Vector.empty
   }
 
@@ -65,7 +65,7 @@ object ProgramAnalysis {
     val state = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(answer)
     val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(reason)
     val expression = main.fold(read)(path => read.flatMap(_ => state match {
-      case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value.raw, path).toEither.left.map(reason)
+      case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value, path).toEither.left.map(reason)
       case _ => Left(s"The program has no main method ${path.label}.")
     }))
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
@@ -73,7 +73,7 @@ object ProgramAnalysis {
     val python = (state, main) match {
       case (value: ProgrammingStateTextBased, None) if value.associatedLanguage == Python => Right(value.text)
       case (value: ProgrammingStateTextBased, Some(path)) if value.associatedLanguage == Python =>
-        ProgrammingStateConverter.mainEntries(value.raw).toEither.left.map(reason).flatMap(mains =>
+        ProgrammingStateConverter.mainEntries(value).toEither.left.map(reason).flatMap(mains =>
           Either.cond(mains.exists(_.path == path), value.text, s"The program has no main method ${path.label}."))
       case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.left.map(reason))
     }

@@ -16,8 +16,15 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
   * [[Pipelines.snapDocumentToBe]], whose caches keep each reading once.
   */
 private[conversion] object StateConversion {
-  /** A state read to the shared tree; a text state with its reading and text, which place the parts of the tree. */
-  final case class Read(program: ProgrammingStateBeExpression, reading: Option[ReadProgram] = None, text: String = "")
+  /** A state read to the shared tree; a text state with its reading and itself, whose module texts place the parts of
+    * the tree.
+    */
+  final case class Read(program: ProgrammingStateBeExpression, reading: Option[ReadProgram] = None,
+      source: Option[ProgrammingStateTextBased] = None) {
+    /** The text of `module`, or of the first module where no module is named; empty for a state without text. */
+    def text(module: Option[project.ModuleId]): String = source.fold("")(state =>
+      module.flatMap(id => state.modules.find(_.id == id)).getOrElse(state.modules.head).text)
+  }
 
   private val libraryClassesInfo = PipelineStepInfo("library-class-names", PipelineLayer.BeExpression,
     "Check the program's classes against its libraries", "Die Klassen des Programms mit seinen Bibliotheken abgleichen")
@@ -42,7 +49,7 @@ private[conversion] object StateConversion {
     override val steps: Vector[PipelineStepInfo] = (Pipelines.rawToBe.steps ++ Pipelines.snapDocumentToBe.steps) :+ libraryClassesInfo
     override def apply(state: ProgrammingState): PipelineResult[Read] = Pipeline.continue(state match {
       case value: ProgrammingStateTextBased =>
-        Pipelines.rawToBe(value.raw).map(read => Read(read.program, Some(read), value.modules.head.text))
+        Pipelines.rawToBe(value.raw).map(read => Read(read.program, Some(read), Some(value)))
       case value: ProgrammingStateSnapStructured => ProgrammingStateConverter.readSnap(value.model, value.metaInformation).map(Read(_))
       case value: ProgrammingStateBeExpression => PipelineResult.Succeeded(Read(value))
       case value: PseudoProgrammingState => Pipeline.continue(value.converted)(converted => apply(converted.state))
@@ -102,7 +109,7 @@ private[conversion] object StateConversion {
       val reported = read.reading.toVector.flatMap(_.appliedPatterns).find(applied => reason.nonEmpty &&
         applied.description.getInLanguage(English).endsWith(reason) && applied.location.exists(found => span.exists(_.contains(found.span))))
       val location = reported.flatMap(_.location).orElse(span.map(PipelineLocation(None, _)))
-      val lines = SourceLines(read.text)
+      val lines = SourceLines(read.text(location.flatMap(_.module)))
       PipelineDiagnostic(reported.fold(LanguageMap.universalMap[HumanLanguage](message))(_.description), location, conversion = Some(
         ProgrammingConversionError(kind, location.map(_.span.startLine), location.map(found => lines.column(found.span.start)), location.map(_.span))))
     }

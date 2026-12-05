@@ -2,7 +2,6 @@ package interactionPlugins.blockEnvironment.feedback.service
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -17,7 +16,8 @@ import munit.FunSuite
 
 final class FeedbackPresentationSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression)
+    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+      Set.empty)).orThrow.expression)
   private val maximumSource =
     """def maximum(xs):
       |    m = xs[0]

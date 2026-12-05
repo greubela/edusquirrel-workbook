@@ -286,7 +286,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(flags.map(_.getAttribute("title")).distinct, List(english("classdiagram-runmain")))
         val opened = heading(root)
         click(flags(1))
-        assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(state.now().raw).orThrow(1).path))
+        assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(state.now()).orThrow(1).path))
         assertEquals(heading(root), opened, "the flag does not open its method")
         state.set(read(source.replace("public static void main(String[] args) {\n    forward(2);", "static void draw() {\n    forward(2);")))
         eventually(flags.size == 1, "the next analysis finds one main method")
@@ -298,7 +298,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
       "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n}"
     val state = answer(source)
-    val Vector(first, second) = ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.map(_.path): @unchecked
+    val Vector(first, second) = ProgrammingStateConverter.mainEntries(state.now()).orThrow.map(_.path): @unchecked
     val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
     val warning = "Committing rewrites: x"
     val run = Var[ProgramRunState](ProgramRunState.Runnable(Some(warning)))
@@ -363,7 +363,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("an annotated main's flag sits on its signature's line, in the printed program and in its function editor") {
     val source = "public class Main {\n  @SuppressWarnings(\"unused\")\n  public static void main(String[] args) {\n    forward(1);\n  }\n}"
     val state = answer(source)
-    val Vector(main) = ProgrammingStateConverter.mainEntries(state.now().raw).orThrow.map(_.path): @unchecked
+    val Vector(main) = ProgrammingStateConverter.mainEntries(state.now()).orThrow.map(_.path): @unchecked
     val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
       runMain = Some(path => runs.update(_ :+ path)))

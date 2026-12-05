@@ -20,20 +20,19 @@ final case class ProjectImportLabels(
     readable: Signal[String],
     unsupported: Signal[String],
     notAllowed: Signal[String],
-    blocked: Signal[String],
     replaces: Signal[String],
     confirm: Signal[String],
     cancel: Signal[String]
 ) {
   /** The preview's texts, resolved together. */
-  def allTexts: Signal[ProjectImportLabels.Texts] = Signal.combine(reading, empty, readFrom, readable, unsupported, notAllowed, blocked,
+  def allTexts: Signal[ProjectImportLabels.Texts] = Signal.combine(reading, empty, readFrom, readable, unsupported, notAllowed,
     replaces).map(ProjectImportLabels.Texts.apply)
 }
 
 object ProjectImportLabels {
   /** The preview's texts in one display language. */
   final case class Texts(reading: String, empty: String, readFrom: String, readable: String, unsupported: String, notAllowed: String,
-      blocked: String, replaces: String)
+      replaces: String)
 
   def fromContent(text: LanguageMapContentId => Signal[String]): ProjectImportLabels = ProjectImportLabels(
     button = text(InteractionEditorLabel.ProjectImport("Button")),
@@ -50,7 +49,6 @@ object ProjectImportLabels {
     readable = text(InteractionEditorLabel.ProjectImport("Readable")),
     unsupported = text(InteractionEditorLabel.ProjectImport("Unsupported")),
     notAllowed = text(InteractionEditorLabel.ProjectImport("NotAllowed")),
-    blocked = text(InteractionEditorLabel.ProjectImport("Blocked")),
     replaces = text(InteractionEditorLabel.ProjectImport("Replaces")),
     confirm = text(InteractionEditorLabel.ProjectImport("Confirm")),
     cancel = text(InteractionEditorLabel.ProjectImport("Cancel"))

@@ -6,8 +6,9 @@ import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression}
 import munit.FunSuite
 
-/** Reading Layer 0 to the shared tree through the public API: each language's modules by its frontend, merged at the
-  * language-independent layer, then bound (each language's part by its builder).
+/** Reading Layer 0 to the shared tree through the public API (raw text converted to Eva's tree,
+  * [[ProgrammingStateConverter.convert]]): each language's modules by its frontend, merged at the language-independent
+  * layer, then bound (each language's part by its builder).
   */
 class RawReadingSpec extends FunSuite {
   private val program: ProgrammingStateBeExpression = ProgrammingState.fromRaw(
@@ -41,12 +42,19 @@ class RawReadingSpec extends FunSuite {
     case failed: PipelineResult.Failed => fail(s"${failed.step.id.value}: ${failed.error.message.getInLanguage(English)}")
   }
 
+  /** `raw` converted to the shared tree. */
+  private def tree(raw: RawProgram): PipelineResult[ProgrammingStateBeExpression] =
+    ProgrammingStateConverter.convert(raw, it.evadid.core.datastructures.language.AppLanguage.EvaLanguage, Set.empty).map(_.state match {
+      case program: ProgrammingStateBeExpression => program
+      case other => fail(s"not a tree: $other")
+    })
+
   private def written(format: ProgrammingProjectFormat, of: ProgrammingStateBeExpression = program): RawProgram =
     output(ProgrammingStateConverter.toRaw(of, format))
 
   /** `raw` read and written again as one file of `kind`, as a layout-free program. */
   private def readAgain(raw: RawProgram, kind: SourceKind) =
-    output(Pipelines.rawComparable(written(single(kind), output(ProgrammingStateConverter.toBeExpression(raw)))))
+    output(Pipelines.rawComparable(written(single(kind), output(tree(raw)))))
 
   for kind <- Seq(SourceKind.JavaCompilationUnit, SourceKind.PythonModule) do
     test(s"a ${kind.persistedName} archive with a module per class reads as the program it was written from") {
@@ -65,24 +73,26 @@ class RawReadingSpec extends FunSuite {
 
   test("reading is kept per program") {
     val raw = written(single(SourceKind.PythonModule))
-    val first = output(ProgrammingStateConverter.toBeExpression(raw))
-    assert(output(ProgrammingStateConverter.toBeExpression(raw)) eq first)
+    val first = output(tree(raw))
+    assert(output(tree(raw)) eq first)
   }
 
   test("modules of several languages are bound part by part in one context") {
     val helper = TextBasedProgramModule(ModuleId("helper.py"), source(SourceKind.PythonModule), "def twice(x: int) -> int:\n    return 2 * x\n")
     val start = TextBasedProgramModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "System.out.println(twice(3));\n")
     val mixed = RawProgram(Vector(helper, start))
-    val program = output(ProgrammingStateConverter.toBeExpression(mixed))
+    val program = output(tree(mixed))
     assertEquals(program.programExecution.stdout.trim, "6")
     val python = written(single(SourceKind.PythonModule), program).modules.head.text
     assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
-    assertEquals(ProgrammingStateConverter.toBeExpression(mixed).stepDiagnostics.flatMap(_.diagnostics).filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
+    assertEquals(tree(mixed).stepDiagnostics.filterNot(_.step.id.value == "convertible-raw-text").flatMap(_.diagnostics)
+      .filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
+    assert(tree(mixed).stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "converting reports that a .jsh is read to the tree")
   }
 
   test("loose Java statements (.jsh) read as global code") {
     val statements = RawProgram(Vector(TextBasedProgramModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;\nSystem.out.println(x + 1);\n")))
-    val python = written(single(SourceKind.PythonModule), output(ProgrammingStateConverter.toBeExpression(statements))).modules.head.text
+    val python = written(single(SourceKind.PythonModule), output(tree(statements))).modules.head.text
     assert(python.contains("print(x + 1)"), python)
   }
 
@@ -98,7 +108,7 @@ class RawReadingSpec extends FunSuite {
         |int y = twice(3);
         |System.out.println(y + count);
         |""".stripMargin)))
-    val program = output(ProgrammingStateConverter.toBeExpression(script))
+    val program = output(tree(script))
     assertEquals(program.programExecution.stdout, "7\n")
     assertEquals(written(single(SourceKind.PythonModule), program).modules.head.text.trim,
       """count: int = 0
@@ -130,6 +140,6 @@ class RawReadingSpec extends FunSuite {
     val size = it.evadid.vm.code.defining.BeVisibility.memberKey(it.evadid.vm.naming.BeEntityName.fromCodeString("Box"),
       it.evadid.vm.naming.BeEntityName.fromCodeString("size"))
     assertEquals(visibilities(visible)(size), it.evadid.vm.code.defining.BeVisibility.Package)
-    assertEquals(visibilities(output(ProgrammingStateConverter.toBeExpression(output(writing))))(size), it.evadid.vm.code.defining.BeVisibility.Public)
+    assertEquals(visibilities(output(tree(output(writing))))(size), it.evadid.vm.code.defining.BeVisibility.Public)
   }
 }

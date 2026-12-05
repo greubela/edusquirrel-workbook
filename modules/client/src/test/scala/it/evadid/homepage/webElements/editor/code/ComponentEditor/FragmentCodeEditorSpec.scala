@@ -242,7 +242,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
         Some((lineOf(sample.fragment, local), Some(columnOf(sample.fragment, local)))), sample.text)
       assertEquals(range.localize(state, diagnostic.copy(line = 1, endLine = Some(1))), None, "another owner's line")
 
-      val main = ProgrammingStateConverter.mainEntries(state.program.raw).orThrow.map(_.span.startLine)
+      val main = ProgrammingStateConverter.mainEntries(state.program).orThrow.map(_.span.startLine)
       assertEquals(main, Vector(line), "the full source flags the main's first line")
       assertEquals(main.flatMap(flagged => range.localize(state, Diagnostic(flagged)).map(_.line)), Vector(1), "so does the fragment")
 

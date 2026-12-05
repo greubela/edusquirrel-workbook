@@ -36,6 +36,33 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(converted.missing, turtle, "the program calls Turtle without depending on it")
   }
 
+  test("several Java and Python modules stay text, each read by converter 1; a library's verbatim class is that library") {
+    val helper = module("helper.py", SourceKind.PythonModule, "\n\ndef twice(x):\n    return 2 * x\n")
+    val start = module("Main.java", SourceKind.JavaCompilationUnit, javaMain)
+    val library = module("Turtle.java", SourceKind.JavaCompilationUnit, KnownDependencies.turtle.definition(Java).get)
+    val blank = module("Empty.java", SourceKind.JavaCompilationUnit, "  \n")
+    val converted = ProgrammingStateConverter.convert(project.RawProgram(Vector(start, helper, library, blank)), Java, Set.empty).orThrow
+    val state = converted.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(state.modules.map(_.id.path), Vector("Main.java", "helper.py"), "the library's module and the blank one are left out")
+    assertEquals(state.modules.map(_.text), Vector(javaMain.trim, "def twice(x):\n    return 2 * x"))
+    assertEquals((state.availableDependencies, converted.added), (turtle, turtle))
+  }
+
+  test("Java statements and Snap beside other modules are read to the shared tree, with a notice; an Eva module is its state") {
+    val loose = module("main.jsh", SourceKind.JavaStatements, "int x = 2;\nSystem.out.println(x * 3);\n")
+    val tree = ProgrammingStateConverter.convert(loose, Java, Set.empty)
+    assert(tree.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), tree.stepDiagnostics.toString)
+    val java = tree.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assert(java.text.contains("class Main"), java.text)
+    assertEquals(java.toBeExpression.programExecution.stdout, "6\n")
+    val program = ProgrammingState.fromRaw("print(1)\n", Python).toBeExpression
+    val eva = module("main.evacode", SourceKind.EvaExpression, ProgrammingState.serializer.serialize(program))
+    assertEquals(ProgrammingStateConverter.convert(eva, it.evadid.core.datastructures.language.AppLanguage.EvaLanguage, turtle).orThrow.state,
+      program.updateDependencies(_ ++ turtle), "its own libraries and those it is given")
+    assert(ProgrammingStateConverter.convert(project.RawProgram(Vector(eva, loose)), Java, Set.empty).failure.nonEmpty, "an Eva module is read alone")
+    assert(ProgrammingStateConverter.convert(project.RawProgram(Vector.empty), Java, Set.empty).failure.nonEmpty, "no modules, no program")
+  }
+
   test("a deployed GdP answer converts to its text read again, with a notice, only when asked") {
     val answer = GdpDeployedData.DeployedAnswer(ConvertibleToProgrammingState.LegacySource.Text(javaMain, Java), turtle, "sha256:deployed")
     val pseudo = PseudoProgrammingState.of(answer)

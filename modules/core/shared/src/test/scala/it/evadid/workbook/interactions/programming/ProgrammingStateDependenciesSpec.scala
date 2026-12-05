@@ -12,16 +12,16 @@ import munit.FunSuite
 class ProgrammingStateDependenciesSpec extends FunSuite {
   import KnownDependencies.{system, turtle, fetchText}
 
-  private def raw(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
-    ProgrammingStateTextBased.fromRaw(text, language).raw
+  private def state(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
+    ProgrammingStateTextBased.fromRaw(text, language)
 
   test("raw text without a context has no dependencies; reading reports the libraries it calls") {
     val python = "print('x')\nforward(10)\nprint(fetch_text('https://example.invalid'))\n"
     assertEquals(ProgrammingState.fromRaw(python, Python).availableDependencies, Set.empty)
-    assertEquals(ProgrammingStateConverter.calledLibraries(raw(python, Python)), Set(system, turtle, fetchText))
+    assertEquals(ProgrammingStateConverter.calledLibraries(state(python, Python)), Set(system, turtle, fetchText))
     val java = "class Main { static void main(String[] a) { System.out.println(1); Turtle.forward(10); } }"
-    assertEquals(ProgrammingStateConverter.calledLibraries(raw(java, Java)), Set(system, turtle))
-    assertEquals(ProgrammingStateConverter.calledLibraries(raw("x = max(1, 2)\n", Python)), Set.empty)
+    assertEquals(ProgrammingStateConverter.calledLibraries(state(java, Java)), Set(system, turtle))
+    assertEquals(ProgrammingStateConverter.calledLibraries(state("x = max(1, 2)\n", Python)), Set.empty)
   }
 
   test("a library class a downloaded project contains is its dependency, also when the program does not call it") {

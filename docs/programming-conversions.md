@@ -14,8 +14,8 @@ and how the pipelines build on each other; `PipelineOverviewSpec` keeps its cata
    without a body get `pass`; blank text is the empty program) as the one module of its `RawProgram`
    (`ProgrammingStateTextBased.single`, on `RawProgram.single`).
 2. **State → `ProgrammingStateBeExpression`**: `ProgrammingStateConverter.toBeExpression(state)` (a Snap state guided
-   by its meta information). A `RawProgram` is read by `read` from the cached Parsed layer, a Snap state by `readSnap`;
-   both routes end in the one binding step `bind` (`Pipelines`), which binds a program part by part
+   by its meta information). A text-based state is read by `read` from the cached Parsed layer, a Snap state by
+   `readSnap`; both routes end in the one binding step `bind` (`Pipelines`), which binds a program part by part
    (`ParsedProgramBuilder.bindParts`), each language arranging its own part (`JavaToExpression.arranged`: methods
    before the first field whose initializer calls one; `PythonToExpression.arranged`: an empty entry function dropped).
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateTextBased.of(program, language)` and
@@ -47,7 +47,16 @@ or a code component editor's state with drafts (`CodeComponentEditorState`). It 
 `ProgrammingStateConverter.convert(convertible, language, dependencies)` (`ConvertibleReading.converting`, cached):
 one step per kind (`convertible-raw-text`, `convertible-gdp-deployed` with a notice, `convertible-editor-commit`: the
 drafts committed as a forced commit, rewrites reported, drafts that cannot commit dropped as a loss), then converters 2
-and 3 for another language, then `convertible-dependencies`. Its `ConvertedState` holds the state and the dependencies
+and 3 for another language, then `convertible-dependencies`. Raw text converts by `SourceKind`:
+
+| Raw text | State |
+| --- | --- |
+| one `.java`, `.py` or Snap `.xml` module (any encoding) | converter 1 (`readState`) |
+| one `.evacode` module | the state its JSON serializes, with the given libraries; beside other modules it fails |
+| Java and Python modules, at most one per language | text-based, each module read by `readState` under its path (a library's verbatim Java classes become that library, a module of only such classes and blank modules are left out) |
+| several modules of one language, `.jsh`, Snap beside other modules | the shared tree (`Pipelines.rawToBe` after the same module reading), with a notice |
+
+Its `ConvertedState` holds the state and the dependencies
 the conversion yields: `added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called without depending on
 them) and `unknown`. `convertModule(state, module, language)` converts one module of a text-based state alone and
 writes it under the same path with the target's extension (step `module-language`); the other modules stay.
@@ -323,7 +332,7 @@ print(Box())      print(Box())
 
 ### Main methods
 
-A program's main methods are where a run can start (the green flags). `ProgrammingStateConverter.mainEntries(raw)`
+A program's main methods are where a run can start (the green flags). `ProgrammingStateConverter.mainEntries(state)`
 lists them in program order as [`MainEntry`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/MainEntry.scala)s:
 a `path` such as `[class Second, function main(String[])]`, the `module` and the `span` from the signature (after
 annotations, `JavaMethodDef.signature`, or decorators, `PythonFunctionDef.signature`).
@@ -334,7 +343,7 @@ annotations, `JavaMethodDef.signature`, or decorators, `PythonFunctionDef.signat
 - Python: at most one, the module function `main()` or class method `Main.main()` that the module code's last
   statement (a main guard included) calls without arguments.
 
-`withEntry(raw, path)` is the shared tree with startup calling the chosen start instead of the entry function
+`withEntry(state, path)` is the shared tree with startup calling the chosen start instead of the entry function
 (`EntryFunction.startingAt`); the interpreter and the run's Python both start from it. A first class that overloads
 `main` names its start `main1`, so choosing a later main skips it (`JavaToNeutral.firstStartNames`).
 
@@ -402,8 +411,8 @@ in the switch notice. `WritingPatternsSpec`, `VisibilityRoundTripSpec`, `Overloa
 
 ## Reading text as written
 
-Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: `readText` then `read`/`toBeExpression`,
-the Parsed layer with `parse`, a state with `readState`, Snap XML with `snapDocument`. Editors and analyses read a
+Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: a state with `readState` (raw modules
+with `convert`), then `read`/`toBeExpression`, the Parsed layer with `parse`, Snap XML with `snapDocument`. Editors and analyses read a
 single text with `source(text, language)`, a [`SourceView`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/SourceView.scala)
 without a tree: declarations, unreadable spans, `balanced`, `code` without comments, `onlyTriviaAround`,
 `blockStatements` and `definitions` with their paths and spans.
@@ -427,7 +436,12 @@ without a tree: declarations, unreadable spans, `balanced`, `code` without comme
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one `SnapSource` per text: XML structure, document and project,
   lazily; Snap XML keeps its spelling and unknown extensions, and DTDs are never resolved. Typed models enter the
   converters directly, never through XML text.
-- **Readers outside the package see no trees:** flowchart gutters chart `controlFlow` (Python's with the program's
+- **Analyses take states:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`, `redeclaredLocals`
+  and `definitionPaths` take a `ProgrammingStateTextBased`, `calledLibraries` any state; `RawProgram` is Layer 0 (I/O
+  and `convert`), read inside `conversion` only. `StateConversion.Read` keeps the read state, so a failure is placed
+  in the text of the module its location names.
+- **Readers outside the package see no trees:** flowchart gutters chart `controlFlow` (the text as written through
+  `source`, so lines stay as typed; Python's support decided by its state with the program's
   dependencies); source warnings (`vm.analysis`) place `uses`, `unsupportedParts`, `SourceView.unreadable` and Java's
   `redeclaredLocals` (`JavaRedeclaredLocals`: a local declared again while one of its name is in scope, JLS 6.4; a
   warning only, reading assigns the earlier local); `ProgramEntryPoint` opens Java at the `mainEntries` paths. Only
@@ -448,7 +462,7 @@ the analysis worker (`WorkerCommands.conversionAnalysis`).
 A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
 definition by its enclosing definitions (`module`, `class`, `function`, `variable`, with Java's parameter types for
 overloads), e.g. `[class Main, function draw(int)]`; Python's module code is `[module __main__]`. Paths do not shift
-when other text changes. `definitionPaths(raw)` lists a program's definitions; diagram entries carry theirs
+when other text changes. `definitionPaths(state)` lists a program's definitions; diagram entries carry theirs
 (`UmlClassDiagram.entityOf`).
 
 ## Snap reading and shared semantics

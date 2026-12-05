@@ -110,7 +110,7 @@
   "EvaEditor-PseudoUnknown": "Called but defined nowhere:",
   "EvaEditor-PseudoConvert": "Convert",
   "EvaEditor-PseudoAnalysing": "Checking the conversion…",
-  "EvaEditor-PseudoFailed": "The answer cannot be converted",
+  "EvaEditor-PseudoFailed": "It cannot be converted",
   "EvaEditor-ModuleTitle": "Module in another language",
   "EvaEditor-ModuleDescription": "The module {module} is written in {language}.",
   "EvaEditor-ModuleConvert": "Convert and display",
@@ -303,7 +303,6 @@
   "ProjectImport-Readable": "Everything can be read.",
   "ProjectImport-Unsupported": "{count} parts cannot be read or have no shared form:",
   "ProjectImport-NotAllowed": "This exercise does not provide these libraries, so their calls stay unknown:",
-  "ProjectImport-Blocked": "The program cannot be converted to {language}, so it cannot be imported:",
   "ProjectImport-Replaces": "Importing replaces your current answer.",
   "ProjectImport-Confirm": "Import",
   "ProjectImport-Cancel": "Cancel"

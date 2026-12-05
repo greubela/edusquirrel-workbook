@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.writing
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -112,7 +112,7 @@ class WritingRoundTripLawSpec extends FunSuite {
       val raw = ProgrammingStateConverter.toRaw(expression, ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source)))
         .toOption.get
       assert(!raw.modules.head.text.contains("class Main"), raw.modules.head.text)
-      val read = ProgrammingStateConverter.toBeExpression(raw.copy(dependencies = expression.availableDependencies)).toOption.get
+      val read = ProgrammingStateConverter.convert(raw, EvaLanguage, expression.availableDependencies).toOption.get.state.toBeExpression
       assertEquals(read.expression, expression.toJavaState.toBeExpression.expression, raw.modules.head.text)
       if language == Java then assertEquals(read.expression, expression.expression)
     }

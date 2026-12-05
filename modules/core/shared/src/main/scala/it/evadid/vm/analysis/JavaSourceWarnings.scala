@@ -19,9 +19,9 @@ object JavaSourceWarnings {
       val text = state.text
       val unreadable = ProgrammingStateConverter.source(text, AppLanguage.Java).unreadable.map(span =>
         span -> ParsedSourceWarnings.at(text, SourceWarning.Kind.Unreadable, span.text(text).trim.linesIterator.nextOption().getOrElse(""), span))
-      val uses = ProgrammingStateConverter.uses(state.raw, paths).map((path, span) =>
+      val uses = ProgrammingStateConverter.uses(state, paths).map((path, span) =>
         span -> ParsedSourceWarnings.at(text, SourceWarning.Kind.UnknownDependency, path.mkString("."), span))
-      val redeclared = ProgrammingStateConverter.redeclaredLocals(state.raw).map((name, span) =>
+      val redeclared = ProgrammingStateConverter.redeclaredLocals(state).map((name, span) =>
         span -> ParsedSourceWarnings.at(text, SourceWarning.Kind.Redeclared, name, span))
       ParsedSourceWarnings.located(state, (unreadable ++ uses ++ redeclared).sortBy(_._1.start).map(_._2))
     }
