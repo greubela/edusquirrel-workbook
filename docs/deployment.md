@@ -3,8 +3,8 @@
 [deploy.sh](../deployment/deploy.sh) first fetches and fast-forwards the current branch (`--no-pull` skips
 this; a failed pull stops the run), then builds what the selected steps need and runs the three
 deployment scripts in order: database check, backend, website. The pull runs from a temporary copy
-of the script, because Git for Windows cannot replace a script that a running shell holds open. Each script also runs on its own. The
-backend needs `buildServerDeploy`, the website `buildClientDeploy buildWorkerDeploy`. MathWorld
+of the script, because Git for Windows cannot replace a script a running shell holds open. Each
+script also runs on its own. The backend needs `buildServerDeploy`, the website `buildClientDeploy buildWorkerDeploy`. MathWorld
 is not built for the deployment; its `dist/` is uploaded with `resources/` only if it was built separately.
 
 ```sh
@@ -76,11 +76,10 @@ Compose names the project after its directory (`server`), so a backend previousl
 
 ## Local backend
 
-For development, [dev.sh](../deployment/dev.sh) builds the server, client and worker, then runs
-everything locally without secrets: the backend on port 9000 against a
-disposable MySQL 8.4 in Docker (created from `setup.sql`, on `127.0.0.1:3307`) and the pages at
-`http://localhost:8000/homepage/`. Mail and LLM settings are left unset, so those commands fail as
-in any backend without them. It needs sbt, Node.js, Java and a running Docker.
+For development, [dev.sh](../deployment/dev.sh) builds the server, client and worker and runs
+them without secrets: the backend on port 9000 against a disposable MySQL 8.4 in Docker (from
+`setup.sql`, on `127.0.0.1:3307`), the pages at `http://localhost:8000/homepage/`. Mail and LLM
+settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker.
 
 ```sh
 deployment/dev.sh                    # build + run; Ctrl-C stops and removes everything
@@ -121,9 +120,9 @@ layout; it is independent of the GitHub Pages build. [deploy-client.sh](../deplo
 stages the published part in ignored `tmp/work/deployment/webspace/`: `homepage/`, `resources/`,
 `favicon.ico`, the client and worker of `artifacts/newest/` and `artifacts/stable/`,
 [artifacts.htaccess](../deployment/client/artifacts.htaccess) as `artifacts/.htaccess`, and
-`client.env` as `deployment/client/.env`. The bundles keep fixed URLs, so that `.htaccess` (Apache)
-makes browsers revalidate them on every load; a cached client never runs with an outdated worker. Hidden files and `node_modules` are left out, and
-`artifacts/history/` is never uploaded, neither here nor to the server, which receives only
+`client.env` as `deployment/client/.env`. The bundles keep fixed URLs, so that `.htaccess` makes
+browsers revalidate them on every load: a cached client never runs with an outdated worker. Hidden
+files, `node_modules` and `artifacts/history/` are never uploaded; the server receives only
 `artifacts/newest/server.jar`.
 
 [webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with the
