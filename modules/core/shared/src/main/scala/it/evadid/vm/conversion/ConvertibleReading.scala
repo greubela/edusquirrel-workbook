@@ -110,7 +110,8 @@ private[conversion] object ConvertibleReading {
   }
 
   /** A deployed answer: its plain text read by converter 1 (the text is kept; the current construction decides the
-    * structure), a block program's tree as it is.
+    * structure), a block program's tree as it is (then written in Java, its
+    * [[LegacyProgrammingState.associatedLanguage]]).
     */
   private def legacy(legacy: LegacyProgrammingState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     (legacy.source match {

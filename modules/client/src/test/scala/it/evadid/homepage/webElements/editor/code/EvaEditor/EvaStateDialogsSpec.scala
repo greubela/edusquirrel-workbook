@@ -6,6 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, ProgrammingLanguage}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaComponentLanguage
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
@@ -51,6 +52,44 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     }.flatMap { _ =>
       def shown = Option(dom.document.querySelector("textarea")).map(_.asInstanceOf[dom.html.TextArea].value).getOrElse("")
       eventually(shown.contains("Turtle.forward(10);"), s"the editor opens at the converted answer's main method: '$shown'")
+    }.andThen { case _ => close() }
+  }
+
+  test("a converted deployed Java answer stays Java when the editor is opened again, whatever the workbook's language") {
+    val deployed = PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
+      ConvertibleToProgrammingState.LegacySource.Text(javaMain, Java), turtle, "sha256:deployed"))
+    val state = Var[ProgrammingState](deployed)
+    val workbookLanguage = Var[ProgrammingLanguage](Python)
+    def opened() = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(labels),
+      Some(tabs), language = Some(workbookLanguage))
+    val first = opened()
+    val close = mount(first.getDomElement())
+    eventually(ready(".eva-state-dialog__convert"), "the dialog offers Convert").flatMap { _ =>
+      assertEquals(first.selectedLanguage, Some(Java), "the deployed answer opens in its own language")
+      button(".eva-state-dialog__convert").foreach(_.click())
+      assertEquals(state.now().associatedLanguage, Java)
+      close()
+      val again = opened()
+      val closeAgain = mount(again.getDomElement())
+      // A conversion to the workbook's language would run in a Future: give it time to happen.
+      eventually(state.now().associatedLanguage != Java, attempts = 100).recover { case _ => () }.map { _ =>
+        assertEquals(workbookLanguage.now(), Java, "converting the deployed answer chose its language for the workbook")
+        assertEquals((state.now().associatedLanguage, again.selectedLanguage), (Java, Some(Java)), "opening again keeps it Java")
+      }.andThen { case _ => closeAgain() }
+    }
+  }
+
+  test("a deployed block program's tree opens and converts in Java") {
+    val tree = ProgrammingStateConverter.toBeExpression(ProgrammingState.fromRaw(javaMain, Java, turtle)).orThrow.expression
+    val state = Var[ProgrammingState](PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
+      ConvertibleToProgrammingState.LegacySource.Tree(tree), turtle, "sha256:tree")))
+    val editor = eva(state, List(Java, Python))
+    val close = mount(editor.getDomElement())
+    eventually(ready(".eva-state-dialog__convert"), "the dialog offers Convert").map { _ =>
+      assertEquals(editor.selectedLanguage, Some(Java))
+      button(".eva-state-dialog__convert").foreach(_.click())
+      assertEquals(state.now().associatedLanguage, Java)
+      assert(state.now().isInstanceOf[ProgrammingStateTextBased], state.now())
     }.andThen { case _ => close() }
   }
 
