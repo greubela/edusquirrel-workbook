@@ -152,10 +152,10 @@ object ProgrammingStateConverter {
     read.reading.fold(dependencies.KnownDependencies.calledIn(read.program.expression).toSet)(_.calledLibraries))
 
   /** Every definition of each module of `state` with its path, as the module's view of its text names them
-    * ([[SourceView.definitions]]), and the module's language: how conversion changes, class diagram entries and editor
+    * ([[SourceView.definitions]]), and the module's kind: how conversion changes, class diagram entries and editor
     * drafts name what belongs to a definition. States of one language only.
     */
-  def definitionPaths(state: ProgrammingStateTextBased): PipelineResult[Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]] =
+  def definitionPaths(state: ProgrammingStateTextBased): PipelineResult[Map[ModuleId, (SourceKind, Vector[StructurePath.Defined])]] =
     Pipelines.definitionPaths(state.raw)
 
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one

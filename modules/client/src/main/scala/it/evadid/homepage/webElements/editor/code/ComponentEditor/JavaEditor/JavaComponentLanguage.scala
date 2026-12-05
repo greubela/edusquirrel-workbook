@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponent
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource, ProgramOverlays}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.editing.text.ProgramEntryPoint
+import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 
 /** Java in a [[CodeComponentEditor]]: its classes, methods edited in a [[JavaFunctionEditor]], classes in a
@@ -23,10 +23,12 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def css: String = "java-component-editor"
 
   override def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String =
-    if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}") else s"class ${key.className}"
+    if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}")
+    else if moduleCode then key.className else s"class ${key.className}"
 
-  /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method, else its main class, else the box of its
-    * loose code (`Main`), else the diagram.
+  /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method, else its main class, else the box of a
+    * `.jsh` module's module code, else the box of its first class (a compilation unit's loose code, `Main`), else the
+    * diagram.
     */
   override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
     val state = shown.program
@@ -36,7 +38,8 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
       case ProgramEntryPoint.Java.Method(className, function) => at(Mode.Function,
         shown.diagram.key(className, Some(state.definedClasses(className).substring(function.span.start, function.span.end))))
       case ProgramEntryPoint.Java.Class(className) => at(Mode.Class, shown.diagram.key(className))
-      case ProgramEntryPoint.Java.Whole => at(Mode.Class, state.definedClasses.keys.headOption.flatMap(shown.boxOf).map(_.key))
+      case ProgramEntryPoint.Java.Whole => at(Mode.Class,
+        (if state.holdsModuleCode then Some(PythonMethodEditing.module) else state.definedClasses.keys.headOption).flatMap(shown.boxOf).map(_.key))
     }
   }
 
@@ -54,7 +57,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   }
 
   override def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey] = {
-    val code = state.definedClasses.get(function.className).filter(_.length >= function.method.span.end).map(function.method.span.text)
+    val code = sources.source(state, function.className).filter(_.length >= function.method.span.end).map(function.method.span.text)
     for found <- code; box <- state.boxOf(function.className); key <- box.functions.find(_.code.trim == found.trim).map(_.key) yield key
   }
 

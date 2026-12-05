@@ -124,6 +124,6 @@ class PipelinesSpec extends FunSuite {
     val texts = Vector("First.java" -> "class First {\n  void run() {}\n}", "Second.java" -> "class Second {\n  int size;\n}")
     val raw = RawProgram(texts.map((path, text) => TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)))
     assertEquals(Pipelines.definitionPaths(raw).orThrow, texts.map((path, text) => (ModuleIdPathBased(path): ModuleId) ->
-      ((it.evadid.core.datastructures.language.AppLanguage.Java: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) -> ProgrammingStateConverter.source(text, it.evadid.core.datastructures.language.AppLanguage.Java).definitions)).toMap)
+      ((SourceKind.JavaCompilationUnit: SourceKind) -> ProgrammingStateConverter.source(text, it.evadid.core.datastructures.language.AppLanguage.Java).definitions)).toMap)
   }
 }

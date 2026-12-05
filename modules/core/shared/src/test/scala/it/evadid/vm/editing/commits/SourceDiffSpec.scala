@@ -37,7 +37,7 @@ class UncommittedChangesSpec extends FunSuite {
   private def changes(committed: String)(edit: String => String) = {
     val program = ProgrammingStateTextBased.fromRaw(committed, Java)
     val shown = program.owners.map((owner, source) => owner -> edit(source))
-    UncommittedChanges.of(Java, committed, shown, ProgramOwners.written(program.parsed, committed, shown))
+    UncommittedChanges.of(Java, committed, shown, ProgramOwners.written(program.parsed, committed, shown, program.holdsModuleCode))
   }
 
   test("unreadable code is reported only where it was changed") {

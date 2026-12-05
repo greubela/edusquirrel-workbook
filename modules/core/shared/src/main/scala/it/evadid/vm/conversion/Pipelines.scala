@@ -10,7 +10,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
-import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule, RawProgram}
+import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.JavaFrontend
 import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
@@ -45,8 +45,8 @@ private[conversion] object Pipelines {
   /** A read text and the declarations its syntax tree holds, which the class diagram steps draw. */
   final case class Declared(source: String, declarations: ProgramDeclarations)
 
-  /** Each module's definitions with their paths ([[StructurePath.definitions]]), and the module's language. */
-  type ModuleDefinitions = Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]
+  /** Each module's definitions with their paths ([[StructurePath.definitions]]), and the module's kind. */
+  type ModuleDefinitions = Map[ModuleId, (SourceKind, Vector[StructurePath.Defined])]
 
   /** A text frontend's routes with their per-layer caches, keyed by the text the layer was read from: reading to the
     * neutral layer, and reading as written (the Parsed layer, no rewrites: [[parsed]], [[declarations]], [[sourceView]],
@@ -116,13 +116,15 @@ private[conversion] object Pipelines {
     def libraryClasses(stub: LibraryStub): Vector[UmlClass] = umlDiagram(stub.text).toOption.toVector.flatMap(libraryBoxes(_, stub))
 
     /** Every definition of each module with its path, as the module's view of its text names them
-      * ([[SourceView.definitions]]), and the module's language.
+      * ([[SourceView.definitions]], [[SourceView.moduleCodeDefinitions]] where it holds module code), and the module's
+      * kind.
       */
     val definitionPaths: SyncPipeline[Vector[TextBasedProgramModule], ModuleDefinitions] = new SyncPipeline[Vector[TextBasedProgramModule], ModuleDefinitions] {
       override val steps: Vector[PipelineStepInfo] = sourceView.steps
       override def apply(modules: Vector[TextBasedProgramModule]): PipelineResult[ModuleDefinitions] =
         modules.foldLeft[PipelineResult[ModuleDefinitions]](PipelineResult.Succeeded(Map.empty)) { (done, module) =>
-          Pipeline.continue(done)(sofar => sourceView(module.text).map(view => sofar.updated(module.id, frontend.language -> view.definitions)))
+          Pipeline.continue(done)(sofar => sourceView(module.text).map(view => sofar.updated(module.id,
+            module.format.kind -> (if module.format.kind.holdsModuleCode then view.moduleCodeDefinitions else view.definitions))))
         }
     }
   }
@@ -289,7 +291,7 @@ private[conversion] object Pipelines {
   /** A program of one text language as its layout-free Normalized program ([[TextReading.comparable]]). */
   val rawComparable: SyncPipeline[RawProgram, LayoutFreeProgram] = byTextReading(_.comparable)
 
-  /** Every definition of each module of a program of one text language with its path, and the module's language
+  /** Every definition of each module of a program of one text language with its path, and the module's kind
     * ([[TextReading.definitionPaths]]).
     */
   val definitionPaths: SyncPipeline[RawProgram, ModuleDefinitions] = byTextReading(_.definitionPaths)

@@ -40,18 +40,29 @@ private[conversion] object JavaUmlClasses {
     case _: OtherMemberDeclaration => None
   }
 
-  private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass = {
-    val members = owner.members.flatMap(member => label(member).map(member -> _))
-    def keyed(kind: UmlEntityKind): Vector[UmlMember] = members.filter(_._2._1 == kind).foldLeft(Vector.empty[UmlMember]) {
+  /** The entries of `members` of the box `owner`, of `kind`, overloads numbered by occurrence. */
+  private def keyed(owner: String, members: Vector[MemberDeclaration], kind: UmlEntityKind, paths: Vector[StructurePath.Defined]): Vector[UmlMember] =
+    members.flatMap(member => label(member).map(member -> _)).filter(_._2._1 == kind).foldLeft(Vector.empty[UmlMember]) {
       case (done, (member, (_, name, text, modifiers))) =>
         val visible = DeclarationUml.visibility(modifiers.visibility)
-        done :+ UmlMember(UmlEntityKey(owner.name, Some(UmlMemberKey(kind, name, done.count(_.name == name)))), s"${visible.symbol}$text", visible,
+        done :+ UmlMember(UmlEntityKey(owner, Some(UmlMemberKey(kind, name, done.count(_.name == name)))), s"${visible.symbol}$text", visible,
           modifiers.isStatic, modifiers.isAbstract, member.code,
           path = StructurePath.find(paths, DeclarationUml.structureType(kind), name, member.span))
     }
+
+  private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass =
     UmlClass(BeEntityName.fromCodeString(owner.name), owner.name, owner.span.text(source).trim, owner.modifiers.isAbstract,
-      keyed(UmlEntityKind.Attribute), keyed(UmlEntityKind.Function), if owner.library then UmlClassOrigin.Library else UmlClassOrigin.Program,
+      keyed(owner.name, owner.members, UmlEntityKind.Attribute, paths), keyed(owner.name, owner.members, UmlEntityKind.Function, paths),
+      if owner.library then UmlClassOrigin.Library else UmlClassOrigin.Program,
       owner.isInterface, Option.when(!owner.library)(StructurePath.find(paths, StructureType.Class, owner.name, owner.span)).flatten)
+
+  /** The box `name`, stored as `key`, of a `.jsh` module's module code `code` read as `declarations` with `paths` (its
+    * module code's, [[StructurePath.moduleCode]]): its methods and static fields outside classes.
+    */
+  def moduleBox(key: BeEntityName, name: String, code: String, declarations: ProgramDeclarations, paths: Vector[StructurePath.Defined]): UmlClass = {
+    val members = declarations.attributes ++ declarations.functions
+    UmlClass(key, name, code.trim, isAbstract = false, keyed(name, members, UmlEntityKind.Attribute, paths),
+      keyed(name, members, UmlEntityKind.Function, paths), UmlClassOrigin.Program, path = Some(StructurePath.moduleCode))
   }
 
   /** Supertypes, and associations to the classes the fields' types refer to (not to the class itself). */

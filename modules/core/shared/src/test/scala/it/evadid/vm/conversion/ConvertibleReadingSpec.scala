@@ -64,13 +64,18 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(python.toBeExpression.programExecution.stdout, "2\n")
   }
 
-  test("Java statements and Snap beside other modules are read to the shared tree, with a notice; an Eva module is its state") {
+  test("Java statements (.jsh) stay text, as written; an Eva module is its state") {
     val loose = module("main.jsh", SourceKind.JavaStatements, "int x = 2;\nSystem.out.println(x * 3);\n")
-    val tree = ProgrammingStateConverter.convert(loose, Java, Set.empty)
-    assert(tree.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), tree.stepDiagnostics.toString)
-    val java = tree.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
-    assert(java.text.contains("class Main"), java.text)
+    val read = ProgrammingStateConverter.convert(loose, Java, Set.empty)
+    assert(!read.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), read.stepDiagnostics.toString)
+    val java = read.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(java.modules, Vector(loose), "no class wraps the statements")
     assertEquals(java.toBeExpression.programExecution.stdout, "6\n")
+    val beside = ProgrammingStateConverter.convert(project.RawProgram(Vector(module("Helper.java", SourceKind.JavaCompilationUnit,
+      "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"), module("main.jsh", SourceKind.JavaStatements,
+      "System.out.println(Helper.twice(4));\n"))), Java, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(beside.modules.map(_.id.name), Vector("Helper.java", "main.jsh"))
+    assertEquals(beside.toBeExpression.programExecution.stdout, "8\n")
     val program = ProgrammingState.fromRaw("print(1)\n", Python).toBeExpression
     val eva = module("main.evacode", SourceKind.EvaExpression, ProgrammingState.serializer.serialize(program))
     assertEquals(ProgrammingStateConverter.convert(eva, it.evadid.core.datastructures.language.AppLanguage.EvaLanguage, turtle).orThrow.state,

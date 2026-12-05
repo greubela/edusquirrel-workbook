@@ -87,7 +87,7 @@ class RawReadingSpec extends FunSuite {
     assert(python.contains("def twice(x: int) -> int:") && python.contains("print(twice(3))"), python)
     assertEquals(tree(mixed).stepDiagnostics.filterNot(_.step.id.value == "convertible-raw-text").flatMap(_.diagnostics)
       .filter(_.kind == it.evadid.vm.conversion.layer.PipelineDiagnosticKind.Message), Vector.empty)
-    assert(tree(mixed).stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "converting reports that a .jsh is read to the tree")
+    assert(!tree(mixed).stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "a .jsh beside a Python module stays text")
   }
 
   test("loose Java statements (.jsh) read as global code") {

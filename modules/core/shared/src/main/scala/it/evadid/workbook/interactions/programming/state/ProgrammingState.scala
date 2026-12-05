@@ -487,25 +487,35 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
   /** The Parsed layer of [[text]], read by the language's parse step (cached per text). */
   lazy val parsed: it.evadid.vm.conversion.ParsedProgram = it.evadid.vm.conversion.ProgrammingStateConverter.parse(this).orThrow
 
-  /** The text as the owners the structure editors edit, in program order. */
-  lazy val owners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text)
+  /** Whether its one module holds module code beside its classes (Python's, Java's loose statements `.jsh`), which
+    * the structure editors edit as an owner of its own.
+    */
+  def holdsModuleCode: Boolean = modules.head.format.kind.holdsModuleCode
 
-  /** The classes: Java's owners; Python's owners without the module. */
+  /** The text as the owners the structure editors edit, in program order. */
+  lazy val owners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text, holdsModuleCode)
+
+  /** The classes: the owners without the module code. */
   def definedClasses: scala.collection.immutable.VectorMap[BeEntityName, String] =
     scala.collection.immutable.VectorMap.from(owners.filterNot(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))
 
-  /** Python's module code: the text besides its classes; empty for Java. */
+  /** The module code: the text besides its classes (Python's, a `.jsh` module's loose statements); empty for a Java
+    * compilation unit.
+    */
   def mainScript: String = owners.find(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module).fold("")(_._2)
 
-  /** This program with its text replaced by `edited`, read as raw text keeping the libraries. */
+  /** This program with its text replaced by `edited`, read as raw text keeping the libraries; a `.jsh` module's loose
+    * statements stay its text, trimmed.
+    */
   def withText(edited: String): ProgrammingStateTextBased =
-    ProgrammingStateTextBased.fromRaw(edited, associatedLanguage, availableDependencies)
+    if modules.head.format.kind == it.evadid.vm.conversion.project.SourceKind.JavaStatements then withModuleText(edited.trim)
+    else ProgrammingStateTextBased.fromRaw(edited, associatedLanguage, availableDependencies)
 
   /** This program with its owners replaced by `edited`, each where it was read from, the rest of the text as written
     * ([[it.evadid.vm.editing.text.ProgramOwners.written]]): the libraries stay.
     */
   def withOwners(edited: Owners): ProgrammingStateTextBased =
-    withModuleText(it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited).text)
+    withModuleText(it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited, holdsModuleCode).text)
 
   /** This Python program with its module code's definitions moved above its script statements where its module code
     * sits on both sides of a class and that changes the text ([[it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder]]),

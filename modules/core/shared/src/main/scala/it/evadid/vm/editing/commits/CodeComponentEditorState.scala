@@ -54,8 +54,11 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** The shown classes: Java's owners; Python's owners without the module. */
   lazy val definedClasses: VectorMap[BeEntityName, String] = VectorMap.from(owners.filterNot(_._1 == PythonMethodEditing.module))
 
-  /** Python's shown module code; empty for Java. */
+  /** The shown module code (Python's, a `.jsh` module's loose statements); empty for a Java compilation unit. */
   def mainScript: String = owners.find(_._1 == PythonMethodEditing.module).fold("")(_._2)
+
+  /** Whether the focused module holds module code ([[ProgrammingStateTextBased.holdsModuleCode]]). */
+  def holdsModuleCode: Boolean = focused.holdsModuleCode
 
   /** The focused module as shown, drafts included: what the code editors and the full source show. */
   lazy val program: ProgrammingStateTextBased = ProgramCommits.showing(focused, uncommittedChanges)
@@ -160,12 +163,13 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
 
   /** The focused module's id once `next` is committed, and the derived path refused because another module has it: a
     * commit that removes one class and adds one renames it ([[ModuleId.renamed]]); a module without a name takes the
-    * name of the one class it gains.
+    * name of the one class it gains. A `.jsh` module, named after no class, keeps its id.
     */
   private def renamedId(next: ProgrammingStateTextBased): (ModuleId, Option[String]) = {
     def names(program: ProgrammingStateTextBased) = program.definedClasses.keys.map(_.spelling()).toSet
     val (before, after) = (names(focused), names(next))
     ((before -- after).toVector, (after -- before).toVector) match {
+      case _ if focused.holdsModuleCode && focused.associatedLanguage == Java => (focus, None)
       case (Vector(from), Vector(to)) => following(next, from, to)
       case (Vector(), Vector(to)) if focus.isInstanceOf[ModuleIdUuidBased] => following(next, "", to)
       case _ => (focus, clashing.filter(_ => before == after))
@@ -189,7 +193,8 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     if id == focus || pending || !fullProgram.modules.exists(_.id == id) then this
     else copy(focus = id, uncommittedChanges = Map.empty, clashing = None)
 
-  /** This state with a new module of the text `text`, written like the focused one and named after its class
+  /** This state with a new module of the text `text`, written like the focused one (a compilation unit beside a `.jsh`
+    * module) and named after its class
     * `className` ([[ModuleId.named]]), added after the other modules and focused; only while no draft changes the
     * focused module and no module defines the class.
     */
@@ -197,7 +202,10 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     if pending || fullProgram.singleModules.exists(_.owners.exists((owner, _) =>
         ProgramOwners.sameName(owner, BeEntityName.fromCodeString(className)))) then this
     else {
-      val format = focused.modules.head.format
+      val format = focused.modules.head.format match {
+        case statements if statements.kind == SourceKind.JavaStatements => statements.copy(kind = SourceKind.JavaCompilationUnit)
+        case other => other
+      }
       val module = TextBasedProgramModule(ModuleId.named(Some(className), format.kind, fullProgram.modules.map(_.id)), format, text)
       copy(fullProgram = fullProgram.copy(modules = fullProgram.modules :+ module), focus = module.id, uncommittedChanges = Map.empty,
         clashing = None)

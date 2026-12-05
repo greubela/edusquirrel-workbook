@@ -197,6 +197,28 @@ class MultiModuleEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a .jsh module's loose statements are the box Main: one click opens it or its method, edits stay loose statements") {
+    val script = "static int count = 0;\n\nint twice(int x) {\n  count = count + 1;\n  return 2 * x;\n}\n\nforward(twice(new Helper().size));"
+    val central = Central(module("Helper.java", helperText),
+      TextBasedProgramModule(ModuleIdPathBased("draw.jsh"), ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source), script))
+    def ofMain(label: String) = { diagram(root = dom.document.body); all(dom.document.body, ".uml-class[data-uml-class='Main'] .uml-entry") }
+      .find(_.textContent.contains(label)).getOrElse(fail(s"No entry $label of Main"))
+    mountedAsync(view(central.editor)) { root =>
+      assertEquals(boxes(root), List("Main", "Helper"))
+      click(ofMain("Main"))
+      assertEquals((status(root), heading(root), valueOf(field(root))), ("Class view", "Main", script))
+      click(ofMain("twice"))
+      assertEquals(heading(root), "Main.twice")
+      assert(valueOf(field(root)).startsWith("int twice(int x) {"), valueOf(field(root)))
+      typeInto(field(root), valueOf(field(root)).replace("2 * x", "3 * x"))
+      eventually(central.text("draw.jsh").contains("3 * x"), "the method commits into the loose statements").map { _ =>
+        assertEquals(central.text("draw.jsh"), script.replace("2 * x", "3 * x"), "no class wraps them")
+        assertEquals(central.paths, Vector("Helper.java", "draw.jsh"))
+        assertEquals(central.value.now().modules(1).format.kind, SourceKind.JavaStatements)
+      }
+    }
+  }
+
   test("every Python module's code is a box of its own, opened in Class Mode and edited in its module") {
     import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonComponentLanguage, PythonEditorLabels}
     def python(path: String, text: String) =

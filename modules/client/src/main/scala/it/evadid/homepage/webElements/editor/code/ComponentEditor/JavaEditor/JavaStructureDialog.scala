@@ -40,8 +40,10 @@ final class JavaStructureDialog(
 
   override def addClass: Action = Action(labels(Key.AddClass), () => addClassDialog())
 
+  /** A class's adding actions; a `.jsh` module's module code box has none (its members are written in Class Mode). */
   override def addMembers(umlClass: UmlClass): Seq[Action] =
-    Seq(Action(labels(Key.AddAttribute), () => addField(umlClass.sourceKey))) ++
+    if umlClass.sourceKey == it.evadid.vm.editing.text.PythonMethodEditing.module then Nil
+    else Seq(Action(labels(Key.AddAttribute), () => addField(umlClass.sourceKey))) ++
       Option.when(!umlClass.isInterface)(Action(labels(Key.AddConstructor), () => addConstructor(umlClass.sourceKey))) :+
       Action(labels(Key.AddFunction), () => addFunction(umlClass.sourceKey))
 

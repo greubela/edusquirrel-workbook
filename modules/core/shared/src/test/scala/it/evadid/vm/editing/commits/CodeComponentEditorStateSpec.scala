@@ -106,4 +106,32 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val renaming = single.withText(single.text.replace("class Helper", "class Tool"))
     assertEquals(names(renaming.committed(renaming.forcedCommit)), Vector("Main.java"))
   }
+
+  test("a .jsh module's loose statements are its module code: a box Main of its methods, edited back as loose statements") {
+    import it.evadid.core.datastructures.uml.UmlEntityKey
+    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+    import it.evadid.vm.editing.text.PythonMethodEditing
+    val statements = ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source)
+    val text = "static int count = 0;\n\nint twice(int x) {\n    count = count + 1;\n    return 2 * x;\n}\n\nSystem.out.println(Helper.twice(twice(3)));"
+    val state = CodeComponentEditorState.of(program(helper("Helper"), module(path("draw.jsh"), statements, text))).focusedOn(path("draw.jsh"))
+    assertEquals((state.definedClasses.keys.toVector, state.mainScript), (Vector.empty, text))
+    val box = state.diagram.classes.find(_.module.contains(path("draw.jsh"))).get
+    assertEquals((box.name, box.sourceKey, box.path), ("Main", PythonMethodEditing.module, Some(StructurePath.moduleCode)))
+    assertEquals((box.attributes.map(_.name), box.functions.map(_.name)), (Vector("count"), Vector("twice")))
+    val twice = StructurePath.moduleCode / StructureDefinition(StructureType.Function, "twice", Some(Vector("int")))
+    assertEquals(box.functions.head.path, Some(twice))
+    assertEquals(state.inDiagram(UmlEntityKey("Main", None)).className, "Main", "the module's own diagram names it Main as well")
+    // A method's edit is a draft of the method within the module code, committed into the loose statements.
+    val edited = text.replace("return 2 * x;", "return 3 * x;")
+    val drafted = state.withOwners(Vector(PythonMethodEditing.module -> edited))
+    assertEquals(drafted.uncommittedChanges.keySet, Set(twice))
+    val committed = drafted.committed(drafted.forcedCommit)
+    assertEquals(committed.fullProgram.modules(1), module(path("draw.jsh"), statements, edited), "no class wraps the statements")
+    assertEquals(committed.fullProgram.toBeExpression.programExecution.stdout, "18\n")
+    // A class typed there stays in the module; a class added in the diagram gets a compilation unit of its own.
+    val withClass = committed.withOwners(Vector(BeEntityName.fromCodeString("Box") -> "class Box {\n}", PythonMethodEditing.module -> edited))
+    assertEquals(withClass.committed(withClass.forcedCommit).fullProgram.modules.map(_.id.name), Vector("Helper.java", "draw.jsh"))
+    assertEquals(committed.withModule("Tool", "class Tool {\n}\n").fullProgram.modules.map(_.format.kind),
+      Vector(SourceKind.JavaCompilationUnit, SourceKind.JavaStatements, SourceKind.JavaCompilationUnit))
+  }
 }

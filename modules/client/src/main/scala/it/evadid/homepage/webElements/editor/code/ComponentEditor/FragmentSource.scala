@@ -10,8 +10,9 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceSpan
 
 
-/** A structured answer `S` as the named sources a [[FragmentCodeEditor]] edits: Java's classes, Python's classes
-  * and module. The printed program writes them where the program text holds them ([[written]]).
+/** A structured answer `S` as the named sources a [[FragmentCodeEditor]] edits: its classes and its module code
+  * (Python's, a `.jsh` module's loose statements). The printed program writes them where the program text holds them
+  * ([[written]]).
   */
 trait FragmentSource[S] {
   def language: ProgrammingLanguage
@@ -62,8 +63,10 @@ object FragmentSource {
   }
 
   val java: FragmentSource[CodeComponentEditorState] = new Owners(Java) {
-    def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.definedClasses.toSeq
-    def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] = state.definedClasses.get(owner)
+    def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] =
+      state.owners.filter((owner, code) => owner != PythonMethodEditing.module || code.nonEmpty)
+    def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
+      if owner == PythonMethodEditing.module && state.holdsModuleCode then Some(state.mainScript) else state.definedClasses.get(owner)
   }
 
   val python: FragmentSource[CodeComponentEditorState] = new Owners(Python) {
