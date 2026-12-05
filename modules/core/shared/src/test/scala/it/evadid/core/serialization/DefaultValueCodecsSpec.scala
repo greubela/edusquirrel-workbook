@@ -35,13 +35,10 @@ class DefaultValueCodecsSpec extends FunSuite {
     assertEquals(basic.toBasic.abbreviation, basic.abbreviation)
     assertEquals(serializable.toBasic.abbreviation, Some("AI"))
   }
-  test("numeric constraint snapshots and Turtle project state have default codecs") {
+  test("numeric constraint snapshots have default codecs") {
     import it.evadid.core.datastructures.numbers.NumberConstraintImpl
     roundTrip(NumberConstraintImpl(Some(BigDecimal("1.5")), Some(BigDecimal("9.25"))))
     roundTrip(NumberConstraintImpl[Double](None, None))
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchProjectState
-    roundTrip(TurtleStitchProjectState.empty())
-    roundTrip(TurtleStitchProjectState.parseFromStringOrEmpty("<project>Grüße</project>"))
   }
 
 }

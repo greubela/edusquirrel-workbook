@@ -8,8 +8,9 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.vm.conversion.snapxml.SnapXmlText
 import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchModelMapper, TurtleStitchProgramModel}
+import it.evadid.workbook.interactions.programming.state.{SnapStateMetaInformation, VariablePosition}
+import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 
 /** Snap's meta information ([[SnapStateMetaInformation]]: the libraries, each variable's type and place, each custom block's types) in
   * a project: one JSON entry of the scene's code-mapping headers, which Snap loads and saves unchanged and shows only
@@ -35,6 +36,39 @@ object SnapMetaHeader {
   /** The types `meta` keeps for the block `name` of `arity` inputs ([[functionKey]]). */
   def functionTypes(meta: SnapStateMetaInformation, name: String, arity: Int): Option[it.evadid.workbook.interactions.programming.state.FunctionConfig] =
     meta.functions.get(functionKey(name, arity, overloaded = true)).orElse(meta.functions.get(name))
+
+  /** The types `meta` keeps for the custom block `definition`; none where it keeps no entry. */
+  private[vm] def blockTypes(meta: SnapStateMetaInformation,
+      definition: TurtleStitchProgramModel.CustomBlockDefinition): it.evadid.workbook.interactions.programming.state.FunctionConfig =
+    functionTypes(meta, SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec),
+      math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)))
+      .getOrElse(it.evadid.workbook.interactions.programming.state.FunctionConfig(Map.empty, None))
+
+  /** The project variables' types `meta` keeps, by Snap name; untyped variables have none. */
+  def typedVariables(meta: SnapStateMetaInformation): Map[String, BeDataType] = meta.variables.collect {
+    case (name, config) if config.associatedType != BeDataType.AnyType => name -> config.associatedType
+  }
+
+  /** The project variables of `project` that are the program's own (or a class's static members) rather than locals of
+    * `main`: all those `meta` does not place in a function.
+    */
+  private[vm] def globalVariables(project: TurtleStitchProgramModel.Project, meta: SnapStateMetaInformation): Set[String] =
+    project.variables.map(_.name.trim).filter(_.nonEmpty).filterNot(name =>
+      meta.variables.get(name).exists(_.position.isInstanceOf[VariablePosition.LocalOf])).toSet
+
+  /** `meta` with the entries of the variables and blocks `document` (a project edited in Snap's editor) still has; a
+    * block's entry is under its name, or its name and number of inputs for overloads.
+    * @throws it.evadid.vm.code.errors.ProgrammingConversionException for a document that is no Snap project or fragment
+    */
+  def kept(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapStateMetaInformation = {
+    val project = TurtleStitchModelMapper.toProject(document)
+    val variables = project.variables.map(_.name.trim).toSet
+    val blocks = project.customDefinitions.flatMap { definition =>
+      val name = SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)
+      Seq(name, functionKey(name, math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)), overloaded = true))
+    }.toSet
+    meta.copy(variables = meta.variables.filter((name, _) => variables(name)), functions = meta.functions.filter((name, _) => blocks(name)))
+  }
 
   /** The entry of `meta`: its libraries (by name), variables and blocks. */
   def write(meta: SnapStateMetaInformation): String = upickle.default.write(meta)

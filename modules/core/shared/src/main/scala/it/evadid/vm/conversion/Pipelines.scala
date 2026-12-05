@@ -179,7 +179,7 @@ private[conversion] object Pipelines {
     private val reading = snapFromParsed.andThen(neutralReading)
     override val steps: Vector[PipelineStepInfo] = reading.steps ++ bind.steps
     override def apply(program: SnapProgram[Parsed]): PipelineResult[ReadProgram] = Pipeline.continue(reading(program))(neutral =>
-      bind(NeutralRead(Vector(AppLanguage.SnapLanguage -> neutral), program.project.meta.availableDependencies)))
+      bind(NeutralRead(Vector(AppLanguage.SnapLanguage -> neutral), program.meta.availableDependencies)))
   }
 
   /** A Snap document with its meta information read to the shared tree: Snap's parse step, then [[snapToBe]]; kept per

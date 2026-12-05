@@ -12,10 +12,13 @@ import it.evadid.vm.types.BeDataType
 private[vm] object SnapVariableTypes {
   import SnapValueTypes.key
 
-  /** The types `program` (lowered from `project` with `types`) gives the project's untyped variables, by Snap name. */
-  def assigned(program: NeutralProgram, project: TurtleStitchProgramModel.Project, types: SnapValueTypes): Map[String, BeDataType] = {
+  /** The types `program` (lowered from `project` with `types`) gives the project's variables without a type in `typed`
+    * (the meta information's), by Snap name.
+    */
+  def assigned(program: NeutralProgram, project: TurtleStitchProgramModel.Project, typed: Map[String, BeDataType],
+      types: SnapValueTypes): Map[String, BeDataType] = {
     val names = project.variables.map(_.name.trim).filter(_.nonEmpty).distinct
-    val untyped = names.filterNot(project.variableTypes.contains).map(key).toSet
+    val untyped = names.filterNot(typed.contains).map(key).toSet
     def evidence(statements: Seq[NeutralStatement], scope: SnapValueTypes): Seq[(String, BeDataType)] = statements.flatMap {
       case function: S.FunctionDef => evidence(function.body, scope.withVariables(locals(function)))
       case assignment: S.Assign =>
@@ -28,7 +31,7 @@ private[vm] object SnapVariableTypes {
       case _ => Nil
     }
     val found = evidence(program.statements, types).groupMap(_._1)(_._2)
-    names.filterNot(project.variableTypes.contains).flatMap { name =>
+    names.filterNot(typed.contains).flatMap { name =>
       found.get(key(name)).map(_.distinct).collect {
         case assignedTypes if assignedTypes.forall(SnapValueTypes.numbers) => name -> BeDataType.Numeric
         case Seq(single) if single == BeDataType.Boolean || single == BeDataType.String => name -> single

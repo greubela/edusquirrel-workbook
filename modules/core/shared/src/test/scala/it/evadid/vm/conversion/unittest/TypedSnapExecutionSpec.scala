@@ -17,4 +17,14 @@ class TypedSnapExecutionSpec extends FunSuite {
     assertEquals(ProgramForUnitTestExecution.fromState(typed), expected)
     assert(expected.isRight)
   }
+
+  test("a Snap state runs as its one reading to the shared tree, variables and custom blocks included") {
+    val program = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw(
+      "def square(n):\n    for i in range(4):\n        forward(n)\n        left(90)\n\nsize = 30\nsquare(size)\n",
+      it.evadid.core.datastructures.language.AppLanguage.Python, Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
+    val snap = program.toSnapStructured
+    val run = ProgramForUnitTestExecution.fromState(snap)
+    assert(run.isRight, run.toString)
+    assertEquals(run, ProgramForUnitTestExecution.fromState(snap.toBeExpression))
+  }
 }

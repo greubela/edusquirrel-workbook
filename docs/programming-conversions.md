@@ -460,6 +460,13 @@ same language-independent reading and `bind` as every language (`Pipelines.snapT
 from the meta information, else from assigned values (`SnapVariableTypes`). `SnapUnsupported` owns structural support
 checks; the writer plans its custom blocks (`SnapRendering`); script positions are laid out anew.
 
+The state's form is the lossless document (`SnapScalaModel.Document`). The frontend reads a program view of it
+(`TurtleStitchProgramModel.Project`, `private[vm]`, mapped by `TurtleStitchModelMapper` in `SnapProgram.fromDocument`)
+that holds no meta information: `SnapProgram` carries the document, that view and the state's
+`SnapStateMetaInformation`, its one source of types, places and visibilities (`SnapMetaHeader.typedVariables`,
+`globalVariables`, `blockTypes`, and `kept` for an edit in Snap). Unit tests run a Snap state as the Python of its
+`toBeExpression` (`ProgramForUnitTestExecution`), as every other state; there is no separate Snap subset.
+
 `vm/conversion/intrinsics` registers text, list and math meanings: positions count from zero, missing list searches
 return `-1`, splitting needs a nonempty literal separator and keeps empty pieces, random integer bounds are inclusive,
 rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text; static analysis refuses random draws.

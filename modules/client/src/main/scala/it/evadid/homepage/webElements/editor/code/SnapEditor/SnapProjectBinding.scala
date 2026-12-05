@@ -2,7 +2,8 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import com.raquo.airstream.ownership.Owner
 import com.raquo.airstream.state.Var
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
+import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 
 /** Binds a native Snap project to the answer: edits in Snap are written into `project`, and other values of `project`
@@ -64,7 +65,7 @@ private[SnapEditor] object SnapProjectBinding {
   /** The answer the native editor shows, and Snap's own serialization of it. */
   final case class Shown(answer: ProgrammingStateSnapStructured, native: ProgrammingStateSnapStructured)
 
-  /** Snap XML without regenerated images, as the answer stores it. */
+  /** Snap XML without regenerated images, as the answer stores it, read by converter 1 ([[ProgrammingState.fromRaw]]). */
   def typed(xml: String): ProgrammingStateSnapStructured =
-    ProgrammingStateSnapStructured.fromRaw(SnapGeneratedImages.remove(xml)).persistent
+    ProgrammingState.fromRaw(SnapGeneratedImages.remove(xml), SnapLanguage).toSnapStructured.persistent
 }

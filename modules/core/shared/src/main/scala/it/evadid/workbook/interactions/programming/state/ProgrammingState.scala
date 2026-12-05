@@ -337,7 +337,7 @@ object ProgrammingStateBeExpression {
 }
 
 /** Full Snap project state. Converting representations preserves native project XML.
-  * Executing or translating this state still uses the existing checked subset converters. Its meta information is an
+  * Executing or translating it reads it to the shared tree (converter 2, [[toBeExpression]]). Its meta information is an
   * attribute; its project XML ([[projectXml]]) also holds it in the scene header
   * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), so the native editor keeps it.
   */
@@ -354,17 +354,8 @@ final case class ProgrammingStateSnapStructured(
     * entries of the variables and blocks the project still has; new project variables are the program's.
     */
   def withModel(edited: snap.SnapScalaModel.Document): ProgrammingStateSnapStructured =
-    scala.util.Try(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchModelMapper.toProject(edited)).toOption.fold(copy(model = edited)) { project =>
-      val variables = project.variables.map(_.name.trim).toSet
-      // A block's entry is under its name, or its name and number of inputs for overloads.
-      val blocks = project.customDefinitions.flatMap { definition =>
-        val name = snap.SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)
-        Seq(name, it.evadid.vm.conversion.snapexpression.SnapMetaHeader.functionKey(name,
-          math.max(definition.inputs.size, snap.SnapTurtleCatalog.arityFromSpec(definition.spec)), overloaded = true))
-      }.toSet
-      ProgrammingStateSnapStructured(edited, metaInformation.copy(variables = metaInformation.variables.filter((name, _) => variables(name)),
-        functions = metaInformation.functions.filter((name, _) => blocks(name)))).resolved
-    }
+    scala.util.Try(it.evadid.vm.conversion.snapexpression.SnapMetaHeader.kept(edited, metaInformation)).toOption
+      .fold(copy(model = edited))(kept => ProgrammingStateSnapStructured(edited, kept).resolved)
 
   /** This state with its name conflicts resolved ([[it.evadid.vm.conversion.snapexpression.SnapNameConflicts]]). */
   private def resolved: ProgrammingStateSnapStructured = {
