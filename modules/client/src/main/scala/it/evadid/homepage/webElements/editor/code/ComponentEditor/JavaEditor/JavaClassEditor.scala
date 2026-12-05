@@ -18,7 +18,7 @@ final class JavaClassEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none
-) extends OwnerCodeEditor[CodeComponentEditorState](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.java) {
+) extends OwnerCodeEditor(logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.java) {
   /** The class with its imports. */
   override protected def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] = {
     val declarations = ProgrammingStateConverter.source(code, AppLanguage.Java).declarations

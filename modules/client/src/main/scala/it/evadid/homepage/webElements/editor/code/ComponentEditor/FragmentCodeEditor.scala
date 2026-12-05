@@ -8,13 +8,13 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{Co
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructurePath}
-import it.evadid.vm.editing.commits.UncommittedChanges
+import it.evadid.vm.editing.commits.{CodeComponentEditorState, UncommittedChanges}
 import it.evadid.vm.naming.BeEntityName
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
-/** Edits one part of a structured answer `S` (Java or Python, see [[FragmentSource]]), such as a class or a
+/** Edits one part of a structure editor's state (Java or Python, see [[FragmentSource]]), such as a class or a
   * method, in the local Var `local`.
   *
   * Changes of `local` are written into `state` at the fragment's range, which then spans the draft, so
@@ -25,16 +25,16 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * ([[MemberCodeEditor]]) and of a whole owner ([[OwnerCodeEditor]]) differ in how they widen and present their
   * fragment, the languages in how they locate and identify it.
   */
-abstract class FragmentCodeEditor[S, I](
+abstract class FragmentCodeEditor[I](
     logger: Logger,
-    val state: Var[S],
+    val state: Var[CodeComponentEditorState],
     editorConfig: Var[CodeMirrorEditorConfig],
     loadingLabel: Signal[String],
     overlays: ProgramOverlays
-)(using sources: FragmentSource[S]) extends HtmlAppElement with CodeEditorClicks {
+)(using sources: FragmentSource) extends HtmlAppElement with CodeEditorClicks {
   import FragmentCodeEditor.{Fragment, Scope}
 
-  private val fragment: Var[Option[Fragment[S, I]]] = Var(None)
+  private val fragment: Var[Option[Fragment[I]]] = Var(None)
 
   /** The fragment text shown in the editor. */
   val local: Var[String] = Var("")
@@ -43,7 +43,7 @@ abstract class FragmentCodeEditor[S, I](
   val target: Signal[Option[I]] = fragment.signal.map(_.map(_.identity)).distinct
 
   /** What the editor edits with the answer it was found in, so that readers never pair it with another answer. */
-  val targetInAnswer: Signal[Option[(I, S)]] = fragment.signal.map(_.map(current => (current.identity, current.source))).distinct
+  val targetInAnswer: Signal[Option[(I, CodeComponentEditorState)]] = fragment.signal.map(_.map(current => (current.identity, current.source))).distinct
 
   /** Whether the selected fragment was found in the answer. */
   val located: Signal[Boolean] = fragment.signal.map(_.exists(_.range.nonEmpty)).distinct
@@ -55,30 +55,33 @@ abstract class FragmentCodeEditor[S, I](
     .map(_.flatMap(current => current.range.flatMap(widening(current.source, _)))).distinct
 
   /** Whether what the fragment was found in has been committed since, or needed no commit
-    * ([[FragmentSource.committedSince]]): its component follows [[targetInAnswer]] and [[widened]] only then, so its
+    * ([[CodeComponentEditorState.committedSince]]): its component follows [[targetInAnswer]] and [[widened]] only then, so its
     * mode and selection change with commits, never with drafts alone. A commit is seen with the fragment as it was
     * shown, before the editor locates it in the committed program.
     */
   val committed: Signal[Boolean] = fragment.signal.combineWith(state.signal)
-    .map((current, now) => current.exists(found => sources.committedSince(found.source, now))).distinct
+    .map((current, now) => current.exists(found => now.committedSince(found.source))).distinct
 
   /** The range of the fragment identified by `identity` in `source`. */
-  protected def locate(source: S, identity: I): Option[FragmentRange]
+  protected def locate(source: CodeComponentEditorState, identity: I): Option[FragmentRange]
 
   /** The identity of the fragment now at `range`, after an edit; `None` keeps `previous` (e.g. unfinished code). */
-  protected def identify(source: S, range: FragmentRange, previous: I): Option[I]
+  protected def identify(source: CodeComponentEditorState, range: FragmentRange, previous: I): Option[I]
 
   /** The scope a fragment at `range` needs because it holds code beyond its own declaration; `None` otherwise. */
-  protected def widening(source: S, range: FragmentRange): Option[Scope]
+  protected def widening(source: CodeComponentEditorState, range: FragmentRange): Option[Scope]
+
+  /** The source of the owner stored under `owner` in `source`. */
+  protected final def sourceOf(source: CodeComponentEditorState, owner: BeEntityName): Option[String] = sources.source(source, owner)
 
   /** Whether the fragment at `range` holds only whitespace and comments besides `spans` (of its owner's source). */
-  protected final def onlyTriviaAround(source: S, range: FragmentRange, spans: Seq[SourceSpan]): Boolean =
-    sources.source(source, range.owner).forall(code => sources.onlyTriviaAround(code, range.start, range.end, spans))
+  protected final def onlyTriviaAround(source: CodeComponentEditorState, range: FragmentRange, spans: Seq[SourceSpan]): Boolean =
+    sourceOf(source, range.owner).forall(code => sources.onlyTriviaAround(code, range.start, range.end, spans))
 
   /** Whether the owner's brackets, strings and comments are closed; while they are open, the declarations' extent is
     * still being typed and nothing widens.
     */
-  protected final def closed(source: S, range: FragmentRange): Boolean = sources.source(source, range.owner).exists(sources.balanced)
+  protected final def closed(source: CodeComponentEditorState, range: FragmentRange): Boolean = sourceOf(source, range.owner).exists(sources.balanced)
 
   /** The editor text of a fragment stored as `stored` (e.g. a Python method without its class indentation). */
   protected def present(stored: String): String = stored
@@ -124,7 +127,7 @@ abstract class FragmentCodeEditor[S, I](
     local.set("")
   }
 
-  private def shown(range: FragmentRange, source: S): Option[String] = range.text(source).map(present)
+  private def shown(range: FragmentRange, source: CodeComponentEditorState): Option[String] = range.text(source).map(present)
 
   /** Whether the fragment's `shown` text is what the editor's `draft` writes: the draft, or how it reads when typed
     * ([[FragmentSource.asTyped]]).
@@ -133,7 +136,7 @@ abstract class FragmentCodeEditor[S, I](
     shown == present(draft) || shown == present(sources.asTyped(draft))
 
   /** Keeps the fragment while its text is unchanged; otherwise locates it again and shows its current text. */
-  private def refresh(source: S, current: Fragment[S, I]): Unit =
+  private def refresh(source: CodeComponentEditorState, current: Fragment[I]): Unit =
     if !current.range.flatMap(shown(_, source)).exists(showsDraft(_, local.now())) then {
       val range = locate(source, current.identity)
       fragment.set(Some(Fragment(current.identity, range, source)))
@@ -159,7 +162,7 @@ abstract class FragmentCodeEditor[S, I](
     }
 
   /** The overlay `printed` of the shown program within the fragment, as `local` places each part of it there. */
-  private def inFragment[A, B](printed: Signal[A])(local: (S, FragmentRange, A) => Seq[B]): Signal[Seq[B]] =
+  private def inFragment[A, B](printed: Signal[A])(local: (CodeComponentEditorState, FragmentRange, A) => Seq[B]): Signal[Seq[B]] =
     state.signal.combineWith(fragment.signal, printed)
       .map((source, current, all) => current.flatMap(_.range).toSeq.flatMap(local(source, _, all)))
 
@@ -167,7 +170,7 @@ abstract class FragmentCodeEditor[S, I](
     inFragment(printed)((source, range, all) => all.flatMap(range.localize(source, _)))
 
   private lazy val editor = CodeMirrorEditor(logger, local, language = sources.language, config = editorConfig,
-    loadingLabel = loadingLabel, caret = caret, dependencies = state.signal.map(sources.dependencies).distinct,
+    loadingLabel = loadingLabel, caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
     diagnostics = localized(overlays.diagnostics),
     firstLineNumber = state.signal.combineWith(fragment.signal)
       .map((source, current) => current.flatMap(_.range).fold(1)(_.firstLineNumber(source))).distinct,
@@ -182,7 +185,7 @@ abstract class FragmentCodeEditor[S, I](
   override def definitionClicks: EventStream[String] = editor.definitionClicks
 
   /** The marks of `changes` within the fragment at `range`, in the editor's (presented) text. */
-  private def changeMarks(source: S, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
+  private def changeMarks(source: CodeComponentEditorState, range: FragmentRange, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
     range.text(source).toSeq.flatMap { stored =>
       val presented = present(stored)
       range.changeMarks(source, changes).map(mark => mark.copy(from = SourceText.reindentedOffset(stored, presented, mark.from),
@@ -221,7 +224,7 @@ object FragmentCodeEditor {
   /** The fragment `identity` at `range` of `source`, the answer the range was found in: whatever reads the range
     * reads it on that answer, never on an answer from before or after it.
     */
-  private final case class Fragment[S, I](identity: I, range: Option[FragmentRange], source: S)
+  private final case class Fragment[I](identity: I, range: Option[FragmentRange], source: CodeComponentEditorState)
 
   /** The most local view that shows a whole draft holding more than its fragment: its owner's source (a method
     * with further code of its class, such as another method or an attribute) or the whole program (a second class).
@@ -233,13 +236,13 @@ object FragmentCodeEditor {
   * view as soon as the draft holds code besides the one complete member it declares, finished or not, or nothing but
   * whitespace and comments (the member was removed).
   */
-abstract class MemberCodeEditor[S, I](logger: Logger, state: Var[S], editorConfig: Var[CodeMirrorEditorConfig],
-    loadingLabel: Signal[String], overlays: ProgramOverlays)(using FragmentSource[S])
-    extends FragmentCodeEditor[S, I](logger, state, editorConfig, loadingLabel, overlays) {
+abstract class MemberCodeEditor[I](logger: Logger, state: Var[CodeComponentEditorState], editorConfig: Var[CodeMirrorEditorConfig],
+    loadingLabel: Signal[String], overlays: ProgramOverlays)(using FragmentSource)
+    extends FragmentCodeEditor[I](logger, state, editorConfig, loadingLabel, overlays) {
   /** The complete members the draft at `range` holds; a member that is itself unfinished is not among them. */
-  protected def members(source: S, range: FragmentRange): Seq[SourceSpan]
+  protected def members(source: CodeComponentEditorState, range: FragmentRange): Seq[SourceSpan]
 
-  final override protected def widening(source: S, range: FragmentRange): Option[FragmentCodeEditor.Scope] = {
+  final override protected def widening(source: CodeComponentEditorState, range: FragmentRange): Option[FragmentCodeEditor.Scope] = {
     val found = members(source, range)
     Option.when(closed(source, range) && (found.size > 1 || onlyTriviaAround(source, range, found) == found.isEmpty))(
       FragmentCodeEditor.Scope.Owner)
@@ -253,20 +256,20 @@ abstract class MemberCodeEditor[S, I](logger: Logger, state: Var[S], editorConfi
   * declaration renames its entry. It widens to the program's view as soon as the draft holds code besides its
   * declaration (such as a second class).
   */
-abstract class OwnerCodeEditor[S](logger: Logger, state: Var[S], editorConfig: Var[CodeMirrorEditorConfig],
-    loadingLabel: Signal[String], overlays: ProgramOverlays)(using sources: FragmentSource[S])
-    extends FragmentCodeEditor[S, BeEntityName](logger, state, editorConfig, loadingLabel, overlays) {
+abstract class OwnerCodeEditor(logger: Logger, state: Var[CodeComponentEditorState], editorConfig: Var[CodeMirrorEditorConfig],
+    loadingLabel: Signal[String], overlays: ProgramOverlays)(using FragmentSource)
+    extends FragmentCodeEditor[BeEntityName](logger, state, editorConfig, loadingLabel, overlays) {
   /** The spans of the owner's own declaration in its source `code`, e.g. a class with its imports; none for an owner
     * that never widens (Python's module).
     */
   protected def declaration(owner: BeEntityName, code: String): Seq[SourceSpan]
 
-  final override protected def locate(source: S, owner: BeEntityName): Option[FragmentRange] =
-    sources.source(source, owner).map(text => FragmentRange(owner, 0, text.length))
-  final override protected def identify(source: S, range: FragmentRange, previous: BeEntityName): Option[BeEntityName] =
+  final override protected def locate(source: CodeComponentEditorState, owner: BeEntityName): Option[FragmentRange] =
+    sourceOf(source, owner).map(text => FragmentRange(owner, 0, text.length))
+  final override protected def identify(source: CodeComponentEditorState, range: FragmentRange, previous: BeEntityName): Option[BeEntityName] =
     Some(range.owner)
-  final override protected def widening(source: S, range: FragmentRange): Option[FragmentCodeEditor.Scope] = {
-    val declared = sources.source(source, range.owner).toSeq.flatMap(declaration(range.owner, _))
+  final override protected def widening(source: CodeComponentEditorState, range: FragmentRange): Option[FragmentCodeEditor.Scope] = {
+    val declared = sourceOf(source, range.owner).toSeq.flatMap(declaration(range.owner, _))
     Option.when(closed(source, range) && declared.nonEmpty && !onlyTriviaAround(source, range, declared))(FragmentCodeEditor.Scope.Program)
   }
   final override protected def cssClass: String = "java-function-editor__class"

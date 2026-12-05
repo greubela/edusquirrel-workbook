@@ -29,7 +29,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
     humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String],
     intrinsicsText: Signal[String])
-    (using sources: FragmentSource[CodeComponentEditorState]) {
+    (using sources: FragmentSource) {
   import UncommittedMarks.*
 
   private val settled: Signal[Settled] = state.changes.throttle(intervalMillis, leading = false)
@@ -37,7 +37,7 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     .startWith(settledOf(state.now()))
 
   private def settledOf(value: CodeComponentEditorState): Settled = {
-    val written = sources.written(value)
+    val written = value.written
     Settled(UncommittedChanges.of(sources.language, value.focused.text, sources.sources(value), written), written.text)
   }
 

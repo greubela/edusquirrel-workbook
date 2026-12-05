@@ -16,7 +16,7 @@ import it.evadid.vm.conversion.layer.StructurePath
   * «unknown» classes and the main methods; and whether its sources can be read structurally ([[structureReady]]).
   */
 final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analyzer: ProgramAnalyzer,
-    warningTexts: Signal[Map[SourceWarning.Kind, String]])(using sources: FragmentSource[CodeComponentEditorState]) {
+    warningTexts: Signal[Map[SourceWarning.Kind, String]])(using sources: FragmentSource) {
   /** All modules as shown: an analysis reads the whole program; what it locates is the focused module's. */
   private val program = state.map(_.whole).distinct
   private val analysis = analyzer.statusOf(program)
