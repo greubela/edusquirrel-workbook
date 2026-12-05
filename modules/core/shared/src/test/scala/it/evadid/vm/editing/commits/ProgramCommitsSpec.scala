@@ -98,6 +98,12 @@ class ProgramCommitsSpec extends FunSuite {
     assertEquals(ProgramCommits.forced(forced.program, again).rewritten, Map.empty, "a pattern applied before is no new rewrite")
   }
 
+  test("a loop the shared tree has to restructure commits automatically, as the text holds it without loss") {
+    val withLoop = original.replace("int x = 1;", "int x = 1;\n    for (int i = 2; i < 10; i++) {\n      return;\n    }")
+    val automatic = ProgramCommits.automatic(program, drafts(program, withLoop))
+    assertEquals((automatic.program.definedClasses(main), automatic.drafts, automatic.rewritten), (withLoop, Map.empty, Map.empty))
+  }
+
   test("a draft whose reading only moves Java's main methods to global code commits automatically") {
     val start = java("class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n}")
     val edited = "class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n\n  static int count = 0;\n\n" +
