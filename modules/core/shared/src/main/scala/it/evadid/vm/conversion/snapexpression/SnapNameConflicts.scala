@@ -14,8 +14,8 @@ object SnapNameConflicts {
   private val firstSlotVariables = Set("doSetVar", "doChangeVar", "doFor", "doForEach", "doShowVar", "doHideVar")
 
   def resolved(model: SnapScalaModel.Document, meta: SnapStateMetaInformation): (SnapScalaModel.Document, SnapStateMetaInformation) = {
-    val project = TurtleStitchModelMapper.toProject(model).copy(meta = meta)
-    val program = project.globalVariables
+    val project = TurtleStitchModelMapper.toProject(model)
+    val program = SnapMetaHeader.globalVariables(project, meta)
     val renames = project.customDefinitions.flatMap { definition =>
       val declared = SnapDefinitionLowering.ownNames(definition) -- SnapTurtleCatalog.inputNamesFromSpec(definition.spec)
       val taken = project.variables.map(_.name.trim).toSet ++ SnapDefinitionLowering.ownNames(definition)

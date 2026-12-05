@@ -145,7 +145,7 @@ object KnownDependencies {
     Entry("WorkbookMath", modulo),
     Entry("IeeeDivide", ieeeDivide))
 
-  private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency)
+  private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency).orElse(entries.find(_.dependency == dependency))
 
   def providedByPythonModule(module: String): Option[BeDependency] = entries.find(_.pythonModules.contains(module)).map(_.dependency)
 
@@ -207,11 +207,18 @@ object KnownDependencies {
     })(pythonErrorStreamImport)
 
 
-  /** Dependencies persist by name; an unknown name fails. */
-  given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[String].bimap(
-    dependency => entry(dependency).map(_.key)
-      .getOrElse(throw IllegalArgumentException(s"Dependency ${dependency.structureName.universalInterpretation()} has no persisted name.")),
-    key => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'.")))
+  /** A registry library persists as its name (`"Turtle"`); any other definition (a teacher's, in an exercise) in full, as
+    * the tree codec writes it. A name the registry does not hold is malformed data and fails.
+    */
+  given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[ujson.Value].bimap(
+    dependency => entry(dependency).fold(upickle.default.writeJs[BeExpression](dependency)(using BeExpression.rw))(found => ujson.Str(found.key)),
+    {
+      case ujson.Str(key) => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'."))
+      case json => upickle.default.read[BeExpression](json)(using BeExpression.rw) match {
+        case dependency: BeDependency => dependency
+        case other => throw IllegalArgumentException(s"${other.getClass.getSimpleName} is no dependency.")
+      }
+    })
 
   /** The class `dependency`'s Java definition adds (`Turtle`, `Web`, `WorkbookMath`, …), named by the grammar's header
     * rule.

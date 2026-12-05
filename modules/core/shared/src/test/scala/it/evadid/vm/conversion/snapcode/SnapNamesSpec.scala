@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 
 /** A name a Snap project spells beyond any naming style (`my var`) keeps its spelling when the program is written to
@@ -9,11 +9,11 @@ import munit.FunSuite
   */
 class SnapNamesSpec extends FunSuite {
   private val python = ProgrammingState.fromRaw("my_var = 3\nprint(my_var)\n", Python)
-  private val spaced = ProgrammingStateSnapScalaModel.of(python.toBeExpression).projectXml.replace("my_var", "my var")
+  private val spaced = ProgrammingStateSnapStructured.of(python.toBeExpression).projectXml.replace("my_var", "my var")
 
   test("a Snap name with a space survives writing Snap again") {
     assert(spaced.contains("\"my var\""), spaced)
-    val again = ProgrammingStateSnapScalaModel.of(ProgrammingState.fromRaw(spaced, SnapLanguage).toBeExpression).projectXml
+    val again = ProgrammingStateSnapStructured.of(ProgrammingState.fromRaw(spaced, SnapLanguage).toBeExpression).projectXml
     assert(again.contains("var=\"my var\""), again)
     assert(!again.contains("my_var"), again)
   }
@@ -25,6 +25,6 @@ class SnapNamesSpec extends FunSuite {
   }
 
   test("names other languages read carry no Snap spelling") {
-    assertEquals(ProgrammingStateSnapScalaModel.of(python.toBeExpression).projectXml.contains("my_var"), true)
+    assertEquals(ProgrammingStateSnapStructured.of(python.toBeExpression).projectXml.contains("my_var"), true)
   }
 }

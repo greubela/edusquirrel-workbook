@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.writing
 
-import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -40,7 +40,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
       |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
 
   private def written(format: ProgrammingProjectFormat): PipelineResult[RawProgram] = ProgrammingStateConverter.toRaw(detached, format)
-  private def modules(format: ProgrammingProjectFormat): Vector[RawModule] = written(format) match {
+  private def modules(format: ProgrammingProjectFormat): Vector[TextBasedProgramModule] = written(format) match {
     case PipelineResult.Succeeded(raw, _) => raw.modules
     case failed => fail(failed.toString)
   }
@@ -82,7 +82,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
       val project = archive(format, Some(format))
       val bytes = ProgrammingStateConverter.toBytes(detached, project).toOption.get
       ProgrammingStateConverter.readProject(bytes, project).map { read =>
-        val program = ProgrammingStateConverter.toBeExpression(read.toOption.get) match {
+        val program = ProgrammingStateConverter.convert(read.toOption.get, EvaLanguage, Set.empty).map(_.state.toBeExpression) match {
           case PipelineResult.Succeeded(value, _) => value
           case failed => fail(failed.toString)
         }

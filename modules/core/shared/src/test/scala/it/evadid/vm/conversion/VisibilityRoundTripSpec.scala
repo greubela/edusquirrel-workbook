@@ -5,8 +5,9 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeVisibility}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 
-/** Classes and class members keep their visibility through every language: Java's modifiers, Python's name prefixes, and the
-  * meta information of languages that cannot show a level.
+/** Classes and class members keep their visibility through every language that can show it: Java's modifiers, Python's
+  * name prefixes, Snap's meta information. What Python cannot show (package-private members, a class's visibility) is
+  * lost when writing Python, with a warning, and stays lost: the written text is all that is read back.
   */
 class VisibilityRoundTripSpec extends FunSuite {
   private def classes(state: ProgrammingState): Seq[BeDefineClass] =
@@ -19,6 +20,17 @@ class VisibilityRoundTripSpec extends FunSuite {
   }.toMap
   private def via(state: ProgrammingState, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): ProgrammingState =
     ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.get
+  /** The writing patterns converting `state` to `language` applied, by id, with their English messages. */
+  private def warned(state: ProgrammingState, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Vector[(String, String)] =
+    ProgrammingStateConverter.convertToLanguage(state, language).appliedPatterns.filter(_.relevant).collect {
+      case applied if applied.patternId.value.startsWith("python-") =>
+        applied.patternId.value -> applied.description.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English)
+    }
+  private def lostInPython(visible: Map[String, BeVisibility]): Map[String, BeVisibility] = visible.map {
+    case (name, BeVisibility.Package) if name.contains('.') => name -> BeVisibility.Public
+    case (name, _) if !name.contains('.') => name -> BeVisibility.Package
+    case other => other
+  }
 
   private val python = ProgrammingState.fromRaw(
     "class Robot:\n    def __init__(self):\n        self.__secret = 1\n        self._shared = 2\n        self.open = 3\n" +
@@ -51,9 +63,19 @@ class VisibilityRoundTripSpec extends FunSuite {
   }
 
   // Snap holds only classes of static members, so these programs of objects do not convert to it.
-  test("every visibility survives the routes through every other language") {
-    for start <- Seq(python, java); language <- Seq(Python, Java, EvaLanguage) do
+  test("every visibility survives the routes through every language that shows it") {
+    for start <- Seq(python, java); language <- Seq(Python, Java, EvaLanguage) if !(start == java && language == Python) do
       assertEquals(visibilities(via(via(start, language), start.associatedLanguage)), visibilities(start), s"${start.associatedLanguage} via $language")
+  }
+
+  test("Java → Python → Java: package-private members are lost with a warning and stay public") {
+    assertEquals(visibilities(via(via(java, Python), Java)), lostInPython(visibilities(java)))
+    assertEquals(warned(java, Python), Vector(
+      "python-package-members-public" -> "Python cannot show package-private members: Robot.near is written as a public member and stays public.",
+      "python-package-members-public" -> "Python cannot show package-private members: Robot.help() is written as a public member and stays public."))
+    // The Python text is all that is kept: nothing else remembers the members' former visibility.
+    val asPython = via(java, Python).asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(visibilities(asPython), visibilities(ProgrammingState.fromRaw(asPython.text, Python)))
   }
 
   test("Java's global code is public class Main: public survives Python, also beside other classes") {
@@ -67,18 +89,13 @@ class VisibilityRoundTripSpec extends FunSuite {
       val back = ProgrammingStateConverter.convertToLanguage(asPython.orThrow, Java)
       assert(!back.losesFunctionality, back.diagnostics.map(_.text))
       assert(back.orThrow.toString.contains("public class Main {\n    public static void main(String[] unusableArgs)"), back.orThrow.toString)
-      assertEquals(visibilities(back.orThrow), visibilities(java))
+      assertEquals(visibilities(back.orThrow), lostInPython(visibilities(java)))
     }
-    // The Python state keeps what Python cannot show (the public class, its package-private field); global code needs none.
-    val robot = it.evadid.vm.naming.BeEntityName.fromCodeString("Robot")
-    ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(beside, Java), Python).orThrow match {
-      case state: ProgrammingLanguageState => state.metaInformation match {
-        case meta: PythonStateMetaInformation => assertEquals(meta.visibilities, Map(BeVisibility.classKey(robot) -> BeVisibility.Public,
-          BeVisibility.memberKey(robot, it.evadid.vm.naming.BeEntityName.fromCodeString("x")) -> BeVisibility.Package))
-        case other => fail(s"no Python meta information: $other")
-      }
-      case other => fail(s"no Python state: $other")
-    }
+    // Global code needs nothing; the public class and its package-private field are lost with a warning each.
+    assertEquals(warned(ProgrammingState.fromRaw(start, Java), Python), Vector.empty)
+    assertEquals(warned(ProgrammingState.fromRaw(beside, Java), Python).map(_._1), Vector("python-package-members-public", "python-class-visibility-dropped"))
+    assertEquals(warned(ProgrammingState.fromRaw(beside, Java), Python).last._2,
+      "Python cannot show a class's visibility: public class Robot is written without it and becomes package-private.")
   }
 
   test("static members keep their visibility through Snap, which keeps it in its meta information") {
@@ -86,7 +103,9 @@ class VisibilityRoundTripSpec extends FunSuite {
       "public class Counter {\n  private static int count = 0;\n  static int step = 1;\n  public static void tick() { count = count + step; }\n}", Java)
     assertEquals(visibilities(statics), Map("Counter.count" -> BeVisibility.Private, "Counter.step" -> BeVisibility.Package,
       "Counter.tick" -> BeVisibility.Public, "Counter" -> BeVisibility.Public))
-    for language <- Seq(SnapLanguage, Python, EvaLanguage) do
+    for language <- Seq(SnapLanguage, EvaLanguage) do
       assertEquals(visibilities(via(via(statics, language), Java)), visibilities(statics), s"via $language")
+    assertEquals(visibilities(via(via(statics, Python), Java)), lostInPython(visibilities(statics)))
+    assertEquals(warned(statics, Python).map(_._1), Vector("python-package-members-public", "python-class-visibility-dropped"))
   }
 }

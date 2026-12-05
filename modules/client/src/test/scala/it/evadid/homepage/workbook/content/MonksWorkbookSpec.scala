@@ -9,7 +9,7 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.sync.UpdateImportance
 import munit.FunSuite
@@ -90,8 +90,8 @@ class MonksWorkbookSpec extends FunSuite {
 
   private val editorIds = List("e1", "e3", "e4", "e5", "e6b", "k4")
   /** `code` as the drawing tasks read it, with their libraries. */
-  private def read(code: String): ProgrammingStateInternalRepresentation =
-    ProgrammingStateInternalRepresentation.fromRaw(code, Java, TurtleRecreateShapeInteraction.defaultDependencies)
+  private def read(code: String): ProgrammingStateTextBased =
+    ProgrammingStateTextBased.fromRaw(code, Java, TurtleRecreateShapeInteraction.defaultDependencies)
   /** The run of `code` through the one Java pipeline: its structured state's BeExpression. */
   private def checked(code: String): it.evadid.vm.simulation.ProgramExecution = read(code).toBeExpression.programExecution
 
@@ -103,7 +103,7 @@ class MonksWorkbookSpec extends FunSuite {
     tasks.foreach { task =>
       assertEquals(task.exerciseConfig.allowedEditorLanguages, Seq(SnapLanguage, Python, Java), task.elementId)
       assert(task.desiredResult.renderLines.nonEmpty, task.elementId)
-      assert(task.initProgram.isInstanceOf[ProgrammingStateInternalRepresentation], task.elementId)
+      assert(task.initProgram.isInstanceOf[ProgrammingStateTextBased], task.elementId)
     }
   }
 
@@ -148,7 +148,7 @@ class MonksWorkbookSpec extends FunSuite {
       val source = read(code)
       assert(source.toBeExpression.programExecution.completed, id)
       val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption.getOrElse(fail("No Snap form for " + id))
-      assert(snap.isInstanceOf[ProgrammingStateSnapScalaModel])
+      assert(snap.isInstanceOf[ProgrammingStateSnapStructured])
       // Parsing the exported blocks must also work; producing XML alone is insufficient.
       snap.toBeExpression
       val fromPython = python(source)
@@ -319,7 +319,7 @@ class MonksWorkbookSpec extends FunSuite {
     */
   private def grade(id: String, source: String) =
     Future.traverse(drawingTask(id).gradingElements.filterNot(_.isInstanceOf[ProgrammingUnitTestGrader]))(
-      _.gradeStateSafe(ProgrammingStateInternalRepresentation.fromRaw(source, Java, drawingTask(id).dependencies), true, UpdateImportance.MAJOR,
+      _.gradeStateSafe(ProgrammingStateTextBased.fromRaw(source, Java, drawingTask(id).dependencies), true, UpdateImportance.MAJOR,
         ExecutionContextInformation.default))
 
   test("independently authored solutions of every drawing task pass all of its drawing graders") {

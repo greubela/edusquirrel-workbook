@@ -7,7 +7,7 @@ import munit.FunSuite
 
 class ProgrammingStateViewSpec extends FunSuite {
   private def pythonText(answer: Var[ProgrammingState]) = ProgrammingStateView(answer, inactive = "") {
-    case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == Python => value.toString
+    case value: ProgrammingStateTextBased if value.associatedLanguage == Python => value.toString
   }((_, text) => ProgrammingState.fromRaw(text, Python))
 
   test("an active view reads and writes the answer in its representation") {

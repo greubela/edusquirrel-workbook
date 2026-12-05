@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructureDefinition, StructurePath}
 import it.evadid.vm.editing.commits.ProgramCommits.{Drafts, outline, ownerPath, shown, showing, withMethods}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 import scala.util.chaining.scalaUtilChainingOps
 
@@ -27,14 +27,14 @@ private[commits] object DraftParts {
   /** `program` with the parts of the held-back `drafts` committed, owners' first, then methods', and the drafts left,
     * keyed in the committed program, with which it shows what `program` showed with `drafts`.
     */
-  def committed(program: ProgrammingStateInternalRepresentation, drafts: Drafts): (ProgrammingStateInternalRepresentation, Drafts) = {
+  def committed(program: ProgrammingStateTextBased, drafts: Drafts): (ProgrammingStateTextBased, Drafts) = {
     val (outlined, left) = commit(program, drafts, ownerPart)
     commit(outlined, left, methodPart)
   }
 
   /** `program` with the `part` of each draft committed, where they commit together. */
-  private def commit(program: ProgrammingStateInternalRepresentation, drafts: Drafts,
-      part: (ProgrammingStateInternalRepresentation, StructurePath, String) => Option[String]): (ProgrammingStateInternalRepresentation, Drafts) = {
+  private def commit(program: ProgrammingStateTextBased, drafts: Drafts,
+      part: (ProgrammingStateTextBased, StructurePath, String) => Option[String]): (ProgrammingStateTextBased, Drafts) = {
     val parts = drafts.flatMap((path, draft) => part(program, path, draft).map(path -> _))
     if parts.isEmpty || !clean(program, parts) then (program, drafts)
     else {
@@ -46,7 +46,7 @@ private[commits] object DraftParts {
   /** Whether `program` showing `parts` commits automatically: the drafts it shows them with are all `Easy` and need no
     * rewrite.
     */
-  private def clean(program: ProgrammingStateInternalRepresentation, parts: Drafts): Boolean = {
+  private def clean(program: ProgrammingStateTextBased, parts: Drafts): Boolean = {
     val found = ProgramCommits.drafts(program, shown(program, parts))
     found.nonEmpty && !found.contains(StructurePath.program) &&
       ProgramCommits.sizes(program, found).values.forall(_ == CommitSize.Easy) && {
@@ -58,7 +58,7 @@ private[commits] object DraftParts {
   /** The largest part of the draft of the owner at `path` that commits: the outline with the methods that commit with
     * it, else the outline alone, else the committed outline with the methods that commit alone.
     */
-  private def ownerPart(program: ProgrammingStateInternalRepresentation, path: StructurePath, draft: String): Option[String] = {
+  private def ownerPart(program: ProgrammingStateTextBased, path: StructurePath, draft: String): Option[String] = {
     val language = program.associatedLanguage
     def distinct(found: ProgramCommits.Outline) = found.methods.map(_._1).distinct.size == found.methods.size
     program.owners.find((owner, _) => ownerPath(owner) == path).flatMap { (_, before) =>
@@ -82,7 +82,7 @@ private[commits] object DraftParts {
   /** The runs of top-level statements of the draft of the method at `path` that commit, applied to its committed text:
     * all runs that commit alone, if they commit together.
     */
-  private def methodPart(program: ProgrammingStateInternalRepresentation, path: StructurePath, draft: String): Option[String] = {
+  private def methodPart(program: ProgrammingStateTextBased, path: StructurePath, draft: String): Option[String] = {
     val language = program.associatedLanguage
     program.owners.find((owner, _) => path.definitions.size == ownerPath(owner).definitions.size + 1 && path.startsWith(ownerPath(owner)))
       .flatMap { (owner, before) =>

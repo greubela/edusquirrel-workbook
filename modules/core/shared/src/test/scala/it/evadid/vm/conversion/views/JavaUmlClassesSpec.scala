@@ -5,7 +5,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.layer.{PipelineResult, PipelineStepId}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class JavaUmlClassesSpec extends FunSuite {
@@ -42,7 +42,7 @@ class JavaUmlClassesSpec extends FunSuite {
   }
 
   test("classes become boxes with attributes and functions in source order, overloads told apart") {
-    val state = ProgrammingStateInternalRepresentation.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player, Java)
+    val state = ProgrammingStateTextBased.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player, Java)
     val found = JavaUmlDiagram(state)
     assertEquals(found.classes.map(_.name), Seq("Coach", "Player"))
     val Seq(coachBox, playerBox) = found.classes: @unchecked
@@ -128,7 +128,7 @@ class JavaUmlClassesSpec extends FunSuite {
   }
 
   test("a class without a readable class is a box of its text; unreadable members are not shown") {
-    val state = ProgrammingStateInternalRepresentation.single(Java, "class Open { void f() {", Set.empty)
+    val state = ProgrammingStateTextBased.single(Java, "class Open { void f() {", Set.empty)
     val Seq(open) = JavaUmlDiagram(state).classes: @unchecked
     assertEquals((open.name, open.code, open.members), ("open", "class Open { void f() {", Nil), "named by its entry")
     assertEquals(box(diagram("class A { int x; this is not java; void f() { } }"), "A").members.map(_.label), Seq("~x: int", "~f()"))

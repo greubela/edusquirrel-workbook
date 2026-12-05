@@ -33,7 +33,7 @@ enum SourceKind(val language: ProgrammingLanguage, val extension: String, val pe
 /** How one module's content is stored. */
 enum ModuleEncoding(val persistedName: String) {
   case Source    extends ModuleEncoding("source")    // the plain language text
-  case Annotated extends ModuleEncoding("annotated") // JSON envelope: kind, text, module meta (.evajava, .evapy, .evasnap)
+  case Annotated extends ModuleEncoding("annotated") // JSON envelope: kind, text, dependencies (.evajava, .evapy, .evasnap)
 }
 
 final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) {
@@ -76,11 +76,11 @@ object ProgrammingProjectFormat {
 | Program → bytes | `SingleFile` gives one module; `Archive(layout)` one module per class or per part, with a language per role and per class. |
 | Mixed-language reading | An archive with mixed entries, or `RawProgram.merge` of separately read files. Each module carries its `ModuleFormat`; the program has no single language. |
 
-The archive manifest (`project.json`: each entry's path, `ModuleFormat` and module meta, the program's dependencies)
+The archive manifest (`project.json`: each entry's path and `ModuleFormat`, the program's dependencies)
 is a persisted format: explicit literals, a snapshot spec, no earlier readers.
 
-`Annotated` is Raw text plus the meta information the text cannot express (Snap variable types and places, custom
-block signatures). It is **not** a serialized AST: a persisted AST would tie stored files to node types, so every AST
+`Annotated` is Raw text plus the program's dependencies (Snap keeps its meta information, variable types and custom
+block signatures, in its XML's header). It is **not** a serialized AST: a persisted AST would tie stored files to node types, so every AST
 change would remove saved data.
 
 ### A.2 Layer 0: Raw
@@ -89,14 +89,14 @@ change would remove saved data.
 /** A module's stable identity: its archive path, or a derived name for single files. Not its role. */
 final case class ModuleId(path: String)
 
-final case class RawModule(id: ModuleId, format: ModuleFormat, text: String, meta: ModuleMeta)
+final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
 
 /** Layer 0: a program as module texts, possibly in several languages. States hold it, edits change it, and every
   * other layer is derived from it.
   */
-final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency]) {
-  def module(id: ModuleId): Option[RawModule]
-  def withModule(module: RawModule): RawProgram                  // replace by id or append
+final case class RawProgram(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency]) {
+  def module(id: ModuleId): Option[TextBasedProgramModule]
+  def withModule(module: TextBasedProgramModule): RawProgram                  // replace by id or append
   def merge(other: RawProgram): Either[ProjectError, RawProgram] // exact duplicates dropped; same id, different text → error
   def languages: Set[ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
 }
@@ -109,7 +109,7 @@ private[conversion] object ProjectCodec {
 ```
 
 Layer 0 rules: source bytes are preserved exactly; annotated JSON and ZIP containers are canonicalized without losing
-program text, module metadata or dependencies. No tokenizing or parsing; `ModuleId` keys caches, diagnostics and edits.
+program text or dependencies. No tokenizing or parsing; `ModuleId` keys caches, diagnostics and edits.
 Malformed archives or envelopes are rejected at this storage boundary. Reads are asynchronous so browsers can use native
 `DecompressionStream` for standard ZIP DEFLATE, while JVM reads use the standard inflater. Writes stay synchronous.
 See [project formats](../../docs/programming-project-formats.md).
@@ -194,7 +194,7 @@ private[conversion] trait LanguageFrontend {
   def language: ProgrammingLanguage
   def kinds: Set[SourceKind]
 
-  def parse:     Step[RawModule,                       Program[Node[Phase.Parsed]]]
+  def parse:     Step[TextBasedProgramModule,                       Program[Node[Phase.Parsed]]]
   def normalize: Step[Program[Node[Phase.Parsed]],     Program[Node[Phase.Normalized]]]
   def adjust:    Step[Program[Node[Phase.Normalized]], Program[Node[Phase.Adjusted]]]
   def lower:     Step[Program[Node[Phase.Adjusted]],   NeutralProgram]
@@ -204,7 +204,7 @@ private[conversion] trait LanguageFrontend {
 
 private[conversion] trait LanguageWriter {
   def kinds: Set[SourceKind]
-  def write(kind: SourceKind, human: HumanLanguage): Step[BeModule, RawModule]
+  def write(kind: SourceKind, human: HumanLanguage): Step[BeModule, TextBasedProgramModule]
 }
 ```
 
@@ -227,7 +227,7 @@ compilation units: loose static fields and methods are module code, other loose 
 
 1. The layout splits the `BeProgram` into `BeModule`s by the format: per class or per part (`Archive`), or one
    module (`SingleFile`).
-2. Each module is written by `writers(format.kind)` into a `RawModule`, in the Normalized form.
+2. Each module is written by `writers(format.kind)` into a `TextBasedProgramModule`, in the Normalized form.
 3. `ProjectCodec.write` packs the modules and the manifest.
 
 Round-trip law per language pair: reading a writer's output up to Normalized gives that output again (compared via

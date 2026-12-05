@@ -4,7 +4,8 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, PrimitiveBlock, Project}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.NeutralProgram
-import it.evadid.workbook.interactions.programming.state.{VariableConfig, VariablePosition}
+import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
+import it.evadid.workbook.interactions.programming.state.{SnapStateMetaInformation, VariableConfig, VariablePosition}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
 
 /** Snap's lowering to the neutral layer: a project (with its meta information) becomes a [[NeutralProgram]] and the
@@ -22,31 +23,33 @@ private[vm] object SnapToNeutral {
 
   def apply(input: SnapProgram[it.evadid.vm.conversion.layer.Phase.Adjusted]): Lowered = {
     val project = input.project
-    def typed(project: Project, passes: Int): (Project, Lowered) = {
-      val (lowered, types) = once(project)
-      val inferred = SnapVariableTypes.assigned(lowered.program, project, types)
-      if inferred.isEmpty || passes == 0 then (project, lowered)
-      else typed(project.copy(meta = project.meta.copy(variables = project.meta.variables ++ inferred.map((name, dataType) =>
+    // The variables' types are the meta information's, with those the program's values give added pass by pass.
+    def typed(meta: SnapStateMetaInformation, passes: Int): (SnapStateMetaInformation, Lowered) = {
+      val (lowered, types) = once(project, meta)
+      val inferred = SnapVariableTypes.assigned(lowered.program, project, SnapMetaHeader.typedVariables(meta), types)
+      if inferred.isEmpty || passes == 0 then (meta, lowered)
+      else typed(meta.copy(variables = meta.variables ++ inferred.map((name, dataType) =>
         name -> VariableConfig(BeEntityName.fromCodeString(name), dataType,
-          project.meta.variables.get(name).fold(VariablePosition.Program)(_.position))))), passes - 1)
+          meta.variables.get(name).fold(VariablePosition.Program)(_.position)))), passes - 1)
     }
-    val (typedProject, lowered) = typed(project, TypingPasses)
-    val types = typedProject.variableTypes
+    val (typedMeta, lowered) = typed(input.meta, TypingPasses)
+    val types = SnapMetaHeader.typedVariables(typedMeta)
     // Snap shows no visibility; the project's meta information keeps it.
     lowered.copy(program = it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(
       SnapStaticClasses(lowered.program, name => types.getOrElse(name.trim, it.evadid.vm.types.BeDataType.AnyType)))(
-      it.evadid.vm.code.defining.BeVisibility.lookup(project.meta.visibilities)))
+      it.evadid.vm.code.defining.BeVisibility.lookup(input.meta.visibilities)))
   }
 
-  private def once(project: Project): (Lowered, SnapValueTypes) = {
+  private def once(project: Project, meta: SnapStateMetaInformation): (Lowered, SnapValueTypes) = {
     val definitions = project.customDefinitions.toList
-    val signatures = definitions.map(definition => SnapDefinitionLowering.signature(definition, project.functionTypes(definition))).toMap
-    val results = definitions.flatMap(definition => SnapDefinitionLowering.callResult(definition, project.functionTypes(definition))
+    def functionTypes(definition: CustomBlockDefinition) = SnapMetaHeader.blockTypes(meta, definition)
+    val signatures = definitions.map(definition => SnapDefinitionLowering.signature(definition, functionTypes(definition))).toMap
+    val results = definitions.flatMap(definition => SnapDefinitionLowering.callResult(definition, functionTypes(definition))
       .map((SnapDefinitionLowering.name(definition), SnapDefinitionLowering.arity(definition)) -> _)).toMap
-    val types = SnapValueTypes(Map.empty, results).withVariables(project.variableTypes)
+    val types = SnapValueTypes(Map.empty, results).withVariables(SnapMetaHeader.typedVariables(meta))
     val blocks = SnapBlockLowering(signatures, types)
     val prepared = definitions.map(definition =>
-      SnapDefinitionLowering.lowered(definition, project.functionTypes(definition), blocks, types))
+      SnapDefinitionLowering.lowered(definition, functionTypes(definition), blocks, types))
     val functions = definitions.zip(prepared).map((definition, read) => SnapProgramLayout.Definition(
       read.function, SnapDefinitionLowering.ownNames(definition).map(SnapValueTypes.key)))
     val scripts = project.scenes.flatMap(scene => scene.stage.scripts ++ scene.stage.sprites.flatMap(_.scripts)).map { script =>
@@ -59,6 +62,6 @@ private[vm] object SnapToNeutral {
     val layout = SnapCanvasLayout(scripts.collect { case (script, lowered) if lowered.statements.nonEmpty =>
       SnapCanvasScript(script.x.map(_.round.toInt).getOrElse(156), script.y.map(_.round.toInt).getOrElse(66), lowered.statements.size, lowered.hasReceiveGo)
     })
-    (Lowered(SnapProgramLayout(project, functions, scripts.map(_._2)), layout, prepared.toVector), types)
+    (Lowered(SnapProgramLayout(project, meta, functions, scripts.map(_._2)), layout, prepared.toVector), types)
   }
 }

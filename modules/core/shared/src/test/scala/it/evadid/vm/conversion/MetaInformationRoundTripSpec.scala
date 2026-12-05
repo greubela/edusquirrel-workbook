@@ -12,7 +12,7 @@ import munit.FunSuite
 
 /** Every variable keeps its place (the program's, a local of a function or of `main`, a static member of a class), its
   * type and the program's start on every route between Java, Python and Snap, for module code and for a Java class
-  * `Main`: the meta information of each state carries what its language cannot show.
+  * `Main`: Java's and Python's texts show it, Snap's meta information keeps it.
   */
 class MetaInformationRoundTripSpec extends FunSuite {
   private val languages = Seq(Java, Python, SnapLanguage)
@@ -104,7 +104,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
   }
 
   test("Java module code (a converted Main) keeps the same places and entry function") {
-    val module = converted(python, Java).asInstanceOf[ProgrammingStateInternalRepresentation]
+    val module = converted(python, Java).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(places(module), places(python))
     assertKept(module, "main()")
   }

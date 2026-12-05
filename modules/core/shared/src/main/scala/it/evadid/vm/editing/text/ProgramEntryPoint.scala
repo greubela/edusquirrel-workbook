@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 /** Where a program starts, per language: editors open there and previews show only that part, so a large program
   * with several classes is never shown whole. Each language decides it here and nowhere else.
@@ -32,9 +32,9 @@ object ProgramEntryPoint {
     * `main(String[] args)` first; a `main` that is not static never starts a program): each class holding one with that
     * `main` as the declaration of the class's source an editor edits.
     */
-  private def starts(state: ProgrammingStateInternalRepresentation): Vector[(BeEntityName, FunctionDeclaration)] =
+  private def starts(state: ProgrammingStateTextBased): Vector[(BeEntityName, FunctionDeclaration)] =
     if state.associatedLanguage != AppLanguage.Java then Vector.empty
-    else ProgrammingStateConverter.mainEntries(state.raw).toOption.toVector.flatten.map(_.path.definitions).flatMap {
+    else ProgrammingStateConverter.mainEntries(state).toOption.toVector.flatten.map(_.path.definitions).flatMap {
       case Vector(StructureDefinition(StructureType.Class, owner, _), main) =>
         val name = BeEntityName.fromCodeString(owner)
         // An unfinished class (an unclosed comment or string) has no start an editor could open.
@@ -48,7 +48,7 @@ object ProgramEntryPoint {
     * else the class `Main`, else the first class by name. A class with a `main` that does not start a program is no
     * entry ([[starts]]).
     */
-  def java(state: ProgrammingStateInternalRepresentation): Java = {
+  def java(state: ProgrammingStateTextBased): Java = {
     val found = starts(state)
     found.find((name, _) => named(name, mainClass)).orElse(found.headOption) match {
       case Some((name, function)) => Java.Method(name, function)
@@ -70,12 +70,12 @@ object ProgramEntryPoint {
   /** The class whose `main` the module code starts (`Main.main()`, also behind a main guard): the program's main method
     * ([[ProgrammingStateConverter.mainEntries]]) when a class holds it.
     */
-  private def startedClass(state: ProgrammingStateInternalRepresentation): Option[String] =
-    ProgrammingStateConverter.mainEntries(state.raw).toOption.flatMap(_.headOption).map(_.path.definitions).collect {
+  private def startedClass(state: ProgrammingStateTextBased): Option[String] =
+    ProgrammingStateConverter.mainEntries(state).toOption.flatMap(_.headOption).map(_.path.definitions).collect {
       case Vector(StructureDefinition(StructureType.Class, owner, _), StructureDefinition(StructureType.Function, "main", _)) => owner
     }
 
-  def python(state: ProgrammingStateInternalRepresentation): Python =
+  def python(state: ProgrammingStateTextBased): Python =
     PythonMethodEditing.functions(state.mainScript, moduleScope = true).find(_.name == "main").map(Python.Function(_))
       .orElse(startedClass(state)
         .flatMap(owner => state.definedClasses.find((name, _) => named(name, BeEntityName.fromCodeString(owner))))
@@ -102,7 +102,7 @@ object ProgramEntryPoint {
   }
 
   /** The source a preview shows: the entry method or class rather than the whole program. */
-  def javaSource(state: ProgrammingStateInternalRepresentation): String = java(state) match {
+  def javaSource(state: ProgrammingStateTextBased): String = java(state) match {
     case Java.Method(name, function) =>
       val code = state.definedClasses(name)
       SourceText.dedent(code.substring(SourceText.indentationStart(code, function.span.start), function.span.end))
@@ -110,7 +110,7 @@ object ProgramEntryPoint {
     case Java.Whole => state.toString
   }
 
-  def pythonSource(state: ProgrammingStateInternalRepresentation): String = python(state) match {
+  def pythonSource(state: ProgrammingStateTextBased): String = python(state) match {
     case Python.Function(function) => function.code
     case Python.Method(_, function) => SourceText.dedent(function.code)
     case Python.Module => state.mainScript

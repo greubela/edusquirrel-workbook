@@ -6,7 +6,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlClassOrigin}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class UmlClassDiagramSpec extends FunSuite {
@@ -23,7 +23,7 @@ class UmlClassDiagramSpec extends FunSuite {
   }
 
   test("library boxes come from the state's dependencies, also while the program does not read") {
-    val broken = ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] a) {", Java, Set(turtle))
+    val broken = ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) {", Java, Set(turtle))
     assertEquals(ExternalUmlClasses.libraries(Java, broken.availableDependencies).classes.map(value => value.name -> value.origin),
       Seq("Turtle" -> UmlClassOrigin.Library))
   }
@@ -31,12 +31,12 @@ class UmlClassDiagramSpec extends FunSuite {
   test("a verbatim library definition is a read-only library box; an edited copy is the program's own class") {
     // As in a downloaded project, which adds the library's class after the program.
     val source = ProgrammingState.fromRaw("forward(10)", Python, Set(turtle)).toJavaCode + "\n\n" + turtle.definition(Java).get
-    def origins(code: String) = JavaUmlDiagram(ProgrammingStateInternalRepresentation.fromRaw(code, Java)).classes.map(value => value.name -> value.origin)
+    def origins(code: String) = JavaUmlDiagram(ProgrammingStateTextBased.fromRaw(code, Java)).classes.map(value => value.name -> value.origin)
     // The verbatim library leaves the program: it is a dependency, shown from there as a read-only library box.
     assertEquals(origins(source), Seq("Main" -> UmlClassOrigin.Program))
     assertEquals(origins(source.replace("move(distance);", "move(2 * distance);")),
       Seq("Main" -> UmlClassOrigin.Program, "Turtle" -> UmlClassOrigin.Program))
-    assertEquals(JavaUmlDiagram(ProgrammingStateInternalRepresentation.fromRaw(source, Java)).editable.classes.map(_.name), Seq("Main"))
+    assertEquals(JavaUmlDiagram(ProgrammingStateTextBased.fromRaw(source, Java)).editable.classes.map(_.name), Seq("Main"))
   }
 
   test("libraries that add to a class of the same name share one box holding the union of their members") {
@@ -48,7 +48,7 @@ class UmlClassDiagramSpec extends FunSuite {
   }
 
   test("libraries and unknown dependencies a program uses become separate read-only diagrams in their Java form") {
-    val program = ProgrammingStateInternalRepresentation.fromRaw(
+    val program = ProgrammingStateTextBased.fromRaw(
       "class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Object limit = Config.screen.limit; Helper.run(4, 5); } }",
       Java, Set(system))
     val libraries = ExternalUmlClasses.libraries(Java, program.availableDependencies)

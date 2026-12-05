@@ -28,7 +28,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Python call without closing parenthesis", ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python, KnownDependencies.libraries), "right(90", unparsable, 2, 1),
     Case("Python half-typed expression", ProgrammingState.fromRaw("x = 3 +\nforward(x)\n", Python, KnownDependencies.libraries), "x = 3 +", unparsable, 1, 1),
     Case("Python open string", ProgrammingState.fromRaw("print(\"hello)\nforward(3)\n", Python, KnownDependencies.libraries), "print(\"hello)", unparsable, 1, 1),
-    Case("Python unfinished method body", ProgrammingStateInternalRepresentation.fromRaw("class A:\n    def m(self):\n        forward(\nforward(1)\n", Python, KnownDependencies.libraries),
+    Case("Python unfinished method body", ProgrammingStateTextBased.fromRaw("class A:\n    def m(self):\n        forward(\nforward(1)\n", Python, KnownDependencies.libraries),
       "forward(", unparsable, 3, 9),
     Case("Python import", ProgrammingState.fromRaw("forward(1)\nimport os\n", Python, KnownDependencies.libraries), "import os", unsupported, 2, 1),
     Case("Python try statement", ProgrammingState.fromRaw("try:\n    forward(1)\nexcept ValueError:\n    pass\n", Python, KnownDependencies.libraries), "try:", unsupported, 1, 1),
@@ -41,7 +41,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Java missing semicolon", ProgrammingState.fromRaw(java("        Turtle.forward(10)\n        Turtle.turnRight(90);"), Java, KnownDependencies.libraries),
       "Turtle.forward(10)", unparsable, 3, 9),
     Case("Java half-typed expression", ProgrammingState.fromRaw(java("        double x = 3 + ;"), Java, KnownDependencies.libraries), "double x = 3 + ;", unparsable, 3, 9),
-    Case("Java unfinished helper", ProgrammingStateInternalRepresentation.fromRaw(
+    Case("Java unfinished helper", ProgrammingStateTextBased.fromRaw(
       "class Main {\n    static void draw() {\n        Turtle.forward(\n    }\n    public static void main(String[] args) {\n        draw();\n    }\n}\n", Java, KnownDependencies.libraries),
       "Turtle.forward(", unparsable, 3, 9),
     Case("Java unclosed class", ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n", Java, KnownDependencies.libraries),
@@ -103,7 +103,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     val fragments = Seq("", " ", "(", ")", "{", "}", "def", "class", "class X", "for", "for i in", "while (", "\"", "'", "#", "//", "/*",
       "if:", "else", "return", "x =", "= 3", "forward(", "Turtle.", "public static void main(String[] args) {", "<project>", "<", "\t\tx")
     for fragment <- fragments; origin <- Seq[ProgrammingLanguage](Python, Java, SnapLanguage); target <- languages do {
-      val state = if origin == SnapLanguage then scala.util.Try(ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)).getOrElse(ProgrammingStateSnapScalaModel.empty)
+      val state = if origin == SnapLanguage then scala.util.Try(ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)).getOrElse(ProgrammingStateSnapStructured.empty)
         else ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)
       val result = try ProgrammingStateConverter.convertToLanguage(state, target) catch { case error: Throwable => fail(s"$origin `$fragment` -> $target threw $error") }
       assert(result.toOption.nonEmpty || result.losesFunctionality, s"$origin `$fragment` -> $target")

@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 
 class SnapSourceSpec extends FunSuite {
@@ -60,7 +60,7 @@ class SnapSourceSpec extends FunSuite {
     assert(source.project.isLeft && source.unsupportedSelectors.isLeft)
     assertEquals(source.project.swap.toOption.flatMap(_.error.line), Some(2))
     val state = ProgrammingStateConverter.readState("<project>\n<scenes>", SnapLanguage)
-    val module = ProgrammingStateConverter.read(ProgrammingStateConverter.readText("<project>\n<scenes>", SourceKind.SnapProject))
+    val module = ProgrammingStateConverter.convert(ProgrammingStateConverter.readText("<project>\n<scenes>", SourceKind.SnapProject), SnapLanguage, Set.empty)
     for result <- Seq(state, module) do {
       assertEquals(result.stepDiagnostics.lastOption.map(_.step.id.value), Some("snap-state"))
       assertEquals(result.failure.flatMap(_.conversion).flatMap(_.line), Some(2))
@@ -95,13 +95,13 @@ class SnapSourceSpec extends FunSuite {
 
   test("raw Snap and typed documents keep the same behavior through both text languages") {
     val raw = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-    val model = ProgrammingStateSnapScalaModel(SourceParsing.snap(xml).syntax.toOption.get, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(KnownDependencies.libraries))
+    val model = ProgrammingStateSnapStructured(SourceParsing.snap(xml).syntax.toOption.get, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(KnownDependencies.libraries))
     val expected = raw.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(expected.map(_.args.head), List(25.0))
     assertEquals(model.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
     for state <- Seq(raw, model); language <- Seq(Java, Python) do {
       val converted = ProgrammingStateConverter.convertToLanguage(state, language).toOption.get
-      val restored = converted.toSnapScalaModel.toBeExpression
+      val restored = converted.toSnapStructured.toBeExpression
       assertEquals(restored.turtleCommandExecutionInfo.completedCommands, expected)
     }
   }

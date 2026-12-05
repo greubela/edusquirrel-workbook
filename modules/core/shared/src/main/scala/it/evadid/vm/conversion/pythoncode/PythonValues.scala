@@ -36,7 +36,7 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
   /** A name with its visibility's prefix ([[PythonMemberVisibility]]); only class members have a visibility other than
-    * public, and package-private ones are written plain (their state's meta information keeps it).
+    * public; package-private ones are public by then ([[PythonWritingPatterns.PackageMembersPublic]]).
     */
   def memberName(name: BeEntityName, visibility: BeVisibility): String = PythonMemberVisibility.spelled(entityName(name), visibility)
 }

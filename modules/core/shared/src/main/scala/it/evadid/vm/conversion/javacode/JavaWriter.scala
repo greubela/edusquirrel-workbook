@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
-import it.evadid.vm.conversion.writing.{LanguageWriter, WrittenPart, WrittenProgram}
+import it.evadid.vm.conversion.writing.{LanguageWriter, WritingPattern, WrittenPart, WrittenProgram}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 import scala.collection.immutable.VectorMap
 
@@ -16,13 +16,10 @@ private[conversion] sealed abstract class JavaKindWriter(override val kind: Sour
   /** One step for both kinds: they write the same Java. */
   override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-java", PipelineLayer.Writing, "Write Java", "Java schreiben")
 
-  override def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
-    val (imports, parts) = BeToJava.program(program.expression, humanLanguage, kind)
-    WrittenProgram(kind, imports, parts)
-  }
+  override private[conversion] val patterns: Vector[WritingPattern] = JavaWritingPatterns.all
 
-  override def writeWithUnusedCodeApart(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram = {
-    val (imports, parts) = BeToJava.program(program.expression, humanLanguage, kind, unusedCodeApart = true)
+  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): WrittenProgram = {
+    val (imports, parts) = BeToJava.program(program.expression, humanLanguage, kind, unusedCodeApart)
     WrittenProgram(kind, imports, parts)
   }
 

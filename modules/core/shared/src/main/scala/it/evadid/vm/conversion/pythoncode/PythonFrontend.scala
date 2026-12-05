@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, PipelineLayer, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
-import it.evadid.vm.conversion.project.{RawModule, SourceKind}
+import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.{SourceProgram, TextFrontend}
@@ -33,7 +33,7 @@ private[conversion] object PythonFrontend extends TextFrontend {
   /** The modules with their verbatim library definitions blanked, keeping offsets and lines: they are their
     * dependencies', not the program's.
     */
-  val libraryCode: SyncPipeline[Vector[RawModule], Vector[RawModule]] =
+  val libraryCode: SyncPipeline[Vector[TextBasedProgramModule], Vector[TextBasedProgramModule]] =
     step("python-library-code", PipelineLayer.Raw, "Leave out the library code", "Bibliothekscode auslassen")(
       _.map(module => module.copy(text = PythonLibraryCode.masked(module.text))))
 
@@ -41,10 +41,10 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]); unreadable lines stay as nodes. The texts are the
     * masked ones.
     */
-  override val parse: SyncPipeline[Vector[RawModule], SourceProgram[PythonModule[Parsed]]] =
-    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen") { (masked: Vector[RawModule]) =>
+  override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[PythonModule[Parsed]]] =
+    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen") { (masked: Vector[TextBasedProgramModule]) =>
       val (unused, global) = masked.partition(_.id.holdsUnusedCode)
-      def parsed(modules: Vector[RawModule]) = modules.map(module =>
+      def parsed(modules: Vector[TextBasedProgramModule]) = modules.map(module =>
         PythonProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))
       SourceProgram(masked.map(module => module.id -> module.text).toMap, Program(globalCode = parsed(global), unusedCode = parsed(unused)))
     })

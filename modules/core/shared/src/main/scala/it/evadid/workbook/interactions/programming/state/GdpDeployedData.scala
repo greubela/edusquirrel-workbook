@@ -15,6 +15,7 @@ import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.annotation.AnnotationRecord
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
@@ -27,29 +28,38 @@ import scala.concurrent.ExecutionContext
 
 /** Data written by the version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit 9df5fe916):
   * the single exception to the persisted-data policy. Each reader here runs only after the current reader of its record
-  * failed. An answer is read in the deployed schema, taken to its plain program text (Java's classes and Python's
-  * module as that version joined them, Snap's project XML with its type headers as meta information) and libraries, and
-  * built anew by the current raw-to-state converter ([[ProgrammingState.fromRaw]]): the program text is kept, and the
-  * current construction decides its structure (owners, main method), not that version's layout. A block program's tree
-  * is read by the current tree codec, whose schema extends the deployed one. A run keeps its log ([[programTrace]]), and
-  * its history names the main method it ran, the program's start ([[annotation]]). Deployed feedback refers to its
-  * answer by the reference the deployed version derived from it ([[programReference]], [[writtenReference]]), which the
-  * converted answer's event keeps ([[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]). A
-  * message names its author by JSON text inside a string ([[chatParticipant]]). A session file is continued in the
-  * current definition of its workbook ([[session]]).
+  * failed. An answer is held unconverted, a [[PseudoProgrammingState]] of a [[DeployedAnswer]] identified by the
+  * fingerprint the deployed version derived from it, which its feedback references hash, so they find it directly. It
+  * is converted only when the student asks (Eva's dialog, a save): the conversion pipeline
+  * ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]]) reads its plain program text (Java's classes and
+  * Python's module as that version joined them, Snap's project XML with its type headers as meta information) with its
+  * libraries, so the program text is kept and the current construction decides its structure; a block program's tree
+  * is read by the current tree codec, whose schema extends the deployed one. Reading it meanwhile (graders, runs) reads
+  * that conversion. A run keeps its log ([[programTrace]]), and its history names the main method it ran, the
+  * program's start ([[annotation]]). Answers of other formats keep the reference that version's feedback uses
+  * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]). A message
+  * names its author by JSON text inside a string ([[chatParticipant]]). A session file is continued in the current
+  * definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
-  /** The current answer state of a deployed answer `json`; `None` for any other JSON. An answer is converted once,
-    * however often its records are read ([[converted]]).
-    */
+  /** A deployed answer `json` held as a pseudo state; `None` for any other JSON. */
   def programmingState(json: ujson.Value): Option[ProgrammingState] =
-    deployed(json).map(answer => converted.tryLoadingSync(answer)(using ExecutionContext.global).get)
+    deployed(json).orElse(turtleStitchProject(json)).map(answer => PseudoProgrammingState.of(answer))
 
-  /** Converted answers per deployed answer. */
-  private val converted = AsyncDataCache[Payload, ProgrammingState](ConsoleLogger("GdP deployed answers"),
-    SyncCacheFunction(_.state), capacity = Some(4096))
+  /** A TurtleStitch upload (`TurtleProjectFormat`) the deployed version saved as its project's XML (`programXml`, none
+    * before an upload): the XML as a Snap answer, read with every library an upload is read with, under the key of its
+    * JSON, which that version's references hash. `None` for any other JSON.
+    */
+  private def turtleStitchProject(json: ujson.Value): Option[DeployedAnswer] =
+    json.objOpt.filter(_.keySet.subsetOf(Set("programXml"))).flatMap(fields => fields.get("programXml") match {
+      case None | Some(ujson.Null) => Some("")
+      case Some(ujson.Str(xml)) => Some(xml)
+      case _ => None
+    }).map(xml => DeployedAnswer(ConvertibleToProgrammingState.LegacySource.Text(xml, SnapLanguage),
+      TurtleStitchRecreateShapeInteractionLegacy.dependencies,
+      deployedKey(json).fingerprint))
 
-  /** Where a plain Run of a converted answer starts, per answer: a history resolves its deployed runs ([[annotation]])
+  /** Where a plain Run of a deployed answer starts, per answer: a history resolves its deployed runs ([[annotation]])
     * whenever it derives their answers' feedback.
     */
   private val starts = AsyncDataCache[ProgrammingState, Option[StructurePath]](ConsoleLogger("GdP deployed runs"),
@@ -58,13 +68,38 @@ object GdpDeployedData {
   /** The fingerprint the deployed version derived from the answer `json`, which its feedback references hash; `None`
     * for any other JSON.
     */
-  def fingerprint(json: ujson.Value): Option[String] = deployed(json).map(_.fingerprint)
+  def fingerprint(json: ujson.Value): Option[String] = payload(json).map(_.fingerprint)
 
-  /** The reference deployed feedback uses for a program the deployed version wrote as `json`: the key of its
-    * [[fingerprint]], as that version derived it; `None` for a program in the current schema, written as `current`.
+  /** Whether `answer` is an answer written by the deployed version. */
+  def isDeployed(answer: Any): Boolean = answer match {
+    case PseudoProgrammingState(_: DeployedAnswer, _) => true
+    case _ => false
+  }
+
+  /** An answer the deployed version wrote: its plain text or tree and libraries, which the conversion reads
+    * ([[ConvertibleToProgrammingState.LegacySource]]), and the fingerprint that version's feedback hashes. Written again
+    * in the current format (key `GdpDeployedAnswer`): the source, the libraries by name and the fingerprint's hash.
     */
-  def programReference(json: ujson.Value, current: => ujson.Value): Option[StateReference] =
-    fingerprint(json).map(text => deployedKey(ujson.Str(text)))
+  final case class DeployedAnswer(source: ConvertibleToProgrammingState.LegacySource, availableDependencies: Set[BeDependency],
+      hash: String) extends ConvertibleToProgrammingState.LegacyProgrammingState
+  object DeployedAnswer {
+    private enum SavedSource derives ReadWriter {
+      @upickle.implicits.key("Text")
+      case Text(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage)
+      @upickle.implicits.key("Tree")
+      case Tree(expression: BeExpression)
+    }
+    private final case class Saved(source: SavedSource, dependencies: Set[BeDependency], hash: String) derives ReadWriter
+    given ReadWriter[DeployedAnswer] = readwriter[Saved].bimap(
+      answer => Saved(answer.source match {
+        case ConvertibleToProgrammingState.LegacySource.Text(text, language) => SavedSource.Text(text, language)
+        case ConvertibleToProgrammingState.LegacySource.Tree(expression) => SavedSource.Tree(expression)
+      }, answer.availableDependencies, answer.hash),
+      saved => DeployedAnswer(saved.source match {
+        case SavedSource.Text(text, language) => ConvertibleToProgrammingState.LegacySource.Text(text, language)
+        case SavedSource.Tree(expression) => ConvertibleToProgrammingState.LegacySource.Tree(expression)
+      }, saved.dependencies, saved.hash))
+  }
 
   /** The reference deployed feedback uses for an answer of another format the deployed version wrote as `json`, where
     * the current codec writes it otherwise, as `current`: that version named the answer by the key of its JSON as
@@ -90,7 +125,9 @@ object GdpDeployedData {
     */
   def annotation[A](record: AnnotationRecord[A], answer: Any): AnnotationRecord[A] = (record.value, answer) match {
     // The record's format determines its value's type.
-    case (trace: ProgramTrace, state: ProgrammingState) =>
+    // Later runs of the same (unconverted) answer name their main method; a run without one is the deployed one's, or
+    // one of a program without main methods, for which the start is none as well.
+    case (trace: ProgramTrace, state: PseudoProgrammingState) if isDeployed(state) && trace.main.isEmpty =>
       record.copy(value = trace.copy(main = starts.tryLoadingSync(state)(using ExecutionContext.global).get).asInstanceOf[A])
     case _ => record
   }
@@ -104,7 +141,7 @@ object GdpDeployedData {
     json.strOpt.flatMap(text => scala.util.Try(read[ChatParticipant.BasicPerson](text)).toOption)
 
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
-    * by its id): its histories (whose answers and runs this exception reads), user, configuration, open section and
+    * by its id; that version served the Monks workbook, `MonksWorkbook`): its histories (whose answers and runs this exception reads), user, configuration, open section and
     * durations. The deployed copy of the workbook's definition is not read: it defined exercises by the libraries and
     * test worlds of that version. `None` for any other file, or a workbook without a current definition.
     */
@@ -123,10 +160,12 @@ object GdpDeployedData {
   }.toOption.flatten
 
   // Deployed answers saved their libraries as `usesDependencies`, which no current schema has.
-  private def deployed(json: ujson.Value): Option[Payload] =
+  private def payload(json: ujson.Value): Option[Payload] =
     Option.when(json.objOpt.flatMap(_.get("value")).flatMap(_.objOpt).exists(_.contains("usesDependencies")))(read[Payload](json))
+  private def deployed(json: ujson.Value): Option[DeployedAnswer] = payload(json).map(found =>
+    DeployedAnswer(found.source, found.dependencies, deployedKey(ujson.Str(found.fingerprint)).fingerprint))
 
-  private enum Payload derives ReadWriter {
+  private[GdpDeployedData] enum Payload derives ReadWriter {
     @upickle.implicits.key("SnapModel")
     case SnapModel(value: Saved.Snap)
     @upickle.implicits.key("JavaStructured")
@@ -149,12 +188,19 @@ object GdpDeployedData {
       case Expression(value) => s"expression:${DeployedTreeText(value.expression)}"
     }
 
-    def state: ProgrammingState = this match {
-      case SnapModel(value) => ProgrammingState.fromRaw(SnapHeaders.converted(value.model.withoutGeneratedImages, value.usesDependencies).toXml,
-        SnapLanguage, value.usesDependencies)
-      case JavaStructured(value) => ProgrammingState.fromRaw(text(value.definedClasses), Java, value.usesDependencies)
-      case PythonStructured(value) => ProgrammingState.fromRaw(text(value.definedClasses, value.mainScript), Python, value.usesDependencies)
-      case Expression(value) => ProgrammingStateBeExpression.of(value.expression, value.usesDependencies)
+    def source: ConvertibleToProgrammingState.LegacySource = this match {
+      case SnapModel(value) => ConvertibleToProgrammingState.LegacySource.Text(
+        SnapHeaders.converted(value.model.withoutGeneratedImages, value.usesDependencies).toXml, SnapLanguage)
+      case JavaStructured(value) => ConvertibleToProgrammingState.LegacySource.Text(text(value.definedClasses), Java)
+      case PythonStructured(value) => ConvertibleToProgrammingState.LegacySource.Text(text(value.definedClasses, value.mainScript), Python)
+      case Expression(value) => ConvertibleToProgrammingState.LegacySource.Tree(value.expression)
+    }
+
+    def dependencies: Set[BeDependency] = this match {
+      case SnapModel(value) => value.usesDependencies
+      case JavaStructured(value) => value.usesDependencies
+      case PythonStructured(value) => value.usesDependencies
+      case Expression(value) => value.usesDependencies
     }
   }
   private sealed trait Saved

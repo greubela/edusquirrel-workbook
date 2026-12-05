@@ -22,7 +22,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
   for ((label, (code, kept)) <- programs) {
     test(s"$label survives Snap XML") {
       val python = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
-      val snap = python.toSnapScalaModel
+      val snap = python.toSnapStructured
       assertEquals(snap.associatedLanguage, SnapLanguage)
       assert(snap.toPythonCode.contains(kept), snap.toPythonCode)
       assertEquals(commands(snap), commands(python))
@@ -31,7 +31,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
 
   test("helper functions that return values become Snap reporters") {
     val python = ProgrammingState.fromRaw("def ready():\n    return 1\nif ready() == 1:\n    forward(5)\n", Python, KnownDependencies.libraries)
-    assertEquals(commands(python.toSnapScalaModel), commands(python))
+    assertEquals(commands(python.toSnapStructured), commands(python))
     assertEquals(commands(python).map(_.args), List(List(5.0)))
   }
 
@@ -47,7 +47,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
         |        draw(part, remaining);
         |    }
         |}""".stripMargin, Java, KnownDependencies.libraries)
-    val snap = java.toSnapScalaModel
+    val snap = java.toSnapStructured
     val result = snap.toJavaState
     assertEquals(commands(java).map(_.args), List.fill(4)(List(9.0)))
     assertEquals(commands(snap), commands(java))
@@ -76,7 +76,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
     val java = ProgrammingState.fromRaw(
       "class Main { public static void main(String[] args) { draw(); } " +
       "static void draw() { int steps = 0; for (int i = 0; i < 3; i++) { steps = i; } Turtle.forward(steps); } }", Java, KnownDependencies.libraries)
-    assertEquals(commands(java.toSnapScalaModel).map(_.args), List(List(2.0)))
+    assertEquals(commands(java.toSnapStructured).map(_.args), List(List(2.0)))
   }
 
   test("locals sharing a name across branches are not marked integer if their types differ") {
@@ -84,7 +84,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
       "class Main { public static void main(String[] args) { draw(1); draw(2); } " +
       "static void draw(int n) { if (n < 2) { int step = 2; Turtle.forward(step); } " +
       "else { double step = 2.5; Turtle.forward(step); } } }", Java, KnownDependencies.libraries)
-    assertEquals(commands(java.toSnapScalaModel).map(_.args), List(List(2.0), List(2.5)))
+    assertEquals(commands(java.toSnapStructured).map(_.args), List(List(2.0), List(2.5)))
   }
 
   test("integer division truncates towards zero through Snap's sign, floor and abs, and comes back as int") {
@@ -107,7 +107,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
       |    static void first() { double step = 7; second(); Turtle.forward(step); }
       |    static void second() { double step = 3; Turtle.forward(step); }
       |}""".stripMargin, Java, KnownDependencies.libraries)
-    val snap = java.toSnapScalaModel
+    val snap = java.toSnapStructured
     for state <- Seq(java, snap, snap.toJavaState) do
       assertEquals(commands(state).map(_.args), List(List(3.0), List(7.0)))
   }

@@ -6,7 +6,7 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "$type": "InternalRepresentation",
+            "$type": "TextBased",
             "value": {
               "modules": [
                 {
@@ -29,7 +29,7 @@
         {
           "$type": "ScaffoldingCompletedEvent",
           "record": {
-            "state": "StateReference(sha256:df2ba3bdb048286308a9f141d1cc13368f733b7e5e3fb081cfbcadbfec513982)",
+            "state": "StateReference(sha256:c4a3e4da6f9d29529fea80de78d972a00833cc01390c445244e3a0eeb0c217fb)",
             "scaffoldingStatus": {
               "$type": "ScaffoldingFeedback",
               "feedback": [
@@ -47,7 +47,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:df2ba3bdb048286308a9f141d1cc13368f733b7e5e3fb081cfbcadbfec513982)",
+          "state": "StateReference(sha256:c4a3e4da6f9d29529fea80de78d972a00833cc01390c445244e3a0eeb0c217fb)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -55,7 +55,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:df2ba3bdb048286308a9f141d1cc13368f733b7e5e3fb081cfbcadbfec513982)",
+            "state": "StateReference(sha256:c4a3e4da6f9d29529fea80de78d972a00833cc01390c445244e3a0eeb0c217fb)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

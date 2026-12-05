@@ -63,7 +63,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     * are the program's variables.
     */
   private val java = {
-    val raw = ProgrammingStateInternalRepresentation.fromRaw(javaText, Java, KnownDependencies.libraries)
+    val raw = ProgrammingStateTextBased.fromRaw(javaText, Java, KnownDependencies.libraries)
     raw
   }
 
@@ -102,7 +102,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     routes.foreach { languages =>
       val result = route(java, languages)
       val text = result match {
-        case state: ProgrammingStateInternalRepresentation => state.toString
+        case state: ProgrammingStateTextBased => state.toString
         case state => state.toPythonState.toString
       }
       assertPlaced(text, languages.last, s"via ${languages.mkString(" -> ")}")
@@ -157,7 +157,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
       val clue = s"via ${languages.mkString(" -> ")}"
       assertEquals(commands(result), expected, clue)
       result match {
-        case state: ProgrammingStateInternalRepresentation if state.associatedLanguage == Java =>
+        case state: ProgrammingStateTextBased if state.associatedLanguage == Java =>
           globals.foreach(variable => assert(lines(state.toString).exists(_.trim.startsWith(s"static ${variable.java} ${variable.name}")), s"$clue\n$state"))
           locals.foreach(variable => assert(lines(state.toString).exists(_.startsWith(s"        ${variable.java} ${variable.name}")), s"$clue\n$state"))
         case state =>

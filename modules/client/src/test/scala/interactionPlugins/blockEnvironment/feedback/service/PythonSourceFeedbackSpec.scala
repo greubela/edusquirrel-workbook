@@ -2,7 +2,6 @@ package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.f
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai.LlmClient
@@ -16,7 +15,8 @@ import scala.concurrent.ExecutionContext.Implicits.global
 
 final class PythonSourceFeedbackSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression)
+    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+      Set.empty)).orThrow.expression)
   private val noLlm = new LlmClient:
     def complete(prompt: String, systemPrompt: Option[String]): Future[String] =
       Future.failed(new AssertionError("Unexpected LLM request"))

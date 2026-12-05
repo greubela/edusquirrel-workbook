@@ -1,41 +1,19 @@
 package it.evadid.workbook.interactions.programming.state
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import upickle.default.*
 
-/** What a language state carries besides its text: what its language cannot show itself but a conversion needs, so
-  * that variables, functions and classes keep their place (see `docs/programming-state-meta-information.md`). Raw text
-  * gets its language's defaults; a state converted from a `BeExpression` gets what the expression's structure implies.
-  * The `BeExpression` itself carries no meta information.
+/** Snap's meta information ([[SnapStateMetaInformation]]), persisted under its `$type` tag. Java and Python states have
+  * none: their text is their central form (see `docs/programming-conversions.md`).
   */
 sealed trait ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage
-  /** The libraries the program uses or may use: detected in its text, configured by an exercise, kept by edits. */
+  /** The libraries the program uses or may use: configured by an exercise, kept by edits. */
   def availableDependencies: Set[BeDependency]
-}
-
-/** Java shows classes and their members itself; a class's start (`main`) and static members are global code
-  * ([[it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode]]). Only the libraries are kept.
-  */
-@upickle.implicits.key("JavaStateMetaInformation")
-final case class JavaStateMetaInformation(availableDependencies: Set[BeDependency])
-    extends ProgrammingStateMetaInformation derives ReadWriter {
-  def forLanguage: ProgrammingLanguage = Java
-}
-
-/** Python shows module variables, functions, classes and the entry function itself, and a member's visibility in its name
-  * (`_name`, `__name`). It cannot show package-private members or a class's visibility: `visibilities` keeps those, by
-  * [[it.evadid.vm.code.defining.BeVisibility.memberKey]] and `classKey`.
-  */
-@upickle.implicits.key("PythonStateMetaInformation")
-final case class PythonStateMetaInformation(availableDependencies: Set[BeDependency],
-    visibilities: Map[String, it.evadid.vm.code.defining.BeVisibility] = Map.empty)
-    extends ProgrammingStateMetaInformation derives ReadWriter {
-  def forLanguage: ProgrammingLanguage = Python
 }
 
 /** Snap keeps every variable as a project variable and has no types or visibility; this keeps each variable's place and

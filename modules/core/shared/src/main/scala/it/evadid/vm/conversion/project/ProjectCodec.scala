@@ -19,8 +19,8 @@ private[conversion] object ProjectCodec {
   val fixedTime: Instant = Instant.parse("2026-01-01T00:00:00Z")
 
   private case class Envelope(schema: String, version: Int, kind: SourceKind, text: String,
-      meta: ModuleMeta, dependencies: Vector[BeDependency]) derives ReadWriter
-  private case class ManifestModule(path: ModuleId, format: ModuleFormat, meta: ModuleMeta) derives ReadWriter
+      dependencies: Vector[BeDependency]) derives ReadWriter
+  private case class ManifestModule(path: ModuleId, format: ModuleFormat) derives ReadWriter
   private case class Manifest(schema: String, version: Int, modules: Vector[ManifestModule],
       dependencies: Vector[BeDependency]) derives ReadWriter
 
@@ -73,12 +73,12 @@ private[conversion] object ProjectCodec {
   def readSingle(bytes: Array[Byte], format: ModuleFormat): RawProgram = {
     val text = ProjectText.decode(bounded(bytes))
     format.encoding match {
-      case ModuleEncoding.Source => RawProgram(Vector(RawModule(ModuleId.forKind(format.kind), format, text)))
+      case ModuleEncoding.Source => RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(format.kind), format, text)))
       case ModuleEncoding.Annotated =>
         val envelope = read[Envelope](text)
         check(envelope.schema == "edusquirrel-module" && envelope.version == Version, "Unknown annotated module schema or version.")
         check(envelope.kind == format.kind, "The annotated module's kind disagrees with its file format.")
-        RawProgram(Vector(RawModule(ModuleId.forKind(format.kind), format, envelope.text, envelope.meta)), envelope.dependencies.toSet)
+        RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(format.kind), format, envelope.text)), envelope.dependencies.toSet)
     }
   }
 
@@ -103,11 +103,9 @@ private[conversion] object ProjectCodec {
         check(ids.toSet == byPath.keySet - ModuleId(ManifestPath), "Project manifest entries and archive files disagree.")
         val modules = manifest.modules.map { entry =>
           val loaded = readSingle(byPath(entry.path), entry.format)
-          if entry.format.encoding == ModuleEncoding.Annotated then {
-            check(loaded.modules.head.meta == entry.meta, s"Annotated metadata disagrees with manifest: ${entry.path.path}")
+          if entry.format.encoding == ModuleEncoding.Annotated then
             check(loaded.dependencies.isEmpty, "Archive module dependencies belong in the project manifest.")
-          }
-          loaded.modules.head.copy(id = entry.path, meta = entry.meta)
+          loaded.modules.head.copy(id = entry.path)
         }
         RawProgram(modules, manifest.dependencies.toSet)
     }
@@ -126,11 +124,11 @@ private[conversion] object ProjectCodec {
     readArchive(inFolder.filterNot((id, _) => blueJFiles(id.path)))
   }
 
-  private def moduleBytes(module: RawModule, format: ModuleFormat, libraries: Set[BeDependency]): Array[Byte] = {
+  private def moduleBytes(module: TextBasedProgramModule, format: ModuleFormat, libraries: Set[BeDependency]): Array[Byte] = {
     check(module.format.kind == format.kind, "The storage codec cannot change a module's language or grammar entry point.")
     bounded(ProjectText.encode(format.encoding match {
       case ModuleEncoding.Source => module.text
-      case ModuleEncoding.Annotated => write(Envelope("edusquirrel-module", Version, format.kind, module.text, module.meta, dependencies(libraries)))
+      case ModuleEncoding.Annotated => write(Envelope("edusquirrel-module", Version, format.kind, module.text, dependencies(libraries)))
     }))
   }
 
@@ -140,14 +138,13 @@ private[conversion] object ProjectCodec {
       check(raw.modules.size == 1, "A single-file project must already contain exactly one module.")
       val module = raw.modules.head
       if moduleFormat.encoding == ModuleEncoding.Source then
-        check(module.meta == ModuleMeta.empty && raw.dependencies.isEmpty,
-          "Plain source cannot store separate metadata or dependencies; use an annotated module or an archive.")
+        check(raw.dependencies.isEmpty, "Plain source cannot store dependencies; use an annotated module or an archive.")
       moduleBytes(module, moduleFormat, raw.dependencies)
     case ProgrammingProjectFormat.Archive(_) =>
       check(!raw.modules.exists(_.id.path == ManifestPath), "project.json is reserved for the archive manifest.")
       archivePaths(ModuleId(ManifestPath) +: raw.modules.map(_.id))
       val manifest = Manifest("edusquirrel-project", Version,
-        raw.modules.map(module => ManifestModule(module.id, module.format, module.meta)), dependencies(raw.dependencies))
+        raw.modules.map(module => ManifestModule(module.id, module.format)), dependencies(raw.dependencies))
       zipped((ManifestPath -> bounded(ProjectText.encode(write(manifest)))) +:
         raw.modules.map(module => module.id.path -> moduleBytes(module, module.format, Set.empty)), modified)
     case ProgrammingProjectFormat.BlueJ(title) => blueJ(raw, title, modified)
@@ -164,11 +161,11 @@ private[conversion] object ProjectCodec {
 
   /** The folder `title` names ([[InfoUtil.fileNameSafe]]) with the classes, `package.bluej` (each class a target, in
     * module order) and `README.TXT`, which names the classes of the program's dependencies: BlueJ keeps libraries as
-    * their classes only, and no meta information.
+    * their classes only.
     */
   private def blueJ(raw: RawProgram, title: String, modified: Instant): Array[Byte] = {
-    raw.modules.foreach(module => check(module.format == javaSource && module.meta == ModuleMeta.empty && module.id.path.endsWith(".java") &&
-      !module.id.path.contains('/'), s"A BlueJ project holds Java classes in its folder only, without meta information: ${module.id.path}"))
+    raw.modules.foreach(module => check(module.format == javaSource && module.id.path.endsWith(".java") &&
+      !module.id.path.contains('/'), s"A BlueJ project holds Java classes in its folder only: ${module.id.path}"))
     val classes = raw.modules.map(_.id.path.stripSuffix(".java"))
     val libraryClasses = raw.dependencies.toVector.map(KnownDependencies.javaClass(_).filter(classes.contains))
     check(libraryClasses.forall(_.nonEmpty), "A BlueJ project keeps libraries only as their classes.")

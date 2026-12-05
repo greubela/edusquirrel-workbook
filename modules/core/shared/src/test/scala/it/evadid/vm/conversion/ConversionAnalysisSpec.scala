@@ -4,13 +4,13 @@ import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Pr
 import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 class ConversionAnalysisSpec extends FunSuite {
-  private def state(text: String, language: ProgrammingLanguage): ProgrammingStateInternalRepresentation =
+  private def state(text: String, language: ProgrammingLanguage): ProgrammingStateTextBased =
     ProgrammingState.fromRaw(text, language) match {
-      case value: ProgrammingStateInternalRepresentation => value
+      case value: ProgrammingStateTextBased => value
       case other => fail(s"not a text state: $other")
     }
 
@@ -58,7 +58,7 @@ class ConversionAnalysisSpec extends FunSuite {
       |""".stripMargin, Python)
 
   test("definitions have paths from their declarations: overloads by parameter types, nested classes within their outer class") {
-    val (language, defined) = ProgrammingStateConverter.definitionPaths(java.raw).orThrow.values.head
+    val (language, defined) = ProgrammingStateConverter.definitionPaths(java).orThrow.values.head
     assertEquals(language, Java)
     assertEquals(defined.map(_.path).toSet, Set(path(cls("Main")), path(cls("Main"), function("draw", "int")), path(cls("Main"), function("draw")),
       path(cls("Main"), cls("Inner")), path(cls("Main"), cls("Inner"), function("step", "String[]", "int"))))
@@ -67,7 +67,7 @@ class ConversionAnalysisSpec extends FunSuite {
   }
 
   test("Python's module functions and variables lie within its module code; classes are their own owners") {
-    val (_, defined) = ProgrammingStateConverter.definitionPaths(python.raw).orThrow.values.head
+    val (_, defined) = ProgrammingStateConverter.definitionPaths(python).orThrow.values.head
     val module = StructurePath.moduleCode
     assertEquals(defined.map(_.path).toSet, Set(path(cls("Walker")), path(cls("Walker"), pythonFunction("step")),
       module / pythonFunction("turn"), module / StructureDefinition(StructureType.Variable, "count")))
@@ -89,7 +89,7 @@ class ConversionAnalysisSpec extends FunSuite {
   test("patterns whose change is not relevant are no changes: a Java program reading needs only to move its main methods has none") {
     val mains = state("class Main {\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n" +
       "  public static void main(String[] args) {\n    step();\n    forward(count);\n  }\n}", Java)
-    val applied = ProgrammingStateConverter.read(mains.raw).orThrow.appliedPatterns
+    val applied = ProgrammingStateConverter.read(mains).orThrow.appliedPatterns
     assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant).distinct,
       Vector("java-move-main-methods-to-global-code" -> false), "the reading's step diagnostics keep the applications")
     val analysis = ProgrammingStateConverter.conversionAnalysis(mains, Seq(Java, Python))

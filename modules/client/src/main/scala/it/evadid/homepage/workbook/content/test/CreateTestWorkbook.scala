@@ -107,7 +107,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         LanguageMapContentId("testWorkbook/sec1Instr1")),
       TurtleRecreateShapeInteraction(
         "turtle-recreate-1",
-        ProgrammingStateSnapScalaModel.mini.toBeExpression,
+        ProgrammingStateSnapStructured.mini.toBeExpression,
         exp1,
         TurtleDrawingPolicy.Strokes,
         Some(RecreateTurtleDidacticConfig(
@@ -121,7 +121,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         LanguageMapContentId("testWorkbook/sec1Instr2")),
       TurtleRecreateShapeInteraction(
         "Turtle-Recreate-2",
-        ProgrammingStateSnapScalaModel.mini.toBeExpression,
+        ProgrammingStateSnapStructured.mini.toBeExpression,
         exp2,
         TurtleDrawingPolicy.Strokes,
         Some(RecreateTurtleDidacticConfig(

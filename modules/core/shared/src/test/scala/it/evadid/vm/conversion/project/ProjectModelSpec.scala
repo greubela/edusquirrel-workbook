@@ -4,16 +4,13 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.types.BeDataType
-import it.evadid.workbook.interactions.programming.state.{FunctionConfig, VariableConfig, VariablePosition}
 import munit.FunSuite
 import upickle.default.*
 
 class ProjectModelSpec extends FunSuite {
   private val python = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
   private val archive = ProgrammingProjectFormat.Archive(ArchiveLayout.default)
-  private val module = RawModule(ModuleId("main.py"), python, "# deliberately incomplete\r\ndef (\n")
+  private val module = TextBasedProgramModule(ModuleId("main.py"), python, "# deliberately incomplete\r\ndef (\n")
 
   test("every grammar and encoding has one unambiguous extension") {
     val formats = for kind <- SourceKind.values.toVector; encoding <- ModuleEncoding.values.toVector yield ModuleFormat(kind, encoding)
@@ -46,7 +43,7 @@ class ProjectModelSpec extends FunSuite {
   }
 
   test("raw edits and merges preserve order, identity, all metadata and libraries") {
-    val second = RawModule(ModuleId("Drawing.java"), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "class Drawing {}")
+    val second = TextBasedProgramModule(ModuleId("Drawing.java"), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "class Drawing {}")
     val raw = RawProgram(Vector(module), Set(KnownDependencies.turtle))
     val changed = module.copy(text = "print(2)\n")
     assertEquals(raw.withModule(changed).modules, Vector(changed))
@@ -75,12 +72,8 @@ class ProjectModelSpec extends FunSuite {
     intercept[ProjectError](ProjectText.encode("\uD800"))
   }
 
-  test("annotated source preserves metadata and dependencies without storing an AST") {
-    val meta = ModuleMeta(
-      variables = Map("items" -> VariableConfig(BeEntityName.fromCodeString("items"), BeDataType.ListType(BeDataType.Int), VariablePosition.Program)),
-      functions = Map("size" -> FunctionConfig(Map("items" -> BeDataType.ListType(BeDataType.Int)), Some(BeDataType.Int))),
-      visibilities = Map("Item.value" -> BeVisibility.Private))
-    val raw = RawProgram(Vector(module.copy(meta = meta)), Set(KnownDependencies.turtle))
+  test("annotated source preserves dependencies without storing an AST") {
+    val raw = RawProgram(Vector(module), Set(KnownDependencies.turtle))
     val format = python.copy(encoding = ModuleEncoding.Annotated)
     val bytes = ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.SingleFile(format))
     val loaded = ProjectCodec.readSingle(bytes, format)
@@ -95,13 +88,12 @@ class ProjectModelSpec extends FunSuite {
     val entries = ZipDirectory.read(bytes)
     assertEquals(entries.map(_.id.path), Vector("project.json", "main.py"))
     assertEquals(ProjectText.decode(entries.head.compressed),
-      """{"schema":"edusquirrel-project","version":1,"modules":[{"path":"main.py","format":{"kind":"python-module","encoding":"source"},"meta":{}}],"dependencies":["Turtle"]}""")
+      """{"schema":"edusquirrel-project","version":1,"modules":[{"path":"main.py","format":{"kind":"python-module","encoding":"source"}}],"dependencies":["Turtle"]}""")
     assertEquals(ProjectCodec.readArchive(entries.map(entry => entry.id -> entry.compressed)), raw)
   }
 
   test("archive layout never causes storage to parse, omit or translate modules") {
-    val snap = RawModule(ModuleId("stage.xml"), ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated), "<broken",
-      ModuleMeta.empty)
+    val snap = TextBasedProgramModule(ModuleId("stage.xml"), ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated), "<broken")
     val raw = RawProgram(Vector(module, snap))
     val layout = ArchiveLayout.default.copy(unusedCode = None)
     val entries = ZipDirectory.read(ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.Archive(layout)))

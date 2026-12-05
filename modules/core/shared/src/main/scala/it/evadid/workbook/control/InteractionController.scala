@@ -158,10 +158,18 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     else control.getOrCalculateGrading(forceGrading = true)
   }
 
-  /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it. */
+  /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it; a program held as an
+    * editor's pseudo state is committed as its conversion (no saved answer is a pseudo state,
+    * [[it.evadid.workbook.interactions.programming.state.ProgrammingState.settled]]).
+    */
   def commitCurrentState[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =
     updateHistory(interaction)(history => history.latestAnswer.filter(_.updateImportance == UpdateImportance.TEMPORARY)
-      .fold(history)(last => history.addState(InteractionState(last.value, UpdateImportance.MAJOR, Instant.now()))))
+      .fold(history)(last => history.addState(InteractionState((last.value: Any) match {
+        // The answer's format determines its type: a program stays a program.
+        case program: it.evadid.workbook.interactions.programming.state.ProgrammingState =>
+          it.evadid.workbook.interactions.programming.state.ProgrammingState.settled(program).asInstanceOf[InteractionFormat.State[F]]
+        case _ => last.value
+      }, UpdateImportance.MAJOR, Instant.now()))))
 
   /** Back to the default answer; the session and its completed feedback computations stay. */
   def resetLocalHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =

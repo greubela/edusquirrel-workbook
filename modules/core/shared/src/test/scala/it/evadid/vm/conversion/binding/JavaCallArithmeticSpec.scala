@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class JavaCallArithmeticSpec extends FunSuite {
@@ -17,7 +17,7 @@ class JavaCallArithmeticSpec extends FunSuite {
       ("static float amount() { return 7; }", "amount()", "3.5\n"))
     cases.foreach { (members, call, expected) =>
       val source = program(s"System.out.println($call / 2);", members)
-      val original = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
+      val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
       assert(!original.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), source)
       Seq(original, original.toPythonState.toBeExpression).foreach { state =>
         val result = state.programExecution
@@ -34,7 +34,7 @@ class JavaCallArithmeticSpec extends FunSuite {
       "Math.max(3.0, 7.0)" -> "3.5\n", "Math.min(3.0, 7.0)" -> "1.5\n", "Math.abs(-7.0)" -> "3.5\n")
     cases.foreach { (call, expected) =>
       val source = program(s"System.out.println($call / 2);")
-      val state = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
+      val state = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
       val result = state.programExecution
       assert(result.completed, s"$call: ${result.status}")
       assertEquals(result.stdout, expected, call)
@@ -50,7 +50,7 @@ class JavaCallArithmeticSpec extends FunSuite {
       program("System.out.println(new Box().amount() / 2);", classes =
         "class Box { double amount() { return 7; } }"))
     cases.foreach { source =>
-      val state = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
+      val state = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
       val unsupported = state.expression.subtree.collect { case node: BeExpressionUnsupported => node }
       assert(unsupported.nonEmpty, source)
       assert(!state.programExecution.completed, source)
@@ -60,7 +60,7 @@ class JavaCallArithmeticSpec extends FunSuite {
   test("instance and static receivers resolve arithmetic against the class that defines the method") {
     val source = program("Box box = new Box(); double result = box.amount() / 2; double other = Box.unit() / 2;", classes =
       "class Box { double amount() { return 7; } static double unit() { return 3; } }")
-    val converted = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
+    val converted = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     assert(!converted.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), converted.toString)
     Seq(converted, converted.toPythonState.toBeExpression).foreach { state =>
       val calls = state.expression.subtree.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
@@ -80,7 +80,7 @@ class JavaCallArithmeticSpec extends FunSuite {
       |  double second() { return this.value / 2; }
       |  double third() { return unit() / 2; }
       |}""".stripMargin
-    val original = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
+    val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     Seq(original, original.toPythonState.toBeExpression).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
       val calls = state.expression.subtree.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
@@ -96,7 +96,7 @@ class JavaCallArithmeticSpec extends FunSuite {
 
   test("compound division keeps diagnostics when the target's integer range cannot be verified") {
     val source = program("long amount = 7; amount /= 2;")
-    val parsed = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
+    val parsed = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     val unsupported = parsed.expression.subtree.collect { case node: BeExpressionUnsupported => node }
     assert(unsupported.nonEmpty, source)
     assert(!parsed.programExecution.completed)
@@ -110,7 +110,7 @@ class JavaCallArithmeticSpec extends FunSuite {
       |} else {
       |  System.out.println(0);
       |}""".stripMargin, "static int amount() { return -7; }")
-    val original = ProgrammingStateInternalRepresentation.fromRaw(source, Java).toBeExpression
+    val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     val returned = original.toPythonState.toBeExpression.toJavaState
     val java = returned.toJavaCode
     val parsed = it.evadid.vm.conversion.ProgrammingStateConverter.source(java, Java)

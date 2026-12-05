@@ -6,7 +6,7 @@ key code, is [drafts and commits](../../docs/code-component-editor-commits.md).
 
 Model in short:
 
-- The answer holds the committed program only (`ProgrammingStateInternalRepresentation`); the editor keeps its drafts
+- The answer holds the committed program only (`ProgrammingStateTextBased`); the editor keeps its drafts
   in a local `Var[CodeComponentEditorState]` keyed by `StructurePath`, released on unmount.
 - Pure commit logic in `vm/editing/commits` (`ProgramCommits`, `DraftParts`): draft sizes `Easy` < `Unreadable`,
   `Impossible` never commits; automatic commits take what reads completely without relevant rewrites, forced commits

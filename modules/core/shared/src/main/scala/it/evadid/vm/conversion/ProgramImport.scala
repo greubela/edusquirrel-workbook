@@ -1,33 +1,31 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo}
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineMessage, PipelineResult}
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, RawProgram, SourceKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
 import scala.concurrent.{ExecutionContext, Future}
 
 /** Importing a program into an answer from outside the editor: a project file or pasted text, read as Layer 0
-  * ([[ProgrammingStateConverter.readProject]], [[ProgrammingStateConverter.readText]]), then made a state by the
-  * converters with the answer's libraries and converted to the answer's language as a language switch converts
+  * ([[ProgrammingStateConverter.readProject]], [[ProgrammingStateConverter.readText]]), then converted as any raw text
+  * converts ([[ProgrammingStateConverter.convert]]) and written in the answer's language as a language switch writes it
   * ([[ProgrammingStateConverter.convertToLanguage]]). Nothing here writes the answer: [[ProgramImport.Plan]] says what
   * an import would write.
   */
 object ProgramImport {
-  /** What importing a program does: the `language` it is read in, its `reading` (the state with the answer's libraries,
-    * or why it does not read), the parts that reading keeps without a shared form (Java and Python text), the libraries
-    * it uses that the answer does not depend on (`notAllowed`: reported, never added), and, for the answer's language
-    * `target`, the answer to write (`converted`) with what converting does (`conversion`, as a language tab reports it)
-    * and the relevant patterns reading applies (`changes`).
+  /** What importing a program does: the `languages` its modules are written in, the `conversion` to the answer (its
+    * report and dependencies as Eva's dialogs show them, failing where the program does not read or convert), and what
+    * only an import reports: the parts reading keeps without a shared form (`unsupported`, a Java or Python text of one
+    * module) and the libraries the program holds or calls that the answer does not depend on (`notAllowed`: reported,
+    * never added).
     */
-  final case class Plan(language: ProgrammingLanguage, reading: PipelineResult[ProgrammingState], unsupported: Vector[UnsupportedPart],
-      notAllowed: Set[BeDependency], target: ProgrammingLanguage, converted: PipelineResult[ProgrammingState],
-      conversion: TargetConversion, changes: Vector[ConversionChange]) {
-    /** The answer an import writes; none when the program does not read or does not convert to `target`. */
-    def answer: Option[ProgrammingState] = converted.toOption
+  final case class Plan(languages: Vector[ProgrammingLanguage], conversion: PipelineResult[ConvertedState],
+      unsupported: Vector[UnsupportedPart], notAllowed: Set[BeDependency]) {
+    /** The answer an import writes; none when the program does not read or does not convert. */
+    def answer: Option[ProgrammingState] = conversion.toOption.map(_.state)
   }
 
   /** The languages pasted text can be read in, in the order the import offers them. */
@@ -51,18 +49,16 @@ object ProgramImport {
     */
   def detect(text: String, preferred: ProgrammingLanguage): ProgrammingLanguage = {
     def snap = text.trim.startsWith("<") && ProgrammingStateConverter.readState(text, SnapLanguage).toOption.exists {
-      case project: ProgrammingStateSnapScalaModel => project.model.project.nonEmpty
+      case project: ProgrammingStateSnapStructured => project.model.project.nonEmpty
       case _ => false
     }
     def unparsable(language: ProgrammingLanguage): Int = ProgrammingStateConverter.readState(text, language).toOption match {
-      case Some(state: ProgrammingStateInternalRepresentation) => ProgrammingStateConverter.source(state.text, language).unreadable.size
+      case Some(state: ProgrammingStateTextBased) => ProgrammingStateConverter.source(state.text, language).unreadable.size
       case _ => Int.MaxValue
     }
     if snap then SnapLanguage
     else (preferred +: Vector(Java, Python)).distinct.filter(Set(Java, Python)).minBy(unparsable)
   }
-
-  private val fileInfo = PipelineStepInfo("import-file", PipelineLayer.Raw, "Read the imported file", "Die importierte Datei lesen")
 
   /** The file `name` with `bytes` as Layer 0, in the format its name gives ([[ProgrammingProjectFormat.forFileName]]):
     * a ZIP is read as a BlueJ project, which also reads an archive with its manifest at the root; Left why it cannot be
@@ -82,46 +78,21 @@ object ProgramImport {
           PipelineMessage(s"$name cannot be read: ${error.message}", s"$name lässt sich nicht lesen: ${error.message}")))
     }
 
-  /** What importing `raw` into an answer in `target` depending on `allowed` does. One Java compilation unit, Python
-    * module or Snap project is read by converter 1 ([[ProgrammingStateConverter.readState]]) with its meta information;
-    * other programs (several modules, Java's loose code `.jsh`, which no state holds, Eva's tree) by the reading route
-    * to the shared tree ([[ProgrammingStateConverter.toBeExpression]]), Java modules holding a library's class verbatim (a downloaded project's `Turtle`) left out as that library, as
-    * converter 1 leaves such classes out. The state depends on `allowed` only: libraries the program holds or calls
-    * ([[ProgrammingStateConverter.calledLibraries]]) beyond them are `notAllowed`.
+  /** What importing `raw` into an answer in `target` depending on `allowed` does: `raw` converted in its first module's
+    * language with the answer's libraries ([[ProgrammingStateConverter.convert]]: a module is read by converter 1, Java
+    * classes a library holds verbatim, a downloaded project's `Turtle`, are that library, a Java and a Python module
+    * stay text, several classes and `.jsh` are read to the shared tree), then made to depend on `allowed` only and
+    * written in `target` ([[ProgrammingStateConverter.convertToLanguage]]). Libraries the program holds or calls beyond
+    * `allowed` are `notAllowed`.
     */
   def plan(raw: RawProgram, allowed: Set[BeDependency], target: ProgrammingLanguage): Plan = {
-    val (libraryModules, modules) = raw.modules.partition(module => module.format.kind == SourceKind.JavaCompilationUnit &&
-      KnownDependencies.ofJavaDefinition(module.text).nonEmpty)
-    val held = raw.dependencies ++ libraryModules.flatMap(module => KnownDependencies.ofJavaDefinition(module.text))
-    val program = RawProgram(modules, allowed)
-    val language = program.languages.toVector match {
-      case Vector(only) => only
-      case _ => EvaLanguage
-    }
-    val reading: PipelineResult[ProgrammingState] = modules match {
-      case Vector(module) if Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule, SourceKind.SnapProject)(module.format.kind) =>
-        ProgrammingStateConverter.readState(module.text, module.format.kind.language, allowed, module.meta)
-      case Vector(module) if module.format.kind == SourceKind.EvaExpression =>
-        ProgrammingState.serializer.tryDeserialize(module.text).fold(error => PipelineResult.Failed(fileInfo,
-          PipelineDiagnostic(PipelineMessage(s"The Eva program cannot be read: ${error.msg}",
-            s"Das Eva-Programm lässt sich nicht lesen: ${error.msg}"))), PipelineResult.Succeeded(_))
-      case Vector() => PipelineResult.Failed(fileInfo, PipelineDiagnostic(PipelineMessage("The import holds no program.",
-        "Der Import enthält kein Programm.")))
-      case _ => ProgrammingStateConverter.toBeExpression(program)
-    }
-    val read = reading.toOption
-    val text = read.collect { case state: ProgrammingStateInternalRepresentation => state.raw }
-    val called = ProgrammingStateConverter.calledLibraries(text.getOrElse(program))
-    val notAllowed = (held ++ called ++ read.fold(Set.empty)(_.availableDependencies)) -- allowed
-    val limited = reading.map(_.dependingOn(allowed))
-    val converted = limited.toOption.fold(limited)(ProgrammingStateConverter.convertToLanguage(_, target))
-    val (conversion, changes) = limited.toOption match {
-      case Some(state) =>
-        val analysis = ProgrammingStateConverter.conversionAnalysis(state, Seq(target))
-        (analysis.targets(target), analysis.reading)
-      case None => (ConversionAnalysis.target(limited, Map.empty), Vector.empty)
-    }
-    Plan(language, limited, text.fold(Vector.empty)(ProgrammingStateConverter.unsupportedParts), notAllowed, target, converted,
-      conversion, changes)
+    val read = ProgrammingStateConverter.convert(raw, raw.modules.headOption.fold(target)(_.format.kind.language), allowed)
+    val conversion = Pipeline.continue(read)(found => ProgrammingStateConverter.convertToLanguage(found.state.updateDependencies(_ => allowed), target)
+      .map(ConvertibleReading.yielded(_, allowed)))
+    val unsupported = read.toOption.map(_.state).collect {
+      case state: ProgrammingStateTextBased if state.modules.size == 1 => ProgrammingStateConverter.unsupportedParts(state)
+    }.getOrElse(Vector.empty)
+    Plan(raw.modules.map(_.format.kind.language).distinct, conversion, unsupported,
+      read.toOption.fold(Set.empty)(found => found.added ++ found.missing) -- allowed)
   }
 }

@@ -22,20 +22,18 @@ import scala.util.{Failure, Success, Try}
 object RoundTripChecks {
   def text(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): String = language match {
     // These state constructors use the writing routes, and compose their modules for export (imports before classes).
-    case Python => ProgrammingStateInternalRepresentation.of(program, Python, English).toString
-    case Java => ProgrammingStateInternalRepresentation.of(program, Java, English).toString
+    case Python => ProgrammingStateTextBased.of(program, Python, English).toString
+    case Java => ProgrammingStateTextBased.of(program, Java, English).toString
     case other => throw IllegalArgumentException(s"No round trip for $other")
   }
 
-  /** The program's text read as raw text, with the meta information the written state records for what its language
-    * cannot show (Python: package-private members, a class's visibility), as an editor keeps a state's meta information.
-    */
-  def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingState = language match {
-    case Python =>
-      val written = ProgrammingStateInternalRepresentation.of(program, Python, English)
-      written.withText(written.text)
-    case _ => ProgrammingState.fromRaw(text(program, language), language, program.availableDependencies)
-  }
+  /** The program's text read as raw text, as an editor reads it. */
+  def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingState =
+    ProgrammingState.fromRaw(text(program, language), language, program.availableDependencies)
+
+  /** `program` as `language`'s writer changes it before writing ([[it.evadid.vm.conversion.writing.WritingPattern]]). */
+  def throughPatterns(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingStateBeExpression =
+    it.evadid.vm.conversion.writing.LanguageWriter.forLanguage(language).get.prepared(English)(program).orThrow
 
   def normalized(source: String, language: ProgrammingLanguage): LayoutFreeProgram = {
     val reading = Pipelines.textReading(language).getOrElse(throw IllegalArgumentException(s"$language has no text reading"))
@@ -106,9 +104,11 @@ object RoundTripChecks {
           }
         }.failed.foreach(error => found += s"round trip fails: ${error.getClass.getSimpleName} ${error.getMessage}")
         if example.expected == Expected.Supported then {
-          // The program's own text before the trip: printed once, or printed from its form through Java where given.
+          // The program's own text before the trip: printed once with what the other language's writing patterns change
+          // (Python's overloads and visibilities, which stay changed), or printed from its form through Java where given.
           val ownBefore = Try(example.normalizedThroughJava.filter(_ => language == Python)
-            .fold(second.get)(source => printed(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, language)).toString)
+            .fold(printed(throughPatterns(first, other), language))(source =>
+              printed(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, language)).toString)
           found ++= crossProblems(first, language, other, ownBefore)
         }
     }
@@ -128,9 +128,9 @@ object RoundTripChecks {
       case Failure(error) => found += s"converting to $other fails: ${error.getMessage}"
       case Success(converted) =>
         val otherText = converted.toString
-        // The text read again as an editor keeps it: with the converted state's meta information.
+        // The text read again as an editor reads it.
         def reread: ProgrammingState = converted match {
-          case text: ProgrammingStateInternalRepresentation => text.withText(otherText)
+          case text: ProgrammingStateTextBased => text.withText(otherText)
           case state => throw IllegalStateException(s"No text state: $state")
         }
         Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {

@@ -4,13 +4,13 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.IntrinsicThemeId
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 /** Where reading binds code to shared built-ins, per line ([[ConversionAnalysis.intrinsics]]). */
 class IntrinsicLinesSpec extends FunSuite {
   private def lines(text: String, language: ProgrammingLanguage, turtle: Boolean = false): Map[Int, Vector[String]] =
-    ProgrammingStateConverter.conversionAnalysis(ProgrammingStateInternalRepresentation.fromRaw(text, language,
+    ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(text, language,
         if turtle then Set(KnownDependencies.turtle) else Set.empty), Nil)
       .intrinsics.map(line => line.location.span.startLine -> line.uses.map(_.meaning.getInLanguage(English))).toMap
 
@@ -55,7 +55,7 @@ class IntrinsicLinesSpec extends FunSuite {
   }
 
   test("a line with several built-ins lists each once, in the page's language, with its theme") {
-    val analysis = ProgrammingStateConverter.conversionAnalysis(ProgrammingStateInternalRepresentation.fromRaw(
+    val analysis = ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(
       "xs = [1, 2]\nprint(xs[0], xs[1], len(xs))\n", Python), Nil)
     val line = analysis.intrinsics.find(_.location.span.startLine == 2).getOrElse(fail("no line 2"))
     assertEquals(line.uses.map(_.intrinsic), Vector(BeIntrinsic.Print, BeIntrinsic.ListGet, BeIntrinsic.ListLength))
@@ -64,7 +64,7 @@ class IntrinsicLinesSpec extends FunSuite {
   }
 
   test("built-ins inside nested statements stand on their own lines, a method's within its definition") {
-    val analysis = ProgrammingStateConverter.conversionAnalysis(ProgrammingStateInternalRepresentation.fromRaw(
+    val analysis = ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(
       """class Main {
         |  static int[] values = new int[2];
         |  static void show() {

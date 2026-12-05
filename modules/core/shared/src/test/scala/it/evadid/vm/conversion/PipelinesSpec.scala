@@ -35,7 +35,7 @@ class PipelinesSpec extends FunSuite {
 
   test("a step's conversion failure keeps its kind, position and step") {
     // Readable code never fails a reading (its parts without a shared form are unsupported); a failing step still reports so.
-    val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.RawModule], String](PipelineStepInfo("failing-step", PipelineLayer.Raw, "Fail", "Scheitern"))(_ =>
+    val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.TextBasedProgramModule], String](PipelineStepInfo("failing-step", PipelineLayer.Raw, "Fail", "Scheitern"))(_ =>
       throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported("No shared form.", line = Some(3)))
     val failing = it.evadid.vm.conversion.pythoncode.PythonFrontend.libraryCode.andThen(failingStep)(it.evadid.vm.conversion.pythoncode.PythonFrontend.single("print(1)"))
     val error = failing.toEither.swap.toOption.get
@@ -62,8 +62,8 @@ class PipelinesSpec extends FunSuite {
       "    static double nextLength() { seed += 15.0; return seed; }\n" +
       "    public static void main(String[] args) {\n        Turtle.forward(first);\n    }\n}\n"
     val python = "def main():\n    pass\n\nmain()\n"
-    def module(kind: SourceKind, text: String) = RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)
-    def read(modules: RawModule*) = Pipelines.rawToBe(RawProgram(modules.toVector,
+    def module(kind: SourceKind, text: String) = TextBasedProgramModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)
+    def read(modules: TextBasedProgramModule*) = Pipelines.rawToBe(RawProgram(modules.toVector,
       it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow
     def functions(found: ReadProgram) = found.program.expression match {
       case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }
@@ -85,7 +85,7 @@ class PipelinesSpec extends FunSuite {
     assert(Set("python-normalize", "java-declarations", "python-declarations").subsetOf(ids(MainEntry.step).toSet), ids(MainEntry.step))
     import it.evadid.vm.conversion.project.*
     val texts = Vector("First.java" -> "class First {\n  void run() {}\n}", "Second.java" -> "class Second {\n  int size;\n}")
-    val raw = RawProgram(texts.map((path, text) => RawModule(ModuleId(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)))
+    val raw = RawProgram(texts.map((path, text) => TextBasedProgramModule(ModuleId(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)))
     assertEquals(Pipelines.definitionPaths(raw).orThrow, texts.map((path, text) => ModuleId(path) ->
       (it.evadid.core.datastructures.language.AppLanguage.Java -> ProgrammingStateConverter.source(text, it.evadid.core.datastructures.language.AppLanguage.Java).definitions)).toMap)
   }

@@ -10,7 +10,7 @@ class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
     val python = "forward(10)\nprint('x', end='')\n"
     assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)).python, Right(python.trim))
-    val java = ProgramAnalysis.of(ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }", Java, KnownDependencies.libraries))
+    val java = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }", Java, KnownDependencies.libraries))
     assert(java.python.exists(_.contains("print(1)")), java.python)
     assert(ProgramAnalysis.of(ProgrammingState.fromRaw("class {", Java, KnownDependencies.libraries)).python.isLeft)
   }
@@ -35,7 +35,7 @@ class ProgramAnalysisSpec extends FunSuite {
       |    System.out.println("#done");
       |  }
       |}""".stripMargin
-    val python = ProgramAnalysis.of(ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)).python.fold(fail(_), identity)
+    val python = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)).python.fold(fail(_), identity)
     assert(python.contains("class Marker:\n    pass"), python)
     // Main's static methods are global functions.
     assert(python.contains("def later():\n    # TODO\n    # keep both comments\n    pass"), python)
@@ -71,7 +71,7 @@ class ProgramAnalysisSpec extends FunSuite {
     val expected = Seq(("System.out2.println", 3, 5, 3, 24), ("Config.screen.limit", 4, 16, 4, 35),
       ("Config.screen.limit", 5, 5, 5, 24), ("helper", 6, 5, 6, 11))
     assertEquals(located(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)), expected)
-    assertEquals(located(ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)), expected)
+    assertEquals(located(ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)), expected)
     assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw("helper(3)\n", Python, KnownDependencies.libraries)).warnings.map(w => (w.subject, w.startLine, w.startColumn, w.endColumn)), Seq(("helper", 1, 1, 7)))
     val warned = ProgramAnalysis.of(ProgrammingState.fromRaw("class Main {\n  static void main(String[] a) {\n    int x = 1;\n" +
       "    assert x > 0;\n    x +;\n  }\n}", Java, KnownDependencies.libraries)).warnings

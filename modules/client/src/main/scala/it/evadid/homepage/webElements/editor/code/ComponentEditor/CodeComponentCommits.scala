@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
@@ -8,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaCommitControls
 import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -24,14 +26,19 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   *
   * What a forced commit would write is computed ahead for Eva ([[EvaCommitControls]]) and the commit button
   * ([[status]]). Its [[binders]] bind the commits to the editor's element.
+  *
+  * With a `central` answer, drafts a forced commit leaves on hiding the page or unmounting are kept as a TEMPORARY
+  * pseudo answer of the editor's state ([[PseudoProgrammingState.of]]), from which the editor opens again; an explicit
+  * save (Ctrl+S, the commit button) of a pseudo answer writes its conversion.
   */
 final class CodeComponentCommits(
     state: Var[CodeComponentEditorState],
-    answer: Var[ProgrammingStateInternalRepresentation],
-    partialAnswer: Option[Var[ProgrammingStateInternalRepresentation]],
-    temporaryAnswer: Option[Var[ProgrammingStateInternalRepresentation]],
+    answer: Var[ProgrammingStateTextBased],
+    partialAnswer: Option[Var[ProgrammingStateTextBased]],
+    temporaryAnswer: Option[Var[ProgrammingStateTextBased]],
     commitRequests: EventStream[Unit],
-    commitDelay: Int
+    commitDelay: Int,
+    central: Option[CodeComponentEditor.Central] = None
 ) extends EvaCommitControls {
   import CodeComponentCommits.*
 
@@ -54,11 +61,11 @@ final class CodeComponentCommits(
     }
   }
 
-  /** The opened answer in definition order where it changes ([[ProgrammingStateInternalRepresentation.inDefinitionOrder]]),
+  /** The opened answer in definition order where it changes ([[ProgrammingStateTextBased.inDefinitionOrder]]),
     * with the answer it was computed from: computed once per editor with a `temporaryAnswer`, in a Future, and written
     * once as it; none without one.
     */
-  private val definitionOrder: EventStream[(ProgrammingStateInternalRepresentation, ProgrammingStateInternalRepresentation)] =
+  private val definitionOrder: EventStream[(ProgrammingStateTextBased, ProgrammingStateTextBased)] =
     temporaryAnswer.fold(EventStream.empty) { _ =>
       val opened = answer.now()
       EventStream.fromFuture(Future(opened.inDefinitionOrder.map(opened -> _)), emitOnce = true).collect { case Some(found) => found }
@@ -72,6 +79,26 @@ final class CodeComponentCommits(
 
   /** Forces a commit once the code editors have written what they still buffer (they write in a Future). */
   def forceCommitSoon(): Future[Unit] = Future.unit.flatMap(_ => Future(forceCommit()))
+
+  /** An explicit save: a forced commit, then a pseudo answer still left is written as its conversion. */
+  def save(): Future[Unit] = forceCommitSoon().map(_ => central.foreach(found => found.answer.now() match {
+    case pseudo: PseudoProgrammingState => pseudo.converted.toOption.foreach(converted =>
+      if found.answer.now() == pseudo then found.answer.set(converted.state))
+    case _ => ()
+  }))
+
+  /** Keeps the drafts a forced commit left as a TEMPORARY pseudo answer of the editor's state, while the central answer
+    * is the program the editor shows (not a part of one of several languages).
+    */
+  private def keepDrafts(): Unit = central.foreach { found =>
+    val current = state.now()
+    if current.pending && found.answer.now() == current.fullProgram then
+      found.temporary.foreach(_.set(PseudoProgrammingState.of(current)))
+  }
+
+  /** The editor's state when it is opened again on the answer. */
+  private def reopened(): CodeComponentEditorState =
+    central.fold(CodeComponentEditorState.of(answer.now()))(found => CodeComponentEditorState.opened(found.answer.now(), answer.now()))
 
   /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
   private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
@@ -112,17 +139,20 @@ final class CodeComponentCommits(
     definitionOrder --> ((from, ordered) => if answer.now() == from then temporaryAnswer.foreach(_.set(ordered))),
     automaticCommits --> ((from, commit) => write(from, commit)),
     commitRequests --> (_ => forceCommit()),
-    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => forceCommitSoon()),
-    onKeyDown.filter(CodeMirrorEditor.isSaveShortcut) --> { event => event.preventDefault(); forceCommitSoon() },
+    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => forceCommitSoon().foreach(_ => keepDrafts())),
+    onKeyDown.filter(CodeMirrorEditor.isSaveShortcut) --> { event => event.preventDefault(); save() },
     onUnmountCallback { _ =>
       mounted.set(false)
-      forceCommitSoon().foreach(_ => if !mounted.now() then state.set(CodeComponentEditorState.of(answer.now())))
+      forceCommitSoon().foreach { _ =>
+        keepDrafts()
+        if !mounted.now() then state.set(reopened())
+      }
     })
 }
 
 object CodeComponentCommits {
   /** The committed program and its drafts, which commits are computed from. */
-  private final case class Drafted(program: ProgrammingStateInternalRepresentation, drafts: ProgramCommits.Drafts)
+  private final case class Drafted(program: ProgrammingStateTextBased, drafts: ProgramCommits.Drafts)
   private object Drafted {
     def of(state: CodeComponentEditorState): Drafted = Drafted(state.fullProgram, state.uncommittedChanges)
   }

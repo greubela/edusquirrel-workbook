@@ -3,9 +3,9 @@ package it.evadid.homepage.webElements.download
 import com.raquo.laminar.api.L.{Val, Var}
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionTexts
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogTexts
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -16,8 +16,8 @@ class ProjectImportDialogSpec extends EditorDomSuite {
   private val labels = ProjectImportLabels(Val("Import"), Val("Import a program"), Val("Upload a file"), Val("hint"), Val("Paste code"),
     Val("Read as"), Val("Detect automatically"), Val("Detected: {language}"), Val("Reading…"), Val("Nothing chosen"),
     Val("{name}: a {language} program"), Val("Everything can be read."), Val("{count} parts unsupported:"), Val("Not provided:"),
-    Val("Cannot convert to {language}:"), Val("Replaces your answer."), Val("Import now"), Val("Cancel"))
-  private val conversion = Val(EvaConversionTexts("unparsable", "unsupported", "line {line}", "warnings", "pending", "Changes:", "Rewrites:"))
+    Val("Replaces your answer."), Val("Import now"), Val("Cancel"))
+  private val conversion = EvaStateDialogTexts.fromContent(id => Val(id.fullId))
   private val javaAnswer = ProgrammingState.fromRaw("public class Main {\n  public static void main(String[] args) {\n  }\n}", Java,
     Set(KnownDependencies.turtle))
 
@@ -47,10 +47,11 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     }.map { _ =>
       assert(query[dom.html.Element](".project-import__detected").textContent == "Detected: Python")
       assert(preview.contains("A Python program") && preview.contains("Everything can be read."), preview)
+      assert(preview.contains("evaeditor-pseudodependencies") && preview.contains("Turtle"), s"the conversion report as Eva's dialogs show it: $preview")
       assert(!confirm.disabled)
       confirm.click()
       assertEquals(dialog, None, "importing closes the dialog")
-      val imported = answer.now().asInstanceOf[ProgrammingStateInternalRepresentation]
+      val imported = answer.now().asInstanceOf[ProgrammingStateTextBased]
       assertEquals((imported.associatedLanguage, imported.availableDependencies), (Java, Set(KnownDependencies.turtle)))
       assert(imported.text.contains("forward(100)"), imported.text)
     }.andThen(_ => close())
@@ -96,7 +97,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     }.map { _ =>
       confirm.click()
       assertEquals(answer.now().associatedLanguage, Python, "the import is converted to the answer's language")
-      assert(answer.now().asInstanceOf[ProgrammingStateInternalRepresentation].text.contains("print(2)"), answer.now())
+      assert(answer.now().asInstanceOf[ProgrammingStateTextBased].text.contains("print(2)"), answer.now())
     }.andThen(_ => close())
   }
 }

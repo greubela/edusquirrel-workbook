@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.Var
@@ -9,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentN
 import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.homepage.support.DesignDecision
 import com.raquo.laminar.api.L.Val
 import munit.FunSuite
@@ -18,7 +20,7 @@ import munit.FunSuite
 class CodeComponentNavigationSpec extends FunSuite {
   private val java = JavaComponentLanguage(JavaEditorLabels(_ => Val("")))
   private val python = PythonComponentLanguage(PythonEditorLabels(_ => Val("")))
-  private val program = ProgrammingStateInternalRepresentation.fromRaw(
+  private val program = ProgrammingStateTextBased.fromRaw(
     "class Main {\n  static void main(String[] args) {\n    draw();\n  }\n\n  static void draw() {}\n}\n\nclass Helper {\n  int size = 3;\n}", Java)
   private val diagram = ProgrammingStateConverter.umlDiagram(program)
   private def key(className: String, function: Option[String] = None) =
@@ -26,34 +28,34 @@ class CodeComponentNavigationSpec extends FunSuite {
   private val main = key("Main", Some("static void main(String[] args) {\n    draw();\n  }"))
   private val helper = key("Helper")
   /** The structure editor's state of a committed program without drafts. */
-  private def shown(program: ProgrammingStateInternalRepresentation) = CodeComponentEditorState.of(program)
-  private def initial(state: ProgrammingStateInternalRepresentation, mode: Mode) =
+  private def shown(program: ProgrammingStateTextBased) = CodeComponentEditorState.of(program)
+  private def initial(state: ProgrammingStateTextBased, mode: Mode) =
     Position.initial(java.entryPoint(shown(state)), mode, ProgrammingStateConverter.umlDiagram(state).editable)
 
   test("the editor opens in the configured mode at the main function, otherwise the main class".tag(DesignDecision)) {
     assertEquals(initial(program, Mode.Function), Position(Mode.Function, Some(main)))
     assertEquals(initial(program, Mode.Class), Position(Mode.Class, Some(main)), "the main function's class is shown")
     assertEquals(initial(program, Mode.Program), Position(Mode.Program, Some(main)))
-    val single = ProgrammingStateInternalRepresentation.fromRaw("class A { void f() {} }", Java)
+    val single = ProgrammingStateTextBased.fromRaw("class A { void f() {} }", Java)
     val singleClass = ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))
     assertEquals(initial(single, Mode.Class), Position(Mode.Class, singleClass))
     assertEquals(initial(single, Mode.Program), Position(Mode.Program, singleClass))
   }
 
   test("without an entry function, Function Mode opens where the entry point is: the main class or the whole program".tag(DesignDecision)) {
-    val single = ProgrammingStateInternalRepresentation.fromRaw("class A { void f() {} }", Java)
+    val single = ProgrammingStateTextBased.fromRaw("class A { void f() {} }", Java)
     assertEquals(initial(single, Mode.Function), Position(Mode.Class, ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))))
-    assertEquals(initial(ProgrammingStateInternalRepresentation.empty(Java), Mode.Function), Position(Mode.Program, None))
-    val script = ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    return 2\nprint(helper())\n", Python)
+    assertEquals(initial(ProgrammingStateTextBased.empty(Java), Mode.Function), Position(Mode.Program, None))
+    val script = ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\nprint(helper())\n", Python)
     assertEquals(Position.initial(python.entryPoint(shown(script)), Mode.Function, shown(script).diagram.editable).mode, Mode.Program)
-    val withMain = ProgrammingStateInternalRepresentation.fromRaw("def main():\n    print(1)\nmain()\n", Python)
+    val withMain = ProgrammingStateTextBased.fromRaw("def main():\n    print(1)\nmain()\n", Python)
     assertEquals(Position.initial(python.entryPoint(shown(withMain)), Mode.Function, shown(withMain).diagram.editable).selection
       .flatMap(_.member).map(_.name), Some("main"))
   }
 
   test("transitions change the configured mode and the selection together") {
     val configured = Var(Mode.Function)
-    val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateInternalRepresentation.empty(Java))), Val(diagram.editable))
+    val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateTextBased.empty(Java))), Val(diagram.editable))
     assertEquals(configured.now(), Mode.Program, "the opening mode is written back")
     navigation.choose.onNext(helper)
     assertEquals(configured.now(), Mode.Class)
@@ -92,7 +94,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   }
 
   test("an edited function stays selected only in Function Mode") {
-    val edited = ProgrammingStateInternalRepresentation.fromRaw(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"), Java)
+    val edited = ProgrammingStateTextBased.fromRaw(program.toString.replace("static void draw() {}", "static void draw() { forward(1); }"), Java)
     val function = JavaFunctionEditor.find(shown(edited), BeEntityName.fromCodeString("Main"), "static void draw() { forward(1); }").get
     val followed = Position(Mode.Function, Some(main)).follow(java.functionKey(shown(edited), function))
     assertEquals(followed.selection.flatMap(_.member).map(_.name), Some("draw"))
@@ -102,7 +104,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   }
 
   test("a name leads to its class, else its function near the selection; Ctrl+click chooses it".tag(DesignDecision)) {
-    val shared = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw(
+    val shared = ProgrammingStateConverter.umlDiagram(ProgrammingStateTextBased.fromRaw(
       "class Main {\n  static void main(String[] args) {}\n  static void draw() {}\n}\n\nclass Helper {\n  int size;\n  void draw() {}\n  void fill() {}\n}", Java)).editable
     def names(key: Option[it.evadid.core.datastructures.uml.UmlEntityKey]) = key.map(found => found.className -> found.member.map(_.name))
     assertEquals(names(Position.definition("Helper", shared, None)), Some("Helper" -> None))
@@ -123,7 +125,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   }
 
   test("a committed rename keeps the mode on the renamed entry; other changes keep the selection".tag(DesignDecision)) {
-    def diagramOf(source: String) = ProgrammingStateConverter.umlDiagram(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
+    def diagramOf(source: String) = ProgrammingStateConverter.umlDiagram(ProgrammingStateTextBased.fromRaw(source, Java))
     val source = program.toString
     def renamedTo(edited: String, start: Position) = start.renamed(diagram, diagramOf(edited))
     val drawn = Position(Mode.Function, Some(key("Main", Some("static void draw() {}"))))

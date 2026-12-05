@@ -11,7 +11,8 @@ import munit.FunSuite
 
 /** The shared tree tells overloads apart by their number of parameters, as `BeDefineFunction`'s equality does: Java's
   * overloads of different numbers of parameters read as distinct functions and methods, each call binding to the one of
-  * its number of arguments. Python names them apart in its meta information, Snap's blocks differ in their inputs.
+  * its number of arguments. Writing Python names them apart, with a warning, and they stay apart; Snap's blocks differ
+  * in their inputs.
   * Overloads with as many parameters, and constructor overloads, have no shared form.
   */
 class OverloadedMethodsSpec extends FunSuite {
@@ -96,40 +97,48 @@ class OverloadedMethodsSpec extends FunSuite {
     assertEquals(state(shapes).toBeExpression.expression.subtree.collect { case unsupported: BeExpressionUnsupported => unsupported }, Vector.empty)
   }
 
-  test("Java → BeExpression → Python → BeExpression → Java: Python names the overloads apart, its meta information names them back") {
+  test("Java → BeExpression → Python → BeExpression → Java: Python names the overloads apart, and they stay apart") {
     for text <- Seq(drawing, shapes) do {
       val java = converted(state(text).toBeExpression, Java)
-      val python = converted(java.toBeExpression, Python).asInstanceOf[ProgrammingStateInternalRepresentation]
+      val python = converted(java.toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
       val back = converted(python.toBeExpression, Java)
-      assertEquals(python.toBeExpression.expression, java.toBeExpression.expression, python.text)
-      assertEquals(back.toString, java.toString)
-      // An editor keeps the text with its state's meta information.
-      assertEquals(python.withText(python.text).toBeExpression.expression, java.toBeExpression.expression)
+      // The Python text is the state: its functions are named apart, and Java writes them so.
+      assertEquals(python.withText(python.text).toBeExpression.expression, python.toBeExpression.expression)
+      assertEquals(back.toString, converted(python.toBeExpression, Java).toString)
+      // A second trip changes nothing more.
+      val again = converted(converted(back.toBeExpression, Python).toBeExpression, Java)
+      assertEquals(again.toString, back.toString)
+      assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
     }
-    val python = converted(state(drawing).toBeExpression, Python).asInstanceOf[ProgrammingStateInternalRepresentation]
+    val python = converted(state(drawing).toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
     assert(python.text.contains("def draw_1(size: int):\n    turtle.forward(size)\ndef draw():\n    draw_1(5)\ndef area_2(a: int, b: int) -> int:"), python.text)
-    assertEquals(python.raw.modules.head.meta.overloads, Map("draw_1" -> "draw", "area_2" -> "area"))
-    val methods = converted(state(shapes).toBeExpression, Python).asInstanceOf[ProgrammingStateInternalRepresentation]
+    assertEquals(defined(python).filter((name, _) => name.startsWith("draw") || name.startsWith("area")).sorted,
+      Vector("area" -> 1, "area_2" -> 2, "draw" -> 0, "draw_1" -> 1))
+    val back = converted(python.toBeExpression, Java).toString
+    assert(back.contains("static void draw1(int size)") || back.contains("static void draw_1(int size)"), back)
+    val methods = converted(state(shapes).toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
     assert(methods.text.contains("    def area_1(self, factor: int) -> int:\n        return self.area() * factor") &&
       methods.text.contains("print(shape.area_1(2) + shape.area())"), methods.text)
-    assertEquals(methods.raw.modules.head.meta.overloads, Map("area_1" -> "area"))
   }
 
   test("converting to Python notes each overload it names apart, in each language") {
     ProgrammingStateConverter.conversionAnalysis(state(drawing).toJavaState, Seq(Python)).targets(Python) match {
       case TargetConversion.WithChanges(changes) =>
         val renamed = changes.filter(change => change.layer == PipelineLayer.Writing && change.message.getInLanguage(English).startsWith("Python defines"))
-        assertEquals(renamed.map(_.message.getInLanguage(English)), Vector("Python defines one function per name: the overload draw(size) is named draw_1.",
-          "Python defines one function per name: the overload area(a, b) is named area_2."))
-        assertEquals(renamed.head.message.getInLanguage(German), "Python definiert eine Funktion je Namen: die Überladung draw(size) heißt draw_1.")
-        assert(renamed.forall(_.kind == PipelineDiagnosticKind.Message), renamed)
+        assertEquals(renamed.map(_.message.getInLanguage(English)), Vector(
+          "Python defines one function per name: the overload draw(size) is written as draw_1 and stays so.",
+          "Python defines one function per name: the overload area(a, b) is written as area_2 and stays so."))
+        assertEquals(renamed.head.message.getInLanguage(German),
+          "Python definiert eine Funktion je Namen: die Überladung draw(size) wird als draw_1 geschrieben und bleibt es.")
+        assert(renamed.forall(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-overloads-renamed"), relevant = true)), renamed)
+        assert(renamed.forall(_.step.value == "python-overloads-renamed"), renamed)
       case other => fail(s"Python converts with its names: $other")
     }
   }
 
   test("Java → BeExpression → Snap → BeExpression → Java: each overload is a block of its own inputs, its types kept by name and inputs") {
     val java = converted(state(drawing).toBeExpression, Java)
-    val snap = converted(java.toBeExpression, SnapLanguage).asInstanceOf[ProgrammingStateSnapScalaModel]
+    val snap = converted(java.toBeExpression, SnapLanguage).asInstanceOf[ProgrammingStateSnapStructured]
     val xml = snap.toSnapXml
     assert(Seq("<block-definition s=\"draw %size\"", "<block-definition s=\"draw\"", "<block-definition s=\"area %a %b\"",
       "<block-definition s=\"area %a\"", "<custom-block s=\"draw %n\">").forall(xml.contains), xml)
@@ -149,8 +158,8 @@ class OverloadedMethodsSpec extends FunSuite {
 
   /** The overloads reading reports, each as its declaration's text and its English and German message. */
   private def reported(text: String): Vector[(String, String, String)] = {
-    val read = ProgrammingStateInternalRepresentation.fromRaw(text, Java)
-    ProgrammingStateConverter.read(read.raw).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
+    val read = ProgrammingStateTextBased.fromRaw(text, Java)
+    ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
       .filter(diagnostic => diagnostic.kind == unsupportedStatement && diagnostic.text.contains("overload"))
       .map(diagnostic => (diagnostic.location.get.span.text(read.text), diagnostic.message.getInLanguage(English), diagnostic.message.getInLanguage(German)))
   }
@@ -193,7 +202,7 @@ class OverloadedMethodsSpec extends FunSuite {
   }
 
   test("a conversion blocked by an overload with as many parameters names it where it is declared, in each language") {
-    ProgrammingStateConverter.conversionAnalysis(ProgrammingStateInternalRepresentation.fromRaw(sameArity, Java), Seq(Python)).targets(Python) match {
+    ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(sameArity, Java), Seq(Python)).targets(Python) match {
       case TargetConversion.Blocked(error, message) =>
         assertEquals(error.kind, ProgrammingConversionKind.UnsupportedConstruct)
         assertEquals((error.line, error.column), (Some(2), Some(3)))
@@ -208,8 +217,8 @@ class OverloadedMethodsSpec extends FunSuite {
 
   test("Python defining a function again with another number of parameters replaces it: that definition has no shared form") {
     val text = "def f(a):\n    return a\n\ndef f(a, b):\n    return a + b\n\nprint(f(1, 2))\n"
-    val read = ProgrammingStateInternalRepresentation.fromRaw(text, Python)
-    val adjusted = ProgrammingStateConverter.read(read.raw).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
+    val read = ProgrammingStateTextBased.fromRaw(text, Python)
+    val adjusted = ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
       .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-unsupported-statement"), relevant = true))
     assertEquals(adjusted.map(diagnostic => diagnostic.location.get.span.text(text) -> diagnostic.text), Vector(
       "def f(a, b):\n    return a + b" -> ("Not supported: Python replaces the function f defined before by this one; the shared form keeps " +

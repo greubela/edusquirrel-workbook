@@ -1,7 +1,9 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
 /**
- * Scala.js data model mirroring the TurtleStitch/Snap! project XML structure.
+ * The program view of a Snap document ([[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document]],
+ * the state's form), mapped by [[TurtleStitchModelMapper]] inside Snap's frontend only. It holds what the document
+ * holds and no meta information: that stays the state's [[it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation]].
  *
  * Important upstream references in TurtleStitch/Snap (for compatibility audits):
  * - `src/scenes.js`: `Project` / `Scene` constructors (lines ~65 and ~114).
@@ -12,7 +14,7 @@ package it.evadid.vm.conversion.turtlestitchexpression
  *   `ScriptsMorph.prototype.toXML` (line ~2424),
  *   `BlockMorph.prototype.toScriptXML` / `toBlockXML` (line ~2436+).
  */
-object TurtleStitchProgramModel {
+private[vm] object TurtleStitchProgramModel {
 
   /**
    * Mirrors `<project ...>` and multi-scene support in Snap/TurtleStitch.
@@ -29,13 +31,7 @@ object TurtleStitchProgramModel {
       origCreator: Option[String] = None,
       origName: Option[String] = None,
       /** Blocks the document contains outside scripts and block definitions; they have no meaning here. */
-      unreadBlocks: Vector[String] = Vector.empty,
-      /** What Snap cannot show: variables' places and types, blocks' types
-        * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]); without entries, every project variable is the
-        * program's and numbers are `float`.
-        */
-      meta: it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation =
-        it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)
+      unreadBlocks: Vector[String] = Vector.empty
   ) {
     /** Block definitions of every scene, stage and sprite. */
     def customDefinitions: Vector[CustomBlockDefinition] = scenes.flatMap(scene =>
@@ -46,25 +42,6 @@ object TurtleStitchProgramModel {
 
     /** Every block in scripts and definition bodies, nested blocks included. */
     def allBlocks: Vector[BlockLike] = (scripts ++ customDefinitions.flatMap(_.body)).flatMap(_.blocks).flatMap(_.withNested)
-
-    /** The project variables' types the meta information keeps. */
-    def variableTypes: Map[String, it.evadid.vm.types.BeDataType] = meta.variables.collect {
-      case (name, config) if config.associatedType != it.evadid.vm.types.BeDataType.AnyType => name -> config.associatedType
-    }
-
-    /** The project variables that are the program's own (or a class's static members) rather than locals of `main`:
-      * all those the meta information does not place in a function.
-      */
-    def globalVariables: Set[String] = variables.map(_.name.trim).filter(_.nonEmpty).filterNot(name =>
-      meta.variables.get(name).exists(_.position.isInstanceOf[it.evadid.workbook.interactions.programming.state.VariablePosition.LocalOf])).toSet
-
-    /** The types the meta information keeps for the block of `definition`. */
-    def functionTypes(definition: CustomBlockDefinition): it.evadid.workbook.interactions.programming.state.FunctionConfig = {
-      import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-      it.evadid.vm.conversion.snapexpression.SnapMetaHeader.functionTypes(meta, SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec),
-        math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)))
-        .getOrElse(it.evadid.workbook.interactions.programming.state.FunctionConfig(Map.empty, None))
-    }
 
     /** Variables of every scene, stage and sprite. */
     def variables: Vector[Variable] = scenes.flatMap(scene =>

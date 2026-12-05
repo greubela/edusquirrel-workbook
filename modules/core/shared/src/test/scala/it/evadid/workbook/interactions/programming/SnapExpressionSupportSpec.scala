@@ -78,7 +78,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("green-flag hat is omitted when Snap generated from Python is converted back") {
-    val snap = ProgrammingState.fromRaw("forward(10)\nturn(90)", Python, KnownDependencies.libraries).toSnapScalaModel
+    val snap = ProgrammingState.fromRaw("forward(10)\nturn(90)", Python, KnownDependencies.libraries).toSnapStructured
     val python = snap.toPythonCode
 
     assert(!python.contains("receive_go"), clue = python)

@@ -7,7 +7,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 class ProjectCodecSpec extends FunSuite {
   private val source = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
   private val archive = ProgrammingProjectFormat.Archive(ArchiveLayout.default)
-  private val raw = RawProgram(Vector(RawModule(ModuleId("script.py"), source, "def (\r\n")))
+  private val raw = RawProgram(Vector(TextBasedProgramModule(ModuleId("script.py"), source, "def (\r\n")))
 
   // Produced by Python zipfile, including a UTF-8 path, compressed empty directory and unreadable source.
   private val deflated = "UEsDBBQAAAAIAE9igl0AAAAAAgAAAAAAAAAHAAAAZm9sZGVyLwMAUEsDBBQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAZm9sZGVyL8O4LnB5e797v7JCRmpOTj4vV0pqmoIGFwBQSwECFAMUAAAACABPYoJdAAAAAAIAAAAAAAAABwAAAAAAAAAAABAA/UEAAAAAZm9sZGVyL1BLAQIUAxQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAAAAAAAAAAACAAScAAABmb2xkZXIvw7gucHlQSwUGAAAAAAIAAgBvAAAAZQAAAAAA"
@@ -95,8 +95,8 @@ class ProjectCodecSpec extends FunSuite {
 
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
   private val blueJ = ProgrammingProjectFormat.BlueJ("Hunde und Katzen")
-  private val classes = RawProgram(Vector(RawModule(ModuleId("Main.java"), javaSource, "public class Main {\n}\n"),
-    RawModule(ModuleId("Web.java"), javaSource, "class Web {\n}\n")), Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
+  private val classes = RawProgram(Vector(TextBasedProgramModule(ModuleId("Main.java"), javaSource, "public class Main {\n}\n"),
+    TextBasedProgramModule(ModuleId("Web.java"), javaSource, "class Web {\n}\n")), Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
 
   test("a BlueJ project is one folder of classes with package.bluej and a README naming its library classes") {
     val modified = it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 20, 13, 45, 30))
@@ -119,13 +119,11 @@ class ProjectCodecSpec extends FunSuite {
   private def files(bytes: Array[Byte]): Map[String, String] =
     ZipDirectory.read(bytes).map(entry => entry.id.path.substring(entry.id.path.indexOf('/') + 1) -> ProjectText.decode(entry.compressed)).toMap
 
-  test("a BlueJ project reads back as its classes; it keeps libraries only as classes and no meta information") {
+  test("a BlueJ project reads back as its classes; it keeps libraries only as classes") {
     readProject(writeProject(classes, blueJ), blueJ).map(result => assertEquals(result, Right(classes.copy(dependencies = Set.empty))))
       .map { _ =>
         intercept[ProjectError](writeProject(classes.copy(modules = classes.modules.take(1)), blueJ))
-        intercept[ProjectError](writeProject(classes.copy(modules = classes.modules.map(_.copy(meta = ModuleMeta(visibilities =
-          Map("Main.x" -> it.evadid.vm.code.defining.BeVisibility.Private))))), blueJ))
-        intercept[ProjectError](writeProject(RawProgram(Vector(RawModule(ModuleId("main.py"), source, "print(1)"))), blueJ))
+        intercept[ProjectError](writeProject(RawProgram(Vector(TextBasedProgramModule(ModuleId("main.py"), source, "print(1)"))), blueJ))
       }
   }
 }

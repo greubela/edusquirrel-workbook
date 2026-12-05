@@ -3,12 +3,11 @@ package it.evadid.vm.conversion.unittest
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 import it.evadid.vm.conversion.WritingSteps
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
-import it.evadid.vm.conversion.snapexpression.SnapStateConversion
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -70,12 +69,17 @@ private[evadid] object ProgramForUnitTestExecution {
 
   private def convertedFromState(state: ProgrammingState): Either[String, ProgramForUnitTestExecution] =
     try state match {
-      case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == it.evadid.core.datastructures.language.AppLanguage.Python =>
+      case value: ProgrammingStateTextBased if value.associatedLanguage == it.evadid.core.datastructures.language.AppLanguage.Python =>
         Right(ProgramForUnitTestExecution(value.text))
       // Java runs as the Python printed from its BeExpression, the shared semantics of every language.
-      case value: ProgrammingStateInternalRepresentation => fromSharedExpression(value).left.map(_.message)
-      case value: ProgrammingStateSnapScalaModel => SnapStateConversion.expressionForExecution(value.model, value.metaInformation).flatMap(fromExpression)
+      case value: ProgrammingStateTextBased => fromSharedExpression(value).left.map(_.message)
+      // Snap runs as the Python printed from its BeExpression, read by the one Snap reading (converter 2).
+      case value: ProgrammingStateSnapStructured => it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression(value).toEither
+        .left.map(_.getMessage).flatMap(program => fromExpression(program.expression))
       case ProgrammingStateBeExpression(expression, _) => fromExpression(expression)
+      // A pseudo answer runs as its conversion, which it does not write.
+      case value: it.evadid.workbook.interactions.programming.state.PseudoProgrammingState =>
+        value.converted.toEither.left.map(_.getMessage).flatMap(converted => convertedFromState(converted.state))
     } catch {
       case NonFatal(_) => Left("This program cannot be converted for unit-test execution.")
     }

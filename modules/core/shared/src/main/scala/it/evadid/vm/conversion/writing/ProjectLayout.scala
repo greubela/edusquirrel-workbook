@@ -4,12 +4,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.conversion.ParsedProgram
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleMeta, ModuleSplitting,
-  ProgrammingProjectFormat, RawModule, RawProgram, SourceKind}
+import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleSplitting,
+  ProgrammingProjectFormat, TextBasedProgramModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, SourceText,
   StepResult, SyncPipeline}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
-  ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
+  ProgrammingStateSnapStructured}
 import scala.collection.immutable.VectorMap
 import scala.util.Try
 
@@ -63,29 +63,30 @@ private[conversion] object ProjectLayout {
     */
   private def asWritten(program: ProgrammingState, format: ProgrammingProjectFormat): Option[RawProgram] = format match {
     case ProgrammingProjectFormat.SingleFile(module) =>
-      def single(text: String, meta: ModuleMeta = ModuleMeta.empty) =
-        RawProgram(Vector(RawModule(ModuleId.forKind(module.kind), module, text, meta)), program.availableDependencies)
+      def single(text: String) =
+        RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(module.kind), module, text)), program.availableDependencies)
       (program, module.kind) match {
-        case (state: ProgrammingStateInternalRepresentation, kind) if state.raw.modules.head.format.kind == kind =>
-          Some(single(state.text.trim + "\n", state.raw.modules.head.meta))
-        case (state: ProgrammingStateSnapScalaModel, SourceKind.SnapProject) => Some(single(state.projectXml))
+        case (state: ProgrammingStateTextBased, kind) if state.raw.modules.head.format.kind == kind =>
+          Some(single(state.text.trim + "\n"))
+        case (state: ProgrammingStateSnapStructured, SourceKind.SnapProject) => Some(single(state.projectXml))
         case (_, SourceKind.EvaExpression) => Some(single(ProgrammingState.serializer.serialize(shared(program))))
         case _ => None
       }
     case _ => None
   }
 
-  /** Each kind the format names, written by its writer. */
+  /** Each kind the format names, written by its writer, reporting what each writer's patterns changed. */
   private def parts(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, Written] =
     Pipeline.syncFromFunction(writeInfo) { program =>
       val kinds = this.kinds(format)
-      def written(writer: LanguageWriter) = format match {
-        case _: ProgrammingProjectFormat.Archive => writer.writeWithUnusedCodeApart(program, humanLanguage)
-        case _ => writer.write(program, humanLanguage)
-      }
+      def written(writer: LanguageWriter) =
+        writer.written(humanLanguage, unusedCodeApart = format.isInstanceOf[ProgrammingProjectFormat.Archive])(program)
       kinds.find(LanguageWriter.forKind(_).isEmpty) match {
         case Some(kind) => StepResult.Failed(unwritable(kind))
-        case None => StepResult.Succeeded(Written(program, VectorMap.from(kinds.map(kind => kind -> written(LanguageWriter.forKind(kind).get)))))
+        case None =>
+          val results = kinds.map(kind => kind -> written(LanguageWriter.forKind(kind).get))
+          StepResult.Succeeded(Written(program, VectorMap.from(results.map((kind, result) => kind -> result.orThrow))),
+            results.flatMap(_._2.diagnostics))
       }
     }
 
@@ -100,7 +101,7 @@ private[conversion] object ProjectLayout {
   private def layout(format: ProgrammingProjectFormat)(written: Written): StepResult[RawProgram] = format match {
     case ProgrammingProjectFormat.SingleFile(moduleFormat) =>
       val output = written.byKind(moduleFormat.kind)
-      val module = RawModule(ModuleId.forKind(moduleFormat.kind), moduleFormat, writer(moduleFormat.kind).whole(output), output.meta)
+      val module = TextBasedProgramModule(ModuleId.forKind(moduleFormat.kind), moduleFormat, writer(moduleFormat.kind).whole(output))
       singleFile(RawProgram(Vector(module), written.program.availableDependencies))
     case ProgrammingProjectFormat.Archive(layout) => archive(layout, written)
     case ProgrammingProjectFormat.BlueJ(_) => blueJ(written.program)
@@ -118,21 +119,18 @@ private[conversion] object ProjectLayout {
     */
   private val keepsDependencies = Set(SourceKind.SnapProject, SourceKind.EvaExpression)
 
-  /** Plain source holds no meta information and no dependencies (text read without a context has none): a single file
-    * drops them with a warning, as the codec stores only annotated modules' ([[ModuleEncoding.Annotated]]).
+  /** Plain source holds no dependencies (text read without a context has none): a single file drops them with a
+    * warning, as the codec stores only annotated modules' ([[ModuleEncoding.Annotated]]).
     */
   private def singleFile(raw: RawProgram): StepResult[RawProgram] = {
     val module = raw.modules.head
     if module.format.encoding == ModuleEncoding.Annotated then StepResult.Succeeded(raw)
     else {
       val lostDependencies = if keepsDependencies(module.format.kind) then Set.empty else raw.dependencies
-      val warnings = Option.when(module.meta != ModuleMeta.empty)(PipelineDiagnostic(PipelineMessage(
-        s"Plain .${module.format.fileExtension} source cannot keep the program's meta information (such as visibilities); write an annotated module to keep it.",
-        s"Reiner .${module.format.fileExtension}-Quelltext kann die Metainformationen des Programms (etwa Sichtbarkeiten) nicht halten; ein annotiertes Modul behält sie."))).toVector ++
-        Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(PipelineMessage(
+      val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(PipelineMessage(
           s"Plain source cannot keep the program's libraries: ${names(lostDependencies)}.",
-          s"Reiner Quelltext kann die Bibliotheken des Programms nicht halten: ${names(lostDependencies)}.")))
-      StepResult.Succeeded(RawProgram(Vector(module.copy(meta = ModuleMeta.empty)), Set.empty), warnings)
+          s"Reiner Quelltext kann die Bibliotheken des Programms nicht halten: ${names(lostDependencies)}."))).toVector
+      StepResult.Succeeded(RawProgram(Vector(module), Set.empty), warnings)
     }
   }
 
@@ -148,8 +146,8 @@ private[conversion] object ProjectLayout {
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
-        StepResult.Succeeded(RawProgram(Vector(RawModule(ModuleId(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
-          writer(layout.globalCode.kind).whole(output), output.meta)), written.program.availableDependencies))
+        StepResult.Succeeded(RawProgram(Vector(TextBasedProgramModule(ModuleId(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
+          writer(layout.globalCode.kind).whole(output))), written.program.availableDependencies))
       }
     else {
       val classNames = written.byKind.values.map(_.classNames.toSet).toSet
@@ -180,20 +178,12 @@ private[conversion] object ProjectLayout {
         val planned = classModules ++ global ++ unused
         val ids = uniqueIds(planned.map((stem, format, _) => s"$stem.${format.fileExtension}"))
         val modules = planned.zip(ids).map { case ((_, format, parts), id) =>
-          RawModule(ModuleId(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
+          TextBasedProgramModule(ModuleId(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
         }
-        StepResult.Succeeded(RawProgram(withMeta(modules, written), written.program.availableDependencies), warnings)
+        StepResult.Succeeded(RawProgram(modules, written.program.availableDependencies), warnings)
       }
     }
   }
-
-  /** Each writer's meta information on its global code's module, else on its first module. */
-  private def withMeta(modules: Vector[RawModule], written: Written): Vector[RawModule] =
-    written.byKind.foldLeft(modules) { case (done, (kind, output)) =>
-      val ofKind = done.indices.filter(done(_).format.kind == kind)
-      val target = ofKind.find(index => output.globalCode.exists(part => done(index).id.path.startsWith(part.fileStem + "."))).orElse(ofKind.headOption)
-      target.fold(done)(index => done.updated(index, done(index).copy(meta = output.meta)))
-    }
 
   /** File names unique ignoring case (archives are unpacked on case-insensitive file systems): later duplicates get
     * `_2`, `_3`, … before their extension.
@@ -225,16 +215,16 @@ private[conversion] object ProjectLayout {
         KnownDependencies.javaClass(dependency).zip(source).filterNot((name, _) => defined(name)).map((name, text) => (dependency, name, text.trim + "\n"))
       }
       StepResult.Succeeded(RawProgram((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-        RawModule(ModuleId(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
+        TextBasedProgramModule(ModuleId(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
     }
   }
 
   /** `state`, or, when it holds loose code (statements of `main` outside a class), the program written as classes. */
-  private def inClasses(state: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = state.parsed match {
+  private def inClasses(state: ProgrammingStateTextBased): ProgrammingStateTextBased = state.parsed match {
     case ParsedProgram.Java(read) if read.program.classDefinitions.flatMap(_.statements).exists {
         case _: JavaClassDef[?] | _: JavaImport[?] | _: JavaPackage[?] | _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaUnparsable[?] => false
         case _ => true
-      } => ProgrammingStateInternalRepresentation.of(state.toBeExpression, Java)
+      } => ProgrammingStateTextBased.of(state.toBeExpression, Java)
     case _ => state
   }
 
@@ -242,7 +232,7 @@ private[conversion] object ProjectLayout {
     * `package` declarations: read from the program's Parsed tree, as its owners are. A class defined twice keeps both
     * definitions.
     */
-  private def classes(structured: ProgrammingStateInternalRepresentation): Vector[(String, String)] = structured.parsed match {
+  private def classes(structured: ProgrammingStateTextBased): Vector[(String, String)] = structured.parsed match {
     case ParsedProgram.Java(read) => read.program.classDefinitions.flatMap { unit =>
       val text = read.textOf(unit)
       val imports = unit.statements.collect { case value: JavaImport[?] => value.span.text(text).trim.replaceAll("\\s+", " ") }.distinct

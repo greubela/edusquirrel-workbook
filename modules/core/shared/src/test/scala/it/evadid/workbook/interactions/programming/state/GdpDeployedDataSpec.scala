@@ -26,7 +26,8 @@ import munit.FunSuite
 /** Data written by the version deployed for the GdP course ([[GdpDeployedData]]), in `src/test/resources/gdp-deployed`:
   * that version's persisted-history and persisted-record references (`persisted-histories`, `persisted-records`), and
   * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
-  * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the GdP workbook.
+  * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the Monks workbook,
+  * the course it served.
   * Everything is read, programs from their plain text, nothing is discarded, feedback finds its converted answer, and
   * what is written again is the current format.
   */
@@ -119,7 +120,10 @@ class GdpDeployedDataSpec extends FunSuite {
       answers.foreach { answer =>
         val (event, json) = saved(answer.name)
         assertEquals(GdpDeployedData.fingerprint(json), Some(answer.fingerprint), s"${answer.name} fingerprint")
-        assertEquals(event.gdpDeployedReference, Some(answer.reference), s"$format ${answer.name}")
+        // The answer is held unconverted, under the reference that version derived ([[PseudoProgrammingState.hash]]).
+        assertEquals(InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, event.newState), answer.reference,
+          s"$format ${answer.name}")
+        assertEquals(event.gdpDeployedReference, None, s"$format ${answer.name}")
         val feedback = history.events.values.collect { case feedback: FeedbackEvent[Program] if feedback.state == answer.reference => feedback }
         assert(feedback.nonEmpty && feedback.forall(history.stateOf(_) == history.stateOf(event)), s"$format ${answer.name} feedback")
       }
@@ -220,21 +224,21 @@ class GdpDeployedDataSpec extends FunSuite {
       val language = if answer.fingerprint.startsWith("java:") then Java else Python
       val text = answer.fingerprint.dropWhile(_ != ':').drop(1)
       val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
-      val state = event.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
+      val state = ProgrammingState.readable(event.newState).asInstanceOf[ProgrammingStateTextBased]
       assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
       // A Turtle class saved among the classes is the library.
       if answer.name != "java-library-class" then assertEquals(state.text, text, answer.name)
     }
     val java = saved("java")._1.newState
     assertEquals(drawing(java).size, 8)
-    val library = saved("java-library-class")._1.newState.asInstanceOf[ProgrammingStateInternalRepresentation]
+    val library = ProgrammingState.readable(saved("java-library-class")._1.newState).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(library.text.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
     assert(library.availableDependencies.contains(KnownDependencies.turtle))
   }
 
   test("deployed Snap answers keep their project, and their type headers become their meta information") {
     val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
-    val snap = saved("snap")._1.newState.asInstanceOf[ProgrammingStateSnapScalaModel]
+    val snap = ProgrammingState.readable(saved("snap")._1.newState).asInstanceOf[ProgrammingStateSnapStructured]
     def name(text: String) = BeEntityName.fromCodeString(text)
     assertEquals(snap.metaInformation, SnapStateMetaInformation(turtle,
       Map("laenge" -> VariableConfig(name("laenge"), BeDataType.Numeric, VariablePosition.Program),
@@ -243,10 +247,10 @@ class GdpDeployedDataSpec extends FunSuite {
         "fertig" -> VariableConfig(name("fertig"), BeDataType.Boolean, VariablePosition.Program)),
       Map("quadrat" -> FunctionConfig(Map("distanz" -> BeDataType.Int), None))))
     assert(!snap.projectXml.contains("<variables>laenge") && !snap.projectXml.contains("<header>def "), "the deployed headers are replaced")
-    assertEquals(snap, ProgrammingStateSnapScalaModel.fromRaw(snap.projectXml, turtle), "its project XML is its text")
+    assertEquals(snap, ProgrammingStateSnapStructured.fromRaw(snap.projectXml, turtle), "its project XML is its text")
     // Apart from the type headers, the project is the deployed one.
     def withoutHeaders(xml: String) = xml.replaceAll("(?s)<headers>.*?</headers>|<headers/>|<header>.*?</header>|<header/>", "")
-    Seq("snap", "snap-empty").foreach(name => assertEquals(withoutHeaders(saved(name)._1.newState.asInstanceOf[ProgrammingStateSnapScalaModel].projectXml),
+    Seq("snap", "snap-empty").foreach(name => assertEquals(withoutHeaders(ProgrammingState.readable(saved(name)._1.newState).asInstanceOf[ProgrammingStateSnapStructured].projectXml),
       withoutHeaders(answers.find(_.name == name).get.fingerprint.stripPrefix("snap:")), name))
     assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("def quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
       "        right(90)\n\nquadrat(50)\n", Python, turtle)))
@@ -257,7 +261,7 @@ class GdpDeployedDataSpec extends FunSuite {
 
   test("deployed block programs keep their tree and libraries") {
     val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
-    val blocks = saved("blocks")._1.newState.asInstanceOf[ProgrammingStateBeExpression]
+    val blocks = ProgrammingState.readable(saved("blocks")._1.newState).asInstanceOf[ProgrammingStateBeExpression]
     assertEquals(blocks.availableDependencies, turtle)
     assertEquals(drawing(blocks), drawing(ProgrammingState.fromRaw("def stufe(hoehe: int):\n    forward(hoehe)\n    right(90)\n    forward(20)\n" +
       "    left(90)\n\nanzahl = 3\nfor i in range(anzahl):\n    stufe(30)\nprint(\"fertig\")\n", Python, turtle)))
@@ -269,11 +273,11 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(upickle.default.read[UserConfig](upickle.default.write(config)), config)
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
     assertEquals(upickle.default.read[SessionData](reference).knownUsageData.size, 1)
-    // A GdP session holds the deployed definition of its workbook, which is not read: it continues in the current one
-    // (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
-    val gdp = GdpDeployedFixtures.read("samples/SessionData-2026GdP1.json")
-    intercept[Exception](upickle.default.read[SessionData](gdp))
-    assertEquals(GdpDeployedData.session(gdp, _ => None), None)
+    // A deployed Monks session holds the deployed definition of its workbook, which is not read: it continues in the
+    // current one (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
+    val monks = GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json")
+    intercept[Exception](upickle.default.read[SessionData](monks))
+    assertEquals(GdpDeployedData.session(monks, _ => None), None)
     assertEquals(GdpDeployedData.session(reference, _ => None), None)
   }
 

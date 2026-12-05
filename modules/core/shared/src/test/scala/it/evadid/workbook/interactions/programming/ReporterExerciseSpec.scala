@@ -32,8 +32,8 @@ class ReporterExerciseSpec extends FunSuite {
     RecreateShapeGrader(square, GradingImportance.REQUIRED_TEST).gradeStateSafe(source, true, MAJOR, TestExecutionContext()).map(_.gradingStatus)
 
   test("an answer built from reporters and predicates grades correct in Python, Java and Snap") {
-    val sources = List[ProgrammingState](answer, answer.toJavaState, answer.toSnapScalaModel,
-      ProgrammingStateConverter.convertToLanguage(answer.toSnapScalaModel, Python).toOption.get)
+    val sources = List[ProgrammingState](answer, answer.toJavaState, answer.toSnapStructured,
+      ProgrammingStateConverter.convertToLanguage(answer.toSnapStructured, Python).toOption.get)
     Future.traverse(sources)(source => grade(source).map(source.associatedLanguage -> _)).map { results =>
       assertEquals(results.map(_._2), List.fill(sources.size)(GradingStatus.Correct), results.toString)
     }
@@ -41,7 +41,7 @@ class ReporterExerciseSpec extends FunSuite {
 
   test("a reporter returning the wrong value grades incorrect, also after the Snap round trip") {
     val wrong = ProgrammingState.fromRaw(reporters.replace("n * 4", "n * 3"), Python, KnownDependencies.libraries)
-    Future.traverse(List[ProgrammingState](wrong, wrong.toSnapScalaModel, wrong.toJavaState))(grade).map { results =>
+    Future.traverse(List[ProgrammingState](wrong, wrong.toSnapStructured, wrong.toJavaState))(grade).map { results =>
       assert(results.forall(_ != GradingStatus.Correct), results.toString)
     }
   }
@@ -49,7 +49,7 @@ class ReporterExerciseSpec extends FunSuite {
   test("the exercise interaction grades a student's reporter answer from its history") {
     val interaction = TurtleRecreateShapeInteraction("reporter-square", ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), square)
     val answers = OfflineController.of(interaction)
-    answers.setStateFromUserInteraction(interaction, answer.toSnapScalaModel, MAJOR)
+    answers.setStateFromUserInteraction(interaction, answer.toSnapStructured, MAJOR)
     // The edit's automatic grading skips the shape grader; the requested one after it runs it.
     answers.feedback(interaction).getOrCalculateGrading().flatMap(_ =>
       answers.feedback(interaction).getOrCalculateGrading(forceGrading = true)).map { graded =>

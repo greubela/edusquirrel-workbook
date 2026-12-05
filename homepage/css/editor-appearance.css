@@ -38,6 +38,11 @@
     background: var(--editor-warning-surface);
     color: var(--editor-warning-ink);
 }
+.editor-appearance .eva-state-dialog {
+    border-color: var(--editor-warning-border);
+    background: var(--editor-warning-surface);
+    color: var(--editor-warning-ink);
+}
 .editor-appearance .eva-editor__content {
     border-color: var(--editor-border);
     border-radius: var(--radius-md);

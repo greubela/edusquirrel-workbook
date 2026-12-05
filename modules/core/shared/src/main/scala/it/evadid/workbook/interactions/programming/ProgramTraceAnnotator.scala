@@ -10,7 +10,7 @@ import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramT
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, AnnotationRun, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramTraceFormat
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
@@ -106,8 +106,8 @@ object ProgramTraceAnnotator {
   /** Whether `state` runs as the text the student wrote: Python does; other languages run as the Python their
     * BeExpression prints ([[ProgramAnalysis.python]]).
     */
-  def runsAsWritten(state: ProgrammingState): Boolean = state match {
-    case text: ProgrammingStateInternalRepresentation => text.associatedLanguage == Python
+  def runsAsWritten(state: ProgrammingState): Boolean = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+    case text: ProgrammingStateTextBased => text.associatedLanguage == Python
     case _ => false
   }
 }

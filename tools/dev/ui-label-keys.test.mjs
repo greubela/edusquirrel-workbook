@@ -4,12 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-// Scala unit tests render only placeholders for missing labels, so check here that every label the workbook chrome,
-// the interaction editors and 2026GdP1 name is translated.
+// Scala unit tests render only placeholders for missing labels, so check here that every label the workbook chrome and
+// the interaction editors name is translated.
 const root = path.resolve(import.meta.dirname, '../..');
-const client = 'modules/client/src/main/scala/it/evadid/homepage/workbook';
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
-const sources = dir => fs.readdirSync(path.join(root, dir)).filter(name => name.endsWith('.scala')).map(name => read(`${dir}/${name}`));
 const languages = ['de', 'en', 'dk'];
 const map = (group, language) => new Map(Object.entries(entryTexts(JSON.parse(read(`resources/languageMaps/eva/${group}/map-${language}.json`))))
   .map(([key, value]) => [key.toLowerCase(), value]));
@@ -22,21 +20,6 @@ function assertTranslated(group, keys) {
     for (const key of keys) assert(entries.get(key.toLowerCase())?.trim(), `${group}/${key}: missing ${language}`);
   }
 }
-
-test('2026GdP1 lesson texts and test descriptions exist in German, English and Danish', () => {
-  const factory = read(`${client}/content/CreateGdp1WorkbookDraft.scala`);
-  const keys = new Set([
-    ...matches(factory, /key\("([A-Za-z0-9]+)"\)/g),
-    ...matches(factory, /content\("([A-Za-z0-9]+)"\)/g),
-    ...matches(factory, /DataTest\("([A-Za-z0-9]+)"/g),
-    ...matches(factory, /sortedTest\("([A-Za-z0-9]+)"/g),
-    ...matches(factory, /-> "(test[A-Za-z0-9]+)"/g),
-    // Container titles and instructions built from the task name.
-    ...['swap', 'bubble', 'sudoku'].flatMap(name => [`${name}Title`, `${name}Instruction`]),
-    ...[1, 2, 3, 4, 5, 6, 7].flatMap(number => [`task${number}Title`, `task${number}Instruction`]),
-  ]);
-  assertTranslated('2026gdp1', keys);
-});
 
 const allSources = dir => fs.readdirSync(path.join(root, dir), {withFileTypes: true}).flatMap(entry =>
   entry.isDirectory() ? allSources(`${dir}/${entry.name}`) : entry.name.endsWith('.scala') ? [read(`${dir}/${entry.name}`)] : []);
@@ -84,6 +67,7 @@ function interactionEditorLabels() {
     ['PythonEditor', editorSource('code/ComponentEditor/PythonEditor/PythonStructureDialog.scala'), /(?:labels|inputField|action)\("([A-Z][A-Za-z]+)"[),]/g],
     ['ProgramExecution', editorSource('code/EvaEditor/program/ProgrammingExecutionLabels.scala'), /label\("([A-Za-z]+)"\)/g],
     ['ClassDiagram', editorSource('code/ComponentEditor/UmlStructureSelector.scala'), /label\("([A-Za-z]+)"\)/g],
+    ['EvaEditor', editorSource('code/EvaEditor/EvaStateDialogs.scala'), /"((?:Pseudo|Module)[A-Z][A-Za-z]*)"/g],
   ].flatMap(([editor, source, pattern]) => named(editor, matches(source, pattern)));
   return new Set([
     ...namedLabels(code, 'InteractionEditorLabel'),

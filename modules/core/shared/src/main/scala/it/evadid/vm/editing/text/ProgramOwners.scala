@@ -124,7 +124,7 @@ object ProgramOwners {
     val text = joined.map(_._3).mkString("\n\n")
     val starts = joined.scanLeft(0)((offset, part) => offset + part._3.length + 2)
     def partOf(offset: Int) = starts.lastIndexWhere(_ <= offset).min(joined.size - 1)
-    val parsed = it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation.single(Python, text, Set.empty).parsed
+    val parsed = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(Python, text, Set.empty).parsed
     parsed.definitionStatements.map(statements => DefinitionOrder.of(statements.map(statement =>
       if unplaced(joined(partOf(statement.value.end - 1))._1) then statement.copy(binds = Set.empty) else statement))).flatMap { order =>
       val block = order.definitions.toSet

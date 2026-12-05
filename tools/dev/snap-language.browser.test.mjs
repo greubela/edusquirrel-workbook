@@ -40,7 +40,7 @@ test('test workbook preserves edits across human languages, programming language
                 child.element.children?.some(text => text.raw === String(value)))) return true;
           return Object.values(node).some(containsForward);
         }
-        return event.newState?.$type === 'SnapModel' && containsForward(event.newState);
+        return event.newState?.$type === 'SnapStructured' && containsForward(event.newState);
       };
       window.snapSavedForward = value => snapAnswerEvents().some(event => snapHasForward(event, value));
     });
@@ -130,7 +130,7 @@ test('test workbook preserves edits across human languages, programming language
     await page.locator('dialog[open] .grading-info-line').getByRole('button', {name: 'Prüfen', exact: true}).click();
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .feedback-date')]
       .some(time => /\d{4}-\d{2}-\d{2}/.test(time.getAttribute('title') ?? '')));
-    await page.waitForFunction(() => snapAnswerEvents().some(event => event.newState?.$type === 'SnapModel'));
+    await page.waitForFunction(() => snapAnswerEvents().some(event => event.newState?.$type === 'SnapStructured'));
     const historyBeforeLanguage = await page.evaluate(() => snapHistoryWrites.length);
     const answersBeforeLanguage = await page.evaluate(() => snapAnswerEvents().map(event => event.eventId).sort());
     const source = await page.evaluate(() => {
@@ -201,7 +201,7 @@ test('test workbook preserves edits across human languages, programming language
       .filter(event => !snapHasForward(event, 42)).length, answersBeforeLanguage), 0,
     'language-only refresh creates no answer history');
     const persisted = await page.evaluate(() => snapHistoryWrites.at(-1));
-    assert(persisted.includes('SnapModel'), 'native edits persist a typed model');
+    assert(persisted.includes('SnapStructured'), 'native edits persist a typed model');
     assert(!persisted.includes('data:image/png;base64,'), 'generated previews are absent from database history');
     // A language switch must also flush a numeric field still being edited.
     await editForward(91, false);

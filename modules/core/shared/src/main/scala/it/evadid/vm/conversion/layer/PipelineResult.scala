@@ -142,6 +142,14 @@ sealed trait PipelineResult[+O] {
   /** The messages, losses and failure, without the patterns the steps applied. */
   def messages: Vector[PipelineDiagnostic] = diagnostics.filter(diagnostic => !diagnostic.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])
 
+  /** What students are told about a conversion: the [[messages]] and the relevant changes of the writing patterns
+    * (what the target language changes or leaves out, [[it.evadid.vm.conversion.writing.WritingPattern]]), in step order.
+    */
+  def notices: Vector[PipelineDiagnostic] = stepDiagnostics.flatMap(step => step.diagnostics.filter(_.kind match {
+    case PipelineDiagnosticKind.AppliedPattern(_, relevant) => relevant && step.step.layer == PipelineLayer.Writing
+    case _ => true
+  }))
+
   /** The automatic transformations the steps applied, in order. */
   def appliedPatterns: Vector[AppliedPattern] = AppliedPattern.from(warnings)
 

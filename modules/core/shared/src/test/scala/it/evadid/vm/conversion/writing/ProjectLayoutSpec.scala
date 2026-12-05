@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.writing
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -110,7 +110,7 @@ class ProjectLayoutSpec extends FunSuite {
       |    helper()
       |main()
       |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
-  private val fromSnap = ProgrammingStateSnapScalaModel.fromRaw(raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), detached)
+  private val fromSnap = ProgrammingStateSnapStructured.fromRaw(raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), detached)
     .modules.head.text).toBeExpression
 
   for (name, program) <- Seq("Java" -> program, "Python" -> detached, "Snap" -> fromSnap) do
@@ -120,14 +120,14 @@ class ProjectLayoutSpec extends FunSuite {
       ProgrammingStateConverter.readProject(bytes, format).map { read =>
         val modules = read.toOption.get
         assertEquals(modules.modules.map(_.format.kind).toSet.contains(SourceKind.JavaStatements), true)
-        val expression = ProgrammingStateConverter.toBeExpression(modules).toOption.get.expression
+        val expression = ProgrammingStateConverter.convert(modules, EvaLanguage, Set.empty).toOption.get.state.toBeExpression.expression
         assertEquals(expression, program.toJavaState.toBeExpression.expression)
         if name != "Java" then assert(modules.modules.exists(_.id.path == "UnusedCode.jsh"), modules.modules.map(_.id.path))
         else assertEquals(expression, program.expression)
       }
     }
 
-  test("plain source drops meta information with a warning; an annotated module keeps it") {
+  test("writing Python warns that package-private members become public, plain source and annotated modules alike") {
     val visibilities = ProgrammingState.fromRaw(
       """class Box {
         |    int size;
@@ -138,14 +138,11 @@ class ProjectLayoutSpec extends FunSuite {
         |        System.out.println(new Box().size);
         |    }
         |}""".stripMargin, Java).toBeExpression
-    ProgrammingStateConverter.toRaw(visibilities, ProgrammingProjectFormat.SingleFile(python)) match {
-      case PipelineResult.Succeeded(output, warnings) =>
-        assertEquals(output.modules.head.meta, ModuleMeta.empty)
-        assert(warnings.nonEmpty)
-      case failed: PipelineResult.Failed => fail(failed.toString)
+    Seq(python, ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)).foreach { format =>
+      val written = ProgrammingStateConverter.toRaw(visibilities, ProgrammingProjectFormat.SingleFile(format))
+      assert(written.toOption.nonEmpty, written.toString)
+      assertEquals(written.appliedPatterns.map(_.patternId.value), Vector("python-package-members-public"))
     }
-    val annotated = raw(ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)), visibilities)
-    assertNotEquals(annotated.modules.head.meta, ModuleMeta.empty)
   }
 
   test("written bytes read back as the written modules") {
@@ -172,7 +169,7 @@ class ProjectLayoutSpec extends FunSuite {
     val written = raw(ProgrammingProjectFormat.SingleFile(python), script)
     assertEquals(written.modules.map(module => (module.id.path, module.text)), Vector("main.py" -> "# Zählt.\nfor i in range(3):\n    print(i)\n"))
     assertEquals(written.dependencies, Set.empty, "plain source keeps no libraries")
-    val snap = ProgrammingStateSnapScalaModel.mini
+    val snap = ProgrammingStateSnapStructured.mini
     val project = raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), snap)
     assertEquals(project.modules.map(_.text), Vector(snap.projectXml))
     assertEquals(project.dependencies, Set.empty, "its scene header holds them")

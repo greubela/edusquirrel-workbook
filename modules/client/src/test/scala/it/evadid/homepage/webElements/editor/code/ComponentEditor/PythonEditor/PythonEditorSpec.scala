@@ -258,7 +258,7 @@ class PythonEditorSpec extends EditorDomSuite {
   test("the run gutter receives the green flags; a click on a flag the native gutter renders runs that flag's main") {
     import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
     val source = "def main():\n    print(1)\n\nmain()\n"
-    val main = ProgrammingStateConverter.mainEntries(ProgrammingStateInternalRepresentation.fromRaw(source, Python).raw).orThrow.head.path
+    val main = ProgrammingStateConverter.mainEntries(ProgrammingStateTextBased.fromRaw(source, Python)).orThrow.head.path
     def flag(run: ProgramRunState) = CodeMirrorEditor.RunFlag(1, main, "Run this main method", run)
     val flags = Var(Seq(flag(ProgramRunState.Runnable(Some("Committing rewrites: x")))))
     val fixture = Fixture(source, runFlags = flags.signal)
@@ -304,12 +304,12 @@ class PythonEditorSpec extends EditorDomSuite {
     finish(close) {
       assertEquals(fallback.value, "print('raw')")
       typeInFallback("print('edited')")
-      until(answer.now() == ProgrammingStateInternalRepresentation.fromRaw("print('edited')", Python)).map { _ =>
-      val structured = ProgrammingStateInternalRepresentation.fromRaw("class A:\n    pass\n\nprint(1)", Python)
+      until(answer.now() == ProgrammingStateTextBased.fromRaw("print('edited')", Python)).map { _ =>
+      val structured = ProgrammingStateTextBased.fromRaw("class A:\n    pass\n\nprint(1)", Python)
       answer.set(structured)
       assertEquals(fallback.value, structured.toString)
       answer.set(ProgrammingState.fromRaw("int x = 1;", Java))
-      assertEquals(fallback.value, ProgrammingStateInternalRepresentation.empty(Python).toString, "the outgoing editor shows only its inactive Python value")
+      assertEquals(fallback.value, ProgrammingStateTextBased.empty(Python).toString, "the outgoing editor shows only its inactive Python value")
       assertEquals(answer.now(), ProgrammingState.fromRaw("int x = 1;", Java): ProgrammingState)
       }
     }

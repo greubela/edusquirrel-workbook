@@ -6,7 +6,7 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "$type": "InternalRepresentation",
+            "$type": "TextBased",
             "value": {
               "modules": [
                 {
@@ -26,7 +26,7 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:02c509a8db3b279ed4301650553ce0306c8e5a368dc3b4c232bb46a38b053c94)",
+          "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
           "eventId": "00000000-0000-4000-8000-000000000002"
@@ -35,7 +35,7 @@
           "$type": "GradingCompletedEvent",
           "record": {
             "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
-            "state": "StateReference(sha256:02c509a8db3b279ed4301650553ce0306c8e5a368dc3b4c232bb46a38b053c94)",
+            "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
@@ -53,7 +53,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:02c509a8db3b279ed4301650553ce0306c8e5a368dc3b4c232bb46a38b053c94)",
+          "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -61,7 +61,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:02c509a8db3b279ed4301650553ce0306c8e5a368dc3b4c232bb46a38b053c94)",
+            "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

@@ -25,7 +25,7 @@ object WorkbookEvaEditor {
       fullInfo.loggerSystemInfo.uiAndDomLogger,
       EvaEditorLabels.fromContent(fullInfo.signals.textSignal),
       fullInfo.signals.currentLanguage,
-      exercise.elementId,
+      it.evadid.homepage.webElements.editor.code.EditorMode.InExercise(exercise),
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
       Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)),
       Some(programs(exercise.defaultValue)),

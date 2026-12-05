@@ -53,15 +53,15 @@ class ProgrammingStateConversionSpec extends FunSuite {
   private def assertAllRoundTrips(source: String, includeJava: Boolean = true)(assertSnap: String => Unit = _ => ()): Unit = {
     val expression = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression
     val expected = normalized(expression)
-    val snap = expression.toSnapScalaModel
+    val snap = expression.toSnapStructured
 
     assertSnap(snap.toSnapXml)
 
     val baseConversions = List[(String, ProgrammingState)](
       "BeExpression -> Python -> BeExpression" -> expression.toPythonState.toBeExpression,
       "BeExpression -> Snap -> BeExpression" -> snap.toBeExpression,
-      "Python -> Snap -> Python" -> ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toSnapScalaModel.toPythonState,
-      "Snap -> Python -> Snap" -> snap.toPythonState.toSnapScalaModel
+      "Python -> Snap -> Python" -> ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toSnapStructured.toPythonState,
+      "Snap -> Python -> Snap" -> snap.toPythonState.toSnapStructured
     )
     val javaConversions = if includeJava then {
       val java = expression.toJavaState
@@ -137,8 +137,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val original = ProgrammingState.fromRaw("distance = (2 + 3) * 4\nif distance == 20 and not False:\n    forward(distance)\n", Python, KnownDependencies.libraries)
     val expected = commands(original)
     assertEquals(expected.flatMap(_.args), List(20.0))
-    val restored = Seq(original.toJavaState, original.toSnapScalaModel, original.toJavaState.toSnapScalaModel.toPythonState,
-      original.toSnapScalaModel.toJavaState.toPythonState)
+    val restored = Seq(original.toJavaState, original.toSnapStructured, original.toJavaState.toSnapStructured.toPythonState,
+      original.toSnapStructured.toJavaState.toPythonState)
     restored.foreach(state => assertEquals(commands(state), expected))
   }
 
@@ -146,7 +146,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val original = ProgrammingState.fromRaw("def right(distance):\n    forward(distance)\nright(7)\nrt(90)\n", Python, KnownDependencies.libraries)
     val expected = commands(original)
     assertEquals(expected.map(_.name.universalInterpretation()), List("forward", "right"))
-    Seq(original.toJavaState, original.toSnapScalaModel, original.toSnapScalaModel.toPythonState).foreach { state =>
+    Seq(original.toJavaState, original.toSnapStructured, original.toSnapStructured.toPythonState).foreach { state =>
       assertEquals(commands(state), expected, clue = state.toString)
     }
   }
@@ -212,7 +212,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
       |    i = i + 1
       |""".stripMargin
     val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-    val snap = original.toSnapScalaModel
+    val snap = original.toSnapStructured
     assert(snap.toSnapXml.contains("reportModulus"))
     val expected = commands(original)
     assertEquals(expected.flatMap(_.args), List(10.0, 20.0, 10.0, 20.0))
@@ -221,7 +221,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("negative turns and pen-up return distances retain their signs in Snap") {
     val original = ProgrammingState.fromRaw("turn(-60)\npenup()\nlength = 30\nforward(-length)\npendown()\n", Python, KnownDependencies.libraries)
-    assertEquals(commands(original.toSnapScalaModel), commands(original))
+    assertEquals(commands(original.toSnapStructured), commands(original))
   }
 
   test("Java method fragments with returns reject Snap without changing their source") {
@@ -268,11 +268,11 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assert(SnapExpressionSupport.validateSubset(expression.expression).isRight, clue = source)
     val expected = expression.turtleCommandExecutionInfo.completedCommands
     assertEquals(expected.flatMap(_.args), List(10.0, 20.0, 10.0))
-    assertEquals(commands(state.toSnapScalaModel), expected)
+    assertEquals(commands(state.toSnapStructured), expected)
     assertEquals(reference(state), fingerprint)
     // Loose Java may call the turtle by its Python names; Snap gives them back as the Turtle class's methods.
     val aliases = ProgrammingState.fromRaw("forward(10); turn_right(90); forward(5);", Java, KnownDependencies.libraries)
-    val restored = aliases.toSnapScalaModel.toJavaState
+    val restored = aliases.toSnapStructured.toJavaState
     assertEquals(commands(restored), commands(aliases))
     assert(restored.toJavaCode.contains("Turtle.turnRight(90)"), clue = restored.toJavaCode)
   }
@@ -332,7 +332,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     val stored = ProgrammingState.serializer.serialize(original)
     val restored = ProgrammingState.serializer.deserialize(stored)
 
-    assert(restored.isInstanceOf[ProgrammingStateInternalRepresentation])
+    assert(restored.isInstanceOf[ProgrammingStateTextBased])
     assertEquals(restored, original)
     assert(restored.toJavaCode.contains("\r\n\t"), restored.toJavaCode)
     assertEquals(ProgrammingState.serializer.serialize(restored), stored)
@@ -453,7 +453,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
 
   test("empty Snap projects convert without treating block containers as commands") {
     val states = List[ProgrammingState](
-      ProgrammingStateSnapScalaModel.empty,
+      ProgrammingStateSnapStructured.empty,
       ProgrammingState.fromRaw("<project><blocks/><scripts/></project>", SnapLanguage, KnownDependencies.libraries),
       ProgrammingState.fromRaw("<project><blocks></blocks><scripts><script/></scripts></project>", SnapLanguage, KnownDependencies.libraries)
     )
@@ -462,7 +462,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
       assertEquals(commands(state), Nil)
       assertEquals(commands(state.toPythonState), Nil)
       assertEquals(commands(state.toJavaState), Nil)
-      assertEquals(state.toSnapScalaModel, state)
+      assertEquals(state.toSnapStructured, state)
     }
   }
 
@@ -509,7 +509,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
       assert(!result.losesFunctionality, s"$target: ${result.messages}")
     }
     assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
-    val viaSnap = hinted.toSnapScalaModel.toPythonState.toString
+    val viaSnap = hinted.toSnapStructured.toPythonState.toString
     assert(viaSnap.contains("def side(length: int) -> int:"), viaSnap)
   }
 

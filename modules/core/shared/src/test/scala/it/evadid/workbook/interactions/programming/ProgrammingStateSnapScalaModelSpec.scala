@@ -10,7 +10,7 @@ import it.evadid.workbook.interactions.programming.state.snap.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
 
-class ProgrammingStateSnapScalaModelSpec extends FunSuite {
+class ProgrammingStateSnapStructuredSpec extends FunSuite {
   // Snap 11 / TurtleStitch serializer vocabulary, including fields the legacy client mapper drops.
   private val fullProject = """<?xml version="1.0"?>
 <project name='Unicode &#x1F422; &amp; &quot;project&quot;' app="Snap!" version="2" temp="true" xmlns:ext="urn:test">
@@ -49,15 +49,15 @@ two</options></input></inputs>
 </project>
 """
 
-  private def converted(xml: String): ProgrammingStateSnapScalaModel =
-    ProgrammingStateSnapScalaModel.fromRaw(xml)
+  private def converted(xml: String): ProgrammingStateSnapStructured =
+    ProgrammingStateSnapStructured.fromRaw(xml)
 
   private def assertRoundTrip(xml: String): Unit = {
     val source = ProgrammingState.fromRaw(xml, SnapLanguage)
-    val typed = source.toSnapScalaModel
+    val typed = source.toSnapStructured
     assertEquals(typed.toSnapXml, xml)
-    assertEquals(read[ProgrammingStateSnapScalaModel](write(typed)), typed.persistent)
-    assertEquals(readBinary[ProgrammingStateSnapScalaModel](writeBinary(typed)), typed.persistent)
+    assertEquals(read[ProgrammingStateSnapStructured](write(typed)), typed.persistent)
+    assertEquals(readBinary[ProgrammingStateSnapStructured](writeBinary(typed)), typed.persistent)
     assertEquals(read[ProgrammingState](write[ProgrammingState](typed)), typed.persistent)
     assertEquals(readBinary[ProgrammingState](writeBinary[ProgrammingState](typed)), typed.persistent)
     assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(typed)), typed.persistent)
@@ -109,7 +109,7 @@ two</options></input></inputs>
     assert(converted("<snapdata><project/><media/></snapdata>").model.project.nonEmpty)
   }
   test("existing canonical projects convert without depending on the executable subset") {
-    List(ProgrammingStateSnapScalaModel.empty.toSnapXml, ProgrammingStateSnapScalaModel.mini.toSnapXml,
+    List(ProgrammingStateSnapStructured.empty.toSnapXml, ProgrammingStateSnapStructured.mini.toSnapXml,
       ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python).toSnapXml).foreach(s => assertRoundTrip(s))
     val unsupported = "<project><stage><scripts><script><block s='newUnknownPrimitive'><l>opaque</l></block></script></scripts></stage></project>"
     assertRoundTrip(unsupported)
@@ -150,19 +150,19 @@ two</options></input></inputs>
       "<project name='a' name='b'/>", "<project><!-- unclosed</project>", "<project><![CDATA[unclosed</project>",
       "<project a='<'/>", "<project>&#x110000;</project>", "<project>&#0;</project>",
       "<project>" + "<list>" * 260 + "</list>" * 260 + "</project>")
-      .foreach(xml => intercept[Exception](ProgrammingStateSnapScalaModel.fromRaw(xml)))
+      .foreach(xml => intercept[Exception](ProgrammingStateSnapStructured.fromRaw(xml)))
   }
   test("newly authored typed trees serialize, and editing a self-closing node creates a closing tag") {
     val empty = Project(Element("project", selfClosing = true))
     val withNotes = Project(empty.element.copy(children = Vector(Notes(Element("notes", children = Vector(Text("new story")))))))
-    val state = ProgrammingStateSnapScalaModel(Document(Vector(withNotes)), it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty))
+    val state = ProgrammingStateSnapStructured(Document(Vector(withNotes)), it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty))
     assertEquals(state.toSnapXml, "<project><notes>new story</notes></project>")
     assertRoundTrip(state.toSnapXml)
   }
   test("persisted models omit generated media while retaining authored assets and opaque data") {
     val state = converted("<project><thumbnail>huge-preview</thumbnail><stage><pentrails>huge-trails</pentrails>" +
       "<costumes><costume image='authored-image'/></costumes><extension>keep me</extension></stage></project>")
-    val saved = read[ProgrammingStateSnapScalaModel](write(state))
+    val saved = read[ProgrammingStateSnapStructured](write(state))
     assertEquals(saved, state.persistent)
     assert(!write(state).contains("huge-preview"))
     assert(!write(state).contains("huge-trails"))

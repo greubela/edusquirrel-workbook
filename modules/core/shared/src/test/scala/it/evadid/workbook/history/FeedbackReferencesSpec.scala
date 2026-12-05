@@ -74,7 +74,7 @@ class FeedbackReferencesSpec extends FunSuite {
     assertEquals(key(ThresholdNeuronInteractionFormat, neuron), "sha256:8e31174670fc32e7fe1946edee9b6aeae470e3ab2951f0f418283af376c43934")
     assertEquals(ContentIdentity.text(upickle.default.writeJs(neuron)),
       """{"threshold":0.3,"weights":[1e-7,0.1,12345678.5,-2.5e+21,0.3333333333333333]}""")
-    assertEquals(key(ProgrammingExerciseFormat, program), "sha256:98dff62b7f51f60ee3d0200813661e5a18966e86b3fcfe6c7fd99927fd8b7072")
+    assertEquals(key(ProgrammingExerciseFormat, program), "sha256:0b6e206827b85a08631dfc7982a34ade2de307700a031e77340c58c69c55069e")
   }
 
   test("equal answers built separately are written alike and have equal references") {

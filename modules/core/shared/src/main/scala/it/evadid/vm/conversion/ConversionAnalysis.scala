@@ -7,7 +7,8 @@ import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversi
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.intrinsics.{IntrinsicMeanings, IntrinsicUse}
 import it.evadid.vm.conversion.layer.*
-import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
+import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -99,7 +100,7 @@ object ConversionAnalysis {
         }
     }
 
-  /** The definitions of `raw`'s text modules; none for other programs. */
-  private[conversion] def definitionsOf(raw: Option[RawProgram]): Definitions =
-    raw.flatMap(program => ProgrammingStateConverter.definitionPaths(program).toOption).getOrElse(Map.empty)
+  /** The definitions of a text state's modules; none for other programs. */
+  private[conversion] def definitionsOf(state: Option[ProgrammingStateTextBased]): Definitions =
+    state.flatMap(program => ProgrammingStateConverter.definitionPaths(program).toOption).getOrElse(Map.empty)
 }

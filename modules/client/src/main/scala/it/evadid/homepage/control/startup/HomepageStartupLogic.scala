@@ -25,7 +25,7 @@ object HomepageStartupLogic {
       val count = config.get("EDUSQUIRREL_BACKEND_MODULE_WORKERS").flatMap(_.toIntOption).filter(_ >= 0).getOrElse(1)
       Workers.preheat(count, ClientRuntimeConfig.workerUrl)
     }
-    val turtlePages = List("workbook2026GdP1", "workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks")
+    val turtlePages = List("workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks")
     if turtlePages.exists(id => dom.document.getElementById(id) != null) then {
       Snap.preload().failed.foreach(_ => ())
       JSXGraph.preload().failed.foreach(_ => ())

@@ -7,11 +7,11 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import munit.FunSuite
 
-/** Edits keep a state's meta information and check it again (see `docs/programming-state-meta-information.md`). */
+/** Edits keep a state's libraries and Snap's meta information (see `docs/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
-  private def module(java: ProgrammingStateInternalRepresentation) = java
-  private val java = module(ProgrammingStateInternalRepresentation.fromRaw(
+  private def module(java: ProgrammingStateTextBased) = java
+  private val java = module(ProgrammingStateTextBased.fromRaw(
     """class Main {
       |    static void step(double size) {
       |        Turtle.forward(size);
@@ -22,11 +22,11 @@ class ProgrammingStateEditsSpec extends FunSuite {
       |    }
       |}""".stripMargin, Java, KnownDependencies.libraries))
 
-  test("Java: mergeInto replaces a method of that name and parameters, or adds it, keeping the meta information") {
+  test("Java: mergeInto replaces a method of that name and parameters, or adds it, keeping the libraries") {
     val replaced = java.mergeInto("step", "static void step(double size) {\n    Turtle.forward(2 * size);\n}")
     assertEquals(drawing(replaced), List(20.0))
     assert(replaced.toString.contains("    static void step(double size) {\n        Turtle.forward(2 * size);\n    }"), replaced.toString)
-    assertEquals(replaced.metaInformation, java.metaInformation)
+    assertEquals(replaced.availableDependencies, java.availableDependencies)
     val added = java.mergeInto("twice", "static double twice(double x) {\n    return 2 * x;\n}")
       .mergeInto("main", "public static void main(String[] args) {\n    step(twice(10));\n}")
     assertEquals(drawing(added), List(20.0))
@@ -35,7 +35,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   }
 
   test("Java: replacing an overload matches parameter bindings rather than their source formatting") {
-    val source = ProgrammingStateInternalRepresentation.fromRaw("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }", Java, KnownDependencies.libraries)
+    val source = ProgrammingStateTextBased.fromRaw("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }", Java, KnownDependencies.libraries)
     val replaced = source.mergeInto("f", "static int f(final int   value) { return 3; }")
     val methods = it.evadid.vm.editing.text.JavaMethodEditing.discover(replaced.toString).flatMap(_.functions).filter(_.name == "f")
     assertEquals(methods.size, 2)
@@ -55,21 +55,21 @@ class ProgrammingStateEditsSpec extends FunSuite {
   }
 
   test("Python: mergeInto replaces a module function, or adds it before the call that starts the program") {
-    val python = ProgrammingStateInternalRepresentation.fromRaw("from turtle import *\n\ndef step(size: float):\n    forward(size)\n\ndef main():\n    step(10)\n\nmain()\n", Python,
+    val python = ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef step(size: float):\n    forward(size)\n\ndef main():\n    step(10)\n\nmain()\n", Python,
       Set(KnownDependencies.system, KnownDependencies.turtle))
     val replaced = python.mergeInto("step", "def step(size: float):\n    forward(3 * size)")
     assertEquals(drawing(replaced), List(30.0))
-    assertEquals(replaced.metaInformation, python.metaInformation)
+    assertEquals(replaced.availableDependencies, python.availableDependencies)
     val added = python.mergeInto("twice", "def twice(x: float) -> float:\n    return 2 * x").mergeInto("main", "def main():\n    step(twice(10))")
     assertEquals(drawing(added), List(20.0))
     assert(added.mainScript.contains("def main():\n    step(twice(10))\n\n") &&
       added.mainScript.trim.endsWith("def twice(x: float) -> float:\n    return 2 * x\n\nmain()"), added.mainScript)
     intercept[IllegalArgumentException](python.mergeInto("step", "x = 1"))
-    val guarded = ProgrammingStateInternalRepresentation.fromRaw("from turtle import *\n\ndef main():\n    forward(1)\n\n" +
+    val guarded = ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef main():\n    forward(1)\n\n" +
       "if __name__ == \"__main__\":\n    main()\n# end\n", Python, Set(KnownDependencies.system, KnownDependencies.turtle))
     assert(guarded.mergeInto("twice", "def twice(x):\n    return 2 * x").mainScript
       .contains("def twice(x):\n    return 2 * x\n\nif __name__ == \"__main__\":\n    main()\n# end"), "before the main guard")
-    val noStart = ProgrammingStateInternalRepresentation.fromRaw("def helper():\n    print(1)\n\nhelper()\n", Python, Set(KnownDependencies.system))
+    val noStart = ProgrammingStateTextBased.fromRaw("def helper():\n    print(1)\n\nhelper()\n", Python, Set(KnownDependencies.system))
     assert(noStart.mergeInto("twice", "def twice(x):\n    return 2 * x").mainScript.trim.endsWith("helper()\n\ndef twice(x):\n    return 2 * x"),
       "a program without main gets the function at its end")
   }
@@ -77,7 +77,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   private val conflict = """<project name="p" app="Snap! 10" version="2"><scenes select="1"><scene name="p"><blocks><block-definition s="step" type="command" category="other"><inputs></inputs><script><block s="doDeclareVariables"><list><l>k</l></list></block><block s="doSetVar"><l>k</l><l>2</l></block><block s="forward"><block var="k"/></block></script></block-definition></blocks><stage name="Stage"><sprites select="1"><sprite name="S"><scripts><script><block s="receiveGo"/><block s="doSetVar"><l>k</l><l>5</l></block><custom-block s="step"></custom-block><block s="forward"><block var="k"/></block></script></scripts></sprite></sprites></stage><variables><variable name="k"><l>0</l></variable></variables></scene></scenes></project>"""
 
   test("Snap: a block's script variable named like a program variable is renamed in its block, as Snap keeps them apart") {
-    val state = ProgrammingStateSnapScalaModel.fromRaw(conflict, KnownDependencies.libraries)
+    val state = ProgrammingStateSnapStructured.fromRaw(conflict, KnownDependencies.libraries)
     // Snap draws 2 with the block's own k, then 5 with the project's.
     assertEquals(drawing(state), List(2.0, 5.0))
     val xml = state.toSnapXml
@@ -91,13 +91,13 @@ class ProgrammingStateEditsSpec extends FunSuite {
 
   test("Snap: an edit is read with the answer's meta information; new project variables are the program's") {
     val python = ProgrammingState.fromRaw("from turtle import *\n\ndef step(times: int):\n    k: int = times * 2\n    forward(k)\n\ndef main():\n    count: int = 3\n    step(count)\n\nmain()\n", Python, KnownDependencies.libraries)
-    val answer = python.toSnapScalaModel
+    val answer = python.toSnapStructured
     assertEquals(answer.metaInformation.variables("count").position, VariablePosition.LocalOf(BeEntityName.fromCodeString("main")))
     // In Snap, the learner adds a project variable k, set by the green flag: the block's own k becomes k2.
     val editedXml = answer.toSnapXml
       .replace("""<block s="receiveGo"></block>""", """<block s="receiveGo"></block><block s="doSetVar"><l>k</l><l>1</l></block>""")
       .replace("""<variables><variable name="count">""", """<variables><variable name="k"><l>0</l></variable><variable name="count">""")
-    val edited = answer.withModel(ProgrammingStateSnapScalaModel.model(editedXml))
+    val edited = answer.withModel(ProgrammingStateSnapStructured.model(editedXml))
     assert(edited.model.root.descendants.exists(_.element.attribute("var").contains("k2")), edited.toSnapXml)
     assertEquals(edited.metaInformation.functions("step").variables, Map("k2" -> BeDataType.Int))
     assertEquals(edited.metaInformation.variables("count"), answer.metaInformation.variables("count"))

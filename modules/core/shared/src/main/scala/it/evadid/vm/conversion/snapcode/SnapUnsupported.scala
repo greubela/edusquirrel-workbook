@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.snapexpression.{SnapCustomBlockRules, SnapExpressionSupport}
+import it.evadid.vm.conversion.snapexpression.{SnapCustomBlockRules, SnapExpressionSupport, SnapMetaHeader}
+import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
@@ -54,10 +55,10 @@ private[vm] object SnapUnsupported {
   /** Why a project of known blocks ([[selectors]] finds none without a shared form) has no shared form: how it uses
     * them, every reason once, in the order of its blocks (scripts, then block definitions); none when it has one.
     */
-  def reasons(project: Project): Vector[String] = usage(withoutIntrinsicHelpers(project)).distinct
+  def reasons(project: Project, meta: SnapStateMetaInformation): Vector[String] = usage(withoutIntrinsicHelpers(project), meta).distinct
 
-  private def usage(semantic: Project): Vector[String] = {
-    val globalTexts = semantic.variableTypes.collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }.toSet
+  private def usage(semantic: Project, meta: SnapStateMetaInformation): Vector[String] = {
+    val globalTexts = SnapMetaHeader.typedVariables(meta).collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }.toSet
     def text(input: InputValue, texts: Set[String]): Boolean = input match {
       case Literal(value) => value.nonEmpty && value.trim.toDoubleOption.isEmpty
       case ColorLiteral(_) => true
@@ -95,11 +96,11 @@ private[vm] object SnapUnsupported {
     def definition(definition: CustomBlockDefinition): Vector[String] = definition.body.headOption.toVector.flatMap { body =>
       val (declarations, statements) = body.blocks.span { case PrimitiveBlock(Some("doDeclareVariables"), _, _, _) => true; case _ => false }
       scriptVariableNames(declarations).fold(reason => Vector(reason), names => {
-        val parameters = SnapDefinitionLowering.parameters(definition, semantic.functionTypes(definition))
+        val parameters = SnapDefinitionLowering.parameters(definition, SnapMetaHeader.blockTypes(meta, definition))
         val occupied = parameters.map((name, _) => SnapValueTypes.key(name)).toSet
         val ambiguous = names.filter(name => occupied(SnapValueTypes.key(name)) || SnapValueTypes.key(name) != name)
           .map(name => s"The script variable '$name' cannot be represented unambiguously.")
-        val typed = parameters ++ semantic.functionTypes(definition).variables.toSeq
+        val typed = parameters ++ SnapMetaHeader.blockTypes(meta, definition).variables.toSeq
         val texts = globalTexts ++ typed.collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }
         ambiguous ++ statements.flatMap(block(_, texts))
       })

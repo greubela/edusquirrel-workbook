@@ -105,7 +105,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def log(root: dom.Element) = text(root, "[role=log]")
 
   Seq[ProgrammingState](
-    ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java, KnownDependencies.libraries),
+    ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java, KnownDependencies.libraries),
     ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python, KnownDependencies.libraries)
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as a recorded trace annotation with exact console newlines") {
@@ -117,7 +117,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         eventually(log(panel.ref) == "hello\n\n", panel.ref.textContent)
       }.flatMap { _ =>
         assertEquals(fixture.requests.now().map(_.turtleCalls), Vector(PythonTurtleCalls.Traced))
-        program match { case python: ProgrammingStateInternalRepresentation if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written"); case _ => () }
+        program match { case python: ProgrammingStateTextBased if python.associatedLanguage == Python => assertEquals(fixture.requests.now().head.code, python.toString, "Python runs as written"); case _ => () }
         val events = fixture.history.annotationEvents
         assertEquals(events.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1)
         assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
@@ -230,8 +230,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("a main method's flag runs that main alone, after the commit, and its trace records which one ran") {
     val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
       "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
-    val program = ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)
-    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program.raw).orThrow(1).path
+    val program = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
+    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program).orThrow(1).path
     val fixture = Fixture(program)
     val panel = fixture.panel()
     val close = mount(panel)
@@ -283,7 +283,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("drafts a forced commit leaves disable Run, which names where they are; meanwhile Run waits without a reason") {
     val fixture = Fixture(ProgrammingState.fromRaw("def main():\n    pass\nmain()\n", Python, KnownDependencies.libraries))
     val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(
-      ProgrammingStateInternalRepresentation.fromRaw("def main():\n    pass\nmain()\n", Python).raw).orThrow.head.path
+      ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()\n", Python)).orThrow.head.path
     val left = Var(Option(Seq(main)))
     val panel = fixture.panel(left = left.signal)
     val close = mount(panel)
@@ -302,9 +302,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("Run follows what the forced commit writes: a broken answer whose drafts fix it runs, a runnable one whose drafts break it does not") {
-    val broken = ProgrammingStateInternalRepresentation.fromRaw(
+    val broken = ProgrammingStateTextBased.fromRaw(
       "public class Main {\n  public static void main(String[] args) {\n    int y = = ;\n  }\n}", Java, KnownDependencies.libraries)
-    val fixed = ProgrammingStateInternalRepresentation.fromRaw(
+    val fixed = ProgrammingStateTextBased.fromRaw(
       "public class Main {\n  public static void main(String[] args) {\n    int y = 2;\n    y += 1;\n  }\n}", Java, KnownDependencies.libraries)
     val fixture = Fixture(broken)
     val forced = Var[ProgrammingState](fixed)

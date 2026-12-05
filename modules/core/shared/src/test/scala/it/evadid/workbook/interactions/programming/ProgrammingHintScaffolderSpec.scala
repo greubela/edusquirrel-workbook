@@ -158,7 +158,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("the task falls back to English, and structured Java and Python answers are sent as their source text") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"), reply.replace("source-3", "source-1"))
-    val structured = ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)
+    val structured = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     val python = ProgrammingState.fromRaw("def total(a, b):\n    return a - b\n", Python, KnownDependencies.libraries)
     val englishOnly = Map[HumanLanguage, String](English -> "Return the sum.")
     for {
@@ -372,7 +372,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("a Snap answer is discussed as its Python form") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"))
-    val snapAnswer: ProgrammingState = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).toSnapScalaModel
+    val snapAnswer: ProgrammingState = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).toSnapStructured
     exercise(snapAnswer).hint(context(backend)).map { _ =>
       val prompt = backend.prompts.head
       assertEquals(prompt("source")("language").str, Python.name)

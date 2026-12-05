@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
@@ -10,7 +12,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -27,7 +29,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
   private val helper = BeEntityName.fromCodeString("Helper")
   private val main = BeEntityName.fromCodeString("Main")
   private def shownOf(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
-    CodeComponentEditorState.of(ProgrammingStateInternalRepresentation.fromRaw(text, language))
+    CodeComponentEditorState.of(ProgrammingStateTextBased.fromRaw(text, language))
   private def state() = Var(shownOf(helperClass + "\n\n" + mainClass, Java))
   private def classes(state: Var[CodeComponentEditorState]) = state.now().definedClasses
 
@@ -240,7 +242,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
         Some((lineOf(sample.fragment, local), Some(columnOf(sample.fragment, local)))), sample.text)
       assertEquals(range.localize(state, diagnostic.copy(line = 1, endLine = Some(1))), None, "another owner's line")
 
-      val main = ProgrammingStateConverter.mainEntries(state.program.raw).orThrow.map(_.span.startLine)
+      val main = ProgrammingStateConverter.mainEntries(state.program).orThrow.map(_.span.startLine)
       assertEquals(main, Vector(line), "the full source flags the main's first line")
       assertEquals(main.flatMap(flagged => range.localize(state, Diagnostic(flagged)).map(_.line)), Vector(1), "so does the fragment")
 

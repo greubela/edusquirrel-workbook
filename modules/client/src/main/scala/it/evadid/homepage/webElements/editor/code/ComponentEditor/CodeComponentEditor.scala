@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.*
@@ -16,7 +18,14 @@ import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
+import it.evadid.homepage.webElements.editor.code.EditorMode
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaStateDialogTexts, EvaStateDialogs}
+import it.evadid.vm.conversion.ConvertedState
+import it.evadid.vm.conversion.layer.PipelineResult
+import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule}
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 
@@ -30,11 +39,18 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
   * and selection follow the committed program ([[CodeComponentNavigation]]). The worker's analysis
   * ([[CodeComponentAnalysis]]) and [[UncommittedMarks]] give what the code editors show over the program text
   * ([[ProgramOverlays]]) and the diagram's notes and flags.
+  *
+  * Bound to a `central` answer, the editor shows only its modules in `language`; for each module of another language
+  * it asks whether to convert it (the pipeline's [[ProgrammingStateConverter.convertModule]], what it reports and the
+  * dependencies it yields): «Convert and display» writes the converted module as a MINOR change, «Show in original
+  * language» requests its owner's tab of that language ([[EditorMode.switchLanguageCallback]]), «Cancel» (when the
+  * owner has no such tab) leaves it unshown. It is opened on the drafts a pseudo answer of its own state holds
+  * ([[CodeComponentEditorState.opened]]).
   */
 final class CodeComponentEditor(
     language: CodeComponentLanguage,
     logger: Logger,
-    answer: Var[ProgrammingStateInternalRepresentation],
+    answer: Var[ProgrammingStateTextBased],
     loadingLabel: Signal[String],
     reference: Option[() => Element] = None,
     appearance: Option[EditorAppearance] = None,
@@ -45,11 +61,11 @@ final class CodeComponentEditor(
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     humanLanguage: Signal[HumanLanguage] = Val(English),
     /** The central answer written as a MINOR change, for commits that leave drafts; `answer` without one. */
-    partialAnswer: Option[Var[ProgrammingStateInternalRepresentation]] = None,
+    partialAnswer: Option[Var[ProgrammingStateTextBased]] = None,
     /** The central answer written as a TEMPORARY change, for the opened answer's definition order; without one, the
       * opened answer is not reordered (a reorder on opening never writes a MAJOR change).
       */
-    temporaryAnswer: Option[Var[ProgrammingStateInternalRepresentation]] = None,
+    temporaryAnswer: Option[Var[ProgrammingStateTextBased]] = None,
     /** Requests to commit the drafts up to unreadable statements at once, e.g. before running or switching languages. */
     commitRequests: EventStream[Unit] = EventStream.empty,
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
@@ -57,7 +73,19 @@ final class CodeComponentEditor(
     /** Whether what running executes can run ([[EvaEditorContext.run]]), which the green flags follow as Run does. */
     runState: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
     /** The pause in typing after which readable drafts commit; tests shorten it. */
-    commitDelay: Int = CodeComponentEditor.commitDelayMillis
+    commitDelay: Int = CodeComponentEditor.commitDelayMillis,
+    /** How the editor is used: its exercise, and its owner's language switches, which «Show in original language»
+      * requests. These are outward requests to the owner (Eva switches its tab), not editor-listener callbacks.
+      */
+    mode: EditorMode = EditorMode.Standalone(),
+    /** The central answer `answer` shows (part of); without one, the editor neither asks about modules of other
+      * languages nor keeps drafts as a pseudo answer.
+      */
+    central: Option[CodeComponentEditor.Central] = None,
+    /** The definition to select once shown (`StructurePath.program`: the whole program), e.g. after its owner showed
+      * the answer in this language for «Show in original language».
+      */
+    target: Signal[Option[StructurePath]] = Val(None)
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaClassDiagramControls with EvaCommitControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -67,9 +95,10 @@ final class CodeComponentEditor(
   /** The editor's own state: the committed answer, what it shows and its drafts. Released (its drafts dropped) once the
     * editor is unmounted.
     */
-  val state: Var[CodeComponentEditorState] = Var(CodeComponentEditorState.of(answer.now()))
+  val state: Var[CodeComponentEditorState] = Var(central.fold(CodeComponentEditorState.of(answer.now()))(found =>
+    CodeComponentEditorState.opened(found.answer.now(), answer.now())))
 
-  private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay)
+  private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay, central)
   override def forcedAnswer: Signal[ProgrammingState] = commits.forcedAnswer
   override def forcedRewrites: Signal[Seq[ConversionChange]] = commits.forcedRewrites
   override def forcedLeft: Signal[Option[Seq[StructurePath]]] = commits.forcedLeft
@@ -103,6 +132,47 @@ final class CodeComponentEditor(
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
   private val structure = language.structure(state, navigation.choose, structureButtonsShown)
+
+  /** The modules of the central answer in another language than the editor's, which it does not show. */
+  private val foreignModules: Signal[Vector[TextBasedProgramModule]] = central.fold(Val(Vector.empty[TextBasedProgramModule]))(found =>
+    found.answer.signal.map {
+      case value: ProgrammingStateTextBased => value.modulesNotIn(sources.language)
+      case _ => Vector.empty
+    }.distinct)
+  /** The modules the student chose not to show («Cancel»). */
+  private val unshown = Var(Set.empty[ModuleId])
+  /** The module of another language asked about, with what converting it reports, `None` while it is converted. */
+  private val foreignModule: Signal[Option[(TextBasedProgramModule, Option[PipelineResult[ConvertedState]])]] =
+    foreignModules.combineWith(unshown.signal).map((found, skipped) => found.find(module => !skipped(module.id))).distinct.flatMapSwitch {
+      case None => Val(None)
+      case Some(module) => central.map(_.answer.now()) match {
+        case Some(program: ProgrammingStateTextBased) =>
+          EventStream.fromFuture(Future(ProgrammingStateConverter.convertModule(program, module.id, sources.language)))
+            .map(result => Some(module -> Some(result))).toSignal(Some(module -> None))
+        case _ => Val(None)
+      }
+    }
+
+  /** Writes the converted module as a MINOR change while the central answer still holds `module`. */
+  private def convertModule(module: TextBasedProgramModule, result: PipelineResult[ConvertedState]): Unit = central.foreach { found =>
+    found.answer.now() match {
+      case program: ProgrammingStateTextBased if program.modules.contains(module) =>
+        result.toOption.foreach(converted => found.partial.getOrElse(found.answer).set(converted.state))
+      case _ => ()
+    }
+  }
+
+  /** The dialog about the module of another language, if any. */
+  private val moduleDialog: Signal[Option[Element]] = central.fold(Val(Option.empty[Element]))(found =>
+    foreignModule.combineWith(found.texts, humanLanguage).map {
+      case (None, _, _) => None
+      case (Some((module, result)), texts, human) =>
+        val moduleLanguage = module.format.kind.language
+        Some(EvaStateDialogs.moduleDialog(module.id.path, moduleLanguage, result, texts, human,
+          convert = () => result.foreach(convertModule(module, _)),
+          original = mode.switchLanguageCallback.get(moduleLanguage).map(show => () => { commits.forceCommit(); show(StructurePath.program) }),
+          cancel = () => unshown.update(_ + module.id)))
+    })
 
   /** Switching the editor (its mode or entry) commits the drafts first. */
   private def switchTo(mode: Mode): Unit = { commits.forceCommit(); navigation.switchTo(mode) }
@@ -249,7 +319,7 @@ final class CodeComponentEditor(
         title <-- commitWarning.combineWith(labels(Key.CommitHint)).map((warning, hint) => warning.getOrElse(hint)),
         aria.describedBy := commitWarningId,
         disabled <-- commits.status.map(_ == CodeComponentCommits.Status.Committed),
-        onClick --> (_ => commits.forceCommitSoon())),
+        onClick --> (_ => commits.save())),
       span(idAttr := commitWarningId, cls := "sr-only", child.text <-- commitWarning.map(_.getOrElse(""))))))
 
   /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
@@ -281,6 +351,9 @@ final class CodeComponentEditor(
       state.update(current => current.copy(currentlyShowing = showing(current)))),
     runMain.fold(emptyMod)(run => EventStream.merge(codeEditors.map(_.mainRuns)*) --> (run(_))),
     navigation.selection --> (_.foreach(open)),
+    // The definition its owner selected for it: the whole program, or the entry of its path.
+    target --> (_.foreach(path => if path.isProgram then navigation.switchTo(Mode.Program)
+      else committedDiagram.now().entityOf(path).foreach(navigation.choose.onNext))),
     // Ctrl/Cmd+click on a name chooses its definition, as a click in the diagram does.
     EventStream.merge(codeEditors.map(_.definitionClicks)*) --> { name =>
       commits.forceCommit()
@@ -301,10 +374,17 @@ final class CodeComponentEditor(
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
         asideTag(cls := "java-function-editor__reference", aria.label <-- labels(Key.TaskReference), renderReference())
       },
-      structure.dialog)
+      structure.dialog,
+      child.maybe <-- moduleDialog)
 }
 
 object CodeComponentEditor {
+  /** The central answer an editor in Eva shows (part of): `answer`, written as `partial` (MINOR) and `temporary`
+    * (TEMPORARY) changes, and the texts of the dialogs about what it does not show as it is.
+    */
+  final case class Central(answer: Var[ProgrammingState], partial: Option[Var[ProgrammingState]],
+      temporary: Option[Var[ProgrammingState]], texts: Signal[EvaStateDialogTexts])
+
   /** The pause in typing after which drafts that read completely without rewriting code commit. */
   val commitDelayMillis: Int = 1000
 
@@ -327,15 +407,32 @@ object CodeComponentEditor {
     case Mode.Program => Key.ModeFull
   }
 
-  /** The Eva tab of `tabLanguage` (Java or Python), editing Eva's answer while it is a structured answer of that
-    * language with `componentLanguage`; commits that leave drafts are written to the same view of Eva's partial answer.
+  /** The modules of `language` in `state`: a text-based answer's, or those of the committed program of an editor's
+    * state held as a pseudo answer. A deployed answer is shown once converted ([[EvaEditor.EvaPseudoDialog]]).
+    */
+  private[code] def shownModules(language: ProgrammingLanguage): PartialFunction[ProgrammingState, ProgrammingStateTextBased] =
+    Function.unlift {
+      case value: ProgrammingStateTextBased => value.modulesIn(language)
+      case PseudoProgrammingState(editor: it.evadid.vm.editing.commits.CodeComponentEditorState, _) => editor.fullProgram.modulesIn(language)
+      case _ => None
+    }
+
+  /** `current` with its modules of `language` replaced by `edited`. */
+  private[code] def withShownModules(language: ProgrammingLanguage)(current: ProgrammingState, edited: ProgrammingStateTextBased): ProgrammingState =
+    current match {
+      case value: ProgrammingStateTextBased => value.withModulesIn(language, edited)
+      case PseudoProgrammingState(editor: it.evadid.vm.editing.commits.CodeComponentEditorState, _) => editor.fullProgram.withModulesIn(language, edited)
+      case _ => edited
+    }
+
+  /** The Eva tab of `tabLanguage` (Java or Python), editing Eva's answer's modules of that language
+    * ([[shownModules]]) with `componentLanguage`; commits that leave drafts are written to the same view of Eva's
+    * partial answer.
     */
   def evaTab(tabLanguage: ProgrammingLanguage, tabCss: String,
       componentLanguage: EvaEditorContext => CodeComponentLanguage): EvaEditorTab = new EvaEditorTab {
-    private def view(answer: Var[ProgrammingState]): Var[ProgrammingStateInternalRepresentation] =
-      ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(tabLanguage)) {
-        case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == tabLanguage => value
-      }((_, value) => value)
+    private def view(answer: Var[ProgrammingState]): Var[ProgrammingStateTextBased] =
+      ProgrammingStateView(answer, inactive = ProgrammingStateTextBased.empty(tabLanguage))(shownModules(tabLanguage))(withShownModules(tabLanguage))
     override val language: ProgrammingLanguage = tabLanguage
     override val css: String = tabCss
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
@@ -346,7 +443,10 @@ object CodeComponentEditor {
         humanLanguage = context.environment.humanLanguage,
         partialAnswer = context.environment.partialAnswer.map(view), temporaryAnswer = context.environment.temporaryAnswer.map(view),
         commitRequests = context.commitRequests,
-        runMain = context.runMain, runState = context.run)
+        runMain = context.runMain, runState = context.run,
+        mode = context.mode,
+        central = Some(Central(binding.answer, context.environment.partialAnswer, context.environment.temporaryAnswer, context.labels.stateDialogs)),
+        target = context.target.map(_.collect { case (language, path) if language == tabLanguage => path }).distinct)
     }
   }
 }

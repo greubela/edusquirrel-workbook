@@ -4,22 +4,22 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 /** Automatic commits of the parts of held-back drafts ([[DraftParts]]). */
 class DraftPartsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
   private val mainClass = ProgramCommits.ownerPath(main)
-  private def java(source: String) = ProgrammingStateInternalRepresentation.single(Java, source, Set.empty)
-  private def python(source: String) = ProgrammingStateInternalRepresentation.single(Python, source, Set.empty)
+  private def java(source: String) = ProgrammingStateTextBased.single(Java, source, Set.empty)
+  private def python(source: String) = ProgrammingStateTextBased.single(Python, source, Set.empty)
   private def javaMethod(name: String) = mainClass / StructureDefinition(StructureType.Function, name, Some(Vector.empty))
   private def pythonFunction(name: String) = StructurePath.moduleCode / StructureDefinition(StructureType.Function, name)
 
   /** Asserts that the automatic commit of `program` showing `owner` as `edited` writes `committed` as that owner's text
     * and leaves drafts at `left`, with which it shows what `program` showed.
     */
-  private def commitsPart(program: ProgrammingStateInternalRepresentation, owner: BeEntityName, edited: String, committed: String,
+  private def commitsPart(program: ProgrammingStateTextBased, owner: BeEntityName, edited: String, committed: String,
       left: Set[StructurePath], clue: String): Unit = {
     val shown = program.owners.map((key, text) => key -> (if key == owner then edited else text))
     val drafts = ProgramCommits.drafts(program, shown)

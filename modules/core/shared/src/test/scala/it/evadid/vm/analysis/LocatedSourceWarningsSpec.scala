@@ -2,7 +2,7 @@ package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.layer.SourceLines
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
@@ -10,7 +10,7 @@ class LocatedSourceWarningsSpec extends FunSuite {
   test("identical unknown calls in nested Python blocks have distinct original positions") {
     val text = "\r\n\tdef f():\r\n\t\tmissing(1)\r\n\t\tmissing(1)\r\n"
     // Positions are in the state's text, which is trimmed.
-    val warnings = PythonSourceWarnings.of(ProgrammingStateInternalRepresentation.fromRaw(text, Python), Set(Seq("missing")))
+    val warnings = PythonSourceWarnings.of(ProgrammingStateTextBased.fromRaw(text, Python), Set(Seq("missing")))
     assertEquals(warnings.map(w => (w.startLine, w.startColumn, w.endColumn)), Seq((2, 3, 10), (3, 3, 10)))
   }
 

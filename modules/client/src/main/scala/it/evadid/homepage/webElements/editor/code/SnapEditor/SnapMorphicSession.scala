@@ -5,7 +5,7 @@ import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
@@ -48,7 +48,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     () => for canvas <- resources.now().mountedCanvas; config <- resources.now().mountedConfig yield canvas -> config,
     canvas => for world <- resources.now().editorWorld; ide <- resources.now().editor do layoutEditor(world, ide, canvas))
 
-  override def renderEditorInto(project: Var[Option[ProgrammingStateSnapScalaModel]], canvas: Canvas,
+  override def renderEditorInto(project: Var[Option[ProgrammingStateSnapStructured]], canvas: Canvas,
       config: SnapCodeEditorConfig)(using owner: Owner): Unit =
     Snap.useLanguage(humanLanguage.now())
     stopEditorSession()
@@ -56,7 +56,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     require(canvas.isConnected, "Snap's interactive canvas must be mounted before WorldMorph is created")
     SnapCanvasLayout.size(canvas, config)
 
-    val answer = project.now().getOrElse(ProgrammingStateSnapScalaModel.empty)
+    val answer = project.now().getOrElse(ProgrammingStateSnapStructured.empty)
     val world = Snap.world(canvas).createLoadedInstance()
     SnapCanvasLayout.releaseRetinaCssSize(canvas)
     require(

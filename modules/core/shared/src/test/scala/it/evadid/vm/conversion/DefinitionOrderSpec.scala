@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 /** [[DefinitionOrder]] as Python's module texts read it: definitions move above the script statements in source order,
@@ -10,7 +10,7 @@ import munit.FunSuite
 class DefinitionOrderSpec extends FunSuite {
   /** The first line of each top-level statement of `text`, in the definition order. */
   private def order(text: String): Vector[String] = {
-    val program = ProgrammingStateInternalRepresentation.fromRaw(text, Python)
+    val program = ProgrammingStateTextBased.fromRaw(text, Python)
     program.parsed.definitionOrder.getOrElse(fail("no order")).all.map(span => program.text.substring(span.start, span.end).linesIterator.next())
   }
 
@@ -52,6 +52,6 @@ class DefinitionOrderSpec extends FunSuite {
   }
 
   test("a module with an unreadable line has no order") {
-    assertEquals(ProgrammingStateInternalRepresentation.fromRaw("print(1)\n\nclass Box:\n    pass\n\n)(", Python).parsed.definitionOrder, None)
+    assertEquals(ProgrammingStateTextBased.fromRaw("print(1)\n\nclass Box:\n    pass\n\n)(", Python).parsed.definitionOrder, None)
   }
 }

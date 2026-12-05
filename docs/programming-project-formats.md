@@ -7,9 +7,9 @@ These methods do not parse, translate, guess roles or split source. Writing a pr
 language writers' job ([writing a project](#writing-a-project)); reading is the [conversion pipeline](programming-conversions.md).
 
 The public models are in [`vm/conversion/project`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/project).
-`RawProgram` is an ordered collection of `RawModule`s plus program dependencies. Each module has a relative `ModuleId`,
-its `ModuleFormat`, exact text and `ModuleMeta` (variable places/types, function signatures and visibility).
-Merge drops exact duplicates and rejects a conflicting identity, including conflicting metadata or formats.
+`RawProgram` is an ordered collection of `TextBasedProgramModule`s plus program dependencies. Each module has a relative `ModuleId`,
+its `ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)).
+Merge drops exact duplicates and rejects a conflicting identity, including conflicting formats.
 
 | Grammar entry point | Source | Annotated |
 | --- | --- | --- |
@@ -24,11 +24,11 @@ as its identity; archive paths are module identities. Filename detection is case
 Class overrides in `ArchiveLayout` use canonical `BeEntityName` keys. Layout is an instruction to the language
 writers: the storage codec packs the modules it receives, without rearranging them or applying role-based omissions.
 
-Annotated files use the `edusquirrel-module` JSON envelope (version 1): kind, text, metadata and dependencies.
+Annotated files use the `edusquirrel-module` JSON envelope (version 1): kind, text and dependencies.
 Archives contain a `project.json` manifest with the `edusquirrel-project` schema (version 1), ordered module paths,
-formats and metadata, plus program dependencies. The manifest is authoritative even when an entry's extension differs.
+formats, plus program dependencies. The manifest is authoritative even when an entry's extension differs.
 Without a manifest, entries are classified by extension; unknown files are rejected rather than silently discarded.
-Annotated entries in a manifested archive must agree with its metadata; dependencies live in the manifest only.
+Annotated entries in a manifested archive keep no dependencies of their own; they live in the manifest only.
 Persisted names and the manifest layout are pinned by `ProjectModelSpec`; no earlier schemas are read.
 
 `BlueJ(title)` is a ZIP of one folder (`InfoUtil.fileNameSafe(title)`) holding plain Java compilation units,
@@ -68,11 +68,12 @@ them into one module's text with the imports it needs. The layout then selects:
 | `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, the global code, and the unused code |
 | `BlueJ` | `<Class>.java` per class as written, with all imports and the comments before it, without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
 
-File names are unique ignoring case (`_2`, `_3`, … otherwise). A writer's meta information (Python's unshown
-visibilities) goes on its global-code module; Snap keeps it in the project's scene header. Writing fails, with a step
+File names are unique ignoring case (`_2`, `_3`, … otherwise). Snap keeps its meta information in the project's scene
+header; the writers' [writing patterns](programming-conversions.md#writing-patterns) report what each language changes
+as the writing step's diagnostics. Writing fails, with a step
 diagnostic, when a Snap project would share the program with other kinds (it holds the whole program), or when the
 writers of a mixed layout disagree on the classes (Python writes classes of static members only as module code). A plain
-single file drops meta information and libraries its text does not call, with a warning.
+single file drops the libraries, with a warning.
 
 Unused code (detached scripts, the `unused_code` functions) stays in a single file's text. An archive's writers write it
 apart (`LanguageWriter.writeWithUnusedCodeApart`) as the last module, in the format `ArchiveLayout.unusedCode` names:
@@ -106,7 +107,7 @@ System.out.println(y + count);
 `WritingRoundTripLawSpec` checks that law, `JShellExecutionSpec` the output against JShell. A `.jsh` keeps module
 comments, which `.java` drops. A program started by a class's static `main` (`class Main` + `Main.main()`) is
 written as that class, which reading starts as it starts a `.java` class, while JShell does not. JShell continues
-after a statement that throws; the libraries (`Turtle`) are not defined in a plain JShell. Importing a `.jsh` reads it
+after a statement that throws; the libraries (`Turtle`) are not defined in a plain JShell. Converting a `.jsh` reads it
 to the shared tree, so the editor's Java state stays class-based.
 
 Each writer writes the Normalized form: no normalizing pattern rewrites anything a writer writes, alone or as a whole
@@ -126,15 +127,17 @@ opens a dialog with a file area and a code area; the last one used is previewed 
 on the public converter API only:
 
 - **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
-  which also takes an archive with its manifest at the root), pasted code through `readText`. One Java, Python or Snap
-  module becomes a state by `readState`, an `.evacode` file by the state's serializer, other programs (several BlueJ
-  classes, a `.jsh`) by `toBeExpression(raw)`.
+  which also takes an archive with its manifest at the root), pasted code through `readText`, then converted as all
+  raw text is ([`convert`](programming-conversions.md#states-and-what-converts-to-them): one module by `readState`, an
+  `.evacode` file by the state's serializer, several BlueJ classes and a `.jsh` to the shared tree).
 - **Detection** (`ProgramImport.detect`): XML holding a Snap project is Snap; otherwise Java or Python, whichever parse
   leaves fewer unreadable spans (`SourceView.unreadable`); ties go to the answer's language, then Java. The user can
   override it.
 - **Libraries:** the state depends only on the libraries of the exercise's starting answer
-  (`EvaEditorEnvironment.startingAnswer`); those it holds or calls beyond them (`calledLibraries`) are listed as not
-  provided, never added.
-- **Preview and import** (debounced, in a Future): the language, `unsupportedParts`, relevant reading changes and what
-  converting to the answer's language does (`conversionAnalysis`). A blocked conversion disables Import; Import writes
-  `convertToLanguage(state, answer's language)` as a MAJOR change, like a language switch.
+  (`EvaEditorEnvironment.startingAnswer`); those it holds or calls beyond them (`ConvertedState.added`, `missing`) are
+  listed as not provided, never added.
+- **Preview and import** (debounced, in a Future): `ProgramImport.Plan` holds the languages, what only an import reports
+  (`unsupportedParts`, the libraries not provided) and the conversion to the answer's language
+  (`convertToLanguage`, a `ConvertedState`), shown by the report of Eva's dialogs (`EvaStateDialogs.report`: changes and
+  dependencies). A failed conversion disables Import; Import writes the converted state as a MAJOR change, like a
+  language switch.

@@ -53,7 +53,7 @@ case class SortListExercise(
   require(allowedLanguages.nonEmpty, "A sorting exercise needs at least one language.")
 
   /** The starting program, depending on the exercise's libraries. */
-  override val defaultValue: ProgrammingState = initProgram.withDependencies(dependencies)
+  override val defaultValue: ProgrammingState = initProgram.updateDependencies(_ ++ dependencies)
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val associatedFactory: WorkbookElementFactory[SortListExercise] = SortListExercise.factory
 

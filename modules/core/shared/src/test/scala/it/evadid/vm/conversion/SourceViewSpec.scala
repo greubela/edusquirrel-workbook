@@ -5,7 +5,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, ProgrammingConversionEx
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceSpan
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import munit.FunSuite
 
 /** What editors read through [[ProgrammingStateConverter]]: texts as written ([[SourceView]]), states read from
@@ -28,8 +28,8 @@ class SourceViewSpec extends FunSuite {
 
   test("a text's definitions are named and placed as the definition paths of a program's module") {
     val text = "class A {\n  int size;\n  void grow(int by) { size = size + by; }\n}"
-    val raw = ProgrammingStateConverter.readText(text, it.evadid.vm.conversion.project.SourceKind.JavaCompilationUnit)
-    val (_, paths) = ProgrammingStateConverter.definitionPaths(raw).orThrow.values.head
+    val state = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(Java, text, Set.empty)
+    val (_, paths) = ProgrammingStateConverter.definitionPaths(state).orThrow.values.head
     assertEquals(java(text).definitions, paths)
     assertEquals(java(text).definitions.map(_.path.label), Vector("A", "A.size", "A.grow(int)"))
     val module = python("def run():\n    pass\n").definitions.map(defined => defined.path.definitions.map(_.toString))
@@ -37,7 +37,7 @@ class SourceViewSpec extends FunSuite {
   }
 
   test("class diagrams of Java and Python states hold the states' classes") {
-    val state = ProgrammingStateInternalRepresentation.fromRaw("class Box {\n    int size = 3;\n}\n\nclass Main {\n    public static void main(String[] args) {\n" +
+    val state = ProgrammingStateTextBased.fromRaw("class Box {\n    int size = 3;\n}\n\nclass Main {\n    public static void main(String[] args) {\n" +
       "        System.out.println(new Box().size);\n    }\n}", Java)
     assertEquals(ProgrammingStateConverter.umlDiagram(state).classes.map(_.name).sorted, Seq("Box", "Main"))
     assert(ProgrammingStateConverter.umlDiagram(state.toPythonState).classes.exists(_.name == "Box"))
@@ -88,17 +88,17 @@ class SourceViewSpec extends FunSuite {
   }
 
   test("an unfinished Java class is an owner of the state up to the next class") {
-    val state = ProgrammingStateInternalRepresentation.fromRaw("class Done { }\nclass Open { void draw() {", Java)
+    val state = ProgrammingStateTextBased.fromRaw("class Done { }\nclass Open { void draw() {", Java)
     assertEquals(state.definedClasses.keySet, Set(BeEntityName.fromCodeString("Done"), BeEntityName.fromCodeString("Open")))
     assert(state.definedClasses(BeEntityName.fromCodeString("Open")).contains("void draw()"))
   }
 
   test("Python block headers without a body receive pass") {
     Seq("def draw():", "def draw():\n\nforward(1)", "while True:\n    if x:  # later\nforward(1)").foreach { text =>
-      val state = ProgrammingStateInternalRepresentation.fromRaw(text, Python)
+      val state = ProgrammingStateTextBased.fromRaw(text, Python)
       assert(state.toString.contains("pass"), state.toString)
       assert(!state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]), state.toString)
     }
-    assert(!ProgrammingStateInternalRepresentation.fromRaw("def broken(:\n", Python).toString.contains("pass"), "a colon inside brackets ends no header")
+    assert(!ProgrammingStateTextBased.fromRaw("def broken(:\n", Python).toString.contains("pass"), "a colon inside brackets ends no header")
   }
 }
