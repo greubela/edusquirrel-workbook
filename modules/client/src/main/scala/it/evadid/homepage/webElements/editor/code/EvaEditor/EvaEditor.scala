@@ -128,12 +128,14 @@ final case class EvaEditor(
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
 
   /** A tab click shows an answer with modules of the tab's language in it ([[showLanguage]]); otherwise it sets the
-    * workbook's language when there is one (which then converts the answer), else converts.
+    * workbook's language when it names another one (which then converts the answer), else converts: the workbook's
+    * language may already name the tab's while the answer is in another one (a converted pseudo answer keeps its own
+    * language), and setting it unchanged converts nothing.
     */
   private def choose(tab: EvaEditorTab): Unit =
     if underlyingVar.now().associatedLanguages.size > 1 && underlyingVar.now().associatedLanguages(tab.language) then
       showLanguage(tab.language, StructurePath.program)
-    else language.fold(conversion.switchTo(tab))(_.set(tab.language))
+    else language.filterNot(_.now() == tab.language).fold(conversion.switchTo(tab))(_.set(tab.language))
 
   /** The workbook's language `chosen`: shown where the answer has modules of it; a pseudo answer is not converted. */
   private def follow(chosen: ProgrammingLanguage): Unit = underlyingVar.now() match {

@@ -48,6 +48,8 @@ language stays disabled with its reason, one converting with changes shows a war
 (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`). Without a worker the tabs are available and a
 switch reports its own failure.
 
+In a workbook a tab click sets the workbook's language, which converts the answer; when that language names the tab's
+already (a converted pseudo answer keeps its own language), the click converts directly (`EvaEditor.choose`).
 A switch first asks the editor to commit (`EvaConversionController.commitRequests`), then converts the committed
 answer asynchronously; success replaces the answer, failure keeps the editor. The switch's warnings or failure show
 as a notice with a close button (`EvaConversionController.dismiss`). Source changes, newer requests and unmount
