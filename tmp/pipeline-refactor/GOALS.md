@@ -31,6 +31,12 @@ is in `docs/` (linked below).
   warns about (overloads renamed, package-private members public, class visibility dropped in Python; printed values
   joined in Java; comments dropped in Snap); the change is not undone on the way back. Snap alone keeps
   `SnapStateMetaInformation` in its scene header, as Snap lacks too many concepts to lose them all.
+- D10 State model (user, 2026-12-05; [STATE_MODEL.md](STATE_MODEL.md)): a `ProgrammingState` is `TextBased` (Java and
+  Python modules with their dependencies), `SnapStructured`, `BeExpression` or `PseudoProgrammingState`; everything
+  else (raw text and modules, deployed GdP answers, the code component editor's state) is a
+  `ConvertibleToProgrammingState`, converted by pipeline steps only. Pseudo states hold GdP answers and TEMPORARY editor
+  states only (D4 amended: drafts left after a forced commit survive a reload as such a TEMPORARY answer); Eva asks
+  before converting one. Libraries are written by name, custom ones in full.
 - Working rule: callers consolidate on `ProgrammingStateConverter` (extended only with small, reused members) and
   layers stay separate (add a layer or data structure rather than duplicate).
 
