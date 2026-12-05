@@ -35,17 +35,18 @@ final case class ModuleIdPathBased(path: String) extends ModuleId {
   override def fileName(kind: SourceKind): String = path
 
   /** The path without its file's extension. */
-  def stem: String = path.lastIndexOf('.') match {
-    case dot if dot > path.lastIndexOf('/') => path.substring(0, dot)
-    case _ => path
-  }
+  def stem: String = ModuleId.withoutExtension(path)._1
+
+  /** The directory holding the file, with its trailing `/`; empty at the root. */
+  def directory: String = path.substring(0, path.lastIndexOf('/') + 1)
+
+  /** The file's name without its extension (`scripts/draw.jsh` gives `draw`). */
+  def fileStem: String = stem.substring(directory.length)
 
   override def withKind(kind: SourceKind): ModuleId = ModuleIdPathBased(s"$stem.${kind.extension}")
 
-  override def holdsUnusedCode: Boolean = {
-    val file = stem.substring(stem.lastIndexOf('/') + 1)
-    it.evadid.vm.BeProgram.isUnusedCodeName(it.evadid.vm.naming.BeEntityName.fromCodeString(file).universalInterpretation())
-  }
+  override def holdsUnusedCode: Boolean =
+    it.evadid.vm.BeProgram.isUnusedCodeName(it.evadid.vm.naming.BeEntityName.fromCodeString(fileStem).universalInterpretation())
 }
 
 @upickle.implicits.key("UuidBased")
@@ -89,10 +90,7 @@ object ModuleId {
     */
   def renamed(id: ModuleId, from: String, to: String, kind: SourceKind, publicClass: Boolean, taken: Iterable[ModuleId]): Renaming = {
     val (directory, file) = id match {
-      case found: ModuleIdPathBased => (found.stem.lastIndexOf('/') match {
-          case -1 => ""
-          case slash => found.stem.substring(0, slash + 1)
-        }, Some(found.stem.substring(found.stem.lastIndexOf('/') + 1)))
+      case found: ModuleIdPathBased => (found.directory, Some(found.fileStem))
       case _: ModuleIdUuidBased => ("", None)
     }
     val follows = file.forall(name => name == from || (publicClass && kind == SourceKind.JavaCompilationUnit && name != to))
@@ -102,15 +100,18 @@ object ModuleId {
     else Renaming.Renamed(ModuleIdPathBased(path))
   }
 
+  /** `path` split before its file's extension: the path without it, and the extension with its dot (empty without one). */
+  private[project] def withoutExtension(path: String): (String, String) = path.lastIndexOf('.') match {
+    case dot if dot > path.lastIndexOf('/') => path.splitAt(dot)
+    case _ => (path, "")
+  }
+
   /** File names unique ignoring case (archives are unpacked on case-insensitive file systems): later duplicates get
     * `_2`, `_3`, … before their extension.
     */
   def unique(paths: Vector[String]): Vector[String] = paths.foldLeft(Vector.empty[String]) { (done, path) =>
     val taken = done.map(_.toLowerCase(java.util.Locale.ROOT)).toSet
-    val (stem, extension) = path.lastIndexOf('.') match {
-      case dot if dot > path.lastIndexOf('/') => path.splitAt(dot)
-      case _ => (path, "")
-    }
+    val (stem, extension) = withoutExtension(path)
     done :+ (Iterator.single(path) ++ Iterator.from(2).map(number => s"${stem}_$number$extension"))
       .find(candidate => !taken(candidate.toLowerCase(java.util.Locale.ROOT))).get
   }

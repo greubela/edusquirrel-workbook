@@ -41,7 +41,7 @@ private[vm] object PythonUmlDiagram {
     */
   private def moduleBoxName(id: ModuleId, taken: Set[String]): String = {
     val stem = id match {
-      case path: ModuleIdPathBased => path.stem.substring(path.stem.lastIndexOf('/') + 1)
+      case path: ModuleIdPathBased => path.fileStem
       case other => other.name
     }
     if stem.isEmpty || taken(stem) || stem == PythonMethodEditing.module.spelling() then id.name else stem
