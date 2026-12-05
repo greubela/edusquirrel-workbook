@@ -116,6 +116,14 @@ object ProgrammingStateConverter {
   def convertModule(state: ProgrammingStateTextBased, module: ModuleId, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
     ConvertibleReading.convertingModule((state, module, language))
 
+  /** All modules of `state`, of one or several languages, as one module of `language` (Java or Python): read as one
+    * program and written once by the language's writer (step `modules-merge`), with a notice naming the merge and the
+    * dependencies the result yields. A class or function several modules define fails it with their names. For a view
+    * of the whole program as one text.
+    */
+  def mergeModules(state: ProgrammingStateTextBased, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
+    ConvertibleReading.mergingModules((state, language))
+
   /** `state` read to the shared tree, with the patterns reading applied, where the bound parts come from and the
     * libraries it calls: each language's modules read by its frontend, merged at the language-independent layer and
     * bound to the state's dependencies ([[Pipelines.rawToBe]]); kept per program.

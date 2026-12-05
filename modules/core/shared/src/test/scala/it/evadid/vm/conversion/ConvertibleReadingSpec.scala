@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -13,7 +13,8 @@ import munit.FunSuite
 
 /** Converting what is no programming state yet ([[ProgrammingStateConverter.convert]]): raw text, a deployed GdP answer
   * and an editor's state, with what converting reports and the dependencies it yields; one module of a program in
-  * another language ([[ProgrammingStateConverter.convertModule]]); pseudo states and dependencies as persisted.
+  * another language ([[ProgrammingStateConverter.convertModule]]); all modules merged into one
+  * ([[ProgrammingStateConverter.mergeModules]]); pseudo states and dependencies as persisted.
   */
 class ConvertibleReadingSpec extends FunSuite {
   private val turtle = Set(KnownDependencies.turtle)
@@ -136,5 +137,70 @@ class ConvertibleReadingSpec extends FunSuite {
     val edited = mixed.modulesIn(Java).get.withText(javaMain.replace("10", "40"))
     assertEquals(mixed.withModulesIn(Java, edited).modules.map(_.id.path), Vector("main.java", "helper.py"))
     assert(ProgrammingStateConverter.convertModule(mixed, ModuleId("none.py"), Java).toOption.isEmpty)
+  }
+
+  private val callingMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n        helper();\n    }\n}\n"
+  private def merged(state: ProgrammingStateTextBased, language: ProgrammingLanguage) = ProgrammingStateConverter.mergeModules(state, language)
+  private def textBased(state: ProgrammingState) = state match {
+    case value: ProgrammingStateTextBased => value
+    case other => fail(s"expected a text-based state, merged $other")
+  }
+  private def commands(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+
+  test("modules merge into one module of a language, modules of definitions first; the merged program runs as before") {
+    val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, callingMain),
+      module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
+    val result = merged(mixed, Java)
+    val java = textBased(result.orThrow.state)
+    assertEquals(java.modules.map(_.id.path), Vector("main.java"), "the path of the language's module")
+    assertEquals(java.availableDependencies, turtle)
+    assert(java.text.indexOf("void helper()") < java.text.indexOf("main(String[]"), java.text)
+    assert(java.text.contains("Turtle.forward(5);") && java.text.contains("Turtle.forward(10);"), java.text)
+    assertEquals(commands(java), commands(mixed))
+    assertEquals(result.notices.map(_.text), Vector("helper.py is merged into main.java by the Java writer."))
+    val python = merged(mixed, Python)
+    assertEquals(textBased(python.orThrow.state).modules.map(_.id.path), Vector("helper.py"))
+    assert(python.notices.exists(_.text == "main.java is merged into helper.py by the Python writer."), python.notices.map(_.text).toString)
+    assertEquals(commands(python.orThrow.state), commands(mixed))
+    // Into a language without a module: the first module's path with the target's extension.
+    val written = merged(ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain)), turtle), Python)
+    assertEquals(textBased(written.orThrow.state).modules.map(_.id.path), Vector("main.py"))
+    assert(written.notices.exists(_.text == "main.java is written as main.py by the Python writer."), written.notices.map(_.text).toString)
+    // A Java class merges into a Python module before its code.
+    val classes = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def main():\n    forward(10)\n    Helper.twice(3)\n\nmain()\n"),
+      module("helper.java", SourceKind.JavaCompilationUnit, "class Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}\n")), turtle)
+    val intoPython = textBased(merged(classes, Python).orThrow.state)
+    assertEquals(intoPython.modules.map(_.id.path), Vector("main.py"))
+    assert(intoPython.text.indexOf("class Helper") < intoPython.text.indexOf("def main"), intoPython.text)
+    // One module of the language stays as it is.
+    val single = ProgrammingStateTextBased.fromRaw(javaMain, Java, turtle)
+    assertEquals(merged(single, Java).orThrow.state, single)
+  }
+
+  test("modules with statements of their own merge in the program's order") {
+    val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
+      module("more.py", SourceKind.PythonModule, "forward(5)\n")), turtle)
+    val java = textBased(merged(mixed, Java).orThrow.state)
+    assertEquals(java.modules.map(_.id.path), Vector("main.java"))
+    assertEquals(commands(java), commands(mixed))
+    assert(java.text.indexOf("forward(10)") < java.text.indexOf("forward(5)"), java.text)
+  }
+
+  test("a class or function several modules define refuses the merge, naming them and their modules") {
+    val functions = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
+      module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper() {\n        Turtle.forward(5);\n    }\n\n" +
+        "    public static void main(String[] args) {\n    }\n}\n")), turtle)
+    assertEquals(merged(functions, Python).failure.map(_.text),
+      Some[String]("Several modules define helper() (main.py, helper.java); rename them before merging the modules."))
+    val classes = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain +
+      "\nclass Shape {\n    int size() {\n        return 1;\n    }\n}\n"),
+      module("shape.py", SourceKind.PythonModule, "class Shape:\n    def area(self) -> int:\n        return 2\n")), turtle)
+    assert(merged(classes, Java).failure.exists(_.text.contains("define Shape (main.java, shape.py)")), merged(classes, Java).diagnostics.map(_.text).toString)
+    // Functions of different numbers of parameters are overloads, no clash.
+    val overloads = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
+      module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper(int x) {\n        Turtle.forward(x);\n    }\n\n" +
+        "    public static void main(String[] args) {\n    }\n}\n")), turtle)
+    assert(!merged(overloads, Python).failure.exists(_.text.contains("Several modules define")))
+    assert(merged(functions, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage).toOption.isEmpty, "only Java and Python have modules")
   }
 }

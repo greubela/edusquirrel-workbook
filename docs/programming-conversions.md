@@ -60,6 +60,12 @@ Its `ConvertedState` holds the state and the dependencies
 the conversion yields: `added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called without depending on
 them) and `unknown`. `convertModule(state, module, language)` converts one module of a text-based state alone and
 writes it under the same path with the target's extension (step `module-language`); the other modules stay.
+`mergeModules(state, language)` writes all modules (of one or several languages) as one Java or Python module, for a
+view of the whole program as one text (step `modules-merge`): they are read as one program (converter 2; modules of
+definitions only first, as imported modules, the others in program order, so the result runs as before) and written
+once by the target's writer (converter 3), under the path of the language's first module (else the first module's, with
+the target's extension); a notice names the merge. A class, or a function of the same number of parameters, that
+several modules define refuses the merge with the names and modules: nothing is dropped or renamed.
 
 A `PseudoProgrammingState(convertible, hash)` holds a convertible unconverted, identified by `hash` (its reference):
 deployed GdP answers (that version's fingerprint) and, as a TEMPORARY answer only, an editor's state with drafts left

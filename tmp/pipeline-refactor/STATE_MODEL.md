@@ -133,6 +133,12 @@ language», any other «Cancel». The callbacks are outward requests to the owne
 editor-listener callbacks. Eva's environment carries the page's mode (`WorkbookEvaEditor`: `InExercise`, which also
 names project downloads); Eva adds its tab switches when it creates an editor (`EvaEditorContext.mode`).
 
+Several modules of one language may stay (user, 2026-12-05: the structure editors are to edit several modules, the
+UML diagram the union of their classes); `convertModule` keeps a converted module as its own module. A view of the
+whole program as one text («program mode», planned) uses `ProgrammingStateConverter.mergeModules(state, language)`
+(step `modules-merge`): all modules read as one program and written once by the language's writer, a notice naming the
+merge; a class or function several modules define refuses it with their names.
+
 ## Decided questions
 
 - A deployed answer's Pseudo state converts only when the student clicks Convert or Save, never on its own (not when
