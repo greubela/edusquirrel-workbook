@@ -200,9 +200,13 @@ abstract class FragmentCodeEditor[S, I](
     },
     // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone. It is written while
     // the sources are those the fragment was shown in (the state may change otherwise, e.g. what its editor shows).
+    // Unmounting reads nothing: a callback that throws would stop Laminar releasing the rest of the editor.
     onUnmountCallback { _ =>
-      val closingSources = sources.sources(state.now())
-      Future { if sources.sources(state.now()) == closingSources then write(local.now()) }
+      val closing = state.now()
+      Future {
+        val current = state.now()
+        if current == closing || sources.sources(current) == sources.sources(closing) then write(local.now())
+      }
     },
     editor.getDomElement())
 }

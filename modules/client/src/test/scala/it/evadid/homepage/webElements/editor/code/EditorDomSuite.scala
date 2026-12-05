@@ -10,6 +10,7 @@ import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import munit.FunSuite
+import com.raquo.laminar.nodes.RootNode
 import org.scalajs.dom
 import scala.scalajs.js
 
@@ -69,11 +70,46 @@ trait EditorDomSuite extends FunSuite {
     flag.remove()
   }
 
+  /** The mounts of the running test, each its host and Laminar root, and what failed to unmount. */
+  private val mounts = Var(Vector.empty[(dom.Element, RootNode)])
+  private val unmountFailures = Var(Vector.empty[Throwable])
+
+  /** Mounts `element` in a host of its own in the shared document; the returned function unmounts it and removes the
+    * host. A mount the test leaves open is released after it ([[afterEach]]).
+    */
   protected def mount(element: Element): () => Unit = {
     val host = dom.document.createElement("div")
     dom.document.body.appendChild(host)
-    val root = render(host, element)
-    () => { root.unmount(); host.remove() }
+    val mounted = host -> render(host, element)
+    mounts.update(_ :+ mounted)
+    () => release(mounted)
+  }
+
+  /** Unmounts once; a failure is kept for [[afterEach]], since a callback that throws stops Laminar releasing the rest. */
+  private def release(mounted: (dom.Element, RootNode)): Unit =
+    if mounts.now().exists(_ eq mounted) then {
+      mounts.update(_.filterNot(_ eq mounted))
+      try mounted._2.unmount()
+      catch { case failure: Throwable => unmountFailures.update(_ :+ failure); throw failure }
+      finally mounted._1.remove()
+    }
+
+  /** Suites share one document per test runner: each test releases its mounts, unmounts cleanly and leaves nothing in
+    * the document for a later suite to find.
+    */
+  override def afterEach(context: AfterEach): Unit = {
+    val body = EditorDomSuite.window.document.body.asInstanceOf[dom.Element]
+    try {
+      mounts.now().foreach(mounted => scala.util.Try(release(mounted)))
+      val failed = unmountFailures.now()
+      assert(failed.isEmpty, s"unmounting failed: ${failed.mkString("; ")}")
+      val left = (0 until body.children.length).map(index => body.children(index).outerHTML.take(200))
+      assert(left.isEmpty, s"the test left elements in the document: ${left.mkString(" | ")}")
+    } finally {
+      unmountFailures.set(Vector.empty)
+      body.innerHTML = ""
+      super.afterEach(context)
+    }
   }
 }
 
