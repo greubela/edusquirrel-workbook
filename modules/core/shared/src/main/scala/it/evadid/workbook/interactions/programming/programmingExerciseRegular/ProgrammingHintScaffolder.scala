@@ -122,8 +122,8 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
   }
 
   /** The source language's name and the code it is discussed in. */
-  private def sourceOf(state: ProgrammingState): (String, String) = state match {
-    case value: ProgrammingStateInternalRepresentation => value.associatedLanguage.name -> value.text
+  private def sourceOf(state: ProgrammingState): (String, String) = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+    case value: ProgrammingStateTextBased => value.associatedLanguage.name -> value.text
     // Blocks and Snap projects are discussed as the Python they correspond to.
     case other => Python.name -> other.toPythonCode
   }

@@ -51,7 +51,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
 
   test("Snap writes reporters and predicates with report blocks, and native calls resolve") {
     val xml = ProgrammingState.fromRaw(programs(3)._2.toPythonCode + "\ndef big(n: float) -> bool:\n    return n > 10\n\nif big(2):\n    forward(1)\n", Python, KnownDependencies.libraries).toSnapXml
-    val model = ProgrammingStateSnapScalaModel.fromRaw(xml, KnownDependencies.libraries).model
+    val model = ProgrammingStateSnapStructured.fromRaw(xml, KnownDependencies.libraries).model
     val definitions = (model.root +: model.root.descendants).collect { case d: BlockDefinition => d.spec.get -> d.blockType }
     assertEquals(definitions.toMap, Map("double %x" -> Some(BlockType.Reporter), "fact %n" -> Some(BlockType.Reporter),
       "big %n" -> Some(BlockType.Predicate)))
@@ -70,7 +70,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("a command's early return uses stop this block and returns to its caller") {
-    val program = ProgrammingStateInternalRepresentation.fromRaw("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n", Python, KnownDependencies.libraries)
+    val program = ProgrammingStateTextBased.fromRaw("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n", Python, KnownDependencies.libraries)
     val snap = convert(program, SnapLanguage)
     assert(snap.toSnapXml.contains("<option>this block</option>"))
     assertEquals(turtle(snap), List[TurtleCommand[Double]](Forward(2), Forward(9)))
@@ -79,7 +79,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("an early return inside a loop exits the function rather than only the loop") {
-    val program = ProgrammingStateInternalRepresentation.fromRaw("def draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n", Python, KnownDependencies.libraries)
+    val program = ProgrammingStateTextBased.fromRaw("def draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n", Python, KnownDependencies.libraries)
     val snap = convert(program, SnapLanguage)
     assertEquals(turtle(snap), List[TurtleCommand[Double]](Forward(3), Forward(8)))
     assertEquals(turtle(convert(snap, Java)), turtle(program))
@@ -89,7 +89,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   test("other stop choices cannot silently become a function return") {
     for choice <- List("all", "this script", "other scripts in sprite", "") do {
       val xml = s"""<script><block s="doStopThis"><l><option>$choice</option></l></block></script>"""
-      val state = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapScalaModel(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
+      val state = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapStructured(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
       assert(ProgrammingStateConverter.convertToLanguage(state, Python).toOption.isEmpty, choice)
     }
   }

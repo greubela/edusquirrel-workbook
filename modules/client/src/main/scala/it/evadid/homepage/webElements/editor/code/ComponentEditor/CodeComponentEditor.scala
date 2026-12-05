@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.*
@@ -16,7 +18,7 @@ import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 
 
@@ -34,7 +36,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 final class CodeComponentEditor(
     language: CodeComponentLanguage,
     logger: Logger,
-    answer: Var[ProgrammingStateInternalRepresentation],
+    answer: Var[ProgrammingStateTextBased],
     loadingLabel: Signal[String],
     reference: Option[() => Element] = None,
     appearance: Option[EditorAppearance] = None,
@@ -45,11 +47,11 @@ final class CodeComponentEditor(
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     humanLanguage: Signal[HumanLanguage] = Val(English),
     /** The central answer written as a MINOR change, for commits that leave drafts; `answer` without one. */
-    partialAnswer: Option[Var[ProgrammingStateInternalRepresentation]] = None,
+    partialAnswer: Option[Var[ProgrammingStateTextBased]] = None,
     /** The central answer written as a TEMPORARY change, for the opened answer's definition order; without one, the
       * opened answer is not reordered (a reorder on opening never writes a MAJOR change).
       */
-    temporaryAnswer: Option[Var[ProgrammingStateInternalRepresentation]] = None,
+    temporaryAnswer: Option[Var[ProgrammingStateTextBased]] = None,
     /** Requests to commit the drafts up to unreadable statements at once, e.g. before running or switching languages. */
     commitRequests: EventStream[Unit] = EventStream.empty,
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
@@ -332,9 +334,9 @@ object CodeComponentEditor {
     */
   def evaTab(tabLanguage: ProgrammingLanguage, tabCss: String,
       componentLanguage: EvaEditorContext => CodeComponentLanguage): EvaEditorTab = new EvaEditorTab {
-    private def view(answer: Var[ProgrammingState]): Var[ProgrammingStateInternalRepresentation] =
-      ProgrammingStateView(answer, inactive = ProgrammingStateInternalRepresentation.empty(tabLanguage)) {
-        case value: ProgrammingStateInternalRepresentation if value.associatedLanguage == tabLanguage => value
+    private def view(answer: Var[ProgrammingState]): Var[ProgrammingStateTextBased] =
+      ProgrammingStateView(answer, inactive = ProgrammingStateTextBased.empty(tabLanguage)) {
+        case value: ProgrammingStateTextBased if value.associatedLanguage == tabLanguage => value
       }((_, value) => value)
     override val language: ProgrammingLanguage = tabLanguage
     override val css: String = tabCss

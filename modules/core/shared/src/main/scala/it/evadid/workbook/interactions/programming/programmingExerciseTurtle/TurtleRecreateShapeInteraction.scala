@@ -40,7 +40,7 @@ case class TurtleRecreateShapeInteraction
 
   /** The starting program depends on the exercise's libraries (turtle and console output by default): its calls of
     * them bind, and every edit and conversion keeps them. */
-  override val defaultValue: ProgrammingState = initProgram.withDependencies(dependencies)
+  override val defaultValue: ProgrammingState = initProgram.updateDependencies(_ ++ dependencies)
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val associatedFactory: WorkbookElementFactory[TurtleRecreateShapeInteraction] = TurtleRecreateShapeInteraction.factory

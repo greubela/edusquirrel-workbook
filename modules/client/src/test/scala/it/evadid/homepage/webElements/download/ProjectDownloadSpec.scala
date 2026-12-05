@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgrammingE
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import org.scalajs.dom
 
 import java.time.Instant
@@ -81,7 +81,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
         |}""".stripMargin, Java, libraries)
     val python = ProgrammingState.fromRaw("import turtle\n\nfor i in range(4):\n    turtle.forward(100)\n    turtle.left(90)\n", Python, libraries)
     val recorder = Recorder()
-    Seq(turtle -> Java, python -> Python, ProgrammingStateSnapScalaModel.mini -> SnapLanguage, python.toBeExpression -> it.evadid.core.datastructures.language.AppLanguage.EvaLanguage)
+    Seq(turtle -> Java, python -> Python, ProgrammingStateSnapStructured.mini -> SnapLanguage, python.toBeExpression -> it.evadid.core.datastructures.language.AppLanguage.EvaLanguage)
       .foreach((state, language) => assert(ProjectDownload.download(state, language, title, recorder, () => time).isRight, language))
     val listing = recorder.calls.now().map { (name, mime, bytes) =>
       s"== $name $mime\n" + (if mime == "application/zip" then zipEntries(bytes) else new String(bytes, java.nio.charset.StandardCharsets.UTF_8))
@@ -105,7 +105,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
 
   test("a Snap project is saved as its XML file") {
     val recorder = Recorder()
-    assertEquals(ProjectDownload.download(ProgrammingStateSnapScalaModel.mini, SnapLanguage, "Hallo Welt", saver = recorder), Right("Hallo_Welt.xml"))
+    assertEquals(ProjectDownload.download(ProgrammingStateSnapStructured.mini, SnapLanguage, "Hallo Welt", saver = recorder), Right("Hallo_Welt.xml"))
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Hallo_Welt.xml", "application/xml")))
   }
 

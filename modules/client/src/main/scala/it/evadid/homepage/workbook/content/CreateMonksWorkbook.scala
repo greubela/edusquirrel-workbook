@@ -20,7 +20,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
 import it.evadid.workbook.interactions.slideshow.*
@@ -126,7 +126,7 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
    * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String, tests: Option[ProgrammingTestSuite] = None,
                          policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
-    List(text(lead), TurtleRecreateShapeInteraction("monks-" + id, ProgrammingStateInternalRepresentation.fromRaw(EditorCode(id), Java),
+    List(text(lead), TurtleRecreateShapeInteraction("monks-" + id, ProgrammingStateTextBased.fromRaw(EditorCode(id), Java),
       editorTarget(id), comparisonPolicy = policy, customExerciseConfig = Some(EditorConfig), instructionText = Some(lm(lead)), testSuite = tests))
 
   private def snowflakeTests: ProgrammingTestSuite = {

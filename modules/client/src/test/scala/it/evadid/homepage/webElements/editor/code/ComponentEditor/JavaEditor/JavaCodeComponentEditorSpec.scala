@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import it.evadid.vm.editing.text.ProgramEntryPoint
 
 import com.raquo.airstream.core.AirstreamError
@@ -11,7 +13,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentEditorState, UncommittedMarks}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, UncommittedMarks}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
@@ -47,13 +49,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
   private def read(source: String, dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set(KnownDependencies.turtle)) =
-    ProgrammingStateInternalRepresentation.fromRaw(source, Java, dependencies)
+    ProgrammingStateTextBased.fromRaw(source, Java, dependencies)
   private def answer(source: String = mainClass + "\n\n" + helperClass) = Var(read(source))
   /** Private members and the buttons adding and removing entries are hidden by default; these tests use them. */
   private def allShown = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true)))
   /** The automatic commit's pause in these tests, still well above `eventually`'s polling interval. */
   private val commitDelay = 200
-  private def editor(state: Var[ProgrammingStateInternalRepresentation], reference: Option[() => Element] = None) =
+  private def editor(state: Var[ProgrammingStateTextBased], reference: Option[() => Element] = None) =
     CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown, reference = reference,
       commitDelay = commitDelay)
   /** The editor below the toolbar controls Eva shows above it, with what Eva's settings and class diagram tabs show. */
@@ -383,7 +385,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("the answer's dependencies decide which libraries exist: a turtle it lacks is an unknown class, one it has a library") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n}"
-    val state = Var(ProgrammingStateInternalRepresentation.fromRaw(source, Java))
+    val state = Var(ProgrammingStateTextBased.fromRaw(source, Java))
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       eventually(all(root, ".uml-class--unknown").nonEmpty, "the analysis marks the turtle unknown").flatMap { _ =>
@@ -480,12 +482,12 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     * one; `writes` records which.
     */
   private final class Central {
-    val value: Var[ProgrammingStateInternalRepresentation] = answer()
+    val value: Var[ProgrammingStateTextBased] = answer()
     val writes: Var[Vector[UpdateImportance]] = Var(Vector.empty)
-    private def written(importance: UpdateImportance): Var[ProgrammingStateInternalRepresentation] =
-      value.zoomLazy[ProgrammingStateInternalRepresentation](current => current)((_, next) => { writes.update(_ :+ importance); next })
-    val major: Var[ProgrammingStateInternalRepresentation] = written(UpdateImportance.MAJOR)
-    val minor: Var[ProgrammingStateInternalRepresentation] = written(UpdateImportance.MINOR)
+    private def written(importance: UpdateImportance): Var[ProgrammingStateTextBased] =
+      value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => { writes.update(_ :+ importance); next })
+    val major: Var[ProgrammingStateTextBased] = written(UpdateImportance.MAJOR)
+    val minor: Var[ProgrammingStateTextBased] = written(UpdateImportance.MINOR)
     def editor(commitRequests: EventStream[Unit] = EventStream.empty): CodeComponentEditor =
       CodeComponentEditor(JavaComponentLanguage(labels), logger, major, Val("Loading"), config = allShown,
         partialAnswer = Some(minor), commitRequests = commitRequests, commitDelay = commitDelay)
@@ -798,11 +800,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, "public static void main(String[] args) { forward(45); }")
       eventually(state.now().toString.contains("forward(45)"), "edit published")
-    }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])).andThen { case _ => close() }
+    }.map(_ => assert(state.now().isInstanceOf[ProgrammingStateTextBased])).andThen { case _ => close() }
   }
 
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
-    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
+    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
     val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
     val close = mount(eva.getDomElement())
@@ -813,7 +815,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assert(one(dom.document.body, ".java-component-editor") eq editor, "a mode switch keeps the editor")
       eva.setActiveTab(Python)
     }.map { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
+      assert(state.now().isInstanceOf[ProgrammingStateTextBased])
       assertEquals(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "Program").getAttribute("aria-selected"), "true")
     }.andThen { case _ => close() }
   }
@@ -822,17 +824,17 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val errors = Var(Vector.empty[Throwable])
     val collectErrors: Throwable => Unit = error => errors.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
-    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
+    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
       Some(List(JavaComponentLanguage.forEvaTab, it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab)))
     val close = mount(eva.getDomElement())
     eva.setActiveTab(Python).flatMap { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
+      assert(state.now().isInstanceOf[ProgrammingStateTextBased])
       typeInto(textarea, textarea.value.replace("forward(10)", "forward(35)"))
       eventually(state.now().toPythonCode.contains("forward(35)"), "the Python method edit reached the answer")
         .flatMap(_ => eva.setActiveTab(Java))
     }.map { _ =>
-      assert(state.now().isInstanceOf[ProgrammingStateInternalRepresentation])
+      assert(state.now().isInstanceOf[ProgrammingStateTextBased])
       assert(textarea.value.contains("forward(35)"), textarea.value)
       assert(!textarea.value.contains("class Main"), "Java opens the function editor")
       assertEquals(errors.now(), Vector.empty)
@@ -842,7 +844,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
   test("Eva's language tabs warn while a commit would rewrite a draft; a language switch commits the drafts first") {
-    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw(mainClass, Java))
+    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw(mainClass, Java))
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
@@ -926,7 +928,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("what reading the program changes is noted on the diagram entry of its definition and in the gutter of its shown line") {
     val analysedText = "public class Main {\n  static void draw(int size) {\n    size += 2;\n    forward(size);\n  }\n}"
-    val analysedState = ProgrammingStateInternalRepresentation.fromRaw(analysedText, Java)
+    val analysedState = ProgrammingStateTextBased.fromRaw(analysedText, Java)
     val analysed = EvaConversionController.Analysed(analysedState, ProgrammingStateConverter.conversionAnalysis(analysedState, Seq(Python)))
     assert(analysed.analysis.reading.exists(_.location.exists(_.span.startLine == 3)), analysed.analysis.reading)
     // The shown answer has a line more above the definition than the analysed one.
@@ -970,7 +972,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("the shared built-ins of each analysed line are information in the gutter of its shown line and on its diagram entry") {
     val analysedText = "public class Main {\n  static void fill(int p) {\n    boolean[] prime = new boolean[p];\n" +
       "    prime[0] = true;\n    forward(10);\n  }\n}"
-    val analysedState = ProgrammingStateInternalRepresentation.fromRaw(analysedText, Java, Set(KnownDependencies.turtle))
+    val analysedState = ProgrammingStateTextBased.fromRaw(analysedText, Java, Set(KnownDependencies.turtle))
     val analysed = EvaConversionController.Analysed(analysedState, ProgrammingStateConverter.conversionAnalysis(analysedState, Seq(Python)))
     // The shown answer has a line more above the definition than the analysed one.
     val state = answer("// primes\n" + analysedText)

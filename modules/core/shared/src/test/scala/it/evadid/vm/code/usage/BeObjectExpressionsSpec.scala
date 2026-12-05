@@ -41,7 +41,7 @@ class BeObjectExpressionsSpec extends FunSuite {
 
   test("object syntax is emitted from the same language-neutral model") {
     val java = BeToJava.fragment(program, English)
-    val python = it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation.of(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program), Python).toString
+    val python = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.of(it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression.of(program), Python).toString
     assert(java.contains("Counter(int initial)"), java)
     assert(java.contains("this.value = initial;"), java)
     assert(java.contains("new Counter(3)"), java)

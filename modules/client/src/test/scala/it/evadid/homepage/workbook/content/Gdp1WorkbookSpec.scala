@@ -6,7 +6,7 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage.{SnapLanguage, Python, Java}
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ExerciseDataView, ProgramDataTestGrader, ProgrammingExerciseFullJava, SortListExercise}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus, WorkbookInteractionGrader}
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
@@ -42,8 +42,8 @@ class Gdp1WorkbookSpec extends FunSuite {
   private val solutions = Seq(square, loop, squares, withFunction, increasing, alternating, oriented)
 
   /** `code` as an answer of the drawing `task`, with the task's libraries. */
-  private def answer(task: TurtleRecreateShapeInteraction, code: String): ProgrammingStateInternalRepresentation =
-    ProgrammingStateInternalRepresentation.fromRaw(code, Python, task.dependencies)
+  private def answer(task: TurtleRecreateShapeInteraction, code: String): ProgrammingStateTextBased =
+    ProgrammingStateTextBased.fromRaw(code, Python, task.dependencies)
 
   /** Requests every grader of a programming task for `state`, as the check button does. */
   private def grade(graders: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]], state: ProgrammingState)
@@ -78,7 +78,7 @@ class Gdp1WorkbookSpec extends FunSuite {
 
   test("all reference solutions also pass after conversion to Snap blocks") {
     Future.traverse(tasks.zip(solutions)) { (task, source) =>
-      grade(task.gradingElements, answer(task, source).toSnapScalaModel).map { results =>
+      grade(task.gradingElements, answer(task, source).toSnapStructured).map { results =>
         results.foreach(result => assert(result.gradingStatus.isCorrect, clues(task.elementId, result.grader, result.gradingStatus)))
       }
     }
@@ -96,7 +96,7 @@ class Gdp1WorkbookSpec extends FunSuite {
   test("previews and grading share the static BeExpression drawing for all languages") {
     val python = answer(tasks(6), oriented)
     val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands
-    Seq[ProgrammingState](python, python.toSnapScalaModel, python.toJavaState).foreach { source =>
+    Seq[ProgrammingState](python, python.toSnapStructured, python.toJavaState).foreach { source =>
       assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(source).drawing, Right(expected), source.associatedLanguage.name)
     }
   }
@@ -194,7 +194,7 @@ class Gdp1WorkbookSpec extends FunSuite {
     grader.asInstanceOf[ProgramDataTestGrader].publicDescription.entryKey
   /** The tests of `task` (those `selected`) that `source` fails. */
   private def failedTests(task: ProgrammingExerciseFullJava, source: String, selected: String => Boolean = _ => true): Future[Seq[String]] =
-    grade(task.gradingElements.filter(grader => selected(entryKey(grader))), ProgrammingStateInternalRepresentation.fromRaw(source, Java)).map { results =>
+    grade(task.gradingElements.filter(grader => selected(entryKey(grader))), ProgrammingStateTextBased.fromRaw(source, Java)).map { results =>
       results.foreach(result => assert(result.gradingStatus.isCorrect || result.gradingStatus == GradingStatus.Incorrect,
         clues(task.elementId, result.grader, result.gradingStatus, result.feedbackInformation)))
       results.filterNot(_.gradingStatus.isCorrect).map(result => entryKey(result.grader))
@@ -285,7 +285,7 @@ class Gdp1WorkbookSpec extends FunSuite {
   test("sort exercise: a swap-based solution passes every generated test in Python and after conversion to Java and Snap") {
     assertEquals(sortTask.sortTests.size, SortListExercise.defaultTestLists.size)
     assertEquals(sortTask.allowedLanguages, Seq(SnapLanguage, Python, Java))
-    val python = ProgrammingStateInternalRepresentation.fromRaw(selectionSort, Python)
+    val python = ProgrammingStateTextBased.fromRaw(selectionSort, Python)
     val blocks = ProgrammingState.fromRaw(python.toSnapXml, SnapLanguage)
     for {
       inPython <- sortResults(python)
@@ -309,8 +309,8 @@ class Gdp1WorkbookSpec extends FunSuite {
                   |        liste[j + 1] = wert
                   |""".stripMargin
     for {
-      start <- sortResults(ProgrammingStateInternalRepresentation.fromRaw(sortTask.initProgram.toString, Python))
-      set <- sortResults(ProgrammingStateInternalRepresentation.fromRaw(bySet, Python))
+      start <- sortResults(ProgrammingStateTextBased.fromRaw(sortTask.initProgram.toString, Python))
+      set <- sortResults(ProgrammingStateTextBased.fromRaw(bySet, Python))
     } yield {
       assert(start.exists(!_.gradingStatus.isCorrect))
       val unsorted = set.find(_.grader.asInstanceOf[ProgramDataTestGrader].publicDescriptionArguments("list") == "[5, 1, 4, 2, 8]").get

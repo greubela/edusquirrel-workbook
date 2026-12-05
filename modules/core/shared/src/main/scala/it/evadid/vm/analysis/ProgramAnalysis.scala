@@ -8,7 +8,7 @@ import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 
 import scala.util.Try
@@ -51,8 +51,8 @@ object ProgramAnalysis {
   /** The main methods of a Java or Python state ([[ProgrammingStateConverter.mainEntries]]); none for other states and
     * for text that does not parse.
     */
-  def mainsOf(state: ProgrammingState): Vector[MainEntry] = state match {
-    case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.mainEntries(value.raw).toOption.getOrElse(Vector.empty)
+  def mainsOf(state: ProgrammingState): Vector[MainEntry] = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+    case value: ProgrammingStateTextBased => ProgrammingStateConverter.mainEntries(value.raw).toOption.getOrElse(Vector.empty)
     case _ => Vector.empty
   }
 
@@ -60,17 +60,19 @@ object ProgramAnalysis {
     * ([[ProgrammingStateConverter.withEntry]]), by default from its first one. A Python state runs as written: it has at
     * most one main method, its start.
     */
-  def of(state: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
+  def of(answer: ProgrammingState, main: Option[StructurePath] = None): ProgramAnalysis = {
+    // A pseudo answer is analysed as its conversion.
+    val state = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(answer)
     val read = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(reason)
     val expression = main.fold(read)(path => read.flatMap(_ => state match {
-      case value: ProgrammingStateInternalRepresentation => ProgrammingStateConverter.withEntry(value.raw, path).toEither.left.map(reason)
+      case value: ProgrammingStateTextBased => ProgrammingStateConverter.withEntry(value.raw, path).toEither.left.map(reason)
       case _ => Left(s"The program has no main method ${path.label}.")
     }))
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
     val python = (state, main) match {
-      case (value: ProgrammingStateInternalRepresentation, None) if value.associatedLanguage == Python => Right(value.text)
-      case (value: ProgrammingStateInternalRepresentation, Some(path)) if value.associatedLanguage == Python =>
+      case (value: ProgrammingStateTextBased, None) if value.associatedLanguage == Python => Right(value.text)
+      case (value: ProgrammingStateTextBased, Some(path)) if value.associatedLanguage == Python =>
         ProgrammingStateConverter.mainEntries(value.raw).toEither.left.map(reason).flatMap(mains =>
           Either.cond(mains.exists(_.path == path), value.text, s"The program has no main method ${path.label}."))
       case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.left.map(reason))
@@ -80,8 +82,8 @@ object ProgramAnalysis {
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
     val warnings = state match {
-      case text: ProgrammingStateInternalRepresentation if text.associatedLanguage == Java => JavaSourceWarnings.of(text, unknownPaths)
-      case text: ProgrammingStateInternalRepresentation => PythonSourceWarnings.of(text, unknownPaths)
+      case text: ProgrammingStateTextBased if text.associatedLanguage == Java => JavaSourceWarnings.of(text, unknownPaths)
+      case text: ProgrammingStateTextBased => PythonSourceWarnings.of(text, unknownPaths)
       case _ => Nil
     }
     ProgramAnalysis(python, turtle, expression.toOption.flatMap(_.unknownDependency), unsupported, warnings, mainsOf(state))

@@ -73,12 +73,12 @@ private[conversion] object ProjectCodec {
   def readSingle(bytes: Array[Byte], format: ModuleFormat): RawProgram = {
     val text = ProjectText.decode(bounded(bytes))
     format.encoding match {
-      case ModuleEncoding.Source => RawProgram(Vector(RawModule(ModuleId.forKind(format.kind), format, text)))
+      case ModuleEncoding.Source => RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(format.kind), format, text)))
       case ModuleEncoding.Annotated =>
         val envelope = read[Envelope](text)
         check(envelope.schema == "edusquirrel-module" && envelope.version == Version, "Unknown annotated module schema or version.")
         check(envelope.kind == format.kind, "The annotated module's kind disagrees with its file format.")
-        RawProgram(Vector(RawModule(ModuleId.forKind(format.kind), format, envelope.text)), envelope.dependencies.toSet)
+        RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(format.kind), format, envelope.text)), envelope.dependencies.toSet)
     }
   }
 
@@ -124,7 +124,7 @@ private[conversion] object ProjectCodec {
     readArchive(inFolder.filterNot((id, _) => blueJFiles(id.path)))
   }
 
-  private def moduleBytes(module: RawModule, format: ModuleFormat, libraries: Set[BeDependency]): Array[Byte] = {
+  private def moduleBytes(module: TextBasedProgramModule, format: ModuleFormat, libraries: Set[BeDependency]): Array[Byte] = {
     check(module.format.kind == format.kind, "The storage codec cannot change a module's language or grammar entry point.")
     bounded(ProjectText.encode(format.encoding match {
       case ModuleEncoding.Source => module.text

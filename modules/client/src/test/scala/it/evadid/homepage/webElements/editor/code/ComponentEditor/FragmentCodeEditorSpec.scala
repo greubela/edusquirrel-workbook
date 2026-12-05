@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
@@ -10,7 +12,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -27,7 +29,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
   private val helper = BeEntityName.fromCodeString("Helper")
   private val main = BeEntityName.fromCodeString("Main")
   private def shownOf(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
-    CodeComponentEditorState.of(ProgrammingStateInternalRepresentation.fromRaw(text, language))
+    CodeComponentEditorState.of(ProgrammingStateTextBased.fromRaw(text, language))
   private def state() = Var(shownOf(helperClass + "\n\n" + mainClass, Java))
   private def classes(state: Var[CodeComponentEditorState]) = state.now().definedClasses
 

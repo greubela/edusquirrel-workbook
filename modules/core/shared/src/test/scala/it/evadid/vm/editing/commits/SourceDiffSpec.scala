@@ -31,11 +31,11 @@ class SourceDiffSpec extends FunSuite {
 class UncommittedChangesSpec extends FunSuite {
   import it.evadid.core.datastructures.language.AppLanguage.Java
   import it.evadid.vm.editing.text.ProgramOwners
-  import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+  import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
   /** The changes of `committed` once its owners are `edit`ed, as an editor shows them. */
   private def changes(committed: String)(edit: String => String) = {
-    val program = ProgrammingStateInternalRepresentation.fromRaw(committed, Java)
+    val program = ProgrammingStateTextBased.fromRaw(committed, Java)
     val shown = program.owners.map((owner, source) => owner -> edit(source))
     UncommittedChanges.of(Java, committed, shown, ProgramOwners.written(program.parsed, committed, shown))
   }

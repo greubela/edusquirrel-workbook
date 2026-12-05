@@ -83,13 +83,13 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("shared unit tests invoke the same function and startup in Java, Python and Snap") {
-    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
+    val java = ProgrammingStateTextBased.fromRaw("""class Drawing {
       |    static final double EXTRA = 5.0;
       |    static void drawSide(double length) { draw(length + EXTRA); }
       |    static void draw(double length) { Turtle.forward(length); }
       |    public static void main(String[] args) { drawSide(15.0); }
       |}""".stripMargin, Java, KnownDependencies.libraries)
-    val answers = List(java, java.toPythonState, java.toSnapScalaModel)
+    val answers = List(java, java.toPythonState, java.toSnapStructured)
     val tests = """assert run_function("draw_side", [7])["commands"] == [["forward", 12]]
       |assert run_program()["commands"] == [["forward", 20]]
       |assert run_function("draw_side", [5])["commands"] == [["forward", 10]]""".stripMargin
@@ -101,7 +101,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared named invocation initializes class fields without executing main") {
-    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
+    val java = ProgrammingStateTextBased.fromRaw("""class Drawing {
       |    static final double ANGLE = 120.0 / 2.0;
       |    static void side(double length) {
       |        System.out.println(length);
@@ -140,7 +140,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared unit-test grader can check a returned value with more arguments than it publishes") {
-    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
+    val java = ProgrammingStateTextBased.fromRaw("""class Drawing {
       |    static double sideLength(double length, int a, int b, int c, int d, int e, int f, int g, int h) {
       |        return length / 3.0;
       |    }
@@ -181,7 +181,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a shared test can trace which function calls produced the drawing") {
-    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
+    val java = ProgrammingStateTextBased.fromRaw("""class Drawing {
       |    static void side(double length) { branch(1, length); }
       |    static void branch(int level, double length) {
       |        if (level == 0) { Turtle.forward(length); return; }
@@ -215,12 +215,12 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
       drawingTest = Some(DrawingTest.Matches(TurtleGraphic(List(TurtleCommand.Forward(3.0))), requireRecursion = true)))
     val owner = recursive.copy(pythonTestCode = """assert run_program()["status"] == 'Completed'""",
       drawingTest = Some(DrawingTest.DrawnBy("side")))
-    val student = ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)
+    val student = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     for {
       used <- recursive.gradeState(student, python)
-      ignored <- recursive.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);"), Java, KnownDependencies.libraries), python)
+      ignored <- recursive.gradeState(ProgrammingStateTextBased.fromRaw(source.replace("Turtle.forward(count(n));", "count(n); Turtle.forward(3);"), Java, KnownDependencies.libraries), python)
       owned <- owner.gradeState(student, python)
-      extra <- owner.gradeState(ProgrammingStateInternalRepresentation.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java, KnownDependencies.libraries), python)
+      extra <- owner.gradeState(ProgrammingStateTextBased.fromRaw(source.replace("side(2);", "Turtle.forward(1); side(2);"), Java, KnownDependencies.libraries), python)
     } yield {
       assertEquals(used.gradingStatus, GradingStatus.Correct)
       assertEquals(ignored.gradingStatus, GradingStatus.Incorrect)
@@ -230,7 +230,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("shared tests reject functions whose names coincide after conversion") {
-    val java = ProgrammingStateInternalRepresentation.fromRaw("""class Drawing {
+    val java = ProgrammingStateTextBased.fromRaw("""class Drawing {
       |    static int sideLength() { return 1; }
       |    static int side_length() { return 2; }
       |    public static void main(String[] args) { }
@@ -241,10 +241,10 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   test("Snap answers run as straight-line turtle blocks; other Snap programs are reported as unsupported") {
     val straight = ProgrammingState.fromRaw("forward(20)\nright(90)\n" * 4, Python, KnownDependencies.libraries)
-    val answers = List[ProgrammingState](straight.toSnapScalaModel)
+    val answers = List[ProgrammingState](straight.toSnapStructured)
     for {
       passed <- Future.traverse(answers)(answer => status(squareTest, answer))
-      loop <- status(squareTest, square.toSnapScalaModel)
+      loop <- status(squareTest, square.toSnapStructured)
     } yield {
       assertEquals(passed, List.fill(answers.size)(GradingStatus.Correct))
       assertEquals(errorMessage(loop), "These Snap blocks do not yet have a verified unit-test translation.")

@@ -5,14 +5,14 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 class ProgramCommitsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
-  private def java(source: String) = ProgrammingStateInternalRepresentation.single(Java, source, Set.empty)
-  private def python(source: String) = ProgrammingStateInternalRepresentation.single(Python, source, Set.empty)
-  private def drafts(program: ProgrammingStateInternalRepresentation, source: String) =
+  private def java(source: String) = ProgrammingStateTextBased.single(Java, source, Set.empty)
+  private def python(source: String) = ProgrammingStateTextBased.single(Python, source, Set.empty)
+  private def drafts(program: ProgrammingStateTextBased, source: String) =
     ProgramCommits.drafts(program, Vector(main -> source))
 
   private val mainClass = ProgramCommits.ownerPath(main)
@@ -104,7 +104,7 @@ class ProgramCommitsSpec extends FunSuite {
     val start = java("class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n}")
     val edited = "class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n\n  static int count = 0;\n\n" +
       "  static void step() {\n    count = count + 1;\n  }\n}"
-    def moved(program: ProgrammingStateInternalRepresentation) = ProgrammingStateConverter.read(program.raw).orThrow.appliedPatterns
+    def moved(program: ProgrammingStateTextBased) = ProgrammingStateConverter.read(program.raw).orThrow.appliedPatterns
       .count(_.patternId.value == "java-move-main-methods-to-global-code")
     val found = drafts(start, edited)
     assertEquals(found.keySet, Set(mainClass))
@@ -125,7 +125,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   /** Asserts that `program` showing `shown` is one draft at `path` that commits after the pause as shown. */
-  private def commitsAfterPause(program: ProgrammingStateInternalRepresentation, shown: ProgramCommits.Owners, path: StructurePath,
+  private def commitsAfterPause(program: ProgrammingStateTextBased, shown: ProgramCommits.Owners, path: StructurePath,
       clue: String): Unit = {
     val found = ProgramCommits.drafts(program, shown)
     assertEquals(found.keySet, Set(path), clue)
@@ -136,7 +136,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   /** Asserts that `owner`'s text in `program` edited to `edited` is a draft of the owner that commits after the pause. */
-  private def addsToOwner(program: ProgrammingStateInternalRepresentation, owner: BeEntityName, edited: String, clue: String): Unit =
+  private def addsToOwner(program: ProgrammingStateTextBased, owner: BeEntityName, edited: String, clue: String): Unit =
     commitsAfterPause(program, program.owners.map((key, text) => key -> (if key == owner then edited else text)), ProgramCommits.ownerPath(owner), clue)
 
   test("a Java member inserted between members, also right before a method or its annotation, is an addition to its class") {
@@ -205,7 +205,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   test("a full source typed before a method or class is shown and committed as typed, after the pause") {
-    def typedAs(program: ProgrammingStateInternalRepresentation, text: String, path: StructurePath, clue: String): Unit = {
+    def typedAs(program: ProgrammingStateTextBased, text: String, path: StructurePath, clue: String): Unit = {
       val found = ProgramCommits.typed(program, text)
       assertEquals(found.keySet, Set(path), clue)
       assertEquals(ProgramCommits.showing(program, found).text, text, clue)

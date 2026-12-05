@@ -1,11 +1,13 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 /** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, its
   * class and function editors and the dialogs that add classes and members. The class diagram is the shown program's
@@ -43,7 +45,7 @@ trait CodeComponentLanguage {
 
 object CodeComponentLanguage {
   /** The program `state` shows, for the structure dialogs: what they write becomes the shown owners (drafts). */
-  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateInternalRepresentation] =
+  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateTextBased] =
     state.zoomLazy(_.program)((current, shown) => current.withProgram(shown))
 
   /** A button of the class diagram. */

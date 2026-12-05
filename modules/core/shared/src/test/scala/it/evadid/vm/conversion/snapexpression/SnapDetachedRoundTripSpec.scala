@@ -17,7 +17,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
     val original = ProgrammingState.fromRaw(source, SnapLanguage, KnownDependencies.libraries).toBeExpression
     assertEquals(original.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(10.0))
     for converted <- Seq(original.toPythonState.toBeExpression, original.toJavaState.toBeExpression) do {
-      val snap = converted.toSnapScalaModel
+      val snap = converted.toSnapStructured
       assert(!snap.toSnapXml.contains("block-definition s=\"unused"), snap.toSnapXml)
       val layout = SnapTestReading.read(snap.toSnapXml).canvasLayout
       assertEquals(layout.scripts.count(_.hasReceiveGo), 1)
@@ -37,7 +37,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
     val java = separate.toJavaCode
     assert(Seq("unusedCode()", "unusedCode2()", "unusedCode3()").forall(java.contains), java)
     for converted <- Seq(separate.toPythonState.toBeExpression, separate.toJavaState.toBeExpression) do {
-      val snap = converted.toSnapScalaModel
+      val snap = converted.toSnapStructured
       val layout = SnapTestReading.read(snap.toSnapXml).canvasLayout
       assertEquals(layout.scripts.filterNot(_.hasReceiveGo).map(_.callCount), List(1, 1, 2), snap.toSnapXml)
       assertEquals(layout.scripts.map(_.y).distinct.size, layout.scripts.size, "stacked scripts do not share a position")
@@ -47,16 +47,16 @@ class SnapDetachedRoundTripSpec extends FunSuite {
   }
 
   test("a project containing only loose blocks does not gain startup commands") {
-    val loose = ProgrammingState.fromRaw(source.replace("<block s=\"receiveGo\"/>", ""), SnapLanguage, KnownDependencies.libraries).toBeExpression.toSnapScalaModel
+    val loose = ProgrammingState.fromRaw(source.replace("<block s=\"receiveGo\"/>", ""), SnapLanguage, KnownDependencies.libraries).toBeExpression.toSnapStructured
     val layout = SnapTestReading.read(loose.toSnapXml).canvasLayout
     assert(layout.scripts.forall(!_.hasReceiveGo), loose.toSnapXml)
     assertEquals(loose.toBeExpression.turtleCommandExecutionInfo.completedCommands, Nil)
   }
 
   test("custom calls nested in branches and their reporter arguments are not replayed as startup") {
-    val python = ProgrammingStateInternalRepresentation.fromRaw(
+    val python = ProgrammingStateTextBased.fromRaw(
       "def step(distance):\n    forward(distance)\nfor i in range(2):\n    if i == 0:\n        step(-10)\n    else:\n        step(20)\n", Python, KnownDependencies.libraries)
-    val snap = python.toSnapScalaModel
+    val snap = python.toSnapStructured
     val expected = python.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(snap.toBeExpression.turtleCommandExecutionInfo.completedCommands, expected)
     assertEquals(expected.map(_.args.head), List(-10.0, 20.0))

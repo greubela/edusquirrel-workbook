@@ -28,7 +28,9 @@ class GdpDeployedSessionSpec extends FunSuite {
       assert(history.answerEvents.forall(_.newState.isInstanceOf[ProgrammingState]))
       assert(history.events.values.forall(event => answers(history.stateOf(event))), "feedback finds its answer")
       assert(history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]]))
-      assert(history.answerEvents.forall((_: AnswerChangedEvent[?]).gdpDeployedReference.nonEmpty))
+      // Programs are held unconverted under that version's reference; other answers keep it beside their own.
+      assert(history.answerEvents.forall((event: AnswerChangedEvent[?]) =>
+        GdpDeployedData.isDeployed(event.newState) || event.gdpDeployedReference.nonEmpty))
     }
     assertEquals(session.knownUsageData.values.map(_.toTyped.size).sum,
       saved.map(_(1)("historyJson")("events")("values").arr.size).sum)

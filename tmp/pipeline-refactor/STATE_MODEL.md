@@ -31,9 +31,9 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
 final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingState, hash: String)
 ```
 
-- `TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text)` is the former `RawModule` (any kind or encoding);
-  `atomicModules` splits an annotated module into its source modules. `RawProgram(modules, dependencies)` stays the
-  pipeline's Layer 0 (imports, archives, several languages) and is `RawText` too.
+- `TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text)` is the former `RawModule` (any kind or encoding;
+  no format holds several modules in one text, so the sketch's `atomarModules` is not needed). `RawProgram(modules,
+  dependencies)` stays the pipeline's Layer 0 (imports, archives, several languages) and is `RawText` too.
 - A text-based state's modules are Java or Python source modules (unique ids, at least one; languages may be mixed;
   the reading pipeline merges them). Its parsed forms, owners and conversions are caches derived from the text (D9),
   never persisted. The structure editors edit single-module states.
@@ -103,8 +103,22 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
   commits of typed drafts write text-based states as usual. Language switching from the workbook's language does not
   convert a Pseudo answer.
 
-## Open questions
+## Modules in another language (user, 2026-12-05)
 
-- Should a deployed answer's Pseudo state ever be converted without the student (e.g. after a grace period)? Now: no.
-- Mixed-language text-based states are readable and convertible, but no editor edits them; import keeps producing
-  single-language states.
+A text-based state may mix Java and Python modules. When the code component editor is to show a module whose language
+differs from its own (the tab's), it shows a dialog of the same family as the pseudo dialog, with what converting that
+module changes and the dependencies it yields (`ProgrammingStateConverter.convertModule(state, module, language)`, a
+pipeline: the module read alone with the state's dependencies, written in the target language under the same path with
+its extension; the other modules stay). Choices: «Convert and display» writes the converted module as a MINOR answer
+and shows it; «Show in original language» is a tab switch in Eva to the module's language with that module as the
+selected target (the existing tab-switch mechanism, `EvaConversionController`, and the navigation's selection; no
+separate rendering path), without changing the answer. The code component editor receives that switch from Eva as a
+constructor argument (`requestLanguage: Option[(ProgrammingLanguage, StructurePath) => Unit]` with the languages Eva
+offers): an outward request to its owner, not an editor-listener callback. When Eva offers no tab of the module's
+language, the second choice is «Cancel» (the dialog closes, nothing changes, the module is not shown).
+
+## Decided questions
+
+- A deployed answer's Pseudo state converts only when the student clicks Convert or Save, never on its own (not when
+  grading; graders read its conversion without writing it).
+- Mixed-language text-based states are editable as above.

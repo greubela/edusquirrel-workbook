@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.layer.AppliedPattern
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 
 /** The round-trip law of each writer: reading a writer's output up to Normalized gives that output again.
@@ -120,7 +120,7 @@ class WritingRoundTripLawSpec extends FunSuite {
   for (name, source, language) <- programs.filter(_._3 == Python) do
     test(s"$name: Snap output reads up to Normalized unchanged") {
       val xml = SnapWriter.whole(SnapWriter.write(ProgrammingState.fromRaw(source, language).toBeExpression, English))
-      val state = ProgrammingStateSnapScalaModel.fromRaw(xml)
+      val state = ProgrammingStateSnapStructured.fromRaw(xml)
       val parsed = SnapFrontend.parse((state.model, state.metaInformation)).toOption.get
       val normalized = SnapFrontend.normalize(parsed).toOption.get
       assertEquals(normalized.project, parsed.project)

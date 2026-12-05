@@ -1,9 +1,11 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditorState, FragmentSource, OwnerCodeEditor, ProgramOverlays}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentSource, OwnerCodeEditor, ProgramOverlays}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.layer.SourceSpan

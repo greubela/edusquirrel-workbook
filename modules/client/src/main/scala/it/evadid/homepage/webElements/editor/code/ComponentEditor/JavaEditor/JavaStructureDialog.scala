@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.Jav
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import org.scalajs.dom
 
 import scala.collection.immutable.VectorMap
@@ -23,7 +23,7 @@ import scala.collection.immutable.VectorMap
   * A successful request writes the extended answer to `state` and passes the new entry to `show`.
   */
 final class JavaStructureDialog(
-    state: Var[ProgrammingStateInternalRepresentation],
+    state: Var[ProgrammingStateTextBased],
     labels: JavaEditorLabels,
     show: Observer[UmlEntityKey],
     removingShown: Signal[Boolean]

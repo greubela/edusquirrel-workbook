@@ -5,11 +5,11 @@ import it.evadid.vm.conversion.ParsedProgram
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleSplitting,
-  ProgrammingProjectFormat, RawModule, RawProgram, SourceKind}
+  ProgrammingProjectFormat, TextBasedProgramModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, SourceText,
   StepResult, SyncPipeline}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
-  ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
+  ProgrammingStateSnapStructured}
 import scala.collection.immutable.VectorMap
 import scala.util.Try
 
@@ -64,11 +64,11 @@ private[conversion] object ProjectLayout {
   private def asWritten(program: ProgrammingState, format: ProgrammingProjectFormat): Option[RawProgram] = format match {
     case ProgrammingProjectFormat.SingleFile(module) =>
       def single(text: String) =
-        RawProgram(Vector(RawModule(ModuleId.forKind(module.kind), module, text)), program.availableDependencies)
+        RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(module.kind), module, text)), program.availableDependencies)
       (program, module.kind) match {
-        case (state: ProgrammingStateInternalRepresentation, kind) if state.raw.modules.head.format.kind == kind =>
+        case (state: ProgrammingStateTextBased, kind) if state.raw.modules.head.format.kind == kind =>
           Some(single(state.text.trim + "\n"))
-        case (state: ProgrammingStateSnapScalaModel, SourceKind.SnapProject) => Some(single(state.projectXml))
+        case (state: ProgrammingStateSnapStructured, SourceKind.SnapProject) => Some(single(state.projectXml))
         case (_, SourceKind.EvaExpression) => Some(single(ProgrammingState.serializer.serialize(shared(program))))
         case _ => None
       }
@@ -101,7 +101,7 @@ private[conversion] object ProjectLayout {
   private def layout(format: ProgrammingProjectFormat)(written: Written): StepResult[RawProgram] = format match {
     case ProgrammingProjectFormat.SingleFile(moduleFormat) =>
       val output = written.byKind(moduleFormat.kind)
-      val module = RawModule(ModuleId.forKind(moduleFormat.kind), moduleFormat, writer(moduleFormat.kind).whole(output))
+      val module = TextBasedProgramModule(ModuleId.forKind(moduleFormat.kind), moduleFormat, writer(moduleFormat.kind).whole(output))
       singleFile(RawProgram(Vector(module), written.program.availableDependencies))
     case ProgrammingProjectFormat.Archive(layout) => archive(layout, written)
     case ProgrammingProjectFormat.BlueJ(_) => blueJ(written.program)
@@ -146,7 +146,7 @@ private[conversion] object ProjectLayout {
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
-        StepResult.Succeeded(RawProgram(Vector(RawModule(ModuleId(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
+        StepResult.Succeeded(RawProgram(Vector(TextBasedProgramModule(ModuleId(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
           writer(layout.globalCode.kind).whole(output))), written.program.availableDependencies))
       }
     else {
@@ -178,7 +178,7 @@ private[conversion] object ProjectLayout {
         val planned = classModules ++ global ++ unused
         val ids = uniqueIds(planned.map((stem, format, _) => s"$stem.${format.fileExtension}"))
         val modules = planned.zip(ids).map { case ((_, format, parts), id) =>
-          RawModule(ModuleId(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
+          TextBasedProgramModule(ModuleId(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
         }
         StepResult.Succeeded(RawProgram(modules, written.program.availableDependencies), warnings)
       }
@@ -215,16 +215,16 @@ private[conversion] object ProjectLayout {
         KnownDependencies.javaClass(dependency).zip(source).filterNot((name, _) => defined(name)).map((name, text) => (dependency, name, text.trim + "\n"))
       }
       StepResult.Succeeded(RawProgram((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-        RawModule(ModuleId(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
+        TextBasedProgramModule(ModuleId(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
     }
   }
 
   /** `state`, or, when it holds loose code (statements of `main` outside a class), the program written as classes. */
-  private def inClasses(state: ProgrammingStateInternalRepresentation): ProgrammingStateInternalRepresentation = state.parsed match {
+  private def inClasses(state: ProgrammingStateTextBased): ProgrammingStateTextBased = state.parsed match {
     case ParsedProgram.Java(read) if read.program.classDefinitions.flatMap(_.statements).exists {
         case _: JavaClassDef[?] | _: JavaImport[?] | _: JavaPackage[?] | _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaUnparsable[?] => false
         case _ => true
-      } => ProgrammingStateInternalRepresentation.of(state.toBeExpression, Java)
+      } => ProgrammingStateTextBased.of(state.toBeExpression, Java)
     case _ => state
   }
 
@@ -232,7 +232,7 @@ private[conversion] object ProjectLayout {
     * `package` declarations: read from the program's Parsed tree, as its owners are. A class defined twice keeps both
     * definitions.
     */
-  private def classes(structured: ProgrammingStateInternalRepresentation): Vector[(String, String)] = structured.parsed match {
+  private def classes(structured: ProgrammingStateTextBased): Vector[(String, String)] = structured.parsed match {
     case ParsedProgram.Java(read) => read.program.classDefinitions.flatMap { unit =>
       val text = read.textOf(unit)
       val imports = unit.statements.collect { case value: JavaImport[?] => value.span.text(text).trim.replaceAll("\\s+", " ") }.distinct

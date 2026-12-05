@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, Struct
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 /** A structure editor's drafts of a Java or Python program and their commits: pure functions over the committed
   * program and its [[ProgramCommits.Drafts]], the new text of definitions keyed by their path in the committed program
@@ -32,7 +32,7 @@ object ProgramCommits {
   /** A commit's outcome: the committed program, the drafts left (keyed in it) and the drafts whose reading rewrites
     * code ([[rewrites]]), with what reading changes in each: held back by an automatic commit, committed by a forced one.
     */
-  final case class Commit(program: ProgrammingStateInternalRepresentation, drafts: Drafts,
+  final case class Commit(program: ProgrammingStateTextBased, drafts: Drafts,
       rewritten: Map[StructurePath, Vector[ConversionChange]])
 
   /** The path drafts of the owner stored as `owner` are keyed by: its class, or Python's module code. */
@@ -44,7 +44,7 @@ object ProgramCommits {
     * declares, [[ProgramOwners.keyAfter]]) or its committed text with its methods' drafts; a program draft's owners are
     * read from its text.
     */
-  def shown(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Owners = {
+  def shown(program: ProgrammingStateTextBased, drafts: Drafts): Owners = {
     val language = program.associatedLanguage
     drafts.get(StructurePath.program).fold {
       val committed = program.owners
@@ -62,7 +62,7 @@ object ProgramCommits {
     * where the owners keep their number; else the whole program. Owners that only split the program's text differently
     * are no drafts.
     */
-  def drafts(program: ProgrammingStateInternalRepresentation, owners: Owners): Drafts = {
+  def drafts(program: ProgrammingStateTextBased, owners: Owners): Drafts = {
     val language = program.associatedLanguage
     val committed = program.owners
     if owners == committed then Map.empty
@@ -80,12 +80,12 @@ object ProgramCommits {
   }
 
   /** The drafts with which `program` shows the program text `text` typed as a whole (the full source), read like raw
-    * text (`ProgrammingStateInternalRepresentation.withText`: trimmed, Python's open blocks with `pass`): those of its
+    * text (`ProgrammingStateTextBased.withText`: trimmed, Python's open blocks with `pass`): those of its
     * owners ([[drafts]]) where [[written]] writes them as read, up to the whitespace around owners while no owner is
     * added or removed (owners joined anew are separated by a blank line); else a program draft of the text read, e.g. for
     * Python's module code typed right before a class, which its owner alone would write after it.
     */
-  def typed(program: ProgrammingStateInternalRepresentation, text: String): Drafts = {
+  def typed(program: ProgrammingStateTextBased, text: String): Drafts = {
     val read = program.withText(text)
     val found = drafts(program, read.owners)
     def code(value: String) = if read.owners.map(_._1) == program.owners.map(_._1) then value.filterNot(_.isWhitespace) else value
@@ -95,24 +95,24 @@ object ProgramCommits {
   /** The program text `program` shows with `drafts` (as its owners `owners`, [[shown]]) and where each owner is written
     * in it: a program draft's text, else the owners written where `program` holds them ([[ProgramOwners.written]]).
     */
-  def written(program: ProgrammingStateInternalRepresentation, drafts: Drafts, owners: Owners): ProgramOwners.Written =
+  def written(program: ProgrammingStateTextBased, drafts: Drafts, owners: Owners): ProgramOwners.Written =
     drafts.get(StructurePath.program).fold(ProgramOwners.written(program.parsed, program.text, owners))(text =>
       ProgramOwners.written(withText(program, text).parsed, text, owners))
 
   /** `program` as it shows `drafts`: with the text they write ([[written]]). */
-  def showing(program: ProgrammingStateInternalRepresentation, drafts: Drafts): ProgrammingStateInternalRepresentation =
+  def showing(program: ProgrammingStateTextBased, drafts: Drafts): ProgrammingStateTextBased =
     if drafts.isEmpty then program else withText(program, written(program, drafts, shown(program, drafts)).text)
 
   /** Whether committing `drafts` changes `program`'s text: drafts that differ from it only in the whitespace around an
     * owner are none.
     */
-  def pending(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Boolean =
+  def pending(program: ProgrammingStateTextBased, drafts: Drafts): Boolean =
     drafts.nonEmpty && showing(program, drafts).text != program.text
 
   /** The size of each draft: a method's by [[methodSize]], an owner's by whether it reads completely, the program's by
     * whether all its owners do. A draft of nothing `program` defines is `Impossible`.
     */
-  def sizes(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Map[StructurePath, CommitSize] = {
+  def sizes(program: ProgrammingStateTextBased, drafts: Drafts): Map[StructurePath, CommitSize] = {
     val language = program.associatedLanguage
     drafts.map { (path, draft) =>
       path -> (if path.isProgram then
@@ -127,14 +127,14 @@ object ProgramCommits {
   }
 
   /** The paths of the drafts of size up to `size`. */
-  def upTo(program: ProgrammingStateInternalRepresentation, drafts: Drafts, size: CommitSize): Set[StructurePath] =
+  def upTo(program: ProgrammingStateTextBased, drafts: Drafts, size: CommitSize): Set[StructurePath] =
     sizes(program, drafts).collect { case (path, found) if found.ordinal <= size.ordinal => path }.toSet
 
   /** `program` with the drafts at `paths` committed, and the drafts left, keyed in the committed program, with which it
     * shows what `program` showed with `drafts`. Libraries the committed text calls are added.
     */
-  def committed(program: ProgrammingStateInternalRepresentation, drafts: Drafts, paths: Set[StructurePath])
-      : (ProgrammingStateInternalRepresentation, Drafts) = {
+  def committed(program: ProgrammingStateTextBased, drafts: Drafts, paths: Set[StructurePath])
+      : (ProgrammingStateTextBased, Drafts) = {
     val chosen = drafts.filter((path, _) => paths(path))
     if chosen.isEmpty then (program, drafts)
     else {
@@ -144,7 +144,7 @@ object ProgramCommits {
   }
 
   /** A forced commit (D3): every draft up to `Unreadable`, rewritten or not; `Impossible` ones stay. */
-  def forced(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Commit = {
+  def forced(program: ProgrammingStateTextBased, drafts: Drafts): Commit = {
     val chosen = upTo(program, drafts, CommitSize.Unreadable)
     val (next, left) = committed(program, drafts, chosen)
     Commit(next, left, if next == program then Map.empty
@@ -155,7 +155,7 @@ object ProgramCommits {
     * part unsupported that reading `program` does not ([[rewrites]]); those are held back with their changes. Of the
     * drafts held back, the parts that commit on their own do ([[DraftParts]]).
     */
-  def automatic(program: ProgrammingStateInternalRepresentation, drafts: Drafts): Commit = {
+  def automatic(program: ProgrammingStateTextBased, drafts: Drafts): Commit = {
     val easy = upTo(program, drafts, CommitSize.Easy)
     val ((whole, held), rewritten) = if easy.isEmpty then ((program, drafts), Map.empty[StructurePath, Vector[ConversionChange]])
     else {
@@ -171,10 +171,10 @@ object ProgramCommits {
     * [[ProgrammingStateConverter.conversionAnalysis]], cached per text) that reading `program` does not: only new changes count. Changes outside every definition belong
     * to owner and program drafts (Java's text before a class is its owner's).
     */
-  def rewrites(program: ProgrammingStateInternalRepresentation, candidate: ProgrammingStateInternalRepresentation,
+  def rewrites(program: ProgrammingStateTextBased, candidate: ProgrammingStateTextBased,
       path: StructurePath): Vector[ConversionChange] = {
     val ofMethod = path.definitions.exists(_.typeToDefine == StructureType.Function)
-    def within(state: ProgrammingStateInternalRepresentation) = ProgrammingStateConverter.conversionAnalysis(state, Nil).reading
+    def within(state: ProgrammingStateTextBased) = ProgrammingStateConverter.conversionAnalysis(state, Nil).reading
       .filter(_.path.forall(at => at.startsWith(path) || (at.isProgram && !ofMethod)))
     val known = within(program).map(_.copy(location = None)).groupBy(identity).view.mapValues(_.size).toMap
     within(candidate).groupBy(_.copy(location = None)).toVector.flatMap((change, found) => found.drop(known.getOrElse(change, 0)))
@@ -183,7 +183,7 @@ object ProgramCommits {
   /** The drafts of `before` that remain valid in `after` after an outside change of the answer (another tab, a reload,
     * a reset): those whose definition reads the same in both; the others are dropped.
     */
-  def rebased(before: ProgrammingStateInternalRepresentation, after: ProgrammingStateInternalRepresentation, drafts: Drafts): Drafts =
+  def rebased(before: ProgrammingStateTextBased, after: ProgrammingStateTextBased, drafts: Drafts): Drafts =
     if before == after || drafts.isEmpty then drafts
     else {
       val kept = drafts.filter((path, _) => !path.isProgram && definitionText(before, path).exists(text => definitionText(after, path).contains(text)))
@@ -191,15 +191,15 @@ object ProgramCommits {
     }
 
   /** The committed text of the owner or method at `path`. */
-  private def definitionText(program: ProgrammingStateInternalRepresentation, path: StructurePath): Option[String] =
+  private def definitionText(program: ProgrammingStateTextBased, path: StructurePath): Option[String] =
     program.owners.find((owner, _) => path.startsWith(ownerPath(owner))).flatMap { (owner, text) =>
       if path == ownerPath(owner) then Some(text)
       else outline(program.associatedLanguage, ownerPath(owner), text).flatMap(_.methods.find(_._1 == path.definitions.last)).map(_._2.text(text))
     }
 
   /** `program` with `text` as its module text, read as it is. */
-  private def withText(program: ProgrammingStateInternalRepresentation, text: String): ProgrammingStateInternalRepresentation =
-    program.copy(raw = program.raw.copy(modules = Vector(program.raw.modules.head.copy(text = text))))
+  private def withText(program: ProgrammingStateTextBased, text: String): ProgrammingStateTextBased =
+    program.copy(modules = Vector(program.modules.head.copy(text = text)))
 
   /** The drafts of the methods of the owner at `owner`, by their definitions. */
   private def methodDrafts(owner: StructurePath, drafts: Drafts): Map[StructureDefinition, String] = drafts.collect {

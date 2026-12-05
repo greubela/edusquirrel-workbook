@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, PipelineLayer, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
-import it.evadid.vm.conversion.project.{RawModule, SourceKind}
+import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.{SourceProgram, TextFrontend}
@@ -35,10 +35,10 @@ private[conversion] object JavaFrontend extends TextFrontend {
     * beside classes, are the program's startup code ([[JavaToNeutral]]); the global code layer is what moving a start
     * out of its class gives ([[MoveMainMethodsToGlobalCode]]).
     */
-  override val parse: SyncPipeline[Vector[RawModule], SourceProgram[JavaCompilationUnit[Parsed]]] =
+  override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[JavaCompilationUnit[Parsed]]] =
     step("java-syntax", PipelineLayer.Parsed, "Read Java", "Java lesen") { modules =>
       val (unused, units) = modules.partition(_.id.holdsUnusedCode)
-      def parsed(modules: Vector[RawModule]) = modules.map(module =>
+      def parsed(modules: Vector[TextBasedProgramModule]) = modules.map(module =>
         JavaProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))
       SourceProgram(modules.map(module => module.id -> module.text).toMap, Program(classDefinitions = parsed(units), unusedCode = parsed(unused)))
     }

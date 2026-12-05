@@ -11,7 +11,7 @@ import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{DataExpectation, ExerciseDataView, ListOperation, ProgramDataTestGrader, ProgrammingExerciseFullJava, SortListExercise, SortingMethod}
@@ -38,7 +38,7 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
     }
     container(key(s"task${number}Title"), Seq(
       contentDisplay(key(s"task${number}Instruction")),
-      TurtleRecreateShapeInteraction(id, ProgrammingStateSnapScalaModel.empty, target,
+      TurtleRecreateShapeInteraction(id, ProgrammingStateSnapStructured.empty, target,
         customExerciseConfig = Some(RecreateTurtleDidacticConfig(Seq(SnapLanguage, Python, Java), available, MaxCommandUsage.noBounds)),
         structureTests = tests, instructionText = Some(content(s"task${number}Instruction")))))
   }
@@ -84,7 +84,7 @@ case class CreateGdp1Workbook(override val fullInfo: FullInfo) extends WorkbookF
       contentDisplay(key("sortIntroduction")),
       container(key("sortTitle"), Seq(
         contentDisplay(key("sortInstruction")),
-        SortListExercise(s"$workbookId-sort", ProgrammingStateInternalRepresentation.fromRaw(CreateGdp1Workbook.sortProgram, Python), "sortiere",
+        SortListExercise(s"$workbookId-sort", ProgrammingStateTextBased.fromRaw(CreateGdp1Workbook.sortProgram, Python), "sortiere",
           method = SortingMethod.SwapsOnly, allowedLanguages = Seq(SnapLanguage, Python, Java), instructionText = Some(content("sortInstruction")))))
     ))), User.AndreGreubel)
 

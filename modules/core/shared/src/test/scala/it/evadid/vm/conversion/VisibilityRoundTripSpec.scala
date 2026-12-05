@@ -74,7 +74,7 @@ class VisibilityRoundTripSpec extends FunSuite {
       "python-package-members-public" -> "Python cannot show package-private members: Robot.near is written as a public member and stays public.",
       "python-package-members-public" -> "Python cannot show package-private members: Robot.help() is written as a public member and stays public."))
     // The Python text is all that is kept: nothing else remembers the members' former visibility.
-    val asPython = via(java, Python).asInstanceOf[ProgrammingStateInternalRepresentation]
+    val asPython = via(java, Python).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(visibilities(asPython), visibilities(ProgrammingState.fromRaw(asPython.text, Python)))
   }
 

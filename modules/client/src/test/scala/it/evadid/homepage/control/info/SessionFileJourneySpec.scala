@@ -78,7 +78,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   test("a downloaded session file continues in a fresh page with nobody signed in: user, workbook, answers and grading") {
     val first = client(Some(workbook()), Some(user))
-    val answer: ProgrammingState = program.toSnapScalaModel
+    val answer: ProgrammingState = program.toSnapStructured
     first.interactions.setStateFromUserInteraction(interaction(first, "square").asInstanceOf[TurtleRecreateShapeInteraction],
       answer, UpdateImportance.MAJOR)
     first.interactions.setStateFromUserInteraction(interaction(first, "note").asInstanceOf[TextInteraction], "my reasoning", UpdateImportance.MAJOR)

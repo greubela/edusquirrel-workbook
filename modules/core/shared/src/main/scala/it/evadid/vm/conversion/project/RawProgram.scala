@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.project
 
 import it.evadid.vm.code.defining.BeDependency
+import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState
 import upickle.default.*
 
 /** A portable, relative archive path, also used to locate diagnostics and edits. */
@@ -24,11 +25,21 @@ object ModuleId {
   def forKind(kind: SourceKind): ModuleId = ModuleId(s"main.${kind.extension}")
 }
 
-/** One module of a program: its text is all it holds (the text is the program's central form). */
-final case class RawModule(id: ModuleId, format: ModuleFormat, text: String)
+/** One module of a program: its text is all it holds (the text is the program's central form). Alone it is no state
+  * yet: converting reads it ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]]); a text-based state holds
+  * its Java and Python source modules
+  * ([[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased]]).
+  */
+final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
+    extends ConvertibleToProgrammingState.RawText {
+  override def raw: RawProgram = RawProgram(Vector(this))
+}
 
-/** Layer 0: texts only. Module identity, not language or a guessed role, controls replacement and merging. */
-final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency] = Set.empty) {
+/** Layer 0: texts only, of any kind and encoding (imports, archives, several languages): no state yet, converting reads
+  * it. Module identity, not language or a guessed role, controls replacement and merging.
+  */
+final case class RawProgram(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency] = Set.empty)
+    extends ConvertibleToProgrammingState.RawText {
   require(modules.map(_.id).distinct.size == modules.size, "Module ids must be unique.")
 
   /** The case class hash, computed once: the states holding a program are hashed by histories and caches whenever
@@ -36,10 +47,12 @@ final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDepe
     */
   override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
 
-  def module(id: ModuleId): Option[RawModule] = modules.find(_.id == id)
+  override def raw: RawProgram = this
+
+  def module(id: ModuleId): Option[TextBasedProgramModule] = modules.find(_.id == id)
   def languages: Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
 
-  def withModule(module: RawModule): RawProgram = {
+  def withModule(module: TextBasedProgramModule): RawProgram = {
     val index = modules.indexWhere(_.id == module.id)
     copy(modules = if index < 0 then modules :+ module else modules.updated(index, module))
   }
@@ -55,7 +68,7 @@ final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDepe
 object RawProgram {
   /** `text` as a program's only module, a source of `kind`, depending on `dependencies`; nothing is read. */
   def single(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
-    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
+    RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
 }
 
 /** A storage-boundary error; the optional module identifies the offending archive entry. */

@@ -54,10 +54,10 @@ class DependencySpec extends FunSuite {
 
   test("a verbatim library class in Java text (an answer saved before, a pasted download) becomes a dependency") {
     val program = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}"
-    val state = ProgrammingStateInternalRepresentation.fromRaw(program + "\n\n" + KnownDependencies.turtle.definition(Java).get, Java, KnownDependencies.libraries)
+    val state = ProgrammingStateTextBased.fromRaw(program + "\n\n" + KnownDependencies.turtle.definition(Java).get, Java, KnownDependencies.libraries)
     assertEquals(state.toString, program)
     assert(state.availableDependencies.contains(KnownDependencies.turtle))
-    val edited = ProgrammingStateInternalRepresentation.fromRaw(program + "\n\n" +
+    val edited = ProgrammingStateTextBased.fromRaw(program + "\n\n" +
       KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"), Java, KnownDependencies.libraries)
     assert(edited.toString.contains("class Turtle"), "an edited copy is the program's own class")
   }

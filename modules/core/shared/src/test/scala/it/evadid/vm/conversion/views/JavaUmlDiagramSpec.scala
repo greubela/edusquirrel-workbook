@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 /** Java classes as the diagram's model: boxes, their lines, relations and the declarations selections carry. Rendering
@@ -28,7 +28,7 @@ class JavaUmlDiagramSpec extends FunSuite {
       |    public void train() { }
       |    static { count = 0; }
       |}""".stripMargin
-  private val state = ProgrammingStateInternalRepresentation.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player, Java)
+  private val state = ProgrammingStateTextBased.fromRaw("import java.util.*;\n\n" + coach + "\n\n" + player, Java)
 
   test("classes become UML boxes with attribute and function lines in source order") {
     val diagram = JavaUmlDiagram(state)
@@ -44,7 +44,7 @@ class JavaUmlDiagramSpec extends FunSuite {
   }
 
   test("interfaces, inheritance and attribute associations use the shared UML model") {
-    val diagram = JavaUmlDiagram(ProgrammingStateInternalRepresentation.fromRaw(
+    val diagram = JavaUmlDiagram(ProgrammingStateTextBased.fromRaw(
       "interface Named { String name(); } class Base {} " +
         "class Team extends Base implements Named { java.util.List<Player> players; void act() { Coach.train(); } } " +
         "class Player {} class Coach {}", Java))

@@ -45,7 +45,7 @@ case class ProgrammingExerciseFullJava(
   override val associatedFactory = ProgrammingExerciseFullJava.factory
 
   /** The starting program, depending on the exercise's libraries (every library by default). */
-  override val defaultValue: ProgrammingState = startingProgram.withDependencies(dependencies)
+  override val defaultValue: ProgrammingState = startingProgram.updateDependencies(_ ++ dependencies)
   override val gradingElements = testSuite.toList.flatMap(_.graders)
   override val annotationElements = List(ProgramTraceAnnotator())
   override val scaffoldingElement = hintTask.map(task =>

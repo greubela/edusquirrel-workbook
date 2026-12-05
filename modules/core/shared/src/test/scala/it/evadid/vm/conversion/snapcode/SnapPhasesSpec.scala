@@ -6,12 +6,12 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineResult}
 import it.evadid.vm.conversion.layer.Phase
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
 import munit.FunSuite
 import scala.compiletime.testing.typeCheckErrors
 
 class SnapPhasesSpec extends FunSuite {
-  private def source(block: String) = ProgrammingStateSnapScalaModel.fromRaw(
+  private def source(block: String) = ProgrammingStateSnapStructured.fromRaw(
     s"""<script><block s="receiveGo"/>$block</script>""", KnownDependencies.libraries)
 
   test("syntax and normalization retain unsupported native blocks; adjustment owns the rejection") {
@@ -99,7 +99,7 @@ class SnapPhasesSpec extends FunSuite {
   test("the writer's helper definitions are dropped while reading, each reported by its block") {
     val python = it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw("print(\" a \".strip())\n",
       it.evadid.core.datastructures.language.AppLanguage.Python, KnownDependencies.libraries)
-    val state = ProgrammingStateSnapScalaModel.fromRaw(python.toSnapXml, KnownDependencies.libraries)
+    val state = ProgrammingStateSnapStructured.fromRaw(python.toSnapXml, KnownDependencies.libraries)
     val result = Pipelines.snapDocumentToBe((state.model, state.metaInformation))
     assertEquals(applied(result).filter(_._1 == "snap-intrinsic-helper-definitions"), Vector("snap-intrinsic-helper-definitions" ->
       "The definition of the helper block 'text trim %'text'' is dropped; its calls are the operation."))
@@ -120,7 +120,7 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("converting a Snap project carries its reading's changes; an unsupported one is blocked with its reason in each language") {
-    val timed = ProgrammingStateSnapScalaModel.fromRaw(
+    val timed = ProgrammingStateSnapStructured.fromRaw(
       "<script><block s=\"receiveGo\"/><block s=\"doSayFor\"><l>hi</l><l>2</l></block></script>", KnownDependencies.libraries)
     it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(timed, Seq(it.evadid.core.datastructures.language.AppLanguage.Python))
       .targets.values.head match {
@@ -129,7 +129,7 @@ class SnapPhasesSpec extends FunSuite {
           change.layer == PipelineLayer.Adjusted && change.location.isEmpty), changes)
       case other => fail(s"timed speech converts with its change: $other")
     }
-    val hidden = ProgrammingStateSnapScalaModel.fromRaw("<script><block s=\"receiveGo\"/><block s=\"hide\"/></script>", KnownDependencies.libraries)
+    val hidden = ProgrammingStateSnapStructured.fromRaw("<script><block s=\"receiveGo\"/><block s=\"hide\"/></script>", KnownDependencies.libraries)
     it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(hidden, Seq(it.evadid.core.datastructures.language.AppLanguage.Python))
       .targets.values.head match {
       case it.evadid.vm.conversion.TargetConversion.Blocked(error, message) =>
@@ -144,7 +144,7 @@ class SnapPhasesSpec extends FunSuite {
       "class Main { static void main(String[] args) { draw(); } static void draw() { int remaining = 2; Turtle.forward(remaining); } }",
       it.evadid.core.datastructures.language.AppLanguage.Java, KnownDependencies.libraries)
     val edited = java.toSnapXml.replace("<l>remaining</l><l>2</l>", "<l>remaining</l><l>1.5</l>")
-    val state = ProgrammingStateSnapScalaModel.fromRaw(edited, KnownDependencies.libraries)
+    val state = ProgrammingStateSnapStructured.fromRaw(edited, KnownDependencies.libraries)
     Pipelines.snapDocumentToBe((state.model, state.metaInformation)) match {
       case PipelineResult.Failed(step, error, _) =>
         assertEquals(step.id.value, "snap-lowering")

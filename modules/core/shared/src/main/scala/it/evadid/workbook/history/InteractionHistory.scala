@@ -38,7 +38,10 @@ case class InteractionHistory[F <: InteractionFormat](
     * method a run started at ([[GdpDeployedData.annotation]]).
     */
   private def annotationRecord(event: AnnotationGeneratedEvent[F]): AnnotationRecord[?] =
-    gdpDeployedAnswers.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
+    deployedPrograms.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
+  /** Programs written by the version deployed for the GdP course, by their reference (their pseudo state's hash). */
+  private lazy val deployedPrograms: Map[StateReference, AnswerChangedEvent[F]] =
+    answerEvents.filter(event => GdpDeployedData.isDeployed(event.newState)).map(event => answerReferences(event) -> event).toMap
 
   /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. */
   def stateOf(event: InteractionEvent[F]): StateReference = event match {

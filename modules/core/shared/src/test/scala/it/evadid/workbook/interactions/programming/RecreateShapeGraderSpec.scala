@@ -21,7 +21,7 @@ class RecreateShapeGraderSpec extends FunSuite {
     val target = TurtleGraphic.TurtleGraphicSvgString("M 0 0 L 100 0 L 100 100 L 200 100")
     val commands = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
     assertEquals(commands.size, 5, clues(commands))
-    Future.traverse(List(state, state.toSnapScalaModel, state.toJavaState)) { source =>
+    Future.traverse(List(state, state.toSnapStructured, state.toJavaState)) { source =>
       RecreateShapeGrader(target, GradingImportance.REQUIRED_TEST).gradeStateSafe(source, true, MAJOR, TestExecutionContext()).map { result =>
         assertEquals(result.gradingStatus, GradingStatus.Correct, clues(source, commands))
       }

@@ -18,7 +18,7 @@ import munit.FunSuite
   * functions `unused_code` and `unused_code_2`, which are separate free scripts in Snap again.
   */
 class NativeSnapRoundTripSpec extends FunSuite {
-  private val native = ProgrammingStateSnapScalaModel.fromRaw(NativeSnapFixtures.read("say-join-free-scripts.xml"), KnownDependencies.libraries)
+  private val native = ProgrammingStateSnapStructured.fromRaw(NativeSnapFixtures.read("say-join-free-scripts.xml"), KnownDependencies.libraries)
 
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
     val result = ProgrammingStateConverter.convertToLanguage(state, language)
@@ -57,7 +57,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
     val again = converted(snap, language)
     for (state <- Seq(first, snap, again)) assertEquals(behaviour(state), behaviour(native), s"runs as the native project:\n$state")
     assertEquals(freeScripts(snap), freeScripts(native))
-    val document = snap.toSnapScalaModel.model
+    val document = snap.toSnapStructured.model
     val hats = (document.root +: document.root.descendants).collect { case script: Script if script.x.nonEmpty => script.blocks.headOption.flatMap(_.selector) }
     assertEquals(hats.count(_.contains("receiveGo")), 1, s"one green-flag script and two free ones:\n${snap.toSnapXml}")
     assertEquals(hats.size, 3, snap.toSnapXml)

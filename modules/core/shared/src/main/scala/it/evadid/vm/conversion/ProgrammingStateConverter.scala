@@ -16,7 +16,7 @@ import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
   SnapStateMetaInformation}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
@@ -63,7 +63,7 @@ object ProgrammingStateConverter {
     })(program)
 
   /** Layer 1: a program of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
-    * by its text): what a [[ProgrammingStateInternalRepresentation]] holds besides its text.
+    * by its text): what a [[ProgrammingStateTextBased]] holds besides its text.
     */
   def parse(raw: RawProgram): PipelineResult[ParsedProgram] = Pipelines.parse(raw)
 
@@ -73,7 +73,7 @@ object ProgrammingStateConverter {
     * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]] throws its failure). Java and
     * Python: `typed` read by the language's parse step as the program's only module; the text is trimmed and
     * Python's block headers without a body receive `pass`, as students type them; a blank text is the empty program
-    * ([[ProgrammingStateInternalRepresentation.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
+    * ([[ProgrammingStateTextBased.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
     * e.g. the exercise's) and, for Java, those whose verbatim classes it holds (the `Turtle` of a downloaded project):
     * such classes leave the text, as they are the library's, not the program's; edited copies stay the program's.
     * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project, read by Snap's step that
@@ -82,11 +82,11 @@ object ProgrammingStateConverter {
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty)
       : PipelineResult[ProgrammingState] = language match {
     case AppLanguage.Java | AppLanguage.Python =>
-      val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
+      val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language)
         else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
-      def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
+      def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateTextBased.single(language, program,
         dependencies ++ libraries)
-      val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies)
+      val read = ProgrammingStateTextBased.single(language, text, dependencies)
       Pipeline.continue(parse(read.raw)) {
         case ParsedProgram.Java(parsed) =>
           val (program, libraries) = javacode.JavaLibraryClasses.removed(parsed)
@@ -97,6 +97,22 @@ object ProgrammingStateConverter {
     case other => PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"$other source has no programming state.",
       s"$other-Quelltext hat keinen Programmzustand.")))
   }
+
+  /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
+    * deployed for the GdP course, an editor's state with drafts), as a state of `language` depending on `dependencies`,
+    * with what converting reports and the dependencies it yields ([[ConvertedState]]); kept per input. Raw text is read
+    * by [[readState]], a deployed answer from its plain text, an editor's drafts committed as a forced commit; another
+    * language is reached by [[convertToLanguage]].
+    */
+  def convert(convertible: it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState, language: ProgrammingLanguage,
+      dependencies: Set[BeDependency]): PipelineResult[ConvertedState] = ConvertibleReading.converting((convertible, language, dependencies))
+
+  /** `state` with its module `module` converted to `language` (read alone with the state's dependencies, then written in
+    * `language` under the same path), with what converting reports and the dependencies the result yields; the other
+    * modules stay. Used where a module is shown in another language than its own.
+    */
+  def convertModule(state: ProgrammingStateTextBased, module: ModuleId, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
+    ConvertibleReading.convertingModule((state, module, language))
 
   /** `raw` read to the shared tree, with the patterns reading applied, where the bound parts come from and the libraries
     * it calls: each language's modules read by its frontend, merged at the language-independent layer and bound to the
@@ -123,7 +139,7 @@ object ProgrammingStateConverter {
 
   /** The known libraries `raw`'s program calls, whether it depends on them or not ([[ReadProgram.calledLibraries]]);
     * none when it does not read. Reading never adds them: an editor or exercise reading text without a context adds
-    * them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.withDependencies]]).
+    * them explicitly ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.updateDependencies]]).
     */
   def calledLibraries(raw: RawProgram): Set[BeDependency] = read(raw).toOption.fold(Set.empty)(_.calledLibraries)
 
@@ -168,8 +184,8 @@ object ProgrammingStateConverter {
     * to shared built-ins, per line ([[IntrinsicLine]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
-    val raw = state match {
-      case value: ProgrammingStateInternalRepresentation => Some(value.raw)
+    val raw = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+      case value: ProgrammingStateTextBased => Some(value.raw)
       case _ => None
     }
     val definitions = ConversionAnalysis.definitionsOf(raw)
@@ -287,7 +303,7 @@ object ProgrammingStateConverter {
   /** The classes of a Java state, or the module code and classes of a Python state, as a UML class diagram, each box
     * keyed by the owner that stores it.
     */
-  def umlDiagram(state: ProgrammingStateInternalRepresentation): UmlClassDiagram =
+  def umlDiagram(state: ProgrammingStateTextBased): UmlClassDiagram =
     Pipelines.textReading(state.associatedLanguage).fold(UmlClassDiagram(Nil))(_.stateDiagram(state))
 
   /** Read-only «library» boxes of a program in `language` (Java or Python) depending on `dependencies`: their classes or

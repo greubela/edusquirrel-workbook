@@ -4,7 +4,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceLines, SourceSpan}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 /** Warnings at the spans reading records: what it cannot represent and what binding leaves unsupported. */
 private[analysis] object ParsedSourceWarnings {
@@ -17,7 +17,7 @@ private[analysis] object ParsedSourceWarnings {
     * ([[ProgrammingStateConverter.unsupportedParts]]), each warning once, then the placeholders binding to the state's
     * dependencies made where reading had a supported form ([[bound]]).
     */
-  def located(state: ProgrammingStateInternalRepresentation, syntaxWarnings: Seq[SourceWarning]): Seq[SourceWarning] = {
+  def located(state: ProgrammingStateTextBased, syntaxWarnings: Seq[SourceWarning]): Seq[SourceWarning] = {
     val text = state.text
     val known = (syntaxWarnings ++ ProgrammingStateConverter.unsupportedParts(state.raw).map(part => at(text,
       if part.unreadable then SourceWarning.Kind.Unreadable else SourceWarning.Kind.Unsupported, part.label, part.span))).distinct

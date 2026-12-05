@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo}
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, RawProgram, SourceKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -51,11 +51,11 @@ object ProgramImport {
     */
   def detect(text: String, preferred: ProgrammingLanguage): ProgrammingLanguage = {
     def snap = text.trim.startsWith("<") && ProgrammingStateConverter.readState(text, SnapLanguage).toOption.exists {
-      case project: ProgrammingStateSnapScalaModel => project.model.project.nonEmpty
+      case project: ProgrammingStateSnapStructured => project.model.project.nonEmpty
       case _ => false
     }
     def unparsable(language: ProgrammingLanguage): Int = ProgrammingStateConverter.readState(text, language).toOption match {
-      case Some(state: ProgrammingStateInternalRepresentation) => ProgrammingStateConverter.source(state.text, language).unreadable.size
+      case Some(state: ProgrammingStateTextBased) => ProgrammingStateConverter.source(state.text, language).unreadable.size
       case _ => Int.MaxValue
     }
     if snap then SnapLanguage
@@ -110,10 +110,10 @@ object ProgramImport {
       case _ => ProgrammingStateConverter.toBeExpression(program)
     }
     val read = reading.toOption
-    val text = read.collect { case state: ProgrammingStateInternalRepresentation => state.raw }
+    val text = read.collect { case state: ProgrammingStateTextBased => state.raw }
     val called = ProgrammingStateConverter.calledLibraries(text.getOrElse(program))
     val notAllowed = (held ++ called ++ read.fold(Set.empty)(_.availableDependencies)) -- allowed
-    val limited = reading.map(_.dependingOn(allowed))
+    val limited = reading.map(_.updateDependencies(_ => allowed))
     val converted = limited.toOption.fold(limited)(ProgrammingStateConverter.convertToLanguage(_, target))
     val (conversion, changes) = limited.toOption match {
       case Some(state) =>

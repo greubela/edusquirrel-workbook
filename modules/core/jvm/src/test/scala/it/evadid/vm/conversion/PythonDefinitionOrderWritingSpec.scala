@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.test.CPythonRuntime
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -19,7 +19,7 @@ class PythonDefinitionOrderWritingSpec extends FunSuite {
   }
 
   private def written(text: String, from: ProgrammingLanguage, to: ProgrammingLanguage): String =
-    ProgrammingStateInternalRepresentation.of(ProgrammingStateConverter.toBeExpression(ProgrammingStateInternalRepresentation.fromRaw(text, from)).orThrow,
+    ProgrammingStateTextBased.of(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.fromRaw(text, from)).orThrow,
       to).text
 
   /** `text` written as Python, which reads back to the same program and is written again as it is. */

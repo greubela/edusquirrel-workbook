@@ -5,11 +5,11 @@ import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineLayer, PipelineStepInfo, PipelineSteps, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WritingPattern, WrittenPart, WrittenProgram}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateSnapScalaModel, SnapStateMetaInformation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateSnapStructured, SnapStateMetaInformation}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** Snap project XML: the whole program is one project, its global code, with its meta information in the scene header
-  * ([[ProgrammingStateSnapScalaModel.projectXml]]); it is not split into modules. Its steps apply its patterns
+  * ([[ProgrammingStateSnapStructured.projectXml]]); it is not split into modules. Its steps apply its patterns
   * ([[SnapWritingPatterns]]), write the program's document ([[document]], which converter 3 is too), then the
   * document's XML ([[stepInfo]]).
   */
@@ -32,7 +32,7 @@ private[vm] object SnapWriter extends LanguageWriter {
   /** A written document as the program's one part, its project XML. */
   private def project(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): WrittenProgram =
     WrittenProgram(kind, None, Vector(WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("project"), "project",
-      ProgrammingStateSnapScalaModel(document, meta).projectXml)))
+      ProgrammingStateSnapStructured(document, meta).projectXml)))
 
   /** A program the patterns were applied to as project XML; the unused code stays in place (detached scripts). */
   override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): WrittenProgram = {

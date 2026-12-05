@@ -3,7 +3,7 @@ package it.evadid.vm.editing.text
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -21,7 +21,7 @@ class JavaMethodEditingSpec extends FunSuite {
 
   /** The `main` the program `source` starts at ([[ProgramEntryPoint.java]]), relative to its class's source. */
   private def initialMethod(source: String): Option[FunctionDeclaration] =
-    ProgramEntryPoint.java(ProgrammingStateInternalRepresentation.fromRaw(source, Java)) match {
+    ProgramEntryPoint.java(ProgrammingStateTextBased.fromRaw(source, Java)) match {
       case ProgramEntryPoint.Java.Method(_, function) => Some(function)
       case _ => None
     }

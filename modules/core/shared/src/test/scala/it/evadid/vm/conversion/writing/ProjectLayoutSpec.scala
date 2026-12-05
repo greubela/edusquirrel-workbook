@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -110,7 +110,7 @@ class ProjectLayoutSpec extends FunSuite {
       |    helper()
       |main()
       |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
-  private val fromSnap = ProgrammingStateSnapScalaModel.fromRaw(raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), detached)
+  private val fromSnap = ProgrammingStateSnapStructured.fromRaw(raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), detached)
     .modules.head.text).toBeExpression
 
   for (name, program) <- Seq("Java" -> program, "Python" -> detached, "Snap" -> fromSnap) do
@@ -169,7 +169,7 @@ class ProjectLayoutSpec extends FunSuite {
     val written = raw(ProgrammingProjectFormat.SingleFile(python), script)
     assertEquals(written.modules.map(module => (module.id.path, module.text)), Vector("main.py" -> "# Zählt.\nfor i in range(3):\n    print(i)\n"))
     assertEquals(written.dependencies, Set.empty, "plain source keeps no libraries")
-    val snap = ProgrammingStateSnapScalaModel.mini
+    val snap = ProgrammingStateSnapStructured.mini
     val project = raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), snap)
     assertEquals(project.modules.map(_.text), Vector(snap.projectXml))
     assertEquals(project.dependencies, Set.empty, "its scene header holds them")

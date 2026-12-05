@@ -4,13 +4,13 @@ import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Pr
 import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 class ConversionAnalysisSpec extends FunSuite {
-  private def state(text: String, language: ProgrammingLanguage): ProgrammingStateInternalRepresentation =
+  private def state(text: String, language: ProgrammingLanguage): ProgrammingStateTextBased =
     ProgrammingState.fromRaw(text, language) match {
-      case value: ProgrammingStateInternalRepresentation => value
+      case value: ProgrammingStateTextBased => value
       case other => fail(s"not a text state: $other")
     }
 

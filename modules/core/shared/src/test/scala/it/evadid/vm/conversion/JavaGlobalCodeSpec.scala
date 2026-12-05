@@ -42,16 +42,16 @@ class JavaGlobalCodeSpec extends FunSuite {
     .asInstanceOf[BeStartProgram]
 
   test("a class's start, static fields and static methods are global code, with main as the entry function") {
-    val start = program(ProgrammingStateInternalRepresentation.fromRaw(classText, Java, KnownDependencies.libraries))
+    val start = program(ProgrammingStateTextBased.fromRaw(classText, Java, KnownDependencies.libraries))
     assertEquals(EntryFunction.entryClass(start), None)
     assert(EntryFunction.of(start).nonEmpty)
     assert(!start.subtree.exists(_.isInstanceOf[BeDefineClass]), start.toString)
-    assertEquals(drawing(ProgrammingStateInternalRepresentation.fromRaw(classText, Java, KnownDependencies.libraries)), List(10.0))
+    assertEquals(drawing(ProgrammingStateTextBased.fromRaw(classText, Java, KnownDependencies.libraries)), List(10.0))
   }
 
   test("Java prints global code as Main, and every language keeps the program") {
-    val raw = ProgrammingStateInternalRepresentation.fromRaw(classText, Java, KnownDependencies.libraries)
-    assertEquals(ProgrammingStateInternalRepresentation.of(raw.toBeExpression, Java).toString, classText)
+    val raw = ProgrammingStateTextBased.fromRaw(classText, Java, KnownDependencies.libraries)
+    assertEquals(ProgrammingStateTextBased.of(raw.toBeExpression, Java).toString, classText)
     for language <- Seq(Python, SnapLanguage, Java) do {
       val back = converted(converted(raw, language), Java)
       assertEquals(back.toString, classText, s"via $language")
@@ -87,7 +87,7 @@ class JavaGlobalCodeSpec extends FunSuite {
       "class Second {\n    public static void main(String[] args) {\n        Turtle.forward(2);\n    }\n}"
     val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
     assertEquals(drawing(state), List(1.0))
-    assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateInternalRepresentation].raw).orThrow.map(_.owner.label),
+    assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateTextBased].raw).orThrow.map(_.owner.label),
       Vector("First", "Second"))
     assert(program(state).startSequence.get.body.exists {
       case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == "main2"

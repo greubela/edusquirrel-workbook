@@ -21,18 +21,18 @@ import upickle.default.{read, write}
   */
 class NativeSnapFormatSpec extends FunSuite {
   /** XML files of a directory by file name, each read once and parsed once for the whole suite. */
-  private def projects(directory: java.nio.file.Path): Map[String, (String, ProgrammingStateSnapScalaModel)] = {
+  private def projects(directory: java.nio.file.Path): Map[String, (String, ProgrammingStateSnapStructured)] = {
     val files = Files.list(directory)
     val names = try scala.jdk.CollectionConverters.IteratorHasAsScala(files.iterator()).asScala
       .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally files.close()
     names.map { name =>
       val xml = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
-      name -> (xml, ProgrammingStateSnapScalaModel.fromRaw(xml, KnownDependencies.libraries))
+      name -> (xml, ProgrammingStateSnapStructured.fromRaw(xml, KnownDependencies.libraries))
     }.toMap
   }
   private lazy val native = projects(NativeSnapFixtures.directory)
   private lazy val published = projects(NativeSnapFixtures.embroideryProjects)
-  private def nativeState(name: String): ProgrammingStateSnapScalaModel = native(name)._2
+  private def nativeState(name: String): ProgrammingStateSnapStructured = native(name)._2
   private def model(name: String): Document = nativeState(name).model
   private def nodes(document: Document): Vector[SnapElement] = document.root +: document.root.descendants
   private def python(state: ProgrammingState): String = state.toPythonState.toString
@@ -45,7 +45,7 @@ class NativeSnapFormatSpec extends FunSuite {
       val document = state.model
       assertEquals(document.toXml, xml, s"$name: the model writes back exactly what was saved")
       assertEquals(read[Document](write(document)), document, name)
-      assertEquals(read[ProgrammingStateSnapScalaModel](write(state)).model.toXml,
+      assertEquals(read[ProgrammingStateSnapStructured](write(state)).model.toXml,
         it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml), name)
       assert(document.project.exists(_.scenes.nonEmpty), name)
       if savedNatively then assert(document.project.exists(_.app.exists(_.startsWith("Snap!"))), s"$name: saved by the bundled editor")
@@ -75,7 +75,7 @@ class NativeSnapFormatSpec extends FunSuite {
 
   test("our writer's programs mean the same program after the native editor saved them") {
     NativeSnapFixtures.programs.foreach { (name, program) =>
-      val ours = program.toSnapScalaModel
+      val ours = program.toSnapStructured
       val (xml, saved) = native(s"$name.xml")
       assertEquals(python(saved), python(ours), name)
       assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, s"$name: every call resolves natively")

@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
@@ -8,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaCommitControls
 import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -27,9 +29,9 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 final class CodeComponentCommits(
     state: Var[CodeComponentEditorState],
-    answer: Var[ProgrammingStateInternalRepresentation],
-    partialAnswer: Option[Var[ProgrammingStateInternalRepresentation]],
-    temporaryAnswer: Option[Var[ProgrammingStateInternalRepresentation]],
+    answer: Var[ProgrammingStateTextBased],
+    partialAnswer: Option[Var[ProgrammingStateTextBased]],
+    temporaryAnswer: Option[Var[ProgrammingStateTextBased]],
     commitRequests: EventStream[Unit],
     commitDelay: Int
 ) extends EvaCommitControls {
@@ -54,11 +56,11 @@ final class CodeComponentCommits(
     }
   }
 
-  /** The opened answer in definition order where it changes ([[ProgrammingStateInternalRepresentation.inDefinitionOrder]]),
+  /** The opened answer in definition order where it changes ([[ProgrammingStateTextBased.inDefinitionOrder]]),
     * with the answer it was computed from: computed once per editor with a `temporaryAnswer`, in a Future, and written
     * once as it; none without one.
     */
-  private val definitionOrder: EventStream[(ProgrammingStateInternalRepresentation, ProgrammingStateInternalRepresentation)] =
+  private val definitionOrder: EventStream[(ProgrammingStateTextBased, ProgrammingStateTextBased)] =
     temporaryAnswer.fold(EventStream.empty) { _ =>
       val opened = answer.now()
       EventStream.fromFuture(Future(opened.inDefinitionOrder.map(opened -> _)), emitOnce = true).collect { case Some(found) => found }
@@ -122,7 +124,7 @@ final class CodeComponentCommits(
 
 object CodeComponentCommits {
   /** The committed program and its drafts, which commits are computed from. */
-  private final case class Drafted(program: ProgrammingStateInternalRepresentation, drafts: ProgramCommits.Drafts)
+  private final case class Drafted(program: ProgrammingStateTextBased, drafts: ProgramCommits.Drafts)
   private object Drafted {
     def of(state: CodeComponentEditorState): Drafted = Drafted(state.fullProgram, state.uncommittedChanges)
   }

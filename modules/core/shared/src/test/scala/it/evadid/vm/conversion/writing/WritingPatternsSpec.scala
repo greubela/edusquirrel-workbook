@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.javacode.JavaWritingPatterns
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer}
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 /** Each writer's patterns: listed per language, applied as their own Writing steps, reported with a message in English
@@ -61,7 +61,7 @@ class WritingPatternsSpec extends FunSuite {
       "    static void draw() {\n        draw(5);\n    }\n\n    public static void main(String[] args) {\n        draw();\n    }\n}", Java)
     assertEquals(applied(java, Python),
       Vector("Python defines one function per name: the overload draw(size) is written as draw_1 and stays so."))
-    val python = converted(java, Python).orThrow.asInstanceOf[ProgrammingStateInternalRepresentation]
+    val python = converted(java, Python).orThrow.asInstanceOf[ProgrammingStateTextBased]
     assert(python.text.contains("def draw_1(size: int):") && python.text.contains("draw_1(5)"), python.text)
     assertEquals(applied(python, Python), Vector.empty, "the written names need no renaming")
     assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)

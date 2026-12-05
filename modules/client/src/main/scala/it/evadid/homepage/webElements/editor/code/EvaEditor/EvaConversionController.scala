@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.{ConversionAnalysis, TargetConversion}
 import it.evadid.vm.conversion.layer.PipelineResult
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -124,7 +124,7 @@ object EvaConversionController {
   final case class Analysed(state: ProgrammingState, analysis: ConversionAnalysis) {
     /** The program text the analysis's locations refer to: the text of a Java or Python answer. */
     def text: Option[String] = state match {
-      case value: ProgrammingStateInternalRepresentation => Some(value.text)
+      case value: ProgrammingStateTextBased => Some(value.text)
       case _ => None
     }
   }

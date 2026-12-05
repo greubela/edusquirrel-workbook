@@ -41,7 +41,7 @@ class ProgrammingStateSnapXmlCleanupSpec extends FunSuite {
 
   test("large regenerated image payloads are excluded from the serialized state") {
     val payload = "A" * (1024 * 1024)
-    val clean = ProgrammingStateSnapScalaModel.fromRaw(
+    val clean = ProgrammingStateSnapStructured.fromRaw(
       SnapGeneratedImages.remove(s"<project><thumbnail>$payload</thumbnail><stage><pentrails>$payload</pentrails><scripts/></stage></project>"))
     assertEquals(clean.toSnapXml, "<project><stage><scripts/></stage></project>")
     val serialized = ProgrammingState.serializer.serialize(clean)
@@ -50,10 +50,10 @@ class ProgrammingStateSnapXmlCleanupSpec extends FunSuite {
   }
 
   test("canonical Snap projects retain custom definitions and canvas layout byte for byte") {
-    val original = ProgrammingStateSnapScalaModel.mini.toSnapXml
+    val original = ProgrammingStateSnapStructured.mini.toSnapXml
     val cleaned = SnapGeneratedImages.remove(original.replace("</project>", "<thumbnail>preview</thumbnail></project>"))
     assertEquals(cleaned, original)
     assertEquals(ProgrammingState.fromRaw(cleaned, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage).toPythonCode,
-      ProgrammingStateSnapScalaModel.mini.toPythonCode)
+      ProgrammingStateSnapStructured.mini.toPythonCode)
   }
 }

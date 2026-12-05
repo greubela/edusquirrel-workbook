@@ -15,9 +15,9 @@ import munit.FunSuite
 class ProgrammingStateSerializationSpec extends FunSuite {
   private val serializer = ProgrammingState.serializer
   private val python = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python, KnownDependencies.libraries)
-  private val rawJava = ProgrammingStateInternalRepresentation.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }", Java, Set(KnownDependencies.turtle))
+  private val rawJava = ProgrammingStateTextBased.fromRaw("class Main { public static void main(String[] args) { Turtle.forward(1); } }", Java, Set(KnownDependencies.turtle))
   private val moduleJava = rawJava
-  private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapScalaModel)
+  private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapStructured)
 
   test("the current schema keeps each state; only Snap's carries meta information") {
     states.foreach(state => assertEquals(serializer.deserialize(serializer.serialize(state)), state))
@@ -28,9 +28,9 @@ class ProgrammingStateSerializationSpec extends FunSuite {
 
   test("Java and Python states persist their Layer 0 program by explicit names, never their trees") {
     assertEquals(serializer.serialize(ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle))),
-      """{"$type":"InternalRepresentation","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(1)"}],"dependencies":["Turtle"]}}""")
+      """{"$type":"TextBased","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(1)"}],"dependencies":["Turtle"]}}""")
     assertEquals(serializer.serialize(rawJava),
-      """{"$type":"InternalRepresentation","value":{"modules":[{"path":"main.java","kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
+      """{"$type":"TextBased","value":{"modules":[{"path":"main.java","kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
   }
 
   test("unfinished drafts, Unicode, line separators and expressions round-trip as JSON, MessagePack and interaction content") {
@@ -40,7 +40,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     List("", " ", "\t\r\n\n  ", "🐢\r\n\u0000").flatMap(code => List(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries), ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)))
       .foreach(state => assertEquals(upickle.default.read[ProgrammingState](write(state)), state))
     val drafts: List[ProgrammingState] = List(ProgrammingState.fromRaw("\tdef unfinished(\r\n  ", Python, KnownDependencies.libraries),
-      ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java, KnownDependencies.libraries), xml, xml.toSnapScalaModel,
+      ProgrammingState.fromRaw("\r\npublic class Drawing {\t", Java, KnownDependencies.libraries), xml, xml.toSnapStructured,
       ProgrammingStateBeExpression.of(BeExpression.pass), java.toBeExpression)
     val interactions = List(ProgrammingExercise("regular").interactionFormat.stateSerializer,
       ProgrammingExerciseFullJava("java").interactionFormat.stateSerializer)
@@ -72,17 +72,22 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     val source = "public class Drawing {\n  static void square(int side) {\n    Turtle.forward(side);\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
     val java = serializer.deserialize(s"""{"$$type": "JavaStructured", "value": {"$$type": "ProgrammingStateJavaStructured", "definedClasses": [[{"$$type": "BeEntityNamePartsBased", "languageMapWithPartsString": [["AllLanguages", "Drawing"]]}, ${ujson.Str(source).render()}]], "usesDependencies": ["Turtle"]}}""")
     java match {
-      case state: ProgrammingStateInternalRepresentation =>
-        // Read again from its text, which the current construction structures.
-        assertEquals(state.text, source)
-        assertEquals(state.availableDependencies, Set(KnownDependencies.turtle))
-        assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(25.0))
-        // Written again, it has the current schema.
-        assert(serializer.serialize(state).startsWith("{\"$type\":\"InternalRepresentation\""), serializer.serialize(state))
-      case other => fail(s"expected a Java state, read $other")
+      // Held unconverted: the conversion reads its text, which the current construction structures.
+      case pseudo @ PseudoProgrammingState(_: GdpDeployedData.DeployedAnswer, _) =>
+        val written = serializer.serialize(pseudo)
+        assert(written.startsWith("{\"$type\":\"Pseudo\"") && !written.contains("usesDependencies"), written)
+        assertEquals(serializer.deserialize(written), pseudo)
+        pseudo.converted.orThrow.state match {
+          case state: ProgrammingStateTextBased =>
+            assertEquals(state.text, source)
+            assertEquals(state.availableDependencies, Set(KnownDependencies.turtle))
+            assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(25.0))
+          case other => fail(s"expected a Java state, converted $other")
+        }
+      case other => fail(s"expected a deployed answer, read $other")
     }
     val read = serializer.deserialize("""{"$type":"PythonStructured","value":{"$type":"ProgrammingStatePythonStructured","definedClasses":[],"mainScript":"forward(1)","usesDependencies":["Turtle"]}}""")
-    assertEquals(read, ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle)))
+    assertEquals(ProgrammingState.readable(read), ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle)))
   }
 
   test("unreadable data still fails, in neither schema, instead of substituting another answer") {

@@ -22,8 +22,8 @@ import scala.util.{Failure, Success, Try}
 object RoundTripChecks {
   def text(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): String = language match {
     // These state constructors use the writing routes, and compose their modules for export (imports before classes).
-    case Python => ProgrammingStateInternalRepresentation.of(program, Python, English).toString
-    case Java => ProgrammingStateInternalRepresentation.of(program, Java, English).toString
+    case Python => ProgrammingStateTextBased.of(program, Python, English).toString
+    case Java => ProgrammingStateTextBased.of(program, Java, English).toString
     case other => throw IllegalArgumentException(s"No round trip for $other")
   }
 
@@ -130,7 +130,7 @@ object RoundTripChecks {
         val otherText = converted.toString
         // The text read again as an editor reads it.
         def reread: ProgrammingState = converted match {
-          case text: ProgrammingStateInternalRepresentation => text.withText(otherText)
+          case text: ProgrammingStateTextBased => text.withText(otherText)
           case state => throw IllegalStateException(s"No text state: $state")
         }
         Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {

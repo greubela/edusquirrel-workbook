@@ -27,7 +27,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
     val exercise = ProgrammingExercise("reset-program")
     inOpenWorkbook(exercise) {
-      val changed = ProgrammingStateInternalRepresentation.fromRaw("print(42)", Python)
+      val changed = ProgrammingStateTextBased.fromRaw("print(42)", Python)
       pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
       val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")),
         projectImport = specLabels.projectImport.copy(button = Val("import")))
@@ -92,10 +92,10 @@ class EvaEditorSpec extends EditorDomSuite {
   test("startup follows each state representation independently of tab order") {
     val sources = Seq[ProgrammingState](
       ProgrammingState.fromRaw("unfinished(", Python),
-      ProgrammingStateInternalRepresentation.fromRaw("forward(1)", Python),
+      ProgrammingStateTextBased.fromRaw("forward(1)", Python),
       ProgrammingState.fromRaw("class Unfinished {", Java),
-      ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java),
-      ProgrammingStateSnapScalaModel.mini,
+      ProgrammingStateTextBased.fromRaw("class Drawing {}", Java),
+      ProgrammingStateSnapStructured.mini,
       ProgrammingState.fromRaw("forward(1)", Python).toBeExpression)
     sources.foreach { source =>
       val f = new Fixture(source, List(Java, EvaLanguage, Python, SnapLanguage))
@@ -109,7 +109,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("language tabs appear only when there is more than one language") {
     def tabCount(languages: List[ProgrammingLanguage]): Int = {
-      val f = new Fixture(ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java), languages)
+      val f = new Fixture(ProgrammingStateTextBased.fromRaw("class Drawing {}", Java), languages)
       try dom.document.querySelectorAll(".eva-editor [role=tab]").length finally f.close()
     }
     assertEquals(tabCount(List(Java)), 0)
@@ -126,7 +126,7 @@ class EvaEditorSpec extends EditorDomSuite {
           override lazy val toolbarControls: Element = div(dataAttr("spec-controls") := lang.name)
         } else HtmlAppElement(div("plain"))
     }
-    val state = Var[ProgrammingState](ProgrammingStateInternalRepresentation.fromRaw("class Drawing {}", Java))
+    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Drawing {}", Java))
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(SnapLanguage, Java))), EvaTestContext.environment(specLabels),
       Some(List(tab(SnapLanguage, controls = false), tab(Java, controls = true))))
     val close = mount(editor.getDomElement())
@@ -134,12 +134,12 @@ class EvaEditorSpec extends EditorDomSuite {
     def controls = toolbar.querySelectorAll("[data-spec-controls]").toList.map(_.getAttribute("data-spec-controls"))
     assertEquals(toolbar.querySelectorAll("[role=tablist]").length, 1)
     assertEquals(controls, List("Java"))
-    state.set(ProgrammingStateSnapScalaModel.mini)
+    state.set(ProgrammingStateSnapStructured.mini)
     try assertEquals(controls, Nil) finally close()
   }
 
   test("a missing native tab leaves the answer intact until an external entity selects one") {
-    val source = ProgrammingStateInternalRepresentation.fromRaw("forward(1)", Python)
+    val source = ProgrammingStateTextBased.fromRaw("forward(1)", Python)
     val f = new Fixture(source, List(Java))
     assertEquals(f.state.now(), source)
     assertEquals(f.created.now(), Vector.empty)
@@ -175,7 +175,7 @@ class EvaEditorSpec extends EditorDomSuite {
     f.editor.setActiveTab(SnapLanguage).flatMap { _ =>
       assertEquals(f.state.now().associatedLanguage, SnapLanguage)
       assertEquals(drawing(f.state.now()), expected)
-      val types = f.state.now().toSnapScalaModel.toSnapScalaModel.model.root.descendants.collect {
+      val types = f.state.now().toSnapStructured.toSnapStructured.model.root.descendants.collect {
         case definition: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.BlockDefinition => definition.blockType.map(_.xml)
       }
       assertEquals(types.toSet, Set[Option[String]](Some("reporter"), Some("predicate")))
@@ -395,7 +395,7 @@ class EvaEditorSpec extends EditorDomSuite {
       click(tab("Python"))
       eventually(f.state.now().associatedLanguage == Python, "the click converts the committed answer", attempts = 1000)
     }.map { _ =>
-      assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation].text
+      assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased].text
         .contains("forward(2)"), "the switch converts the answer committed before it")
     }.andThen { case _ => f.close() }
   }

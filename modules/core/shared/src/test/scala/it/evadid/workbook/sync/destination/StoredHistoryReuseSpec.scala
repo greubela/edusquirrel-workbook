@@ -101,11 +101,16 @@ class StoredHistoryReuseSpec extends FunSuite {
     changed(deployed)
   }
 
+  // Deployed answers are read unconverted (pseudo states); their conversion is one cached pipeline result.
   test("a deployed answer is converted once, however often its records are read") {
     val saved = deployed
     val first = InteractionHistoryJson.deserialize(saved).typedAs(format).answerEvents.map(event => event.eventId -> event.newState).toMap
     val again = InteractionHistoryJson.deserialize(saved).typedAs(format).answerEvents
     assertEquals(again.size, answers)
-    assert(again.forall(event => first(event.eventId) eq event.newState))
+    def converted(state: ProgrammingState) = state match {
+      case pseudo: it.evadid.workbook.interactions.programming.state.PseudoProgrammingState => pseudo.converted
+      case other => fail(s"a deployed answer is held unconverted, read $other")
+    }
+    assert(again.forall(event => first(event.eventId) == event.newState && (converted(first(event.eventId)) eq converted(event.newState))))
   }
 }

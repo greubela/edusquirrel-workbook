@@ -73,7 +73,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
   private lazy val compiled = JavaTestRuntime.Batch(
     (programs.map(_._2) ++ arcs ++ List("circle(30, 90)\n", "circle(20)\n")).map(python => python -> (() =>
       ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Java).toOption
-        .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateInternalRepresentation].toString)) :+
+        .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateTextBased].toString)) :+
       ("stroke" -> (() => strokeProgram)))
 
   programs.foreach { (label, python) =>

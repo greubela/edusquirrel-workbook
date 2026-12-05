@@ -96,7 +96,7 @@ class ParsedStructureSpec extends FunSuite {
 
   /** Java whose `Main` holds module code (`mainIsModule`), as Python's top level does: their trees are the same. */
   private def moduleJava(source: String): ProgrammingState = {
-    val raw = ProgrammingStateInternalRepresentation.fromRaw(source, Java, KnownDependencies.libraries)
+    val raw = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     raw
   }
   private def java(members: String, main: String) =
@@ -138,7 +138,7 @@ class ParsedStructureSpec extends FunSuite {
 
   test("Snap builds the same tree, its scene header keeping the variables' types") {
     val python = "limit = 10\ntotal = 0\nwhile total < limit:\n    total = total * 2 + 1\nif total > 12:\n    forward(total - limit)\nelse:\n    turn_left(total % 4)\n"
-    val snap = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapScalaModel
+    val snap = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapStructured
     assert(snap.toSnapXml.contains("<block s=\"doUntil\">"), snap.toSnapXml)
     assertEquals(outlineOf(snap), "[limit: int = 10; total: int = 0; while [(total < limit)] [total: int = ((total * 2) + 1)]; " +
       "if [(total > 12)] [turtle.forward((total - limit))] else [turtle.left((total % 4))]]")

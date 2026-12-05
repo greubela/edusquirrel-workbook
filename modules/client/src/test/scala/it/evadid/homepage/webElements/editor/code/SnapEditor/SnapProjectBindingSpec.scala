@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import SnapProjectBindingSpec.FakeNative
 
@@ -14,7 +14,7 @@ class SnapProjectBindingSpec extends FunSuite {
   private def clean(code: String) = s"<project><stage><scripts>$code</scripts></stage></project>"
 
   /** A binding whose native editor shows `answer` as `native` (Snap's serialization of it). */
-  private def opened(answer: String, native: String): (Var[Option[ProgrammingStateSnapScalaModel]], FakeNative, SnapProjectBinding) = {
+  private def opened(answer: String, native: String): (Var[Option[ProgrammingStateSnapStructured]], FakeNative, SnapProjectBinding) = {
     val project = Var(Option(model(answer)))
     val editor = FakeNative()
     editor.xml = Some(native)
@@ -28,7 +28,7 @@ class SnapProjectBindingSpec extends FunSuite {
     val native = FakeNative()
     val binding = SnapProjectBinding(project, native)
     val owner = new ManualOwner
-    var published = List.empty[ProgrammingStateSnapScalaModel]
+    var published = List.empty[ProgrammingStateSnapStructured]
     project.signal.changes.foreach(value => published = published ++ value)(using owner)
     try {
       native.open(project.now().get.toSnapXml)

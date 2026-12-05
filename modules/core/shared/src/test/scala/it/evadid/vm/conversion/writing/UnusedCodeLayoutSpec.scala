@@ -40,7 +40,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
       |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
 
   private def written(format: ProgrammingProjectFormat): PipelineResult[RawProgram] = ProgrammingStateConverter.toRaw(detached, format)
-  private def modules(format: ProgrammingProjectFormat): Vector[RawModule] = written(format) match {
+  private def modules(format: ProgrammingProjectFormat): Vector[TextBasedProgramModule] = written(format) match {
     case PipelineResult.Succeeded(raw, _) => raw.modules
     case failed => fail(failed.toString)
   }

@@ -3,8 +3,8 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
-  ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
+  ProgrammingStateSnapStructured}
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -14,7 +14,7 @@ class ProgramImportSpec extends FunSuite {
   private val javaClass = "public class Main {\n  public static void main(String[] args) {\n    int x = 3;\n    System.out.println(x * 2);\n  }\n}"
   private val python = "def square(x):\n    return x * x\n\nprint(square(4))\n"
   private def file(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(ModuleFormat(kind, ModuleEncoding.Source))
-  private lazy val snapXml = new String(ProgrammingStateConverter.toBytes(ProgrammingStateSnapScalaModel.mini, file(SourceKind.SnapProject)).orThrow, UTF_8)
+  private lazy val snapXml = new String(ProgrammingStateConverter.toBytes(ProgrammingStateSnapStructured.mini, file(SourceKind.SnapProject)).orThrow, UTF_8)
 
   test("detection picks the language whose parse leaves the fewest unparsable nodes, Snap XML by its content") {
     assertEquals(ProgramImport.detect(javaClass, Python), Java)
@@ -45,7 +45,7 @@ class ProgramImportSpec extends FunSuite {
     assertEquals((plan.language, plan.unsupported, plan.notAllowed), (Python, Vector.empty, Set.empty))
     val answer = plan.answer.getOrElse(fail(s"imports: ${plan.converted.failure}"))
     assertEquals((answer.associatedLanguage, answer.availableDependencies), (Java, Set(KnownDependencies.turtle)))
-    assert(answer.asInstanceOf[ProgrammingStateInternalRepresentation].text.contains("forward(100)"), answer)
+    assert(answer.asInstanceOf[ProgrammingStateTextBased].text.contains("forward(100)"), answer)
   }
 
   test("an overridden language reads the text as that language, its unreadable parts reported") {
@@ -87,7 +87,7 @@ class ProgramImportSpec extends FunSuite {
       val plan = ProgramImport.plan(raw.toOption.get, Set.empty, Java)
       assertEquals(plan.language, Java)
       assert(plan.reading.toOption.exists(_.isInstanceOf[ProgrammingStateBeExpression]), "loose code is read to the shared tree")
-      val answer = plan.answer.getOrElse(fail(s"imports: ${plan.converted.failure}")).asInstanceOf[ProgrammingStateInternalRepresentation]
+      val answer = plan.answer.getOrElse(fail(s"imports: ${plan.converted.failure}")).asInstanceOf[ProgrammingStateTextBased]
       assert(answer.text.contains("class Main {\n    static int calls = 0;"), answer.text)
       assertEquals(answer.toBeExpression.programExecution.stdout, "7\n")
     }
@@ -103,7 +103,7 @@ class ProgramImportSpec extends FunSuite {
       val plan = ProgramImport.plan(read, Set(KnownDependencies.turtle), Java)
       assertEquals((plan.language, plan.notAllowed), (Java, Set.empty))
       assert(plan.reading.toOption.exists(_.isInstanceOf[ProgrammingStateBeExpression]), "several classes are read to the shared tree")
-      val answer = plan.answer.getOrElse(fail(s"imports: ${plan.converted.failure}")).asInstanceOf[ProgrammingStateInternalRepresentation]
+      val answer = plan.answer.getOrElse(fail(s"imports: ${plan.converted.failure}")).asInstanceOf[ProgrammingStateTextBased]
       assertEquals(answer.definedClasses.keySet, Set("Main", "Helper").map(it.evadid.vm.naming.BeEntityName.fromCodeString), answer.text)
       val withoutTurtle = ProgramImport.plan(read, Set.empty, Java)
       assertEquals(withoutTurtle.notAllowed, Set(KnownDependencies.turtle))

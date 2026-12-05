@@ -21,7 +21,7 @@ class EvaEditorTabSpec extends FunSuite {
     assertEquals(tabs.find(_.language == Python).get.convert(python).toOption.get, python.toPythonState)
   }
   test("Snap conversion preserves the full typed project and opaque assets") {
-    val source = ProgrammingState.fromRaw("<project/>", SnapLanguage).toSnapScalaModel
+    val source = ProgrammingState.fromRaw("<project/>", SnapLanguage).toSnapStructured
     assertEquals(tabs.find(_.language == SnapLanguage).get.convert(source).toOption.get, source)
   }
   test("conversions bind the draft's library calls to its own dependencies") {

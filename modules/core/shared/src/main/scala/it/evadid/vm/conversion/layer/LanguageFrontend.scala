@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, RawModule, SourceKind}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, TextBasedProgramModule, SourceKind}
 import it.evadid.vm.conversion.layer.SyncPipeline
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.neutral.NeutralProgram
@@ -47,7 +47,7 @@ private[conversion] trait LanguageFrontend {
 /** A frontend reading the texts of its modules into one syntax tree per module of the node family `Node`. */
 private[conversion] trait TextFrontend extends LanguageFrontend {
   type Node[P] <: ParsedAstElement
-  final type Input = Vector[RawModule]
+  final type Input = Vector[TextBasedProgramModule]
   final type Layer[P] = SourceProgram[Node[P]]
   final type Lowered = NeutralProgram
 
@@ -58,5 +58,5 @@ private[conversion] trait TextFrontend extends LanguageFrontend {
   final def module: ModuleId = ModuleId.forKind(kind)
 
   /** A single text as the one module it is read as. */
-  final def single(text: String): Vector[RawModule] = Vector(RawModule(module, ModuleFormat(kind, ModuleEncoding.Source), text))
+  final def single(text: String): Vector[TextBasedProgramModule] = Vector(TextBasedProgramModule(module, ModuleFormat(kind, ModuleEncoding.Source), text))
 }

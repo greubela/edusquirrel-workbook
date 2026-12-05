@@ -5,12 +5,12 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateInternalRepresentation, ProgrammingState}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateTextBased, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 
 class BeProgramInterpreterSpec extends FunSuite {
-  private def java(body: String) = ProgrammingStateInternalRepresentation.fromRaw(s"public class Main {\n$body\n}", Java, KnownDependencies.libraries)
+  private def java(body: String) = ProgrammingStateTextBased.fromRaw(s"public class Main {\n$body\n}", Java, KnownDependencies.libraries)
   /** Helper methods called directly, with an empty startup. */
   private def withEmptyMain(methods: String) =
     java(methods + "\n    public static void main(String[] args) {\n    }").toBeExpression

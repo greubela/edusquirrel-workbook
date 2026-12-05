@@ -14,7 +14,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import it.evadid.workbook.history.InteractionHistory
 import upickle.default.*
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import scala.util.Try
@@ -33,7 +33,7 @@ case class ProgrammingExercise(
   override val associatedFactory = ProgrammingExercise.factory
 
   /** A small Snap project, depending on the exercise's libraries (every library by default). */
-  override val defaultValue: ProgrammingState = ProgrammingStateSnapScalaModel.mini.withDependencies(dependencies)
+  override val defaultValue: ProgrammingState = ProgrammingStateSnapStructured.mini.updateDependencies(_ ++ dependencies)
   override val gradingElements = testSuite.toList.flatMap(_.graders)
   override val annotationElements = List(ProgramTraceAnnotator())
 
