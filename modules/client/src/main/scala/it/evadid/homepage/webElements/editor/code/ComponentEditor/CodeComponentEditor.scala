@@ -40,6 +40,10 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
   * ([[CodeComponentAnalysis]]) and [[UncommittedMarks]] give what the code editors show over the program text
   * ([[ProgramOverlays]]) and the diagram's notes and flags.
   *
+  * Its modules in `language` are edited one at a time: the diagram shows all their classes, choosing one edits its
+  * module ([[CodeComponentCommits.focusOn]]), and Program Mode of several modules asks before merging them into one
+  * ([[ProgrammingStateConverter.mergeModules]], a MINOR change).
+  *
   * Bound to a `central` answer, the editor shows only its modules in `language`; for each module of another language
   * it asks whether to convert it (the pipeline's [[ProgrammingStateConverter.convertModule]], what it reports and the
   * dependencies it yields): «Convert and display» writes the converted module as a MINOR change, «Show in original
@@ -131,7 +135,15 @@ final class CodeComponentEditor(
   /** The class diagram of the committed program, which the mode, the selection and what the editor shows follow. */
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
-  private val structure = language.structure(state, navigation.choose, structureButtonsShown)
+  private val structure = language.structure(state, navigation.choose, structureButtonsShown, commits.addModule)
+
+  /** Edits the module holding the diagram class `umlClass` (its drafts committed first): the state the editor then has. */
+  private def focusOn(umlClass: it.evadid.vm.naming.BeEntityName): CodeComponentEditorState =
+    state.now().moduleOf(umlClass).fold(state.now())(commits.focusOn)
+
+  /** The structure buttons of `umlClass`, acting on its module. */
+  private def acting(umlClass: UmlClass, actions: Seq[CodeComponentLanguage.Action]): Seq[CodeComponentLanguage.Action] =
+    actions.map(action => action.copy(run = () => { focusOn(umlClass.sourceKey); action.run() }))
 
   /** The modules of the central answer in another language than the editor's, which it does not show. */
   private val foreignModules: Signal[Vector[TextBasedProgramModule]] = central.fold(Val(Vector.empty[TextBasedProgramModule]))(found =>
@@ -202,8 +214,8 @@ final class CodeComponentEditor(
   private val diagram = UmlStructureSelector(diagramModel.combineWith(libraryClasses).map(_.including(_)), navigation.highlighted, choose,
     classFooter = umlClass => div(
       children <-- navigation.highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key))).combineWith(structureButtonsShown)
-        .map((selected, shown) => if shown then selected.toSeq.flatMap(structure.functionActions(umlClass, _)).map(structureButton(_)) else Nil),
-      children <-- structureButtonsShown.map(shown => if shown then structure.addMembers(umlClass).map(structureButton(_)) else Nil)),
+        .map((selected, shown) => if shown then acting(umlClass, selected.toSeq.flatMap(structure.functionActions(umlClass, _))).map(structureButton(_)) else Nil),
+      children <-- structureButtonsShown.map(shown => if shown then acting(umlClass, structure.addMembers(umlClass)).map(structureButton(_)) else Nil)),
     trailing = child.maybe <-- structureButtonsShown.map(shown => Option.when(shown)(structureButton(structure.addClass, cls := "uml-add-class"))),
     showPrivateMembers = umlConfig.map(_.shouldShowPrivateMembers),
     labels = labels.uml,
@@ -228,25 +240,37 @@ final class CodeComponentEditor(
 
   private val presentation = appearance.getOrElse(new EditorAppearance)
 
+  /** Whether the editor's answer has several modules, which the full source shows only once merged. */
+  private val severalModules: Signal[Boolean] = state.signal.map(_.fullProgram.modules.size > 1).distinct
+
   private val panel: Signal[Panel] =
-    navigation.mode.combineWith(navigation.selection, functionEditor.located.combineWith(classEditor.located)).map {
-      case (Mode.Program, _, _) => Panel.Source
-      case (Mode.Function, Some(key), (true, _)) if isFunction(key) => Panel.Function
-      case (Mode.Class, Some(_), (_, true)) => Panel.Class
+    navigation.mode.combineWith(navigation.selection, functionEditor.located.combineWith(classEditor.located), severalModules).map {
+      case (Mode.Program, _, _, true) => Panel.Merge
+      case (Mode.Program, _, _, _) => Panel.Source
+      case (Mode.Function, Some(key), (true, _), _) if isFunction(key) => Panel.Function
+      case (Mode.Class, Some(_), (_, true), _) => Panel.Class
       case _ => Panel.Empty
     }.distinct
 
   override def dismissOnOutsideClick: Boolean = false
 
-  /** Points the editors at a diagram selection: its class, and the function if one is selected. */
-  private def open(key: UmlEntityKey): Unit = {
-    val current = state.now()
-    current.diagram.sourceKey(key).foreach { className =>
-      classEditor.select(className)
-      key.member.filter(_.kind == UmlEntityKind.Attribute).foreach(member => structure.chooseAttribute(className, member.name))
-      if isFunction(key) then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
+  /** Points the editors at a diagram selection: its class (editing its module), and the function if one is selected. */
+  private def open(key: UmlEntityKey): Unit =
+    state.now().diagram.sourceKey(key).foreach { className =>
+      def show(): Unit = {
+        val current = state.now()
+        classEditor.select(className)
+        key.member.filter(_.kind == UmlEntityKind.Attribute).foreach(member => structure.chooseAttribute(className, member.name))
+        if isFunction(key) then language.function(current, key).fold(functionEditor.clear())(functionEditor.select)
+      }
+      val before = state.now()
+      if before.moduleOf(className).forall(_ == before.focus) then show()
+      else {
+        focusOn(className)
+        // Once the focused module is set (in the transaction that sets it, queued before this one).
+        new com.raquo.airstream.core.Transaction(_ => show())
+      }
     }
-  }
 
   /** What `editor` reports in `value` while its fragment is committed ([[FragmentCodeEditor.committed]]), else nothing. */
   private def onCommit[E <: FragmentCodeEditor[CodeComponentEditorState, ?], A](editor: E)(value: E => Signal[Option[A]]): Signal[Option[A]] =
@@ -271,8 +295,44 @@ final class CodeComponentEditor(
         div(cls := "java-function-editor__empty-diagram",
           strong(child.text <-- labels(Key.NoClasses)), span(child.text <-- labels(Key.NoClassesHint))))))
 
+  /** What merging the editor's modules into one (the full source's text) reports, `None` while it is computed; only in
+    * Program Mode with several modules.
+    */
+  private val merging: Signal[Option[(ProgrammingStateTextBased, PipelineResult[ConvertedState])]] =
+    panel.combineWith(state.signal.map(_.fullProgram).distinct).flatMapSwitch {
+      case (Panel.Merge, program) => EventStream.fromFuture(Future(program -> ProgrammingStateConverter.mergeModules(program, sources.language)))
+        .map(Option(_)).toSignal(None)
+      case _ => Val(None)
+    }
+
+  /** Writes the editor's modules `from` merged into one (`result`) as a MINOR change, once the drafts are committed,
+    * while the editor's answer is still `from`.
+    */
+  private def merge(from: ProgrammingStateTextBased, result: PipelineResult[ConvertedState]): Unit = {
+    commits.forceCommit()
+    result.toOption.map(_.state).foreach {
+      case merged: ProgrammingStateTextBased if state.now().fullProgram == from && answer.now() == from && !state.now().pending =>
+        partialAnswer.getOrElse(answer).set(merged)
+      case _ => ()
+    }
+  }
+
+  /** The question before the full source of several modules: what merging them reports, «Merge and display» or showing
+    * the classes instead.
+    */
+  private def mergeQuestion: Element = div(cls := "java-function-editor__merge",
+    child <-- merging.combineWith(state.signal.map(_.fullProgram.modules.map(_.id.name)).distinct, labels.all, labels.stateDialogs, humanLanguage)
+      .map { (result, modules, texts, dialogTexts, human) =>
+        EvaStateDialogs.dialog(texts(Key.MergeTitle), texts(Key.MergeDescription).replace("{count}", modules.size.toString)
+            .replace("{modules}", modules.mkString(", ")),
+          result.fold(Seq[Modifier[HtmlElement]](p(dialogTexts.analysing)))((_, found) => EvaStateDialogs.report(found, dialogTexts, human)),
+          Seq(button(typ := "button", cls := "eva-state-dialog__convert", texts(Key.MergeConvert),
+              disabled := !result.exists(_._2.toOption.nonEmpty), onClick --> (_ => result.foreach(merge))),
+            button(typ := "button", cls := "eva-state-dialog__cancel", texts(Key.MergeCancel), onClick --> (_ => switchTo(Mode.Class)))))
+      })
+
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], sourceHeading: String): String = view match {
-    case Panel.Source => sourceHeading
+    case Panel.Source | Panel.Merge => sourceHeading
     case Panel.Function => key.fold("")(language.heading(_, ofFunction = true))
     case Panel.Class => key.fold("")(language.heading(_, ofFunction = false))
     case Panel.Empty => texts(Key.SelectionHeading)
@@ -284,10 +344,14 @@ final class CodeComponentEditor(
         div(h3(cls := "java-function-editor__section-title",
             child.text <-- panel.combineWith(navigation.selection, labels.all, labels.sourceHeading).map(heading))),
         span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
-          child.text <-- labels.select(panel)(_.status))),
+          child.text <-- labels.select(panel)(_.status)),
+        // A rename whose module path another module has keeps the module's path.
+        child.maybe <-- state.signal.map(_.clashing).distinct.combineWith(labels(Key.ModuleClash)).map((clash, text) =>
+          clash.map(path => span(cls := "java-function-editor__module-clash", role := "status", text.replace("{path}", path))))),
       div(cls := "java-function-editor__editor-panel",
         child <-- panel.map {
           case Panel.Source => div(cls := "java-function-editor__source", sourceEditor.getDomElement())
+          case Panel.Merge => mergeQuestion
           case Panel.Function => functionEditor.getDomElement()
           case Panel.Class => classEditor.getDomElement()
           case Panel.Empty => div(cls := "java-function-editor__editor-placeholder",
@@ -392,6 +456,7 @@ object CodeComponentEditor {
     case Function extends Panel(Key.ViewFunction)
     case Class extends Panel(Key.ViewClass)
     case Source extends Panel(Key.ViewSource)
+    case Merge extends Panel(Key.ViewSource)
     case Empty extends Panel(Key.ViewEmpty)
   }
 

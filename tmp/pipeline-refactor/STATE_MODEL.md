@@ -41,7 +41,8 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
   dependencies)` stays the pipeline's Layer 0 (imports, archives, several languages) and is `RawText` too.
 - A text-based state's modules are Java or Python source modules (unique ids, at least one; languages may be mixed;
   the reading pipeline merges them). Its parsed forms, owners and conversions are caches derived from the text (D9),
-  never persisted. The structure editors edit single-module states.
+  never persisted. The structure editors edit one module at a time (`CodeComponentEditorState.focus`, its drafts keyed in
+  that module), the class diagram shows all modules' classes.
 - Deviation from the sketch: modules are a `Vector` (the written order is the reading order and keeps fingerprints
   stable); `convertible` exists only on `PseudoProgrammingState` (other states would need an artificial one).
 
@@ -83,7 +84,7 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 {"$type":"Pseudo","value":{"hash":"<that version's reference>","convertible":{"$type":"GdpDeployedAnswer","value":
   {"source":{"$type":"Text","text":"class Main {…}","language":"Java"},"dependencies":["Turtle"],"hash":"<same>"}}}}
 {"$type":"Pseudo","value":{"hash":"<sha-256>","convertible":{"$type":"CodeComponentEditorState","value":
-  {"fullProgram":<TextBased value>,"currentlyShowing":<StructurePath>,"uncommittedChanges":[[<StructurePath>,"text"]]}}}}
+  {"fullProgram":<TextBased value>,"focus":<ModuleId>,"currentlyShowing":<StructurePath>,"uncommittedChanges":[[<StructurePath>,"text"]]}}}}
 ```
 
 - Dependencies: a registry library (`KnownDependencies`, by its explicit key) is written as its name; any other
@@ -138,11 +139,16 @@ language», any other «Cancel». The callbacks are outward requests to the owne
 editor-listener callbacks. Eva's environment carries the page's mode (`WorkbookEvaEditor`: `InExercise`, which also
 names project downloads); Eva adds its tab switches when it creates an editor (`EvaEditorContext.mode`).
 
-Several modules of one language may stay (user, 2026-12-05: the structure editors are to edit several modules, the
-UML diagram the union of their classes); `convertModule` keeps a converted module as its own module. A view of the
-whole program as one text («program mode», planned) uses `ProgrammingStateConverter.mergeModules(state, language)`
-(step `modules-merge`): all modules read as one program and written once by the language's writer, a notice naming the
-merge; a class or function several modules define refuses it with their names.
+Several modules of one language stay (user, 2026-12-05): the structure editors edit them one at a time
+(`CodeComponentEditorState`: `focus` names the edited module, choosing a class of another module in the diagram commits
+the drafts and focuses that module; the diagram is the union of all modules' classes, Python's module box the first
+module holding module code); `convertModule` keeps a converted module as its own module. A class added in the Java
+diagram is a module of its own (`ModuleId.named`). A commit writes the focused module back in place: one that removes
+one class and adds one is a rename, the module keeping its position and following the class's name
+(`ModuleId.renamed`; a clashing path stays, with a notice). Program mode of several modules asks first, then merges
+them (`ProgrammingStateConverter.mergeModules`, step `modules-merge`, a MINOR change): all modules read as one program
+and written once by the language's writer, a notice naming the merge; a class or function several modules define
+refuses it with their names.
 
 ## Decided questions
 

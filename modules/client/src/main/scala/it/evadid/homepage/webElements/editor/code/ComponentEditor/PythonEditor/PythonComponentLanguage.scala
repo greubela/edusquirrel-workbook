@@ -58,7 +58,7 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
 
   /** Python's dialogs only add entries. */
   override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],
-      removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
+      removingShown: Signal[Boolean], addModule: (String, String) => Boolean): CodeComponentLanguage.Structure =
     PythonStructureDialog(CodeComponentLanguage.shownProgram(state), dialogLabels, reveal)
 }
 

@@ -9,10 +9,25 @@ draft is committed and holds committed text only. The one other write is an open
 
 ```scala
 final case class CodeComponentEditorState(
-    fullProgram: ProgrammingStateTextBased, // the committed program, Parsed layer + texts
-    currentlyShowing: StructurePath,                     // what the editor shows: program, class, method
-    uncommittedChanges: Map[StructurePath, String])      // drafts by definition path
+    fullProgram: ProgrammingStateTextBased, // the committed program: the editor's modules
+    focus: ModuleId,                        // the module the editors edit
+    currentlyShowing: StructurePath,        // what the editor shows: program, class, method
+    uncommittedChanges: Map[StructurePath, String], // drafts by definition path in the focused module
+    clashing: Option[String] = None)        // a rename's derived path another module has (not persisted)
 ```
+
+- **Several modules:** the editors edit one module at a time (`focused`, a one-module program the drafts and all commit
+  logic are keyed in); the class diagram is the union of all modules' classes (`diagram`, `whole`; Python's module box
+  is `ProgrammingStateTextBased.scriptModule`'s). Choosing a class of another module commits the drafts, then focuses
+  its module (`CodeComponentCommits.focusOn`, `focusedOn`; a draft that cannot commit keeps the focus). A commit writes
+  the focused module back in place (`committed`). A Java class added in the diagram is a module of its own, named after
+  the class (`withModule`, `ModuleId.named`, a MAJOR change after the drafts commit). Program Mode of several modules
+  asks first: what merging them reports (`ProgrammingStateConverter.mergeModules`), «Merge and display» (a MINOR change)
+  or «Show the classes» (Class Mode).
+- **Renames:** a commit of the focused module that removes one class and adds one renames the module (any route: class
+  editor, full source, a structure dialog), never a deletion plus an addition: the module keeps its position and its
+  text, and its path follows the class when it was derived from it, is a UUID, or names a Java file whose public class
+  it is (`ModuleId.renamed`); a path another module has (ignoring case) is kept, and the editor says so (`clashing`).
 
 - `StructurePath` is a definition path, e.g. `[class Main, function draw(int)]` (parameter types tell overloads apart;
   Python's module code is its own owner). Paths, not offsets, key drafts, so committing one draft does not move another.
@@ -150,9 +165,10 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
 - Pure commit logic: `modules/core/shared/.../vm/editing/commits/ProgramCommits.scala` (`shown`, `drafts`, `typed`,
   `sizes`, `automatic`, `forced`, `rewrites`, `pending`, `rebased`), `DraftParts.scala` and `vm/editing/text/ProgramOwners.scala` (`of`,
   `written` with the owners' pieces); tests in `ProgramCommitsSpec`, `DraftPartsSpec`, `ProgramOwnersSpec`.
-- Editor state and commits: `modules/client/.../ComponentEditor/CodeComponentEditorState.scala` and
-  `CodeComponentCommits.scala` (commits, commit status); the editor's other parts are listed under
-  [structure editors](eva-editor-programming-state.md#structure-editors). Behaviour in `JavaCodeComponentEditorSpec`.
+- Editor state: `modules/core/shared/.../vm/editing/commits/CodeComponentEditorState.scala` (`CodeComponentEditorStateSpec`);
+  commits: `modules/client/.../ComponentEditor/CodeComponentCommits.scala` (commits, commit status, focusing modules);
+  the editor's other parts are listed under [structure editors](eva-editor-programming-state.md#structure-editors).
+  Behaviour in `JavaCodeComponentEditorSpec` and, for several modules, `MultiModuleEditorSpec`.
 - Eva: `EvaCommitControls`, `EvaConversionController.switchTo`, `EvaEditor` (tab warnings, `ProgramRunState`),
   `WorkbookEvaEditor.environment` (MINOR Var, commit requests).
 

@@ -88,6 +88,11 @@ mode and selection following commits, Ctrl/Cmd+click navigation
   Python's imports between its own modules). Making each module its own neutral part, so that several modules of one
   language behave exactly like modules of different languages, needs these decisions moved to binding (a redesign of
   `JavaToNeutral`/`PythonToNeutral`); not done, to keep behaviour and the Java frontend's pattern files untouched.
+- Structure editors of several modules (done: one module at a time, union diagram, class modules, renames following the
+  path, merging for Program mode). Open: located warnings (`SourceWarning` has no module, so a program of several
+  modules shows none; main flags carry their module), a Python program of several modules runs as its written
+  conversion rather than as written, the module code of Python modules other than the first one holding module code is
+  reached through Program mode only, and a class several modules define is drawn and edited from the first.
 
 ## Maybe in the future
 

@@ -92,7 +92,7 @@ class diagram tab. It wires parts with one concern each:
 | Part | Concern |
 | --- | --- |
 | `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](code-component-editor-commits.md) |
-| `CodeComponentAnalysis` | The worker's analysis of the shown program: located warnings, «unknown» classes, main methods |
+| `CodeComponentAnalysis` | The worker's analysis of the shown program (all modules): located warnings, «unknown» classes, main methods of the edited module |
 | `ProgramOverlays` | Diagnostics, draft marks, gutter notes, flags and definition links in the shown text's positions |
 | `CodeComponentNavigation` | Mode and selection, changed together through `Position` transitions |
 | `CodeComponentLanguage` | What differs per language: entry point, headings, fragment editors, dialogs (`JavaComponentLanguage` with `JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`) |
@@ -104,6 +104,12 @@ the selection for the next switch. Ctrl/Cmd+click on a class or function name co
 a diagram click (`CodeComponentNavigation.goTo`, `Position.definition`: the class of that name, else the function in
 the selected class or in exactly one class; variables lead nowhere); while the key is held, such a name is underlined
 (`CodeMirrorLinkMark`). A committed rename keeps mode and selection on the renamed entry (`Position.renamed`).
+
+An answer of several modules of the editor's language is edited one module at a time: the diagram shows every module's
+classes, choosing one edits its module, a Java class added there gets a module of its own, a class rename renames its
+module, and Program mode asks before merging the modules into one
+([several modules](code-component-editor-commits.md#state)). The analysis reads the whole program; its main methods are
+flagged in the focused module, its located warnings only for a program of one module (warnings carry no module yet).
 
 `FractionalCodeEditorConfig` (`editor/config`) holds the mode (`FractionalEditorMode`), the diagram's
 `UmlDisplayConfig` (private members and adding buttons, hidden by default) and the `CodeMirrorEditorConfig`. Eva

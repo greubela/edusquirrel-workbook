@@ -13,6 +13,9 @@ final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], la
   val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
   /** Eva's conversion texts, whose list of what committing rewrites the commit button shows. */
   lazy val conversion: Signal[EvaConversionTexts] = EvaConversionTexts.fromContent(text)
+  /** Eva's texts of reports of what converting changes, which the question before merging modules shows. */
+  lazy val stateDialogs: Signal[it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogTexts] =
+    it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogTexts.fromContent(text)
 
   def apply(key: Key): Signal[String] = text(key.entry)
 
@@ -43,6 +46,7 @@ object CodeComponentLabels {
     case ViewFunction, ViewClass, ViewSource, ViewEmpty
     case SelectionHeading, ChooseEntry, ChooseEntryHint, DraftWarning, Unreadable, Transformation, Intrinsics
     case Commit, CommitHint, Committed, CommitAnalysing, CommitWithChanges
+    case MergeTitle, MergeDescription, MergeConvert, MergeCancel, ModuleClash
 
     def entry: LanguageMapContentId = this match {
       case PrivateMembers | StructureButtons => InteractionEditorLabel.ClassDiagram(toString)

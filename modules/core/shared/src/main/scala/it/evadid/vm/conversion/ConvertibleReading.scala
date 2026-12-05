@@ -9,7 +9,7 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, RawProgram, SourceKind, TextBasedProgramModule}
-import it.evadid.vm.editing.commits.ProgramCommits
+import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
 import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateBeExpression,
   ProgrammingStateTextBased, PseudoProgrammingState}
 import it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState.{CodeEditorState, LegacySource, LegacyProgrammingState,
@@ -126,16 +126,17 @@ private[conversion] object ConvertibleReading {
   /** An editor's state: its drafts committed as a forced commit commits them ([[ProgramCommits.forced]]); what reading
     * them rewrites is reported, drafts that cannot commit are dropped with a warning.
     */
-  private def editor(editor: CodeEditorState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = {
-    val commit = if editor.uncommittedChanges.isEmpty then ProgramCommits.Commit(editor.fullProgram, Map.empty, Map.empty)
-      else ProgramCommits.forced(editor.fullProgram, editor.uncommittedChanges)
-    val rewritten = commit.rewritten.toVector.flatMap((path, changes) => changes.map(change =>
-      PipelineDiagnostic(change.message, change.location, kind = change.kind)))
-    val dropped = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toVector.sortBy(_.label)
-    val lost = Option.when(dropped.nonEmpty)(PipelineDiagnostic(PipelineMessage(
-      s"Changes that do not read are dropped: ${dropped.map(_.label).mkString(", ")}.",
-      s"Änderungen, die sich nicht lesen lassen, werden verworfen: ${dropped.map(_.label).mkString(", ")}."), kind = PipelineDiagnosticKind.Loss))
-    PipelineResult.of(editorInfo, StepResult.Succeeded(commit.program.updateDependencies(_ => dependencies), rewritten ++ lost))
+  private def editor(state: CodeEditorState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = state match {
+    case editor: CodeComponentEditorState =>
+      val commit = editor.forcedCommit
+      val rewritten = commit.rewritten.toVector.flatMap((path, changes) => changes.map(change =>
+        PipelineDiagnostic(change.message, change.location, kind = change.kind)))
+      val dropped = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toVector.sortBy(_.label)
+      val lost = Option.when(dropped.nonEmpty)(PipelineDiagnostic(PipelineMessage(
+        s"Changes that do not read are dropped: ${dropped.map(_.label).mkString(", ")}.",
+        s"Änderungen, die sich nicht lesen lassen, werden verworfen: ${dropped.map(_.label).mkString(", ")}."), kind = PipelineDiagnosticKind.Loss))
+      // The focused module is written back among the others.
+      PipelineResult.of(editorInfo, StepResult.Succeeded(editor.committed(commit).fullProgram.updateDependencies(_ => dependencies), rewritten ++ lost))
   }
 
   /** `state` with the dependencies it yields besides `before`. */

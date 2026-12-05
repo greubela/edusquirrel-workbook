@@ -382,4 +382,23 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("several Python modules: the diagram shows their classes, a class is edited in its module, a rename renames the module") {
+    import it.evadid.vm.conversion.project.*
+    def module(path: String, text: String) =
+      TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
+    val state = Var(ProgrammingStateTextBased(Vector(module("Box.py", "class Box:\n    side = 1\n"),
+      module("main.py", "from Box import Box\n\nprint(Box().side)\n")), Set.empty))
+    def paths = state.now().modules.map(_.id.name)
+    mountedAsync(view(editor(state))) { root =>
+      val field = () => one(root, "textarea.code-mirror-editor__fallback")
+      click(withText(root, ".uml-entry", "Box").find(_.textContent == "Box").get)
+      assertEquals(valueOf(field()), "class Box:\n    side = 1")
+      typeInto(field(), "class Crate:\n    side = 1")
+      save(field())
+      eventually(paths.contains("Crate.py"), s"the rename commits: $paths").map { _ =>
+        assertEquals(paths, Vector("Crate.py", "main.py"), "one module, renamed in its place")
+        assertEquals(state.now().modules(1).text, "from Box import Box\n\nprint(Box().side)\n", "the other module stays as written")
+      }
+    }
+  }
 }

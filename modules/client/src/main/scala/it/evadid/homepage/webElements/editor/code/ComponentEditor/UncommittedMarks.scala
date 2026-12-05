@@ -38,7 +38,7 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
 
   private def settledOf(value: CodeComponentEditorState): Settled = {
     val written = sources.written(value)
-    Settled(UncommittedChanges.of(sources.language, value.fullProgram.text, sources.sources(value), written), written.text)
+    Settled(UncommittedChanges.of(sources.language, value.focused.text, sources.sources(value), written), written.text)
   }
 
   /** The uncommitted changes. */

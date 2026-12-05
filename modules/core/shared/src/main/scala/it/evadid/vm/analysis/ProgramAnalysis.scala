@@ -70,9 +70,10 @@ object ProgramAnalysis {
     }))
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
+    // A Python program of one module runs as written; one of several modules (or languages) as the written conversion.
     val python = (state, main) match {
-      case (value: ProgrammingStateTextBased, None) if value.associatedLanguage == Python => Right(value.text)
-      case (value: ProgrammingStateTextBased, Some(path)) if value.associatedLanguage == Python =>
+      case (value: ProgrammingStateTextBased, None) if value.associatedLanguage == Python && value.modules.size == 1 => Right(value.text)
+      case (value: ProgrammingStateTextBased, Some(path)) if value.associatedLanguage == Python && value.modules.size == 1 =>
         ProgrammingStateConverter.mainEntries(value).toEither.left.map(reason).flatMap(mains =>
           Either.cond(mains.exists(_.path == path), value.text, s"The program has no main method ${path.label}."))
       case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.left.map(reason))
@@ -81,7 +82,9 @@ object ProgramAnalysis {
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))
     val unknownPaths = expression.toOption.toSeq.flatMap(value =>
       UnknownDependencies.calls(value.expression).map(_.path) ++ UnknownDependencies.attributes(value.expression).map(_.path)).toSet
+    // Warnings are placed by line and column in a program's one text; several modules have none yet.
     val warnings = state match {
+      case text: ProgrammingStateTextBased if text.modules.size > 1 => Nil
       case text: ProgrammingStateTextBased if text.associatedLanguage == Java => JavaSourceWarnings.of(text, unknownPaths)
       case text: ProgrammingStateTextBased => PythonSourceWarnings.of(text, unknownPaths)
       case _ => Nil

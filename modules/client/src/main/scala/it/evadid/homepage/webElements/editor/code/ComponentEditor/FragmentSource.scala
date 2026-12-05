@@ -52,7 +52,7 @@ object FragmentSource {
       ProgrammingStateConverter.source(code, language).onlyTriviaAround(start, end, spans)
     def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, language).balanced
     def committedSince(shown: CodeComponentEditorState, current: CodeComponentEditorState): Boolean =
-      shown.fullProgram != current.fullProgram || !shown.pending
+      shown.fullProgram != current.fullProgram || shown.focus != current.focus || !shown.pending
 
     /** A class is stored under the class its source declares ([[ProgramOwners.keyAfter]]). */
     def updated(state: CodeComponentEditorState, owner: BeEntityName, code: String): (CodeComponentEditorState, BeEntityName) = {

@@ -57,8 +57,8 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   }
 
   override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],
-      removingShown: Signal[Boolean]): CodeComponentLanguage.Structure =
-    JavaStructureDialog(CodeComponentLanguage.shownProgram(state), dialogLabels, reveal, removingShown)
+      removingShown: Signal[Boolean], addModule: (String, String) => Boolean): CodeComponentLanguage.Structure =
+    JavaStructureDialog(CodeComponentLanguage.shownProgram(state), dialogLabels, reveal, removingShown, addModule)
 }
 
 object JavaComponentLanguage {

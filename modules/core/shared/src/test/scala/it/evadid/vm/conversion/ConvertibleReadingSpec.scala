@@ -112,7 +112,7 @@ class ConvertibleReadingSpec extends FunSuite {
 
   test("an editor's state persists inside a pseudo state, identified by the key of its JSON, and is restored on opening") {
     val committed = ProgrammingStateTextBased.fromRaw(javaMain, Java, turtle)
-    val editor = CodeComponentEditorState(committed, StructurePath.program, Map(StructurePath.program -> "class Main {"))
+    val editor = CodeComponentEditorState(committed, committed.modules.head.id, StructurePath.program, Map(StructurePath.program -> "class Main {"))
     val pseudo = PseudoProgrammingState.of(editor)
     val written = upickle.default.write[ProgrammingState](pseudo)
     assert(written.contains("\"CodeComponentEditorState\""), written)

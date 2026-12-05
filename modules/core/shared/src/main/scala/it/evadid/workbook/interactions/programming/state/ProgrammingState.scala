@@ -426,8 +426,9 @@ object ProgrammingStateSnapStructured {
   * route ([[it.evadid.vm.conversion.ProgrammingStateConverter.read]]), and `BeExpression` to state the language's writer
   * followed by the parse step ([[ProgrammingStateTextBased.of]]).
   *
-  * The structure editors edit a program of one module ([[text]]) as owners ([[it.evadid.vm.editing.text.ProgramOwners]]: classes, Python's module);
-  * their drafts stay in the editor until committed ([[it.evadid.vm.editing.commits.ProgramCommits]]).
+  * The structure editors edit one module at a time ([[singleModules]], its [[text]]) as owners
+  * ([[it.evadid.vm.editing.text.ProgramOwners]]: classes, Python's module); their drafts stay in the editor until
+  * committed ([[it.evadid.vm.editing.commits.CodeComponentEditorState]]).
   */
 final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversion.project.TextBasedProgramModule],
     availableDependencies: Set[BeDependency]) extends ProgrammingState {
@@ -448,6 +449,17 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     require(modules.size == 1, "Only a program of one module has one text.")
     modules.head.text
   }
+
+  /** Each module as a program of its own, with the libraries: the structure editors edit and draw one module at a
+    * time.
+    */
+  lazy val singleModules: Vector[ProgrammingStateTextBased] = modules.map(module => copy(modules = Vector(module)))
+
+  /** The module whose module code a Python program's module box shows and edits: the first one holding module code, else
+    * the first module.
+    */
+  lazy val scriptModule: it.evadid.vm.conversion.project.ModuleId =
+    singleModules.find(_.mainScript.trim.nonEmpty).getOrElse(singleModules.head).modules.head.id
 
   /** Its modules written in `language`, with its libraries: what an editor of `language` shows of a program whose
     * modules are written in several languages; `None` without one.
@@ -497,11 +509,11 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
 
   /** This Python program with its module code's definitions moved above its script statements where its module code
     * sits on both sides of a class and that changes the text ([[it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder]]),
-    * as an editor saves it once on opening; `None` otherwise.
+    * as an editor saves it once on opening; `None` otherwise, and for a program of several modules.
     */
   def inDefinitionOrder: Option[ProgrammingStateTextBased] =
-    it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder(parsed, text).map(ordered =>
-      withModuleText(ordered))
+    if modules.size != 1 then None
+    else it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder(parsed, text).map(ordered => withModuleText(ordered))
 
   /** This program with the classes `classes` (Python's module code stays). */
   def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateTextBased =
