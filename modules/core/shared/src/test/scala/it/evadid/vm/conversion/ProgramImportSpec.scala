@@ -76,7 +76,10 @@ class ProgramImportSpec extends FunSuite {
       java <- ProgramImport.readFile("Main.java", javaClass.getBytes(UTF_8))
       snap <- ProgramImport.readFile("Project.xml", snapXml.getBytes(UTF_8))
     } yield {
-      assert(unknown.swap.exists(_.getInLanguage(English).contains("notes.txt cannot be imported")), unknown)
+      assert(unknown.swap.exists {
+        case ProgramImport.Unreadable.Reason(message) => message.getInLanguage(English).contains("notes.txt cannot be imported")
+        case ProgramImport.Unreadable.NoProgram => false
+      }, unknown)
       val fromJava = ProgramImport.plan(java.toOption.get, Set.empty, Python)
       assertEquals((fromJava.languages, fromJava.answer.map(_.associatedLanguage)), (Vector(Java), Some(Python)))
       val fromSnap = ProgramImport.plan(snap.toOption.get, Set(KnownDependencies.turtle), SnapLanguage)
@@ -84,6 +87,11 @@ class ProgramImportSpec extends FunSuite {
       assertEquals(fromSnap.conversion.diagnostics.filter(_.kind != PipelineDiagnosticKind.Message), Vector.empty, "nothing changes")
       assertEquals(fromSnap.notAllowed, Set.empty)
     }
+  }
+
+  test("an archive without modules holds no program") {
+    val emptyZip = Array[Byte](0x50, 0x4b, 0x05, 0x06) ++ Array.fill[Byte](18)(0)
+    ProgramImport.readFile("empty.zip", emptyZip).map(read => assertEquals(read, Left(ProgramImport.Unreadable.NoProgram)))
   }
 
   test("a .jsh file is imported into a Java answer as its loose statements, as written") {

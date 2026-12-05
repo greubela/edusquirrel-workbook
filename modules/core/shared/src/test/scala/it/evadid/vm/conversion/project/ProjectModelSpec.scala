@@ -75,7 +75,7 @@ class ProjectModelSpec extends FunSuite {
 
   test("an archive writes a module without a path under its UUID with its extension") {
     val id = ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000002"))
-    val raw = RawProgram(Vector(module, TextBasedProgramModule(id, python, "print(2)\n")))
+    val raw = RawProgram.of(module, Vector(TextBasedProgramModule(id, python, "print(2)\n")))
     val bytes = ProjectCodec.writeProject(raw, archive, ProjectCodec.fixedTime)
     val read = ZipDirectory.read(bytes).map(_.id.name)
     assert(read.contains("00000000-0000-4000-8000-000000000002.py"), read)
@@ -90,15 +90,18 @@ class ProjectModelSpec extends FunSuite {
 
   test("raw edits and merges preserve order, identity, all metadata and libraries") {
     val second = TextBasedProgramModule(ModuleIdPathBased("Drawing.java"), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "class Drawing {}")
-    val raw = RawProgram(Vector(module), Set(KnownDependencies.turtle))
+    val raw = RawProgram.of(module, dependencies = Set(KnownDependencies.turtle))
     val changed = module.copy(text = "print(2)\n")
     assertEquals(raw.withModule(changed).modules, Vector(changed))
     assertEquals(raw.withModule(second).modules, Vector(module, second))
-    assertEquals(raw.merge(RawProgram(Vector(module, second))).map(_.modules), Right(Vector(module, second)))
-    assert(raw.merge(RawProgram(Vector(changed))).isLeft)
-    assert(raw.merge(RawProgram(Vector(module.copy(format = python.copy(encoding = ModuleEncoding.Annotated))))).isLeft)
+    assertEquals(raw.merge(RawProgram.of(module, Vector(second))).map(_.modules), Right(Vector(module, second)))
+    assert(raw.merge(RawProgram.of(changed)).isLeft)
+    assert(raw.merge(RawProgram.of(module.copy(format = python.copy(encoding = ModuleEncoding.Annotated)))).isLeft)
     assertEquals(raw.withModule(second).languages, Set[ProgrammingLanguage](Java, Python))
-    intercept[IllegalArgumentException](RawProgram(Vector(module, module)))
+    intercept[IllegalArgumentException](RawProgram.of(module, Vector(module)))
+    assertEquals(RawProgram.fromModules(Vector(module, second)).map(_.modules), Some(Vector(module, second)))
+    assertEquals(RawProgram.fromModules(Vector.empty), None, "a program holds a module")
+    assertEquals(RawProgram.of(module).associatedLanguage, Python)
   }
 
   test("module identities reject unsafe or ambiguous paths") {
@@ -119,17 +122,17 @@ class ProjectModelSpec extends FunSuite {
   }
 
   test("annotated source preserves dependencies without storing an AST") {
-    val raw = RawProgram(Vector(module), Set(KnownDependencies.turtle))
+    val raw = RawProgram.of(module, dependencies = Set(KnownDependencies.turtle))
     val format = python.copy(encoding = ModuleEncoding.Annotated)
     val bytes = ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.SingleFile(format))
     val loaded = ProjectCodec.readSingle(bytes, format)
-    assertEquals(loaded, raw.copy(modules = Vector(raw.modules.head.copy(format = format))))
+    assertEquals(loaded, RawProgram.of(module.copy(format = format), dependencies = raw.dependencies))
     assert(!ProjectText.decode(bytes).contains("BeExpression"))
     intercept[ProjectError](ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.SingleFile(python)))
   }
 
   test("the project manifest pins the persisted layout and archive entry order") {
-    val raw = RawProgram(Vector(module), Set(KnownDependencies.turtle))
+    val raw = RawProgram.of(module, dependencies = Set(KnownDependencies.turtle))
     val bytes = ProgrammingStateConverter.writeProject(raw, archive)
     val entries = ZipDirectory.read(bytes)
     assertEquals(entries.map(_.id.name), Vector("project.json", "main.py"))
@@ -140,7 +143,7 @@ class ProjectModelSpec extends FunSuite {
 
   test("archive layout never causes storage to parse, omit or translate modules") {
     val snap = TextBasedProgramModule(ModuleIdPathBased("stage.xml"), ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated), "<broken")
-    val raw = RawProgram(Vector(module, snap))
+    val raw = RawProgram.of(module, Vector(snap))
     val layout = ArchiveLayout.default.copy(unusedCode = None)
     val entries = ZipDirectory.read(ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.Archive(layout)))
     assertEquals(ProjectCodec.readArchive(entries.map(entry => entry.id -> entry.compressed)), raw)

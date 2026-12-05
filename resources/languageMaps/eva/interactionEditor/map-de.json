@@ -297,6 +297,7 @@
   "ProjectImport-Detected": "Erkannt: {language}",
   "ProjectImport-Reading": "Wird gelesen…",
   "ProjectImport-Empty": "Wähle eine Datei oder füge Code ein, um zu sehen, was importiert wird.",
+  "ProjectImport-NoProgram": "Das Archiv enthält kein Programm.",
   "ProjectImport-ReadFrom": "{name}: ein {language}-Programm",
   "ProjectImport-Readable": "Alles ist lesbar.",
   "ProjectImport-Unsupported": "{count} Teile sind nicht lesbar oder haben keine gemeinsame Form:",

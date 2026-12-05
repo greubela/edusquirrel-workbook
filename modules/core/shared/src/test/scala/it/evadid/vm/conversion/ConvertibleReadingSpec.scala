@@ -42,7 +42,7 @@ class ConvertibleReadingSpec extends FunSuite {
     val start = module("Main.java", SourceKind.JavaCompilationUnit, javaMain)
     val library = module("Turtle.java", SourceKind.JavaCompilationUnit, KnownDependencies.turtle.definition(Java).get)
     val blank = module("Empty.java", SourceKind.JavaCompilationUnit, "  \n")
-    val converted = ProgrammingStateConverter.convert(project.RawProgram(Vector(start, helper, library, blank)), Java, Set.empty).orThrow
+    val converted = ProgrammingStateConverter.convert(project.RawProgram.of(start, Vector(helper, library, blank)), Java, Set.empty).orThrow
     val state = converted.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(state.modules.map(_.id.name), Vector("Main.java", "helper.py"), "the library's module and the blank one are left out")
     assertEquals(state.modules.map(_.text), Vector(javaMain.trim, "def twice(x):\n    return 2 * x"))
@@ -53,13 +53,13 @@ class ConvertibleReadingSpec extends FunSuite {
     val start = module("Main.java", SourceKind.JavaCompilationUnit,
       "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(Helper.twice(5));\n    }\n}\n")
     val helper = module("Helper.java", SourceKind.JavaCompilationUnit, "// Doubles.\nclass Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
-    val converted = ProgrammingStateConverter.convert(project.RawProgram(Vector(start, helper)), Java, turtle)
+    val converted = ProgrammingStateConverter.convert(project.RawProgram.of(start, Vector(helper)), Java, turtle)
     assert(!converted.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), converted.stepDiagnostics.toString)
     val state = converted.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(state.modules.map(module => module.id.name -> module.text), Vector("Main.java" -> start.text.trim, "Helper.java" -> helper.text.trim))
     assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
-    val python = ProgrammingStateConverter.convert(project.RawProgram(Vector(module("box.py", SourceKind.PythonModule, "class Box:\n    side = 2\n"),
-      module("main.py", SourceKind.PythonModule, "print(Box.side)\n"))), Python, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    val python = ProgrammingStateConverter.convert(project.RawProgram.of(module("box.py", SourceKind.PythonModule, "class Box:\n    side = 2\n"),
+      Vector(module("main.py", SourceKind.PythonModule, "print(Box.side)\n"))), Python, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(python.modules.map(_.id.name), Vector("box.py", "main.py"))
     assertEquals(python.toBeExpression.programExecution.stdout, "2\n")
   }
@@ -71,8 +71,8 @@ class ConvertibleReadingSpec extends FunSuite {
     val java = read.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(java.modules, Vector(loose), "no class wraps the statements")
     assertEquals(java.toBeExpression.programExecution.stdout, "6\n")
-    val beside = ProgrammingStateConverter.convert(project.RawProgram(Vector(module("Helper.java", SourceKind.JavaCompilationUnit,
-      "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"), module("main.jsh", SourceKind.JavaStatements,
+    val beside = ProgrammingStateConverter.convert(project.RawProgram.of(module("Helper.java", SourceKind.JavaCompilationUnit,
+      "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"), Vector(module("main.jsh", SourceKind.JavaStatements,
       "System.out.println(Helper.twice(4));\n"))), Java, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(beside.modules.map(_.id.name), Vector("Helper.java", "main.jsh"))
     assertEquals(beside.toBeExpression.programExecution.stdout, "8\n")
@@ -80,8 +80,8 @@ class ConvertibleReadingSpec extends FunSuite {
     val eva = module("main.evacode", SourceKind.EvaExpression, ProgrammingState.serializer.serialize(program))
     assertEquals(ProgrammingStateConverter.convert(eva, it.evadid.core.datastructures.language.AppLanguage.EvaLanguage, turtle).orThrow.state,
       program.updateDependencies(_ ++ turtle), "its own libraries and those it is given")
-    assert(ProgrammingStateConverter.convert(project.RawProgram(Vector(eva, loose)), Java, Set.empty).failure.nonEmpty, "an Eva module is read alone")
-    assert(ProgrammingStateConverter.convert(project.RawProgram(Vector.empty), Java, Set.empty).failure.nonEmpty, "no modules, no program")
+    assert(ProgrammingStateConverter.convert(project.RawProgram.of(eva, Vector(loose)), Java, Set.empty).failure.nonEmpty, "an Eva module is read alone")
+    assertEquals(project.RawProgram.fromModules(Vector.empty), None, "no modules, no program")
   }
 
   test("a deployed GdP answer converts to its text read again, with a notice, only when asked") {

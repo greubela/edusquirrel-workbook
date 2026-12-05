@@ -297,6 +297,7 @@
   "ProjectImport-Detected": "Detected: {language}",
   "ProjectImport-Reading": "Reading…",
   "ProjectImport-Empty": "Choose a file or paste code to see what will be imported.",
+  "ProjectImport-NoProgram": "The archive holds no program.",
   "ProjectImport-ReadFrom": "{name}: a {language} program",
   "ProjectImport-Readable": "Everything can be read.",
   "ProjectImport-Unsupported": "{count} parts cannot be read or have no shared form:",

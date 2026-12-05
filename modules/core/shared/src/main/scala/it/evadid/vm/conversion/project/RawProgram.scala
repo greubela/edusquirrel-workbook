@@ -124,7 +124,7 @@ object ModuleId {
   */
 final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
     extends ConvertibleToProgrammingState.RawText {
-  override def raw: RawProgram = RawProgram(Vector(this))
+  override def raw: RawProgram = RawProgram.of(this)
 
   /** The module split into its atomic modules, each class's text as written: one per top-level class (with the module's
     * package and imports and the comments directly before it, named after the class), and one of its global code (under
@@ -135,9 +135,11 @@ final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text
 }
 
 /** Layer 0: texts only, of any kind and encoding (imports, archives, several languages): no state yet, converting reads
-  * it. Module identity, not language or a guessed role, controls replacement and merging.
+  * it. Module identity, not language or a guessed role, controls replacement and merging. A program holds at least one
+  * module by construction ([[RawProgram.of]]; [[RawProgram.fromModules]] for modules read from outside, where none is
+  * a reading error).
   */
-final case class RawProgram(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency] = Set.empty)
+final case class RawProgram private (modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency])
     extends ConvertibleToProgrammingState.RawText {
   require(modules.map(_.id).distinct.size == modules.size, "Module ids must be unique.")
 
@@ -165,11 +167,28 @@ final case class RawProgram(modules: Vector[TextBasedProgramModule], dependencie
 }
 
 object RawProgram {
+  /** `first` and then `rest` as a program depending on `dependencies`. */
+  def of(first: TextBasedProgramModule, rest: Vector[TextBasedProgramModule] = Vector.empty,
+      dependencies: Set[BeDependency] = Set.empty): RawProgram = new RawProgram(first +: rest, dependencies)
+
+  /** `modules` as a program depending on `dependencies`; none without a module (an empty archive, a BlueJ project
+    * without classes), which readers report as an error.
+    */
+  def fromModules(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency] = Set.empty): Option[RawProgram] =
+    Option.when(modules.nonEmpty)(new RawProgram(modules, dependencies))
+
   /** `text` as a program's only module, a source of `kind`, depending on `dependencies`; nothing is read. */
   def single(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
-    RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
+    of(TextBasedProgramModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text), dependencies = dependencies)
 }
 
 /** A storage-boundary error; the optional module identifies the offending archive entry. */
 final case class ProjectError(message: String, module: Option[ModuleId] = None, underlying: Option[Throwable] = None)
     extends IllegalArgumentException(message, underlying.orNull)
+
+object ProjectError {
+  /** A project holding no module (an empty archive, a BlueJ project without classes): no program to read. Importing
+    * names it with its own label ([[it.evadid.vm.conversion.ProgramImport.Unreadable.NoProgram]]).
+    */
+  val NoProgram: ProjectError = ProjectError("The archive holds no program.")
+}

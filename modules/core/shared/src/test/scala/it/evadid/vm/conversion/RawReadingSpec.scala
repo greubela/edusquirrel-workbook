@@ -80,7 +80,7 @@ class RawReadingSpec extends FunSuite {
   test("modules of several languages are bound part by part in one context") {
     val helper = TextBasedProgramModule(ModuleIdPathBased("helper.py"), source(SourceKind.PythonModule), "def twice(x: int) -> int:\n    return 2 * x\n")
     val start = TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements), "System.out.println(twice(3));\n")
-    val mixed = RawProgram(Vector(helper, start))
+    val mixed = RawProgram.of(helper, Vector(start))
     val program = output(tree(mixed))
     assertEquals(program.programExecution.stdout.trim, "6")
     val python = written(single(SourceKind.PythonModule), program).modules.head.text
@@ -91,13 +91,13 @@ class RawReadingSpec extends FunSuite {
   }
 
   test("loose Java statements (.jsh) read as global code") {
-    val statements = RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;\nSystem.out.println(x + 1);\n")))
+    val statements = RawProgram.of(TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;\nSystem.out.println(x + 1);\n"))
     val python = written(single(SourceKind.PythonModule), output(tree(statements))).modules.head.text
     assert(python.contains("print(x + 1)"), python)
   }
 
   test("a .jsh module's static fields and methods are module code, its other statements the body of main") {
-    val script = RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements),
+    val script = RawProgram.of(TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements),
       """import java.util.List;
         |static int count = 0;
         |// Counts its calls.
@@ -107,7 +107,7 @@ class RawReadingSpec extends FunSuite {
         |}
         |int y = twice(3);
         |System.out.println(y + count);
-        |""".stripMargin)))
+        |""".stripMargin))
     val program = output(tree(script))
     assertEquals(program.programExecution.stdout, "7\n")
     assertEquals(written(single(SourceKind.PythonModule), program).modules.head.text.trim,

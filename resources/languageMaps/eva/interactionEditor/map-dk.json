@@ -297,6 +297,7 @@
   "ProjectImport-Detected": "Genkendt: {language}",
   "ProjectImport-Reading": "Læser…",
   "ProjectImport-Empty": "Vælg en fil eller indsæt kode for at se, hvad der importeres.",
+  "ProjectImport-NoProgram": "Arkivet indeholder intet program.",
   "ProjectImport-ReadFrom": "{name}: et {language}-program",
   "ProjectImport-Readable": "Alt kan læses.",
   "ProjectImport-Unsupported": "{count} dele kan ikke læses eller har ingen fælles form:",

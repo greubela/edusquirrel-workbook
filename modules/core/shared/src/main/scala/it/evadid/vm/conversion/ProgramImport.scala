@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, 
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineMessage, PipelineResult}
-import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, RawProgram, SourceKind}
+import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, ProjectError, RawProgram, SourceKind}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -26,6 +26,14 @@ object ProgramImport {
       unsupported: Vector[UnsupportedPart], notAllowed: Set[BeDependency]) {
     /** The answer an import writes; none when the program does not read or does not convert. */
     def answer: Option[ProgrammingState] = conversion.toOption.map(_.state)
+  }
+
+  /** Why a file cannot be imported. */
+  enum Unreadable {
+    /** An unknown extension, or the storage error, as a message. */
+    case Reason(message: LanguageMap[HumanLanguage])
+    /** The archive holds no module ([[ProjectError.NoProgram]]); the import dialog names it with its own label. */
+    case NoProgram
   }
 
   /** The languages pasted text can be read in, in the order the import offers them. */
@@ -62,20 +70,22 @@ object ProgramImport {
 
   /** The file `name` with `bytes` as Layer 0, in the format its name gives ([[ProgrammingProjectFormat.forFileName]]):
     * a ZIP is read as a BlueJ project, which also reads an archive with its manifest at the root; Left why it cannot be
-    * read (an unknown extension, or the storage error).
+    * read ([[Unreadable]]: an unknown extension, the storage error, or an archive without modules).
     */
-  def readFile(name: String, bytes: Array[Byte])(using ExecutionContext): Future[Either[LanguageMap[HumanLanguage], RawProgram]] =
+  def readFile(name: String, bytes: Array[Byte])(using ExecutionContext): Future[Either[Unreadable, RawProgram]] =
     ProgrammingProjectFormat.forFileName(name) match {
-      case None => Future.successful(Left(PipelineMessage(
+      case None => Future.successful(Left(Unreadable.Reason(PipelineMessage(
         s"$name cannot be imported: only .java, .py, Snap .xml, .evacode and .zip projects (BlueJ or downloaded) can.",
-        s"$name lässt sich nicht importieren: nur .java-, .py-, Snap-.xml-, .evacode- und .zip-Projekte (BlueJ oder heruntergeladen).")))
+        s"$name lässt sich nicht importieren: nur .java-, .py-, Snap-.xml-, .evacode- und .zip-Projekte (BlueJ oder heruntergeladen)."))))
       case Some(format) =>
         val reading = format match {
           case _: ProgrammingProjectFormat.Archive => ProgrammingProjectFormat.BlueJ(name)
           case other => other
         }
-        ProgrammingStateConverter.readProject(bytes, reading).map(_.left.map(error =>
-          PipelineMessage(s"$name cannot be read: ${error.message}", s"$name lässt sich nicht lesen: ${error.message}")))
+        ProgrammingStateConverter.readProject(bytes, reading).map(_.left.map {
+          case ProjectError.NoProgram => Unreadable.NoProgram
+          case error => Unreadable.Reason(PipelineMessage(s"$name cannot be read: ${error.message}", s"$name lässt sich nicht lesen: ${error.message}"))
+        })
     }
 
   /** What importing `raw` into an answer in `target` depending on `allowed` does: `raw` converted in its first module's
@@ -86,7 +96,7 @@ object ProgramImport {
     * `allowed` are `notAllowed`.
     */
   def plan(raw: RawProgram, allowed: Set[BeDependency], target: ProgrammingLanguage): Plan = {
-    val read = ProgrammingStateConverter.convert(raw, raw.modules.headOption.fold(target)(_.format.kind.language), allowed)
+    val read = ProgrammingStateConverter.convert(raw, raw.associatedLanguage, allowed)
     val conversion = Pipeline.continue(read)(found => ProgrammingStateConverter.convertToLanguage(found.state.updateDependencies(_ => allowed), target)
       .map(ConvertibleReading.yielded(_, allowed)))
     val unsupported = read.toOption.map(_.state).collect {
