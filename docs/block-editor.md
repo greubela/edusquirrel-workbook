@@ -69,6 +69,9 @@ third of it (2 px) wide (`BlockRenderingConfig.flowStrokeFraction`), symbol outl
 (`Flowchart.minLineHeights`, applied as line decorations by `CodeMirrorFlowchartRendering`).
 Its flow overlay starts one segment below the rows' connectors, so it passes each connector
 before turning and ends in the middle of the last block.
+A `return` within a method (`FlowShape.Return`) is drawn as the method's end; its path goes on hidden
+(`FlowStroke.Hidden`, which whatever continues it keeps), so the closing rows after it keep their shapes without drawing
+a flow no run takes.
 An `else if` (`elif`) chain keeps three columns (`FlowLine.Regroup` rows): the first `else if`
 (`FlowShape.ElseIfSplit`) crosses the decision's paths, deactivates the finished branch (yellow) in the
 first column and splits the path taken on into the nested decision; each later one

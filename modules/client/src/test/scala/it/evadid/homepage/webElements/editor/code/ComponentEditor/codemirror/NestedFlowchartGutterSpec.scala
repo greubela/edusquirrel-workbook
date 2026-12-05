@@ -34,6 +34,20 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assert(fills.exists(fill => fill != null && fill != "none" && !fill.contains("0)")), s"connector backgrounds are filled: $fills")
   }
 
+  test("a return ends its path like the method's end; the path goes on hidden, so later rows keep their shapes") {
+    val source = "def f(x):\n    if x > 3:\n        return 1\n    return 2\n\nf(3)"
+    val chart = PythonFlowchartGutter.fromPython(source)
+    assertEquals(chart.flow.head.map(row => row.line -> row.kind),
+      List(1 -> "start", 2 -> "if", 3 -> "return", 3 -> "endif", 4 -> "return", 4 -> "stop"))
+    val rendered = python(source)
+    val drawn = rendered.rows.values.flatMap(_.slices).map(_.image).toSet.toList.flatMap { image =>
+      val nodes = svg(image).querySelectorAll("path")
+      (0 until nodes.length).map(index => (nodes(index).getAttribute("fill"), nodes(index).getAttribute("stroke")))
+    }
+    // The hidden path after each return is not drawn at all: no path is both unfilled and unstroked.
+    assert(drawn.nonEmpty && !drawn.exists((fill, stroke) => fill == stroke && fill.contains(", 0)")), drawn)
+  }
+
   test("each line's slice spans exactly the height the editor reports for it where its rows fit") {
     val first = python("while True:\n    print(1)", List(0.0, 70.0, 70.0))
     val second = python("while True:\n    print(123456789)", List(0.0, 70.0, 70.0))
