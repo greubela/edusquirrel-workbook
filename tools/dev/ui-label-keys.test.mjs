@@ -74,6 +74,7 @@ function interactionEditorLabels() {
     ...helpers, ...component, ...java,
     ...named('MailEditor', matches(coreSource('interactions/emailSimulator/Mail.scala'), /extends MailFolder\("([a-z][A-Za-z]*)"\)/g)
       .map(name => `Folder${name[0].toUpperCase()}${name.slice(1)}`)),
+    ...named('PythonEditor', enumCases(editorSource('code/ComponentEditor/PythonEditor/PythonStructureDialog.scala'), 'Kind')),
     ...named('QrEditor', enumCases(coreSource('interactions/qr/QrCodeRegion.scala'), 'QrCodeRegion').map(region => `Region${region}`)),
   ]);
 }
