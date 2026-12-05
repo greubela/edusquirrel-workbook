@@ -63,6 +63,7 @@ class FlowDecorationPathsSpec extends FunSuite {
       val bounds = Bounds(origin, Dimension(width, height))
       assertClosed(paths.buildControlFlowStart(bounds))
       assertClosed(paths.buildControlFlowStop(bounds))
+      assertClosed(paths.buildControlFlowStop(bounds, connectorBottom = true))
     }
   }
 

@@ -293,17 +293,22 @@ case class FlowDecorationPaths[T: Fractional](segmentSize: T) {
   def buildControlFlowBackground(bounds: Bounds[T], connectorTop: Boolean = true, connectorBottom: Boolean = true): SvgPathBuilder[T] =
     buildControlFlowBackgroundMultipleSize(bounds, List(connectorTop -> connectorBottom), commandBracket = false)
 
-  def buildControlFlowStop(bounds: Bounds[T]): SvgPathBuilder[T] = {
+  /** The stop's background; with `connectorBottom` (a `return`, after which the rows go on) it keeps the connector below,
+    * so the next row's connector fits it.
+    */
+  def buildControlFlowStop(bounds: Bounds[T], connectorBottom: Boolean = false): SvgPathBuilder[T] = {
 
     val connectorW = fromInt(FlowShape.columnSegments) * segmentSize
     val freeWidth = if (bounds.width > connectorW) bounds.width - connectorW else fromInt(0)
 
-    SvgPathBuilder(bounds.startPoint)
+    val right = SvgPathBuilder(bounds.startPoint)
       .addControlFlowConnector(segmentSize)
       .horizontalLineWithWidth(freeWidth)
       .verticalLineWithHeight(bounds.height)
-      .horizontalLineWithWidth(-bounds.width)
-      .closePath()
+    val bottom =
+      if (connectorBottom) right.horizontalLineWithWidth(-freeWidth).addControlFlowConnector(-segmentSize, true)
+      else right.horizontalLineWithWidth(-bounds.width)
+    bottom.closePath()
   }
 
   def buildControlFlowStart(bounds: Bounds[T]): SvgPathBuilder[T] = {

@@ -186,7 +186,8 @@ enum FlowShape {
     val paths = FlowDecorationPaths[Double](segment)
     this match {
       case ProgramStarter => paths.buildControlFlowStart(bounds)
-      case ProgramStopper | Return => paths.buildControlFlowStop(bounds)
+      case ProgramStopper => paths.buildControlFlowStop(bounds)
+      case Return => paths.buildControlFlowStop(bounds, connectorBottom = true)
       case IfElseSplit | RepetitionSplit =>
         paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (false, true)), conditionBeside)
       case IfElseCross => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (true, true)), false)
