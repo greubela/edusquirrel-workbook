@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource, ProgramOverlays}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
@@ -19,7 +19,7 @@ import it.evadid.vm.naming.BeEntityName
 final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends CodeComponentLanguage {
   import PythonComponentLanguage.module
   override type Function = PythonFunctionEditor.Function
-  override def sources: FragmentSource[CodeComponentEditorState] = FragmentSource.python
+  override def sources: FragmentSource = FragmentSource.python
   override def labels: CodeComponentLabels = dialogLabels.component
   override def css: String = "python-component-editor"
 
@@ -46,10 +46,10 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   }
 
   override def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, Function] =
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function] =
     PythonFunctionEditor(logger, state, loading, config, overlays)
   override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, BeEntityName] =
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName] =
     PythonClassEditor(logger, state, loading, config, overlays)
 
   override def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function] =
@@ -70,6 +70,6 @@ object PythonComponentLanguage {
   /** The module's diagram entry. */
   private val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
 
-  val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Python, "",
+  val forEvaTab: EvaEditorTab = CodeComponentEvaTab(Python, "",
     context => PythonComponentLanguage(context.labels.python))
 }
