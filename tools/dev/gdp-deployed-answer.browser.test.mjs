@@ -5,14 +5,14 @@ import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
 
-// A session file written by the version deployed for the GdP course holds its answers unconverted (pseudo states): Eva
-// asks before converting one, and only «Convert» converts it (EvaStateDialogsSpec covers the dialogs' choices).
+// A Monks session file written by the version deployed for the GdP course holds its answers unconverted (pseudo states):
+// Eva asks before converting one, and only «Convert» converts it (EvaStateDialogsSpec covers the dialogs' choices).
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
-const sessionFile = path.join(root, 'modules/core/shared/src/test/resources/gdp-deployed/samples/SessionData-2026GdP1.json');
+const sessionFile = path.join(root, 'modules/core/shared/src/test/resources/gdp-deployed/samples/SessionData-MonksWorkbook.json');
 
-test('a deployed GdP answer opens with the conversion dialog and converts only on Convert', async () => {
+test('a deployed Monks answer opens with the conversion dialog and converts only on Convert', async () => {
   const browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   try {
     const page = await browser.newPage({viewport:{width:1440,height:1000}});
@@ -28,18 +28,17 @@ test('a deployed GdP answer opens with the conversion dialog and converts only o
       catch { await route.fulfill({status:404,body:'Not found'}); }
     });
     await routeCodeMirrorBundle(page);
-    await page.goto(origin + '/homepage/2026GdP1/');
+    await page.goto(origin + '/homepage/monksWorkbook/');
     await page.locator('.container-login').waitFor();
     // Its user signed in online; without a backend here, the copy continues as a local account (its answers unchanged).
     const session = JSON.parse(await readFile(sessionFile, 'utf8'));
     session.userConfig = null;
-    // The sample names its histories by a fixture scenario; a page keys them by its workbook.
-    for (const [key] of session.knownUsageData) Object.assign(key, {programId:'edusquirrel', scenarioId:'2026GdP1'});
-    await page.locator('.container-login input[type=file]').setInputFiles({name:'SessionData-2026GdP1.json', mimeType:'application/json',
+    await page.locator('.container-login input[type=file]').setInputFiles({name:'SessionData-MonksWorkbook.json', mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify(session))});
     await page.locator('.container-login').waitFor({state:'detached'});
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
-    await page.locator('.section-block').nth(1).click();
+    // The editor section, whose first task holds a deployed answer.
+    await page.locator('.section-block').nth(3).click();
     await page.locator('.workbook-body').getByRole('button', {name:/Editor.*öffnen|Open editor/i}).first().click();
 
     const dialog = page.locator('dialog[open] .eva-state-dialog');

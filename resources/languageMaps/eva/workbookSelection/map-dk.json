@@ -37,7 +37,5 @@
   "evacuationTitle": "Evakuering med gitterautomater",
   "evacuationDescription": "Opret grundplaner, sammenlign skabe og døre, og undersøg evakueringsmodellernes begrænsninger.",
   "embroideryPreviewTitle": "Broderimaskine – interaktiv Turtle-forhåndsvisning",
-  "embroideryPreviewDescription": "Programmér mønstre direkte i editoren med forgreninger og rekursion. Ny udgave på tysk og engelsk.",
-  "2026GdP1Title": "2026GdP1 – Turtle-grafik og programstruktur",
-  "2026GdP1Description": "Øv firkanter, løkker, funktioner og parametre med Snap, Python eller Java."
+  "embroideryPreviewDescription": "Programmér mønstre direkte i editoren med forgreninger og rekursion. Ny udgave på tysk og engelsk."
 }

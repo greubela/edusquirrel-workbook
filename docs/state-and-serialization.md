@@ -211,8 +211,9 @@ the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version; no other earlier schema is read.
 
 ### Data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version
 
-The version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) wrote data that
-is still read. [`GdpDeployedData`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/GdpDeployedData.scala)
+The version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit `9df5fe916`) served the Monks
+workbook (`CreateMonksWorkbook`, histories keyed by program `edusquirrel`, scenario `MonksWorkbook` and
+`<elementId>_history`; element IDs are unchanged since) and wrote data that is still read. [`GdpDeployedData`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/GdpDeployedData.scala)
 has one reader per record kind whose schema changed since; each runs only after the current reader fails, and only the
 current format is written. The current codecs read everything else that version wrote unchanged.
 
@@ -234,8 +235,10 @@ current format is written. The current codecs read everything else that version 
 - **Message authors** (in chats and LLM feedback transcripts): saved as their JSON text inside a string, read by
   `GdpDeployedData.chatParticipant`; the current codec writes the author as an object.
 - **Session files**: the deployed copy of the workbook definition is not read; the session continues in the current
-  definition of its workbook (`GdpDeployedData.session`, used by `UserSessionControl`).
+  definition of its workbook, the Monks workbook (`GdpDeployedData.session`, used by `UserSessionControl`).
 
 Grading results stay in the history but show only for graders whose reference is unchanged. Tests: `GdpDeployedDataSpec`
 (core) and `GdpDeployedSessionSpec` (client) read that version's persisted-history and record references and samples it
-wrote, in [`gdp-deployed`](../modules/core/shared/src/test/resources/gdp-deployed).
+wrote, in [`gdp-deployed`](../modules/core/shared/src/test/resources/gdp-deployed); its Monks session sample holds synthetic
+program histories and exercise histories excerpted from an anonymised deployed session, and
+`gdp-deployed-answer.browser.test.mjs` continues it in the Monks page.
