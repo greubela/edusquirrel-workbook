@@ -4,11 +4,10 @@ Already shared: SQL clause operations ([`SqlBlocks`](../modules/core/shared/src/
 `vm.conversion.sqlblocks`) and static programming-feedback rules (`vm.analysis.feedback`:
 `PythonStaticRules`, `VmStaticRules`, `RuleResult`). They take strings or `BeExpression` and return
 immutable results; their tests run on JVM and Scala.js, while editors, diagram rendering, feedback
-orchestration and presentation stay in the client. What a Python submission does (imports and unused bindings,
-module functions, calls, loops, collections, statement lines) is read once, from its Parsed tree as written:
-[`PythonSourceFacts`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/feedback/PythonSourceFacts.scala),
-which the core rules and the client's feedback both use; only layout checks read lines. Two further extractions are
-proposed:
+orchestration and presentation stay in the client. Core rules and client feedback read what a Python submission
+does (imports, bindings, functions, calls, loops, collections) once, from its parsed tree, through
+[`PythonSourceFacts`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/feedback/PythonSourceFacts.scala);
+only layout checks read lines. Two further extractions are proposed:
 
 ## Proposed: turtle assessment and scene data
 

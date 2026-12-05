@@ -37,10 +37,10 @@ editors, step panels, QR, sorting, matching, mail, …) are entries
 `interactionEditor/MailEditor-Send`. Code names them only through
 [InteractionEditorLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionEditorLabel.scala)
 (`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
-`Editor-…`. Each label is such an id with a literal key, written where it is
-defined (a label object's `val`, an enum case's parameter, a labels holder's
-field) and passed on as a `LanguageMapContentId`, never as a key string; keys
-are not computed from case names. Workbook content stays in the workbook's group.
+`Editor-…`. Each key is a literal where the label is defined (a label object's
+`val`, an enum case's parameter, a labels holder's field), never computed from
+case names, and travels as a `LanguageMapContentId`, not a key string. Workbook
+content stays in the workbook's group.
 
 Group directories and workbook keys are camelCase (`monksWorkbook/cardStoryOrderItem0`); lookup ignores case,
 so this is for readability. Keys say what they hold (`sec2Ex1Instr3`, `towerTallyColumn0`) and, where a
