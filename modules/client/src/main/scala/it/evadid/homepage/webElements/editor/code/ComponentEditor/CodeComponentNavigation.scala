@@ -30,6 +30,10 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
   val highlighted: Signal[Option[UmlEntityKey]] =
     configuredMode.signal.combineWith(selected.signal, diagram).map((mode, key, classes) => Position(mode, key).highlight(classes)).distinct
 
+  /** What the editor shows ([[Position.shown]]): none in UML Mode. */
+  val shown: Signal[Option[UmlEntityKey]] =
+    configuredMode.signal.combineWith(selected.signal, diagram).map((mode, key, classes) => Position(mode, key).shown(classes)).distinct
+
   /** The current mode and selection. */
   def position: Position = Position(configuredMode.now(), selected.now())
 
@@ -78,23 +82,28 @@ object CodeComponentNavigation {
       case _ => copy(mode = next)
     }
 
-    /** Class Mode shows the methods of one class, Full Mode any other combination; only the open editor widens. */
+    /** Class Mode shows the methods of one class: a function's draft holding more widens to it. A class's draft holding
+      * more (another class, code beside it) stays in Class Mode; its commit places what it holds
+      * ([[it.evadid.vm.editing.commits.CodeComponentEditorState.committed]]). Only the open editor widens.
+      */
     def widen(from: Mode, scope: Scope, diagram: UmlClassDiagram): Position =
       if mode != from then this
       else scope match {
         case Scope.Owner if mode == Mode.Function =>
           Position(Mode.Class, selection.flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection))
-        case _ => copy(mode = Mode.Program)
+        case _ => this
       }
 
-    /** The function in Function Mode, its class (or the chosen class or attribute) in Class Mode, nothing in Program
-      * Mode, which shows the whole program.
+    /** The function in Function Mode, its class (or the chosen class or attribute) in Class Mode, the selection in UML
+      * Mode, where the next choice continues.
       */
     def highlight(diagram: UmlClassDiagram): Option[UmlEntityKey] = mode match {
-      case Mode.Function => selection
+      case Mode.Function | Mode.Uml => selection
       case Mode.Class => selection.filter(isFunction).flatMap(key => diagram.classes.find(_.name == key.className)).map(_.key).orElse(selection)
-      case Mode.Program => None
     }
+
+    /** The entry the editor shows: what it highlights, except in UML Mode, which shows the whole program. */
+    def shown(diagram: UmlClassDiagram): Option[UmlEntityKey] = if mode == Mode.Uml then None else highlight(diagram)
 
     /** The mode kept on the entry that took the place of the selection when `previous` became `next` by a rename
       * ([[Position.renamedKey]]); any other selection stays.
@@ -147,7 +156,7 @@ object CodeComponentNavigation {
     }
 
     /** The configured `mode` at the program's `entry` point. A program without an entry function opens where its
-      * entry point does (its main class, or the whole program) instead of Function Mode; any other mode is kept.
+      * entry point does (its main class or module code, or the diagram) instead of Function Mode; any other mode is kept.
       */
     def initial(entry: Position, mode: Mode, diagram: UmlClassDiagram): Position =
       if mode == Mode.Function && !entry.selection.exists(isFunction) then entry

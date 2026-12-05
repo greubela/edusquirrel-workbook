@@ -34,6 +34,10 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
   /** The structured-state entry of the class of `key`. */
   def sourceKey(key: UmlEntityKey): Option[BeEntityName] = classes.find(_.name == key.className).map(_.sourceKey)
 
+  /** The module defining the program class of `key`. */
+  def moduleOf(key: UmlEntityKey): Option[it.evadid.vm.conversion.project.ModuleId] =
+    classes.find(_.name == key.className).flatMap(_.module)
+
   /** The entry of the class stored under `sourceKey`, or of its function declared by `functionCode`. */
   def key(sourceKey: BeEntityName, functionCode: Option[String] = None): Option[UmlEntityKey] =
     classes.find(_.sourceKey == sourceKey).flatMap(umlClass => functionCode.fold(Some(umlClass.key))(code =>

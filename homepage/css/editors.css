@@ -458,7 +458,7 @@
 
 /* Eva's side tabs (settings, console) share its shell; their groups and texts stack. */
 .eva-side-tab,
-.eva-side-tab :is(.programming-execution, .java-component-editor__diagram, .eva-settings > div) {
+.eva-side-tab :is(.programming-execution, .eva-settings > div) {
     display: grid;
     gap: var(--space-sm);
     min-width: 0;
@@ -466,13 +466,12 @@
 }
 /* Settings are radio buttons in the single choice task's boxes (`choice-interaction` in digital-workbooks.css). */
 .eva-side-tab .eva-settings .choice-interaction { margin: 0; }
-/* The class diagram tab: the classes on top of each other, at least as wide as the tab; relationships run between
-   them. Classes keep their full height and their members one line each; wider classes scroll sideways. */
-.class-diagram-tab { display: grid; gap: var(--space-sm); min-width: 0; }
-/* Without a height limit nothing needs a vertical scrollbar; an explicit `hidden` keeps the sideways scroll from adding one. */
-.class-diagram-tab .uml-structure-selector { flex-direction: column; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding: var(--space-xs) 0; gap: var(--space-xl); }
-.class-diagram-tab .uml-class { box-sizing: border-box; min-width: 100%; }
-.class-diagram-tab :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }
+/* UML Mode's class diagram fills the editor panel, which scrolls: the classes side by side, wrapping into rows, with
+   their full height; relationships run between them. */
+.java-function-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-md); background: var(--editor-code-surface); }
+.class-diagram { display: grid; align-content: start; gap: var(--space-sm); min-width: 0; }
+.class-diagram .uml-structure-selector { flex-wrap: wrap; overflow: visible; padding: var(--space-xs) 0; }
+.class-diagram :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }
 .eva-side-tab p { margin: 0; color: var(--editor-muted); }
 /* The program output tab gives its console the side panel's remaining height. */
 .html-tabs__panel:has(> .eva-side-tab > .programming-execution) { grid-template-rows: minmax(0, 1fr); }

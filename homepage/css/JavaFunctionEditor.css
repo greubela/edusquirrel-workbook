@@ -79,7 +79,6 @@
 .java-function-editor__editor-panel,
 .java-function-editor__method,
 .java-function-editor__class,
-.java-function-editor__source,
 .java-function-based-editor .code-mirror-editor { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--editor-code-surface); }
 .java-function-based-editor .code-mirror-editor { overflow: hidden; }
 .java-function-editor__editor-panel > [role="alert"] { padding: 16px; color: var(--editor-error); }

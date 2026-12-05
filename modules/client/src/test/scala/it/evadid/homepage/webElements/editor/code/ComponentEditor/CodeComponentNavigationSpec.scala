@@ -35,19 +35,19 @@ class CodeComponentNavigationSpec extends FunSuite {
   test("the editor opens in the configured mode at the main function, otherwise the main class".tag(DesignDecision)) {
     assertEquals(initial(program, Mode.Function), Position(Mode.Function, Some(main)))
     assertEquals(initial(program, Mode.Class), Position(Mode.Class, Some(main)), "the main function's class is shown")
-    assertEquals(initial(program, Mode.Program), Position(Mode.Program, Some(main)))
+    assertEquals(initial(program, Mode.Uml), Position(Mode.Uml, Some(main)))
     val single = ProgrammingStateTextBased.fromRaw("class A { void f() {} }", Java)
     val singleClass = ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))
     assertEquals(initial(single, Mode.Class), Position(Mode.Class, singleClass))
-    assertEquals(initial(single, Mode.Program), Position(Mode.Program, singleClass))
+    assertEquals(initial(single, Mode.Uml), Position(Mode.Uml, singleClass))
   }
 
-  test("without an entry function, Function Mode opens where the entry point is: the main class or the whole program".tag(DesignDecision)) {
+  test("without an entry function, Function Mode opens where the entry point is: the main class, the module code or the diagram".tag(DesignDecision)) {
     val single = ProgrammingStateTextBased.fromRaw("class A { void f() {} }", Java)
     assertEquals(initial(single, Mode.Function), Position(Mode.Class, ProgrammingStateConverter.umlDiagram(single).key(BeEntityName.fromCodeString("A"))))
-    assertEquals(initial(ProgrammingStateTextBased.empty(Java), Mode.Function), Position(Mode.Program, None))
+    assertEquals(initial(ProgrammingStateTextBased.empty(Java), Mode.Function), Position(Mode.Uml, None))
     val script = ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\nprint(helper())\n", Python)
-    assertEquals(Position.initial(python.entryPoint(shown(script)), Mode.Function, shown(script).diagram.editable).mode, Mode.Program)
+    assertEquals(Position.initial(python.entryPoint(shown(script)), Mode.Function, shown(script).diagram.editable).mode, Mode.Class)
     val withMain = ProgrammingStateTextBased.fromRaw("def main():\n    print(1)\nmain()\n", Python)
     assertEquals(Position.initial(python.entryPoint(shown(withMain)), Mode.Function, shown(withMain).diagram.editable).selection
       .flatMap(_.member).map(_.name), Some("main"))
@@ -56,7 +56,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   test("transitions change the configured mode and the selection together") {
     val configured = Var(Mode.Function)
     val navigation = CodeComponentNavigation(configured, java.entryPoint(shown(ProgrammingStateTextBased.empty(Java))), Val(diagram.editable))
-    assertEquals(configured.now(), Mode.Program, "the opening mode is written back")
+    assertEquals(configured.now(), Mode.Uml, "the opening mode is written back")
     navigation.choose.onNext(helper)
     assertEquals(configured.now(), Mode.Class)
     navigation.switchTo(Mode.Function)
@@ -64,7 +64,7 @@ class CodeComponentNavigationSpec extends FunSuite {
   }
 
   test("choosing an entry picks its mode; switching modes picks a matching entry") {
-    val start = Position(Mode.Program, None)
+    val start = Position(Mode.Uml, None)
     assertEquals(start.choose(helper), Position(Mode.Class, Some(helper)))
     assertEquals(start.choose(main), Position(Mode.Function, Some(main)))
     assertEquals(start.switchTo(Mode.Class, diagram), Position(Mode.Class, Some(key("Main"))))
@@ -72,23 +72,24 @@ class CodeComponentNavigationSpec extends FunSuite {
       "the selected class's first function")
     assertEquals(Position(Mode.Class, Some(helper)).switchTo(Mode.Function, diagram).selection, Some(helper),
       "a class without functions stays selected")
-    assertEquals(Position(Mode.Function, Some(main)).switchTo(Mode.Program, diagram), Position(Mode.Program, Some(main)))
+    assertEquals(Position(Mode.Function, Some(main)).switchTo(Mode.Uml, diagram), Position(Mode.Uml, Some(main)))
   }
 
   test("the diagram highlights what the mode shows; the selection is kept for the next switch".tag(DesignDecision)) {
     assertEquals(Position(Mode.Function, Some(main)).highlight(diagram), Some(main))
     assertEquals(Position(Mode.Class, Some(main)).highlight(diagram), Some(key("Main")), "Class Mode highlights the function's class")
     assertEquals(Position(Mode.Class, Some(helper)).highlight(diagram), Some(helper))
-    assertEquals(Position(Mode.Program, Some(main)).highlight(diagram), None, "Full Mode highlights nothing")
-    assertEquals(Position(Mode.Program, Some(main)).switchTo(Mode.Function, diagram), Position(Mode.Function, Some(main)),
+    assertEquals(Position(Mode.Uml, Some(main)).highlight(diagram), Some(main), "UML Mode highlights the selection")
+    assertEquals(Position(Mode.Uml, Some(main)).shown(diagram), None, "and shows the whole program's diagram")
+    assertEquals(Position(Mode.Uml, Some(main)).switchTo(Mode.Function, diagram), Position(Mode.Function, Some(main)),
       "switching back continues at the function")
   }
 
-  test("a draft holding several declarations widens the open editor's mode") {
+  test("a function's draft holding several declarations widens to its class; a class's draft stays in Class Mode") {
     val function = Position(Mode.Function, Some(main))
     assertEquals(function.widen(Mode.Function, Scope.Owner, diagram), Position(Mode.Class, Some(key("Main"))))
-    assertEquals(function.widen(Mode.Function, Scope.Program, diagram), Position(Mode.Program, Some(main)))
-    assertEquals(Position(Mode.Class, Some(helper)).widen(Mode.Class, Scope.Program, diagram), Position(Mode.Program, Some(helper)))
+    assertEquals(Position(Mode.Class, Some(helper)).widen(Mode.Class, Scope.Program, diagram), Position(Mode.Class, Some(helper)),
+      "its commit places what it holds")
     assertEquals(Position(Mode.Class, Some(helper)).widen(Mode.Function, Scope.Program, diagram), Position(Mode.Class, Some(helper)),
       "an editor that is not shown does not widen")
   }
@@ -112,8 +113,8 @@ class CodeComponentNavigationSpec extends FunSuite {
     assertEquals(Position.definition("draw", shared, None), None, "two classes define draw")
     assertEquals(names(Position.definition("draw", shared, Some(shared.classes.find(_.name == "Helper").get.key))), Some("Helper" -> Some("draw")))
     assertEquals(Position.definition("size", shared, None), None, "attributes and variables lead nowhere")
-    val mode = Var(Mode.Program)
-    val navigation = CodeComponentNavigation(mode, Position(Mode.Program, None), Val(shared))
+    val mode = Var(Mode.Uml)
+    val navigation = CodeComponentNavigation(mode, Position(Mode.Uml, None), Val(shared))
     navigation.goTo("fill")
     assertEquals(navigation.position, Position(Mode.Function, Position.definition("fill", shared, None)))
     navigation.goTo("draw")

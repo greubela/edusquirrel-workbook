@@ -29,7 +29,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
     assertEquals(opened.focus, path("Main.java"))
     assertEquals(opened.definedClasses.keys.map(_.spelling()).toVector, Vector("Main"))
     assertEquals(opened.diagram.classes.map(_.name).toSet, Set("Main", "Helper"))
-    assertEquals(opened.moduleOf(BeEntityName.fromCodeString("Helper")), Some(path("Helper.java")))
+    assertEquals(opened.diagram.moduleOf(it.evadid.core.datastructures.uml.UmlEntityKey("Helper", None)), Some(path("Helper.java")))
     val focused = opened.focusedOn(path("Helper.java"))
     assertEquals(focused.text, helper("Helper").text)
     val edited = focused.withText(focused.text.replace("2 * x", "x + x"))
@@ -73,13 +73,37 @@ class CodeComponentEditorStateSpec extends FunSuite {
     assertEquals(rebased.fullProgram, outside)
   }
 
-  test("Python: the module code box is the first module's holding module code; classes of every module are drawn") {
+  test("Python: each module holding module code has its box, the script module's named __main__; classes of every module are drawn") {
     val box = module(path("Box.py"), python, "class Box:\n    side = 1\n")
     val script = module(path("main.py"), python, "from Box import Box\n\nprint(Box().side)\n")
-    val state = CodeComponentEditorState.of(program(box, script))
-    assertEquals(state.diagram.classes.map(_.sourceKey.spelling()).toSet, Set(it.evadid.vm.editing.text.PythonMethodEditing.module.spelling(), "Box"))
-    assertEquals(state.moduleOf(it.evadid.vm.editing.text.PythonMethodEditing.module), Some(path("main.py")))
+    val tools = module(path("lib/tools.py"), python, "def double(x):\n    return 2 * x\n")
+    val state = CodeComponentEditorState.of(program(box, script, tools))
+    def key(name: String) = it.evadid.core.datastructures.uml.UmlEntityKey(name, None)
+    assertEquals(state.diagram.classes.map(found => found.name -> found.module).toSet,
+      Set[(String, Option[it.evadid.vm.conversion.project.ModuleId])]("__main__" -> Some(path("main.py")), "tools" -> Some(path("lib/tools.py")), "Box" -> Some(path("Box.py"))))
+    assertEquals(state.diagram.moduleOf(key("tools")), Some(path("lib/tools.py")))
+    val focused = state.focusedOn(path("lib/tools.py"))
+    assertEquals(focused.boxOf(it.evadid.vm.editing.text.PythonMethodEditing.module).map(_.name), Some("tools"))
+    assertEquals(focused.inDiagram(key("__main__")), key("tools"), "the module's own diagram names its module code __main__")
     val crate = renamed(state, path("Box.py"), "Box", "Crate")
-    assertEquals(names(crate), Vector("Crate.py", "main.py"))
+    assertEquals(names(crate), Vector("Crate.py", "main.py", "lib/tools.py"))
+  }
+
+  test("Java: classes a commit adds to a module get modules of their own; the module keeps its class") {
+    val state = CodeComponentEditorState.of(program(main, helper("Helper"))).focusedOn(path("Helper.java"))
+    val drafted = state.withText(state.text + "\nclass Tool {\n    int size;\n}\n\nclass Gadget {\n}\n")
+    val committed = drafted.committed(drafted.forcedCommit)
+    assertEquals(names(committed), Vector("Main.java", "Helper.java", "Tool.java", "Gadget.java"))
+    assertEquals(committed.fullProgram.modules(1).text.trim, helper("Helper").text.trim)
+    assertEquals(committed.fullProgram.modules(2).text, "class Tool {\n    int size;\n}\n")
+    assertEquals(committed.focus, path("Helper.java"))
+    assertEquals(committed.uncommittedChanges, Map.empty)
+    // A class replaced by two: the module is renamed after the first, the second gets its own.
+    val replaced = state.withText("class Box {\n}\n\nclass Crate {\n}\n")
+    assertEquals(names(replaced.committed(replaced.forcedCommit)), Vector("Main.java", "Box.java", "Crate.java"))
+    // In a module of two classes, a renamed class stays: the gained class in the place of the lost one.
+    val single = CodeComponentEditorState.of(program(module(path("Main.java"), java, main.text + "\n" + helper("Helper").text)))
+    val renaming = single.withText(single.text.replace("class Helper", "class Tool"))
+    assertEquals(names(renaming.committed(renaming.forcedCommit)), Vector("Main.java"))
   }
 }

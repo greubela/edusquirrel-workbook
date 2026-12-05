@@ -295,19 +295,19 @@ class PythonEditorSpec extends EditorDomSuite {
     }
   }
 
-  test("the Eva Python tab in Full Mode shows Python answers as text and stores edits as structured Python") {
+  test("the Eva Python tab in Class Mode shows Python module code as text and stores edits as structured Python") {
     val tab = it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage.forEvaTab
     assertEquals(tab.language, Python)
     val answer = Var[ProgrammingState](ProgrammingState.fromRaw("print('raw')", Python))
     val close = mount(tab.content(EvaEditorTab.Binding(answer,
-      Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Program)), Var(it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig.Testing), EvaTestContext())).getDomElement())
+      Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Class)), Var(it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig.Testing), EvaTestContext())).getDomElement())
     finish(close) {
       assertEquals(fallback.value, "print('raw')")
       typeInFallback("print('edited')")
       until(answer.now() == ProgrammingStateTextBased.fromRaw("print('edited')", Python)).map { _ =>
       val structured = ProgrammingStateTextBased.fromRaw("class A:\n    pass\n\nprint(1)", Python)
       answer.set(structured)
-      assertEquals(fallback.value, structured.toString)
+      assertEquals(fallback.value, "print(1)", "the module code's box")
       answer.set(ProgrammingState.fromRaw("int x = 1;", Java))
       assertEquals(fallback.value, ProgrammingStateTextBased.empty(Python).toString, "the outgoing editor shows only its inactive Python value")
       assertEquals(answer.now(), ProgrammingState.fromRaw("int x = 1;", Java): ProgrammingState)

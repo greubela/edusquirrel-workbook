@@ -9,7 +9,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 final class JavaEditorLabels(text: LanguageMapContentId => Signal[String]) {
   import JavaEditorLabels.Key
   val component: CodeComponentLabels = CodeComponentLabels(text, CodeComponentLabels.LanguageLabels(
-    InteractionEditorLabel.JavaEditor("Navigation"), InteractionEditorLabel.JavaEditor("Modes"), InteractionEditorLabel.JavaEditor("SourceHeading")))
+    InteractionEditorLabel.JavaEditor("Navigation"), InteractionEditorLabel.JavaEditor("Modes")))
 
   def apply(key: Key): Signal[String] = text(key.entry)
 

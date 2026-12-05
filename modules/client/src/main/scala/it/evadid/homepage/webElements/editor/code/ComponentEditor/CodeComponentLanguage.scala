@@ -24,8 +24,10 @@ trait CodeComponentLanguage {
 
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: CodeComponentEditorState): CodeComponentNavigation.Position
-  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */
-  def heading(key: UmlEntityKey, ofFunction: Boolean): String
+  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor; `moduleCode` when its box
+    * is a module's code (Python's).
+    */
+  def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String
 
   def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, Function]

@@ -57,9 +57,9 @@ private[conversion] object PythonUmlClasses {
       path = path)
   }
 
-  /** `box` as the entry `key` stored as `code`: its name and its members' keys are the entry's. */
-  def named(box: UmlClass, key: BeEntityName, code: String): UmlClass = {
-    val name = key.spelling()
+  /** `box` as the entry `key` stored as `code`, shown as `name` (the entry's): its members' keys are the name's. */
+  def named(box: UmlClass, key: BeEntityName, code: String, shown: Option[String] = None): UmlClass = {
+    val name = shown.getOrElse(key.spelling())
     def rekeyed(members: Seq[UmlMember]) = members.map(member => member.copy(key = member.key.copy(className = name)))
     box.copy(sourceKey = key, name = name, code = code, attributes = rekeyed(box.attributes), functions = rekeyed(box.functions))
   }

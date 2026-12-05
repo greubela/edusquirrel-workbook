@@ -105,7 +105,8 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       eventually(editor.selectedLanguage.contains(Python), "Eva shows the Python tab")
     }.map { _ =>
       assertEquals(state.now(), mixed, "showing it in its language changes nothing")
-      assert(dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea].value.contains("helper"), "the Python module is shown")
+      assert(dom.document.querySelectorAll(".java-function-editor__uml .uml-class").toSeq.exists(_.textContent.contains("helper")),
+        "the Python tab shows the program's diagram, the module among it")
     }.andThen { case _ => close() }
   }
 

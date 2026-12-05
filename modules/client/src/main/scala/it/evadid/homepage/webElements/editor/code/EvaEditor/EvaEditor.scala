@@ -14,7 +14,7 @@ import scala.concurrent.Future
 
 /** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages: the language
   * tabs, then the editor's [[EvaToolbarControls]], form one toolbar line above it. Beside it, Eva adds its settings
-  * ([[EditorConfigSideTab]]), the class diagram ([[EditorClassDiagramSideTab]]) and the console with the project
+  * ([[EditorConfigSideTab]]) and the console with the project
   * download ([[EditorProgramOutputSideTab]]).
   *
   * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
@@ -144,16 +144,11 @@ final case class EvaEditor(
     case _ => tabs.find(_.language == chosen).foreach(conversion.switchTo)
   }
 
-  /** Choosing an editing mode shows the class diagram, which highlights what the mode edits; running a main method
-    * shows the program output.
-    */
-  override def sideTabRequests: EventStream[String] = EventStream.merge(editor.flatMapSwitch {
-    case Some(diagram: EvaClassDiagramControls) => diagram.diagramRequests.mapTo(EditorClassDiagramSideTab.key)
-    case _ => EventStream.empty
-  }, mainRuns.events.mapTo(EditorProgramOutputSideTab.key))
+  /** Running a main method shows the program output. */
+  override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
-    Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
+    Seq(EditorConfigSideTab(editor, environment.labels)) ++
       environment.trace.map(EditorProgramOutputSideTab(underlyingVar, environment, _, run))
 
   /** The last language switch's failure or warnings, until the answer changes or the student closes it. */

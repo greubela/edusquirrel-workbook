@@ -13,9 +13,6 @@ final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], la
   val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
   /** Eva's conversion texts, whose list of what committing rewrites the commit button shows. */
   lazy val conversion: Signal[EvaConversionTexts] = EvaConversionTexts.fromContent(text)
-  /** Eva's texts of reports of what converting changes, which the question before merging modules shows. */
-  lazy val stateDialogs: Signal[it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogTexts] =
-    it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogTexts.fromContent(text)
 
   def apply(key: Key): Signal[String] = text(key.entry)
 
@@ -23,8 +20,8 @@ final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], la
   def navigation: Signal[String] = text(languageLabels.navigation)
   /** The mode tabs' accessible name. */
   def modes: Signal[String] = text(languageLabels.modes)
-  /** The heading of the full source. */
-  def sourceHeading: Signal[String] = text(languageLabels.sourceHeading)
+  /** The heading of UML Mode's class diagram. */
+  def diagramHeading: Signal[String] = text(InteractionEditorLabel.ClassDiagram("Title"))
 
   /** Every shared label, so that a state-dependent text is one `map` rather than a switch between label signals. */
   lazy val all: Signal[Map[Key, String]] = Signal.combineSeq(Key.values.toSeq.map(key => apply(key).map(key -> _))).map(_.toMap)
@@ -35,18 +32,18 @@ final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], la
 
 object CodeComponentLabels {
   /** Labels whose text names the language. */
-  final case class LanguageLabels(navigation: LanguageMapContentId, modes: LanguageMapContentId, sourceHeading: LanguageMapContentId)
+  final case class LanguageLabels(navigation: LanguageMapContentId, modes: LanguageMapContentId)
 
   /** The labels all languages share; each name is its key in the `CodeComponentEditor` or `ClassDiagram` labels. */
   enum Key {
     case ClassDiagramHint, TaskReference
     case PrivateMembers, StructureButtons, Shown, Hidden, FlowchartGutter
     case NoClasses, NoClassesHint
-    case ModeClass, ModeFunction, ModeFull
-    case ViewFunction, ViewClass, ViewSource, ViewEmpty
+    case ModeClass, ModeFunction, ModeUml
+    case ViewFunction, ViewClass, ViewUml, ViewEmpty
     case SelectionHeading, ChooseEntry, ChooseEntryHint, DraftWarning, Unreadable, Transformation, Intrinsics
     case Commit, CommitHint, Committed, CommitAnalysing, CommitWithChanges
-    case MergeTitle, MergeDescription, MergeConvert, MergeCancel, ModuleClash
+    case ModuleClash
 
     def entry: LanguageMapContentId = this match {
       case PrivateMembers | StructureButtons => InteractionEditorLabel.ClassDiagram(toString)

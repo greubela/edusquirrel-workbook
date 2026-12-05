@@ -23,15 +23,19 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
   override def labels: CodeComponentLabels = dialogLabels.component
   override def css: String = "python-component-editor"
 
-  /** The module's functions are shown by their name, the module itself by its diagram name. */
-  override def heading(key: UmlEntityKey, ofFunction: Boolean): String = (ofFunction, key.member) match {
+  /** The script module's functions are shown by their name, another module's by its box name and theirs, a module's
+    * code by its box name.
+    */
+  override def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String = (ofFunction, key.member) match {
     case (true, Some(member)) => if key.className == module.className then member.name else s"${key.className}.${member.name}"
-    case _ => if key.className == module.className then key.className else s"class ${key.className}"
+    case _ => if moduleCode then key.className else s"class ${key.className}"
   }
 
-  /** Where the program starts ([[ProgramEntryPoint.python]]): its `main` function or its class's started `main`, else the whole program. */
+  /** Where the program starts ([[ProgramEntryPoint.python]]): its `main` function or its class's started `main`, else
+    * the module code (`__main__`) in Class Mode.
+    */
   override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
-    val whole = CodeComponentNavigation.Position(Mode.Program, Some(module))
+    val whole = CodeComponentNavigation.Position(Mode.Class, Some(module))
     def started(owner: UmlClass => Boolean, name: String) = shown.diagram.classes.find(owner)
       .flatMap(_.functions.find(_.name == name)).fold(whole)(found => CodeComponentNavigation.Position(Mode.Function, Some(found.key)))
     ProgramEntryPoint.python(shown.program) match {
@@ -53,7 +57,7 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
     yield PythonFunctionEditor.Function(owner, member.name, member.occurrence)
 
   override def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey] =
-    state.diagram.classes.find(_.sourceKey == function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
+    state.boxOf(function.owner).flatMap(_.functions.map(_.key).find(_.member.exists(member =>
       member.name == function.name && member.occurrence == function.occurrence)))
 
   /** Python's dialogs only add entries. */

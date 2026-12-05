@@ -37,7 +37,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await open.last().click();
     const editor = page.locator('dialog[open] .eva-editor');
     await editor.locator('.cm-content').waitFor();
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
     async function waitForDocumentPrefix(prefix) {
       await page.waitForFunction(prefix => {
@@ -70,7 +70,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     assert(original.includes(stored(main)), 'the method document is a source fragment without its class indentation');
     const mainFirstLine = original.slice(0, original.indexOf(stored(main))).split(/\r\n|\r|\n/).length;
     await checkFirstLine(mainFirstLine);
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await waitForDocumentPrefix(original);
     await checkFirstLine(1);
     await page.evaluate(() => {
@@ -100,17 +100,18 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await editor.locator('.cm-content').click();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
     assert.equal(await page.evaluate(() => appearanceProbe.view.state.doc.toString()), original, 'undo survives theme changes');
-    // The class diagram is a side tab, its classes on top of each other.
-    const diagramPanel = page.locator('dialog[open] .editor-side-panel');
-    const openDiagram = () => diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
-    await diagramPanel.getByRole('tab', {name: 'Settings', exact: true}).click();
-    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
-    assert.equal(await diagramPanel.getByRole('tab', {name: 'Class diagram', exact: true}).getAttribute('aria-selected'), 'true',
-      'choosing an editing mode shows the class diagram');
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    // The class diagram is UML Mode's, its classes on top of each other; the side panel has none.
+    const sidePanel = page.locator('dialog[open] .editor-side-panel');
+    assert.equal(await sidePanel.getByRole('tab', {name: 'Class diagram', exact: true}).count(), 0, 'no class diagram side tab');
+    assert.equal(await editor.locator('.uml-class').count(), 0, 'the class editor shows no diagram');
+    const diagramPanel = editor.locator('.java-function-editor__uml');
+    const openDiagram = () => editor.getByRole('tab', {name: 'UML', exact: true}).click();
     await openDiagram();
-    assert.equal(await editor.locator('.uml-class').count(), 0, 'the editor itself shows no diagram');
-    const diagramEntry = label => diagramPanel.locator('.uml-entry').filter({hasText: label});
+    // An entry of the diagram, chosen in UML Mode.
+    const diagramEntry = label => ({click: async () => {
+      await openDiagram();
+      await diagramPanel.locator('.uml-entry').filter({hasText: label}).click();
+    }});
     const classEntry = diagramPanel.locator('.uml-class').first().locator('.uml-class__header .uml-entry');
     const beforeHover = await classEntry.boundingBox();
     await classEntry.hover();
@@ -131,22 +132,22 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await checkFirstLine(mainFirstLine);
     assert(await page.evaluate(() => methodNumberingView === EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor'))), 'switching functions reuses the mounted function editor');
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await waitForDocumentPrefix(original);
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original,
     'diagram navigation preserves the full program');
+    await openDiagram();
     const boxes = await diagramPanel.locator('.uml-class').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
     for (let index = 1; index < boxes.length; index++)
       assert(boxes[index].top >= boxes[index - 1].bottom - 1, 'the classes stand on top of each other');
     await page.locator('.fullscreen-close-button').click();
     await open.last().click();
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await waitForDocumentPrefix(original);
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), original, 'source survives reopening');
     async function addMethod(name, parameters, isStatic) {
-      const sidePanel = page.locator('dialog[open] .editor-side-panel');
       await sidePanel.getByRole('tab', {name: 'Settings', exact: true}).click();
       // The adding buttons are hidden by default.
       await sidePanel.locator('.eva-side-tab fieldset').filter({hasText: 'Buttons for adding'})
@@ -166,7 +167,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     assert.match(await addMethod('drawLine', 'int distance', true), /^public static void drawLine\(int distance\)/);
     assert.match(await addMethod('instanceMethod', '', false), /^public void instanceMethod\(\)/);
     assert.match(await addMethod('staticAgain', '', true), /^public static void staticAgain\(\)/);
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await waitForDocumentPrefix('public class Drawing {');
     const withMethods = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
@@ -179,7 +180,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
       view.dispatch({changes: {from: view.state.doc.toString().indexOf('{') + 1, insert: '\n    Turtle.forward(7);'}});
     });
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await waitForDocumentPrefix('public class Drawing {');
     await page.waitForFunction(() => {
       const node = document.querySelector('dialog[open] .cm-editor');
@@ -201,7 +202,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     });
     await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'No unsaved changes');
     await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === 'No unsaved changes');
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await page.waitForFunction(() => {
       const node = document.querySelector('dialog[open] .cm-editor');
       return node && /static void square\(int side\)\s*\{\s*Turtle\.forward\(3\);/
@@ -209,6 +210,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     });
     // Members typed right before a method in Class Mode are an addition to the class: they commit after the pause, or,
     // when committing rewrites them (a compound assignment), stay marked as added on their lines until Ctrl+S.
+    await openDiagram();
     await diagramPanel.getByRole('button', {name: 'Drawing', exact: true}).click();
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
       .some(tab => tab.textContent.trim() === 'Class' && tab.getAttribute('aria-selected') === 'true'));
@@ -241,13 +243,12 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await commitShows('No unsaved changes');
     // Marks follow the drafts at most once a second (UncommittedMarks), so they leave shortly after the commit.
     await page.waitForFunction(() => !document.querySelector('dialog[open] .cm-edusquirrel-uncommitted'));
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await waitForDocumentPrefix('public class Drawing {\n  ' + members + rewritten + 'static void square(int side)');
     // Code that does not compile, typed in a method and after it, keeps the Function mode on that method: the mode
     // follows commits only. Ctrl+S commits it, and the method with the field after it opens in the Class mode.
     const selectedMode = () => page.evaluate(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
       .filter(tab => tab.getAttribute('aria-selected') === 'true').map(tab => tab.textContent.trim()).join());
-    await openDiagram();
     const program = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
     await diagramEntry('instanceMethod()').click();
@@ -259,13 +260,12 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
     assert.match(chosen, /^public void instanceMethod\(\)\s*\{\s*Turtle\.forward\(7\);\s*\}$/, 'the chosen method is shown');
     assert.equal(await editor.locator('.java-function-editor__workspace-heading h3').textContent(), 'Drawing.instanceMethod');
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await waitForDocumentPrefix(program);
     assert.equal(await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString()), program,
     'choosing the method leaves the committed program as it was');
     assert.match(program, /static void square\(int side\)\s*\{\s*Turtle\.forward\(3\);/);
-    await openDiagram();
     await diagramEntry('instanceMethod()').click();
     await waitForDocumentPrefix('public void instanceMethod()');
     await page.evaluate(() => {

@@ -17,9 +17,9 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
-/** A Java answer of several modules: the diagram shows all their classes, each class is edited in its own module, a
-  * class added in the diagram gets a module of its own, every rename keeps one module whose path follows the class, and
-  * the full source asks before merging the modules into one.
+/** An answer of several modules: UML Mode's diagram shows all their classes and a box for each module's code, each box
+  * is edited in its own module, a class added in the diagram gets a module of its own, and every rename keeps one module
+  * whose path follows the class.
   */
 class MultiModuleEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
@@ -46,12 +46,19 @@ class MultiModuleEditorSpec extends UiDomSuite {
     def paths: Vector[String] = value.now().modules.map(_.id.name)
     def text(path: String): String = value.now().modules.find(_.id.name == path).fold(fail(s"No module $path in $paths"))(_.text)
   }
-  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.classDiagram, component.getDomElement())
+  private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.getDomElement())
   private def field(root: dom.Element) = one(root, "textarea.code-mirror-editor__fallback")
   private def heading(root: dom.Element) = one(root, ".java-function-editor__workspace-heading h3").textContent
   private def status(root: dom.Element) = one(root, ".java-function-editor__sync").textContent
-  private def entry(root: dom.Element, label: String) = withText(root, ".uml-entry", label).find(_.textContent == label)
-    .getOrElse(fail(s"No diagram entry '$label'"))
+  /** Switches to UML Mode unless the class diagram is shown. */
+  private def diagram(root: dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "UML"))
+  /** The diagram's entry `label`, in UML Mode. */
+  private def entry(root: dom.Element, label: String) = {
+    diagram(root)
+    withText(root, ".uml-entry", label).find(_.textContent == label).getOrElse(fail(s"No diagram entry '$label'"))
+  }
+  /** The names of the diagram's boxes, in UML Mode, without the library's. */
+  private def boxes(root: dom.Element) = { diagram(root); all(root, ".uml-class").map(_.getAttribute("data-uml-class")).filterNot(_ == "Turtle") }
   private def save(root: dom.Element): Unit = field(root).dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
     js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[dom.Event])
 
@@ -59,7 +66,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
     val central = Central(module("Main.java", mainText), module("Helper.java", helperText))
     mountedAsync(view(central.editor)) { root =>
       assertEquals(heading(root), "Main.main", "the editor opens at the start, in its module")
-      assertEquals(all(root, ".uml-class").map(_.getAttribute("data-uml-class")).filterNot(_ == "Turtle"), List("Main", "Helper"))
+      assertEquals(boxes(root), List("Main", "Helper"))
       click(entry(root, "Helper"))
       assertEquals(heading(root), "class Helper")
       assertEquals(valueOf(field(root)), helperText.trim)
@@ -74,9 +81,37 @@ class MultiModuleEditorSpec extends UiDomSuite {
     }
   }
 
+  test("one click on an entry of another module opens it: its class, its function and its attribute's dialog") {
+    val toolText = "class Tool {\n  int size = 3;\n  int twice() {\n    return size * 2;\n  }\n}\n"
+    def opened(choose: dom.Element => dom.Element)(check: dom.Element => Unit): Future[Unit] = {
+      val central = Central(module("Main.java", mainText), module("Tool.java", toolText))
+      mountedAsync(view(central.editor)) { root =>
+        assertEquals(heading(root), "Main.main", "the editor opens in the module of the start")
+        click(choose(root))
+        check(root)
+        Future.unit
+      }
+    }
+    def member(root: dom.Element, name: String) = { diagram(root); all(root, ".uml-entry") }.find(found => found.textContent.contains(name) &&
+      Option(found.closest(".uml-class")).exists(_.getAttribute("data-uml-class") == "Tool")).getOrElse(fail(s"No member $name of Tool"))
+    opened(entry(_, "Tool")) { root =>
+      assertEquals(heading(root), "class Tool")
+      assertEquals(valueOf(field(root)), toolText.trim)
+    }.flatMap(_ => opened(member(_, "twice")) { root =>
+      assertEquals(heading(root), "Tool.twice")
+      assert(valueOf(field(root)).contains("return size * 2;"), valueOf(field(root)))
+    }).flatMap(_ => opened(member(_, "size")) { root =>
+      val dialog = one(root, "dialog")
+      assertEquals(one(dialog, ".java-function-editor__dialog-title").textContent, "Edit attribute")
+      assertEquals(valueOf(withText(dialog, "label", "Attribute name").map(one(_, "input")).head), "size")
+      assertEquals(heading(root), "class Tool")
+    })
+  }
+
   test("a class added in the diagram is a module of its own, named after the class") {
     val central = Central(module("Main.java", mainText), module("Helper.java", helperText))
     mountedAsync(view(central.editor)) { root =>
+      diagram(root)
       click(buttonNamed(root, "Add class"))
       val dialog = one(root, "dialog")
       typeInto(withText(dialog, "label", "Class name").map(one(_, "input")).head, "SecondMain")
@@ -86,6 +121,7 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assertEquals(central.text("SecondMain.java"), "class SecondMain {\n}\n")
       assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
       assertEquals(heading(root), "class SecondMain")
+      diagram(root)
       click(buttonNamed(root, "Add class"))
       typeInto(withText(one(root, "dialog"), "label", "Class name").map(one(_, "input")).head, "Helper")
       click(buttonNamed(one(root, "dialog"), "Add class"))
@@ -117,11 +153,11 @@ class MultiModuleEditorSpec extends UiDomSuite {
     }
   }
 
-  test("renaming a class in the full source of a one-module answer renames the module") {
+  test("renaming the only class of a one-module answer renames the module") {
     val central = Central(module("Helper.java", "public " + mainText.replace("public class Main", "class Helper")))
     mountedAsync(view(central.editor)) { root =>
-      click(buttonNamed(root, "Program"))
-      assertEquals(status(root), "Full source")
+      click(entry(root, "Helper"))
+      assertEquals(status(root), "Class view")
       typeInto(field(root), valueOf(field(root)).replace("class Helper", "class Start"))
       save(root)
       eventually(central.paths == Vector("Start.java"), s"the module follows its class: ${central.paths}").map { _ =>
@@ -144,21 +180,45 @@ class MultiModuleEditorSpec extends UiDomSuite {
     }
   }
 
-  test("the full source of several modules asks first; merging writes them as one module, a MINOR change") {
+  test("a class typed next to a class in the class editor commits into a module of its own; nothing asks to merge") {
     val central = Central(module("Main.java", mainText), module("Helper.java", helperText))
     mountedAsync(view(central.editor)) { root =>
-      click(buttonNamed(root, "Program"))
-      assertEquals(one(root, ".eva-state-dialog__title").textContent, "Several modules")
-      assert(one(root, ".eva-state-dialog").textContent.contains("Main.java, Helper.java"), one(root, ".eva-state-dialog").textContent)
-      click(buttonNamed(root, "Show the classes"))
+      assertEquals(all(root, "button[role=tab]").map(_.textContent.trim), List("Function", "Class", "UML"))
+      click(entry(root, "Helper"))
+      typeInto(field(root), helperText.trim + "\n\nclass Tool {\n  int width;\n}")
+      save(root)
+      eventually(central.paths == Vector("Main.java", "Helper.java", "Tool.java"), s"the class gets a module: ${central.paths}").map { _ =>
+        assertEquals(central.text("Helper.java").trim, helperText.trim)
+        assertEquals(central.text("Tool.java"), "class Tool {\n  int width;\n}\n")
+        assertEquals(heading(root), "class Helper", "the class editor stays on its class")
+        assertEquals(all(root, ".eva-state-dialog").size, 0)
+        assertEquals(boxes(root), List("Main", "Helper", "Tool"))
+      }
+    }
+  }
+
+  test("every Python module's code is a box of its own, opened in Class Mode and edited in its module") {
+    import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonComponentLanguage, PythonEditorLabels}
+    def python(path: String, text: String) =
+      TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
+    val toolsText = "def helper():\n    return 2\n\nprint(helper())\n"
+    val state = Var(ProgrammingStateTextBased(Vector(python("main.py", "print(1)\n"), python("lib/tools.py", toolsText)), Set.empty))
+    val component = CodeComponentEditor(PythonComponentLanguage(PythonEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))),
+      logger, state, Val("Loading"), commitDelay = 200)
+    def text(path: String) = state.now().modules.find(_.id.name == path).get.text
+    mountedAsync(view(component)) { root =>
+      assertEquals(boxes(root), List("__main__", "tools"))
+      click(entry(root, "tools"))
       assertEquals(status(root), "Class view")
-      click(buttonNamed(root, "Program"))
-      eventually(!isDisabled(buttonNamed(root, "Merge and display")), "merging is analysed").flatMap { _ =>
-        click(buttonNamed(root, "Merge and display"))
-        eventually(central.value.now().modules.size == 1, "the modules are merged")
-      }.flatMap(_ => eventually(status(root) == "Full source", "the full source shows the merged module")).map { _ =>
-        assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR))
-        assert(valueOf(field(root)).contains("class Main") && valueOf(field(root)).contains("class Helper"), valueOf(field(root)))
+      assertEquals(heading(root), "tools")
+      assertEquals(valueOf(field(root)), toolsText.trim)
+      typeInto(field(root), toolsText.trim.replace("return 2", "return 3"))
+      eventually(text("lib/tools.py").contains("return 3"), "the module code commits into its module").map { _ =>
+        assertEquals(text("main.py"), "print(1)\n", "the other module stays as written")
+        assertEquals(state.now().modules.map(_.id.name), Vector("main.py", "lib/tools.py"))
+        click(entry(root, "__main__"))
+        assertEquals(heading(root), "__main__")
+        assertEquals(valueOf(field(root)), "print(1)")
       }
     }
   }

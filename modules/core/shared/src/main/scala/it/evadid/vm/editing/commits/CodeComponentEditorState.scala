@@ -1,7 +1,7 @@
 package it.evadid.vm.editing.commits
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.uml.UmlClassDiagram
+import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.StructurePath
@@ -22,9 +22,10 @@ import scala.collection.immutable.VectorMap
   *
   * The editors edit one module at a time ([[focused]]); the class diagram shows the classes of all modules
   * ([[diagram]]), and choosing one of another module focuses that module ([[focusedOn]], once its drafts are
-  * committed). A commit writes the focused module back in place, as one module: a commit whose text no longer defines
-  * the one class it removes but one new class renames the module, whose path follows the class
-  * ([[ModuleId.renamed]]); a path another module has is refused and named by `clashing`.
+  * committed). A commit writes the focused module back in place: a commit whose text no longer defines the one class
+  * it removes but one new class renames the module, whose path follows the class ([[ModuleId.renamed]]); a path another
+  * module has is refused and named by `clashing`. Classes a commit adds to a Java module get modules of their own
+  * ([[splitOff]]).
   *
   * The structure editors read and change it as owners ([[owners]]: Java's classes, Python's classes and module), as
   * they show them: drafts keep the text as written.
@@ -72,13 +73,16 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     */
   lazy val committedDiagram: UmlClassDiagram = ProgrammingStateConverter.umlDiagram(fullProgram).editable
 
-  /** The module holding the owner `owner` as shown: the focused module when it does, else the first module that does;
-    * Python's module code is the [[ProgrammingStateTextBased.scriptModule]]'s.
+  /** The box of the focused module's owner `owner` in [[diagram]] (a class several modules define: the first's). */
+  def boxOf(owner: BeEntityName): Option[UmlClass] =
+    diagram.classes.find(box => box.sourceKey == owner && box.module.contains(focus)).orElse(diagram.classes.find(_.sourceKey == owner))
+
+  /** The entry of [[diagram]] that `key`, an entry of the diagram of the focused module alone ([[program]]), is: the
+    * structure dialogs draw the module they change (Python's module code of another module than the script module is
+    * named after its module in [[diagram]]).
     */
-  def moduleOf(owner: BeEntityName): Option[ModuleId] =
-    if owner == PythonMethodEditing.module then Some(fullProgram.scriptModule)
-    else if owners.exists(_._1 == owner) then Some(focus)
-    else fullProgram.singleModules.find(_.owners.exists(_._1 == owner)).map(_.modules.head.id)
+  def inDiagram(key: UmlEntityKey): UmlEntityKey =
+    ProgrammingStateConverter.umlDiagram(program).sourceKey(key).flatMap(boxOf).fold(key)(box => key.copy(className = box.name))
 
   /** The shown program's text with where each shown owner is written in it ([[ProgramCommits.written]], as [[program]]
     * writes them): the fragment editors place their fragments, marks and flags through it.
@@ -117,10 +121,41 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     * the drafts left, renamed when the commit renames its class.
     */
   def committed(commit: ProgramCommits.Commit): CodeComponentEditorState = {
-    val (id, clash) = renamedId(commit.program)
-    val module = commit.program.modules.head.copy(id = id)
-    copy(fullProgram = ProgrammingStateTextBased(fullProgram.modules.updated(focusIndex, module), commit.program.availableDependencies),
-      focus = id, uncommittedChanges = commit.drafts, clashing = clash)
+    val (kept, split) = splitOff(commit)
+    val (id, clash) = renamedId(kept.program)
+    val module = kept.program.modules.head.copy(id = id)
+    val modules = split.foldLeft(fullProgram.modules.updated(focusIndex, module)) { case (all, (name, text)) =>
+      all :+ TextBasedProgramModule(ModuleId.named(Some(name), module.format.kind, all.map(_.id)), module.format, text)
+    }
+    copy(fullProgram = ProgrammingStateTextBased(modules, kept.program.availableDependencies),
+      focus = id, uncommittedChanges = kept.drafts, clashing = clash)
+  }
+
+  /** `commit` of the focused Java module without the classes it gains, and those classes, each split off as written
+    * with the module's package and imports ([[it.evadid.vm.conversion.AtomarModules.split]]) to a module of its own, as
+    * a class added in the diagram is ([[withModule]]): the module keeps the classes it had and as many gained ones as
+    * it lost (renames), else the first class it holds (which a rename then names). A gained class with drafts left stays
+    * until they are committed with it.
+    */
+  private def splitOff(commit: ProgramCommits.Commit): (ProgramCommits.Commit, Vector[(String, String)]) = {
+    val written = commit.program.modules.head
+    if written.format.kind != SourceKind.JavaCompilationUnit then (commit, Vector.empty)
+    else {
+      val before = focused.definedClasses.keys.toVector
+      val owners = commit.program.owners
+      val gained = owners.map(_._1).filterNot(name => before.exists(ProgramOwners.sameName(_, name)))
+      // A gained class in the place of a lost one is its rename; a module holding only new classes keeps the first.
+      val lost = before.count(name => !owners.exists((owner, _) => ProgramOwners.sameName(name, owner)))
+      val moving = gained.drop(lost.max(if gained.size == owners.size then 1 else 0))
+        .filterNot(name => commit.drafts.keys.exists(_.startsWith(ProgramCommits.ownerPath(name))))
+      if moving.isEmpty then (commit, Vector.empty)
+      else {
+        val texts = it.evadid.vm.conversion.AtomarModules.split(written, keepPackage = true).toVector.flatMap(_.classes)
+        val split = moving.map(name => name.spelling() -> texts.find(_.name == name.spelling()).fold(owners.find(_._1 == name).get._2.trim + "\n")(_.text))
+        val remaining = commit.program.withOwners(owners.filterNot((name, _) => moving.contains(name)))
+        (commit.copy(program = remaining, drafts = ProgramCommits.rebased(commit.program, remaining, commit.drafts)), split)
+      }
+    }
   }
 
   /** The focused module's id once `next` is committed, and the derived path refused because another module has it: a

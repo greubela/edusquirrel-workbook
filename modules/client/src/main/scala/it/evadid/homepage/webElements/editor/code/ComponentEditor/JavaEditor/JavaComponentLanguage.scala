@@ -22,19 +22,21 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def labels: CodeComponentLabels = dialogLabels.component
   override def css: String = "java-component-editor"
 
-  override def heading(key: UmlEntityKey, ofFunction: Boolean): String =
+  override def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String =
     if ofFunction then key.member.fold("")(member => s"${key.className}.${member.name}") else s"class ${key.className}"
 
-  /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method, else its main class. */
+  /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method, else its main class, else the box of its
+    * loose code (`Main`), else the diagram.
+    */
   override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
     val state = shown.program
     def at(mode: Mode, key: Option[UmlEntityKey]) =
-      key.fold(CodeComponentNavigation.Position(Mode.Program, None))(found => CodeComponentNavigation.Position(mode, Some(found)))
+      key.fold(CodeComponentNavigation.Position(Mode.Uml, None))(found => CodeComponentNavigation.Position(mode, Some(found)))
     ProgramEntryPoint.java(state) match {
       case ProgramEntryPoint.Java.Method(className, function) => at(Mode.Function,
         shown.diagram.key(className, Some(state.definedClasses(className).substring(function.span.start, function.span.end))))
       case ProgramEntryPoint.Java.Class(className) => at(Mode.Class, shown.diagram.key(className))
-      case ProgramEntryPoint.Java.Whole => CodeComponentNavigation.Position(Mode.Program, None)
+      case ProgramEntryPoint.Java.Whole => at(Mode.Class, state.definedClasses.keys.headOption.flatMap(shown.boxOf).map(_.key))
     }
   }
 
@@ -53,7 +55,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
 
   override def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey] = {
     val code = state.definedClasses.get(function.className).filter(_.length >= function.method.span.end).map(function.method.span.text)
-    code.flatMap(found => state.diagram.key(function.className, Some(found)))
+    for found <- code; box <- state.boxOf(function.className); key <- box.functions.find(_.code.trim == found.trim).map(_.key) yield key
   }
 
   override def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey],
