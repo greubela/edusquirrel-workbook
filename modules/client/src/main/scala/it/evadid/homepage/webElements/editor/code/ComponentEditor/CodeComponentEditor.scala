@@ -223,6 +223,10 @@ final class CodeComponentEditor(
     EventStream.merge(codeEditors.map(_.definitionClicks)*) --> (selection.goTo(_)),
     onCommit(functionEditor)(_.targetInAnswer) --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
     onCommit(functionEditor)(_.widened).changes.collect { case Some(scope) => scope } --> (widen(_)),
+    // An editor opened on an empty program (a pseudo answer before it is converted) opens at the entry point of the
+    // program it then gets, as opening that program does.
+    committedDiagram.map(_.editable.classes.isEmpty).distinct.changes.filterNot(identity) -->
+      (_ => navigation.opened(language.entryPoint(state.now()))),
   )
 
   override def getDomElement(): Element =

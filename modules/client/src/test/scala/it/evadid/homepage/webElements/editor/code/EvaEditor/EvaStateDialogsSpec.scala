@@ -48,6 +48,9 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       button(".eva-state-dialog__convert").foreach(_.click())
       assertEquals(state.now(), ProgrammingState.fromRaw(javaMain, Java, turtle))
       assert(dialog.isEmpty, "the dialog closes with the converted answer")
+    }.flatMap { _ =>
+      def shown = Option(dom.document.querySelector("textarea")).map(_.asInstanceOf[dom.html.TextArea].value).getOrElse("")
+      eventually(shown.contains("Turtle.forward(10);"), s"the editor opens at the converted answer's main method: '$shown'")
     }.andThen { case _ => close() }
   }
 

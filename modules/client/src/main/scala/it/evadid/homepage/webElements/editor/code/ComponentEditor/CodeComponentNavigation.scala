@@ -64,6 +64,11 @@ final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeCompon
     */
   def goTo(name: String): Unit = move(current => Position.definition(name, diagram.now(), current.selection).fold(current)(current.choose))
 
+  /** Moves to `entry`, the entry point of a program that got definitions, while the editor still shows the empty program
+    * it opened on: UML Mode with nothing selected ([[Position.initial]] of an empty program).
+    */
+  def opened(entry: Position): Unit = move(current => if current == Position(Mode.Uml, None) then entry else current)
+
   /** Keeps the mode on the entry that a committed rename turned the selection into ([[Position.renamed]]). */
   def rename(previous: UmlClassDiagram, next: UmlClassDiagram): Unit = move(_.renamed(previous, next))
 }
