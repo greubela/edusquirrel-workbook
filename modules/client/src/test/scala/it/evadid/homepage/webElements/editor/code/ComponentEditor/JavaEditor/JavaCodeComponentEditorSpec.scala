@@ -975,10 +975,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)
-    assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: new list of p items",
-      5 -> "Built-ins: list item (set)", 6 -> "Built-ins: turtle command forward"))
+    assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: New list of p items",
+      5 -> "Built-ins: List item (set)", 6 -> "Built-ins: Turtle command forward"))
     val entries = marks.diagramInformation.observe(using owner).now()
-    assertEquals(entries.values.toSeq, Seq(Seq("Built-ins: new list of p items, list item (set), turtle command forward")))
+    assertEquals(entries.values.toSeq, Seq(Seq("Built-ins: New list of p items, list item (set), turtle command forward")))
     owner.killSubscriptions()
   }
 }
