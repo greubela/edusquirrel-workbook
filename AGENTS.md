@@ -22,13 +22,19 @@ Read the repository layout and content-placement guide in [README.md](README.md)
 
 Programming conversions (hard rule): there are only three converter kinds — raw text → language state
 (`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` →
-language state (`…SnapScalaModel.of` records the meta information the expression implies; the Java/Python
-`ProgrammingStateInternalRepresentation` is written as text by the language's writer and read by its parse step, see
-[GOALS.md](tmp/pipeline-refactor/GOALS.md) D2) — with exactly one implementation of each per
-language; never add direct language-to-language converters.
-`BeExpression` is the single source of truth: behavior is consistent across languages, what it cannot represent is not
-supported, and everything in a `ProgrammingStateBeExpression` must survive all round trips to any other language. States
-carry their dependencies (`availableDependencies`) and language states their meta information (see [state meta information](docs/programming-state-meta-information.md)). See [programming conversions](docs/programming-conversions.md).
+language state (the language's writer: the Java/Python `ProgrammingStateInternalRepresentation` is written as text and
+read by its parse step, see [GOALS.md](tmp/pipeline-refactor/GOALS.md) D2; `…SnapScalaModel.of` writes Snap's document
+and meta information) — with exactly one implementation of each per language; never add direct language-to-language
+converters.
+`BeExpression` is the single source of truth: behavior is consistent across languages and what it cannot represent is not
+supported. A language state's text is its central source of truth (D9): internal forms (parsed trees, caches,
+serialization helpers) may exist for speed or convenience, but they derive from the text, stay as close as possible to the
+language as written and add nothing the text does not hold, so there is no side channel of meta information for Java or
+Python. The one sanctioned exception is Snap's `SnapStateMetaInformation` (types, variable places, visibilities, kept in
+the project's scene header), because Snap lacks too many concepts to lose them all. A round trip keeps everything in a
+`ProgrammingStateBeExpression`, or the target's writer changes it through an explicit writing pattern and warns that it
+is lost or changed; the change then stays (it is not restored on the way back). States carry their dependencies
+(`availableDependencies`). See [programming conversions](docs/programming-conversions.md).
 
 Follow the workbook element/interaction → renderer → optional editor structure described in [docs/workbook-interaction-architecture.md](docs/workbook-interaction-architecture.md).
 

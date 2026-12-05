@@ -8,7 +8,7 @@ is in `docs/` (linked below).
 ## Decisions (binding)
 
 - D1 Persist text, not the AST: `ProgrammingStateInternalRepresentation`'s codec writes its `RawProgram` (module
-  texts, module meta, dependencies) and reads it through the cached parse step.
+  texts, dependencies) and reads it through the cached parse step.
 - D2 Converter 3 for the internal representation writes text and parses it again; the AGENTS.md hard rule is amended
   for this state.
 - D3 Automatic commits never commit a change whose reading applies a relevant replacement pattern (or makes a part
@@ -23,6 +23,14 @@ is in `docs/` (linked below).
 - D7 A Java program starts only at a `static void main(String[])`.
 - D8 Automatic commits split held-back drafts into parts (`DraftParts`), except program drafts, forced commits and
   methods whose signature changed; renames commit as a change of the whole owner.
+- D9 The text is the state's central source of truth (user, 2026-12-05): a saved and reloaded text keeps nothing a side
+  channel held, so `ModuleMeta` and Java's/Python's meta information are gone. Internal forms may exist where they save
+  computing time or ease serialization, but they derive from the text, stay as close as possible to the language as
+  written and add no information. What a target language cannot hold, its writer changes through explicit writing
+  patterns (`WritingPattern`: id, English/German description, relevance, a `BeExpression => BeExpression` step) and
+  warns about (overloads renamed, package-private members public, class visibility dropped in Python; printed values
+  joined in Java; comments dropped in Snap); the change is not undone on the way back. Snap alone keeps
+  `SnapStateMetaInformation` in its scene header, as Snap lacks too many concepts to lose them all.
 - Working rule: callers consolidate on `ProgrammingStateConverter` (extended only with small, reused members) and
   layers stay separate (add a layer or data structure rather than duplicate).
 
@@ -39,7 +47,7 @@ is in `docs/` (linked below).
    ([Eva](../../docs/eva-editor-programming-state.md#state-and-conversion)).
 5. UML warnings on changed code: `UmlClassDiagram.entityOf` with the analysis's `StructurePath`s.
 6. `ProgrammingStateInternalRepresentation` for Java and Python, deployed GdP answers read from their text
-   ([meta information](../../docs/programming-state-meta-information.md),
+   ([text is the state](../../docs/programming-conversions.md#text-is-the-state),
    [deployed GdP data](../../docs/state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)).
 
 Also done: green flags per main method ([main methods](../../docs/programming-conversions.md#main-methods),
@@ -59,7 +67,8 @@ mode and selection following commits, Ctrl/Cmd+click navigation
   unreadable lines) count their identifiers as uses. Revisit only if a rule needs the tree.
 - Snap's block catalog (`SnapTurtleCatalog`: palette, input kinds, Python names of blocks) stays its own table; Snap
   reading lowers blocks to the catalog's Python names, which the binder reads as aliases.
-- `readingPatterns` has no caller outside `vm/conversion` (the pattern catalogue for the docs and specs).
+- `readingPatterns` and `writingPatterns` have no caller outside `vm/conversion` (the pattern catalogue for the docs and
+  specs).
 
 ## Maybe in the future
 

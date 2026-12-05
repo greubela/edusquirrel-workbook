@@ -1,54 +1,29 @@
 # Programming state meta information
 
-`BeExpression` describes a program's structure completely and in one way: program (module) variables, locals of a
-function, static and instance members of classes, the entry function. Each language state additionally carries
-`ProgrammingStateMetaInformation`: what its language cannot show itself but a conversion needs, so that every conversion
-keeps variables, functions and classes in their place. `BeExpression` carries none. Printing a `BeExpression` and reading
-the text back as raw source is no conversion, as it would lose the meta information
-([programming conversions](programming-conversions.md)).
+A Java or Python state is its text ([text is the state](programming-conversions.md#text-is-the-state)): it carries
+only its text and its dependencies, and what the text cannot show is changed by the writer with a warning
+([writing patterns](programming-conversions.md#writing-patterns)). `BeExpression` carries none either.
 
-## Types
-
-`state/ProgrammingStateMetaInformation.scala`; persisted with the state (`$type` literals):
+The one exception is Snap: its blocks show no types, no variable places and no visibility, and losing all of them is not
+wanted, so a Snap state keeps `SnapStateMetaInformation` (`state/ProgrammingStateMetaInformation.scala`, `$type`
+literal `SnapStateMetaInformation`):
 
 ```scala
-sealed trait ProgrammingStateMetaInformation { def forLanguage: ProgrammingLanguage; def availableDependencies: Set[BeDependency] }
-JavaStateMetaInformation(availableDependencies)                          // a class's start and static members are global code
-PythonStateMetaInformation(availableDependencies,
-  visibilities: Map[String, BeVisibility])   // what the name prefixes cannot show (see Visibility)
 SnapStateMetaInformation(availableDependencies,
   variables: Map[String, VariableConfig],    // by Snap name: VariableConfig(name, associatedType, position)
   functions: Map[String, FunctionConfig],    // by block name (`name/count` for overloads): parameter, result and own variable types
-  visibilities: Map[String, BeVisibility])   // Snap shows no visibility
+  visibilities: Map[String, BeVisibility])   // every member that is not public, every class that is not package-private
 enum VariablePosition { Program; LocalOf(function); StaticOf(owner) }
 ```
 
-## Raw text and converters
+## Snap header
 
-`fromRaw(text, language, dependencies)` gives the state the `dependencies` of its context (e.g. the exercise's) and,
-for Java, the libraries whose verbatim classes the text holds (they leave the text); libraries the text merely calls are
-reported, not added ([libraries and built-ins](programming-conversions.md#libraries-and-built-ins)).
-
-| Raw text (`fromRaw`) | Meta information |
-| --- | --- |
-| Java | its dependencies only: a class with `static void main(String[] args)` holds global code (`MoveMainMethodsToGlobalCode`): its static fields and methods are the program's variables and functions, its `main` the entry function; instance members beside them are unsupported members. With several such classes, the first one's `main` runs (the run output warns), later ones are the uncalled functions `main2`, … |
-| Python | its dependencies only: module variables, `def main()` + `main()` and classes show themselves. |
-| Snap | the scene header entry `metaInformation` (`SnapMetaHeader`, dependencies included), else none: every project variable is the program's, typed by the values the program assigns it (only numbers: `float`, only truth values: `bool`, mixed: untyped). |
-
-- Converter 2 reads a state with its meta information: `ProgrammingStateConverter.read` (a raw program),
-  `readSnap` (model and meta).
-- Converter 3 records what the expression's structure implies: `ProgrammingStateInternalRepresentation.of` (Java's
-  global code written as `Main`; Python's visibilities and the names it writes overloads under as its module's `ModuleMeta`,
-  see [overloads](programming-conversions.md#functions)), `ProgrammingStateSnapScalaModel.of`
-  (`BeToSnap.metaInformation`).
-
-Java's and Python's `ProgrammingStateInternalRepresentation` holds a `RawProgram` of one module: its text, its
-`ModuleMeta` (Python's visibilities and overload names) and the program's dependencies; `metaInformation` is derived from them. It is
-persisted as that program (`$type` `InternalRepresentation`; module `path`, `kind` literal, `text`, `meta` when not
-empty, `dependencies` by name), never as a tree; the tree is read again by the cached parse step.
-
-So raw Java's `Main` converts to Python module code, and Python module code converted to Java and back stays module code.
-A read of `Main.x` where a parameter or local `x` hides the global variable has no shared form.
+The meta information is stored in the project itself, so it survives saving and loading: `projectXml` writes it into
+the scene header entry `metaInformation` (`SnapMetaHeader`) when the XML does not already hold it, and Snap's own editor
+keeps the entry (`NativeSnapFormatSpec`). Reading XML takes the header's meta information and adds its dependencies to
+those it is given; without a header every project variable is the program's, typed by the values the program assigns
+it (only numbers: `float`, only truth values: `bool`, mixed: untyped). Converter 3 for Snap records what the expression's
+structure implies (`ProgrammingStateSnapScalaModel.of`, `BeToSnap.metaInformation`).
 
 ## Static class members
 
@@ -62,35 +37,23 @@ static methods by their plain names (`StaticClassModule.asModule`).
 
 `BeDefineClass`, `BeDefineVariable` (attributes) and `BeDefineFunction` (methods, constructors) carry a `BeVisibility`
 (`Public`, `Protected`, `Package`, `Private`; classes default to `Package`, members to `Public`). Java shows all four
-with its modifiers on class members and classes. Python shows members by name: `__x` is private, `_x` protected
-(`PythonMemberVisibility`, a lowering step; dunder names are public); `BeToPython` prints the prefixes. A language's meta
-information keeps what its text cannot show, keyed by `BeVisibility.classKey`/`memberKey` (`Owner`, `Owner.member`;
-a constructor under its class's name): Python the package-private members and non-package classes, Snap every member
-that is not public and every non-package class. Module variables and functions have no visibility; Java's global code is
-public: Java writes it as `public class Main`, whatever the name and modifiers of the class that held the start
-(`MoveMainMethodsToGlobalCode`), so `public class Main` survives every route.
-Programs run without checking visibility. Test: `VisibilityRoundTripSpec`.
+with modifiers. Python shows members by name (`__x` private, `_x` protected; `PythonMemberVisibility`); it cannot show
+package-private members or a class's visibility, so writing Python makes them public and package-private with a warning
+(`python-package-members-public`, `python-class-visibility-dropped`), and they stay so. Snap keeps them in its meta
+information. Module variables and functions have no visibility; Java writes global code as `public class Main`, whatever
+class held the start (`MoveMainMethodsToGlobalCode`). Programs run without checking visibility. Test:
+`VisibilityRoundTripSpec`.
 
-## Snap header
-
-The Snap state's meta information is an attribute; `projectXml` writes its dependencies, variables and blocks into the
-scene header entry when the XML does not already hold them, and Snap's own editor keeps the entry, so a downloaded project
-keeps it and is self-contained: reading XML adds the header's dependencies to those it is given.
-
-## Deployed GdP states
-
-Only answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
-are read in an earlier schema; Snap's type headers there (`name: type` lines, `def f(a: int) -> t:` block signatures)
-become the meta information. States are always written in the current schema.
-
-## Edits
+## Edits and deployed GdP states
 
 - `ProgrammingStateInternalRepresentation.mergeInto(functionName, fullFunctionDefinition)` replaces or adds one method
-  of the Java class holding the start, or a Python module function. Whole-program edits keep the meta information
-  (`withText`, `withOwners`, `withClasses`).
+  of the Java class holding the start, or a Python module function; `withText`, `withOwners`, `withClasses` keep the
+  dependencies.
 - `ProgrammingStateSnapScalaModel.withModel` reads a Snap editor edit with the answer's meta information (entries of
   removed variables and blocks dropped; new project variables are the program's). `SnapNameConflicts` renames a block's
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.
+- Snap answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
+  keep their type headers (`name: type` lines, `def f(a: int) -> t:` block signatures) as meta information.
 
-Tests: `JavaGlobalCodeSpec`, `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`,
-`ProgrammingStateSerializationSpec`, `GdpDeployedDataSpec`, `VisibilityRoundTripSpec`.
+Tests: `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`, `ProgrammingStateSerializationSpec`,
+`GdpDeployedDataSpec`, `VisibilityRoundTripSpec`.

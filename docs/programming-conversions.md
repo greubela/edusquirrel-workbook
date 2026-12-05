@@ -1,7 +1,7 @@
 # Programming conversions
 
-Storage before parsing (files, archives, downloads, imports) is [Layer 0](programming-project-formats.md); a state's
-meta information is in [state meta information](programming-state-meta-information.md). The
+Storage before parsing (files, archives, downloads, imports) is [Layer 0](programming-project-formats.md); Snap's meta
+information, static members and visibility are in [state meta information](programming-state-meta-information.md). The
 [pipeline overview](programming-pipeline-overview.html) (open it in a browser) shows every step by layer and language
 and how the pipelines build on each other; `PipelineOverviewSpec` keeps its catalogue in line with the code.
 
@@ -13,14 +13,14 @@ and how the pipelines build on each other; `PipelineOverviewSpec` keeps its cata
    turns text into a state. The internal representation keeps the text as typed (trimmed; Python's block headers
    without a body get `pass`; blank text is the empty program) as the one module of its `RawProgram`
    (`ProgrammingStateInternalRepresentation.single`, on `RawProgram.single`).
-2. **State → `ProgrammingStateBeExpression`**: `ProgrammingStateConverter.toBeExpression(state)`, guided by the
-   state's meta information. A `RawProgram` is read by `read` from the cached Parsed layer, a Snap state by `readSnap`;
+2. **State → `ProgrammingStateBeExpression`**: `ProgrammingStateConverter.toBeExpression(state)` (a Snap state guided
+   by its meta information). A `RawProgram` is read by `read` from the cached Parsed layer, a Snap state by `readSnap`;
    both routes end in the one binding step `bind` (`Pipelines`), which binds a program part by part
    (`ParsedProgramBuilder.bindParts`), each language arranging its own part (`JavaToExpression.arranged`: methods
    before the first field whose initializer calls one; `PythonToExpression.arranged`: an empty entry function dropped).
 3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateInternalRepresentation.of(program, language)` and
-   `ProgrammingStateSnapScalaModel.of` write the program and record the meta information its structure implies. The
-   internal representation's text goes through the parse step ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D2);
+   `ProgrammingStateSnapScalaModel.of` write the program, their [writing patterns](#writing-patterns) first (Snap also
+   records its meta information). The internal representation's text goes through the parse step ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D2);
    other printed text is never read back.
 
 ```
@@ -29,12 +29,24 @@ raw text → (1) → language state → (2) → BeExpression → (3) → languag
 
 There are no language-to-language converters: every conversion and every run in another language goes through
 `BeExpression`, the single source of truth. Behavior is the same whatever the source language, what `BeExpression`
-cannot represent is unsupported, and everything a `ProgrammingStateBeExpression` holds survives every round trip; a
-loss is a parser or writer bug (`CrossLanguageRoundTripSpec`, `CorpusRoundTripSpec`).
+cannot represent is unsupported, and everything a `ProgrammingStateBeExpression` holds survives every round trip unless
+a writing pattern changes it with a warning; any other loss is a parser or writer bug (`CrossLanguageRoundTripSpec`,
+`CorpusRoundTripSpec`).
 
-States carry their `availableDependencies` and language states their meta information; edits (`withText`,
-`withOwners`, `withClasses`, `mergeInto`, Snap's `withModel`, `dependingOn`) and all three converters keep them, and
-views read them from the state instead of re-analysing code.
+States carry their `availableDependencies`; edits (`withText`, `withOwners`, `withClasses`, `mergeInto`, Snap's
+`withModel`, `dependingOn`) and all three converters keep them, and views read them from the state instead of
+re-analysing code.
+
+### Text is the state
+
+A Java or Python state's text is its central source of truth ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D9): saved,
+downloaded and loaded again, the text is all that remains. Internal forms are fine where they save computing time or ease
+serialization (the cached Parsed layer, `RawProgram`), but they derive from the text, stay as close as possible to the
+language as written and hold nothing the text does not show; there is no meta information beside the text. What a
+language cannot show, its writer changes explicitly and reports ([writing patterns](#writing-patterns)); the change
+stays, also on the way back. Snap is the one exception: it lacks too many concepts (types, variable places,
+visibility) to lose them all, so its state keeps `SnapStateMetaInformation` in the project's scene header
+([state meta information](programming-state-meta-information.md)).
 
 `convertToLanguage(state, language)` (`StateConversion.converting`: the reading, then the target's writing step) is
 cached per state and language. `toBeExpression(state)` has no cache of its own: readings are kept per `RawProgram`
@@ -45,7 +57,7 @@ tree or program once (lazy `hashCode`). The state's `toBeExpression`, `toJavaSta
 | Responsibility | Location under `vm` |
 | --- | --- |
 | Editing API on top of the converter (never frontends or trees): shared tree (`tree`: `BeNodePath`, `BeProgramEditing`, `BeProgramStructure`, `BeFreeScripts`, `BeValueInput`, `BeBlockLibrary`), program text (`text`: `ProgramOwners`, `JavaMethodEditing`, `PythonMethodEditing`, `ProgramEntryPoint`), commits (`commits`: `ProgramCommits`, `DraftParts`, `CommitSize`, `SourceDiff`, `UncommittedChanges`) | `editing` |
-| Public API `ProgrammingStateConverter`: Layer 0 (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), `convertToLanguage`, writing (`fragment`, `writtenModule`, `toSnapDocument`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), plain Parsed-layer results (`controlFlow`, `uses`, `redeclaredLocals`, `unsupportedParts`), main methods (`mainEntries`, `withEntry`), the block editor's entry function (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
+| Public API `ProgrammingStateConverter`: Layer 0 (`readProject`, `readText`, `writeProject`, `toRaw`, `toBytes`), reading (`parse`, `readState`, `read`, `toBeExpression`, `calledLibraries`, `definitionPaths`, `conversionAnalysis`, `readingPatterns`), `convertToLanguage`, writing (`fragment`, `writtenModule`, `toSnapDocument`, `writingPatterns`), Snap (`snapDocument`, `readSnap`), views (`source`, `umlDiagram`, `libraryUmlDiagram`, `unknownUmlDiagram`), plain Parsed-layer results (`controlFlow`, `uses`, `redeclaredLocals`, `unsupportedParts`), main methods (`mainEntries`, `withEntry`), the block editor's entry function (`entryFunction`, `withoutEntryFunction`, `withEntryFunction`) | `conversion` (`ProgrammingStateConverter`, `ParsedProgram`, `SourceView`, `ReadProgram`) |
 | Layer 0: formats, `RawProgram`, `ProjectCodec`, `ZipDirectory`, manifest | `conversion.project` |
 | Route assembly (`private[conversion]`): fixed layer order, per-layer caches, text readings, Snap after its Parsed layer, merging modules, binding; whole states read and converted | `conversion` (`Pipelines`, `StateConversion`) |
 | Steps beside the route: Snap's document as written, writing parts (fragments, Python to run) | `conversion` (`SourceSteps`, `WritingSteps`) |
@@ -54,13 +66,13 @@ tree or program once (lazy `hashCode`). The state's `toBeExpression`, `toJavaSta
 | Language-independent layer and built-in spellings | `conversion.neutral`, `conversion.intrinsics` |
 | Binding (neutral → `BeExpression`) | `conversion.binding` (`ParsedProgramBuilder`, `CallBinding`, `ParsedTypeInference`) |
 | Views: declarations, UML diagrams (library boxes from `KnownDependencies.api`, `LibraryStubs`), layout-free comparison | `conversion.views`, `structure` |
-| Writing a project (`LanguageWriter`, `ProjectLayout`); printers' module layout | `conversion.writing`, `conversion.printing` |
+| Writing a project (`LanguageWriter`, `WritingPattern`, `ProjectLayout`); printers' module layout; writing patterns per language (`JavaWritingPatterns`, `PythonWritingPatterns`, `SnapWritingPatterns`) | `conversion.writing`, `conversion.printing`, the language packages |
 | Snap block validation, mapping and lossless XML | `conversion.snapexpression`, `conversion.snapmodelxml`, `turtlestitchexpression` |
 | SQL blocks | `conversion.sqlblocks` |
 
 **Writing** has one writer per language, reached only through `ProgrammingStateConverter` (`writtenModule`,
 `toSnapDocument`, `fragment` for labels and single statements, `toRaw` for [projects](programming-project-formats.md#writing-a-project)).
-Each writer is one immutable converter with one match over `BeExpression`, where types, bound calls and scopes are
+Each writer first applies its [writing patterns](#writing-patterns), then is one immutable converter with one match over `BeExpression`, where types, bound calls and scopes are
 known, and writes the normalized form the reading patterns produce (`i = i + 1`, not `i++`). Snap's writer builds the
 document (`SnapWriter.document`, step `be-to-snap`), then its XML (`be-to-snap-xml`). Round trips compare layout-free
 Normalized programs (`Pipelines.rawComparable`, `views/LayoutFreeProgram`; `JavaWritingRoundTripSpec`,
@@ -88,8 +100,8 @@ drawn by the BeExpression interpreter and run as the Python printed from its BeE
 - **Names** compare by their parts (`Main` and `main` are one name). Names in capitals keep their spelling
   (`NamingStyle.isConstant`); Python calls a class without a shared form by its name (`PythonNames.calledName`). There
   is no dictionary of names across human languages.
-- **Snap** has no types: the meta information keeps variables' types and places and blocks' signatures, stored in the
-  scene header (`SnapMetaHeader`, kept by native Snap: `NativeSnapFormatSpec`); missing types come from assigned
+- **Snap** has no types: its meta information (the one exception to [text is the state](#text-is-the-state)) keeps
+  variables' types and places and blocks' signatures, stored in the scene header (`SnapMetaHeader`, kept by native Snap: `NativeSnapFormatSpec`); missing types come from assigned
   values. Variables start with their type's default where Snap needs a value.
 
 Frontends own interpretation and validation, writers own syntax: unsupported features are rejected or represented
@@ -218,9 +230,9 @@ run.completedModuleCommands(BeModules.Turtle) // refuses partial executions
 - **Overloads:** functions of one name are told apart by their number of parameters; calls bind by their number of
   arguments (`CallBinding`). Overloads of as many parameters and constructor overloads are unsupported at their
   declaration (`JavaUnsupported.overloads`). Java writes overloads natively, Snap as blocks of their inputs (meta keys
-  `draw/1`, `SnapMetaHeader.functionKey`), Python as `name_<count>` (`PythonOverloads`) with `ModuleMeta.overloads`
-  (`{"draw_1": "draw"}`) mapping the names back, so Java → Python → Java keeps tree and text
-  (`OverloadedMethodsSpec`).
+  `draw/1`, `SnapMetaHeader.functionKey`). Python has one function per name: the writing pattern
+  `python-overloads-renamed` names all but the one with the fewest parameters `name_<count>` (`draw_1`), calls too,
+  with a warning, and they stay so: Java → Python → Java gives `draw_1` (`OverloadedMethodsSpec`).
 
 ## Unfinished and unsupported source
 
@@ -310,8 +322,9 @@ Every conversion returns a [`PipelineResult`](../modules/core/shared/src/main/sc
 the output or the failing step, with every step's diagnostics in step order. Each `PipelineStepInfo` names its
 `PipelineLayer` (Raw, Parsed, Normalized, Adjusted, LanguageIndependent, BeExpression, Writing), so `byLayer` groups
 them. A diagnostic is a `Message`, a `Loss` (the output behaves differently; `losesFunctionality`) or an
-`AppliedPattern`. `convertToLanguage` reports reading's diagnostics, then the target writer's
-(`LanguageWriter.diagnostics`, e.g. Snap drops comments), which fails at a part kept as written in another language.
+`AppliedPattern`. `convertToLanguage` reports reading's diagnostics, then the target writer's patterns' (its writing
+step fails at a part kept as written in another language). `PipelineResult.notices` (messages and relevant writing
+patterns) is what the editor's closable notice shows after a language switch.
 
 Every pattern has a stable `PatternId`; a same-layer pattern is its own step, a `PhaseRewrite` reports each kind of
 change under its own pattern. Every Java and Python node has an [`Origin`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Origin.scala):
@@ -341,6 +354,29 @@ relevant applications, so only they are noted, warned of and held back from auto
 ([`SnapPatterns`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapPatterns.scala)) report
 blocks without location. Messages students see are `PipelineMessage`s (English and German), shown in the page's
 language. `ConversionDiagnosticsSpec`, `SnapPhasesSpec`.
+
+## Writing patterns
+
+The writer's counterpart of the reading patterns: what a target language cannot hold as the shared tree has it is
+changed explicitly before writing and reported, so students learn what converting loses or changes. A
+[`WritingPattern`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala) has a
+stable id, an English and German description, its relevance and `rewrite: BeExpression => BeExpression` with one
+message per place it changed; each is its own step of layer Writing before the writer's step
+(`LanguageWriter.patterns`, `prepared`), reporting `AppliedPattern` diagnostics (unlocated: the tree has no places).
+A change the writer's syntax makes (Java's joining) leaves the tree as it is and only reports. The change is not undone
+when the text is read back ([text is the state](#text-is-the-state)), so round trips compare with the program as the
+patterns changed it. `ProgrammingStateConverter.writingPatterns(language)` lists them:
+
+| Writer | Pattern | Change, with a warning |
+| --- | --- | --- |
+| Java | `java-printed-values-joined` | printing several values becomes printing one text joined with spaces |
+| Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
+| | `python-package-members-public` | package-private members (fields, methods, constructors) become public |
+| | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
+| Snap | `snap-comments-dropped` | comments are removed |
+
+All are relevant, so they count as changes in the [conversion analysis](#conversion-analysis) (the tab's warning) and
+in the switch notice. `WritingPatternsSpec`, `VisibilityRoundTripSpec`, `OverloadedMethodsSpec`.
 
 ## Reading text as written
 

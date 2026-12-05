@@ -8,8 +8,8 @@ language writers' job ([writing a project](#writing-a-project)); reading is the 
 
 The public models are in [`vm/conversion/project`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/project).
 `RawProgram` is an ordered collection of `RawModule`s plus program dependencies. Each module has a relative `ModuleId`,
-its `ModuleFormat`, exact text and `ModuleMeta` (variable places/types, function signatures and visibility).
-Merge drops exact duplicates and rejects a conflicting identity, including conflicting metadata or formats.
+its `ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)).
+Merge drops exact duplicates and rejects a conflicting identity, including conflicting formats.
 
 | Grammar entry point | Source | Annotated |
 | --- | --- | --- |
@@ -24,11 +24,11 @@ as its identity; archive paths are module identities. Filename detection is case
 Class overrides in `ArchiveLayout` use canonical `BeEntityName` keys. Layout is an instruction to the language
 writers: the storage codec packs the modules it receives, without rearranging them or applying role-based omissions.
 
-Annotated files use the `edusquirrel-module` JSON envelope (version 1): kind, text, metadata and dependencies.
+Annotated files use the `edusquirrel-module` JSON envelope (version 1): kind, text and dependencies.
 Archives contain a `project.json` manifest with the `edusquirrel-project` schema (version 1), ordered module paths,
-formats and metadata, plus program dependencies. The manifest is authoritative even when an entry's extension differs.
+formats, plus program dependencies. The manifest is authoritative even when an entry's extension differs.
 Without a manifest, entries are classified by extension; unknown files are rejected rather than silently discarded.
-Annotated entries in a manifested archive must agree with its metadata; dependencies live in the manifest only.
+Annotated entries in a manifested archive keep no dependencies of their own; they live in the manifest only.
 Persisted names and the manifest layout are pinned by `ProjectModelSpec`; no earlier schemas are read.
 
 `BlueJ(title)` is a ZIP of one folder (`InfoUtil.fileNameSafe(title)`) holding plain Java compilation units,
@@ -68,11 +68,12 @@ them into one module's text with the imports it needs. The layout then selects:
 | `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, the global code, and the unused code |
 | `BlueJ` | `<Class>.java` per class as written, with all imports and the comments before it, without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
 
-File names are unique ignoring case (`_2`, `_3`, … otherwise). A writer's meta information (Python's unshown
-visibilities) goes on its global-code module; Snap keeps it in the project's scene header. Writing fails, with a step
+File names are unique ignoring case (`_2`, `_3`, … otherwise). Snap keeps its meta information in the project's scene
+header; the writers' [writing patterns](programming-conversions.md#writing-patterns) report what each language changes
+as the writing step's diagnostics. Writing fails, with a step
 diagnostic, when a Snap project would share the program with other kinds (it holds the whole program), or when the
 writers of a mixed layout disagree on the classes (Python writes classes of static members only as module code). A plain
-single file drops meta information and libraries its text does not call, with a warning.
+single file drops the libraries, with a warning.
 
 Unused code (detached scripts, the `unused_code` functions) stays in a single file's text. An archive's writers write it
 apart (`LanguageWriter.writeWithUnusedCodeApart`) as the last module, in the format `ArchiveLayout.unusedCode` names:

@@ -43,3 +43,6 @@ Python alike; Snap: BeToSnap → (SnapScalaModel.Document, SnapStateMetaInformat
 - **Libraries:** Java writes no library code (libraries are the state's dependencies, exported as files); Python's
   imports and helpers depend on the program's calls, so `BeToPython` writes them.
 - **Persisted data** is unaffected: state formats do not change.
+- **Writing patterns** (D9 in [GOALS.md](GOALS.md)): what a target cannot hold is changed by explicit `WritingPattern`
+  steps before the writer and reported; the change stays when the text is read back. No meta information is written
+  beside Java's or Python's text.
