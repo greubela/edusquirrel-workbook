@@ -56,7 +56,6 @@ private[conversion] object ConvertibleReading {
   private def raw(raw: RawProgram, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = {
     val libraries = dependencies ++ raw.dependencies
     raw.modules match {
-      case Vector() => failed("The text holds no program.", "Der Text enthält kein Programm.")
       case Vector(module) if module.format.kind == SourceKind.EvaExpression =>
         ProgrammingState.serializer.tryDeserialize(module.text) match {
           case Left(error) => failed(s"The Eva program cannot be read: ${error.msg}", s"Das Eva-Programm lässt sich nicht lesen: ${error.msg}")
@@ -69,7 +68,7 @@ private[conversion] object ConvertibleReading {
         ProgrammingStateConverter.readState(module.text, module.format.kind.language, libraries)
       case modules if modules.size > 1 && modules.exists(blank) =>
         val filled = modules.filterNot(blank)
-        this.raw(RawProgram(if filled.isEmpty then modules.take(1) else filled), libraries)
+        this.raw(RawProgram.fromModules(filled).getOrElse(RawProgram.of(modules.head)), libraries)
       case modules => Pipeline.continue(texts(modules)) { (read, held) =>
         if read.forall(module => Pipelines.textKinds(module.format.kind)) then {
           val state = ProgrammingStateTextBased(read, libraries ++ held)
@@ -77,10 +76,12 @@ private[conversion] object ConvertibleReading {
             case failure: PipelineResult.Failed => failure
             case _ => PipelineResult.Succeeded(state)
           }
-        } else Pipelines.rawToBe(RawProgram(read, libraries ++ held)).map(_.program: ProgrammingState).afterWarnings(Vector(StepDiagnostics(rawInfo,
-          Vector(PipelineDiagnostic(PipelineMessage(
-            "Snap projects among modules are read to the shared tree.",
-            "Snap-Projekte unter Modulen werden zum gemeinsamen Baum gelesen."))))))
+        } else RawProgram.fromModules(read, libraries ++ held).fold[PipelineResult[ProgrammingState]](failed("The text holds no program.", "Der Text enthält kein Programm.")) { program =>
+          Pipelines.rawToBe(program).map(_.program: ProgrammingState).afterWarnings(Vector(StepDiagnostics(rawInfo,
+            Vector(PipelineDiagnostic(PipelineMessage(
+              "Snap projects among modules are read to the shared tree.",
+              "Snap-Projekte unter Modulen werden zum gemeinsamen Baum gelesen."))))))
+        }
       }
     }
   }

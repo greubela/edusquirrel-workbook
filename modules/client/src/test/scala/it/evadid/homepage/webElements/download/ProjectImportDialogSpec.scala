@@ -15,6 +15,7 @@ import scala.scalajs.js
 class ProjectImportDialogSpec extends EditorDomSuite {
   private val labels = ProjectImportLabels(Val("Import"), Val("Import a program"), Val("Upload a file"), Val("hint"), Val("Paste code"),
     Val("Read as"), Val("Detect automatically"), Val("Detected: {language}"), Val("Reading…"), Val("Nothing chosen"),
+    Val("The archive holds no program."),
     Val("{name}: a {language} program"), Val("Everything can be read."), Val("{count} parts unsupported:"), Val("Not provided:"),
     Val("Replaces your answer."), Val("Import now"), Val("Cancel"))
   private val conversion = EvaStateDialogTexts.fromContent(id => Val(id.fullId))
@@ -71,6 +72,24 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       dialog.get.dispatchEvent(event("cancel"))
       assertEquals(dialog, None, "Escape closes the dialog")
       open()
+      query[dom.html.Button](".project-import__actions button").click()
+      assertEquals((dialog, answer.now()), (None, javaAnswer))
+    }.andThen(_ => close())
+  }
+
+  test("an archive without modules is reported and leaves the answer unchanged") {
+    val answer = Var(javaAnswer)
+    val emptyZip = Array[Byte](0x50, 0x4b, 0x05, 0x06) ++ Array.fill[Byte](18)(0)
+    val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English),
+      _ => Future.successful(emptyZip)))
+    open()
+    val input = query[dom.html.Input](".project-import input[type=file]")
+    js.Dynamic.global.Object.defineProperty(input, "files", js.Dynamic.literal(configurable = true,
+      value = js.Array(js.Dynamic.literal(name = "empty.zip"))))
+    input.dispatchEvent(event("change"))
+    eventually(preview.contains("The archive holds no program."), preview).map { _ =>
+      assert(query[dom.html.Element](".project-import__problem").textContent == "The archive holds no program.")
+      assert(confirm.disabled, "nothing can be imported")
       query[dom.html.Button](".project-import__actions button").click()
       assertEquals((dialog, answer.now()), (None, javaAnswer))
     }.andThen(_ => close())

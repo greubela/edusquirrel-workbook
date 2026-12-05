@@ -89,7 +89,7 @@ class CrossLanguageCallsSpec extends FunSuite {
         |        System.out.println(Calc.quadruple(p.x));
         |    }
         |}""".stripMargin)
-    runsEverywhere(RawProgram(Vector(shapes, calc, main)), "6\n4", interpreted = false)
+    runsEverywhere(RawProgram.of(shapes, Vector(calc, main)), "6\n4", interpreted = false)
   }
 
   private val counter = java("Counter.java",
@@ -116,7 +116,7 @@ class CrossLanguageCallsSpec extends FunSuite {
         |c.next()
         |print(c.next() + Counter.square(4))
         |""".stripMargin)
-    runsEverywhere(RawProgram(Vector(counter, main)), "21", interpreted = false)
+    runsEverywhere(RawProgram.of(counter, Vector(main)), "21", interpreted = false)
   }
 
   test("a Python function calls a Java static method, and Java calls that function") {
@@ -130,7 +130,7 @@ class CrossLanguageCallsSpec extends FunSuite {
         |        System.out.println(area(5));
         |    }
         |}""".stripMargin)
-    runsEverywhere(RawProgram(Vector(counter, helper, main)), "25", interpreted = true)
+    runsEverywhere(RawProgram.of(counter, Vector(helper, main)), "25", interpreted = true)
   }
 
   test("a Java class's static method calls a Python function, which calls a Java static method, in the interpreter too") {
@@ -145,6 +145,6 @@ class CrossLanguageCallsSpec extends FunSuite {
         |    }
         |}""".stripMargin)
     val main = python("main.py", "print(Calc.volume(3))\n")
-    runsEverywhere(RawProgram(Vector(calc, helper, counter, main)), "28", interpreted = true)
+    runsEverywhere(RawProgram.of(calc, Vector(helper, counter, main)), "28", interpreted = true)
   }
 }

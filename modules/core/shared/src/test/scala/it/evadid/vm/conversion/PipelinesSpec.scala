@@ -13,8 +13,8 @@ class PipelinesSpec extends FunSuite {
     val steps = Pipelines.java.toNeutral.andThen(Pipelines.neutralReading).steps.map(_.id.value)
     assertEquals(steps.distinct, steps)
     assert(steps.startsWith(Vector("java-syntax", "java-normalize")) && steps.last == "neutral-while-to-counting-for", steps)
-    val read = Pipelines.rawToBe(it.evadid.vm.conversion.project.RawProgram(
-      it.evadid.vm.conversion.javacode.JavaFrontend.single(java), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow
+    val read = Pipelines.rawToBe(it.evadid.vm.conversion.project.RawProgram.fromModules(
+      it.evadid.vm.conversion.javacode.JavaFrontend.single(java), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries).get).orThrow
     assertEquals(read.program.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(1.0, 2.0))
   }
 
@@ -51,7 +51,7 @@ class PipelinesSpec extends FunSuite {
     val (localsDeclared, declared) = read("class Helper {\n    static double twice(int x) { return 2.0 * x; }\n}\n")
     assert(localsBefore.head eq localsDeclared.head, "module-local layers do not depend on other modules")
     assert(!(before.head eq declared.head), "a changed declaration reruns the whole-program stage for every module")
-    assertEquals(Pipelines.rawToBe(RawProgram(Vector(main, module("Helper.java", "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"))))
+    assertEquals(Pipelines.rawToBe(RawProgram.of(main, Vector(module("Helper.java", "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"))))
       .orThrow.program.programExecution.stdout, "2\n", "Main's division knows Helper.twice's whole-number result")
   }
 
@@ -81,7 +81,7 @@ class PipelinesSpec extends FunSuite {
     def module(path: String, text: String) =
       TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)
     val main = module("Main.java", "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2));\n    }\n}\n")
-    def units(helper: String) = Pipelines.parse(RawProgram(Vector(main, module("Helper.java", helper)))).orThrow match {
+    def units(helper: String) = Pipelines.parse(RawProgram.of(main, Vector(module("Helper.java", helper)))).orThrow match {
       case ParsedProgram.Java(read) => read.program.classDefinitions
       case other => fail(s"Java expected: $other")
     }
@@ -100,8 +100,8 @@ class PipelinesSpec extends FunSuite {
       "    public static void main(String[] args) {\n        Turtle.forward(first);\n    }\n}\n"
     val python = "def main():\n    pass\n\nmain()\n"
     def module(kind: SourceKind, text: String) = TextBasedProgramModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)
-    def read(modules: TextBasedProgramModule*) = Pipelines.rawToBe(RawProgram(modules.toVector,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow
+    def read(modules: TextBasedProgramModule*) = Pipelines.rawToBe(RawProgram.fromModules(modules.toVector,
+      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries).get).orThrow
     def functions(found: ReadProgram) = found.program.expression match {
       case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }
       case _ => Nil
@@ -122,7 +122,7 @@ class PipelinesSpec extends FunSuite {
     assert(Set("python-normalize", "java-declarations", "python-declarations").subsetOf(ids(MainEntry.step).toSet), ids(MainEntry.step))
     import it.evadid.vm.conversion.project.*
     val texts = Vector("First.java" -> "class First {\n  void run() {}\n}", "Second.java" -> "class Second {\n  int size;\n}")
-    val raw = RawProgram(texts.map((path, text) => TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)))
+    val raw = RawProgram.fromModules(texts.map((path, text) => TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text))).get
     assertEquals(Pipelines.definitionPaths(raw).orThrow, texts.map((path, text) => (ModuleIdPathBased(path): ModuleId) ->
       ((SourceKind.JavaCompilationUnit: SourceKind) -> ProgrammingStateConverter.source(text, it.evadid.core.datastructures.language.AppLanguage.Java).definitions)).toMap)
   }
