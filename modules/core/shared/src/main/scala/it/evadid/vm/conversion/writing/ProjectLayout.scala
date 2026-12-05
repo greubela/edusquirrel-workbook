@@ -78,7 +78,7 @@ private[conversion] object ProjectLayout {
   private def asWritten(program: ProgrammingState, format: ProgrammingProjectFormat): Option[RawProgram] = format match {
     case ProgrammingProjectFormat.SingleFile(module) =>
       def single(text: String) =
-        RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(module.kind), module, text)), program.availableDependencies)
+        RawProgram.of(TextBasedProgramModule(ModuleId.forKind(module.kind), module, text), dependencies = program.availableDependencies)
       val ownText = program match {
         case state: ProgrammingStateTextBased => state.singleModules match {
           case Vector(only) if only.module.format.kind == module.kind => Some(only.text)
@@ -121,7 +121,7 @@ private[conversion] object ProjectLayout {
     case ProgrammingProjectFormat.SingleFile(moduleFormat) =>
       val output = written.byKind(moduleFormat.kind)
       val module = TextBasedProgramModule(ModuleId.forKind(moduleFormat.kind), moduleFormat, writer(moduleFormat.kind).whole(output))
-      singleFile(RawProgram(Vector(module), written.program.availableDependencies))
+      singleFile(RawProgram.of(module, dependencies = written.program.availableDependencies))
     case ProgrammingProjectFormat.Archive(layout) => archive(layout, written)
     case ProgrammingProjectFormat.BlueJ(_) => blueJ(written.program)
   }
@@ -149,7 +149,7 @@ private[conversion] object ProjectLayout {
       val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(PipelineMessage(
           s"Plain source cannot keep the program's libraries: ${names(lostDependencies)}.",
           s"Reiner Quelltext kann die Bibliotheken des Programms nicht halten: ${names(lostDependencies)}."))).toVector
-      StepResult.Succeeded(RawProgram(Vector(module), Set.empty), warnings)
+      StepResult.Succeeded(RawProgram.of(module), warnings)
     }
   }
 
@@ -165,8 +165,8 @@ private[conversion] object ProjectLayout {
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
-        StepResult.Succeeded(RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
-          writer(layout.globalCode.kind).whole(output))), written.program.availableDependencies))
+        StepResult.Succeeded(RawProgram.of(TextBasedProgramModule(ModuleIdPathBased(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
+          writer(layout.globalCode.kind).whole(output)), dependencies = written.program.availableDependencies))
       }
     else {
       val classNames = written.byKind.values.map(_.classNames.toSet).toSet
@@ -199,7 +199,8 @@ private[conversion] object ProjectLayout {
         val modules = planned.zip(ids).map { case ((_, format, parts), id) =>
           TextBasedProgramModule(ModuleIdPathBased(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
         }
-        StepResult.Succeeded(RawProgram(modules, written.program.availableDependencies), warnings)
+        RawProgram.fromModules(modules, written.program.availableDependencies).fold[StepResult[RawProgram]](
+          failed("The program has nothing to write.", "Das Programm enthält nichts zu schreiben."))(StepResult.Succeeded(_, warnings))
       }
     }
   }
@@ -214,7 +215,8 @@ private[conversion] object ProjectLayout {
   private def blueJ(program: ProgrammingState): StepResult[RawProgram] = {
     val structured = inClasses(program.toJavaState)
     val own = classes(structured)
-    if own.isEmpty then failed("The program has no Java class to export.", "Das Programm hat keine Java-Klasse zum Exportieren.")
+    def noClass = failed("The program has no Java class to export.", "Das Programm hat keine Java-Klasse zum Exportieren.")
+    if own.isEmpty then noClass
     else {
       val defined = own.map(_._1).toSet
       val turtleCalls = own.flatMap((_, text) => turtleCall.findAllMatchIn(text).map(_.group(1))).toSet
@@ -223,8 +225,9 @@ private[conversion] object ProjectLayout {
         val source = if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.definition(Java)
         KnownDependencies.javaClass(dependency).zip(source).filterNot((name, _) => defined(name)).map((name, text) => (dependency, name, text.trim + "\n"))
       }
-      StepResult.Succeeded(RawProgram((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-        TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
+      RawProgram.fromModules((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
+        TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet)
+        .fold[StepResult[RawProgram]](noClass)(StepResult.Succeeded(_))
     }
   }
 

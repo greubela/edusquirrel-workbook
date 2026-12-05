@@ -73,27 +73,29 @@ private[conversion] object ProjectCodec {
   def readSingle(bytes: Array[Byte], format: ModuleFormat): RawProgram = {
     val text = ProjectText.decode(bounded(bytes))
     format.encoding match {
-      case ModuleEncoding.Source => RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(format.kind), format, text)))
+      case ModuleEncoding.Source => RawProgram.of(TextBasedProgramModule(ModuleId.forKind(format.kind), format, text))
       case ModuleEncoding.Annotated =>
         val envelope = read[Envelope](text)
         check(envelope.schema == "edusquirrel-module" && envelope.version == Version, "Unknown annotated module schema or version.")
         check(envelope.kind == format.kind, "The annotated module's kind disagrees with its file format.")
-        RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(format.kind), format, envelope.text)), envelope.dependencies.toSet)
+        RawProgram.of(TextBasedProgramModule(ModuleId.forKind(format.kind), format, envelope.text), dependencies = envelope.dependencies.toSet)
     }
   }
 
-  /** Entries are already decompressed and checksum-checked; the archive's paths supply their identity. */
+  /** Entries are already decompressed and checksum-checked; the archive's paths supply their identity. An archive
+    * without modules fails ([[ProjectError.NoProgram]]).
+    */
   def readArchive(files: Vector[(ModuleIdPathBased, Array[Byte])]): RawProgram = {
     val byPath = files.toMap
     check(byPath.size == files.size, "Duplicate project archive paths.")
     archivePaths(files.map(_._1.path))
     byPath.get(ModuleIdPathBased(ManifestPath)) match {
       case None =>
-        files.foldLeft(RawProgram(Vector.empty)) { case (program, (id, bytes)) =>
+        val loaded = files.map { (id, bytes) =>
           val format = ModuleFormat.forFileName(id.path).getOrElse(throw ProjectError(s"Unknown module extension: ${id.path}", Some(id)))
-          val loaded = readSingle(bytes, format)
-          program.withModule(loaded.modules.head.copy(id = id)).copy(dependencies = program.dependencies ++ loaded.dependencies)
+          id -> readSingle(bytes, format)
         }
+        program(loaded.map((id, read) => read.modules.head.copy(id = id)), loaded.flatMap(_._2.dependencies).toSet)
       case Some(bytes) =>
         val manifest = read[Manifest](ProjectText.decode(bounded(bytes)))
         check(manifest.schema == "edusquirrel-project" && manifest.version == Version, "Unknown project manifest schema or version.")
@@ -107,9 +109,12 @@ private[conversion] object ProjectCodec {
             check(loaded.dependencies.isEmpty, "Archive module dependencies belong in the project manifest.")
           loaded.modules.head.copy(id = id)
         }
-        RawProgram(modules, manifest.dependencies.toSet)
+        program(modules, manifest.dependencies.toSet)
     }
   }
+
+  private def program(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency]): RawProgram =
+    RawProgram.fromModules(modules, dependencies).getOrElse(throw ProjectError.NoProgram)
 
   private val blueJFiles = Set("package.bluej", "README.TXT")
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)

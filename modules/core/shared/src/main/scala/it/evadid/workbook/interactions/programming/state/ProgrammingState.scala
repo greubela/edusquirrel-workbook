@@ -51,6 +51,7 @@ object ConvertibleToProgrammingState {
   trait RawText extends ConvertibleToProgrammingState {
     def raw: it.evadid.vm.conversion.project.RawProgram
     override def associatedLanguages: Set[ProgrammingLanguage] = raw.languages
+    /** The first module's language: a raw program holds at least one module by construction ([[it.evadid.vm.conversion.project.RawProgram.of]]). */
     override def associatedLanguage: ProgrammingLanguage = raw.modules.head.format.kind.language
     override def availableDependencies: Set[BeDependency] = raw.dependencies
   }
@@ -439,7 +440,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
   import ProgrammingStateTextBased.SingleModule
 
   /** The program as the pipeline's Layer 0 (checks that module ids are unique); its hash is computed once. */
-  lazy val raw: it.evadid.vm.conversion.project.RawProgram = it.evadid.vm.conversion.project.RawProgram(modules, availableDependencies)
+  lazy val raw: it.evadid.vm.conversion.project.RawProgram = it.evadid.vm.conversion.project.RawProgram.of(modules.head, modules.tail, availableDependencies)
 
   /** The case class hash, computed once: histories and caches hash answers whenever they look one up. */
   override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)

@@ -7,7 +7,9 @@ These methods do not parse, translate, guess roles or split source. Writing a pr
 language writers' job ([writing a project](#writing-a-project)); reading is the [conversion pipeline](programming-conversions.md).
 
 The public models are in [`vm/conversion/project`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/project).
-`RawProgram` is an ordered collection of `TextBasedProgramModule`s plus program dependencies. Each module has a `ModuleId`, its
+`RawProgram` is an ordered, non-empty collection of `TextBasedProgramModule`s plus program dependencies: `RawProgram.of`
+takes a first module, `RawProgram.fromModules` gives none for no modules, and readers fail an archive or BlueJ project
+without modules with `ProjectError.NoProgram` (the import dialog's own message). Each module has a `ModuleId`, its
 `ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)). An id is
 a relative path (`ModuleIdPathBased`: files, archives, and modules an editor names after their class, `ModuleId.named`:
 class `SecondMain` → `SecondMain.java`, a Python class → `<Class>.py`) or a UUID (`ModuleIdUuidBased`, only while no

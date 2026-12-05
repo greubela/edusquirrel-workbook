@@ -32,7 +32,7 @@ object ProjectImportDialog {
   /** The area the preview reads: a file being read or read, or the pasted code. */
   private enum Source {
     case Nothing
-    case File(name: String, read: Option[Either[LanguageMap[HumanLanguage], RawProgram]])
+    case File(name: String, read: Option[Either[ProgramImport.Unreadable, RawProgram]])
     case Text
   }
 
@@ -44,7 +44,7 @@ object ProjectImportDialog {
 
   /** A read import: the file's name, the detected language (detection only) and the plan, or why nothing can be read. */
   private final case class Preview(name: Option[String], detected: Option[ProgrammingLanguage],
-      plan: Either[LanguageMap[HumanLanguage], ProgramImport.Plan])
+      plan: Either[ProgramImport.Unreadable, ProgramImport.Plan])
 
   /** The bytes of a chosen or dropped file. */
   def browserBytes(file: dom.File): Future[Array[Byte]] = file.arrayBuffer().toFuture.map(buffer => new Int8Array(buffer).toArray)
@@ -73,7 +73,7 @@ object ProjectImportDialog {
       readBytes(file).flatMap(ProgramImport.readFile(file.name, _)).onComplete { outcome =>
         val read = outcome match {
           case Success(result) => result
-          case Failure(error) => Left(LanguageMap.universalMap[HumanLanguage](s"${file.name}: ${error.getMessage}"))
+          case Failure(error) => Left(ProgramImport.Unreadable.Reason(LanguageMap.universalMap[HumanLanguage](s"${file.name}: ${error.getMessage}")))
         }
         // Only the file still chosen: a later file or pasted code supersedes this reading.
         source.update(current => if current eq reading then Source.File(file.name, Some(read)) else current)
@@ -164,7 +164,8 @@ object ProjectImportDialog {
     case Status.Pending => Seq(p(texts.reading))
     case Status.Failed(reason) => Seq(p(cls := "project-import__problem", reason))
     case Status.Ready(None) => Seq(p(texts.empty))
-    case Status.Ready(Some(Preview(name, _, Left(reason)))) => Seq(p(cls := "project-import__problem", reason.getInLanguage(human)))
+    case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.Reason(reason))))) => Seq(p(cls := "project-import__problem", reason.getInLanguage(human)))
+    case Status.Ready(Some(Preview(_, _, Left(ProgramImport.Unreadable.NoProgram)))) => Seq(p(cls := "project-import__problem", texts.noProgram))
     case Status.Ready(Some(Preview(name, _, Right(plan)))) =>
       val source = p(strong(texts.readFrom.replace("{name}", name.getOrElse("")).replace("{language}", plan.languages.map(_.name).mkString(", "))
         .stripPrefix(": ").capitalize))

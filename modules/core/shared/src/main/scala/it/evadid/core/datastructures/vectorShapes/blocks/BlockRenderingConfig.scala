@@ -60,10 +60,13 @@ final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double, symb
     case FlowStroke.InactiveTrue => BlockPaint(RGBColor.transparent, palette.greens(2), flowStroke, Some("1,1"))
     case FlowStroke.ActiveFalse => BlockPaint(RGBColor.transparent, palette.reds(0), flowStroke)
     case FlowStroke.InactiveFalse => BlockPaint(RGBColor.transparent, palette.reds(2), flowStroke, Some("1,1"))
+    case FlowStroke.Hidden => BlockPaint(RGBColor.transparent, RGBColor.transparent, flowStroke)
   }
 }
 
 /** Line styles of control-flow paths: the taken path, an alternative, and condition branches. */
 enum FlowStroke {
   case Active, Inactive, ActiveTrue, InactiveTrue, ActiveFalse, InactiveFalse
+  /** The path after a `return`: it goes on, so the rows after it keep their shapes, but is not drawn. */
+  case Hidden
 }
