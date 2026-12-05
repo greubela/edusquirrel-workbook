@@ -6,11 +6,11 @@ import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 
 
-/** Maps the lossless Snap document ([[SnapScalaModel]]) to the program model the expression reader uses.
-  * A document is a project (with scenes; without them, its one stage or its own scripts and sprites),
+/** Maps the lossless Snap document ([[SnapScalaModel]]) to the program model Snap's frontend reads, without meta
+  * information. A document is a project (with scenes; without them, its one stage or its own scripts and sprites),
   * or a fragment: blocks, a script, scripts, a sprite or a block library.
   */
-object TurtleStitchModelMapper {
+private[vm] object TurtleStitchModelMapper {
   private type Node = SnapScalaModel.Element
   extension (node: Node) private def name: String = node.tag
 
@@ -21,9 +21,7 @@ object TurtleStitchModelMapper {
       case Some(root) => fromProject(root.element)
       case None => fragment(document.root.element)
     }
-    // Raw XML is read with the meta information its scene header holds.
-    project.copy(unreadBlocks = unread(document.root.element, project),
-      meta = it.evadid.vm.conversion.snapexpression.SnapMetaHeader.of(document).getOrElse(project.meta))
+    project.copy(unreadBlocks = unread(document.root.element, project))
   }
 
   /** Every block element in the document is read, apart from scratch scripts in a block editor. */

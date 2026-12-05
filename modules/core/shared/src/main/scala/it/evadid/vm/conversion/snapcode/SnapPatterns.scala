@@ -37,7 +37,7 @@ private[snapcode] object SnapPatterns {
     override def matchesPattern(ast: SnapProgram[Normalized]): Boolean = ast.project.allBlocks.exists(replaced(_).nonEmpty)
 
     override protected def astWithReplacement(in: SnapProgram[Normalized]): SnapProgram[Normalized] =
-      SnapProgram(everyBlock(in.project)(block => replaced(block).fold(block)(_._1)), in.document)
+      in.withProject(everyBlock(in.project)(block => replaced(block).fold(block)(_._1)))
 
     override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] =
       ast.project.allBlocks.flatMap(replaced).map((_, message) => AppliedPattern.unlocated(info, message))
@@ -107,7 +107,7 @@ private[snapcode] object SnapPatterns {
     override def matchesPattern(ast: SnapProgram[Normalized]): Boolean = helpers(ast.project).nonEmpty
 
     override protected def astWithReplacement(in: SnapProgram[Normalized]): SnapProgram[Normalized] =
-      SnapProgram(SnapUnsupported.withoutIntrinsicHelpers(in.project), in.document)
+      in.withProject(SnapUnsupported.withoutIntrinsicHelpers(in.project))
 
     override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] = helpers(ast.project).map(helper =>
       AppliedPattern.unlocated(info, PipelineMessage(s"The definition of the helper block '${helper.spec}' is dropped; its calls are the operation.",

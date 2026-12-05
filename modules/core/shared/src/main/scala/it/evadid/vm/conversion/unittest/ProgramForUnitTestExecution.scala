@@ -8,7 +8,6 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBas
 
 import it.evadid.vm.conversion.WritingSteps
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
-import it.evadid.vm.conversion.snapexpression.SnapStateConversion
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -74,7 +73,9 @@ private[evadid] object ProgramForUnitTestExecution {
         Right(ProgramForUnitTestExecution(value.text))
       // Java runs as the Python printed from its BeExpression, the shared semantics of every language.
       case value: ProgrammingStateTextBased => fromSharedExpression(value).left.map(_.message)
-      case value: ProgrammingStateSnapStructured => SnapStateConversion.expressionForExecution(value.model, value.metaInformation).flatMap(fromExpression)
+      // Snap runs as the Python printed from its BeExpression, read by the one Snap reading (converter 2).
+      case value: ProgrammingStateSnapStructured => it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression(value).toEither
+        .left.map(_.getMessage).flatMap(program => fromExpression(program.expression))
       case ProgrammingStateBeExpression(expression, _) => fromExpression(expression)
       // A pseudo answer runs as its conversion, which it does not write.
       case value: it.evadid.workbook.interactions.programming.state.PseudoProgrammingState =>

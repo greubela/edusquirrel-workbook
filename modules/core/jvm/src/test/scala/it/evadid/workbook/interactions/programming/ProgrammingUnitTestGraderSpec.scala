@@ -239,16 +239,10 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
     assertEquals(program.left.toOption.map(_.message), Some("Two functions have the same name after conversion to Python."))
   }
 
-  test("Snap answers run as straight-line turtle blocks; other Snap programs are reported as unsupported") {
+  test("Snap answers run as their reading to the shared tree, as every language, loops included") {
     val straight = ProgrammingState.fromRaw("forward(20)\nright(90)\n" * 4, Python, KnownDependencies.libraries)
-    val answers = List[ProgrammingState](straight.toSnapStructured)
-    for {
-      passed <- Future.traverse(answers)(answer => status(squareTest, answer))
-      loop <- status(squareTest, square.toSnapStructured)
-    } yield {
-      assertEquals(passed, List.fill(answers.size)(GradingStatus.Correct))
-      assertEquals(errorMessage(loop), "These Snap blocks do not yet have a verified unit-test translation.")
-    }
+    Future.traverse(List(straight.toSnapStructured, square.toSnapStructured))(answer => status(squareTest, answer))
+      .map(results => assertEquals(results, List.fill(2)(GradingStatus.Correct)))
   }
 
   test("Java pen controls appear in public evidence as the shared turtle commands") {

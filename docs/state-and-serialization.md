@@ -224,6 +224,9 @@ current format is written. The current codecs read everything else that version 
   dialog, a save): the conversion pipeline (`ProgrammingStateConverter.convert`) reads the text, so the text is kept and
   the current construction decides the structure (owners, main method); Snap's type headers become its meta
   information. Graders and runs read that conversion (`ProgrammingState.readable`) without writing it.
+- **TurtleStitch uploads** (`TurtleProjectFormat`, saved as `{"programXml":…}` or `{}`): now a Snap state; that
+  version's upload is a deployed answer of its XML (Snap, the libraries an upload is read with,
+  `TurtleStitchRecreateShapeInteractionLegacy.dependencies`) under the key of its JSON.
 - **Runs** (`ProgramTrace` without `main`): runs from the program's start; the history names the main method a plain
   Run starts at (`GdpDeployedData.annotation`, `ProgramTraceAnnotator.startMain`), so they answer that request.
 - **Feedback**: deployed feedback refers to an answer by that version's fingerprint (programs: the text it printed; other

@@ -10,7 +10,6 @@ import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
 import it.evadid.workbook.interactions.emailSimulator.{MailboxGradingInfo, MailboxState}
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchProjectState
 import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
@@ -177,7 +176,8 @@ object InteractionFormat {
   case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
   case object QrCodeInteractionFormat extends Typed[QrCode, Unit, Unit]("QrCodeInteractionFormat")
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
-  case object TurtleProjectFormat extends Typed[TurtleStitchProjectState, Unit, Unit]("TurtleProjectFormat")
+  /** An uploaded TurtleStitch project: a Snap state read by the convert pipeline. */
+  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", Nil, programDeployedReference, ProgrammingState.reference)
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
   case object CodeTaskToggleInteractionFormat extends Typed[CodeTaskToggleState, Unit, Unit]("CodeTaskToggleInteractionFormat")
   case object SketchDownloadInteractionFormat extends Typed[String, Unit, Unit]("SketchDownloadInteractionFormat")

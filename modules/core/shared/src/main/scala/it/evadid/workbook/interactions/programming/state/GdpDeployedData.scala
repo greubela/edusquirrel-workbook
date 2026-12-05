@@ -43,7 +43,20 @@ import scala.concurrent.ExecutionContext
 object GdpDeployedData {
   /** A deployed answer `json` held as a pseudo state; `None` for any other JSON. */
   def programmingState(json: ujson.Value): Option[ProgrammingState] =
-    deployed(json).map(answer => PseudoProgrammingState.of(answer))
+    deployed(json).orElse(turtleStitchProject(json)).map(answer => PseudoProgrammingState.of(answer))
+
+  /** A TurtleStitch upload (`TurtleProjectFormat`) the deployed version saved as its project's XML (`programXml`, none
+    * before an upload): the XML as a Snap answer, read with every library an upload is read with, under the key of its
+    * JSON, which that version's references hash. `None` for any other JSON.
+    */
+  private def turtleStitchProject(json: ujson.Value): Option[DeployedAnswer] =
+    json.objOpt.filter(_.keySet.subsetOf(Set("programXml"))).flatMap(fields => fields.get("programXml") match {
+      case None | Some(ujson.Null) => Some("")
+      case Some(ujson.Str(xml)) => Some(xml)
+      case _ => None
+    }).map(xml => DeployedAnswer(ConvertibleToProgrammingState.LegacySource.Text(xml, SnapLanguage),
+      it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy.dependencies,
+      deployedKey(json).fingerprint))
 
   /** Where a plain Run of a deployed answer starts, per answer: a history resolves its deployed runs ([[annotation]])
     * whenever it derives their answers' feedback.

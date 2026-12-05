@@ -11,7 +11,10 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchProjectState
+import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.project.{RawProgram, SourceKind}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleStitchRecreateShapeInteractionLegacy
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 import org.scalajs.dom.{File, HTMLInputElement}
@@ -36,12 +39,16 @@ private[turtleStitch] case class HtmlTurtleStitchFileUploadCard(fullInfo: FullIn
   )
   private lazy val buttonElement: Element = HtmlButtonElement.withTextLabel(fullInfo, label, event => uploadInput.ref.click(), HtmlButtonElement.stdConfig).getDomElement()
 
+  /** The uploaded project's XML converted by the convert pipeline to a Snap state, which becomes the answer; a file
+    * that does not read as a Snap project changes nothing.
+    */
   private def onFileReadSuccessfully(bytes: Array[Byte]): Unit = {
-    println("file read successfully, content has " + bytes.length + " bytes!")
-    TurtleStitchProjectState.parseFromBytes(bytes).match {
-      case Success(newState) => fullInfo.interactions.setStateFromUserInteraction(workbookInteraction, newState, UpdateImportance.MAJOR, Instant.now())
-      case Failure(err) => println("HtmlTurtleStitchFileUploadCardRenderer::onFileReadSuccessfully error: " + err.getMessage)
-    }
+    val upload = RawProgram.single(new String(bytes, "UTF-8"), SourceKind.SnapProject)
+    Future(ProgrammingStateConverter.convert(upload, SnapLanguage, TurtleStitchRecreateShapeInteractionLegacy.dependencies).toEither)(using ExecutionContext.global)
+      .foreach {
+        case Right(converted) => fullInfo.interactions.setStateFromUserInteraction(workbookInteraction, converted.state, UpdateImportance.MAJOR, Instant.now())
+        case Left(error) => println("[WARN] the uploaded TurtleStitch project does not read: " + error.getMessage)
+      }(using ExecutionContext.global)
   }
 
   private def onNewFileSelected(file: File): Unit = {

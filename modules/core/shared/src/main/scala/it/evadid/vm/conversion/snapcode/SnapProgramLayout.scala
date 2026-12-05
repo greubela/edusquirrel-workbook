@@ -4,6 +4,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
+import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralProgram, NeutralStatement}
@@ -30,7 +31,8 @@ private[vm] object SnapProgramLayout {
   /** A lowered script: its commands, and whether the green flag starts it. */
   final case class Script(statements: Seq[NeutralStatement], hasReceiveGo: Boolean)
 
-  def apply(project: TurtleStitchProgramModel.Project, definitions: Seq[Definition], scripts: Seq[Script]): NeutralProgram = {
+  def apply(project: TurtleStitchProgramModel.Project, meta: SnapStateMetaInformation, definitions: Seq[Definition],
+      scripts: Seq[Script]): NeutralProgram = {
     val functions = definitions.map(_.function)
     val (active, detached) = scripts.partition(_.hasReceiveGo)
     val startup = active.flatMap(_.statements)
@@ -44,13 +46,13 @@ private[vm] object SnapProgramLayout {
       case _ => false
     }.size
     val initialized = startup.take(initialCount).collect { case assignment: S.Assign => key(assignment.name) }.toSet
-    val types = project.variableTypes
+    val types = SnapMetaHeader.typedVariables(meta)
     def typeOf(name: String) = types.getOrElse(name.trim, BeDataType.AnyType)
     val typeByKey = types.map((name, dataType) => key(name) -> dataType)
     def keyedType(name: String) = typeByKey.getOrElse(key(name), BeDataType.AnyType)
     val shared = definitions.flatMap(definition => SnapScopes.names(definition.function) -- definition.own --
       definition.function.parameters.map(parameter => key(parameter.name)) -- SnapScopes.counters(definition.function.body)).toSet ++
-      unused.flatMap(SnapScopes.names) ++ project.globalVariables.map(key)
+      unused.flatMap(SnapScopes.names) ++ SnapMetaHeader.globalVariables(project, meta).map(key)
     // A variable that only startup uses and that its first statement using it sets (an assignment that does not read
     // it, or a loop's counter) needs no saved value: the saved value would be assigned twice.
     def setFirst(name: String) = !shared(name) && startup.find(SnapScopes.mentions(_, name)).exists {
