@@ -127,7 +127,7 @@ object GdpDeployedData {
     json.strOpt.flatMap(text => scala.util.Try(read[ChatParticipant.BasicPerson](text)).toOption)
 
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
-    * by its id): its histories (whose answers and runs this exception reads), user, configuration, open section and
+    * by its id; that version served the Monks workbook, `MonksWorkbook`): its histories (whose answers and runs this exception reads), user, configuration, open section and
     * durations. The deployed copy of the workbook's definition is not read: it defined exercises by the libraries and
     * test worlds of that version. `None` for any other file, or a workbook without a current definition.
     */

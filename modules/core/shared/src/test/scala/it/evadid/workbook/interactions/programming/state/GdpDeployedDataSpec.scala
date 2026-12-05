@@ -26,7 +26,8 @@ import munit.FunSuite
 /** Data written by the version deployed for the GdP course ([[GdpDeployedData]]), in `src/test/resources/gdp-deployed`:
   * that version's persisted-history and persisted-record references (`persisted-histories`, `persisted-records`), and
   * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
-  * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the GdP workbook.
+  * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the Monks workbook,
+  * the course it served.
   * Everything is read, programs from their plain text, nothing is discarded, feedback finds its converted answer, and
   * what is written again is the current format.
   */
@@ -272,11 +273,11 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(upickle.default.read[UserConfig](upickle.default.write(config)), config)
     val reference = GdpDeployedFixtures.read("persisted-records/SessionData.json")
     assertEquals(upickle.default.read[SessionData](reference).knownUsageData.size, 1)
-    // A GdP session holds the deployed definition of its workbook, which is not read: it continues in the current one
-    // (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
-    val gdp = GdpDeployedFixtures.read("samples/SessionData-2026GdP1.json")
-    intercept[Exception](upickle.default.read[SessionData](gdp))
-    assertEquals(GdpDeployedData.session(gdp, _ => None), None)
+    // A deployed Monks session holds the deployed definition of its workbook, which is not read: it continues in the
+    // current one (the client's GdpDeployedSessionSpec, which also checks its histories' events), and only there.
+    val monks = GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json")
+    intercept[Exception](upickle.default.read[SessionData](monks))
+    assertEquals(GdpDeployedData.session(monks, _ => None), None)
     assertEquals(GdpDeployedData.session(reference, _ => None), None)
   }
 
