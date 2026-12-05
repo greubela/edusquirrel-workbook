@@ -3,109 +3,141 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
-import it.evadid.homepage.webElements.basic.PageScrollLock
+import it.evadid.homepage.webElements.basic.ModalDialog
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
-import org.scalajs.dom
 
 /** The modal dialogs that add a class or a member (function, attribute, constructor) to the module or a class of a
   * structured Python answer. A successful request writes the extended answer to `state` and passes the new entry to
-  * `show`. Each dialog's kind is the `PythonEditor` key of its caption.
+  * `show`. Each dialog's kind is the `PythonEditor` key of its caption ([[PythonStructureDialog.Kind]]).
   */
 final class PythonStructureDialog(
     state: Var[ProgrammingStateTextBased],
     labels: PythonEditorLabels,
     show: Observer[UmlEntityKey]
 ) extends Structure {
-  private val request = Var(Option.empty[String])
-  private val owner = Var(PythonMethodEditing.module)
-  private val name = Var("")
-  private val parameters = Var("")
-  private val annotation = Var("")
-  private val initializer = Var("")
-  private val static = Var(false)
+  import PythonStructureDialog.*
+
+  /** The open dialog, with what the student typed into it. */
+  private val request = Var(Option.empty[Request])
+  /** Whether the last submission was refused. */
   private val error = Var(false)
 
-  override val dialog: Modifier[HtmlElement] = child.maybe <-- request.signal.map(_.map(renderDialog))
+  override val dialog: Modifier[HtmlElement] = child.maybe <-- request.signal.map(_.map(render))
 
-  override def addClass: Action = action("AddClass", PythonMethodEditing.module)
+  override def addClass: Action = action(Kind.AddClass, PythonMethodEditing.module)
 
   override def addMembers(umlClass: UmlClass): Seq[Action] =
-    Seq(action("AddFunction", umlClass.sourceKey), action("AddAttribute", umlClass.sourceKey)) ++
-      Option.when(umlClass.sourceKey != PythonMethodEditing.module)(action("AddConstructor", umlClass.sourceKey))
+    Seq(action(Kind.AddFunction, umlClass.sourceKey), action(Kind.AddAttribute, umlClass.sourceKey)) ++
+      Option.when(umlClass.sourceKey != PythonMethodEditing.module)(action(Kind.AddConstructor, umlClass.sourceKey))
 
-  private def action(kind: String, className: BeEntityName): Action = Action(labels(kind), () => open(kind, className))
+  private def action(kind: Kind, owner: BeEntityName): Action = Action(labels(kind.key), () => open(kind, owner))
 
-  private def open(kind: String, className: BeEntityName): Unit = {
-    owner.set(className); name.set(""); parameters.set(""); annotation.set(""); initializer.set(""); static.set(false); error.set(false)
-    request.set(Some(kind))
+  private def open(kind: Kind, owner: BeEntityName): Unit = {
+    error.set(false)
+    request.set(Some(Request(kind, owner, Var(Fields()))))
   }
 
-  private def submit(kind: String): Unit = {
-    val current = state.now()
-    val className = owner.now()
-    val module = className == PythonMethodEditing.module
-    val identifier = name.now().trim
-    val validName = PythonMethodEditing.validName(identifier)
-    val result = if kind == "AddClass" then {
-      val key = BeEntityName.fromCodeString(identifier)
-      Option.when(validName && !current.definedClasses.contains(key) && PythonMethodEditing.valid(s"class $identifier:\n    pass\n"))(
-        current.withClasses(current.definedClasses.toVector :+ (key -> s"class $identifier:\n    pass")))
-    } else PythonMethodEditing.source(current, className).flatMap { code =>
-      val functionName = if kind == "AddConstructor" then "__init__" else identifier
-      val ownParameters = parameters.now().trim
-      val receiver = if module || static.now() then "" else "self" + (if ownParameters.nonEmpty then ", " else "")
-      val returns = annotation.now().trim match { case "" | "None" => ""; case value => " -> " + value }
-      val decorator = if static.now() && !module then "@staticmethod\n" else ""
-      val declaration = if kind == "AddAttribute" then
-        identifier + Option.when(annotation.now().trim.nonEmpty)(": " + annotation.now().trim).getOrElse("") +
-          " = " + Option(initializer.now().trim).filter(_.nonEmpty).getOrElse("None")
+  private def close(): Unit = request.set(None)
+
+  /** Writes what `current` adds and shows the added entry, or refuses it. */
+  private def submit(current: Request): Unit = current.added(state.now()) match {
+    case Some(next) =>
+      state.set(next)
+      close()
+      val model = ProgrammingStateConverter.umlDiagram(next).classes.find(_.sourceKey == current.revealedOwner)
+      val member = current.revealedFunction.flatMap(name => model.flatMap(_.functions.find(_.name == name))).map(_.key)
+      model.foreach(clazz => show.onNext(member.getOrElse(clazz.key)))
+    case None => error.set(true)
+  }
+
+  private def inputField(key: String, field: Var[String]): Element = labelTag(cls := "java-function-editor__field",
+    span(child.text <-- labels(key)), input(value <-- field.signal, onInput.mapToValue --> field.writer))
+
+  private def render(current: Request): Element = {
+    val kind = current.kind
+    val fields = current.fields
+    def text(get: Fields => String)(set: (Fields, String) => Fields) = fields.zoomLazy(get)(set)
+    dialogTag(cls := "java-function-editor__dialog", aria.label <-- labels(kind.key),
+      ModalDialog.whileMounted(() => close()),
+      h2(child.text <-- labels(kind.key)),
+      Option.when(kind != Kind.AddConstructor)(inputField("Name", text(_.name)((value, next) => value.copy(name = next)))),
+      Option.when(kind.addsFunction)(inputField("Parameters", text(_.parameters)((value, next) => value.copy(parameters = next)))),
+      Option.when(kind == Kind.AddFunction || kind == Kind.AddAttribute)(
+        inputField("Type", text(_.annotation)((value, next) => value.copy(annotation = next)))),
+      Option.when(kind == Kind.AddAttribute)(inputField("Initializer", text(_.initializer)((value, next) => value.copy(initializer = next)))),
+      Option.when(kind == Kind.AddFunction && current.owner != PythonMethodEditing.module)(labelTag(
+        input(typ := "checkbox", checked <-- fields.signal.map(_.static), onChange.mapToChecked --> (next => fields.update(_.copy(static = next)))),
+        span(child.text <-- labels("Static")))),
+      p(role := "alert", child.text <-- error.signal.combineWith(labels("InvalidDeclaration")).map((bad, message) => if bad then message else "")),
+      div(cls := "java-function-editor__dialog-actions",
+        button(typ := "button", child.text <-- labels(InteractionEditorLabel.Editor("Cancel")), onClick --> (_ => close())),
+        button(typ := "button", child.text <-- labels(kind.key), onClick --> (_ => submit(current)))))
+  }
+}
+
+object PythonStructureDialog {
+  /** What a dialog adds; its `key` names its caption among the `PythonEditor` labels. */
+  private enum Kind {
+    case AddClass, AddFunction, AddAttribute, AddConstructor
+
+    def key: String = toString
+    def addsFunction: Boolean = this == AddFunction || this == AddConstructor
+  }
+
+  /** What the student typed into a dialog. */
+  private final case class Fields(name: String = "", parameters: String = "", annotation: String = "", initializer: String = "",
+      static: Boolean = false)
+
+  /** An open dialog adding a `kind` of entry to the module or class stored under `owner`, with its `fields`. */
+  private final case class Request(kind: Kind, owner: BeEntityName, fields: Var[Fields]) {
+    private def identifier = fields.now().name.trim
+    private def module = owner == PythonMethodEditing.module
+    private def functionName = if kind == Kind.AddConstructor then "__init__" else identifier
+
+    /** The owner whose box shows the added entry. */
+    def revealedOwner: BeEntityName = if kind == Kind.AddClass then BeEntityName.fromCodeString(identifier) else owner
+    /** The added function's name, which is shown instead of its owner. */
+    def revealedFunction: Option[String] = Option.when(kind.addsFunction)(functionName)
+
+    /** `current` with the entry added, unless it is invalid or exists already. */
+    def added(current: ProgrammingStateTextBased): Option[ProgrammingStateTextBased] = {
+      val validName = PythonMethodEditing.validName(identifier)
+      if kind == Kind.AddClass then {
+        val key = BeEntityName.fromCodeString(identifier)
+        Option.when(validName && !current.definedClasses.contains(key) && PythonMethodEditing.valid(s"class $identifier:\n    pass\n"))(
+          current.withClasses(current.definedClasses.toVector :+ (key -> s"class $identifier:\n    pass")))
+      } else PythonMethodEditing.source(current, owner).flatMap { code =>
+        val next = PythonMethodEditing.insert(code, declaration, module)
+        val duplicate = if kind == Kind.AddAttribute then ProgrammingStateConverter.umlDiagram(current).classes.find(_.sourceKey == owner)
+          .exists(_.attributes.exists(_.name == identifier))
+        else PythonMethodEditing.functions(code, module).exists(_.name == functionName)
+        Option.when((validName || kind == Kind.AddConstructor) && !duplicate && PythonMethodEditing.valid(next))(
+          PythonMethodEditing.updated(current, owner, next))
+      }
+    }
+
+    /** The added member's declaration: an attribute, or a function's skeleton (a constructor assigning its parameters). */
+    private def declaration: String = {
+      val typed = fields.now()
+      val annotation = typed.annotation.trim
+      if kind == Kind.AddAttribute then
+        identifier + Option.when(annotation.nonEmpty)(": " + annotation).getOrElse("") +
+          " = " + Option(typed.initializer.trim).filter(_.nonEmpty).getOrElse("None")
       else {
+        val ownParameters = typed.parameters.trim
+        val receiver = if module || typed.static then "" else "self" + (if ownParameters.nonEmpty then ", " else "")
+        val returns = annotation match { case "" | "None" => ""; case value => " -> " + value }
+        val decorator = if typed.static && !module then "@staticmethod\n" else ""
         val skeleton = s"${decorator}def $functionName($receiver$ownParameters)$returns:\n    pass"
         val parsed = PythonMethodEditing.functions(skeleton, moduleScope = true).headOption
-        val assignments = if kind == "AddConstructor" then parsed.toSeq.flatMap(_.parameters).filterNot(_.name == "self")
-          .map(p => s"    self.${p.name} = ${p.name}").mkString("\n") else ""
+        val assignments = if kind == Kind.AddConstructor then parsed.toSeq.flatMap(_.parameters).filterNot(_.name == "self")
+          .map(parameter => s"    self.${parameter.name} = ${parameter.name}").mkString("\n") else ""
         if assignments.nonEmpty then skeleton.stripSuffix("    pass") + assignments else skeleton
       }
-      val next = PythonMethodEditing.insert(code, declaration, module)
-      val duplicate = if kind == "AddAttribute" then ProgrammingStateConverter.umlDiagram(current).classes.find(_.sourceKey == className)
-        .exists(_.attributes.exists(_.name == identifier))
-      else PythonMethodEditing.functions(code, module).exists(_.name == functionName)
-      Option.when((validName || kind == "AddConstructor") && !duplicate && PythonMethodEditing.valid(next))(
-        PythonMethodEditing.updated(current, className, next))
-    }
-    result match {
-      case Some(next) =>
-        state.set(next); request.set(None)
-        val key = if kind == "AddClass" then BeEntityName.fromCodeString(identifier) else className
-        val model = ProgrammingStateConverter.umlDiagram(next).classes.find(_.sourceKey == key)
-        val member = if kind == "AddFunction" || kind == "AddConstructor" then
-          model.flatMap(_.functions.find(_.name == (if kind == "AddConstructor" then "__init__" else identifier))).map(_.key)
-        else None
-        model.foreach(clazz => show.onNext(member.getOrElse(clazz.key)))
-      case _ => error.set(true)
     }
   }
-
-  private def inputField(key: String, valueVar: Var[String]): Element = labelTag(cls := "java-function-editor__field",
-    span(child.text <-- labels(key)), input(value <-- valueVar.signal, onInput.mapToValue --> valueVar.writer))
-
-  private def renderDialog(kind: String): Element = dialogTag(cls := "java-function-editor__dialog", aria.label <-- labels(kind),
-    onMountCallback(ctx => ctx.thisNode.ref.asInstanceOf[dom.html.Dialog].showModal()),
-    onUnmountCallback(node => node.ref.asInstanceOf[dom.html.Dialog].close()), PageScrollLock.whileMounted,
-    new EventProp[dom.Event]("cancel") --> { event => event.preventDefault(); request.set(None) },
-    h2(child.text <-- labels(kind)),
-    Option.when(kind != "AddConstructor")(inputField("Name", name)),
-    Option.when(kind == "AddFunction" || kind == "AddConstructor")(inputField("Parameters", parameters)),
-    Option.when(kind == "AddFunction" || kind == "AddAttribute")(inputField("Type", annotation)),
-    Option.when(kind == "AddAttribute")(inputField("Initializer", initializer)),
-    Option.when(kind == "AddFunction" && owner.now() != PythonMethodEditing.module)(labelTag(
-      input(typ := "checkbox", checked <-- static.signal, onChange.mapToChecked --> static.writer), span(child.text <-- labels("Static")))),
-    p(role := "alert", child.text <-- error.signal.combineWith(labels("InvalidDeclaration")).map((bad, message) => if bad then message else "")),
-    div(cls := "java-function-editor__dialog-actions",
-      button(typ := "button", child.text <-- labels(InteractionEditorLabel.Editor("Cancel")), onClick --> (_ => request.set(None))),
-      button(typ := "button", child.text <-- labels(kind), onClick --> (_ => submit(kind)))))
 }

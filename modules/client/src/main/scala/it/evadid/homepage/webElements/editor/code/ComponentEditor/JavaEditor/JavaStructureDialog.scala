@@ -7,13 +7,12 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.editing.text.JavaMethodEditing
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
-import it.evadid.homepage.webElements.basic.PageScrollLock
+import it.evadid.homepage.webElements.basic.ModalDialog
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
-import org.scalajs.dom
 
 import scala.collection.immutable.VectorMap
 
@@ -210,14 +209,7 @@ final class JavaStructureDialog(
           case _ => None
     }
     dialogTag(role := "dialog", aria.label <-- labels(caption), cls := "java-function-editor__dialog",
-      new EventProp[dom.Event]("cancel") --> { event =>
-        event.preventDefault()
-        event.stopPropagation()
-        close()
-      },
-      onMountCallback(ctx => ctx.thisNode.ref.asInstanceOf[dom.html.Dialog].showModal()),
-      onUnmountCallback(node => node.ref.asInstanceOf[dom.html.Dialog].close()),
-      PageScrollLock.whileMounted,
+      ModalDialog.whileMounted(() => close()),
       h2(cls := "java-function-editor__dialog-title", child.text <-- labels(caption)),
       fields,
       p(cls := "java-function-editor__dialog-error", role := "alert",
