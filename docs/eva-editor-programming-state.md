@@ -19,9 +19,22 @@ toggle) is the only other code editor; SQL has its own `editor/sql` package.
 
 ## State and conversion
 
-Answers are `ProgrammingStateInternalRepresentation` (Java and Python), `ProgrammingStateSnapScalaModel` or
-`ProgrammingStateBeExpression` (`EvaLanguage`); text and XML enter only through converter 1
-([programming conversions](programming-conversions.md)). The central Var is authoritative
+Answers are `ProgrammingStateTextBased` (Java and Python), `ProgrammingStateSnapStructured`,
+`ProgrammingStateBeExpression` (`EvaLanguage`) or `PseudoProgrammingState`; text and XML enter only through converter 1,
+anything else that is no state yet through the convert pipeline
+([states and what converts to them](programming-conversions.md#states-and-what-converts-to-them)).
+
+Eva converts a pseudo answer (a deployed GdP answer, or the editor state it was opened with) only when the student asks:
+`EvaPseudoDialog` above the editor (`role="alertdialog"`, `EvaStateDialogs`) lists what converting changes and the
+dependencies it yields (computed in a Future) and writes the conversion on «Convert»; a save or a tab click converts as
+well, the workbook's language does not. An answer whose modules mix languages is shown in its first module's
+language, or the one chosen for it (`EvaEditor.showLanguage`: a tab click on one of its languages, or an editor's «Show
+in original language»), without converting; the editors' foreign-module dialog is described in
+[drafts and commits](code-component-editor-commits.md#state). Editors receive an `EditorMode` at construction
+(`Standalone` or `InExercise`, `configuredExercise`, `switchLanguageCallback`: per language Eva can switch to, a request
+taking the definition to select). These are outward requests to the owner, not editor-listener callbacks: Eva adds its
+tab switches when it creates an editor (`EvaEditorContext.mode`), and the page's mode comes from
+`EvaEditorEnvironment.mode` (`WorkbookEvaEditor`: the exercise, which also names project downloads). The central Var is authoritative
 ([state rules](state-and-serialization.md)). CodeMirror and Snap buffer typing locally and publish after a pause,
 focus loss, page hiding or unmount: CodeMirror to the structure editors' drafts, Snap to the answer. Java and Python
 answers hold committed text only; `CodeComponentEditor` keeps, marks and commits the drafts

@@ -7,7 +7,7 @@ is in `docs/` (linked below).
 
 ## Decisions (binding)
 
-- D1 Persist text, not the AST: `ProgrammingStateInternalRepresentation`'s codec writes its `RawProgram` (module
+- D1 Persist text, not the AST: `ProgrammingStateTextBased`'s codec writes its `RawProgram` (module
   texts, dependencies) and reads it through the cached parse step.
 - D2 Converter 3 for the internal representation writes text and parses it again; the AGENTS.md hard rule is amended
   for this state.
@@ -36,7 +36,11 @@ is in `docs/` (linked below).
   else (raw text and modules, deployed GdP answers, the code component editor's state) is a
   `ConvertibleToProgrammingState`, converted by pipeline steps only. Pseudo states hold GdP answers and TEMPORARY editor
   states only (D4 amended: drafts left after a forced commit survive a reload as such a TEMPORARY answer); Eva asks
-  before converting one. Libraries are written by name, custom ones in full.
+  before converting one, a deployed answer converts only on Convert or a save. Libraries are written by name, custom
+  ones in full. A text-based state may mix languages: an editor shows its language's modules and asks about each other
+  module («Convert and display», a MINOR change through `convertModule`; «Show in original language», Eva's tab switch
+  with the module selected; «Cancel» where Eva has no such tab). Editors receive an `EditorMode` (`Standalone` or
+  `InExercise`, with the owner's `switchLanguageCallback` per language) at construction.
 - Working rule: callers consolidate on `ProgrammingStateConverter` (extended only with small, reused members) and
   layers stay separate (add a layer or data structure rather than duplicate).
 
@@ -52,7 +56,7 @@ is in `docs/` (linked below).
 4. Language tabs disabled until analysed, warning icon when lossy: `conversionAnalysis` in the worker
    ([Eva](../../docs/eva-editor-programming-state.md#state-and-conversion)).
 5. UML warnings on changed code: `UmlClassDiagram.entityOf` with the analysis's `StructurePath`s.
-6. `ProgrammingStateInternalRepresentation` for Java and Python, deployed GdP answers read from their text
+6. `ProgrammingStateTextBased` for Java and Python, deployed GdP answers read from their text
    ([text is the state](../../docs/programming-conversions.md#text-is-the-state),
    [deployed GdP data](../../docs/state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)).
 

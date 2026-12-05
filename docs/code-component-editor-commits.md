@@ -1,7 +1,7 @@
 # Code component editor: drafts and commits
 
 The Java and Python structure editor (`CodeComponentEditor`) keeps what the student types apart from the answer.
-Typing never waits for parsing; the answer (central Var, `ProgrammingStateInternalRepresentation`) changes only when a
+Typing never waits for parsing; the answer (central Var, `ProgrammingStateTextBased`) changes only when a
 draft is committed and holds committed text only. The one other write is an opened Python answer put in
 [definition order](#commits) once, as a TEMPORARY answer.
 
@@ -9,7 +9,7 @@ draft is committed and holds committed text only. The one other write is an open
 
 ```scala
 final case class CodeComponentEditorState(
-    fullProgram: ProgrammingStateInternalRepresentation, // the committed program, Parsed layer + texts
+    fullProgram: ProgrammingStateTextBased, // the committed program, Parsed layer + texts
     currentlyShowing: StructurePath,                     // what the editor shows: program, class, method
     uncommittedChanges: Map[StructurePath, String])      // drafts by definition path
 ```
@@ -33,6 +33,17 @@ final case class CodeComponentEditorState(
   spans from its text's definitions (`SourceView.definitions`), as conversion changes and diagram entries are named.
 - An outside change of the answer (another tab, reset, reload) replaces `fullProgram`; drafts of definitions it left
   alone stay, the others are dropped (`ProgramCommits.rebased`).
+- The state is a `ConvertibleToProgrammingState` (core, `vm/editing/commits`): converting it commits its drafts as a
+  forced commit (`ProgrammingStateConverter.convert`). Drafts a forced commit leaves on hiding the page or unmounting are
+  kept as a TEMPORARY `PseudoProgrammingState` of the editor's state (D4 amended; only while the central answer is the
+  committed program), so a reload reopens them with the shown definition (`CodeComponentEditorState.opened`); Eva asks
+  before converting it ([Eva](eva-editor-programming-state.md#state-and-conversion)). An explicit save (Ctrl+S, the
+  commit button) of a pseudo answer writes its conversion; committing the latest answer (`commitCurrentState`) settles it.
+- Of a text-based answer whose modules are written in several languages, the editor shows its language's modules
+  (`ProgrammingStateTextBased.modulesIn`, written back in place by `withModulesIn`) and asks about each other module:
+  «Convert and display» (`ProgrammingStateConverter.convertModule`, written as a MINOR change), «Show in original
+  language» (its owner's switch to that language, `EditorMode.switchLanguageCallback`, with the whole program selected)
+  or, without one, «Cancel» (the module stays unshown and unchanged).
 
 ## Commits
 
@@ -72,7 +83,7 @@ final case class CodeComponentEditorState(
   [definition order](programming-conversions.md#python-definition-order) allows.
 - **Definition order on opening:** an opened Python answer whose module code sits on both sides of a class is put in
   [definition order](programming-conversions.md#python-definition-order) once per editor, in a Future
-  (`ProgrammingStateInternalRepresentation.inDefinitionOrder`), and written only if that changes it and the answer is
+  (`ProgrammingStateTextBased.inDefinitionOrder`), and written only if that changes it and the answer is
   still the opened one, as a TEMPORARY answer (`EvaEditorEnvironment.temporaryAnswer`, bound by `WorkbookEvaEditor`).
   It is the only TEMPORARY programming answer: kept only while it is the latest answer (`cleanedHistory`), not graded
   automatically (`FeedbackRunningBehavior`) and not sent by `SYNC_MAJOR`; the next commit, or the explicit save

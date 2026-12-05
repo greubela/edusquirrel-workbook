@@ -12,14 +12,14 @@ and how the pipelines build on each other; `PipelineOverviewSpec` keeps its cata
    `ProgrammingState.fromRaw` delegates to it and throws its failure (fixed texts such as templates); nothing else
    turns text into a state. The internal representation keeps the text as typed (trimmed; Python's block headers
    without a body get `pass`; blank text is the empty program) as the one module of its `RawProgram`
-   (`ProgrammingStateInternalRepresentation.single`, on `RawProgram.single`).
+   (`ProgrammingStateTextBased.single`, on `RawProgram.single`).
 2. **State → `ProgrammingStateBeExpression`**: `ProgrammingStateConverter.toBeExpression(state)` (a Snap state guided
    by its meta information). A `RawProgram` is read by `read` from the cached Parsed layer, a Snap state by `readSnap`;
    both routes end in the one binding step `bind` (`Pipelines`), which binds a program part by part
    (`ParsedProgramBuilder.bindParts`), each language arranging its own part (`JavaToExpression.arranged`: methods
    before the first field whose initializer calls one; `PythonToExpression.arranged`: an empty entry function dropped).
-3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateInternalRepresentation.of(program, language)` and
-   `ProgrammingStateSnapScalaModel.of` write the program, their [writing patterns](#writing-patterns) first (Snap also
+3. **`ProgrammingStateBeExpression` → state**: `ProgrammingStateTextBased.of(program, language)` and
+   `ProgrammingStateSnapStructured.of` write the program, their [writing patterns](#writing-patterns) first (Snap also
    records its meta information). The internal representation's text goes through the parse step ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D2);
    other printed text is never read back.
 
@@ -33,9 +33,31 @@ cannot represent is unsupported, and everything a `ProgrammingStateBeExpression`
 a writing pattern changes it with a warning; any other loss is a parser or writer bug (`CrossLanguageRoundTripSpec`,
 `CorpusRoundTripSpec`).
 
-States carry their `availableDependencies`; edits (`withText`, `withOwners`, `withClasses`, `mergeInto`, Snap's
-`withModel`, `dependingOn`) and all three converters keep them, and views read them from the state instead of
+States carry their `availableDependencies` (persisted by registry name, a custom definition in full); edits (`withText`,
+`withOwners`, `withClasses`, `mergeInto`, Snap's `withModel`, `updateDependencies`) and all three converters keep them, and views read them from the state instead of
 re-analysing code.
+
+### States and what converts to them
+
+A `ProgrammingState` is `ProgrammingStateTextBased` (ordered Java/Python source modules, languages may mix),
+`ProgrammingStateSnapStructured`, `ProgrammingStateBeExpression` or `PseudoProgrammingState`
+([state model](../tmp/pipeline-refactor/STATE_MODEL.md)). What is no state yet is a `ConvertibleToProgrammingState`:
+raw text (`TextBasedProgramModule`, `RawProgram`), an answer of the deployed GdP version (`GdpDeployedData.DeployedAnswer`)
+or a code component editor's state with drafts (`CodeComponentEditorState`). It becomes a state only through
+`ProgrammingStateConverter.convert(convertible, language, dependencies)` (`ConvertibleReading.converting`, cached):
+one step per kind (`convertible-raw-text`, `convertible-gdp-deployed` with a notice, `convertible-editor-commit`: the
+drafts committed as a forced commit, rewrites reported, drafts that cannot commit dropped as a loss), then converters 2
+and 3 for another language, then `convertible-dependencies`. Its `ConvertedState` holds the state and the dependencies
+the conversion yields: `added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called without depending on
+them) and `unknown`. `convertModule(state, module, language)` converts one module of a text-based state alone and
+writes it under the same path with the target's extension (step `module-language`); the other modules stay.
+
+A `PseudoProgrammingState(convertible, hash)` holds a convertible unconverted, identified by `hash` (its reference):
+deployed GdP answers (that version's fingerprint) and, as a TEMPORARY answer only, an editor's state with drafts left
+after a forced commit (the key of its JSON). `pseudo.converted` is its conversion; readers (graders, runs, analyses)
+use `ProgrammingState.readable`, which reads it without writing it; `ProgrammingState.settled` converts an editor
+state when the latest answer is committed. A deployed answer converts only on the student's request (Eva's dialog,
+a save). Tests: `ConvertibleReadingSpec`.
 
 ### Text is the state
 
@@ -141,7 +163,7 @@ not implement unknown behavior.
 A state's library calls bind only to its own dependencies (`Pipelines.rawToBe`); calls of other libraries are
 unknown dependencies. Operators and built-ins, console output included, always exist; the optional libraries (turtle,
 `fetchText`; `KnownDependencies.libraryOf`) only through a dependency. Exercises configure their answers' dependencies
-(`withDependencies`); graders, previews, annotators, conversions and the worker take the state alone, and caches are
+(`updateDependencies`); graders, previews, annotators, conversions and the worker take the state alone, and caches are
 keyed by the program. Text read without a context depends on nothing, so a lone `forward(10)` is an unknown call;
 reading reports the known libraries a program calls without adding them (`calledLibraries`). Class diagrams draw the
 state's libraries (`libraryUmlDiagram`) and the analysis's unknown dependency (`unknownUmlDiagram`) as separate boxes.

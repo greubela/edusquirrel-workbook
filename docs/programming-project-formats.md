@@ -7,7 +7,7 @@ These methods do not parse, translate, guess roles or split source. Writing a pr
 language writers' job ([writing a project](#writing-a-project)); reading is the [conversion pipeline](programming-conversions.md).
 
 The public models are in [`vm/conversion/project`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/project).
-`RawProgram` is an ordered collection of `RawModule`s plus program dependencies. Each module has a relative `ModuleId`,
+`RawProgram` is an ordered collection of `TextBasedProgramModule`s plus program dependencies. Each module has a relative `ModuleId`,
 its `ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)).
 Merge drops exact duplicates and rejects a conflicting identity, including conflicting formats.
 

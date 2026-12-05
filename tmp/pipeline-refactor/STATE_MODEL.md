@@ -56,8 +56,8 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 ## Converters (hard rule unchanged, raw → state generalised)
 
 1. **Convertible → state**: `ProgrammingStateConverter.convert(convertible, language, dependencies)`, a pipeline
-   (`ConvertibleReading`) with steps per kind: `raw-text` (a `RawText`'s modules read by converter 1 for its language,
-   `readState`), `legacy-text` (a deployed answer's plain text or tree, then the same reading), `editor-commit` (an
+   (`ConvertibleReading`) with steps per kind: `convertible-raw-text` (a `RawText`'s modules read by converter 1 for its language,
+   `readState`), `convertible-gdp-deployed` (a deployed answer's plain text or tree, then the same reading), `convertible-editor-commit` (an
    editor state's drafts committed by `ProgramCommits.forced`; drafts that cannot commit are dropped with a warning;
    rewrites are its diagnostics), then converter 2+3 when `language` differs. Its result `ConvertedState` holds the
    state and the dependencies the conversion yields: those added (e.g. a verbatim `Turtle` class), the known libraries
@@ -69,11 +69,12 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 ## Serialization (explicit literals; `$type` + `value`)
 
 ```json
-{"$type":"TextBased","value":{"modules":[{"id":"main.py","kind":"python-module","text":"forward(10)"}],
+{"$type":"TextBased","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(10)"}],
   "dependencies":["Turtle","System"]}}
 {"$type":"SnapStructured","value":{"model":…,"metaInformation":{…,"availableDependencies":["Turtle"]}}}
 {"$type":"Expression","value":{"expression":…,"availableDependencies":[]}}
-{"$type":"Pseudo","value":{"hash":"<sha-256>","convertible":{"$type":"GdpDeployedAnswer","value":<the deployed answer JSON>}}}
+{"$type":"Pseudo","value":{"hash":"<that version's reference>","convertible":{"$type":"GdpDeployedAnswer","value":
+  {"source":{"$type":"Text","text":"class Main {…}","language":"Java"},"dependencies":["Turtle"],"hash":"<same>"}}}}
 {"$type":"Pseudo","value":{"hash":"<sha-256>","convertible":{"$type":"CodeComponentEditorState","value":
   {"fullProgram":<TextBased value>,"currentlyShowing":<StructurePath>,"uncommittedChanges":[[<StructurePath>,"text"]]}}}}
 ```
@@ -82,7 +83,9 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
   definition (teacher-defined in an exercise) in full, as the tree codec writes a `BeDependency`. A name that is not
   in the registry is malformed data: the record is discarded at the storage boundary.
 - Only `GdpDeployedAnswer` and `CodeComponentEditorState` are persisted inside a Pseudo state; `RawText` is never
-  stored (it becomes a state first).
+  stored (it becomes a state first). A deployed answer is read from that version's JSON once (`GdpDeployedData`) and
+  written again in the current format above (its source as plain text or block tree, `{"$type":"Tree","expression":…}`),
+  so no `usesDependencies` record survives the first store.
 - `PersistedHistorySnapshotSpec` / `PersistedRecordSnapshotSpec` references are regenerated; no reader for
   `InternalRepresentation`/`SnapModel` (persisted-data policy).
 
@@ -96,12 +99,14 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
   definition (D4 amended). An explicit save of a TEMPORARY answer (`commitCurrentState`) writes its conversion.
 - Reading: graders, runs and conversions read a Pseudo state through its conversion (cached per state); nothing
   writes it back silently.
-- Client: while Eva's answer is a Pseudo state, Eva shows a warning dialog (`EvaPseudoStateDialog`) with what
-  converting changes (the pipeline's relevant diagnostics) and the dependencies it yields, and a «Convert» button
-  writing the converted state (MAJOR). Editors show the conversion meanwhile; the code component editor restores an
-  editor state's drafts and shown definition, its save (Ctrl+S, commit button) writes the converted state, automatic
-  commits of typed drafts write text-based states as usual. Language switching from the workbook's language does not
-  convert a Pseudo answer.
+- Client: while Eva's answer is a deployed answer, or the editor state Eva was opened with, Eva shows a warning dialog
+  above the editor (`EvaPseudoDialog`, `role="alertdialog"`) with what converting changes (the pipeline's relevant
+  diagnostics) and the dependencies it yields, and a «Convert» button writing the converted state. An editor state the
+  editor itself writes while shown is not asked about. The code component editor shows an editor state's committed
+  program and restores its drafts and shown definition (`CodeComponentEditorState.opened`); a deployed answer is not
+  shown until converted (the editor shows its empty placeholder and drops writes). Its save (Ctrl+S, commit button)
+  writes the converted state; automatic commits of typed drafts write text-based states as usual. A tab click converts
+  as before; the workbook's language does not convert a Pseudo answer.
 
 ## Modules in another language (user, 2026-12-05)
 
@@ -111,11 +116,20 @@ module changes and the dependencies it yields (`ProgrammingStateConverter.conver
 pipeline: the module read alone with the state's dependencies, written in the target language under the same path with
 its extension; the other modules stay). Choices: «Convert and display» writes the converted module as a MINOR answer
 and shows it; «Show in original language» is a tab switch in Eva to the module's language with that module as the
-selected target (the existing tab-switch mechanism, `EvaConversionController`, and the navigation's selection; no
-separate rendering path), without changing the answer. The code component editor receives that switch from Eva as a
-constructor argument (`requestLanguage: Option[(ProgrammingLanguage, StructurePath) => Unit]` with the languages Eva
-offers): an outward request to its owner, not an editor-listener callback. When Eva offers no tab of the module's
-language, the second choice is «Cancel» (the dialog closes, nothing changes, the module is not shown).
+selected target (Eva's tab switch, `EvaEditor.showLanguage`, and the navigation's selection; no separate rendering
+path), without changing the answer: Eva shows an answer of several languages in its first module's language or the one
+chosen for it, and the editor of a language shows only that language's modules (`ProgrammingStateTextBased.modulesIn`,
+written back by `withModulesIn`). When Eva offers no tab of the module's language, the second choice is «Cancel» (the
+dialog closes, nothing changes, the module is not shown).
+
+Editors receive how they are used as a constructor argument (user, 2026-12-05), `EditorMode` (client,
+`webElements/editor/code/EditorMode.scala`): `Standalone` or `InExercise(exercise)`, with `configuredExercise:
+Option[WorkbookInteractionElement[?]]` and `switchLanguageCallback: Map[ProgrammingLanguage, StructurePath => Unit]`.
+The user's sketch had `() => Unit` values; they take the target to select (`StructurePath.program` for the whole
+program). The keys are the languages Eva can switch to: a module of a language among them offers «Show in original
+language», any other «Cancel». The callbacks are outward requests to the owner (Eva switches its tab), not
+editor-listener callbacks. Eva's environment carries the page's mode (`WorkbookEvaEditor`: `InExercise`, which also
+names project downloads); Eva adds its tab switches when it creates an editor (`EvaEditorContext.mode`).
 
 ## Decided questions
 

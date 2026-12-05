@@ -79,10 +79,10 @@ Use `bimap` when the two conversions express a valid view of the same value:
 ```scala
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
-def pythonView(program: Var[ProgrammingStateInternalRepresentation], libraries: Set[BeDependency]): Var[String] =
-  program.bimap(_.text)(code => ProgrammingStateInternalRepresentation.fromRaw(code, Python, libraries))
+def pythonView(program: Var[ProgrammingStateTextBased], libraries: Set[BeDependency]): Var[String] =
+  program.bimap(_.text)(code => ProgrammingStateTextBased.fromRaw(code, Python, libraries))
 ```
 
 This pattern is suitable when the selected editor is bound to its native
@@ -216,18 +216,21 @@ is still read. [`GdpDeployedData`](../modules/core/shared/src/main/scala/it/evad
 has one reader per record kind whose schema changed since; each runs only after the current reader fails, and only the
 current format is written. The current codecs read everything else that version wrote unchanged.
 
-- **Answers** (`ProgrammingState`, saved with `usesDependencies`): taken to their plain program text (Java's classes,
-  Python's classes and module code, joined as that version joined them; Snap's project XML) and libraries, and built by
-  `ProgrammingState.fromRaw`, once per deployed answer however often its records are read. The text is kept; the
-  current construction decides the structure (owners, main method).
-  Snap's type headers (scene `variables`, block `<header>` signatures) become its meta information; a block program
-  keeps its tree.
+- **Answers** (`ProgrammingState`, saved with `usesDependencies`): held unconverted as a `PseudoProgrammingState` of
+  a `GdpDeployedData.DeployedAnswer`: their plain program text (Java's classes, Python's classes and module code,
+  joined as that version joined them; Snap's project XML with its type headers) or a block program's tree, their
+  libraries, and that version's fingerprint as the pseudo state's hash. Written again, they have the current format
+  (`{"$type":"Pseudo",…,"convertible":{"$type":"GdpDeployedAnswer",…}}`). They convert only when the student asks (Eva's
+  dialog, a save): the conversion pipeline (`ProgrammingStateConverter.convert`) reads the text, so the text is kept and
+  the current construction decides the structure (owners, main method); Snap's type headers become its meta
+  information. Graders and runs read that conversion (`ProgrammingState.readable`) without writing it.
 - **Runs** (`ProgramTrace` without `main`): runs from the program's start; the history names the main method a plain
   Run starts at (`GdpDeployedData.annotation`, `ProgramTraceAnnotator.startMain`), so they answer that request.
 - **Feedback**: deployed feedback refers to an answer by that version's fingerprint (programs: the text it printed; other
-  answers: the key of their JSON as written, whose sets were in that version's order). The converted answer's event
-  keeps it as `AnswerChangedEvent.gdpDeployedReference` where it differs from the current fingerprint, and
-  `InteractionHistory.stateOf` resolves it to the converted answer.
+  answers: the key of their JSON as written, whose sets were in that version's order). A program's pseudo state is
+  identified by that fingerprint, so its feedback finds it directly; an answer of another format keeps it as
+  `AnswerChangedEvent.gdpDeployedReference` where it differs from the current fingerprint, and
+  `InteractionHistory.stateOf` resolves it.
 - **Message authors** (in chats and LLM feedback transcripts): saved as their JSON text inside a string, read by
   `GdpDeployedData.chatParticipant`; the current codec writes the author as an object.
 - **Session files**: the deployed copy of the workbook definition is not read; the session continues in the current

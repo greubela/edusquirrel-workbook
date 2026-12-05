@@ -23,7 +23,7 @@ the scene header entry `metaInformation` (`SnapMetaHeader`) when the XML does no
 keeps the entry (`NativeSnapFormatSpec`). Reading XML takes the header's meta information and adds its dependencies to
 those it is given; without a header every project variable is the program's, typed by the values the program assigns
 it (only numbers: `float`, only truth values: `bool`, mixed: untyped). Converter 3 for Snap records what the expression's
-structure implies (`ProgrammingStateSnapScalaModel.of`, `BeToSnap.metaInformation`).
+structure implies (`ProgrammingStateSnapStructured.of`, `BeToSnap.metaInformation`).
 
 ## Static class members
 
@@ -46,14 +46,16 @@ class held the start (`MoveMainMethodsToGlobalCode`). Programs run without check
 
 ## Edits and deployed GdP states
 
-- `ProgrammingStateInternalRepresentation.mergeInto(functionName, fullFunctionDefinition)` replaces or adds one method
+- `ProgrammingStateTextBased.mergeInto(functionName, fullFunctionDefinition)` replaces or adds one method
   of the Java class holding the start, or a Python module function; `withText`, `withOwners`, `withClasses` keep the
   dependencies.
-- `ProgrammingStateSnapScalaModel.withModel` reads a Snap editor edit with the answer's meta information (entries of
+- `ProgrammingStateSnapStructured.withModel` reads a Snap editor edit with the answer's meta information (entries of
   removed variables and blocks dropped; new project variables are the program's). `SnapNameConflicts` renames a block's
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.
-- Snap answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
-  keep their type headers (`name: type` lines, `def f(a: int) -> t:` block signatures) as meta information.
+- Answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
+  are held as pseudo states until the student converts them; a converted Snap answer keeps its type headers
+  (`name: type` lines, `def f(a: int) -> t:` block signatures) as meta information. A pseudo state carries no meta
+  information of its own: it is its convertible's (text, tree or editor state) and libraries.
 
 Tests: `SnapMetaHeaderSpec`, `ProgrammingStateEditsSpec`, `MetaInformationRoundTripSpec`, `ProgrammingStateSerializationSpec`,
 `GdpDeployedDataSpec`, `VisibilityRoundTripSpec`.

@@ -89,14 +89,14 @@ change would remove saved data.
 /** A module's stable identity: its archive path, or a derived name for single files. Not its role. */
 final case class ModuleId(path: String)
 
-final case class RawModule(id: ModuleId, format: ModuleFormat, text: String)
+final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
 
 /** Layer 0: a program as module texts, possibly in several languages. States hold it, edits change it, and every
   * other layer is derived from it.
   */
-final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency]) {
-  def module(id: ModuleId): Option[RawModule]
-  def withModule(module: RawModule): RawProgram                  // replace by id or append
+final case class RawProgram(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency]) {
+  def module(id: ModuleId): Option[TextBasedProgramModule]
+  def withModule(module: TextBasedProgramModule): RawProgram                  // replace by id or append
   def merge(other: RawProgram): Either[ProjectError, RawProgram] // exact duplicates dropped; same id, different text → error
   def languages: Set[ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
 }
@@ -194,7 +194,7 @@ private[conversion] trait LanguageFrontend {
   def language: ProgrammingLanguage
   def kinds: Set[SourceKind]
 
-  def parse:     Step[RawModule,                       Program[Node[Phase.Parsed]]]
+  def parse:     Step[TextBasedProgramModule,                       Program[Node[Phase.Parsed]]]
   def normalize: Step[Program[Node[Phase.Parsed]],     Program[Node[Phase.Normalized]]]
   def adjust:    Step[Program[Node[Phase.Normalized]], Program[Node[Phase.Adjusted]]]
   def lower:     Step[Program[Node[Phase.Adjusted]],   NeutralProgram]
@@ -204,7 +204,7 @@ private[conversion] trait LanguageFrontend {
 
 private[conversion] trait LanguageWriter {
   def kinds: Set[SourceKind]
-  def write(kind: SourceKind, human: HumanLanguage): Step[BeModule, RawModule]
+  def write(kind: SourceKind, human: HumanLanguage): Step[BeModule, TextBasedProgramModule]
 }
 ```
 
@@ -227,7 +227,7 @@ compilation units: loose static fields and methods are module code, other loose 
 
 1. The layout splits the `BeProgram` into `BeModule`s by the format: per class or per part (`Archive`), or one
    module (`SingleFile`).
-2. Each module is written by `writers(format.kind)` into a `RawModule`, in the Normalized form.
+2. Each module is written by `writers(format.kind)` into a `TextBasedProgramModule`, in the Normalized form.
 3. `ProjectCodec.write` packs the modules and the manifest.
 
 Round-trip law per language pair: reading a writer's output up to Normalized gives that output again (compared via

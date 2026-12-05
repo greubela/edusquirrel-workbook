@@ -9,7 +9,7 @@ and scheduling state belong to one `Var[SnapSessionResources]` per session.
 
 ## State and conversion
 
-Snap edits a `Var[Option[ProgrammingStateSnapScalaModel]]` view of Eva's central answer
+Snap edits a `Var[Option[ProgrammingStateSnapStructured]]` view of Eva's central answer
 (`None` while the answer is not shown as Snap) and publishes only meaningful changes: model
 comparison ignores generated media and XML spelling, while selectors, inputs, authored assets
 and script layout count. The saved [typed model](snap-scala-model.md) is lossless; never
