@@ -11,8 +11,8 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * traced calls in the order they happened, each in its own colour, live while the program runs. Run requests a new
   * trace and Stop stops it; the trace stays with its answer. Run follows `run`, whether what a run executes can run
   * ([[ProgramRunState]], shared with the green flags): disabled while it is analysed, disabled with the reason (also
-  * the status) while it cannot run, and with a warning icon beside its own while committing the editor's drafts first
-  * rewrites code; the reason or the rewrites are its tooltip and description. The status names the main method the
+  * the status) while it cannot run, and with a warning icon beside its own while running changes code (converting it to
+  * Python); the reason or the changes are its tooltip and description. The status names the main method the
   * shown run started at ([[ProgramTrace.main]]). Further `actions` (such as the project download) join Run and Stop in
   * its action bar.
   */

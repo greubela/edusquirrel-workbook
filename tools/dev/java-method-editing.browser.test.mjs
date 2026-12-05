@@ -221,8 +221,8 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       return node && /static void square\(int side\)\s*\{\s*Turtle\.forward\(3\);/
         .test(EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString());
     });
-    // Members typed right before a method in Class Mode are an addition to the class: they commit after the pause, or,
-    // when committing rewrites them (a compound assignment), stay marked as added on their lines until Ctrl+S.
+    // Members typed right before a method in Class Mode are an addition to the class: they commit after the pause, also
+    // when converting would rewrite them (a compound assignment), as the text holds them as typed.
     await openDiagram();
     await diagramPanel.getByRole('button', {name: 'Drawing', exact: true}).click();
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .eva-editor button[role=tab]')]
@@ -247,12 +247,6 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await commitShows('No unsaved changes');
     const rewritten = 'static void step(int side) {\n    side += 2;\n  }\n\n  ';
     await insertBeforeSquare(rewritten);
-    await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .cm-line')]
-      .filter(line => line.querySelector('.cm-edusquirrel-uncommitted-added')).map(line => line.textContent.trim()).join('\n')
-      === 'static void step(int side) {\nside += 2;\n}');
-    await commitShows('Commit with changes');
-    await editor.locator('.cm-content').click();
-    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s');
     await commitShows('No unsaved changes');
     // Marks follow the drafts at most once a second (UncommittedMarks), so they leave shortly after the commit.
     await page.waitForFunction(() => !document.querySelector('dialog[open] .cm-edusquirrel-uncommitted'));

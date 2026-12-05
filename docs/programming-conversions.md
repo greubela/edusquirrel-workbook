@@ -395,8 +395,8 @@ Patterns have no inverse: writers write the form they produce. Each frontend lis
 
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once
 committed or written back; unsupported parts are relevant. The [conversion analysis](#conversion-analysis) keeps only
-relevant applications, so only they are noted, warned of and held back from automatic
-[commits](code-component-editor-commits.md); all stay in the step diagnostics. Snap's patterns
+relevant applications, so only they are noted in the gutter and warned of where converting or running applies them
+([warnings](code-component-editor-commits.md#commits)); all stay in the step diagnostics. Snap's patterns
 ([`SnapPatterns`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapPatterns.scala)) report
 blocks without location. Messages students see are `PipelineMessage`s (English and German), shown in the page's
 language. `ConversionDiagnosticsSpec`, `SnapPhasesSpec`.

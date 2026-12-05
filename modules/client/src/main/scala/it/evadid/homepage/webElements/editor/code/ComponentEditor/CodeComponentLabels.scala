@@ -11,8 +11,6 @@ final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], la
   import CodeComponentLabels.Key
   val warnings: SourceWarningLabels = SourceWarningLabels(text)
   val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
-  /** Eva's conversion texts, whose list of what committing rewrites the commit button shows. */
-  lazy val conversion: Signal[EvaConversionTexts] = EvaConversionTexts.fromContent(text)
 
   def apply(key: Key): Signal[String] = text(key.entry)
 
@@ -63,7 +61,6 @@ object CodeComponentLabels {
     case CommitHint extends Key(InteractionEditorLabel.CodeComponentEditor("CommitHint"))
     case Committed extends Key(InteractionEditorLabel.CodeComponentEditor("Committed"))
     case CommitAnalysing extends Key(InteractionEditorLabel.CodeComponentEditor("CommitAnalysing"))
-    case CommitWithChanges extends Key(InteractionEditorLabel.CodeComponentEditor("CommitWithChanges"))
     case ModuleClash extends Key(InteractionEditorLabel.CodeComponentEditor("ModuleClash"))
   }
 }

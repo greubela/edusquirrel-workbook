@@ -36,8 +36,6 @@ class DraftPartsSpec extends FunSuite {
   test("a Java class draft commits its outline with the methods that read; a broken method stays a draft") {
     val outlined = javaClass.replace("void a()", field).replace("int y = 2;", "int y = 3;")
     commitsPart(javaProgram, main, outlined.replace("int x = 1;", "int x = = ;"), outlined, Set(javaMethod("a")), "a broken method")
-    commitsPart(javaProgram, main, outlined.replace("int x = 1;", "int x = 1;\n    x += 2;"), outlined, Set(javaMethod("a")),
-      "a method whose reading applies a pattern")
   }
 
   test("a broken Java outline commits the methods that read alone") {
@@ -70,21 +68,6 @@ class DraftPartsSpec extends FunSuite {
   test("a held-back Java method commits the runs of statements that read") {
     val changed = javaBody.replace("int x = 1;", "int x = 5;")
     commitsPart(java(javaBody), main, changed.replace("int v = 3;", "int v = = 3;"), changed, Set(javaMethod("a")), "a broken statement")
-    commitsPart(java(javaBody), main, changed.replace("int w = 2;", "int w = 2;\n    w += 1;"), changed, Set(javaMethod("a")),
-      "a statement whose reading applies a pattern")
-  }
-
-  test("a held-back Java method whose runs only apply a pattern together stays a draft") {
-    val counting = javaClass.replace("int x = 1;",
-      "int i = 0;\n    while (i < 3) {\n      i = i + 1;\n    }\n    int j = i;\n    int k = 0;\n    int m = i;")
-    val program = java(counting)
-    val edited = counting.replace("\n    int j = i;", "").replace("\n    int m = i;", "")
-    val drafts = ProgramCommits.drafts(program, Vector(main -> edited))
-    val automatic = ProgramCommits.automatic(program, drafts)
-    assertEquals(automatic.rewritten.keySet, Set(javaMethod("a")), "the whole draft makes a counting loop")
-    assertEquals((automatic.program, automatic.drafts), (program, drafts), "each run alone commits, together they do not")
-    val alone = counting.replace("\n    int j = i;", "")
-    commitsPart(program, main, alone, alone, Set.empty, "one run alone is no rewrite")
   }
 
   private val pythonBody = "def f():\n    x = 1\n    w = 2\n    v = 3\n\n\nf()"
@@ -93,15 +76,5 @@ class DraftPartsSpec extends FunSuite {
     val changed = pythonBody.replace("x = 1", "x = 5")
     commitsPart(python(pythonBody), PythonMethodEditing.module, changed.replace("v = 3", "v = = 3"), changed, Set(pythonFunction("f")),
       "a broken statement")
-  }
-
-  test("a held-back Python function whose runs only apply a pattern together stays a draft") {
-    val counting = "def f():\n    i = 0\n    while i < 3:\n        i = i + 1\n    j = i\n    k = 0\n    m = i\n\n\nf()"
-    val program = python(counting)
-    val edited = counting.replace("\n    j = i", "").replace("\n    m = i", "")
-    val drafts = ProgramCommits.drafts(program, Vector(PythonMethodEditing.module -> edited))
-    val automatic = ProgramCommits.automatic(program, drafts)
-    assertEquals(automatic.rewritten.keySet, Set(pythonFunction("f")), "the whole draft makes a counting loop")
-    assertEquals((automatic.program, automatic.drafts), (program, drafts), "each run alone commits, together they do not")
   }
 }

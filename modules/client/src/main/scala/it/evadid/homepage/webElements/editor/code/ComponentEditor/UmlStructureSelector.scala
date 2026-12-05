@@ -155,8 +155,8 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       if key._2 || !origin.editable then emptyMod else mainFlag(member.map(_.path)))))
 
   /** A main method's green flag at the far right of its row, after the return type: a click runs that main without
-    * choosing the row. Like Run, it follows the run state: it warns (sign, tooltip, description) while running would
-    * rewrite code first, and is disabled while what running executes is analysed or cannot run (the reason its tooltip
+    * choosing the row. Like Run, it follows the run state: it warns (sign, tooltip, description) while running changes
+    * code, and is disabled while what running executes is analysed or cannot run (the reason its tooltip
     * and description).
     */
   private def mainFlag(path: Signal[Option[StructurePath]]): Modifier[HtmlElement] = mainFlags.fold(emptyMod) { flags =>

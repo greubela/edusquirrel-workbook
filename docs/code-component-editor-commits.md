@@ -63,28 +63,27 @@ final case class CodeComponentEditorState(
 
 ## Commits
 
-| Trigger | Commits | Rewritten drafts |
-| --- | --- | --- |
-| Pause in typing (1 s, automatic) | drafts of size `Easy`, and the parts of the others that are | held back, gutter and tab warnings |
-| Ctrl+S / Cmd+S, commit button (`forceCommit`) | drafts up to `Unreadable` | committed |
-| Switching mode or diagram entry, language tab, running, grading (`forceCommit`) | drafts up to `Unreadable` | committed; tabs and Run warn beforehand |
-| Unmount, page hidden (`forceCommit`) | drafts up to `Unreadable` | committed |
+| Trigger | Commits |
+| --- | --- |
+| Pause in typing (1 s, automatic) | drafts of size `Easy`, and the parts of the others that are |
+| Ctrl+S / Cmd+S, commit button (`forceCommit`) | drafts up to `Unreadable` |
+| Switching mode or diagram entry, language tab, running, grading (`forceCommit`) | drafts up to `Unreadable` |
+| Unmount, page hidden (`forceCommit`) | drafts up to `Unreadable` |
 
 - Sizes (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible` changes
   how the rest of its owner reads (e.g. an unclosed brace) and never commits.
-- **Rewritten:** a draft whose reading applies a relevant replacement pattern or makes a part unsupported that reading
-  the committed program does not (`ProgramCommits.rewrites`: the candidate's reading changes,
-  `conversionAnalysis(_, Nil).reading`, under the draft's path, minus the committed program's) is not committed
-  automatically; forced commits take it. Patterns whose change is not
-  [relevant](programming-conversions.md#applied-patterns-and-diagnostics), such as Java's main methods moved to global
-  code, are no rewrites: a draft needing only them commits after the pause, and nothing warns of them.
+- **Warnings (the rule):** the gutter warns where something could change later (what reading the program changes);
+  a button warns when its action changes it (a language tab converting, Run converting to Python). A commit stores the
+  text as typed and changes nothing, so a draft whose reading applies a replacement pattern (e.g. `n++`) commits after
+  the pause like any `Easy` draft, and the commit button never warns. Converting the editor's state itself reports
+  what reading its drafts changes (`ProgramCommits.rewrites`, `Commit.rewritten` of a forced commit).
 - **Parts of held-back drafts** (`DraftParts`, automatic commits only): a held-back draft commits what it can, at whole
   definitions, then at whole statements. An owner's draft commits its outline (its text with the changed methods as
   committed) with each changed method that commits with it, else the committed outline with each method that commits
   alone. A method still held back commits the runs of its body's top-level statements that differ from the committed
   body (`SourceDiff.hunks` over `SourceView.blockStatements`) if each commits alone and all do together, else nothing. A
   part is the committed text with the draft's text at read spans, read back as drafts; it commits only if they are all
-  `Easy` without rewrites, checked for the parts of all drafts together. The rest stays a draft (MINOR).
+  `Easy`, checked for the parts of all drafts together. The rest stays a draft (MINOR).
 - **Not split, as decided:** program drafts (owners added, removed or reordered); forced commits, which take whole
   drafts; and a method whose signature changed, which is not split by statements. Renames commit as a change of the
   whole owner: a path names a definition, so a renamed method is one removed and one added and, like a renamed class,
@@ -113,9 +112,8 @@ final case class CodeComponentEditorState(
 - Commit button (`CodeComponentCommits.status`): what a forced commit writes is computed in a Future and kept
   with the drafts it was computed from (`forced`); compared with the current drafts, the button shows «Keine
   ungespeicherten Änderungen» (check mark, disabled) while no draft changes the program, «(Änderungen werden
-  analysiert)» while the result is of earlier drafts, «Mit Änderungen übernehmen» (warning icon; tooltip and
-  description list the rewrites) when the commit makes relevant rewrites, else «Übernehmen»; only the first shows the
-  check mark. Enabled, a click commits as Ctrl+S.
+  analysiert)» while the result is of earlier drafts, else «Übernehmen»; only the first shows the check mark, none
+  warns. Enabled, a click commits as Ctrl+S.
 - Commit requests: `InteractionController.requestCommit` (grading on request, `ProgramTraceSource.run`) and Eva's
   language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
   switch converts the committed answer after that commit.
@@ -148,11 +146,12 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
 - Placement: marks, notes, diagnostics and flags are positions of the shown program text; a fragment editor shows those
   within its fragment, placed through where its owner is written (`CodeComponentEditorState.written`,
   `ProgramOwners.Written.at`/`offsetIn`, `FragmentRange`), also for line numbers.
-- Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
-  notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
-  flags (`EvaEditorContext.run`) warn with the list of what the forced commit rewrites
-  (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`): a warning icon beside the control's own icon
-  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description. Drafts the forced commit leaves
+- Conversion warnings: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so
+  the gutter notes, class diagram notes and language tabs (`Availability.Warned`) cover drafts too. Run and the main
+  methods' green flags (`EvaEditorContext.run`) warn with what running changes: a program other than Python runs as its
+  Python conversion (`EvaConversionController.Analysed.running`, `EvaConversionTexts.running`): a warning icon beside the control's own icon
+  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description, each change quoting its line and code as
+  the language tabs do; a run that replaces nothing (`Lossless`) shows no warning. Drafts the forced commit leaves
   (`EvaCommitControls.forcedLeft`) disable Run and the flags, naming their definitions
   ([run state](program-analysis-and-execution.md#run-state)).
 - Built-ins: from the same analysis, a line's shared built-ins (`ConversionAnalysis.intrinsics`) are a gutter note of

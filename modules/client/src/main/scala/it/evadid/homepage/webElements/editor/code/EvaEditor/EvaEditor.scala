@@ -28,10 +28,10 @@ import scala.concurrent.Future
   * asks: [[EvaPseudoDialog]] above the editor, a save, or a tab click; the workbook's language does not convert it. The other tabs
   * are disabled, ignoring clicks, while `analyzer` analyses what converting the answer (as that commit writes it)
   * does, at first and on every change, then follow that analysis: a blocked
-  * language stays disabled with its reason, one converting with changes, or whose commit rewrites drafts, is marked
-  * with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
+  * language stays disabled with its reason, one converting with changes is marked with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
   * executes, the answer as that commit writes it: disabled while it is analysed, disabled with the reason while drafts
-  * stay behind or it cannot run, warned while the commit rewrites code. The configured
+  * stay behind or it cannot run, warned with what running changes ([[EvaConversionController.Analysed.running]]).
+  * Committing itself never warns: it stores the text as typed. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
   * structure editors observe and change their part of the configuration without being rebuilt.
   */
@@ -61,16 +61,14 @@ final case class EvaEditor(
   /** The selected editor's drafts, once mounted: the tabs creating it need the conversion that observes it. */
   private def committing: Signal[Option[EvaCommitControls]] =
     Val(()).flatMapSwitch(_ => editor.map(_.collect { case controls: EvaCommitControls => controls }))
-  /** What committing the selected editor's drafts rewrites. */
-  private val rewrites: Signal[Seq[ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
   /** The answer as committing the selected editor's drafts writes it: what switching languages converts and what
     * running executes.
     */
   private val forcedAnswer: Signal[ProgrammingState] = committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer))
   private val conversion = EvaConversionController(underlyingVar, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
-  /** What committing the drafts before running rewrites, which Run and the green flags warn of. */
-  private val runWarning: Signal[Option[String]] = rewrites.combineWith(environment.labels.conversion, environment.humanLanguage)
-    .map((found, texts, human) => texts.committing(found, human))
+  /** What running changes, which Run and the green flags warn of. */
+  private val runWarning: Signal[Option[String]] = conversion.analysed.combineWith(environment.labels.conversion, environment.humanLanguage)
+    .map((analysed, texts, human) => texts.running(analysed.toSeq.flatMap(_.running), human, change => analysed.flatMap(_.code(change)))).distinct
   /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
     * unless it leaves drafts.
     */
@@ -99,8 +97,8 @@ final case class EvaEditor(
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
     tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, snapConfig, context), selected, choose, environment.labels.languages,
-    availability = tab => conversion.target(tab.language).combineWith(environment.labels.conversion, environment.humanLanguage, rewrites)
-      .map((target, texts, human, rewritten) => texts.availability(target, human, rewritten)).distinct,
+    availability = tab => conversion.target(tab.language).combineWith(conversion.analysed, environment.labels.conversion, environment.humanLanguage)
+      .map((target, analysed, texts, human) => texts.availability(target, human, change => analysed.flatMap(_.code(change)))).distinct,
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the

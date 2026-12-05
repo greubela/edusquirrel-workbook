@@ -7,7 +7,6 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaCommitControls
-import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId
@@ -18,8 +17,8 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The commits of a [[CodeComponentEditor]]'s drafts ([[ProgramCommits]]) into the central `answer`, independent of its
-  * views: automatically `commitDelay` after the drafts last changed, for what reads completely without rewriting code,
-  * and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S, the commit button, `commitRequests` (running,
+  * views: automatically `commitDelay` after the drafts last changed, for what reads completely (as typed: what reading it
+  * changes matters only where the program is converted or run, which warn of it), and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S, the commit button, `commitRequests` (running,
   * grading, switching languages), hiding the page and unmounting. A commit is written as `answer` (MAJOR) when no drafts
   * are left, else as `partialAnswer` (MINOR), and only while the answer is still the one the drafts were made on; an
   * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
@@ -143,7 +142,6 @@ final class CodeComponentCommits(
       EventStream.fromFuture(Future(ForcedCommit.of(from)))
     }.startWith(ForcedCommit.of(state.now()))
   override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.written).distinct
-  override def forcedRewrites: Signal[Seq[ConversionChange]] = forced.map(_.rewrites).distinct
   override def forcedLeft: Signal[Option[Seq[StructurePath]]] =
     drafted.combineWith(forced).map((current, analysed) => Option.when(analysed.from == current)(analysed.left)).distinct
 
@@ -156,7 +154,7 @@ final class CodeComponentCommits(
   val status: Signal[Status] = pending.combineWith(drafted, forced).map {
     case (false, _, _) => Status.Committed
     case (_, current, analysed) if analysed.from != current => Status.Analysing
-    case (_, _, analysed) => if analysed.rewrites.isEmpty then Status.Ready else Status.Rewriting(analysed.rewrites)
+    case _ => Status.Ready
   }.distinct
 
   /** The commits and the drafts' sync with the answer, bound to the editor's element: unmounting commits, then releases
@@ -196,8 +194,6 @@ object CodeComponentCommits {
     * whole program `written`.
     */
   private final case class ForcedCommit(from: Drafted, commit: ProgramCommits.Commit, written: ProgrammingStateTextBased) {
-    /** What reading the drafts it commits rewrites. */
-    lazy val rewrites: Seq[ConversionChange] = commit.rewritten.values.flatten.toSeq.distinct
     /** The definitions of the drafts it leaves that change the program (not only the whitespace around an owner),
       * computed with the commit.
       */
@@ -218,9 +214,9 @@ object CodeComponentCommits {
     case Committed extends Status(Key.Committed, Some(UiIcon.Commit))
     /** What the forced commit writes is still computed for the current drafts. */
     case Analysing extends Status(Key.CommitAnalysing, None)
-    /** The forced commit rewrites code: `found`. */
-    case Rewriting(found: Seq[ConversionChange]) extends Status(Key.CommitWithChanges, Some(UiIcon.Warning))
-    /** The forced commit writes the drafts as typed, until the automatic commit does. */
+    /** The forced commit writes the drafts as typed, until the automatic commit does; it changes nothing, so it never
+      * warns.
+      */
     case Ready extends Status(Key.Commit, None)
   }
 }

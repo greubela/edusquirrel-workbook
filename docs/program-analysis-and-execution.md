@@ -69,7 +69,7 @@ of what a run executes: the answer as a forced commit of the editor's drafts wri
 | --- | --- | --- |
 | `Pending` | the forced commit is computed or its answer analysed | disabled, no reason |
 | `Blocked` | the forced commit leaves drafts (`EvaCommitControls.forcedLeft`), or its answer has no Python form or holds text that cannot be read (Python, which runs as written, has a form even then) | disabled, greyed out; the reason (the definitions left, or the located unreadable/unsupported source by line) as console status, tooltip and description |
-| `Runnable` | otherwise | enabled; a warning icon, tooltip and description list what the forced commit rewrites |
+| `Runnable` | otherwise | enabled; a warning icon, tooltip and description list what running changes (a program other than Python runs as its Python conversion: `Analysed.running`) |
 
 `ProgramRunState.entry` binds the state to Run and the class diagram's flags (disabled, tooltip `title`, a hidden
 description behind `aria-describedby`, warning icon); the gutter flags get the same from `CodeMirrorEditor.RunFlag`

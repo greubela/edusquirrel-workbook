@@ -11,11 +11,12 @@ import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversi
 import it.evadid.vm.conversion.{ConversionChange, TargetConversion}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineStepId, StructureDefinition, StructurePath,
   StructureType}
+import it.evadid.vm.conversion.layer.{PipelineLocation, SourceSpan}
 import munit.FunSuite
 
 class EvaConversionTextsSpec extends FunSuite {
   private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile {line}", "Mit Änderungen:", "Wird geprüft …",
-    "Der Wechsel ändert:", "Beim Übernehmen wird umgeschrieben:")
+    "Der Wechsel ändert:", "Beim Ausführen wird umgewandelt:")
 
   private val whileElse = PipelineMessage("Not supported: while-else", "Nicht unterstützt: while-else")
 
@@ -40,14 +41,26 @@ class EvaConversionTextsSpec extends FunSuite {
     assertEquals(german.availability(Status.Ready(TargetConversion.WithChanges(Vector(change("A loop counts", Some(draw)),
       change("A loop counts", Some(draw)), change("Main moves", Some(StructurePath.moduleCode)), change("Lost", None)))), German),
       Availability.Warned("Der Wechsel ändert:\n• Main.draw(int): A loop counts (de)\n• Main moves (de)\n• Lost (de)"))
-    val rewritten = Seq(change("x += 2 becomes x = x + 2", Some(draw)))
-    assertEquals(german.availability(Status.Ready(TargetConversion.Lossless), German, rewritten),
-      Availability.Warned("Beim Übernehmen wird umgeschrieben:\n• Main.draw(int): x += 2 becomes x = x + 2 (de)"),
-      "a forced commit before the switch would rewrite a draft")
-    assertEquals(german.availability(Status.Ready(TargetConversion.WithChanges(Vector(change("Lost", None)))), German, rewritten),
-      Availability.Warned("Beim Übernehmen wird umgeschrieben:\n• Main.draw(int): x += 2 becomes x = x + 2 (de)\nDer Wechsel ändert:\n• Lost (de)"))
-    assertEquals(german.availability(Status.Pending, German, rewritten), Availability.Disabled("Wird geprüft …"))
-    assertEquals(german.committing(Nil, German), None, "Run warns only while a commit would rewrite code")
+    assertEquals(german.running(Seq(change("x += 2 becomes x = x + 2", Some(draw))), German),
+      Some("Beim Ausführen wird umgewandelt:\n• Main.draw(int): x += 2 becomes x = x + 2 (de)"))
+    assertEquals(german.running(Nil, German), None, "Run warns only where running changes code")
+    val located = change("An increment i++ becomes i = i + 1", Some(draw))
+      .copy(location = Some(PipelineLocation(None, SourceSpan(40, 44, 4, 4))))
+    assertEquals(german.running(Seq(located), German, found => Option.when(found == located)("n++")),
+      Some("Beim Ausführen wird umgewandelt:\n• Main.draw(int), Zeile 4: n++ – An increment i++ becomes i = i + 1 (de)"),
+      "a located change names its line and quotes the code it changes")
+  }
+
+  test("a run's changes quote the code of the analysed answer they change") {
+    val source = "public class Main {\n  public static void main(String[] args) {\n    int n = 0;\n    n++;\n    int i = 0;\n" +
+      "    while (i < 3) {\n      i = i + 1;\n    }\n  }\n}"
+    val state = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.fromRaw(source,
+      it.evadid.core.datastructures.language.AppLanguage.Java)
+    val analysed = it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController.Analysed(state,
+      it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(state, Seq(it.evadid.core.datastructures.language.AppLanguage.Python)))
+    assertEquals(analysed.running.map(analysed.code), Vector(Some("n++;"), Some("while (i < 3) {")))
+    assertEquals(german.running(analysed.running, German, analysed.code).map(_.linesIterator.drop(1).map(_.takeWhile(_ != '–')).toSeq),
+      Some(Seq("• Main.main(String[]), Zeile 4: n++; ", "• Main.main(String[]), Zeile 6: while (i < 3) { ")))
   }
 
   test("editors mark a failed conversion's position with its explanation in the page language") {
