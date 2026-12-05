@@ -197,23 +197,10 @@ private[conversion] object Pipelines {
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[RawModule], NeutralProgram])] =
     textReadings.map(reading => reading.frontend -> reading.toNeutral) :+ (SnapFrontend -> SnapFrontend.fromModules.andThen(snapFromParsed))
 
-  /** `program` with what its modules' meta information holds and their text cannot show: the visibilities of members
-    * and classes (Python's package-private members, [[it.evadid.vm.conversion.project.ModuleMeta]]) and the names of
-    * overloads (Python's `draw_1` for `draw`).
-    */
-  private def withMeta(program: NeutralProgram, modules: Vector[RawModule]): NeutralProgram = {
-    val visibilities = modules.flatMap(_.meta.visibilities).toMap
-    val overloads = modules.flatMap(_.meta.overloads).toMap
-    val visible = if visibilities.isEmpty then program
-      else it.evadid.vm.conversion.neutral.NeutralTree.withVisibility(program)(it.evadid.vm.code.defining.BeVisibility.lookup(visibilities))
-    // Visibilities are kept by the names as written; overloads then take their shared names.
-    if overloads.isEmpty then visible else it.evadid.vm.conversion.neutral.NeutralTree.withFunctionNames(visible)(overloads)
-  }
-
   private val mergeInfo = PipelineStepInfo("neutral-merge", PipelineLayer.LanguageIndependent, "Merge the modules", "Die Module zusammenführen")
 
-  /** Layer 4: a program's modules, each language's modules read by its frontend (cached per module texts), with what
-    * their meta information holds ([[withMeta]]), merged into one neutral program, the languages in the order they first
+  /** Layer 4: a program's modules, each language's modules read by its frontend (cached per module texts),
+    * merged into one neutral program, the languages in the order they first
     * appear. A module of a kind no frontend reads fails. Only [[rawToBe]] reads it, which keeps its result.
     */
   private val rawToNeutral: SyncPipeline[RawProgram, NeutralRead] = new SyncPipeline[RawProgram, NeutralRead] {
@@ -229,7 +216,7 @@ private[conversion] object Pipelines {
           val ordered = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind))).distinct
           ordered.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
-              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> withMeta(program, groups(index)))))))
+              PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> program)))))
           }
       }
     }

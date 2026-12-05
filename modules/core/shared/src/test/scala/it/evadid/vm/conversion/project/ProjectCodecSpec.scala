@@ -119,12 +119,10 @@ class ProjectCodecSpec extends FunSuite {
   private def files(bytes: Array[Byte]): Map[String, String] =
     ZipDirectory.read(bytes).map(entry => entry.id.path.substring(entry.id.path.indexOf('/') + 1) -> ProjectText.decode(entry.compressed)).toMap
 
-  test("a BlueJ project reads back as its classes; it keeps libraries only as classes and no meta information") {
+  test("a BlueJ project reads back as its classes; it keeps libraries only as classes") {
     readProject(writeProject(classes, blueJ), blueJ).map(result => assertEquals(result, Right(classes.copy(dependencies = Set.empty))))
       .map { _ =>
         intercept[ProjectError](writeProject(classes.copy(modules = classes.modules.take(1)), blueJ))
-        intercept[ProjectError](writeProject(classes.copy(modules = classes.modules.map(_.copy(meta = ModuleMeta(visibilities =
-          Map("Main.x" -> it.evadid.vm.code.defining.BeVisibility.Private))))), blueJ))
         intercept[ProjectError](writeProject(RawProgram(Vector(RawModule(ModuleId("main.py"), source, "print(1)"))), blueJ))
       }
   }

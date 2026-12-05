@@ -25,8 +25,8 @@ import it.evadid.vm.code.defining.BeDependency
   *
   * A state is self-contained: its [[availableDependencies]] are the libraries its library calls bind to, given when
   * text becomes a state (the exercise's, or none) and kept by edits and conversions, so they remain known while the
-  * program does not compile; nothing else gives the program its meaning. A language state also carries its
-  * [[ProgrammingStateMetaInformation]]; the `BeExpression` state carries none.
+  * program does not compile; nothing else gives the program its meaning. A Java or Python state is its text; only Snap,
+  * whose blocks show no types, keeps [[SnapStateMetaInformation]] (in its project's scene header).
   */
 sealed trait ProgrammingState {
   /** The libraries this program depends on: its calls of their functions bind to them. */
@@ -73,11 +73,8 @@ sealed trait ProgrammingState {
   }
 }
 
-/** A program in a language's own source: Java, Python or Snap, with the meta information its conversions need. */
-sealed trait ProgrammingLanguageState extends ProgrammingState {
-  def metaInformation: ProgrammingStateMetaInformation
-  def availableDependencies: Set[BeDependency] = metaInformation.availableDependencies
-}
+/** A program in a language's own source: Java, Python or Snap. */
+sealed trait ProgrammingLanguageState extends ProgrammingState
 
 object ProgrammingState {
   /** The explicit state of `rawString` written in `language`, converter 1
@@ -183,7 +180,7 @@ object ProgrammingStateBeExpression {
 
 /** Full Snap project state. Converting representations preserves native project XML.
   * Executing or translating this state still uses the existing checked subset converters. Its meta information is an
-  * attribute, as for the other languages; its project XML ([[projectXml]]) also holds it in the scene header
+  * attribute; its project XML ([[projectXml]]) also holds it in the scene header
   * ([[it.evadid.vm.conversion.snapexpression.SnapMetaHeader]]), so the native editor keeps it.
   */
 @upickle.implicits.key("ProgrammingStateSnapScalaModel")
@@ -191,6 +188,7 @@ final case class ProgrammingStateSnapScalaModel(
     model: snap.SnapScalaModel.Document,
     metaInformation: SnapStateMetaInformation
 ) extends ProgrammingLanguageState {
+  override def availableDependencies: Set[BeDependency] = metaInformation.availableDependencies
   def persistent: ProgrammingStateSnapScalaModel = copy(model = model.withoutGeneratedImages)
   def meaningfullyEquals(other: ProgrammingStateSnapScalaModel): Boolean =
     metaInformation == other.metaInformation && model.meaningfullyEquals(other.model)
@@ -269,9 +267,10 @@ object ProgrammingStateSnapScalaModel {
     saved => ProgrammingStateSnapScalaModel(saved.model.withoutGeneratedImages, saved.metaInformation))
 }
 
-/** A Java or Python program as THE answer state of its language: its text ([[raw]], Layer 0: one module with its meta
-  * information, and the program's libraries) and, derived from it by the frontend's cached parse step, its Parsed layer
-  * ([[parsed]]). Equal texts, meta information and libraries are equal states; only [[raw]] is persisted.
+/** A Java or Python program as THE answer state of its language: its text ([[raw]], Layer 0: one module and the
+  * program's libraries), the state's central form, and, derived from it by the frontend's cached parse step, its Parsed
+  * layer ([[parsed]]), which adds nothing the text does not hold. Equal texts and libraries are equal states; only
+  * [[raw]] is persisted.
   *
   * Its three converters are the pipeline's: text to state is the parse step
   * ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]]), state to `BeExpression` the rest of the reading
@@ -287,11 +286,6 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   import ProgrammingStateInternalRepresentation.Owners
 
   override def availableDependencies: Set[BeDependency] = raw.dependencies
-
-  /** What the text cannot show: Java's libraries; Python's libraries and the visibilities its names cannot show. */
-  override def metaInformation: ProgrammingStateMetaInformation =
-    if associatedLanguage == Java then JavaStateMetaInformation(raw.dependencies)
-    else PythonStateMetaInformation(raw.dependencies, raw.modules.head.meta.visibilities)
 
   /** The program text. */
   def text: String = raw.modules.head.text
@@ -309,12 +303,12 @@ final case class ProgrammingStateInternalRepresentation(raw: it.evadid.vm.conver
   /** Python's module code: the text besides its classes; empty for Java. */
   def mainScript: String = owners.find(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module).fold("")(_._2)
 
-  /** This program with its text replaced by `edited`, read as raw text keeping the meta information and libraries. */
+  /** This program with its text replaced by `edited`, read as raw text keeping the libraries. */
   def withText(edited: String): ProgrammingStateInternalRepresentation =
-    ProgrammingStateInternalRepresentation.fromRaw(edited, associatedLanguage, availableDependencies, raw.modules.head.meta)
+    ProgrammingStateInternalRepresentation.fromRaw(edited, associatedLanguage, availableDependencies)
 
   /** This program with its owners replaced by `edited`, each where it was read from, the rest of the text as written
-    * ([[it.evadid.vm.editing.text.ProgramOwners.written]]): the meta information and libraries stay.
+    * ([[it.evadid.vm.editing.text.ProgramOwners.written]]): the libraries stay.
     */
   def withOwners(edited: Owners): ProgrammingStateInternalRepresentation =
     ProgrammingStateInternalRepresentation(raw.copy(modules = Vector(raw.modules.head.copy(
@@ -440,21 +434,19 @@ object ProgrammingStateInternalRepresentation {
     it.evadid.vm.conversion.project.SourceKind.ofText(language).filter(_ => language == Java || language == Python)
       .getOrElse(throw IllegalArgumentException(s"$language source has no internal representation."))
 
-  /** `text` in `language` as its program's only module, with `meta` and `dependencies`; nothing is read. */
-  def single(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency],
-      meta: it.evadid.vm.conversion.project.ModuleMeta = it.evadid.vm.conversion.project.ModuleMeta.empty): ProgrammingStateInternalRepresentation =
-    ProgrammingStateInternalRepresentation(it.evadid.vm.conversion.project.RawProgram.single(text, kind(language), dependencies, meta))
+  /** `text` in `language` as its program's only module, with `dependencies`; nothing is read. */
+  def single(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency]): ProgrammingStateInternalRepresentation =
+    ProgrammingStateInternalRepresentation(it.evadid.vm.conversion.project.RawProgram.single(text, kind(language), dependencies))
 
   /** The empty program of `language`. */
   def empty(language: ProgrammingLanguage): ProgrammingStateInternalRepresentation = single(language, "", Set.empty)
 
-  /** Converter 1 for Java and Python: raw text read by the language's parse step as the only module with `meta`
+  /** Converter 1 for Java and Python: raw text read by the language's parse step as the only module
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]], which also keeps the reading's warnings).
     * @throws IllegalArgumentException for another language
     */
-  def fromRaw(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
-      meta: it.evadid.vm.conversion.project.ModuleMeta = it.evadid.vm.conversion.project.ModuleMeta.empty): ProgrammingStateInternalRepresentation =
-    it.evadid.vm.conversion.ProgrammingStateConverter.readState(text, language, dependencies, meta).orThrow match {
+  def fromRaw(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateInternalRepresentation =
+    it.evadid.vm.conversion.ProgrammingStateConverter.readState(text, language, dependencies).orThrow match {
       case state: ProgrammingStateInternalRepresentation => state
       case _ => throw IllegalArgumentException(s"$language source has no internal representation.")
     }
@@ -467,29 +459,29 @@ object ProgrammingStateInternalRepresentation {
     */
   def emptyProgramText(language: ProgrammingLanguage): String = emptyPrograms(language)
 
-  /** Converter 3 for Java and Python (D2): `program` written as `language`'s module text with its module meta
-    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule]]), names spelled in `humanLanguage`, keeping the
-    * program's libraries; its tree is the parse step's.
+  /** Converter 3 for Java and Python (D2): `program` written as `language`'s module text
+    * ([[it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule]], the writer's patterns applied), names spelled
+    * in `humanLanguage`, keeping the program's libraries; its tree is the parse step's.
     */
   def of(program: ProgrammingStateBeExpression, language: ProgrammingLanguage,
       humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
         it.evadid.core.datastructures.language.AppLanguage.English): ProgrammingStateInternalRepresentation = {
-    val (text, meta) = it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule(program, language, humanLanguage).orThrow
-    single(language, text, program.availableDependencies, meta)
+    single(language, it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule(program, language, humanLanguage).orThrow,
+      program.availableDependencies)
   }
 
-  /** Persisted as its Layer 0 program (D1): module paths, kinds, texts and meta information, and the libraries. The tree
-    * is read again by the cached parse step.
+  /** Persisted as its Layer 0 program (D1): module paths, kinds and texts, and the libraries. The tree is read again by
+    * the cached parse step.
     */
   private final case class SavedModule(path: it.evadid.vm.conversion.project.ModuleId, kind: it.evadid.vm.conversion.project.SourceKind,
-      text: String, meta: it.evadid.vm.conversion.project.ModuleMeta = it.evadid.vm.conversion.project.ModuleMeta.empty) derives ReadWriter
+      text: String) derives ReadWriter
   private final case class Saved(modules: Vector[SavedModule], dependencies: Set[BeDependency]) derives ReadWriter
 
   given ReadWriter[ProgrammingStateInternalRepresentation] = upickle.default.readwriter[Saved].bimap(
-    state => Saved(state.raw.modules.map(module => SavedModule(module.id, module.format.kind, module.text, module.meta)), state.raw.dependencies),
+    state => Saved(state.raw.modules.map(module => SavedModule(module.id, module.format.kind, module.text)), state.raw.dependencies),
     saved => {
       import it.evadid.vm.conversion.project.*
       ProgrammingStateInternalRepresentation(RawProgram(saved.modules.map(module =>
-        RawModule(module.path, ModuleFormat(module.kind, ModuleEncoding.Source), module.text, module.meta)), saved.dependencies))
+        RawModule(module.path, ModuleFormat(module.kind, ModuleEncoding.Source), module.text)), saved.dependencies))
     })
 }

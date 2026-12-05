@@ -73,7 +73,7 @@ object ProgramAnalysis {
       case (value: ProgrammingStateInternalRepresentation, Some(path)) if value.associatedLanguage == Python =>
         ProgrammingStateConverter.mainEntries(value.raw).toEither.left.map(reason).flatMap(mains =>
           Either.cond(mains.exists(_.path == path), value.text, s"The program has no main method ${path.label}."))
-      case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.map(_._1).left.map(reason))
+      case _ => expression.flatMap(program => ProgrammingStateConverter.writtenModule(program, Python).toEither.left.map(reason))
     }
     val turtle = expression.flatMap(value => Try(value.turtleCommandExecutionInfo).toEither.left.map(reason))
       .map(info => TurtleRun(info.executedTurtleCommandsInOrder, info.executionStatus))

@@ -7,7 +7,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import munit.FunSuite
 
-/** States persist with their meta information, Java and Python as their internal representation's Layer 0 program.
+/** States persist as their text, Java and Python as their internal representation's Layer 0 program, Snap with its meta
+  * information.
   * Of the earlier schemas, only answers written by the version deployed for the GdP course are read
   * ([[GdpDeployedData]], `GdpDeployedDataSpec`): from their program text, with the meaning they had.
   */
@@ -18,10 +19,11 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   private val moduleJava = rawJava
   private val states: Seq[ProgrammingState] = Seq(rawJava, moduleJava, python, python.toBeExpression, python.toSnapScalaModel)
 
-  test("the current schema keeps each state with its meta information") {
+  test("the current schema keeps each state; only Snap's carries meta information") {
     states.foreach(state => assertEquals(serializer.deserialize(serializer.serialize(state)), state))
-    assertEquals(rawJava.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle)))
-    assert(!serializer.serialize(python.toBeExpression).contains("metaInformation"), "BeExpression carries no meta information")
+    assertEquals(rawJava.availableDependencies, Set(KnownDependencies.turtle))
+    Seq(rawJava, python, python.toBeExpression).foreach(state =>
+      assert(!serializer.serialize(state).contains("metaInformation") && !serializer.serialize(state).contains("\"meta\""), state))
   }
 
   test("Java and Python states persist their Layer 0 program by explicit names, never their trees") {
@@ -29,9 +31,6 @@ class ProgrammingStateSerializationSpec extends FunSuite {
       """{"$type":"InternalRepresentation","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(1)"}],"dependencies":["Turtle"]}}""")
     assertEquals(serializer.serialize(rawJava),
       """{"$type":"InternalRepresentation","value":{"modules":[{"path":"main.java","kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
-    val hidden = ProgrammingStateInternalRepresentation.single(Python, "class Box:\n    size = 1", Set.empty,
-      it.evadid.vm.conversion.project.ModuleMeta(visibilities = Map("Box.size" -> it.evadid.vm.code.defining.BeVisibility.Package)))
-    assertEquals(serializer.deserialize(serializer.serialize(hidden)), hidden, "Python's module meta information survives")
   }
 
   test("unfinished drafts, Unicode, line separators and expressions round-trip as JSON, MessagePack and interaction content") {
@@ -57,15 +56,14 @@ class ProgrammingStateSerializationSpec extends FunSuite {
       java.toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
 
-  test("meta information has its own codec, by persisted names") {
-    val all: Seq[ProgrammingStateMetaInformation] = Seq(JavaStateMetaInformation(Set(KnownDependencies.turtle)),
-      PythonStateMetaInformation(Set(KnownDependencies.system)),
+  test("Snap's meta information has its own codec, by persisted names") {
+    val all: Seq[ProgrammingStateMetaInformation] = Seq(
       SnapStateMetaInformation(Set.empty, Map("main.count" -> VariableConfig(it.evadid.vm.naming.BeEntityName.fromCodeString("count"),
         it.evadid.vm.types.BeDataType.Int, VariablePosition.StaticOf(it.evadid.vm.naming.BeEntityName.fromCodeString("Main")))),
         Map("main.twice" -> FunctionConfig(Map("n" -> it.evadid.vm.types.BeDataType.Int), Some(it.evadid.vm.types.BeDataType.Int)))))
     all.foreach(meta => assertEquals(upickle.default.read[ProgrammingStateMetaInformation](upickle.default.write(meta)), meta))
     assertEquals(all.map(meta => upickle.default.writeJs(meta).obj("$type").str),
-      Seq("JavaStateMetaInformation", "PythonStateMetaInformation", "SnapStateMetaInformation"))
+      Seq("SnapStateMetaInformation"))
     Seq(VariablePosition.Program, VariablePosition.LocalOf(it.evadid.vm.naming.BeEntityName.fromCodeString("main")))
       .foreach(position => assertEquals(upickle.default.read[VariablePosition](upickle.default.write(position)), position))
   }
@@ -77,7 +75,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
       case state: ProgrammingStateInternalRepresentation =>
         // Read again from its text, which the current construction structures.
         assertEquals(state.text, source)
-        assertEquals(state.metaInformation, JavaStateMetaInformation(Set(KnownDependencies.turtle)))
+        assertEquals(state.availableDependencies, Set(KnownDependencies.turtle))
         assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(25.0))
         // Written again, it has the current schema.
         assert(serializer.serialize(state).startsWith("{\"$type\":\"InternalRepresentation\""), serializer.serialize(state))

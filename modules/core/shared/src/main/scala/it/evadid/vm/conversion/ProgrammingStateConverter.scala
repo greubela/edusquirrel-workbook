@@ -71,7 +71,7 @@ object ProgrammingStateConverter {
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
     * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]] throws its failure). Java and
-    * Python: `typed` read by the language's parse step as the program's only module with `meta`; the text is trimmed and
+    * Python: `typed` read by the language's parse step as the program's only module; the text is trimmed and
     * Python's block headers without a body receive `pass`, as students type them; a blank text is the empty program
     * ([[ProgrammingStateInternalRepresentation.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
     * e.g. the exercise's) and, for Java, those whose verbatim classes it holds (the `Turtle` of a downloaded project):
@@ -79,14 +79,14 @@ object ProgrammingStateConverter {
     * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project, read by Snap's step that
     * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
     */
-  def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty,
-      meta: ModuleMeta = ModuleMeta.empty): PipelineResult[ProgrammingState] = language match {
+  def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty)
+      : PipelineResult[ProgrammingState] = language match {
     case AppLanguage.Java | AppLanguage.Python =>
       val text = if typed.trim.isEmpty then ProgrammingStateInternalRepresentation.emptyProgramText(language)
         else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
       def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateInternalRepresentation.single(language, program,
-        dependencies ++ libraries, meta)
-      val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies, meta)
+        dependencies ++ libraries)
+      val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies)
       Pipeline.continue(parse(read.raw)) {
         case ParsedProgram.Java(parsed) =>
           val (program, libraries) = javacode.JavaLibraryClasses.removed(parsed)
@@ -185,6 +185,11 @@ object ProgrammingStateConverter {
     */
   def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = Pipelines.readingPatterns(language)
 
+  /** The patterns writing a program in `language` may apply, in order, as its Writing layer: what the language cannot
+    * hold as the shared tree has it, changed and reported ([[it.evadid.vm.conversion.writing.WritingPattern]]).
+    */
+  def writingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = it.evadid.vm.conversion.writing.WritingPattern.of(language)
+
   /** One statement or value written in `language` (Java or Python), e.g. a block's or a flowchart node's label;
     * `withoutUnparsable` leaves unparsable source out.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for a language without fragments
@@ -202,19 +207,19 @@ object ProgrammingStateConverter {
   private def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
     LanguageWriter.forKind(kind).fold[PipelineResult[WrittenProgram]](PipelineResult.Failed(ProjectLayout.writeInfo,
       PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Schreiber schreibt ${kind.persistedName}."))))(
-      writer => writer.step(humanLanguage)(program))
+      writer => writer.written(humanLanguage)(program))
 
   /** `program` written as one Java or Python module, names spelled in `humanLanguage`: Java's classes (global code as
-    * `Main`), Python's module code with its classes where the writer places them (an empty program as its called entry function); the module meta
-    * holds what Python cannot show (visibilities).
+    * `Main`), Python's module code with its classes where the writer places them (an empty program as its called entry
+    * function). The result reports what the writer's patterns changed or left out ([[writingPatterns]]).
     */
   def writtenModule(program: ProgrammingStateBeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English)
-      : PipelineResult[(String, ModuleMeta)] =
+      : PipelineResult[String] =
     if language == AppLanguage.Java then written(program, SourceKind.JavaCompilationUnit, humanLanguage)
-      .map(code => javacode.JavaWriter.classTexts(code).values.mkString("\n\n") -> ModuleMeta.empty)
+      .map(code => javacode.JavaWriter.classTexts(code).values.mkString("\n\n"))
     else written(program, SourceKind.PythonModule, humanLanguage).map { code =>
       val module = pythoncode.PythonWriter.whole(code)
-      (if module.isEmpty then emptyPythonModule else module) -> code.meta
+      if module.isEmpty then emptyPythonModule else module
     }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */

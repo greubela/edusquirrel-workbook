@@ -59,8 +59,12 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         val back = converted(viaTarget.toBeExpression, origin)
         check(drawsExpected(back), s"$route draws ${commands(back)} after returning")
         val backText = rendered(back, origin)
-        if Set(origin, target).subsetOf(Set(Python, Java)) then
-          check(backText == expected, s"$route changed the text\n${diff(expected, backText)}")
+        if Set(origin, target).subsetOf(Set(Python, Java)) then {
+          // What the target's writing patterns change (Python's overloads, visibilities) stays changed, with a warning.
+          val changed = writing.LanguageWriter.forLanguage(target).get.prepared(it.evadid.core.datastructures.language.AppLanguage.English)(normalized.toBeExpression).orThrow
+          val expectedBack = rendered(converted(changed, origin), origin)
+          check(backText == expectedBack, s"$route changed the text\n${diff(expectedBack, backText)}")
+        }
         else {
           val second = rendered(through(back, target, origin), origin)
           check(second == backText, s"$route is not stable after one pass\n${diff(backText, second)}")

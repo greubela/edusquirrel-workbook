@@ -7,7 +7,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import munit.FunSuite
 
-/** Edits keep a state's meta information and check it again (see `docs/programming-state-meta-information.md`). */
+/** Edits keep a state's libraries and Snap's meta information (see `docs/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
   private def module(java: ProgrammingStateInternalRepresentation) = java
@@ -22,11 +22,11 @@ class ProgrammingStateEditsSpec extends FunSuite {
       |    }
       |}""".stripMargin, Java, KnownDependencies.libraries))
 
-  test("Java: mergeInto replaces a method of that name and parameters, or adds it, keeping the meta information") {
+  test("Java: mergeInto replaces a method of that name and parameters, or adds it, keeping the libraries") {
     val replaced = java.mergeInto("step", "static void step(double size) {\n    Turtle.forward(2 * size);\n}")
     assertEquals(drawing(replaced), List(20.0))
     assert(replaced.toString.contains("    static void step(double size) {\n        Turtle.forward(2 * size);\n    }"), replaced.toString)
-    assertEquals(replaced.metaInformation, java.metaInformation)
+    assertEquals(replaced.availableDependencies, java.availableDependencies)
     val added = java.mergeInto("twice", "static double twice(double x) {\n    return 2 * x;\n}")
       .mergeInto("main", "public static void main(String[] args) {\n    step(twice(10));\n}")
     assertEquals(drawing(added), List(20.0))
@@ -59,7 +59,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
       Set(KnownDependencies.system, KnownDependencies.turtle))
     val replaced = python.mergeInto("step", "def step(size: float):\n    forward(3 * size)")
     assertEquals(drawing(replaced), List(30.0))
-    assertEquals(replaced.metaInformation, python.metaInformation)
+    assertEquals(replaced.availableDependencies, python.availableDependencies)
     val added = python.mergeInto("twice", "def twice(x: float) -> float:\n    return 2 * x").mergeInto("main", "def main():\n    step(twice(10))")
     assertEquals(drawing(added), List(20.0))
     assert(added.mainScript.contains("def main():\n    step(twice(10))\n\n") &&

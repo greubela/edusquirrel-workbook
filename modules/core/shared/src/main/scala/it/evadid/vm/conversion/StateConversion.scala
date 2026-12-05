@@ -51,30 +51,31 @@ private[conversion] object StateConversion {
   /** The step of a conversion to a language without a writer: the shared tree itself, or a language that has none. */
   private val treeInfo = PipelineStepInfo("be-expression-state", PipelineLayer.BeExpression, "Take the shared tree", "Den gemeinsamen Baum nehmen")
 
-  /** A read state written in `language`, converter 3, reporting at its step what the language's writer loses
-    * ([[LanguageWriter.diagnostics]]). A part kept as written in another language has no form in `language` and fails
-    * that step ([[withoutForm]]).
+  /** A read state written in `language`, converter 3, whose writing patterns report what the language changes or leaves
+    * out ([[it.evadid.vm.conversion.writing.WritingPattern]]). A part kept as written in another language has no form in
+    * `language` and fails the writing step ([[withoutForm]]).
     */
   private def writing(language: ProgrammingLanguage): SyncPipeline[Read, ProgrammingState] = {
     val write = written(language)
     val info = write.steps.last
     new SyncPipeline[Read, ProgrammingState] {
       override val steps: Vector[PipelineStepInfo] = write.steps
-      override def apply(read: Read): PipelineResult[ProgrammingState] = withoutForm(read, language).fold(write(read.program) match {
-        case PipelineResult.Succeeded(state, warnings) =>
-          val lost = LanguageWriter.forLanguage(language).toVector.flatMap(_.diagnostics(read.program))
-          PipelineResult.Succeeded(state, warnings ++ Option.when(lost.nonEmpty)(StepDiagnostics(info, lost)))
-        case failed: PipelineResult.Failed => failed
-      })(PipelineResult.Failed(info, _))
+      override def apply(read: Read): PipelineResult[ProgrammingState] =
+        withoutForm(read, language).fold(write(read.program))(PipelineResult.Failed(info, _))
     }
   }
 
-  /** The step writing a state of `language`: Java's and Python's writer ([[ProgrammingStateInternalRepresentation.of]]),
-    * Snap's document ([[snapcode.SnapWriter.document]]; a Snap state holds it, not its XML), the shared tree itself.
+  /** The steps writing a state of `language`: Java's and Python's writer, its patterns first
+    * ([[ProgrammingStateConverter.writtenModule]], as [[ProgrammingStateInternalRepresentation.of]] writes), Snap's
+    * patterns and document ([[snapcode.SnapWriter.document]]; a Snap state holds it, not its XML), the shared tree itself.
     */
   private def written(language: ProgrammingLanguage): SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = language match {
-    case AppLanguage.Python | AppLanguage.Java => Pipeline.syncFromFunction(LanguageWriter.forLanguage(language).get.stepInfo)(program =>
-      StepResult.Succeeded(ProgrammingStateInternalRepresentation.of(program, language)))
+    case AppLanguage.Python | AppLanguage.Java => new SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] {
+      override val steps: Vector[PipelineStepInfo] = LanguageWriter.forLanguage(language).get.written(English).steps
+      override def apply(program: ProgrammingStateBeExpression): PipelineResult[ProgrammingState] =
+        ProgrammingStateConverter.writtenModule(program, language).map(text =>
+          ProgrammingStateInternalRepresentation.single(language, text, program.availableDependencies))
+    }
     case AppLanguage.SnapLanguage =>
       snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapScalaModel(document, meta).persistent)
     case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))

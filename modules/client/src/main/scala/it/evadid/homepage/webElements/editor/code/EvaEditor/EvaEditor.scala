@@ -122,8 +122,8 @@ final case class EvaEditor(
         case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
           span(s"$prefix: ${texts.describe(failure, human)}")))
         // A successful switch may lose functionality: what it loses, under the heading.
-        case None => Option.when(result.messages.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
-          role := "status", dismissButton, strong(texts.warnings), result.messages.map(message => div(message.message.getInLanguage(human)))))
+        case None => Option.when(result.notices.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
+          role := "status", dismissButton, strong(texts.warnings), result.notices.map(message => div(message.message.getInLanguage(human)))))
       }
       case _ => None
     }

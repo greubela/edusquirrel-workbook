@@ -127,7 +127,7 @@ class ProjectLayoutSpec extends FunSuite {
       }
     }
 
-  test("plain source drops meta information with a warning; an annotated module keeps it") {
+  test("writing Python warns that package-private members become public, plain source and annotated modules alike") {
     val visibilities = ProgrammingState.fromRaw(
       """class Box {
         |    int size;
@@ -138,14 +138,11 @@ class ProjectLayoutSpec extends FunSuite {
         |        System.out.println(new Box().size);
         |    }
         |}""".stripMargin, Java).toBeExpression
-    ProgrammingStateConverter.toRaw(visibilities, ProgrammingProjectFormat.SingleFile(python)) match {
-      case PipelineResult.Succeeded(output, warnings) =>
-        assertEquals(output.modules.head.meta, ModuleMeta.empty)
-        assert(warnings.nonEmpty)
-      case failed: PipelineResult.Failed => fail(failed.toString)
+    Seq(python, ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)).foreach { format =>
+      val written = ProgrammingStateConverter.toRaw(visibilities, ProgrammingProjectFormat.SingleFile(format))
+      assert(written.toOption.nonEmpty, written.toString)
+      assertEquals(written.appliedPatterns.map(_.patternId.value), Vector("python-package-members-public"))
     }
-    val annotated = raw(ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)), visibilities)
-    assertNotEquals(annotated.modules.head.meta, ModuleMeta.empty)
   }
 
   test("written bytes read back as the written modules") {

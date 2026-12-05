@@ -100,7 +100,7 @@ object ProgramImport {
     }
     val reading: PipelineResult[ProgrammingState] = modules match {
       case Vector(module) if Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule, SourceKind.SnapProject)(module.format.kind) =>
-        ProgrammingStateConverter.readState(module.text, module.format.kind.language, allowed, module.meta)
+        ProgrammingStateConverter.readState(module.text, module.format.kind.language, allowed)
       case Vector(module) if module.format.kind == SourceKind.EvaExpression =>
         ProgrammingState.serializer.tryDeserialize(module.text).fold(error => PipelineResult.Failed(fileInfo,
           PipelineDiagnostic(PipelineMessage(s"The Eva program cannot be read: ${error.msg}",

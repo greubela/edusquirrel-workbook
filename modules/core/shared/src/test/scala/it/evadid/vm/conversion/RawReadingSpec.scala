@@ -113,7 +113,7 @@ class RawReadingSpec extends FunSuite {
         |main()""".stripMargin)
   }
 
-  test("visibilities the text cannot show are read from the modules' meta information") {
+  test("visibilities Python's text cannot show are lost with a warning: the written text is all that is read back") {
     val visible = ProgrammingState.fromRaw(
       """class Box {
         |    int size = 3;
@@ -124,9 +124,12 @@ class RawReadingSpec extends FunSuite {
         |        System.out.println(new Box().size);
         |    }
         |}""".stripMargin, Java).toBeExpression
-    val annotated = written(ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)), visible)
-    assertNotEquals(annotated.modules.head.meta, ModuleMeta.empty)
+    val writing = ProgrammingStateConverter.toRaw(visible, ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)))
+    assert(writing.appliedPatterns.exists(_.patternId.value == "python-package-members-public"), writing.toString)
     def visibilities(program: ProgrammingStateBeExpression) = it.evadid.vm.code.defining.BeVisibility.ofMembers(program.expression)
-    assertEquals(visibilities(output(ProgrammingStateConverter.toBeExpression(annotated))), visibilities(visible))
+    val size = it.evadid.vm.code.defining.BeVisibility.memberKey(it.evadid.vm.naming.BeEntityName.fromCodeString("Box"),
+      it.evadid.vm.naming.BeEntityName.fromCodeString("size"))
+    assertEquals(visibilities(visible)(size), it.evadid.vm.code.defining.BeVisibility.Package)
+    assertEquals(visibilities(output(ProgrammingStateConverter.toBeExpression(output(writing))))(size), it.evadid.vm.code.defining.BeVisibility.Public)
   }
 }

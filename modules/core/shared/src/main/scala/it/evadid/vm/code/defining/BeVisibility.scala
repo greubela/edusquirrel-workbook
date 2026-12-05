@@ -4,7 +4,8 @@ import upickle.default.ReadWriter
 
 /** Who may use a class member: every language reads and writes it ([[BeDefineFunction.visibility]],
   * [[BeDefineVariable.visibility]]). Java spells it with modifiers (no modifier is [[Package]]), Python with name
-  * prefixes (`__name` private, `_name` protected); what a language cannot show, its state's meta information keeps.
+  * prefixes (`__name` private, `_name` protected); Snap keeps them in its project's scene header. Writing a language that
+  * cannot show a visibility warns that it is lost ([[it.evadid.vm.conversion.pythoncode.PythonWritingPatterns]]).
   * Visibility is not enforced when a program runs; using a private member outside its class is warned about.
   */
 enum BeVisibility derives ReadWriter {
@@ -19,10 +20,10 @@ enum BeVisibility derives ReadWriter {
 }
 
 object BeVisibility {
-  /** A class's key in meta information: its name, independent of a language's spelling. */
+  /** A class's key in Snap's meta information: its name, independent of a language's spelling. */
   def classKey(owner: it.evadid.vm.naming.BeEntityName): String = owner.universalInterpretation()
 
-  /** A class member's key in meta information: class and member name; a constructor goes by its class's name. */
+  /** A class member's key in Snap's meta information: class and member name; a constructor goes by its class's name. */
   def memberKey(owner: it.evadid.vm.naming.BeEntityName, member: it.evadid.vm.naming.BeEntityName): String =
     s"${owner.universalInterpretation()}.${member.universalInterpretation()}"
 

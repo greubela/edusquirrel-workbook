@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.project
 
-import it.evadid.vm.code.defining.{BeDependency, BeVisibility}
-import it.evadid.workbook.interactions.programming.state.{FunctionConfig, VariableConfig}
+import it.evadid.vm.code.defining.BeDependency
 import upickle.default.*
 
 /** A portable, relative archive path, also used to locate diagnostics and edits. */
@@ -25,18 +24,8 @@ object ModuleId {
   def forKind(kind: SourceKind): ModuleId = ModuleId(s"main.${kind.extension}")
 }
 
-/** Information absent from source, never a syntax tree. Libraries belong to the whole RawProgram. `overloads` holds the
-  * names a module writes overloads under, each with the name it overloads (Python's `draw_1` for `draw`,
-  * [[it.evadid.vm.conversion.pythoncode.PythonOverloads]]).
-  */
-final case class ModuleMeta(variables: Map[String, VariableConfig] = Map.empty,
-    functions: Map[String, FunctionConfig] = Map.empty, visibilities: Map[String, BeVisibility] = Map.empty,
-    overloads: Map[String, String] = Map.empty) derives ReadWriter
-object ModuleMeta {
-  val empty: ModuleMeta = ModuleMeta()
-}
-
-final case class RawModule(id: ModuleId, format: ModuleFormat, text: String, meta: ModuleMeta = ModuleMeta.empty)
+/** One module of a program: its text is all it holds (the text is the program's central form). */
+final case class RawModule(id: ModuleId, format: ModuleFormat, text: String)
 
 /** Layer 0: texts only. Module identity, not language or a guessed role, controls replacement and merging. */
 final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDependency] = Set.empty) {
@@ -64,9 +53,9 @@ final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDepe
 }
 
 object RawProgram {
-  /** `text` as a program's only module, a source of `kind` with `meta`, depending on `dependencies`; nothing is read. */
-  def single(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty, meta: ModuleMeta = ModuleMeta.empty): RawProgram =
-    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text, meta)), dependencies)
+  /** `text` as a program's only module, a source of `kind`, depending on `dependencies`; nothing is read. */
+  def single(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
+    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
 }
 
 /** A storage-boundary error; the optional module identifies the offending archive entry. */

@@ -12,7 +12,7 @@ import it.evadid.vm.conversion.writing.ProjectLayout
 import java.nio.file.{Files, Path}
 
 /** The pipeline overview (`docs/programming-pipeline-overview.html`) lists exactly the steps the pipelines report, each
-  * at its layer, and exactly the reading patterns with their relevance; each step is defined by one of its pipelines,
+  * at its layer, and exactly the reading and writing patterns with their relevance; each step is defined by one of its pipelines,
   * and each pipeline named after its code (`code`) holds, with the pipelines it includes, exactly that code's steps.
   */
 class PipelineOverviewSpec extends munit.FunSuite {
@@ -49,7 +49,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "SnapFrontend.fromModules" -> SnapFrontend.fromModules.steps, "SnapFrontend.normalize" -> SnapFrontend.normalize.steps,
       "SnapFrontend.adjust" -> SnapFrontend.adjust.steps, "SnapFrontend.lower" -> SnapFrontend.lower.steps,
       "Pipelines.neutralReading" -> Pipelines.neutralReading.steps,
-      "JavaWriter" -> Vector(JavaWriter.stepInfo), "PythonWriter" -> Vector(PythonWriter.stepInfo), "SnapWriter" -> SnapWriter.step(English).steps,
+      "JavaWriter" -> JavaWriter.written(English).steps, "PythonWriter" -> PythonWriter.written(English).steps, "SnapWriter" -> SnapWriter.written(English).steps,
       "SnapWriter.document" -> SnapWriter.document(English).steps,
       "WritingSteps.javaFragment" -> WritingSteps.javaFragment(English).steps,
       "WritingSteps.pythonFragment" -> WritingSteps.pythonFragment(English).steps,
@@ -69,7 +69,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
     MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
     Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps)) ++ Vector(
     WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
-    WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.step(English).steps,
+    WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.written(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps
   )).flatten.distinctBy(_.id)
@@ -89,13 +89,13 @@ class PipelineOverviewSpec extends munit.FunSuite {
     reported.foreach(step => assertEquals(layers.get(step.id.value), Some(step.layer.id), step.id.value))
   }
 
-  test("the overview lists the reading patterns with their relevance") {
+  test("the overview lists the reading and writing patterns with their relevance") {
     val shown = listed.flatMap { step =>
       step.obj.get("rel").map(relevant => step("id").str -> relevant.bool).toVector ++
         step.obj.get("pats").toVector.flatMap(_.arr.map(pattern => pattern(0).str -> pattern(1).bool))
     }.toSet
     val patterns = Seq(AppLanguage.Java, AppLanguage.Python, AppLanguage.SnapLanguage)
-      .flatMap(Pipelines.readingPatterns).flatMap(_.patterns).map(pattern => pattern.id.value -> pattern.relevant).toSet
+      .flatMap(language => Pipelines.readingPatterns(language) ++ ProgrammingStateConverter.writingPatterns(language)).flatMap(_.patterns).map(pattern => pattern.id.value -> pattern.relevant).toSet
     assertEquals(shown, patterns)
   }
 
