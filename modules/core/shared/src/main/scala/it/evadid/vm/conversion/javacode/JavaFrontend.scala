@@ -40,12 +40,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
     * out of its class gives ([[MoveMainMethodsToGlobalCode]]).
     */
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[JavaCompilationUnit[Parsed]]] =
-    step("java-syntax", PipelineLayer.Parsed, "Read Java", "Java lesen") { modules =>
-      val (unused, units) = modules.partition(_.id.holdsUnusedCode)
-      def parsed(modules: Vector[TextBasedProgramModule]) = modules.map(module =>
-        JavaProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Java failed.")))
-      SourceProgram(modules.map(module => module.id -> module.text).toMap, Program(classDefinitions = parsed(units), unusedCode = parsed(unused)))
-    }
+    step("java-syntax", PipelineLayer.Parsed, "Read Java", "Java lesen")(JavaProgramParser.program(_)(units => Program(classDefinitions = units)))
 
   /** The normalizing patterns a module applies on its own, in order. */
   private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] = Vector(ProgramPattern(LiftNestedMethods[Normalized]()))
