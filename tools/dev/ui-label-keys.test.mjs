@@ -67,6 +67,7 @@ function interactionEditorLabels() {
     ['PythonEditor', editorSource('code/ComponentEditor/PythonEditor/PythonStructureDialog.scala'), /(?:labels|inputField|action)\("([A-Z][A-Za-z]+)"[),]/g],
     ['ProgramExecution', editorSource('code/EvaEditor/program/ProgrammingExecutionLabels.scala'), /label\("([A-Za-z]+)"\)/g],
     ['ClassDiagram', editorSource('code/ComponentEditor/UmlStructureSelector.scala'), /label\("([A-Za-z]+)"\)/g],
+    ['EvaEditor', editorSource('code/EvaEditor/EvaStateDialogs.scala'), /"((?:Pseudo|Module)[A-Z][A-Za-z]*)"/g],
   ].flatMap(([editor, source, pattern]) => named(editor, matches(source, pattern)));
   return new Set([
     ...namedLabels(code, 'InteractionEditorLabel'),
