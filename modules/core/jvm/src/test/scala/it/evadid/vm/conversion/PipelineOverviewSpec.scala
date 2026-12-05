@@ -61,11 +61,13 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "TextReading.fromParsed" -> ofReadings(_.fromParsed),
       "Pipelines.rawToBe" -> Pipelines.rawToBe.steps, "Pipelines.snapFromParsed" -> Pipelines.snapFromParsed.steps,
       "Pipelines.snapToBe" -> Pipelines.snapToBe.steps, "Pipelines.snapDocumentToBe" -> Pipelines.snapDocumentToBe.steps,
-      "StateConversion.reading" -> StateConversion.reading.steps, "StateConversion.converting" -> StateConversion.converting.steps)
+      "StateConversion.reading" -> StateConversion.reading.steps, "StateConversion.converting" -> StateConversion.converting.steps,
+      "ConvertibleReading.converting" -> ConvertibleReading.converting.steps,
+      "ConvertibleReading.convertingModule" -> ConvertibleReading.convertingModule.steps)
   }
 
   private val reported = (Vector(
-    StateConversion.converting.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
+    StateConversion.converting.steps, ConvertibleReading.convertingModule.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
     MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
     Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps)) ++ Vector(
     WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
