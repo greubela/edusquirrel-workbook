@@ -20,8 +20,8 @@ final case class CodeComponentEditorState(
   logic are keyed in); the class diagram is the union of all modules' classes (`diagram`, `whole`; Python's module box
   is `ProgrammingStateTextBased.scriptModule`'s; every module holding module code, `SourceKind.holdsModuleCode`, has
   its box: Python's modules and a `.jsh` module's loose statements, written back as loose statements without a class).
-  Choosing a class of another module commits the drafts, then focuses its module (`CodeComponentCommits.focusOn`,
-  `focusedOn`; a draft that cannot commit keeps the focus). A commit writes the focused module back in place
+  Choosing a class of another module commits the drafts, then focuses its module (`CodeComponentSelection`,
+  `CodeComponentCommits.focusOn`, `focusedOn`; a draft that cannot commit keeps the focus). A commit writes the focused module back in place
   (`committed`). A Java class added in the diagram is a module of its own, named after the class (`withModule`,
   `ModuleId.named`, a MAJOR change after the drafts commit); classes a commit adds beside a `.java` module's class move
   to modules of their own (`splitOff`), a `.jsh` module keeps them. There is no merged view of several modules.
@@ -128,7 +128,7 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
 - Navigation reads the class diagram of `fullProgram` (`CodeComponentEditorState.committedDiagram`), not the drafts'.
 - Between commits, the fragment editor keeps the fragment being edited, also when the draft holds more than one
   declaration or renames it. A commit, whole or in parts, is seen with the fragment as it was shown
-  (`FragmentCodeEditor.committed`, `FragmentSource.committedSince`): the selection follows a renamed function and the
+  (`FragmentCodeEditor.committed`, `CodeComponentEditorState.committedSince`): the selection follows a renamed function and the
   mode widens to a fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;`
   typed after a method stays in the Function mode until Ctrl+S, which opens the class.
 - A committed rename keeps mode and selection (`Position.renamed`, `CodeComponentNavigation.rename`): with as many
