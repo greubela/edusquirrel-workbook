@@ -211,7 +211,7 @@ class ProjectLayoutSpec extends FunSuite {
       assert(!text.contains("package workbook"), text)
     }
     assert(files("Main.java").contains("public class Main {") && !files("Main.java").contains("class Hund"), "classes are split, not repeated")
-    assert(files("Hund.java").contains("// Ein Hund mit Namen.\n\nclass Hund {"), files("Hund.java"))
+    assert(files("Hund.java").contains("// Ein Hund mit Namen.\nclass Hund {"), files("Hund.java"))
     assertEquals(project.dependencies, Set.empty)
   }
 

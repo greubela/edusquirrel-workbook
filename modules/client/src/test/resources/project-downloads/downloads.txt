@@ -1,13 +1,12 @@
 == 2026-11-27_13-05-09_Turtle_Quadrat.zip application/zip
-entries=6 bytes=10861
+entries=6 bytes=10859
 -- 2026-11-27_13-05-09_Turtle_Quadrat/ made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=00000000 sizes=0/0 extra=0 comment=0 external=10
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/Main.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=c8dc41ff sizes=367/367 extra=0 comment=0 external=0
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Main.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=21e161a3 sizes=366/366 extra=0 comment=0 external=0
 import java.util.List;
 import java.util.ArrayList;
 
 // Draws a square.
-
 public class Main {
     public static void main(String[] args) {
         List<Integer> sides = new ArrayList<>();
@@ -20,12 +19,11 @@ public class Main {
     }
 }
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/Helper.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=41a04604 sizes=139/139 extra=0 comment=0 external=0
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Helper.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=934801a4 sizes=138/138 extra=0 comment=0 external=0
 import java.util.List;
 import java.util.ArrayList;
 
 /* Doubles numbers. */
-
 class Helper {
     static int twice(int x) { return 2 * x; }
 }

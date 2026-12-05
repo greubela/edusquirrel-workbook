@@ -33,8 +33,11 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 
 - `ModuleId` is `ModuleIdPathBased(path)` or `ModuleIdUuidBased(uuid)` (user, 2026-12-05; mixing allowed; an editor names a
   new module after its class, a UUID only without one; a rename of the class renames a derived path).
-- `TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text)` is the former `RawModule` (any kind or encoding;
-  no format holds several modules in one text, so the sketch's `atomarModules` is not needed). `RawProgram(modules,
+- `TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text)` is the former `RawModule` (any kind or encoding).
+  `atomarModules` (from the sketch; an earlier version of this file wrongly called it unnecessary) splits a Java or
+  Python module into its atomic modules: one per top-level class (with the package, all imports and the comments
+  directly before it, named after the class), and one of its global code under the module's id; each class's text
+  stays as written (`AtomarModules`, the one splitter of text as written, which the BlueJ layout uses too). `RawProgram(modules,
   dependencies)` stays the pipeline's Layer 0 (imports, archives, several languages) and is `RawText` too.
 - A text-based state's modules are Java or Python source modules (unique ids, at least one; languages may be mixed;
   the reading pipeline merges them). Its parsed forms, owners and conversions are caches derived from the text (D9),

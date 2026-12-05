@@ -72,7 +72,7 @@ them into one module's text with the imports it needs. The layout then selects:
 | `SingleFile` | One module `main.<ext>`, the whole program as its state of that language prints it |
 | `Archive`, `OneModulePerClass` | `<Class>.<ext>` per class (in its override's format), the global code (`Main.java`, `main.jsh`, `main.py`), and the unused code |
 | `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, the global code, and the unused code |
-| `BlueJ` | `<Class>.java` per class as written, with all imports and the comments before it, without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
+| `BlueJ` | `<Class>.java` per class as written (its module's atomic modules, `TextBasedProgramModule.atomarModules`: with all imports and the comments before it), without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
 
 File names are unique ignoring case (`_2`, `_3`, … otherwise). Snap keeps its meta information in the project's scene
 header; the writers' [writing patterns](programming-conversions.md#writing-patterns) report what each language changes

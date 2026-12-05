@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
-import it.evadid.vm.conversion.ParsedProgram
+import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
@@ -218,33 +218,18 @@ private[conversion] object ProjectLayout {
     case _ => state
   }
 
-  /** The program's classes by name, each with every import of the program and the comments before it, without
-    * `package` declarations: read from the program's Parsed tree, as its owners are. A class defined twice keeps both
-    * definitions.
+  /** The program's classes by name, each as its module's atomic module holds it ([[AtomarModules.split]]: as written,
+    * with the module's imports and the comments before it), without `package` declarations. A class defined twice keeps
+    * both definitions.
     */
-  private def classes(structured: ProgrammingStateTextBased): Vector[(String, String)] = structured.parsed match {
-    case ParsedProgram.Java(read) => read.program.classDefinitions.flatMap { unit =>
-      val text = read.textOf(unit)
-      val imports = unit.statements.collect { case value: JavaImport[?] => value.span.text(text).trim.replaceAll("\\s+", " ") }.distinct
-      val declarations = unit.statements.collect { case value @ (_: JavaImport[?] | _: JavaPackage[?]) => value.span }
-      val owners = unit.statements.collect { case owner: JavaClassDef[?] => owner }
-      owners.zip(0 +: owners.map(_.span.end)).map { (owner, from) =>
-        val preamble = SourceText.remove(text.substring(from, owner.span.start), declarations
-          .filter(span => from <= span.start && span.end <= owner.span.start).map(span => (span.start - from, span.end - from)))
-        val comments = preamble.linesIterator.filterNot(_.trim.isEmpty).mkString("\n")
-        val header = Seq(imports.mkString("\n"), comments).filter(_.nonEmpty).mkString("\n\n")
-        // The last class keeps the text after it, as its owner does.
-        val body = text.substring(owner.span.start, if owner eq owners.last then text.length else owner.span.end).trim
-        owner.name -> ((if header.isEmpty then body else s"$header\n\n$body") + "\n")
+  private def classes(structured: ProgrammingStateTextBased): Vector[(String, String)] =
+    structured.modules.flatMap(module => AtomarModules.split(module, keepPackage = false).toVector.flatMap(_.classes))
+      .map(found => found.name -> found.text).foldLeft(Vector.empty[(String, String)]) { (files, file) =>
+        files.indexWhere(_._1 == file._1) match {
+          case -1 => files :+ file
+          case index => files.updated(index, files(index)._1 -> (files(index)._2 + "\n" + file._2))
+        }
       }
-    }.foldLeft(Vector.empty[(String, String)]) { (files, file) =>
-      files.indexWhere(_._1 == file._1) match {
-        case -1 => files :+ file
-        case index => files.updated(index, files(index)._1 -> (files(index)._2 + "\n" + file._2))
-      }
-    }
-    case ParsedProgram.Python(_) => Vector.empty
-  }
 
   private val turtleCall = """\bTurtle\s*\.\s*([A-Za-z_]\w*)\s*\(""".r
 }

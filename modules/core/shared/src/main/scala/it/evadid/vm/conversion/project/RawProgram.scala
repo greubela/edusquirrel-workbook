@@ -124,6 +124,13 @@ object ModuleId {
 final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
     extends ConvertibleToProgrammingState.RawText {
   override def raw: RawProgram = RawProgram(Vector(this))
+
+  /** The module split into its atomic modules, each class's text as written: one per top-level class (with the module's
+    * package and imports and the comments directly before it, named after the class), and one of its global code (under
+    * this id) when it holds more than imports and comments; a module of one atom is itself
+    * ([[it.evadid.vm.conversion.AtomarModules]], the one splitter of text as written).
+    */
+  def atomarModules: Vector[TextBasedProgramModule] = it.evadid.vm.conversion.AtomarModules.of(this)
 }
 
 /** Layer 0: texts only, of any kind and encoding (imports, archives, several languages): no state yet, converting reads
