@@ -62,23 +62,28 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "Pipelines.rawToBe" -> Pipelines.rawToBe.steps, "Pipelines.snapFromParsed" -> Pipelines.snapFromParsed.steps,
       "Pipelines.snapToBe" -> Pipelines.snapToBe.steps, "Pipelines.snapDocumentToBe" -> Pipelines.snapDocumentToBe.steps,
       "StateConversion.reading" -> StateConversion.reading.steps, "StateConversion.converting" -> StateConversion.converting.steps,
+      "StateConversion.rewritten" -> AppLanguage.programmingLanguages.toVector.flatMap(StateConversion.rewritten(_).steps),
+      "WritingSteps.module" -> Pipelines.textLanguages.flatMap(WritingSteps.module(_).steps),
+      "MainEntry.starting" -> MainEntry.starting.steps,
+      "ProjectLayout.packing" -> ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), java.time.Instant.EPOCH).steps,
       "ConvertibleReading.converting" -> ConvertibleReading.converting.steps,
-      "ConvertibleReading.convertingModule" -> ConvertibleReading.convertingModule.steps,
-      "ConvertibleReading.mergingModules" -> ConvertibleReading.mergingModules.steps)
+      "ModuleConversion.converting" -> ModuleConversion.converting.steps,
+      "ModuleConversion.merging" -> ModuleConversion.merging.steps)
   }
 
   private val reported = (Vector(
-    StateConversion.converting.steps, ConvertibleReading.convertingModule.steps, ConvertibleReading.mergingModules.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
-    MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
+    StateConversion.converting.steps, ModuleConversion.converting.steps, ModuleConversion.merging.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
+    MainEntry.starting.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
     Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps)) ++ Vector(
     WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
     WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.written(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
-    ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps
+    ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps,
+    ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), java.time.Instant.EPOCH).steps
   )).flatten.distinctBy(_.id)
 
-  /** Steps that members of [[ProgrammingStateConverter]] define for themselves (readState, withEntry, toBytes). */
-  private val ofConverterMembers = Set("state-language", "start-at-main", "write-project-bytes")
+  /** The step a member of [[ProgrammingStateConverter]] defines for itself (readState's language check). */
+  private val ofConverterMembers = Set("state-language")
 
   test("the overview lists every step the pipelines report, and no other") {
     val ids = listed.map(_("id").str).toSet

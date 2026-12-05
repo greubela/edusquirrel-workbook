@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
-  ProgrammingProjectFormat, TextBasedProgramModule, RawProgram, SourceKind}
+  ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, SourceText,
   StepResult, SyncPipeline}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
@@ -29,7 +29,7 @@ private[conversion] object ProjectLayout {
   /** The writers' output for one program, by source kind, in the order the format names the kinds. */
   private final case class Written(program: ProgrammingStateBeExpression, byKind: VectorMap[SourceKind, WrittenProgram])
 
-  private[conversion] val writeInfo = PipelineStepInfo("write-parts", PipelineLayer.Writing, "Write the program's parts", "Die Teile des Programms schreiben")
+  private val writeInfo = PipelineStepInfo("write-parts", PipelineLayer.Writing, "Write the program's parts", "Die Teile des Programms schreiben")
   private val layoutInfo = PipelineStepInfo("project-layout", PipelineLayer.Writing, "Lay the parts out as modules", "Die Teile als Module anordnen")
   private val sourceInfo = PipelineStepInfo("project-source", PipelineLayer.Writing, "Take the program as written, else its shared tree",
     "Das Programm wie geschrieben nehmen, sonst seinen gemeinsamen Baum")
@@ -50,6 +50,20 @@ private[conversion] object ProjectLayout {
         }
       }
   }
+
+  private val packInfo = PipelineStepInfo("write-project-bytes", PipelineLayer.Writing, "Pack the project", "Das Projekt packen")
+
+  /** Laid out modules packed as the bytes of `format` ([[ProjectCodec.writeProject]]), an archive's entries modified at
+    * `modified`; a [[ProjectError]] fails the step, its reason (English, as storage states it) in a localized message.
+    */
+  def packing(format: ProgrammingProjectFormat, modified: java.time.Instant): SyncPipeline[RawProgram, Array[Byte]] =
+    Pipeline.syncFromFunction(packInfo) { (raw: RawProgram) =>
+      try StepResult.Succeeded(ProjectCodec.writeProject(raw, format, modified))
+      catch {
+        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = PipelineMessage(
+          s"The project cannot be packed: ${error.message}", s"Das Projekt lässt sich nicht packen: ${error.message}")))
+      }
+    }
 
   /** Converter 2 of `program`: the shared tree the writers write. */
   private def shared(program: ProgrammingState): ProgrammingStateBeExpression = program match {

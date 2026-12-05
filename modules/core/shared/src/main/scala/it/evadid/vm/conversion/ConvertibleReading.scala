@@ -1,12 +1,7 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{English, ProgrammingLanguage}
-import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionError, ProgrammingConversionKind}
-import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDependency, BeUnknownDependency}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, RawProgram, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
@@ -44,9 +39,6 @@ private[conversion] object ConvertibleReading {
   private def failed(english: String, german: String): PipelineResult.Failed =
     PipelineResult.Failed(rawInfo, PipelineDiagnostic(PipelineMessage(english, german)))
 
-  /** The kinds a text-based state holds. */
-  private val textKinds: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.JavaStatements, SourceKind.PythonModule)
-
   /** The kinds converter 1 reads as a program's only module; loose Java statements (`.jsh`) stay as written. */
   private val singlyRead: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.PythonModule)
 
@@ -79,7 +71,7 @@ private[conversion] object ConvertibleReading {
         val filled = modules.filterNot(blank)
         this.raw(RawProgram(if filled.isEmpty then modules.take(1) else filled), libraries)
       case modules => Pipeline.continue(texts(modules)) { (read, held) =>
-        if read.forall(module => textKinds(module.format.kind)) then {
+        if read.forall(module => Pipelines.textKinds(module.format.kind)) then {
           val state = ProgrammingStateTextBased(read, libraries ++ held)
           ProgrammingStateConverter.read(state) match {
             case failure: PipelineResult.Failed => failure
@@ -94,7 +86,7 @@ private[conversion] object ConvertibleReading {
   }
 
   /** Whether `module` is a Java or Python module without text, which a program of several modules leaves out. */
-  private def blank(module: TextBasedProgramModule): Boolean = textKinds(module.format.kind) && module.text.trim.isEmpty
+  private def blank(module: TextBasedProgramModule): Boolean = Pipelines.textKinds(module.format.kind) && module.text.trim.isEmpty
 
   /** `modules` with each Java compilation unit and Python module as converter 1 reads it alone, under its path, and the
     * libraries whose verbatim classes it left out; a module of only such classes is dropped (unless all are). Other
@@ -161,115 +153,4 @@ private[conversion] object ConvertibleReading {
         else StateConversion.converting(state -> language)).map(yielded(_, dependencies))
     }
   }.cached(Some(32))
-
-  private val moduleInfo = PipelineStepInfo("module-language", PipelineLayer.Writing, "Write the module in the language",
-    "Das Modul in der Sprache schreiben")
-
-  /** One module of a text-based state converted to a language: the module read alone with the state's dependencies
-    * ([[converting]] of the module as raw text), its text replaced by its conversion under the same path with the
-    * target's extension; the other modules stay as they are. The dependencies are those of the whole result.
-    */
-  val convertingModule: SyncPipeline[(ProgrammingStateTextBased, project.ModuleId, ProgrammingLanguage), ConvertedState] =
-    new SyncPipeline[(ProgrammingStateTextBased, project.ModuleId, ProgrammingLanguage), ConvertedState] {
-      override val steps: Vector[PipelineStepInfo] = converting.steps :+ moduleInfo
-      override def apply(input: (ProgrammingStateTextBased, project.ModuleId, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
-        val (state, id, language) = input
-        state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(PipelineMessage(
-          s"The program has no module ${id.name}.", s"Das Programm hat kein Modul ${id.name}.")))) { module =>
-          Pipeline.continue(converting((module, language, state.availableDependencies))) {
-            case ConvertedState(converted: ProgrammingStateTextBased, _, _, _) if converted.modules.size == 1 =>
-              val written = converted.modules.head
-              val replaced = written.copy(id = id.withKind(written.format.kind))
-              val result = state.copy(modules = state.modules.map(found => if found.id == id then replaced else found),
-                availableDependencies = state.availableDependencies ++ converted.availableDependencies)
-              PipelineResult.of(moduleInfo, scala.util.Try(result.raw).fold(error => StepResult.Failed(PipelineDiagnostic.fromException(error)),
-                _ => StepResult.Succeeded(yielded(result, state.availableDependencies))))
-            case _ => PipelineResult.Failed(moduleInfo, PipelineDiagnostic(PipelineMessage(s"$language has no text module.",
-              s"$language hat kein Textmodul.")))
-          }
-        }
-      }
-    }
-
-  private val mergeInfo = PipelineStepInfo("modules-merge", PipelineLayer.Writing,
-    "Merge the modules into one module of the language", "Die Module zu einem Modul der Sprache zusammenführen")
-
-  /** The languages a merged module is written in. */
-  private val textLanguages: Vector[ProgrammingLanguage] = Vector(AppLanguage.Java, AppLanguage.Python)
-
-  /** All modules of a text-based state (of one or several languages) as one module of `language` (Java or Python), as
-    * a view of the whole program as one text needs it: the modules read to the shared tree as one program (converter 2,
-    * each by its language's builder, [[StateConversion.reading]]) and written once by `language`'s writer (converter 3);
-    * no module is converted to another language on its own. Modules of definitions only (classes, functions, comments)
-    * are read first, as modules the program imports, the others after them in the program's order, so the merged
-    * program runs as the modules did. The result keeps the path of the first module of `language` (else the first
-    * module's, with the target's extension) and the state's dependencies; a notice names the merge, the writer's
-    * patterns report what writing changes. A program of one module of `language` stays as it is. A class, or a function
-    * of the same number of parameters, that several modules define fails the merge with their names and modules: no
-    * definition is dropped or renamed, the student renames one first.
-    */
-  val mergingModules: SyncPipeline[(ProgrammingStateTextBased, ProgrammingLanguage), ConvertedState] =
-    new SyncPipeline[(ProgrammingStateTextBased, ProgrammingLanguage), ConvertedState] {
-      override val steps: Vector[PipelineStepInfo] =
-        (StateConversion.reading.steps ++ textLanguages.flatMap(StateConversion.writing(_).steps)).distinct :+ mergeInfo
-      override def apply(input: (ProgrammingStateTextBased, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
-        val (state, language) = input
-        def failed(english: String, german: String) = PipelineResult.Failed(mergeInfo, PipelineDiagnostic(PipelineMessage(english, german),
-          conversion = Some(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct))))
-        if !textLanguages.contains(language) then failed(s"$language has no text module.", s"$language hat kein Textmodul.")
-        else if state.modules.size == 1 && state.associatedLanguage == language then PipelineResult.Succeeded(yielded(state, state.availableDependencies))
-        else {
-          // Each module's definitions as it reads alone; what reading reports is reported once, by reading all together.
-          val alone = state.modules.map(module => module -> StateConversion.reading(ProgrammingStateTextBased(Vector(module),
-            state.availableDependencies)).toOption.map(_.program.expression))
-          val defined = alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.name)))
-          val clashes = defined.groupBy(_._1).values.filter(_.map(_._3).distinct.size > 1).toVector
-            .map(found => s"${found.head._2} (${found.map(_._3).distinct.mkString(", ")})").sorted
-          if clashes.nonEmpty then failed(
-            s"Several modules define ${clashes.mkString(", ")}; rename them before merging the modules.",
-            s"Mehrere Module definieren ${clashes.mkString(", ")}; benenne sie um, bevor die Module zusammengeführt werden.")
-          else {
-            val (imported, others) = alone.partition(_._2.exists(definitionsOnly))
-            val parts = ProgrammingStateTextBased((imported ++ others).map(_._1), state.availableDependencies)
-            val target = state.modules.find(_.format.kind.language == language)
-            Pipeline.continue(Pipeline.continue(StateConversion.reading(parts))(StateConversion.writing(language).apply)) {
-              case written: ProgrammingStateTextBased if written.modules.size == 1 =>
-                val module = written.modules.head
-                val into = module.copy(id = target.fold(state.modules.head.id.withKind(module.format.kind))(_.id))
-                val result = ProgrammingStateTextBased(Vector(into), state.availableDependencies ++ written.availableDependencies)
-                val merged = state.modules.map(_.id.name).filterNot(_ == into.id.name).mkString(", ")
-                PipelineResult.of(mergeInfo, StepResult.Succeeded(yielded(result, state.availableDependencies), Vector(PipelineDiagnostic(PipelineMessage(
-                  s"$merged ${if target.isEmpty then "is written as" else "is merged into"} ${into.id.name} by the $language writer.",
-                  s"$merged wird vom $language-Writer ${if target.isEmpty then "als" else "in"} ${into.id.name} geschrieben.")))))
-              case _ => failed(s"$language has no text module.", s"$language hat kein Textmodul.")
-            }
-          }
-        }
-      }
-    }
-
-  /** The top-level statements of a read program. */
-  private def topLevel(program: BeExpression): Seq[BeExpression] = program match {
-    case BeStartProgram(Some(BeSequence(statements, _))) => statements
-    case BeSequence(statements, _) => statements
-    case _ => Nil
-  }
-
-  /** The classes and functions a read program defines at its top level, by name (a function with its number of
-    * parameters, as overloads differ), each spelled for the student.
-    */
-  private def definitions(program: BeExpression): Map[(String, Int), String] = topLevel(program).collect {
-    case definition: BeDefineClass =>
-      val name = definition.name.spelling(English)
-      (name, -1) -> name
-    case definition: BeDefineFunction =>
-      val name = definition.functionTypeInfo.displayName.spelling(English)
-      (name, definition.inputs.size) -> s"$name()"
-  }.toMap
-
-  /** Whether a read program holds only definitions (classes, functions, comments) at its top level. */
-  private def definitionsOnly(program: BeExpression): Boolean = topLevel(program).forall {
-    case _: BeDefineClass | _: BeDefineFunction | _: BeSingleLineComment => true
-    case _ => false
-  }
 }
