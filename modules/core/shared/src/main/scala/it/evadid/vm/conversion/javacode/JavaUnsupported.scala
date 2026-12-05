@@ -124,7 +124,8 @@ private[conversion] object JavaUnsupported {
     * so its further methods `main` are helpers like any other; its instance members have no shared form for being
     * instance members, so they are not reported here.
     */
-  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]], library: JavaClassDef[P] => Boolean): Vector[Overload] = {
+  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]], library: JavaClassDef[P] => Boolean,
+      elsewhere: Set[(String, Int)] = Set.empty): Vector[Overload] = {
     def methodsOf(statements: Seq[JavaStatement[P]]): Vector[JavaMethodDef[P]] = statements.toVector.collect { case method: JavaMethodDef[P] => method }
     def sameArity(methods: Vector[JavaMethodDef[P]]): Vector[Overload] = methods.filter(method => methods.count(other =>
       other.name == method.name && (method.isConstructor || other.parameters.size == method.parameters.size)) > 1).map(overloaded)
@@ -138,8 +139,15 @@ private[conversion] object JavaUnsupported {
         .filterNot(overload => MoveMainMethodsToGlobalCode.isInstanceMember(overload.method))
     }
     val topLevel = program.classDefinitions.flatMap(_.statements)
-    classes(topLevel) ++ sameArity(methodsOf(topLevel)) ++ program.globalCode.flatMap(unit => script(unit.statements))
+    val loose = methodsOf(topLevel)
+    classes(topLevel) ++ (sameArity(loose) ++ loose.filter(method => elsewhere(method.name -> method.parameters.size)).map(overloaded)).distinctBy(_.method.origin) ++ program.globalCode.flatMap(unit => script(unit.statements))
   }
+
+  /** The methods outside classes of `program` (a module) by name and number of parameters: loose methods of all modules
+    * share one namespace, so these are overloads to the others ([[AdjustJavaUnsupported]]).
+    */
+  private[javacode] def looseMethods(program: Program[JavaCompilationUnit[?]]): Set[(String, Int)] =
+    program.classDefinitions.flatMap(_.statements).collect { case method: JavaMethodDef[?] => method.name -> method.parameters.size }.toSet
 
   private def signature(method: JavaMethodDef[?]): String = s"${method.name}(${method.parameters.map(_.javaType.spelling).mkString(", ")})"
 

@@ -14,8 +14,28 @@ import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpre
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 
+/** A member of a global script, lowered: the name it declares in the namespace global scripts share (`name`), its
+  * lowering and what it is when an earlier script declares that name (`declaredBefore`).
+  */
+private[conversion] final case class JavaScriptMember(name: Option[String], lowered: Seq[NeutralStatement], declaredBefore: NeutralStatement)
+
+/** A global script (the members of a class with a program start) lowered without its place among the program's scripts:
+  * its members but the start, the start as a function (its body is the script's startup code where the start runs as
+  * such), how many methods it names `main`, whether the start is empty, and the names it declares.
+  */
+private[conversion] final case class JavaScriptPart(members: Vector[JavaScriptMember], start: NeutralStatement.FunctionDef, mains: Int, empty: Boolean,
+    declared: Set[String])
+
+/** One module of a Java program lowered with the whole program's facts ([[JavaProgramFacts]]): its object classes
+  * (top-level, then nested ones), its loose statements (each marked whether it defines part of the program's module),
+  * its global scripts and its unused code's functions. The program joins its modules' parts ([[JavaToNeutral.joined]]).
+  */
+private[conversion] final case class JavaModulePart(classes: Vector[NeutralStatement], nested: Vector[NeutralStatement],
+    loose: Vector[(Boolean, NeutralStatement)], scripts: Vector[JavaScriptPart], unused: Vector[NeutralStatement])
+
 /** Java's lowering: its program, after [[MoveMainMethodsToGlobalCode]], becomes the language-neutral
-  * [[NeutralProgram]]. Global code holds module variables and functions; the first global script's `main` is the entry
+  * [[NeutralProgram]], module by module ([[module]], with the whole program's facts), then joined ([[joined]]). Global
+  * code holds module variables and functions; the first global script's `main` is the entry
   * function (`main1` when that script overloads `main` and later scripts have starts), further scripts' are the
   * uncalled functions `main2`, `main3`, … Classes are object classes. Loose
   * statements outside any class (a `.jsh` module's) are the entry function's body; methods and static fields among
@@ -25,7 +45,9 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
   * module's (`texts`, by its origin).
   */
 private[conversion] object JavaToNeutral {
-  def apply(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[Adjusted]]): NeutralProgram = new JavaToNeutral(texts, program).program
+  /** A module (or a program read as one) lowered with the whole program's `facts`. */
+  def module(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[Adjusted]], facts: JavaProgramFacts): JavaModulePart =
+    new JavaToNeutral(texts, program, facts).part
 
   /** The function the start of the global script at `index` becomes: the entry function `main` for the first one, the
     * uncalled `main2`, `main3`, … for later ones.
@@ -40,16 +62,62 @@ private[conversion] object JavaToNeutral {
 
   /** The names the first global script's start may have: what startup calls unless a later script's start is chosen. */
   val firstStartNames: Seq[String] = Seq(startName(0), overloadedStartName)
+
+  /** The program of its modules' parts, in module order: every object class (top-level ones first), the loose code, then
+    * the global scripts numbered across all modules ([[script]]). Statements outside a class are the body of `main`, as a
+    * snippet of it: they become the entry function, so their variables are locals of main; methods and static fields
+    * among them (JShell's top-level declarations, a `.jsh` module's) are the program's functions and variables, as
+    * global code's are; comments stay with what follows them. Without global code, the unused code's functions follow
+    * the module's definitions, before the start.
+    */
+  def joined(parts: Vector[JavaModulePart]): NeutralProgram = {
+    val scripts = parts.flatMap(_.scripts)
+    val unused = parts.flatMap(_.unused)
+    val loose = parts.flatMap(_.loose)
+    val (definitions, code, trailing) = loose.foldLeft((Vector.empty[NeutralStatement], Vector.empty[NeutralStatement], Vector.empty[NeutralStatement])) {
+      case ((definitions, code, comments), (_, comment: S.Comment)) => (definitions, code, comments :+ comment)
+      case ((definitions, code, comments), (true, statement)) => (definitions ++ comments :+ statement, code, Vector.empty)
+      case ((definitions, code, comments), (false, statement)) => (definitions, code ++ comments :+ statement, Vector.empty)
+    }
+    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main" && function.parameters.isEmpty; case _ => false }
+    val global = scripts.indices.flatMap(index => script(scripts, index, if index == 0 then unused else Nil))
+    val unusedHere = if scripts.isEmpty then unused else Nil
+    val snippet = if scripts.nonEmpty || ownMain || code.isEmpty then loose.map(_._2) ++ unusedHere
+      else definitions ++ unusedHere :+ S.FunctionDef("main", Nil, None, code ++ trailing, NeutralFunctionKind.Function) :+
+        S.Evaluate(E.Call(Seq("main"), Nil))
+    NeutralProgram(parts.flatMap(_.classes) ++ parts.flatMap(_.nested) ++ snippet ++ global)
+  }
+
+  /** The global script at `index` of the program's `scripts`: its variables and functions, then its `main` as a function.
+    * The first script's `main` is the program's entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so
+    * its variables stay locals; later scripts' are the uncalled functions `main2`, `main3`, … Global scripts share one
+    * namespace: a static member an earlier script declares has no shared form here. A script may overload main:
+    * `main(String[] args)` is the start, a `main` of other parameters a helper function `main` (helpers of different
+    * numbers of parameters are overloads). The first script's start then runs as startup code, or, when later scripts
+    * have starts that a run may choose instead, as the called function `main1` (unless the program declares a `main1`
+    * itself). An empty `main` starts nothing, so an empty program stays empty.
+    */
+  private def script(scripts: Vector[JavaScriptPart], index: Int, unused: Seq[NeutralStatement]): Seq[NeutralStatement] = {
+    val part = scripts(index)
+    val declaredBefore = scripts.take(index).flatMap(_.declared).toSet
+    val declarations = part.members.flatMap(member => if member.name.exists(declaredBefore) then Seq(member.declaredBefore) else member.lowered) ++ unused
+    val calledStart = index == 0 && part.mains > 1 && !part.empty && scripts.size > 1 && !scripts.flatMap(_.declared).contains(overloadedStartName)
+    val name = if calledStart then overloadedStartName else startName(index)
+    if index == 0 && (part.mains > 1 || part.empty) && !calledStart then declarations ++ part.start.body
+    else if part.empty then declarations
+    else {
+      val entry = part.start.copy(name = name)
+      if index == 0 then declarations :+ entry :+ S.Evaluate(E.Call(Seq(name), Nil)) else declarations :+ entry
+    }
+  }
 }
 
-private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Program[JavaCompilationUnit[Adjusted]]) {
-  private val facts = JavaProgramFacts(texts, javaProgram)
-
+private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Program[JavaCompilationUnit[Adjusted]], facts: JavaProgramFacts) {
   /** The text of the module `node` was read from. */
   private def source(node: JavaAstElement[?]): String = texts(node.origin.module)
   private val widths = JavaNumericWidths(facts)
-  private def text(node: JavaAstElement[Adjusted]): String = facts.text(node)
-  private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = facts.isLibrary(definition)
+  private def text(node: JavaAstElement[Adjusted]): String = node.span.text(source(node))
+  private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = JavaLibraryClasses.isLibrary(texts)(definition)
   private def unsupportedType(value: JavaType): Option[String] = JavaTypeLowering.unsupported(value)
   private def parsedType(value: JavaType): NeutralType = JavaTypeLowering.lowered(value)
 
@@ -93,40 +161,22 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** A method's body; one without a body ([[JavaUnsupported]] reports it) has an empty one. */
   private def bodyOf(method: JavaMethodDef[Adjusted]): JavaBlock[Adjusted] = method.body.getOrElse(JavaBlock(method.origin, Vector.empty))
 
-
-  lazy val program: NeutralProgram = {
+  lazy val part: JavaModulePart = {
     val topLevel = javaProgram.classDefinitions.flatMap(_.statements).filterNot {
       case definition: JavaClassDef[Adjusted] => isLibrary(definition)
       case _ => false
     }
     val classes = topLevel.collect { case definition: JavaClassDef[Adjusted] => definition }
     val nested = classes.flatMap(_.members.collect { case inner: JavaClassDef[Adjusted] => inner })
-    val objectClasses = (classes ++ nested).map(classDef)
     val moduleScope = Scope(None, Map.empty)
     val looseStatements = topLevel.filterNot(_.isInstanceOf[JavaClassDef[Adjusted]])
-    // Statements outside a class are the body of `main`, as a snippet of it: they become the entry function, so their
-    // variables are locals of main. Methods and static fields among them (JShell's top-level declarations, a `.jsh`
-    // module's) are the program's functions and variables, as global code's are; comments stay with what follows them.
     val looseCode = looseStatements.filter {
       case _: JavaMethodDef[Adjusted] => false
       case field: JavaVariableDeclaration[Adjusted] => !field.isStatic
       case _ => true
     }
-    val loose = lowerLoose(looseStatements, moduleScope.copy(reassigned = looseCode.flatMap(assigned).toSet))
-    val (definitions, code, trailing) = loose.foldLeft((Vector.empty[NeutralStatement], Vector.empty[NeutralStatement], Vector.empty[NeutralStatement])) {
-      case ((definitions, code, comments), (_, comment: S.Comment)) => (definitions, code, comments :+ comment)
-      case ((definitions, code, comments), (true, statement)) => (definitions ++ comments :+ statement, code, Vector.empty)
-      case ((definitions, code, comments), (false, statement)) => (definitions, code ++ comments :+ statement, Vector.empty)
-    }
-    val ownMain = definitions.exists { case function: S.FunctionDef => function.name == "main" && function.parameters.isEmpty; case _ => false }
-    val unused = unusedCode(moduleScope)
-    val global = javaProgram.globalCode.zipWithIndex.flatMap((script, index) => module(script, index, moduleScope, if index == 0 then unused else Nil))
-    // Without global code, the unused code's functions follow the module's definitions, before the start.
-    val unusedHere = if javaProgram.globalCode.isEmpty then unused else Nil
-    val snippet = if javaProgram.globalCode.nonEmpty || ownMain || code.isEmpty then loose.map(_._2) ++ unusedHere
-      else definitions ++ unusedHere :+ S.FunctionDef("main", Nil, None, code ++ trailing, NeutralFunctionKind.Function) :+
-        S.Evaluate(E.Call(Seq("main"), Nil))
-    NeutralProgram(objectClasses ++ snippet ++ global)
+    JavaModulePart(classes.map(classDef), nested.map(classDef), lowerLoose(looseStatements, moduleScope.copy(reassigned = looseCode.flatMap(assigned).toSet)),
+      javaProgram.globalCode.map(script(_, moduleScope)), unusedCode(moduleScope).toVector)
   }
 
   /** Loose statements, each marked whether it defines part of the program's module (functions, classes, static fields)
@@ -172,6 +222,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       unparsable = false, Some(other.span), other.asDefinition))
   }
 
+
   /** The name a member of a global script declares in the namespace global scripts share. */
   private def declaredName(member: JavaStatement[Adjusted]): Option[String] = member match {
     case field: JavaVariableDeclaration[Adjusted] => Some(field.name)
@@ -179,47 +230,31 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case _ => None
   }
 
-  private def declaredNames(script: JavaCompilationUnit[Adjusted]): Set[String] = script.statements.flatMap(declaredName).toSet
-
-  /** A global script: its variables and functions, then its `main` as a function. The first script's `main` is the
-    * program's entry function ([[it.evadid.vm.conversion.printing.EntryFunction]]), so its variables stay locals; later
-    * scripts' are the uncalled functions `main2`, `main3`, … A script may overload main: `main(String[] args)` is the
-    * start, a `main` of other parameters a helper function `main` (helpers of different numbers of parameters are
-    * overloads). The first script's start then runs as startup code, or, when later scripts have starts that a run may
-    * choose instead, as the called function `main1` (unless the program declares a `main1` itself). An empty `main`
-    * starts nothing, so an empty program stays empty.
-    */
-  private def module(script: JavaCompilationUnit[Adjusted], index: Int, scope: Scope, unused: Seq[NeutralStatement]): Seq[NeutralStatement] = located(script) {
-    val members = script.statements.filterNot(_.isTrivia)
+  /** A global script without its place among the program's scripts, which [[JavaToNeutral.joined]] gives it. */
+  private def script(unit: JavaCompilationUnit[Adjusted], scope: Scope): JavaScriptPart = located(unit) {
+    val members = unit.statements.filterNot(_.isTrivia)
     val mains = members.collect { case method: JavaMethodDef[Adjusted] if method.name == "main" => method }
     val main = MoveMainMethodsToGlobalCode.startOf(members).get
-    // Global scripts share one namespace: a static member an earlier script declares has no shared form here.
-    val declaredBefore = javaProgram.globalCode.take(index).flatMap(declaredNames).toSet
     val startScope = main.parameters.headOption.filter(arguments => mentions(bodyOf(main), arguments.name)).fold(scope)(arguments =>
       scope.copy(unsupported = scope.unsupported.updated(arguments.name, "Program arguments cannot be represented by the shared startup expression.")))
-    val declarations = members.filterNot(_ eq main).flatMap {
+    def undeclared(statements: Seq[NeutralStatement]) = JavaScriptMember(None, statements, S.Pass)
+    val declarations = members.filterNot(_ eq main).map {
       // Instance members beside the static ones have no shared form: the class with the start is the program's module.
-      case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => Seq(S.Unsupported(member.span.relativeText(source(member)),
-        "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition))
+      case member if MoveMainMethodsToGlobalCode.isInstanceMember(member) => undeclared(Seq(S.Unsupported(member.span.relativeText(source(member)),
+        "Instance members beside static ones are not supported in the program's class.", unparsable = false, Some(member.span), member.asDefinition)))
       // Overloads with as many parameters as another are among them (AdjustJavaUnsupported).
-      case member: JavaUnsupportedStatement => statement(member, scope)
-      case member if declaredName(member).exists(declaredBefore) =>
-        Seq(S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
-      case field: JavaVariableDeclaration[Adjusted] => moduleField(field, scope)
-      case method: JavaMethodDef[Adjusted] => Seq(moduleFunction(method, scope))
-      case other => Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false))
-    } ++ unused
-    val empty = main.statements.forall(_.isTrivia)
-    val calledStart = index == 0 && mains.size > 1 && !empty && javaProgram.globalCode.size > 1 &&
-      !javaProgram.globalCode.flatMap(declaredNames).contains(JavaToNeutral.overloadedStartName)
-    val name = if calledStart then JavaToNeutral.overloadedStartName else JavaToNeutral.startName(index)
-    if index == 0 && (mains.size > 1 || empty) && !calledStart then declarations ++ block(bodyOf(main), startScope.copy(reassigned = assigned(bodyOf(main))))
-    else if empty then declarations
-    else {
-      val entry = function(main.copy(name = name, parameters = Vector.empty), NeutralFunctionKind.Function, startScope)
-      if index == 0 then declarations :+ entry :+ S.Evaluate(E.Call(Seq(name), Nil)) else declarations :+ entry
+      case member: JavaUnsupportedStatement => undeclared(statement(member, scope))
+      case field: JavaVariableDeclaration[Adjusted] => declared(field, moduleField(field, scope))
+      case method: JavaMethodDef[Adjusted] => declared(method, Seq(moduleFunction(method, scope)))
+      case other => undeclared(Seq(S.Unsupported(text(other), "Unsupported class member", unparsable = false)))
     }
+    JavaScriptPart(declarations, function(main.copy(name = JavaToNeutral.startName(0), parameters = Vector.empty), NeutralFunctionKind.Function, startScope),
+      mains.size, main.statements.forall(_.isTrivia), unit.statements.flatMap(declaredName).toSet)
   }
+
+  /** A member declaring a name of the shared namespace, and what it is when an earlier script declares that name. */
+  private def declared(member: JavaStatement[Adjusted], lowered: Seq[NeutralStatement]): JavaScriptMember =
+    JavaScriptMember(declaredName(member), lowered, S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
 
   private def mentions(node: GenericAstElement, name: String): Boolean = node.subtree.exists {
     case JavaName(_, `name`) => true
@@ -566,7 +601,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     */
   private def copiedCollection(arguments: Seq[JavaExpression[Adjusted]], scope: Scope): Seq[NeutralExpression] =
     arguments.map(expression(_, scope)).map {
-      case value @ E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.map(_.name).toSet).getOrElse(value)
+      case value @ E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.toSet).getOrElse(value)
       case other => other
     }
 
