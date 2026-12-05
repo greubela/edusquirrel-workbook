@@ -54,8 +54,9 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     * answer's own language is lossless.
     */
   def target(language: ProgrammingLanguage): Signal[Status[TargetConversion]] =
-    analysis.combineWith(answer.signal.map(_.associatedLanguage).distinct).map[Status[TargetConversion]] {
-      case (_, current) if current == language => Status.Ready(TargetConversion.Lossless)
+    analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map[Status[TargetConversion]] {
+      // A language the answer has modules of is shown without converting.
+      case (_, current) if current(language) => Status.Ready(TargetConversion.Lossless)
       case (Status.Ready(found), _) => found.targets.get(language).fold[Status[TargetConversion]](Status.Pending)(Status.Ready(_))
       case (Status.Failed(reason), _) => Status.Failed(reason)
       case (Status.Pending, _) => Status.Pending
@@ -124,7 +125,7 @@ object EvaConversionController {
   final case class Analysed(state: ProgrammingState, analysis: ConversionAnalysis) {
     /** The program text the analysis's locations refer to: the text of a Java or Python answer. */
     def text: Option[String] = state match {
-      case value: ProgrammingStateTextBased => Some(value.text)
+      case value: ProgrammingStateTextBased => Some(value.modules.head.text)
       case _ => None
     }
   }

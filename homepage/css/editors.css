@@ -94,6 +94,39 @@
 }
 /* Conversion notices go above the tabs, which stay joined to the editor. */
 .eva-editor__toolbar > .eva-editor__error { order: -1; }
+
+/* Questions before converting what is not yet a state of the shown language (EvaStateDialogs). */
+.eva-state-dialog {
+    flex: 1 0 100%;
+    order: -1;
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+.eva-state-dialog p,
+.eva-state-dialog ul { margin: 0; }
+.eva-state-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+.eva-state-dialog__actions button {
+    padding: var(--space-xs) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    cursor: pointer;
+}
+/* Hover recolours only (AGENTS.md: hovering never moves or resizes anything). */
+.eva-state-dialog__actions button:hover:not(:disabled),
+.eva-state-dialog__actions button:focus-visible { background: var(--color-surface-muted); }
+.eva-state-dialog__actions button:disabled { cursor: default; opacity: 0.6; }
 .eva-editor__download { display: contents; }
 
 .eva-editor__content,

@@ -19,7 +19,7 @@ final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environmen
 
   override protected def body: Modifier[HtmlElement] =
     ProgrammingExecutionPanel(run, environment.labels.execution, trace,
-      actions = Seq(ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.projectName),
+      actions = Seq(ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName),
         ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
           Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.conversion, environment.humanLanguage)) ++
         environment.resetToDefault.toSeq.map(reset => button(typ := "button", title <-- environment.labels.reset,

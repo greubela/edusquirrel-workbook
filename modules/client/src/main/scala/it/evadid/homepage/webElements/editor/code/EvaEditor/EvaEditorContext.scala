@@ -11,6 +11,9 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnal
   * from one of its main methods, chosen in an editor by its green flag, and shows the run; none without a way to run it.
   * `run` is whether what running executes (the answer as committing the drafts first writes it) can run
   * ([[ProgramRunState]]): Run, the green flags and `runMain` follow it. `analyzer` is Eva's, which its editors share.
+  * `languageSwitches` are Eva's tab switches by language, each showing the answer in that language with a definition
+  * selected ([[it.evadid.homepage.webElements.editor.code.EditorMode.switchLanguageCallback]]), read when an editor is
+  * created; `target` is the language and definition the last such switch chose.
   */
 final case class EvaEditorContext(
     environment: EvaEditorEnvironment,
@@ -20,8 +23,14 @@ final case class EvaEditorContext(
     commitRequests: EventStream[Unit] = EventStream.empty,
     runMain: Option[it.evadid.vm.conversion.layer.StructurePath => Unit] = None,
     run: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    languageSwitches: () => Map[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage,
+      it.evadid.vm.conversion.layer.StructurePath => Unit] = () => Map.empty,
+    target: Signal[Option[(it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, it.evadid.vm.conversion.layer.StructurePath)]] = Val(None)
 ) {
+  /** How an editor Eva creates now is used: the page's mode with Eva's current tab switches. */
+  def mode: it.evadid.homepage.webElements.editor.code.EditorMode = environment.mode.withSwitchLanguageCallback(languageSwitches())
+
   def labels: EvaEditorLabels = environment.labels
   def logger: it.evadid.util.logging.Logger = environment.logger
   def loading: Signal[String] = labels.loading
