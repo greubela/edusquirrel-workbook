@@ -26,7 +26,7 @@ anything else that is no state yet through the convert pipeline
 
 Eva converts a pseudo answer (a deployed GdP answer, or the editor state it was opened with) only when the student asks:
 `EvaPseudoDialog` above the editor (`role="alertdialog"`, `EvaStateDialogs`) lists what converting changes and the
-dependencies it yields (computed in a Future) and writes the conversion on «Convert»; a save or a tab click converts as
+dependencies it yields (computed in a Future; `EvaStateDialogs.report`, which the project import shows as well) and writes the conversion on «Convert»; a save or a tab click converts as
 well, the workbook's language does not. An answer whose modules mix languages is shown in its first module's
 language, or the one chosen for it (`EvaEditor.showLanguage`: a tab click on one of its languages, or an editor's «Show
 in original language»), without converting; the editors' foreign-module dialog is described in

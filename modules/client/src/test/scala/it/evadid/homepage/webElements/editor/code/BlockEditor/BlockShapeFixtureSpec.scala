@@ -1,7 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.project.SourceKind
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
@@ -25,7 +24,8 @@ import scala.scalajs.js.URIUtils.decodeURIComponent
 /** The block drawings match those of the replaced legacy shape renderer, recorded with the same text metrics. */
 class BlockShapeFixtureSpec extends EditorDomSuite {
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression)
+    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+      Set.empty)).orThrow.expression)
   override def beforeAll(): Unit = {
     super.beforeAll()
     // Deterministic text metrics: jsdom has no canvas implementation.

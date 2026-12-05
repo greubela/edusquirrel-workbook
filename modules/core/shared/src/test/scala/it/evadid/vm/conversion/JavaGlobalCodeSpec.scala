@@ -87,7 +87,7 @@ class JavaGlobalCodeSpec extends FunSuite {
       "class Second {\n    public static void main(String[] args) {\n        Turtle.forward(2);\n    }\n}"
     val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
     assertEquals(drawing(state), List(1.0))
-    assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateTextBased].raw).orThrow.map(_.owner.label),
+    assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateTextBased]).orThrow.map(_.owner.label),
       Vector("First", "Second"))
     assert(program(state).startSequence.get.body.exists {
       case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == "main2"

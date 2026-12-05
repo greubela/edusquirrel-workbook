@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.writing
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.*
@@ -120,7 +120,7 @@ class ProjectLayoutSpec extends FunSuite {
       ProgrammingStateConverter.readProject(bytes, format).map { read =>
         val modules = read.toOption.get
         assertEquals(modules.modules.map(_.format.kind).toSet.contains(SourceKind.JavaStatements), true)
-        val expression = ProgrammingStateConverter.toBeExpression(modules).toOption.get.expression
+        val expression = ProgrammingStateConverter.convert(modules, EvaLanguage, Set.empty).toOption.get.state.toBeExpression.expression
         assertEquals(expression, program.toJavaState.toBeExpression.expression)
         if name != "Java" then assert(modules.modules.exists(_.id.path == "UnusedCode.jsh"), modules.modules.map(_.id.path))
         else assertEquals(expression, program.expression)

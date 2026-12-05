@@ -5,7 +5,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.conversion.javacode.*
 import it.evadid.vm.conversion.layer.{Children, ProgramDeclarations, SourceLines}
 import it.evadid.vm.conversion.layer.Phase.Parsed
-import it.evadid.vm.conversion.project.{RawProgram, SourceKind}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.pythoncode.*
 
 import scala.util.control.NonFatal
@@ -29,15 +29,15 @@ private[conversion] object ControlFlow {
   private val wrapperHeader = "class Fragment {\n"
 
   /** A Java program of classes, one class, or class members on their own (read inside a wrapper class, one line above
-    * the text). Library classes are left out; whether a statement is supported is a matter of its syntax
-    * ([[JavaUnsupported]]).
+    * the text), as written ([[ProgrammingStateConverter.source]], so lines stay where they are typed). Library classes
+    * are left out; whether a statement is supported is a matter of its syntax ([[JavaUnsupported]]).
     */
   def java(source: String): Option[List[FlowStatement]] = try {
     val wrapped = ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.classes.isEmpty
     val text = if wrapped then wrapperHeader + source + "\n}" else source
-    val statements = ProgrammingStateConverter.parse(ProgrammingStateConverter.readText(text, SourceKind.JavaCompilationUnit)).orThrow match {
-      case ParsedProgram.Java(read) => javaStatements(text, ProgrammingStateConverter.source(text, AppLanguage.Java).declarations,
-        read.program.classDefinitions.head)
+    val view = ProgrammingStateConverter.source(text, AppLanguage.Java)
+    val statements = view.parsed match {
+      case ParsedProgram.Java(read) => javaStatements(text, view.declarations, read.program.classDefinitions.head)
       case ParsedProgram.Python(_) => throw Unsupported()
     }
     Some(if wrapped then statements.flatMap(_.body).map(unwrapped) else statements)
@@ -90,20 +90,22 @@ private[conversion] object ControlFlow {
     item.copy(line = item.line - 1, depth = item.depth - 1, body = item.body.map(unwrapped), otherwise = item.otherwise.map(unwrapped),
       elseLine = item.elseLine.map(_ - 1), endLine = item.endLine.map(_ - 1))
 
-  /** A program of one Python module: reading it to the shared tree, bound to its dependencies, decides support; its
-    * Parsed tree supplies the statements, their lines and their code as written (comments aside). Library definitions
-    * are blanked before parsing, so they are left out.
+  /** A program of one Python module depending on `dependencies`: its state ([[ProgrammingStateConverter.readState]])
+    * read to the shared tree decides support; the text as written ([[ProgrammingStateConverter.source]], so lines stay
+    * where they are typed, unreadable lines unsupported) supplies the statements, their lines and their code (comments
+    * aside). Library definitions are blanked before parsing, so they are left out.
     */
-  def python(raw: RawProgram): Option[List[FlowStatement]] = try {
-    val supported = ProgrammingStateConverter.toBeExpression(raw).toOption.exists(_.expression.subtree.forall {
-      case _: BeExpressionUnparsable | _: BeExpressionUnsupported => false
-      case _ => true
-    })
-    ProgrammingStateConverter.parse(raw).toOption.collect {
+  def python(source: String, dependencies: Set[BeDependency]): Option[List[FlowStatement]] = try {
+    val view = ProgrammingStateConverter.source(source, AppLanguage.Python)
+    val supported = view.unreadable.isEmpty && ProgrammingStateConverter.readState(source, AppLanguage.Python, dependencies).toOption
+      .flatMap(state => ProgrammingStateConverter.toBeExpression(state).toOption).exists(_.expression.subtree.forall {
+        case _: BeExpressionUnparsable | _: BeExpressionUnsupported => false
+        case _ => true
+      })
+    Option(view.parsed).collect {
       case ParsedProgram.Python(read) if supported =>
         val module = read.program.globalCode.head
-        val text = read.textOf(module)
-        PythonStatements(text, ProgrammingStateConverter.source(text, AppLanguage.Python)).items(module.statements, 0)
+        PythonStatements(read.textOf(module), view).items(module.statements, 0)
     }
   } catch {
     case NonFatal(_) => None

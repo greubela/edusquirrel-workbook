@@ -104,7 +104,7 @@ class ProgramCommitsSpec extends FunSuite {
     val start = java("class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n}")
     val edited = "class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n\n  static int count = 0;\n\n" +
       "  static void step() {\n    count = count + 1;\n  }\n}"
-    def moved(program: ProgrammingStateTextBased) = ProgrammingStateConverter.read(program.raw).orThrow.appliedPatterns
+    def moved(program: ProgrammingStateTextBased) = ProgrammingStateConverter.read(program).orThrow.appliedPatterns
       .count(_.patternId.value == "java-move-main-methods-to-global-code")
     val found = drafts(start, edited)
     assertEquals(found.keySet, Set(mainClass))

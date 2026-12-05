@@ -60,7 +60,7 @@ class SnapSourceSpec extends FunSuite {
     assert(source.project.isLeft && source.unsupportedSelectors.isLeft)
     assertEquals(source.project.swap.toOption.flatMap(_.error.line), Some(2))
     val state = ProgrammingStateConverter.readState("<project>\n<scenes>", SnapLanguage)
-    val module = ProgrammingStateConverter.read(ProgrammingStateConverter.readText("<project>\n<scenes>", SourceKind.SnapProject))
+    val module = ProgrammingStateConverter.convert(ProgrammingStateConverter.readText("<project>\n<scenes>", SourceKind.SnapProject), SnapLanguage, Set.empty)
     for result <- Seq(state, module) do {
       assertEquals(result.stepDiagnostics.lastOption.map(_.step.id.value), Some("snap-state"))
       assertEquals(result.failure.flatMap(_.conversion).flatMap(_.line), Some(2))

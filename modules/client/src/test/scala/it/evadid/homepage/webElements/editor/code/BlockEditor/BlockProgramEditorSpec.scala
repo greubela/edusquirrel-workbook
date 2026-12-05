@@ -1,7 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.project.SourceKind
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
@@ -20,7 +19,8 @@ import scala.scalajs.js
 
 class BlockProgramEditorSpec extends EditorDomSuite {
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    ProgrammingStateConverter.readText(source, SourceKind.PythonModule)).orThrow.expression)
+    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+      Set.empty)).orThrow.expression)
   override def beforeAll(): Unit = {
     super.beforeAll()
     val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(

@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.layer.SourceSpan
   * strings and comments close. Views are kept per text ([[Pipelines.TextReading.sourceView]]); no syntax tree is
   * exposed.
   */
-final class SourceView private[conversion] (parsed: ParsedProgram, declared: => ProgramDeclarations) {
+final class SourceView private[conversion] (private[conversion] val parsed: ParsedProgram, declared: => ProgramDeclarations) {
   private val python = parsed.isInstanceOf[ParsedProgram.Python]
   private val (text, root): (String, ParsedAstElement) = parsed match {
     case ParsedProgram.Java(read) => read.texts.values.head -> read.program.classDefinitions.head

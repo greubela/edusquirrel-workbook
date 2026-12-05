@@ -473,7 +473,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
   private def withModuleText(edited: String): ProgrammingStateTextBased = copy(modules = Vector(modules.head.copy(text = edited)))
 
   /** The Parsed layer of [[text]], read by the language's parse step (cached per text). */
-  lazy val parsed: it.evadid.vm.conversion.ParsedProgram = it.evadid.vm.conversion.ProgrammingStateConverter.parse(raw).orThrow
+  lazy val parsed: it.evadid.vm.conversion.ParsedProgram = it.evadid.vm.conversion.ProgrammingStateConverter.parse(this).orThrow
 
   /** The text as the owners the structure editors edit, in program order. */
   lazy val owners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text)
@@ -572,7 +572,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
         mainScript.substring(0, function.span.start) + draft + replaced.drop(replaced.stripTrailing.length) + mainScript.substring(function.span.end)
       case None =>
         import it.evadid.vm.conversion.ProgrammingStateConverter
-        val startsMain = ProgrammingStateConverter.mainEntries(raw).toOption.exists(_.nonEmpty)
+        val startsMain = ProgrammingStateConverter.mainEntries(this).toOption.exists(_.nonEmpty)
         // Then the module code's last statement besides comments and imports starts it: the call, or the main guard.
         val start = if !startsMain then None else ProgrammingStateConverter.source(mainScript, Python).statements.lastOption.map(_.start)
         start.fold((mainScript.stripTrailing + "\n\n" + draft).trim + "\n")(offset =>

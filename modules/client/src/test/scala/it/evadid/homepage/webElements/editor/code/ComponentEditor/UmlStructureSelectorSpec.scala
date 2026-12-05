@@ -161,7 +161,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("each main method's row ends in a green flag running it, without choosing the row") {
     val program = ProgrammingStateTextBased.fromRaw("class First {\n  public static void main(String[] args) {}\n\n  static void helper() {}\n}\n\n" +
       "class Second {\n  public static void main(String[] args) {}\n}\n\nclass Third {\n  void main() {}\n}", Java)
-    val mains = Var(ProgrammingStateConverter.mainEntries(program.raw).orThrow.map(_.path).toSet)
+    val mains = Var(ProgrammingStateConverter.mainEntries(program).orThrow.map(_.path).toSet)
     val runs = Var(Vector.empty[StructurePath])
     val selection = Var(Option.empty[UmlEntityKey])
     val unmount = mount(UmlStructureSelector(Val(ProgrammingStateConverter.umlDiagram(program)), selection.signal, selection.writer.contramap(Some(_)),
@@ -178,7 +178,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assertEquals(flag("Second").getAttribute("aria-label"), "classdiagram-runmain: Second.main(String[])")
       flag("Second").click()
       assertEquals(runs.now().map(_.label), Vector("Second.main(String[])"))
-      assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(program.raw).orThrow(1).path))
+      assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(program).orThrow(1).path))
       assertEquals(selection.now(), None, "running a main does not choose its row")
       mains.set(Set.empty)
       assertEquals(rows.size, 0)

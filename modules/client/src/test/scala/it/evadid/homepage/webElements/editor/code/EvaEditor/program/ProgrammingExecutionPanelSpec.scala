@@ -231,7 +231,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
       "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
     val program = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
-    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program.raw).orThrow(1).path
+    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program).orThrow(1).path
     val fixture = Fixture(program)
     val panel = fixture.panel()
     val close = mount(panel)
@@ -283,7 +283,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("drafts a forced commit leaves disable Run, which names where they are; meanwhile Run waits without a reason") {
     val fixture = Fixture(ProgrammingState.fromRaw("def main():\n    pass\nmain()\n", Python, KnownDependencies.libraries))
     val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(
-      ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()\n", Python).raw).orThrow.head.path
+      ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()\n", Python)).orThrow.head.path
     val left = Var(Option(Seq(main)))
     val panel = fixture.panel(left = left.signal)
     val close = mount(panel)

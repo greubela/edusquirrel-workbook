@@ -107,7 +107,7 @@ System.out.println(y + count);
 `WritingRoundTripLawSpec` checks that law, `JShellExecutionSpec` the output against JShell. A `.jsh` keeps module
 comments, which `.java` drops. A program started by a class's static `main` (`class Main` + `Main.main()`) is
 written as that class, which reading starts as it starts a `.java` class, while JShell does not. JShell continues
-after a statement that throws; the libraries (`Turtle`) are not defined in a plain JShell. Importing a `.jsh` reads it
+after a statement that throws; the libraries (`Turtle`) are not defined in a plain JShell. Converting a `.jsh` reads it
 to the shared tree, so the editor's Java state stays class-based.
 
 Each writer writes the Normalized form: no normalizing pattern rewrites anything a writer writes, alone or as a whole
@@ -127,15 +127,17 @@ opens a dialog with a file area and a code area; the last one used is previewed 
 on the public converter API only:
 
 - **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
-  which also takes an archive with its manifest at the root), pasted code through `readText`. One Java, Python or Snap
-  module becomes a state by `readState`, an `.evacode` file by the state's serializer, other programs (several BlueJ
-  classes, a `.jsh`) by `toBeExpression(raw)`.
+  which also takes an archive with its manifest at the root), pasted code through `readText`, then converted as all
+  raw text is ([`convert`](programming-conversions.md#states-and-what-converts-to-them): one module by `readState`, an
+  `.evacode` file by the state's serializer, several BlueJ classes and a `.jsh` to the shared tree).
 - **Detection** (`ProgramImport.detect`): XML holding a Snap project is Snap; otherwise Java or Python, whichever parse
   leaves fewer unreadable spans (`SourceView.unreadable`); ties go to the answer's language, then Java. The user can
   override it.
 - **Libraries:** the state depends only on the libraries of the exercise's starting answer
-  (`EvaEditorEnvironment.startingAnswer`); those it holds or calls beyond them (`calledLibraries`) are listed as not
-  provided, never added.
-- **Preview and import** (debounced, in a Future): the language, `unsupportedParts`, relevant reading changes and what
-  converting to the answer's language does (`conversionAnalysis`). A blocked conversion disables Import; Import writes
-  `convertToLanguage(state, answer's language)` as a MAJOR change, like a language switch.
+  (`EvaEditorEnvironment.startingAnswer`); those it holds or calls beyond them (`ConvertedState.added`, `missing`) are
+  listed as not provided, never added.
+- **Preview and import** (debounced, in a Future): `ProgramImport.Plan` holds the languages, what only an import reports
+  (`unsupportedParts`, the libraries not provided) and the conversion to the answer's language
+  (`convertToLanguage`, a `ConvertedState`), shown by the report of Eva's dialogs (`EvaStateDialogs.report`: changes and
+  dependencies). A failed conversion disables Import; Import writes the converted state as a MAJOR change, like a
+  language switch.

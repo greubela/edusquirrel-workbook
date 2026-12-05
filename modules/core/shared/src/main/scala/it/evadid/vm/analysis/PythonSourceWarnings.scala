@@ -10,6 +10,6 @@ object PythonSourceWarnings {
     */
   def of(state: ProgrammingStateTextBased, paths: Set[Seq[String]]): Seq[SourceWarning] =
     if state.associatedLanguage != AppLanguage.Python then Nil
-    else ParsedSourceWarnings.located(state, ProgrammingStateConverter.uses(state.raw, paths).map((path, span) =>
+    else ParsedSourceWarnings.located(state, ProgrammingStateConverter.uses(state, paths).map((path, span) =>
       ParsedSourceWarnings.at(state.text, SourceWarning.Kind.UnknownDependency, path.mkString("."), span)))
 }
