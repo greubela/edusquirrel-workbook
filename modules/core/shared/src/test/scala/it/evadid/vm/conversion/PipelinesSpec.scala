@@ -25,12 +25,34 @@ class PipelinesSpec extends FunSuite {
     assert(at("python-lowering") < at("intrinsics-read-python") && at("intrinsics-read-python") < at("neutral-while-to-counting-for"), steps)
   }
 
-  test("a text's Normalized layer and neutral program are kept per text") {
+  test("a text's Normalized layer and its module's module-local layers are kept per text") {
     val text = "x = 1\nx += 2\nprint(x)\n"
     def normalized = Pipelines.python.normalized(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(text)).toOption.get
-    def neutral = Pipelines.python.toNeutral(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(text)).toOption.get
+    def local = Pipelines.python.local(it.evadid.vm.conversion.pythoncode.PythonFrontend.single(text).head).toOption.get
     assert(normalized eq normalized)
-    assert(neutral eq neutral)
+    assert(local eq local)
+  }
+
+  test("module-local steps run per module; the whole-program stage reruns a module only where the program's facts changed") {
+    import it.evadid.vm.conversion.project.*
+    def module(path: String, text: String) =
+      TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)
+    val main = module("Main.java", "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2) / 2);\n    }\n}\n")
+    def read(helper: String) = {
+      val locals = Vector(main, module("Helper.java", helper)).map(Pipelines.java.local(_).orThrow)
+      (locals, it.evadid.vm.conversion.javacode.JavaFrontend.inProgram(locals).orThrow)
+    }
+    val (localsBefore, before) = read("class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
+    val (localsBody, body) = read("class Helper {\n    static int twice(int x) { return x + x; }\n}\n")
+    assert(localsBefore.head eq localsBody.head, "the unchanged module's module-local layers are the kept ones")
+    assert(!(localsBefore(1) eq localsBody(1)), "the changed module is read again")
+    assert(before.head eq body.head, "a changed body declares the same: the unchanged module is not lowered again")
+    assert(!(before(1) eq body(1)), "the changed module is lowered again")
+    val (localsDeclared, declared) = read("class Helper {\n    static double twice(int x) { return 2.0 * x; }\n}\n")
+    assert(localsBefore.head eq localsDeclared.head, "module-local layers do not depend on other modules")
+    assert(!(before.head eq declared.head), "a changed declaration reruns the whole-program stage for every module")
+    assertEquals(Pipelines.rawToBe(RawProgram(Vector(main, module("Helper.java", "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"))))
+      .orThrow.program.programExecution.stdout, "2\n", "Main's division knows Helper.twice's whole-number result")
   }
 
   test("a step's conversion failure keeps its kind, position and step") {

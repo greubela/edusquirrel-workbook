@@ -431,16 +431,20 @@ without a tree: declarations, unreadable spans, `balanced`, `code` without comme
   defines reading as written once over a frontend; `Pipelines.java` and `Pipelines.python` are its instances.
   Programs reach it through one dispatch (`Pipelines.parse`, `rawComparable`, `definitionPaths`, `textToNeutral`), a
   text through `textReading`; nothing else picks a language's reading.
-- **Per module.** Each module is parsed alone, its tree cached by its id and text (`ProgramParser.parseModuleStep`), so
-  a program whose classes are modules of their own ([atomic modules](programming-project-formats.md), as the structure
-  editors write new Java classes) parses only an edited module again (`PipelinesSpec`). Normalizing, adjusting and
-  lowering then read a language's modules together, cached by their texts (`TextReading.fromParsed`): Java's and
-  Python's own patterns and lowering use program-wide facts before the neutral layer (the starts `main`, `main2`, …
-  numbered across classes and `MoveMainMethodsToGlobalCode`; static members, global fields and library classes of all
-  classes, `JavaProgramFacts`; Python's imports between its own modules and its unused-code module), so one language's
-  modules are one part. The languages' parts are merged at the language-independent layer (`neutral-merge`) and bound
-  part by part (`ParsedProgramBuilder.bindParts`). Several modules of one language therefore read as one part, modules
-  of different languages as several; moving those facts to binding is open ([GOALS.md](../tmp/pipeline-refactor/GOALS.md)).
+- **Per module as long as possible, then the whole program.** Each module is read alone through its module-local steps
+  (`TextFrontend.local`, kept per module by `TextReading.local`; the parser also keeps each tree per id and text): Java's
+  `java-normalize` and `java-lift-nested-methods`, Python's Normalized and Adjusted layers. What needs facts of other
+  modules runs in the language's whole-program stage (`TextFrontend.resolving`): still per module, each with the facts
+  the modules summarize (`JavaFrontend.inProgram`: the other modules' classes with a start for
+  `MoveMainMethodsToGlobalCode` and their loose methods for `AdjustJavaUnsupported`, then the lowering with all modules'
+  declarations, `JavaProgramFacts`; `PythonFrontend.inProgram`: `PythonProgramContext`) and kept per module and facts,
+  so editing a method body reads only its module again (`PipelinesSpec`). The modules' parts are then joined
+  (`java-join-modules`: global scripts numbered `main`, `main2`, … across modules and their shared namespace checked;
+  `python-join-modules`: the unused code before the start), and the built-in spellings read. The languages' parts are
+  merged at the language-independent layer (`neutral-merge`, parts that only define first, as imported modules) and
+  bound in one context (`ParsedProgramBuilder.bindParts`), which resolves calls across modules and languages: a Java
+  class calls a Python function or class, Python calls a Java class's static method or constructs it
+  (`CrossLanguageCallsSpec`).
 - **One lexer:** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala),
   also for closure, trivia and comments of text the grammars cannot read; `JavaLexer` adds Java's keyword and name
   rules.

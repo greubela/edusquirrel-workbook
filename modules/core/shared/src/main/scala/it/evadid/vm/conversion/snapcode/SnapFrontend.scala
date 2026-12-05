@@ -64,7 +64,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
     step("snap-normalize", PipelineLayer.Normalized, "Normalize Snap", "Snap normalisieren")(NormalizeSnap(_))
       .andThen(pattern(PipelineLayer.Normalized)(SnapPatterns.VariableGetter))
 
-  override val adjust: SyncPipeline[SnapProgram[Normalized], SnapProgram[Adjusted]] =
+  val adjust: SyncPipeline[SnapProgram[Normalized], SnapProgram[Adjusted]] =
     pattern(PipelineLayer.Adjusted)(SnapPatterns.IntrinsicHelperDefinitions)
       .andThen(pattern(PipelineLayer.Adjusted)(SnapPatterns.TimedSpeech))
       .andThen(Pipeline.syncFromFunction(PipelineStepInfo("snap-adjust-unsupported", PipelineLayer.Adjusted, "Check Snap support",
@@ -81,7 +81,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
   /** Lowering, then the lowered project's local type constraints are checked; Snap's canvas layout has no shared form
     * and stays with its project.
     */
-  override val lower: SyncPipeline[SnapProgram[Adjusted], NeutralProgram] =
+  val lower: SyncPipeline[SnapProgram[Adjusted], NeutralProgram] =
     step("snap-lowering", PipelineLayer.LanguageIndependent, "Translate Snap to the shared form", "Snap in die gemeinsame Form übersetzen") { (program: SnapProgram[Adjusted]) =>
       val lowered = SnapToNeutral(program)
       lowered.typeConstraints.foreach(_.validate())

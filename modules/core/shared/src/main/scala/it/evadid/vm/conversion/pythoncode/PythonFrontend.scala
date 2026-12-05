@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, PipelineLayer, ProgramPattern, SyncPipeline}
+import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, ProgramPattern, SyncPipeline}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
 import it.evadid.vm.conversion.layer.Program
@@ -11,15 +11,16 @@ import it.evadid.vm.conversion.layer.{SourceProgram, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.NeutralProgram
 
-/** Python's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.LanguageFrontend]]): one
-  * module of global code per program, read with its verbatim library definitions blanked ([[PythonLibraryCode]]).
+/** Python's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.TextFrontend]]): one
+  * Python module of global code per module, read with its verbatim library definitions blanked ([[PythonLibraryCode]]).
   * Each layer's patterns are one ordered list ([[normalizing]], [[adjusting]]; all of them: [[patterns]]).
   *
   *  - Normalized: [[NormalizePython]], then the main guard as module code ([[RemoveMainGuard]], first) and the error
-  *    stream ([[PrintToErrorStream]]).
-  *  - Adjusted: [[AdjustPythonUnsupported]].
-  *  - Lowered: [[PythonToNeutral]], member names without their visibility prefix ([[PythonMemberVisibility]]), then
-  *    Python's spellings of built-ins ([[ReadIntrinsicCalls]]).
+  *    stream ([[PrintToErrorStream]]); module by module ([[local]]).
+  *  - Adjusted: [[AdjustPythonUnsupported]]; module by module.
+  *  - Lowered: [[PythonToNeutral]] module by module with the whole program's context, the modules joined, member names
+  *    without their visibility prefix ([[PythonMemberVisibility]]), then Python's spellings of built-ins
+  *    ([[ReadIntrinsicCalls]]); see [[resolving]].
   */
 private[conversion] object PythonFrontend extends TextFrontend {
   type Node[P] = PythonModule[P]
@@ -65,11 +66,39 @@ private[conversion] object PythonFrontend extends TextFrontend {
 
   override val normalize: SyncPipeline[SourceProgram[PythonModule[Parsed]], SourceProgram[PythonModule[Normalized]]] = normalizing.step
 
-  override val adjust: SyncPipeline[SourceProgram[PythonModule[Normalized]], SourceProgram[PythonModule[Adjusted]]] = adjusting.step
+  type LocalPhase = Adjusted
 
-  override val lower: SyncPipeline[SourceProgram[PythonModule[Adjusted]], NeutralProgram] =
-    step("python-lowering", PipelineLayer.LanguageIndependent, "Translate Python to the shared form", "Python in die gemeinsame Form übersetzen")(
-      (read: SourceProgram[PythonModule[Adjusted]]) => PythonToNeutral(read.texts, read.program))
+  /** A module's own steps: its Normalized and Adjusted layers need nothing of the other modules. */
+  override val local: SyncPipeline[SourceProgram[PythonModule[Parsed]], SourceProgram[PythonModule[Adjusted]]] = normalize.andThen(adjusting.step)
+
+  /** A module lowered with the whole program's context ([[PythonToNeutral.module]]), kept per module text and context. */
+  private val lowering: SyncPipeline[(SourceProgram[PythonModule[Adjusted]], PythonProgramContext), PythonModulePart] =
+    step("python-lowering", PipelineLayer.LanguageIndependent, "Translate Python to the shared form", "Python in die gemeinsame Form übersetzen") {
+      (input: (SourceProgram[PythonModule[Adjusted]], PythonProgramContext)) => PythonToNeutral.module(input._1.texts, input._1.program, input._2)
+    }.cachedBy((read, context) => (read.texts, context), Some(128))
+
+  /** The modules of a program lowered one by one, each with the context all modules summarize
+    * ([[PythonProgramContext]]); each module's part is kept per module text and context.
+    */
+  val inProgram: SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], Vector[PythonModulePart]] =
+    new SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], Vector[PythonModulePart]] {
+      private val lowered = Pipeline.each(lowering)
+      override val steps: Vector[PipelineStepInfo] = lowered.steps
+      override def apply(modules: Vector[SourceProgram[PythonModule[Adjusted]]]): PipelineResult[Vector[PythonModulePart]] = {
+        val summaries = modules.map(read => PythonProgramContext.summary(read.texts, read.program))
+        val texts = modules.flatMap(_.texts.values)
+        lowered(modules.zip(summaries.map(PythonProgramContext.of(_, summaries, texts))))
+      }
+    }
+
+  /** The whole-program stage: the modules lowered with the program's context ([[inProgram]]), the parts joined
+    * ([[PythonToNeutral.joined]]: the unused code before the program's start), member names without their visibility
+    * prefix in all modules ([[PythonMemberVisibility]]), then Python's spellings of built-ins, which the program's own
+    * definitions in all its modules hide.
+    */
+  override val resolving: SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], NeutralProgram] =
+    inProgram.andThen(step("python-join-modules", PipelineLayer.LanguageIndependent, "Join the modules' Python as one program",
+      "Das Python der Module zu einem Programm verbinden")(PythonToNeutral.joined))
       .andThen(step("python-member-visibility", PipelineLayer.LanguageIndependent, "Read member visibility from Python names",
         "Sichtbarkeit von Membern aus Python-Namen lesen")(PythonMemberVisibility(_)))
       .andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
