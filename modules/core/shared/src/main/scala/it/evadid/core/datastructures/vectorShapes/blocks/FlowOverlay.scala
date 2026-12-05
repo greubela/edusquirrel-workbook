@@ -15,12 +15,16 @@ final case class FlowSegment(path: SvgPathBuilder[Double], isActive: Boolean, st
 final case class FlowPath(status: FlowPathStatus, segments: Seq[FlowSegment]) {
   def lastSegment: FlowSegment = segments.last
 
+  /** Whether the path ends hidden (after a `return`): whatever continues it stays hidden. */
+  def hidden: Boolean = segments.lastOption.exists(_.stroke == FlowStroke.Hidden)
+
   def changeLastPath(change: SvgPathBuilder[Double] => SvgPathBuilder[Double]): FlowPath = {
     require(segments.nonEmpty, s"Cannot extend an empty control-flow path: $this")
     FlowPath(FlowPathStatus.Handled, segments.init :+ lastSegment.copy(path = change(lastSegment.path)))
   }
 
-  def appendSegment(segment: FlowSegment): FlowPath = FlowPath(FlowPathStatus.Handled, segments :+ segment)
+  def appendSegment(segment: FlowSegment): FlowPath =
+    FlowPath(FlowPathStatus.Handled, segments :+ (if hidden then segment.copy(stroke = FlowStroke.Hidden) else segment))
 
   def appendSegmentAtEnd(segment: Point[Double] => FlowSegment): FlowPath = appendSegment(segment(lastSegment.path.current))
 }
@@ -121,7 +125,7 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
     def element(path: SvgPathBuilder[Double], paint: BlockPaint) =
       BlockElements.fixedPath(path, BlockElementConfig(paint, rendering.font)) -> path.bounds
     val underlay = backgrounds.map(element(_, paints.controlFlowBackground))
-    val lines = paths.flatMap(_.segments).map(segment => element(segment.path, paints.flow(segment.stroke)))
+    val lines = paths.flatMap(_.segments).filter(_.stroke != FlowStroke.Hidden).map(segment => element(segment.path, paints.flow(segment.stroke)))
     val symbols = decorations.map(decoration =>
       element(decoration.kind.path(decoration.center, rendering.segmentSize), decoration.kind.paint(paints)))
     val all = (underlay ++ lines ++ symbols).toList
@@ -132,6 +136,10 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
 /** The control-flow column of one program row: its background and how it continues the flow paths. */
 enum FlowShape {
   case ProgramStarter, ProgramStopper, Empty, FunctionCall
+  /** A `return` within a method: drawn as the method's end, its path goes on hidden ([[FlowStroke.Hidden]]), so the
+    * rows after it (closing rows) keep their shapes without drawing a flow no run takes.
+    */
+  case Return
   /** A drop slot between statements: no height of its own, the flow passes straight through. */
   case Gap
   case Directed(goesDown: Boolean, isActive: Boolean)
@@ -156,7 +164,7 @@ enum FlowShape {
 
   def minHeightInSegments: Int = this match {
     case Gap => 0
-    case ProgramStarter | ProgramStopper => 3
+    case ProgramStarter | ProgramStopper | Return => 3
     case Empty => 1
     case FunctionCall | Directed(_, _) | DownUp(_) => 2
     case IfElseSplit => 6
@@ -179,6 +187,7 @@ enum FlowShape {
     this match {
       case ProgramStarter => paths.buildControlFlowStart(bounds)
       case ProgramStopper => paths.buildControlFlowStop(bounds)
+      case Return => paths.buildControlFlowStop(bounds, connectorBottom = true)
       case IfElseSplit | RepetitionSplit =>
         paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (false, true)), conditionBeside)
       case IfElseCross => paths.buildControlFlowBackgroundMultipleSize(bounds, List((true, true), (true, true)), false)
@@ -204,13 +213,18 @@ enum FlowShape {
         flow.startNewPathAt(Point(0.0, center.y - lineHeight / 2 - segment))
           .changeFirstOpenPath(_.changeLastPath(_.moveToRel(Dimension(half, height / 2)).lineToRel(Dimension(0.0, height / 2))))
           .addDecoration(FlowDecorationKind.StartTriangle, Point(center.x, center.y - segment / 2))
-      case ProgramStopper =>
-        val height = lineHeight - segment / 2
-        flow.changeFirstOpenPath(_.changeLastPath(_.lineToRel(Dimension(0.0, height / 2)).moveToRel(Dimension(-segment, 0.0))
-          .horizontalLineWithWidth(2 * segment)).copy(status = FlowPathStatus.Finished))
+      case ProgramStopper => flow.changeFirstOpenPath(FlowShape.stopped(_, segment, lineHeight).copy(status = FlowPathStatus.Finished))
+      case Return =>
+        // Drawn as the method's end; the path goes on hidden from where the row ends.
+        flow.changeFirstOpenPath { path =>
+          val start = path.lastSegment.path.current
+          FlowShape.stopped(path, segment, lineHeight)
+            .appendSegment(FlowSegment(SvgPathBuilder(Point(start.x, start.y + lineHeight)), true, FlowStroke.Hidden))
+        }
       case Empty => flow.changeFirstOpenPath(_.changeLastPath(_.moveToRel(Dimension(0.0, lineHeight))))
       case Gap => flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
       case FunctionCall => Directed(true, true).continueFlow(flow, segment, center, lineHeight)
+      case Directed(_, true) if flow.firstOpenPath.hidden => Directed(true, false).continueFlow(flow, segment, center, lineHeight)
       case Directed(down, true) =>
         val (path, arrows) = FlowShape.directed(flow.firstOpenPath, segment, center, lineHeight)
         arrows.foldLeft(flow.changeFirstOpenPath(_ => path))((current, arrow) =>
@@ -337,7 +351,7 @@ enum FlowShape {
             val shortened = second.changeLastPath(_.lineToRel(Dimension(-segment, segment)))
             val combining = SvgPathBuilder(shortened.lastSegment.path.current).horizontalLineWithWidth(2.5 * segment - 2 * half)
               .lineToRel(Dimension(-segment, -segment))
-            FlowPath(FlowPathStatus.Finished, shortened.segments ++ List(FlowSegment(combining, false, FlowStroke.Inactive)) ++ first.segments)
+            FlowPath(FlowPathStatus.Finished, shortened.appendSegment(FlowSegment(combining, false, FlowStroke.Inactive)).segments ++ first.segments)
           }
           .changeLastPaused(_.changeLastPath(_.moveToAbs(end).lineToRel(Dimension(0.0, 2 * segment)).verticalLineWithHeight(extra))
             .copy(status = FlowPathStatus.Handled))
@@ -349,6 +363,12 @@ enum FlowShape {
 object FlowShape {
   /** The width of one control-flow column in segments; its flow line runs in the middle. */
   val columnSegments = 4
+
+  /** `path` ending in the bar of a method's end, halfway down a row of `lineHeight`. */
+  private def stopped(path: FlowPath, segment: Double, lineHeight: Double): FlowPath = {
+    val height = lineHeight - segment / 2
+    path.changeLastPath(_.lineToRel(Dimension(0.0, height / 2)).moveToRel(Dimension(-segment, 0.0)).horizontalLineWithWidth(2 * segment))
+  }
 
   /** A straight row with an arrow per four segments of height; a row of at least three of them still takes one,
     * closer to the line pieces around it.
