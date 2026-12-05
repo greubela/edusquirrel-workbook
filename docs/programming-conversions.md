@@ -53,8 +53,8 @@ and 3 for another language, then `convertible-dependencies`. Raw text converts b
 | --- | --- |
 | one `.java`, `.py` or Snap `.xml` module (any encoding) | converter 1 (`readState`) |
 | one `.evacode` module | the state its JSON serializes, with the given libraries; beside other modules it fails |
-| Java and Python modules, at most one per language | text-based, each module read by `readState` under its path (a library's verbatim Java classes become that library, a module of only such classes and blank modules are left out) |
-| several modules of one language, `.jsh`, Snap beside other modules | the shared tree (`Pipelines.rawToBe` after the same module reading), with a notice |
+| Java and Python modules, several of a language too | text-based, each module read by `readState` under its id (a library's verbatim Java classes become that library, a module of only such classes and blank modules are left out); the texts stay the state |
+| `.jsh`, Snap beside other modules | the shared tree (`Pipelines.rawToBe` after the same module reading), with a notice |
 
 Its `ConvertedState` holds the state and the dependencies
 the conversion yields: `added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called without depending on
@@ -427,6 +427,16 @@ without a tree: declarations, unreadable spans, `balanced`, `code` without comme
   defines reading as written once over a frontend; `Pipelines.java` and `Pipelines.python` are its instances.
   Programs reach it through one dispatch (`Pipelines.parse`, `rawComparable`, `definitionPaths`, `textToNeutral`), a
   text through `textReading`; nothing else picks a language's reading.
+- **Per module.** Each module is parsed alone, its tree cached by its id and text (`ProgramParser.parseModuleStep`), so
+  a program whose classes are modules of their own ([atomic modules](programming-project-formats.md), as the structure
+  editors write new Java classes) parses only an edited module again (`PipelinesSpec`). Normalizing, adjusting and
+  lowering then read a language's modules together, cached by their texts (`TextReading.fromParsed`): Java's and
+  Python's own patterns and lowering use program-wide facts before the neutral layer (the starts `main`, `main2`, …
+  numbered across classes and `MoveMainMethodsToGlobalCode`; static members, global fields and library classes of all
+  classes, `JavaProgramFacts`; Python's imports between its own modules and its unused-code module), so one language's
+  modules are one part. The languages' parts are merged at the language-independent layer (`neutral-merge`) and bound
+  part by part (`ParsedProgramBuilder.bindParts`). Several modules of one language therefore read as one part, modules
+  of different languages as several; moving those facts to binding is open ([GOALS.md](../tmp/pipeline-refactor/GOALS.md)).
 - **One lexer:** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala),
   also for closure, trivia and comments of text the grammars cannot read; `JavaLexer` adds Java's keyword and name
   rules.

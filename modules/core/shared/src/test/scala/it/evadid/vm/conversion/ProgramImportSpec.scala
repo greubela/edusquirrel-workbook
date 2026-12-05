@@ -107,9 +107,12 @@ class ProgramImportSpec extends FunSuite {
       assert(read.modules.exists(_.id.name == "Turtle.java"), read.modules.map(_.id))
       val plan = ProgramImport.plan(read, Set(KnownDependencies.turtle), Java)
       assertEquals((plan.languages, plan.notAllowed), (Vector(Java), Set.empty))
-      assert(plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "several classes are read to the shared tree")
+      assert(!plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "several classes stay text")
       val answer = plan.answer.getOrElse(fail(s"imports: ${plan.conversion.failure}")).asInstanceOf[ProgrammingStateTextBased]
-      assertEquals(answer.definedClasses.keySet, Set("Main", "Helper").map(it.evadid.vm.naming.BeEntityName.fromCodeString), answer.text)
+      assertEquals(answer.modules.map(_.id.name), Vector("Main.java", "Helper.java"), "one module per class file, the library class left out")
+      assertEquals(answer.modules.flatMap(module => ProgrammingStateTextBased(Vector(module), Set.empty).definedClasses.keys).toSet,
+        Set("Main", "Helper").map(it.evadid.vm.naming.BeEntityName.fromCodeString))
+      assertEquals(answer.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
       val withoutTurtle = ProgramImport.plan(read, Set.empty, Java)
       assertEquals(withoutTurtle.notAllowed, Set(KnownDependencies.turtle))
     }

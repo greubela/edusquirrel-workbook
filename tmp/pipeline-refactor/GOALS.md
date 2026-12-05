@@ -80,6 +80,15 @@ mode and selection following commits, Ctrl/Cmd+click navigation
 - `readingPatterns` and `writingPatterns` have no caller outside `vm/conversion` (the pattern catalogue for the docs and
   specs).
 
+## Open (2026-12-05, multi-module work)
+
+- Per-module reading after the parse step: parsing is per module and cached; normalizing, adjusting and lowering read a
+  language's modules together, as Java's and Python's own patterns and lowering use program-wide facts (start numbering
+  `main`, `main2`, …, `MoveMainMethodsToGlobalCode`, `JavaProgramFacts`: static members, global fields, library classes;
+  Python's imports between its own modules). Making each module its own neutral part, so that several modules of one
+  language behave exactly like modules of different languages, needs these decisions moved to binding (a redesign of
+  `JavaToNeutral`/`PythonToNeutral`); not done, to keep behaviour and the Java frontend's pattern files untouched.
+
 ## Maybe in the future
 
 - `d.get(k)` without a default: its missing value `None` has no shared form yet.

@@ -49,6 +49,21 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals((state.availableDependencies, converted.added), (turtle, turtle))
   }
 
+  test("several modules of one language stay a text-based state of those modules, their texts as written") {
+    val start = module("Main.java", SourceKind.JavaCompilationUnit,
+      "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(Helper.twice(5));\n    }\n}\n")
+    val helper = module("Helper.java", SourceKind.JavaCompilationUnit, "// Doubles.\nclass Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
+    val converted = ProgrammingStateConverter.convert(project.RawProgram(Vector(start, helper)), Java, turtle)
+    assert(!converted.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), converted.stepDiagnostics.toString)
+    val state = converted.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(state.modules.map(module => module.id.name -> module.text), Vector("Main.java" -> start.text.trim, "Helper.java" -> helper.text.trim))
+    assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
+    val python = ProgrammingStateConverter.convert(project.RawProgram(Vector(module("box.py", SourceKind.PythonModule, "class Box:\n    side = 2\n"),
+      module("main.py", SourceKind.PythonModule, "print(Box.side)\n"))), Python, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(python.modules.map(_.id.name), Vector("box.py", "main.py"))
+    assertEquals(python.toBeExpression.programExecution.stdout, "2\n")
+  }
+
   test("Java statements and Snap beside other modules are read to the shared tree, with a notice; an Eva module is its state") {
     val loose = module("main.jsh", SourceKind.JavaStatements, "int x = 2;\nSystem.out.println(x * 3);\n")
     val tree = ProgrammingStateConverter.convert(loose, Java, Set.empty)

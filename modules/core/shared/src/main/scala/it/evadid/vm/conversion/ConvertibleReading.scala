@@ -53,10 +53,9 @@ private[conversion] object ConvertibleReading {
     *    modules it fails;
     *  - several modules: each Java compilation unit and Python module read by converter 1 as well (trimmed, Python's
     *    empty blocks with `pass`, a library's verbatim Java classes left out as that library, a module holding only
-    *    such classes dropped); Java and Python modules, at most one of each language (an editor shows one module per
-    *    language), stay text as a text-based state once they read; otherwise (several modules of a language, Java
-    *    statements `.jsh` or Snap projects, which no text-based state holds) the program is read to the shared tree
-    *    ([[Pipelines.rawToBe]]), which a notice reports.
+    *    such classes dropped); Java and Python modules (several of a language too: the text stays the state) stay
+    *    text as a text-based state once they read; otherwise (Java statements `.jsh` or Snap projects, which no
+    *    text-based state holds) the program is read to the shared tree ([[Pipelines.rawToBe]]), which a notice reports.
     */
   private def raw(raw: RawProgram, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = {
     val libraries = dependencies ++ raw.dependencies
@@ -76,7 +75,7 @@ private[conversion] object ConvertibleReading {
         val filled = modules.filterNot(blank)
         this.raw(RawProgram(if filled.isEmpty then modules.take(1) else filled), libraries)
       case modules => Pipeline.continue(texts(modules)) { (read, held) =>
-        if read.forall(module => textKinds(module.format.kind)) && read.groupBy(_.format.kind).forall(_._2.size == 1) then {
+        if read.forall(module => textKinds(module.format.kind)) then {
           val state = ProgrammingStateTextBased(read, libraries ++ held)
           ProgrammingStateConverter.read(state) match {
             case failure: PipelineResult.Failed => failure
@@ -84,8 +83,8 @@ private[conversion] object ConvertibleReading {
           }
         } else Pipelines.rawToBe(RawProgram(read, libraries ++ held)).map(_.program: ProgrammingState).afterWarnings(Vector(StepDiagnostics(rawInfo,
           Vector(PipelineDiagnostic(PipelineMessage(
-            "Several modules of one language, Java statements (.jsh) and Snap projects among modules are read to the shared tree.",
-            "Mehrere Module einer Sprache, Java-Anweisungen (.jsh) und Snap-Projekte unter Modulen werden zum gemeinsamen Baum gelesen."))))))
+            "Java statements (.jsh) and Snap projects among modules are read to the shared tree.",
+            "Java-Anweisungen (.jsh) und Snap-Projekte unter Modulen werden zum gemeinsamen Baum gelesen."))))))
       }
     }
   }

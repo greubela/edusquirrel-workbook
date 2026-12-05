@@ -135,7 +135,8 @@ on the public converter API only:
 - **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
   which also takes an archive with its manifest at the root), pasted code through `readText`, then converted as all
   raw text is ([`convert`](programming-conversions.md#states-and-what-converts-to-them): one module by `readState`, an
-  `.evacode` file by the state's serializer, several BlueJ classes and a `.jsh` to the shared tree).
+  `.evacode` file by the state's serializer, several BlueJ classes as several modules of a text-based state, a `.jsh` to
+  the shared tree).
 - **Detection** (`ProgramImport.detect`): XML holding a Snap project is Snap; otherwise Java or Python, whichever parse
   leaves fewer unreadable spans (`SourceView.unreadable`); ties go to the answer's language, then Java. The user can
   override it.

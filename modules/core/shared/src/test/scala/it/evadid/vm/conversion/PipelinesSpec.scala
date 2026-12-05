@@ -54,6 +54,21 @@ class PipelinesSpec extends FunSuite {
     assert(snap.syntax.isRight, snap.syntax.toString)
   }
 
+  test("each module is parsed and cached alone: changing one class's module parses only that module again") {
+    import it.evadid.vm.conversion.project.*
+    def module(path: String, text: String) =
+      TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)
+    val main = module("Main.java", "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2));\n    }\n}\n")
+    def units(helper: String) = Pipelines.parse(RawProgram(Vector(main, module("Helper.java", helper)))).orThrow match {
+      case ParsedProgram.Java(read) => read.program.classDefinitions
+      case other => fail(s"Java expected: $other")
+    }
+    val before = units("class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
+    val after = units("class Helper {\n    static int twice(int x) { return x + x; }\n}\n")
+    assert(before.head eq after.head, "the unchanged module's tree is the cached one")
+    assert(!(before(1) eq after(1)), "the changed module is read again")
+  }
+
   test("each language's part of a program is bound as it is alone: Java's methods before the fields calling them, Python's empty entry function left out") {
     import it.evadid.vm.conversion.project.*
     import it.evadid.vm.code.defining.BeDefineFunction
