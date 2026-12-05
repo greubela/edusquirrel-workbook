@@ -68,7 +68,7 @@ final case class EvaEditor(
   private val conversion = EvaConversionController(underlyingVar, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
   /** What running changes, which Run and the green flags warn of. */
   private val runWarning: Signal[Option[String]] = conversion.analysed.combineWith(environment.labels.conversion, environment.humanLanguage)
-    .map((analysed, texts, human) => texts.running(analysed.toSeq.flatMap(_.running), human)).distinct
+    .map((analysed, texts, human) => texts.running(analysed.toSeq.flatMap(_.running), human, change => analysed.flatMap(_.code(change)))).distinct
   /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
     * unless it leaves drafts.
     */
@@ -97,8 +97,8 @@ final case class EvaEditor(
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
     tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, snapConfig, context), selected, choose, environment.labels.languages,
-    availability = tab => conversion.target(tab.language).combineWith(environment.labels.conversion, environment.humanLanguage)
-      .map((target, texts, human) => texts.availability(target, human)).distinct,
+    availability = tab => conversion.target(tab.language).combineWith(conversion.analysed, environment.labels.conversion, environment.humanLanguage)
+      .map((target, analysed, texts, human) => texts.availability(target, human, change => analysed.flatMap(_.code(change)))).distinct,
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the

@@ -27,26 +27,34 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
   }
 
   /** A language tab for converting to `target` (the answer as the commit before the switch writes it, drafts included):
-    * disabled while pending and when blocked, warned with its changes. Without an analysis (no worker), the tab is
-    * available and a switch reports its own failure.
+    * disabled while pending and when blocked, warned with its changes, each quoting the `code` it changes. Without an
+    * analysis (no worker), the tab is available and a switch reports its own failure.
     */
-  def availability(target: Status[TargetConversion], human: HumanLanguage): Availability = target match {
+  def availability(target: Status[TargetConversion], human: HumanLanguage,
+      code: ConversionChange => Option[String] = _ => None): Availability = target match {
     case Status.Pending => Availability.Disabled(pending)
     case Status.Failed(_) | Status.Ready(TargetConversion.Lossless) => Availability.Available
     case Status.Ready(TargetConversion.Blocked(error, message)) => Availability.Disabled(describe(EvaConversionFailure(error, message), human))
-    case Status.Ready(TargetConversion.WithChanges(found)) => Availability.Warned(listed(found, human))
+    case Status.Ready(TargetConversion.WithChanges(found)) => Availability.Warned(listed(found, human, code))
   }
 
-  /** `found` under the `changes` heading, one line each, where located prefixed by its definition: `Main.draw(int): …`. */
-  def listed(found: Seq[ConversionChange], human: HumanLanguage): String = listedUnder(changes, found, human)
+  /** `found` under the `changes` heading, one line each: where located, its definition and line, then the `code` it
+    * changes, then what changes: `Main.draw(int), line 4: n++ – An increment i++ becomes i = i + 1.`
+    */
+  def listed(found: Seq[ConversionChange], human: HumanLanguage, code: ConversionChange => Option[String] = _ => None): String =
+    listedUnder(changes, found, human, code)
 
-  /** What running changes (`found`), under the `runChanges` heading; `None` when it changes nothing. */
-  def running(found: Seq[ConversionChange], human: HumanLanguage): Option[String] =
-    Option.when(found.nonEmpty)(listedUnder(runChanges, found, human))
+  /** What running changes (`found`), under the `runChanges` heading as [[listed]]; `None` when it changes nothing. */
+  def running(found: Seq[ConversionChange], human: HumanLanguage, code: ConversionChange => Option[String] = _ => None): Option[String] =
+    Option.when(found.nonEmpty)(listedUnder(runChanges, found, human, code))
 
-  private def listedUnder(heading: String, found: Seq[ConversionChange], human: HumanLanguage): String =
-    (heading +: found.map(change => change.path.map(_.label).filter(_.nonEmpty).fold("")(_ + ": ") + change.message.getInLanguage(human))
-      .distinct.map("• " + _)).mkString("\n")
+  private def listedUnder(heading: String, found: Seq[ConversionChange], human: HumanLanguage,
+      code: ConversionChange => Option[String]): String =
+    (heading +: found.map { change =>
+      val where = (change.path.map(_.label).toSeq ++ change.location.map(at => line.replace("{line}", at.span.startLine.toString)))
+        .filter(_.nonEmpty).mkString(", ")
+      (if where.isEmpty then "" else s"$where: ") + code(change).fold("")(_ + " – ") + change.message.getInLanguage(human)
+    }.distinct.map("• " + _)).mkString("\n")
 }
 
 object EvaConversionTexts {

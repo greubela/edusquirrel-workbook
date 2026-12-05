@@ -150,7 +150,8 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
   the gutter notes, class diagram notes and language tabs (`Availability.Warned`) cover drafts too. Run and the main
   methods' green flags (`EvaEditorContext.run`) warn with what running changes: a program other than Python runs as its
   Python conversion (`EvaConversionController.Analysed.running`, `EvaConversionTexts.running`): a warning icon beside the control's own icon
-  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description. Drafts the forced commit leaves
+  (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description, each change quoting its line and code as
+  the language tabs do; a run that replaces nothing (`Lossless`) shows no warning. Drafts the forced commit leaves
   (`EvaCommitControls.forcedLeft`) disable Run and the flags, naming their definitions
   ([run state](program-analysis-and-execution.md#run-state)).
 - Built-ins: from the same analysis, a line's shared built-ins (`ConversionAnalysis.intrinsics`) are a gutter note of

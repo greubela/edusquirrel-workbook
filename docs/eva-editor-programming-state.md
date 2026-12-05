@@ -46,7 +46,9 @@ The page's analysis worker analyses what a language switch converts (the answer 
 `EvaConversionController` through `ProgramAnalyzer.conversionStatusOf`; a newer answer supersedes a pending analysis.
 While the answer is analysed, the other language tabs are disabled (`aria-disabled`, clicks ignored); a blocked
 language stays disabled with its reason, one converting with changes shows a warning icon listing them
-(`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`). Without a worker the tabs are available and a
+(`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`), each with its definition, line and the code it
+changes (`EvaConversionController.Analysed.code`): `Main.main(String[]), line 4: n++; – An increment i++ becomes i = i + 1.`
+Buttons warn only of what their action changes now; the gutter notes what could change later. Without a worker the tabs are available and a
 switch reports its own failure.
 
 In a workbook a tab click sets the workbook's language, which converts the answer; when that language names the tab's

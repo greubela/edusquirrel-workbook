@@ -135,6 +135,15 @@ object EvaConversionController {
         case None => analysis.reading
       }
 
+    /** The code `change` changes as the analysed answer has it: its first line, trimmed and shortened to
+      * [[quotedLength]] characters; `None` where it is not located in a module of the answer.
+      */
+    def code(change: ConversionChange): Option[String] =
+      change.location.flatMap(at => at.module.fold(onlyModule)(analysedModule)
+        .filter(found => at.span.end <= found.text.length).map(found => at.span.text(found.text)))
+        .flatMap(_.linesIterator.map(_.trim).find(_.nonEmpty))
+        .map(first => if first.length <= quotedLength then first else first.take(quotedLength - 1) + "…")
+
     /** The module of a Java or Python answer that the editor's module `module` was analysed as, with its text, which the
       * analysis's locations in that module refer to: the module of that id, else the answer's only module (the forced
       * commit renamed it); `None` for another answer.
@@ -147,5 +156,14 @@ object EvaConversionController {
         })
         case _ => None
       }
+
+    /** The only module of a Java or Python answer. */
+    private def onlyModule: Option[it.evadid.vm.conversion.project.TextBasedProgramModule] = state match {
+      case ProgrammingStateTextBased(Vector(only), _) => Some(only)
+      case _ => None
+    }
   }
+
+  /** The most characters of code a listed change quotes ([[Analysed.code]]). */
+  val quotedLength: Int = 40
 }
