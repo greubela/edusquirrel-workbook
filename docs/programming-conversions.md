@@ -53,8 +53,8 @@ and 3 for another language, then `convertible-dependencies`. Raw text converts b
 | --- | --- |
 | one `.java`, `.py` or Snap `.xml` module (any encoding) | converter 1 (`readState`) |
 | one `.evacode` module | the state its JSON serializes, with the given libraries; beside other modules it fails |
-| Java and Python modules, several of a language too | text-based, each module read by `readState` under its id (a library's verbatim Java classes become that library, a module of only such classes and blank modules are left out); the texts stay the state |
-| `.jsh`, Snap beside other modules | the shared tree (`Pipelines.rawToBe` after the same module reading), with a notice |
+| Java (`.java`, `.jsh`) and Python modules, several of a language too | text-based, each module read by `readState` under its id (a library's verbatim Java classes become that library, a module of only such classes and blank modules are left out); the texts stay the state |
+| Snap beside other modules | the shared tree (`Pipelines.rawToBe` after the same module reading), with a notice |
 
 Its `ConvertedState` holds the state and the dependencies
 the conversion yields: `added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called without depending on

@@ -18,12 +18,13 @@ final case class CodeComponentEditorState(
 
 - **Several modules:** the editors edit one module at a time (`focused`, a one-module program the drafts and all commit
   logic are keyed in); the class diagram is the union of all modules' classes (`diagram`, `whole`; Python's module box
-  is `ProgrammingStateTextBased.scriptModule`'s). Choosing a class of another module commits the drafts, then focuses
-  its module (`CodeComponentCommits.focusOn`, `focusedOn`; a draft that cannot commit keeps the focus). A commit writes
-  the focused module back in place (`committed`). A Java class added in the diagram is a module of its own, named after
-  the class (`withModule`, `ModuleId.named`, a MAJOR change after the drafts commit). Program Mode of several modules
-  asks first: what merging them reports (`ProgrammingStateConverter.mergeModules`), «Merge and display» (a MINOR change)
-  or «Show the classes» (Class Mode).
+  is `ProgrammingStateTextBased.scriptModule`'s; every module holding module code, `SourceKind.holdsModuleCode`, has
+  its box: Python's modules and a `.jsh` module's loose statements, written back as loose statements without a class).
+  Choosing a class of another module commits the drafts, then focuses its module (`CodeComponentCommits.focusOn`,
+  `focusedOn`; a draft that cannot commit keeps the focus). A commit writes the focused module back in place
+  (`committed`). A Java class added in the diagram is a module of its own, named after the class (`withModule`,
+  `ModuleId.named`, a MAJOR change after the drafts commit); classes a commit adds beside a `.java` module's class move
+  to modules of their own (`splitOff`), a `.jsh` module keeps them. There is no merged view of several modules.
 - **Renames:** a commit of the focused module that removes one class and adds one renames the module (any route: class
   editor, full source, a structure dialog), never a deletion plus an addition: the module keeps its position and its
   text, and its path follows the class when it was derived from it, is a UUID, or names a Java file whose public class

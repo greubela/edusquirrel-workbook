@@ -100,7 +100,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     await editor.locator('.cm-content').click();
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
     assert.equal(await page.evaluate(() => appearanceProbe.view.state.doc.toString()), original, 'undo survives theme changes');
-    // The class diagram is UML Mode's, its classes on top of each other; the side panel has none.
+    // The class diagram is UML Mode's, its classes not overlapping; the side panel has none.
     const sidePanel = page.locator('dialog[open] .editor-side-panel');
     assert.equal(await sidePanel.getByRole('tab', {name: 'Class diagram', exact: true}).count(), 0, 'no class diagram side tab');
     assert.equal(await editor.locator('.uml-class').count(), 0, 'the class editor shows no diagram');
@@ -120,16 +120,28 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       'a Java-only editor shows no language tabs');
     await diagramEntry('square(side: int)').click();
     await waitForDocumentPrefix('static void square(int side)');
-    const square = await page.evaluate(() => {
-      globalThis.methodNumberingView = EduSquirrelCodeMirrorLibraries.EditorView
-        .findFromDOM(document.querySelector('dialog[open] .cm-editor'));
-      return methodNumberingView.state.doc.toString();
-    });
+    const square = await page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .cm-editor')).state.doc.toString());
     assert(original.includes(stored(square)));
-    await checkFirstLine(original.slice(0, original.indexOf(stored(square))).split(/\r\n|\r|\n/).length);
+    const squareFirstLine = original.slice(0, original.indexOf(stored(square))).split(/\r\n|\r|\n/).length;
+    await checkFirstLine(squareFirstLine);
     await diagramEntry('main(args: String[])').click();
     await waitForDocumentPrefix(main);
     await checkFirstLine(mainFirstLine);
+    // Ctrl/Cmd+click on a call switches functions without leaving Function Mode, in the mounted function editor.
+    const call = await page.evaluate(() => {
+      globalThis.methodNumberingView = EduSquirrelCodeMirrorLibraries.EditorView
+        .findFromDOM(document.querySelector('dialog[open] .cm-editor'));
+      const at = methodNumberingView.state.doc.toString().indexOf('square(') + 2;
+      const box = methodNumberingView.coordsAtPos(at);
+      return {x: box.left + 1, y: (box.top + box.bottom) / 2};
+    });
+    const linkKey = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await page.keyboard.down(linkKey);
+    await page.mouse.click(call.x, call.y);
+    await page.keyboard.up(linkKey);
+    await waitForDocumentPrefix('static void square(int side)');
+    await checkFirstLine(squareFirstLine);
     assert(await page.evaluate(() => methodNumberingView === EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .cm-editor'))), 'switching functions reuses the mounted function editor');
     await editor.getByRole('tab', {name: 'Class', exact: true}).click();
@@ -139,8 +151,9 @@ test('Java method editing, diagram navigation and theme changes preserve source 
     'diagram navigation preserves the full program');
     await openDiagram();
     const boxes = await diagramPanel.locator('.uml-class').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
-    for (let index = 1; index < boxes.length; index++)
-      assert(boxes[index].top >= boxes[index - 1].bottom - 1, 'the classes stand on top of each other');
+    for (const [index, box] of boxes.entries()) for (const other of boxes.slice(index + 1))
+      assert(box.right <= other.left + 1 || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1,
+        'the classes do not overlap');
     await page.locator('.fullscreen-close-button').click();
     await open.last().click();
     await editor.getByRole('tab', {name: 'Class', exact: true}).click();

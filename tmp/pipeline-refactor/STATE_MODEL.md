@@ -141,12 +141,12 @@ names project downloads); Eva adds its tab switches when it creates an editor (`
 
 Several modules of one language stay (user, 2026-12-05): the structure editors edit them one at a time
 (`CodeComponentEditorState`: `focus` names the edited module, choosing a class of another module in the diagram commits
-the drafts and focuses that module; the diagram is the union of all modules' classes, Python's module box the first
-module holding module code); `convertModule` keeps a converted module as its own module. A class added in the Java
+the drafts and focuses that module; the diagram is the union of all modules' classes and a box per module holding
+module code: Python's, a `.jsh` module's loose statements); `convertModule` keeps a converted module as its own module. A class added in the Java
 diagram is a module of its own (`ModuleId.named`). A commit writes the focused module back in place: one that removes
 one class and adds one is a rename, the module keeping its position and following the class's name
-(`ModuleId.renamed`; a clashing path stays, with a notice). Program mode of several modules asks first, then merges
-them (`ProgrammingStateConverter.mergeModules`, step `modules-merge`, a MINOR change): all modules read as one program
+(`ModuleId.renamed`; a clashing path stays, with a notice). The editors have no merged view (Function, Class and UML
+modes); `ProgrammingStateConverter.mergeModules` (step `modules-merge`) stays in core: all modules read as one program
 and written once by the language's writer, a notice naming the merge; a class or function several modules define
 refuses it with their names.
 

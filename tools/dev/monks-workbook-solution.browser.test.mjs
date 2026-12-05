@@ -110,16 +110,16 @@ test('the monk workbook\'s interaction types can be solved through the UI and tu
       await interaction(id).getByRole('button', {name: editor['Editor-OpenEditor'], exact: true}).click();
       const dialog = page.locator('dialog[open]');
       await dialog.getByRole('tab', {name: 'Java', exact: true}).click();
-      // These fixtures replace the whole program, rather than a class or method fragment.
-      await dialog.getByRole('tab', {name: editor['CodeComponentEditor-ModeFull'], exact: true}).click();
-      // Choosing a mode shows the class diagram beside the editor; the grading is the side panel's first tab.
+      // These fixtures replace the whole class, the program's only one.
+      await dialog.getByRole('tab', {name: editor['CodeComponentEditor-ModeClass'], exact: true}).click();
+      // The grading is the side panel's first tab.
       await dialog.locator('.editor-side-panel [role=tab]').first().click();
       // Wait for native CodeMirror; its temporary fallback can disappear during fill.
-      const code = dialog.locator('.java-function-editor__source .cm-content:visible');
+      const code = dialog.locator('.java-function-editor__class .cm-content:visible');
       const submit = async source => {
         await code.fill(source);
         await page.waitForFunction(expected => {
-          const node = document.querySelector('dialog[open] .java-function-editor__source .cm-editor');
+          const node = document.querySelector('dialog[open] .java-function-editor__class .cm-editor');
           const view = node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
           return view?.state.doc.toString() === expected;
         }, source);

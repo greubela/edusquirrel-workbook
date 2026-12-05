@@ -10,6 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.analysis.SourceWarning
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
+import it.evadid.vm.conversion.layer.StructurePath
 
 /** What the worker's analysis (`analyzer`) of a [[CodeComponentEditor]]'s shown program finds: located warnings, the
   * «unknown» classes and the main methods; and whether its sources can be read structurally ([[structureReady]]).
@@ -51,4 +52,12 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
 
   /** The main methods of [[located]]. */
   val mains: Signal[Vector[MainEntry]] = located.map(_._1).distinct
+
+  /** The main methods of every module, which the diagram flags: the last ones stay as [[located]]'s do. */
+  val allMains: Signal[Set[StructurePath]] = ProgramAnalyzer.latest(
+    analysis.combineWith(structureReady).map {
+      case (Status.Ready(result), true) => Status.Ready(result.mains.map(_.path).toSet)
+      case (Status.Failed(reason), true) => Status.Failed(reason)
+      case _ => Status.Pending
+    }, Set.empty[StructurePath])(identity).distinct
 }

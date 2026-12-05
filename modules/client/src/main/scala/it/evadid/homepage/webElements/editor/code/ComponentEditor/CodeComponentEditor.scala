@@ -193,12 +193,16 @@ final class CodeComponentEditor(
   /** Switching the editor (its mode or entry) commits the drafts first. */
   private def switchTo(mode: Mode): Unit = { commits.forceCommit(); navigation.switchTo(mode) }
   /** A diagram click: an entry of another module is chosen only once the focused module's drafts are committed, as
-    * focusing its module needs ([[CodeComponentEditorState.focusedOn]]).
+    * focusing its module needs ([[CodeComponentEditorState.focusedOn]]). The state a click's commit and focus set is
+    * written after the click's transaction, so whether the module is focused is read from what focusing returns.
     */
   private val choose: Observer[UmlEntityKey] = Observer { key =>
-    commits.forceCommit()
-    val current = state.now()
-    if current.diagram.moduleOf(key).forall(_ == current.focus) || !current.pending then navigation.choose.onNext(key)
+    state.now().diagram.moduleOf(key).filter(_ != state.now().focus) match {
+      case Some(module) => if commits.focusOn(module).focus == module then navigation.choose.onNext(key)
+      case None =>
+        commits.forceCommit()
+        navigation.choose.onNext(key)
+    }
   }
 
   /** The definition the editor shows of `current`: what the navigation shows in its committed program, or the whole
@@ -239,7 +243,7 @@ final class CodeComponentEditor(
     information = marking.diagramInformation,
     unknown = analysis.unknownClasses,
     editable = structureReady,
-    mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(analysis.mains.map(_.map(_.path).toSet).distinct, Observer(run), runState)))
+    mainFlags = runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)))
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, overlays)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, overlays)
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */

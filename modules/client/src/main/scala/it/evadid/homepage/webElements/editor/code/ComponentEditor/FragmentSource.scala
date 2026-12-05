@@ -8,6 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 
 /** A structured answer `S` as the named sources a [[FragmentCodeEditor]] edits: its classes and its module code
@@ -37,6 +38,11 @@ trait FragmentSource[S] {
   /** Whether `code` closes its brackets, strings and comments. */
   def balanced(code: String): Boolean
 
+  /** `code` as a source holding a whole module reads it when typed ([[updated]]): Python's open blocks with `pass`. The
+    * editor keeps its text while the source shows that reading of it.
+    */
+  def asTyped(code: String): String = code
+
   /** Whether `shown` held nothing to commit, or the committed program changed (a commit, whole or in parts) between
     * `shown` and `current`.
     */
@@ -55,11 +61,16 @@ object FragmentSource {
     def committedSince(shown: CodeComponentEditorState, current: CodeComponentEditorState): Boolean =
       shown.fullProgram != current.fullProgram || shown.focus != current.focus || !shown.pending
 
-    /** A class is stored under the class its source declares ([[ProgramOwners.keyAfter]]). */
-    def updated(state: CodeComponentEditorState, owner: BeEntityName, code: String): (CodeComponentEditorState, BeEntityName) = {
-      val key = ProgramOwners.keyAfter(language, owner, code, state.owners.map(_._1).filterNot(_ == owner))
-      (state.withOwners(state.owners.map((name, value) => if name == owner then key -> code else name -> value)), key)
-    }
+    /** A class is stored under the class its source declares ([[ProgramOwners.keyAfter]]). The module code of a module
+      * holding nothing else is its full source, read as typed there ([[CodeComponentEditorState.withText]]: Python's
+      * open blocks with `pass`).
+      */
+    def updated(state: CodeComponentEditorState, owner: BeEntityName, code: String): (CodeComponentEditorState, BeEntityName) =
+      if owner == PythonMethodEditing.module && state.owners.map(_._1) == Vector(owner) then (state.withText(code), owner)
+      else {
+        val key = ProgramOwners.keyAfter(language, owner, code, state.owners.map(_._1).filterNot(_ == owner))
+        (state.withOwners(state.owners.map((name, value) => if name == owner then key -> code else name -> value)), key)
+      }
   }
 
   val java: FragmentSource[CodeComponentEditorState] = new Owners(Java) {
@@ -70,6 +81,7 @@ object FragmentSource {
   }
 
   val python: FragmentSource[CodeComponentEditorState] = new Owners(Python) {
+    override def asTyped(code: String): String = ProgrammingStateTextBased.fromRaw(code, Python, Set.empty).text
     def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
     def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
       if owner == PythonMethodEditing.module then Some(state.mainScript) else state.definedClasses.get(owner)

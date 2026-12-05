@@ -108,19 +108,17 @@ module (`CrossLanguageCallsSpec`: VM, CPython as Pyodide runs it, written as one
 Remaining: loose Java code (`.jsh`) of several modules is lowered per module (a local declared in one `.jsh` is no longer
 known to the next one's lowering); `Owner.name` reads that decide a Python class attribute's staticness and the built-in
 hiding of `intrinsics-read-*` look at the language's own modules only, not at other languages'; the interpreter runs
-no object operations, so object programs across languages are checked as Python only; a `.jsh` module still converts
-to the shared tree (`convertible-raw-text`) instead of staying a text module: the reading already takes it (adding
-`JavaStatements` to `ConvertibleReading.textKinds`, not read alone by converter 1, changes only the tests expecting the
-tree), but an imported `.jsh` would then be a Java answer whose module the structure editors cannot own
-(`ProgramOwners` knows classes, not loose statements), so it waits for the editors.
+no object operations, so object programs across languages are checked as Python only. Done: a `.jsh` module stays a
+text module (`ConvertibleReading.textKinds`, not read alone by converter 1); the structure editors own its loose
+statements as module code (`SourceKind.holdsModuleCode`, the box `Main`).
 
 ## Open (2026-12-05, multi-module work)
 
 - Structure editors of several modules (done: one module at a time, union diagram, class modules, renames following the
-  path, merging for Program mode). Open: located warnings (`SourceWarning` has no module, so a program of several
+  path; Function, Class and UML modes, no merged view; one box per module holding module code). Open: located warnings (`SourceWarning` has no module, so a program of several
   modules shows none; main flags carry their module), a Python program of several modules runs as its written
-  conversion rather than as written, the module code of Python modules other than the first one holding module code is
-  reached through Program mode only, and a class several modules define is drawn and edited from the first.
+  conversion rather than as written, a class several modules define is drawn and edited from the first, and so is the
+  box `Main` of two Java modules with classless loose code.
 
 ## Maybe in the future
 

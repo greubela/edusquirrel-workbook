@@ -26,7 +26,7 @@ async function scenario(run) {
   finally { await Promise.all(pages.map(page => page.context().close())); }
 }
 
-/** The workbook design page in English with the editor of its `which` ('first' or 'last') program open in Full Mode,
+/** The workbook design page in English with the editor of its `which` ('first' or 'last') program open in Class Mode,
   * in the editor's `language` tab when one is named. */
 async function openEditor(pages, {which = 'last', language, deviceScaleFactor = 1} = {}) {
   const page = await browser.newPage({viewport: {width: 1440, height: 1000}, colorScheme: 'light', deviceScaleFactor});
@@ -63,12 +63,22 @@ async function openEditor(pages, {which = 'last', language, deviceScaleFactor = 
     while (await tab.getAttribute('aria-selected') !== 'true') { await tab.click(); await page.waitForTimeout(200); }
   }
   await editor.locator('.cm-content').waitFor();
-  await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+  await editor.getByRole('tab', {name: 'Class', exact: true}).click();
   await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
-  return {page, editor, panel: page.locator('dialog[open] .editor-side-panel'), errors};
+  await nativeEditor(page);
+  return {page, editor, panel: page.locator('dialog[open] .editor-side-panel'), uml: editor.locator('.java-function-editor__uml'), errors};
 }
 
-/** Replaces the open editor's whole text with `program`. */
+/** Waits until the shown editor is native CodeMirror (a mode switch mounts a new one). */
+async function nativeEditor(page) {
+  await page.waitForFunction(() => {
+    const node = document.querySelector('dialog[open] .eva-editor .cm-editor');
+    return !!(node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node));
+  });
+}
+
+/** Replaces the open editor's whole text with `program`: in Java's Class Mode, the classes typed beside the shown one
+  * get modules of their own when committed. */
 async function write(page, program) {
   await page.evaluate(program => {
     const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
@@ -132,15 +142,16 @@ async function runEntries(page, panel, editor, status) {
 
 describe('main flags', {concurrency: true}, () => {
   test('each main method has a green flag at the far right of its class diagram row and in the gutter of its first line that runs only that main', () => scenario(async openEditor => {
-    const {page, editor, panel, errors} = await openEditor();
-    // The program gets a second class with a main method of its own.
-    await write(page, program);
-    await panel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
-    const flags = panel.locator('.uml-entry__run');
-    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .editor-side-panel .uml-entry__run').length === 2);
+    const {page, editor, panel, uml, errors} = await openEditor();
+    const mode = name => editor.getByRole('tab', {name, exact: true}).click();
+    // The program gets a second class with a main method of its own, in a module of its own.
+    await written(page, program, 1);
+    await mode('UML');
+    const flags = uml.locator('.uml-entry__run');
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .java-function-editor__uml .uml-entry__run').length === 2);
     assert.deepEqual(await flags.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
       ['Run this main method: Drawing.main(String[])', 'Run this main method: Other.main(String[])']);
-    const rows = panel.locator('.uml-class__member--main');
+    const rows = uml.locator('.uml-class__member--main');
     // An entry's text may end in the warning sign of what converting changes there.
     assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(node => node.firstElementChild.textContent.replace('⚠', ''))),
       ['+main(args: String[])', '+main(args: String[])'], 'only the main methods have flags');
@@ -155,9 +166,10 @@ describe('main flags', {concurrency: true}, () => {
         green: icon.backgroundImage.includes('flag.svg') && (icon.maskImage ?? icon.webkitMaskImage ?? 'none') === 'none'};
     });
     assert.deepEqual(placement, {afterLabel: true, atRight: true, sameLine: true, green: true});
-    const selectedBefore = await panel.locator('.uml-entry[aria-pressed=true]').allTextContents();
-    // While what running executes is analysed, at first and after the commit, the flags are disabled.
-    await committed(page, 2);
+    const selectedBefore = await uml.locator('.uml-entry[aria-pressed=true]').allTextContents();
+    // While what running executes is analysed, the flags are disabled.
+    await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .java-function-editor__uml .uml-entry__run')]
+      .every(flag => !flag.disabled), undefined, {timeout: 120000});
     await flags.nth(1).click();
     assert.equal(await panel.getByRole('tab', {name: 'Program output', exact: true}).getAttribute('aria-selected'), 'true',
       'a flag shows the program output');
@@ -167,14 +179,18 @@ describe('main flags', {concurrency: true}, () => {
     assert(!log.includes('first\n'), log);
     assert.match(log, /only Other\.main was run/);
     assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Started at Other.main(String[])');
-    await panel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
-    assert.deepEqual(await panel.locator('.uml-entry[aria-pressed=true]').allTextContents(), selectedBefore,
+    assert.deepEqual(await uml.locator('.uml-entry[aria-pressed=true]').allTextContents(), selectedBefore,
       'running a main does not choose its row');
 
-    // The editor's run gutter flags the first line of each main method, beside that line, and a click runs that main.
+    // The editor's run gutter flags the first line of each main method of the shown class, beside that line, and a
+    // click runs that main.
     const gutterFlags = editor.locator('.cm-edusquirrel-run-flag');
-    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag').length === 2);
-    const gutter = await gutterFlags.evaluateAll(nodes => nodes.map(node => {
+    const header = name => uml.locator(`.uml-class[data-uml-class="${name}"] .uml-class__header .uml-entry`);
+    // The flags once the one of the shown class's main is on `line` (it follows the shown text).
+    const gutter = async line => { await flagsUntil(page, 1, false);
+      await page.waitForFunction(line => document.querySelector('dialog[open] .eva-editor .cm-edusquirrel-run-flag')
+        ?.getAttribute('data-line') === String(line), line);
+      return gutterFlags.evaluateAll(nodes => nodes.map(node => {
       const line = Number(node.getAttribute('data-line'));
       const shown = node.closest('.cm-editor').querySelectorAll('.cm-line')[line - 1].getBoundingClientRect();
       const flag = node.getBoundingClientRect();
@@ -182,10 +198,19 @@ describe('main flags', {concurrency: true}, () => {
       return {line, label: node.getAttribute('aria-label'), beside: flag.right <= shown.left &&
         Math.abs((flag.top + flag.bottom) / 2 - (shown.top + shown.bottom) / 2) <= 3,
         green: icon.backgroundImage.includes('flag.svg') && flag.width > 0};
-    }));
-    assert.deepEqual(gutter, [
-      {line: 2, label: 'Run this main method: Drawing.main(String[])', beside: true, green: true},
-      {line: 11, label: 'Run this main method: Other.main(String[])', beside: true, green: true}]);
+    })); };
+    // The line of the shown text that holds `code`.
+    const lineOf = code => page.evaluate(code => EduSquirrelCodeMirrorLibraries.EditorView
+      .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor')).state.doc.toString().split('\n')
+      .findIndex(line => line.includes(code)) + 1, code);
+    await header('Other').click();
+    await nativeEditor(page);
+    assert(await lineOf('static void helper()') > 0, 'the class keeps its other methods');
+    const otherMain = await lineOf('public static void main');
+    assert.deepEqual(await gutter(otherMain), [{line: otherMain, label: 'Run this main method: Other.main(String[])', beside: true, green: true}]);
+    await mode('UML');
+    await header('Drawing').click();
+    assert.deepEqual(await gutter(2), [{line: 2, label: 'Run this main method: Drawing.main(String[])', beside: true, green: true}]);
     await gutterFlags.first().click();
     assert.equal(await panel.getByRole('tab', {name: 'Program output', exact: true}).getAttribute('aria-selected'), 'true',
       'a gutter flag shows the program output');
@@ -198,17 +223,20 @@ describe('main flags', {concurrency: true}, () => {
     // Moving the main methods to global code is no relevant change: Run and the flags do not warn, nothing is noted.
     const run = panel.locator('.programming-execution button').first();
     assert.equal(await run.locator('.programming-execution__warning').count(), 0, 'Run does not warn of moving the mains');
-    await panel.getByRole('tab', {name: 'Class diagram', exact: true}).click();
-    assert.equal(await panel.locator('.uml-entry__note, .uml-entry__run-warning').count(), 0, 'the diagram notes no change');
+    await mode('UML');
+    assert.equal(await uml.locator('.uml-entry__note, .uml-entry__run-warning').count(), 0, 'the diagram notes no change');
     // A relevant change (a compound assignment) is held back from the pause; the flags and Run warn of committing it.
+    await mode('Class');
+    await nativeEditor(page);
     await page.evaluate(() => {
       const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
       const at = view.state.doc.toString().indexOf('System.out.println("first");');
       view.dispatch({changes: {from: at, insert: 'int x = 1;\n    x += 2;\n    '}});
     });
-    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .editor-side-panel .uml-entry__run-warning').length === 2);
-    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag--warning').length === 2);
-    assert.match(await flags.first().evaluate(flag => document.getElementById(flag.getAttribute('aria-describedby')).textContent), /x op= y/);
+    // (Switching to UML Mode would commit it.)
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag--warning').length === 1);
+    assert.match(await gutterFlags.first().evaluate(flag => flag.title ||
+      document.getElementById(flag.getAttribute('aria-describedby'))?.textContent), /x op= y/);
     await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
     await run.locator('.programming-execution__warning').waitFor();
     const runIcons = await run.evaluate(button => {
@@ -223,20 +251,19 @@ describe('main flags', {concurrency: true}, () => {
   }));
 
   test('Run and the green flags are greyed out with the reason while what a draft commits cannot run', () => scenario(async openEditor => {
-    const unavailable = 'This program cannot currently be executed with the shared programming model.';
-    const unread = (line, text) => `${unavailable}\n• line ${line}: “${text}” cannot be read: please check its syntax. ` +
-      'This statement can neither run nor be converted.';
+    const unavailable = 'Your changes cannot be committed and run like this';
     // PythonCodeComponentEditorSpec and JavaCodeComponentEditorSpec cover unreadable and left drafts in jsdom; here a
-    // Java draft swallowing the next class makes the program a draft, which a forced commit writes; as that program
-    // does not read, it cannot run: Run and every flag say what cannot be read, and where.
+    // Java draft leaving a bracket open in a method (its class is a module of its own) is a draft a commit leaves; as it
+    // changes how the code after it reads, the program cannot run with it: Run and the flag say which draft.
     const java = await openEditor();
-    await written(java.page, program, 2);
+    await written(java.page, program, 1);
     await replace(java.page, 'System.out.println("first");', 'if (true) {\n    System.out.println("first");');
-    await flagsUntil(java.page, 2, true);
-    const swallowed = unread(1, 'public class Drawing {');
+    await flagsUntil(java.page, 1, true);
+    const left = `${unavailable}, as they change how the code after them reads (e.g. an unclosed bracket, string or comment):\n` +
+      '• Drawing.main(String[])';
     assert.deepEqual(await runEntries(java.page, java.panel, java.editor, unavailable),
-      {run: {disabled: true, title: swallowed, greyed: true, status: swallowed},
-        flags: [{disabled: true, title: swallowed, greyed: true}, {disabled: true, title: swallowed, greyed: true}]});
+      {run: {disabled: true, title: left, greyed: true, status: left},
+        flags: [{disabled: true, title: left, greyed: true}]});
     assert.deepEqual(java.errors, []);
   }));
 
