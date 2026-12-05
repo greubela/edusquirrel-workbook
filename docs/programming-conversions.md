@@ -282,7 +282,9 @@ The node families are typed by their layer ([`Phase`](../modules/core/shared/src
 `JavaStatement[Parsed]` … `PythonStatement[Adjusted]`); each layer change is a total `PhaseRewrite`. Normalizing
 (`NormalizeJava`, `NormalizePython`) removes shorthand (`x op= y`, Java's `++`, Python's `a < b < c`; Java's `/=` and
 `%=` keep their narrowing as `JavaNarrowed`); a Java method declared inside a method, which Java rejects but students
-write, becomes a method of its own named `outer_inner` before it, and the calls of it within the outer method call it
+write, becomes a method of its own named `outer_inner` before it, wherever in the body (any block, at any depth) it
+stands; it stays in the class holding the outermost enclosing method (a local or anonymous class for their methods), and
+the calls of it within its block (block scoping, inner declarations shadow) call it
 ([`LiftNestedMethods`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/LiftNestedMethods.scala),
 `LiftNestedMethodsSpec`). Adjusting (`AdjustJavaUnsupported`, `AdjustPythonUnsupported`, rules in
 [`JavaUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaUnsupported.scala) and
@@ -375,7 +377,7 @@ Patterns have no inverse: writers write the form they produce. Each frontend lis
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name` | yes |
-| | | `java-lift-nested-methods` (a method inside a method becomes `outer_inner`) | yes |
+| | | `java-lift-nested-methods` (a method declared in any block of a method becomes `outer_inner` in the same class) | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators` (`s.isEmpty()` is written `s.equals("")`), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | yes |
