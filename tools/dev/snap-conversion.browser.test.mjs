@@ -103,7 +103,7 @@ test('native Snap exports retain execution behavior through shared parsing and P
           const metaInformation = {...recorded, availableDependencies:[...new Set([...(recorded.availableDependencies ?? []), ...libraries])]};
           return {$type:'SnapStructured',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},metaInformation}};
         };
-        window.pythonState = code => ({$type:'TextBased',value:{modules:[{path:'main.py',kind:'python-module',text:code}],
+        window.pythonState = code => ({$type:'TextBased',value:{modules:[{id:{$type:'PathBased',path:'main.py'},kind:'python-module',text:code}],
           dependencies:libraries}});
       });
       const native = await page.evaluate(async ({name, xml}) => {
