@@ -9,12 +9,14 @@ import it.evadid.workbook.abstractions.InteractionFormat.{TextInputWithLlmGradin
   TextInteractionFormat, LabeledCheckboxInteractionFormat, SqlCommandExerciseFormat}
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, PseudoProgrammingState}
 
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, WorkbookContent}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.sql.DatabaseHistoryFormat.*
@@ -787,6 +789,102 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       assertEquals(fetchVia(fetchRequest(storage, keys = Seq("per_cent%under", "missing")), logger).fetchedElements, Map.empty)
       assertEquals(fetchVia(fetchRequest(storage, keys = keys.take(2)), logger).fetchedElements.keySet,
         keys.take(2).map(context.toSyncContext).toSet)
+    }
+  }
+
+  /** A history the version deployed for the GdP course wrote (`GdpDeployedData`):
+    * core's sample of every kind of program, with its runs, stored as that version stored it.
+    */
+  private object Deployed {
+    type Program = InteractionFormat.ProgrammingExerciseFormat.type
+    val format: Program = InteractionFormat.ProgrammingExerciseFormat
+    private val text = Using.resource(scala.io.Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using scala.io.Codec.UTF8))(_.mkString)
+    /** Each event as that version wrote it, with the event it reads as. */
+    val events: Seq[(ujson.Value, InteractionEvent[Program])] = ujson.read(text)("historyJson")("events")("values").arr.toSeq
+      .map(json => json -> InteractionFormat.codecsFor(format).eventSerializer.deserialize(json.render()))
+    val ids: Set[EventId] = events.map(_._2.eventId).toSet
+
+    /** Writes the history into `storage`'s tables directly, as the deployed server did. */
+    def seed(storage: DatabaseHistoryFormat): Unit = MysqlTestDatabase.withConnection { connection =>
+      def insert(sql: String, values: String*): Unit = Using.resource(connection.prepareStatement(sql)) { statement =>
+        values.zipWithIndex.foreach((value, index) => statement.setString(index + 1, value))
+        statement.executeUpdate()
+      }
+      val contextKey = HistorySql.identity(sync)
+      storage match {
+        case BlobFormat =>
+          insert("INSERT INTO blob_history (program_id,scenario_id,user_id,variable_id,format,history_json) VALUES (?,?,?,?,?,?)",
+            (contextKey ++ Seq(format.name, ujson.read(text)("historyJson").render()))*)
+        case RelationalFormat =>
+          insert("INSERT INTO sync_context_id (program_id,scenario_id,user_id,variable_id,format) VALUES (?,?,?,?,?)",
+            (contextKey :+ format.name)*)
+          val syncId = scalar("SELECT id FROM sync_context_id").toString
+          events.foreach { (json, event) =>
+            val row = Seq(syncId, event.eventId.value, DefaultSerializer.instantText(event.timestamp), json.render())
+            event match {
+              case _: AnswerChangedEvent[Program] =>
+                insert("INSERT INTO answer_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)", row*)
+              case _: GradingEvent[Program] =>
+                insert("INSERT INTO grading_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)", row*)
+              case _: ScaffoldingEvent[Program] =>
+                insert("INSERT INTO scaffolding_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)", row*)
+              case annotation: AnnotationEvent[Program] =>
+                insert("INSERT INTO annotation_event (sync_id,event_id,timestamp_nano,serialized_data,annotation_format) VALUES (?,?,?,?,?)",
+                  (row :+ annotation.format.name)*)
+            }
+          }
+      }
+    }
+
+    /** Every stored event row's ID and JSON text; one row of the whole history for the blob layout. */
+    def rows(storage: DatabaseHistoryFormat): Map[String, String] = MysqlTestDatabase.withConnection { connection =>
+      val queries = storage match {
+        case BlobFormat => Seq("SELECT variable_id,history_json FROM blob_history")
+        case RelationalFormat => Seq("answer_event", "grading_event", "scaffolding_event", "annotation_event")
+          .map(table => s"SELECT event_id,serialized_data FROM $table")
+      }
+      queries.flatMap(sql => Using.resource(connection.createStatement())(statement => Using.resource(statement.executeQuery(sql)) { rows =>
+        Iterator.continually(rows.next()).takeWhile(identity).map(_ => rows.getString(1) -> rows.getString(2)).toList
+      })).toMap
+    }
+  }
+
+  Seq(BlobFormat, RelationalFormat).foreach { storage =>
+    test(s"$storage: deployed GdP events read and stored again keep their rows, without duplicates") {
+      Deployed.seed(storage)
+      val seeded = Deployed.rows(storage)
+      def read = fetchVia(fetchRequest(storage), logger).fetchedElements(sync).typedAs(Deployed.format)
+      val deployed = read
+      assertEquals(deployed.events.values, Deployed.events.map(_._2).toSet, "every deployed event reads")
+      assert(deployed.answerEvents.exists(_.newState.isInstanceOf[PseudoProgrammingState]), "answers read as pseudo states")
+
+      // The worst case: a client sends the deployed events back with a new answer, though it knows the server holds them.
+      val answer = ProgrammingState.fromRaw("print(1)", Python)
+      val changed = deployed.addState(InteractionState(answer, UpdateImportance.MAJOR, time))
+      val added = changed.events.ids -- Deployed.ids
+      assertEquals(added.size, 1)
+      def storeChanged() = storeVia(StoreToDbRequest(sync, InteractionHistoryJson.fromHistory(Deployed.format, changed), config, storage), logger)
+      val first = storeChanged()
+      assertEquals(first.elementsAdded, added)
+      assertEquals(first.elementsUnchanged, Deployed.ids, "the deployed events are confirmed, not written again")
+      assertEquals(first.elementsChanged, Set.empty[EventId])
+      val stored = Deployed.rows(storage)
+      storage match {
+        case RelationalFormat =>
+          assertEquals(stored.keySet.map(EventId(_)), Deployed.ids ++ added, "one row per event")
+          assertEquals(stored -- added.map(_.value), seeded, "the deployed rows keep their JSON")
+        case BlobFormat =>
+          assertEquals(stored.keySet, Set(key), "one row per exercise")
+          val history = stored(key)
+          assert(!history.contains("usesDependencies") && history.contains("GdpDeployedAnswer"),
+            "the merged history is written in the current format")
+      }
+      assertEquals(read.events.values, changed.events.values, "the stored history reads as sent")
+
+      val again = storeChanged()
+      assertEquals(again.elementsAdded, Set.empty[EventId], "a replay adds nothing")
+      assertEquals(again.elementsUnchanged, Deployed.ids ++ added)
+      assertEquals(Deployed.rows(storage), stored)
     }
   }
 }
