@@ -35,7 +35,7 @@ object ProgramCommits {
   final case class Commit(program: ProgrammingStateTextBased, drafts: Drafts,
       rewritten: Map[StructurePath, Vector[ConversionChange]])
 
-  /** The path drafts of the owner stored as `owner` are keyed by: its class, or Python's module code. */
+  /** The path drafts of the owner stored as `owner` are keyed by: its class, or the module code. */
   def ownerPath(owner: BeEntityName): StructurePath =
     if owner == PythonMethodEditing.module then StructurePath.moduleCode
     else StructurePath(Vector(StructureDefinition(StructureType.Class, owner.spelling())))
@@ -96,8 +96,8 @@ object ProgramCommits {
     * in it: a program draft's text, else the owners written where `program` holds them ([[ProgramOwners.written]]).
     */
   def written(program: ProgrammingStateTextBased, drafts: Drafts, owners: Owners): ProgramOwners.Written =
-    drafts.get(StructurePath.program).fold(ProgramOwners.written(program.parsed, program.text, owners))(text =>
-      ProgramOwners.written(withText(program, text).parsed, text, owners))
+    drafts.get(StructurePath.program).fold(ProgramOwners.written(program.parsed, program.text, owners, program.holdsModuleCode))(text =>
+      ProgramOwners.written(withText(program, text).parsed, text, owners, program.holdsModuleCode))
 
   /** `program` as it shows `drafts`: with the text they write ([[written]]). */
   def showing(program: ProgrammingStateTextBased, drafts: Drafts): ProgrammingStateTextBased =
@@ -278,10 +278,11 @@ object ProgramCommits {
 
   /** The methods of the owner at `owner` in its `text`, the functions its text defines directly within it, by their
     * definition paths and spans ([[it.evadid.vm.conversion.SourceView.definitions]]); `None` when the text does not
-    * define the owner (Python's module code it always does).
+    * define the owner (module code it always does).
     */
   private[commits] def outline(language: ProgrammingLanguage, owner: StructurePath, text: String): Option[Outline] = {
-    val definitions = ProgrammingStateConverter.source(text, language).definitions
+    val view = ProgrammingStateConverter.source(text, language)
+    val definitions = if owner == StructurePath.moduleCode then view.moduleCodeDefinitions else view.definitions
     Option.when(owner == StructurePath.moduleCode || definitions.exists(_.path == owner)) {
       val found = definitions.collect {
         case StructurePath.Defined(path, span) if path.definitions.size == owner.definitions.size + 1 && path.startsWith(owner) &&

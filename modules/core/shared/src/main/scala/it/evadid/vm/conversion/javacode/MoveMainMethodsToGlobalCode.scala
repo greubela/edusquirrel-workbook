@@ -14,9 +14,11 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * members move along and have no shared form there. Running a program runs the first global script's `main`.
   *
   * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone; they are recognized by their
-  * text ([[JavaLibraryClasses]]), so the pattern needs the module texts (`texts`, by module id).
+  * text ([[JavaLibraryClasses]]), so the pattern needs the module texts (`texts`, by module id). Read module by module,
+  * references name the classes with a start of the program's other modules too (`elsewhere`, from their summaries,
+  * [[MoveMainMethodsToGlobalCode.entryNames]]).
   */
-private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String]) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
+private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String], elsewhere: Set[String] = Set.empty) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id: String = MoveMainMethodsToGlobalCode.info.id.value
 
   override val patternDescription: LanguageMap[HumanLanguage] = MoveMainMethodsToGlobalCode.info.description
@@ -38,7 +40,14 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[M
   def starts(program: Program[JavaCompilationUnit[P]]): Vector[(JavaClassDef[P], JavaMethodDef[P])] =
     entryClasses(program).flatMap(owner => MoveMainMethodsToGlobalCode.startOf(owner.members).map(owner -> _))
 
-  override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = entryClasses(ast).nonEmpty
+  override def matchesPattern(ast: Program[JavaCompilationUnit[P]]): Boolean = entryClasses(ast).nonEmpty || referencesElsewhere(ast)
+
+  /** Whether `ast` names a class with a start of another module, whose members are global code there. */
+  private def referencesElsewhere(ast: Program[JavaCompilationUnit[P]]): Boolean = elsewhere.nonEmpty && ast.subtree.exists {
+    case JavaFieldAccess(_, JavaName(_, owner), _) => elsewhere(owner)
+    case JavaMethodCall(_, Some(JavaName(_, owner)), _, _, _, _) => elsewhere(owner)
+    case _ => false
+  }
 
   /** The members that become global code. */
   override def replacedLocations(ast: Program[JavaCompilationUnit[P]]): Seq[PipelineLocation] =
@@ -46,7 +55,7 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[M
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
     val entries = entryClasses(in)
-    val names = entries.map(_.name).toSet
+    val names = entries.map(_.name).toSet ++ elsewhere
     val move = entries.map(owner => owner -> owner.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode)).toMap
     // Nested classes become classes next to their outer class, which becomes global code.
     val classes = in.classDefinitions.map(unit => unit.copy(statements = unit.statements.flatMap {
@@ -81,6 +90,10 @@ private[conversion] object MoveMainMethodsToGlobalCode {
   val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code", relevant = false,
     "A class with a main method holds global code: its static members and main become global code.",
     "Eine Klasse mit einer main-Methode enthält globalen Code: ihre statischen Elemente und main werden globaler Code.")
+
+  /** The names of the classes with a start that `program` (a module) defines, which its global scripts come from. */
+  def entryNames[P](texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[P]]): Set[String] =
+    MoveMainMethodsToGlobalCode[P](texts).entryClasses(program).map(_.name).toSet
 
   /** `static void main(String[] args)`, or a static parameterless `main`. */
   def isEntryPoint(method: JavaMethodDef[?]): Boolean =

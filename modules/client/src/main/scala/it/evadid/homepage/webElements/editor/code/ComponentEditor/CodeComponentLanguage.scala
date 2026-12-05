@@ -24,8 +24,10 @@ trait CodeComponentLanguage {
 
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: CodeComponentEditorState): CodeComponentNavigation.Position
-  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */
-  def heading(key: UmlEntityKey, ofFunction: Boolean): String
+  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor; `moduleCode` when its box
+    * is a module's code (Python's).
+    */
+  def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String
 
   def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, Function]
@@ -38,9 +40,11 @@ trait CodeComponentLanguage {
   def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey]
 
   /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
-    * offered only while `removingShown` holds.
+    * offered only while `removingShown` holds. A language whose classes each have a module of their own (Java) adds a
+    * class through `addModule` (its name and text; whether it was added), the editor's request to its commits.
     */
-  def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): CodeComponentLanguage.Structure
+  def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean],
+      addModule: (String, String) => Boolean): CodeComponentLanguage.Structure
 }
 
 object CodeComponentLanguage {

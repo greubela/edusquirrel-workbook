@@ -47,24 +47,24 @@ class UnusedCodeLayoutSpec extends FunSuite {
 
   test("an archive writes the unused code as its last module, in the layout's format, and leaves it out of the program") {
     val javaModules = modules(archive(java, Some(java)))
-    assertEquals(javaModules.map(_.id.path), Vector("Main.java", "UnusedCode.java"))
+    assertEquals(javaModules.map(_.id.name), Vector("Main.java", "UnusedCode.java"))
     assert(javaModules.last.text.contains("class UnusedCode {\n    static void unusedCode() {\n        helper();"), javaModules.last.text)
     assert(javaModules.last.text.contains("static void unusedCode2()"), javaModules.last.text)
     assert(!javaModules.head.text.contains("unusedCode"), javaModules.head.text)
     val pythonModules = modules(archive(python, Some(python)))
-    assertEquals(pythonModules.map(_.id.path), Vector("main.py", "unused_code.py"))
+    assertEquals(pythonModules.map(_.id.name), Vector("main.py", "unused_code.py"))
     assert(pythonModules.last.text.contains("def unused_code():\n    helper()\n    turtle.right(count)"), pythonModules.last.text)
     assert(!pythonModules.head.text.contains("unused_code"), pythonModules.head.text)
-    assertEquals(modules(archive(java, Some(python))).map(_.id.path), Vector("Main.java", "unused_code.py"))
+    assertEquals(modules(archive(java, Some(python))).map(_.id.name), Vector("Main.java", "unused_code.py"))
     val jshModules = modules(archive(jsh, Some(jsh)))
-    assertEquals(jshModules.map(_.id.path), Vector("main.jsh", "UnusedCode.jsh"))
+    assertEquals(jshModules.map(_.id.name), Vector("main.jsh", "UnusedCode.jsh"))
     assert(jshModules.last.text.startsWith("static void unusedCode() {\n    helper();"), jshModules.last.text)
   }
 
   test("without an unused code format, an archive leaves the unused code out with a warning") {
     written(archive(python, None)) match {
       case PipelineResult.Succeeded(raw, warnings) =>
-        assertEquals(raw.modules.map(_.id.path), Vector("main.py"))
+        assertEquals(raw.modules.map(_.id.name), Vector("main.py"))
         assert(!raw.modules.exists(_.text.contains("unused_code")))
         assert(warnings.flatMap(_.diagnostics).exists(_.text.contains("detached scripts")), warnings.toString)
       case failed => fail(failed.toString)
@@ -96,7 +96,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
   }
 
   test("modules named for unused code hold it") {
-    assert(Seq("UnusedCode.java", "unused_code.py", "src/unused_code_2.py", "UnusedCode2.java").forall(ModuleId(_).holdsUnusedCode))
-    assert(!Seq("Main.java", "main.py", "unused.py", "UnusedCodes.java").exists(ModuleId(_).holdsUnusedCode))
+    assert(Seq("UnusedCode.java", "unused_code.py", "src/unused_code_2.py", "UnusedCode2.java").forall(ModuleIdPathBased(_).holdsUnusedCode))
+    assert(!Seq("Main.java", "main.py", "unused.py", "UnusedCodes.java").exists(ModuleIdPathBased(_).holdsUnusedCode))
   }
 }

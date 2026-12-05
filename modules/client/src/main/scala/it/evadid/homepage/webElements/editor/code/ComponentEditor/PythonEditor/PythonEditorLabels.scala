@@ -13,5 +13,5 @@ final class PythonEditorLabels(text: LanguageMapContentId => Signal[String]) {
   def apply(id: LanguageMapContentId): Signal[String] = text(id)
 
   val component: CodeComponentLabels = CodeComponentLabels(text, CodeComponentLabels.LanguageLabels(
-    InteractionEditorLabel.PythonEditor("Navigation"), InteractionEditorLabel.PythonEditor("Modes"), InteractionEditorLabel.PythonEditor("SourceHeading")))
+    InteractionEditorLabel.PythonEditor("Navigation"), InteractionEditorLabel.PythonEditor("Modes")))
 }

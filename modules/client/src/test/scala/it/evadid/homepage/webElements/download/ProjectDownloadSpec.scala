@@ -100,7 +100,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     assertEquals(result, Right("Tauschen_ueben.zip"))
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Tauschen_ueben.zip", "application/zip")))
     ProgrammingStateConverter.readProject(recorder.calls.now().head._3, ProgrammingProjectFormat.BlueJ("Tauschen üben"))
-      .map(read => assertEquals(read.map(_.modules.map(_.id.path)), Right(Vector("Main.java", "Web.java")), "the saved project reads back as its classes"))
+      .map(read => assertEquals(read.map(_.modules.map(_.id.name)), Right(Vector("Main.java", "Web.java")), "the saved project reads back as its classes"))
   }
 
   test("a Snap project is saved as its XML file") {

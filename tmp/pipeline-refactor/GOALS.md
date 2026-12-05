@@ -80,6 +80,46 @@ mode and selection following commits, Ctrl/Cmd+click navigation
 - `readingPatterns` and `writingPatterns` have no caller outside `vm/conversion` (the pattern catalogue for the docs and
   specs).
 
+## Per-module reading (2026-12-05, user: "per-module as long as possible, whole-program once inter-module dependencies are resolved; Java may call Python and vice versa")
+
+Analysis of each step between parse and bind (M: module-local, W: needs facts of other modules):
+
+| Step | | Why |
+| --- | --- | --- |
+| `java-normalize`, `java-lift-nested-methods` | M | rewrite one compilation unit |
+| `java-move-main-methods-to-global-code` | W (references) | which classes move is the module's own; `Main.x` written in another module loses its qualifier too: needs the names of all modules' classes with a start |
+| `java-text-comparisons-to-operators` | M | |
+| `java-adjust-unsupported` | W (loose methods) | overloads within a class or script are local; methods outside classes (`.jsh`) of all modules share one namespace |
+| `java-lowering` | W | division and remainder need operand widths of other classes' fields and methods' results, `hiding` and `isClass` need global fields and class names of all modules (`JavaProgramFacts`) |
+| joining Java | W | starts numbered `main`/`main1`/`main2` across modules, the global scripts' shared namespace, the unused code in the first script, loose code as the entry function |
+| `python-normalize`, `python-remove-main-guard`, `python-print-to-error-stream`, `python-adjust-unsupported` | M | |
+| `python-lowering` | W | own callables hide built-ins, imports between own modules, loop counters read in other modules, module variables assigned elsewhere, class attributes read as `Owner.name` in any module |
+| joining Python, `python-member-visibility`, `intrinsics-read-*` | W | unused code before the program's start, `_name` renamed in every module, built-ins hidden by any module's definitions |
+| `neutral-merge`, neutral patterns, `bind` | W | across languages: calls bound in one context |
+
+Done: `TextFrontend.local` (M steps) runs and is kept per module (`TextReading.local`); `TextFrontend.resolving` is the
+whole-program stage: the W steps still run per module, each with what the modules summarize (`JavaFrontend.inProgram`,
+`PythonFrontend.inProgram`; kept per module text and those facts, so a body edit reruns only its module, a changed
+declaration reruns every module's lowering), then `java-join-modules`/`python-join-modules` join the parts (main numbering
+from the per-module script parts, not by lowering all modules jointly). Calls across languages resolve in binding; the
+merge reads a language part of definitions only first, so a Java `main` may call a Python function defined by a later
+module (`CrossLanguageCallsSpec`: VM, CPython as Pyodide runs it, written as one Java or Python module).
+
+Remaining: loose Java code (`.jsh`) of several modules is lowered per module (a local declared in one `.jsh` is no longer
+known to the next one's lowering); `Owner.name` reads that decide a Python class attribute's staticness and the built-in
+hiding of `intrinsics-read-*` look at the language's own modules only, not at other languages'; the interpreter runs
+no object operations, so object programs across languages are checked as Python only. Done: a `.jsh` module stays a
+text module (`ConvertibleReading.textKinds`, not read alone by converter 1); the structure editors own its loose
+statements as module code (`SourceKind.holdsModuleCode`, the box `Main`).
+
+## Open (2026-12-05, multi-module work)
+
+- Structure editors of several modules (done: one module at a time, union diagram, class modules, renames following the
+  path; Function, Class and UML modes, no merged view; one box per module holding module code). Open: located warnings (`SourceWarning` has no module, so a program of several
+  modules shows none; main flags carry their module), a Python program of several modules runs as its written
+  conversion rather than as written, a class several modules define is drawn and edited from the first, and so is the
+  box `Main` of two Java modules with classless loose code.
+
 ## Maybe in the future
 
 - `d.get(k)` without a default: its missing value `None` has no shared form yet.

@@ -114,6 +114,22 @@ private[conversion] object Pipeline {
           .map(PipelineResult.of(info, _))
     }
 
+  /** `pipeline` on each input in order (a program's modules), as one pipeline of its steps: the outputs in input order and
+    * each step's diagnostics of all inputs together, in step order, as the step reports them when it reads all inputs at
+    * once. The first failing input fails it.
+    */
+  def each[I, O](pipeline: SyncPipeline[I, O]): SyncPipeline[Vector[I], Vector[O]] = new SyncPipeline[Vector[I], Vector[O]] {
+    override val steps: Vector[PipelineStepInfo] = pipeline.steps
+    override def apply(inputs: Vector[I]): PipelineResult[Vector[O]] = {
+      val results = inputs.map(pipeline.apply)
+      results.collectFirst { case failed: PipelineResult.Failed => failed }.getOrElse {
+        val diagnostics = results.flatMap(_.warnings)
+        val joined = diagnostics.map(_.step).distinct.map(step => StepDiagnostics(step, diagnostics.filter(_.step == step).flatMap(_.diagnostics)))
+        PipelineResult.Succeeded(results.flatMap(_.toOption), joined)
+      }
+    }
+  }
+
   private[conversion] def continue[O, T](result: PipelineResult[O])(next: O => PipelineResult[T]): PipelineResult[T] = result match {
     case PipelineResult.Succeeded(output, warnings) => next(output).afterWarnings(warnings)
     case failed: PipelineResult.Failed => failed

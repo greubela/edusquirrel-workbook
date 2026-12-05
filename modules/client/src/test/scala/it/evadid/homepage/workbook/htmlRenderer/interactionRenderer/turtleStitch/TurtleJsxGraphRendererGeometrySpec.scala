@@ -6,13 +6,13 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import munit.FunSuite
 import org.scalajs.dom
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
-class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
+class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
+  override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "Event"
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
   private def point(actual: Point[Double], x: Double, y: Double): Unit =
     assertEqualsDouble(actual.x, x, 1e-7)
@@ -94,32 +94,14 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     def angleLabel: Option[(String, Boolean)] = ofKind("text").headOption.map(text =>
       (text.parents(2).asInstanceOf[String], js.isUndefined(text.attrs.visible) || text.attrs.visible.asInstanceOf[Boolean]))
 
-  private def withDom[A](test: => A): A =
-    val restore = installDom()
-    try test
-    finally restore()
-
-  /** Runs `test` with the jsdom globals, `graph`'s JSXGraph stand-in and a host element in the document. */
+  /** Runs `test` with `graph`'s JSXGraph stand-in and a host element in the document. */
   private def withHost[A](graph: Graph)(test: dom.Element => A): A =
-    withDom {
-      graph.withLibrary {
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        test(host)
-      }
+    graph.withLibrary {
+      val host = dom.document.createElement("div")
+      dom.document.body.appendChild(host)
+      try test(host)
+      finally host.remove()
     }
-
-  private def installDom(): () => Unit =
-    val globals = js.Dynamic.global.globalThis
-    val window = EditorDomSuite.window
-    val names = List("window", "document", "Element", "Node", "Event")
-    val previous = names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name))
-    names.foreach(name => globals.updateDynamic(name)(window.selectDynamic(name)))
-    () =>
-      previous.foreach { (name, descriptor) =>
-        if js.isUndefined(descriptor) then js.special.delete(globals, name)
-        else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
-      }
 
   test("scene renderer preserves neutral lines and uses a nonempty accessible title") {
     val graph = new Graph
@@ -193,7 +175,6 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
 
   test("missing JSXGraph is requested, and a failed load produces a visible warning without failing the mount") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val restore = installDom()
     val globals = js.Dynamic.global.globalThis
     val previous = globals.selectDynamic("JXG")
     globals.updateDynamic("JXG")(js.undefined)
@@ -215,7 +196,6 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
       mounted.unmount()
       host.remove()
       globals.updateDynamic("JXG")(previous)
-      restore()
       result
     }
   }

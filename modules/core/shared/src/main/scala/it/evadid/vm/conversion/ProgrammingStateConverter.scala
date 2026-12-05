@@ -116,6 +116,14 @@ object ProgrammingStateConverter {
   def convertModule(state: ProgrammingStateTextBased, module: ModuleId, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
     ConvertibleReading.convertingModule((state, module, language))
 
+  /** All modules of `state`, of one or several languages, as one module of `language` (Java or Python): read as one
+    * program and written once by the language's writer (step `modules-merge`), with a notice naming the merge and the
+    * dependencies the result yields. A class or function several modules define fails it with their names. For a view
+    * of the whole program as one text.
+    */
+  def mergeModules(state: ProgrammingStateTextBased, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
+    ConvertibleReading.mergingModules((state, language))
+
   /** `state` read to the shared tree, with the patterns reading applied, where the bound parts come from and the
     * libraries it calls: each language's modules read by its frontend, merged at the language-independent layer and
     * bound to the state's dependencies ([[Pipelines.rawToBe]]); kept per program.
@@ -144,10 +152,10 @@ object ProgrammingStateConverter {
     read.reading.fold(dependencies.KnownDependencies.calledIn(read.program.expression).toSet)(_.calledLibraries))
 
   /** Every definition of each module of `state` with its path, as the module's view of its text names them
-    * ([[SourceView.definitions]]), and the module's language: how conversion changes, class diagram entries and editor
+    * ([[SourceView.definitions]]), and the module's kind: how conversion changes, class diagram entries and editor
     * drafts name what belongs to a definition. States of one language only.
     */
-  def definitionPaths(state: ProgrammingStateTextBased): PipelineResult[Map[ModuleId, (ProgrammingLanguage, Vector[StructurePath.Defined])]] =
+  def definitionPaths(state: ProgrammingStateTextBased): PipelineResult[Map[ModuleId, (SourceKind, Vector[StructurePath.Defined])]] =
     Pipelines.definitionPaths(state.raw)
 
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one

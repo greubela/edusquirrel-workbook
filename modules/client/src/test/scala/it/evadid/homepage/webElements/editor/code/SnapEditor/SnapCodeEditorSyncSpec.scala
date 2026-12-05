@@ -9,32 +9,14 @@ import com.raquo.airstream.ownership.{ManualOwner, Owner}
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.*
-import munit.FunSuite
 import SnapProjectBindingSpec.FakeNative
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
-class SnapCodeEditorSyncSpec extends FunSuite {
+class SnapCodeEditorSyncSpec extends EditorDomSuite {
   private val logger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("test"), it.evadid.util.logging.derived.PrintToStdLogger.printNothing)
-  private val globals = js.Dynamic.global.globalThis
-  private val window = EditorDomSuite.window
-  private val names = List("window", "document", "Element", "Node")
-  private var previous = List.empty[(String, js.Dynamic)]
-
-  override def beforeAll(): Unit = {
-    previous = names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name))
-    names.foreach(name => globals.updateDynamic(name)(window.selectDynamic(name)))
-  }
-
-  override def afterAll(): Unit = {
-    previous.foreach { (name, descriptor) =>
-      if js.isUndefined(descriptor) then js.special.delete(globals, name)
-      else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
-    }
-  }
-
   private def withKeyboard(test: it.evadid.facades.Snap.KeyboardInput => Unit): Unit = {
     val keyboard = dom.document.createElement("textarea").asInstanceOf[it.evadid.facades.Snap.KeyboardInput]
     keyboard.id = "morphic_keyboard"
@@ -296,7 +278,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
   }
 
   test("destroying an uninitialized native editor does not access the unloaded Snap runtime") {
-    assert(js.isUndefined(globals.selectDynamic("SpriteMorph")))
+    assert(js.isUndefined(js.Dynamic.global.globalThis.selectDynamic("SpriteMorph")))
     val impl = new SnapMorphicSession()
     impl.destroy()
     impl.destroy()
@@ -351,7 +333,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
       val mounted = render(container, editor.getDomElement())
       try withKeyboard { keyboard =>
         container.querySelector(".be-program-snap-renderer--editor").appendChild(keyboard)
-        keyboard.dispatchEvent(js.Dynamic.newInstance(window.Event)("blur").asInstanceOf[dom.Event])
+        keyboard.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.Event)("blur").asInstanceOf[dom.Event])
         assertEquals(impl.flushes, 1)
       } finally mounted.unmount()
     }

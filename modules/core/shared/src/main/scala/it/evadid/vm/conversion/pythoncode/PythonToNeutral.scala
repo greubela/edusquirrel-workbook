@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
 import it.evadid.vm.conversion.layer.{Origin, Program}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
@@ -12,45 +12,76 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.pythoncode.PythonProgramFacts.*
 
-/** Python's lowering: its Adjusted syntax tree (after Python's normalizing patterns and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]].
+/** What lowering a Python module needs of the whole program: the names of the functions and classes all modules define
+  * (`callables`, which are no built-ins), the stems of the program's own modules (`modules`, imports between them are
+  * the program's), the names the program's module code assigns and its classes, which of this module's loop counters
+  * the program reads outside their loops (`observed`, [[PythonProgramFacts.ProgramNames]]) and which of its classes'
+  * attributes a module's text reads through the class (`throughClass`, as `Owner.name`).
+  */
+private[conversion] final case class PythonProgramContext(callables: Set[String], modules: Set[String], moduleAssigned: Set[String],
+    classes: Set[String], observed: Set[String], throughClass: Set[(String, String)])
+
+private[conversion] object PythonProgramContext {
+  /** What `program` (a module or a whole program) contributes to the whole program's context. */
+  final case class Summary(callables: Set[String], modules: Set[String], used: Set[String], moduleAssigned: Set[String], classes: Set[String],
+      counters: Set[String], attributes: Set[(String, String)])
+
+  def summary(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]]): Summary = {
+    val statements = program.globalCode.flatMap(_.statements) ++ program.unusedCode.flatMap(_.statements)
+    Summary(program.subtree.collect {
+      case function: PythonFunctionDef[Adjusted] @unchecked => function.name
+      case owner: PythonClassDef[Adjusted] @unchecked => owner.name
+    }.toSet, texts.keySet.collect { case id: ModuleIdPathBased => id.path.split('/').last.stripSuffix(".py") },
+      statements.flatMap(usedNames).toSet, assignedNames(statements), statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet,
+      program.subtree.collect { case loop: PythonFor[Adjusted] @unchecked => counterName(loop) }.flatten.toSet,
+      program.subtree.collect { case owner: PythonClassDef[Adjusted] @unchecked => owner.members.collect {
+        case PythonAssignment(_, PythonName(_, name), _, _) => owner.name -> name
+        case PythonAssignment(_, PythonSubscript(_, PythonName(_, name), _), _, _) => owner.name -> name
+      } }.flatten.toSet)
+  }
+
+  /** Whether `text` reads the attribute `name` through its class `owner`: `Owner.name`. */
+  def readThroughClass(owner: String, name: String, text: String): Boolean =
+    s"""\\b${java.util.regex.Pattern.quote(owner)}\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b""".r.findFirstIn(text).nonEmpty
+
+  /** The context of the module of summary `own` in the program of `all` summaries (its own among them) and module `texts`. */
+  def of(own: Summary, all: Vector[Summary], texts: Vector[String]): PythonProgramContext =
+    PythonProgramContext(all.flatMap(_.callables).toSet, all.flatMap(_.modules).toSet, all.flatMap(_.moduleAssigned).toSet,
+      all.flatMap(_.classes).toSet, own.counters.intersect(all.flatMap(_.used).toSet),
+      own.attributes.filter((owner, name) => texts.exists(readThroughClass(owner, name, _))))
+}
+
+/** A Python module lowered: its module code's statements, each with whether it is the start `def main()` or its call
+  * `main()` that end a program as the writer writes them, and its unused code's statements.
+  */
+private[conversion] final case class PythonModulePart(global: Vector[PythonLoweredStatement], unused: Vector[NeutralStatement])
+
+/** A statement of module code lowered. */
+private[conversion] final case class PythonLoweredStatement(lowered: Seq[NeutralStatement], startDefinition: Boolean, startCall: Boolean)
+
+/** Python's lowering: its Adjusted syntax tree (after Python's normalizing patterns and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]],
+  * module by module with the whole program's context ([[module]]), then joined ([[joined]]).
   * Module code is global code. Each node's text is its module's (`texts`, by its origin); unsupported constructs and
   * classes keep their (normalized) text. Imports between the program's own modules are dropped.
   */
 private[conversion] object PythonToNeutral {
-  def apply(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]]): NeutralProgram = new PythonToNeutral(texts, program).program
-}
+  /** A module (or a program read as one) lowered with the whole program's `context`. */
+  def module(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]], context: PythonProgramContext): PythonModulePart =
+    new PythonToNeutral(texts, program, context).part
 
-private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram: Program[PythonModule[Adjusted]]) {
-  private val ownCallables = pythonProgram.subtree.collect {
-    case function: PythonFunctionDef[Adjusted] @unchecked => function.name
-    case owner: PythonClassDef[Adjusted] @unchecked => owner.name
-  }.toSet
-  private val normalized = texts.view.mapValues(PythonSourceText(_)).toMap
-
-  /** The text of the module `node` was read from. */
-  private def source(node: PythonAstElement[Adjusted]): String = texts(node.origin.module)
-  private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
-
-  /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
-  private val ownModules = texts.keySet.map(_.path.split('/').last.stripSuffix(".py"))
-  private def parsedType(hint: PythonTypeHint): NeutralType = PythonTypeLowering.lowered(hint)
-
-  lazy val program: NeutralProgram = {
-    val statements = withUnusedCode(pythonProgram.globalCode.flatMap(_.statements), pythonProgram.unusedCode.flatMap(_.statements))
-    given ProgramNames = ProgramNames(statements.flatMap(usedNames).toSet, assignedNames(statements),
-      statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet)
-    NeutralProgram(withClassInitializers(this.statements(statements)))
-  }
-
-  /** The module code with the unused code's statements ([[Program.unusedCode]]) before its start, `def main()` and the
-    * call `main()` that end it as the writer writes them, else after it.
+  /** The program of its modules' parts, in module order: the module code, with the unused code's statements
+    * ([[Program.unusedCode]]) before its start, `def main()` and the call `main()` that end it as the writer writes them,
+    * else after it.
     */
-  private def withUnusedCode(global: Vector[PythonStatement[Adjusted]], unused: Vector[PythonStatement[Adjusted]]): Vector[PythonStatement[Adjusted]] =
-    global.takeRight(2) match {
-      case Vector(start: PythonFunctionDef[Adjusted] @unchecked, PythonExpressionStatement(_, PythonCall(_, PythonName(_, "main"), Vector())))
-          if start.name == "main" && start.parameters.isEmpty => global.dropRight(2) ++ unused ++ global.takeRight(2)
-      case _ => global ++ unused
+  def joined(parts: Vector[PythonModulePart]): NeutralProgram = {
+    val global = parts.flatMap(_.global)
+    val unused = parts.flatMap(_.unused)
+    val ordered = global.takeRight(2) match {
+      case Vector(start, call) if start.startDefinition && call.startCall => global.dropRight(2).flatMap(_.lowered) ++ unused ++ start.lowered ++ call.lowered
+      case _ => global.flatMap(_.lowered) ++ unused
     }
+    NeutralProgram(withClassInitializers(ordered))
+  }
 
   /** Assignments `Owner.name = value` right after `class Owner`, to class attributes declared without a value, are
     * their initializers, as the printer writes values that call the class's methods (Java runs them in field order,
@@ -70,6 +101,35 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         .fold(field)(value => field.copy(initial = Some(value))))) +: withClassInitializers(after)
     case statement +: rest => statement +: withClassInitializers(rest)
     case _ => Nil
+  }
+}
+
+private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
+  private val ownCallables = context.callables
+  private val normalized = texts.view.mapValues(PythonSourceText(_)).toMap
+
+  /** The text of the module `node` was read from. */
+  private def source(node: PythonAstElement[Adjusted]): String = texts(node.origin.module)
+  private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
+
+  /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
+  private val ownModules: Set[String] = context.modules
+  private def parsedType(hint: PythonTypeHint): NeutralType = PythonTypeLowering.lowered(hint)
+
+  lazy val part: PythonModulePart = {
+    given ProgramNames = ProgramNames(context.observed, context.moduleAssigned, context.classes)
+    PythonModulePart(pythonProgram.globalCode.flatMap(_.statements).map(value => PythonLoweredStatement(statement(value), isStart(value), isStartCall(value))),
+      pythonProgram.unusedCode.flatMap(_.statements).flatMap(statement))
+  }
+
+  private def isStart(value: PythonStatement[Adjusted]): Boolean = value match {
+    case start: PythonFunctionDef[Adjusted] @unchecked => start.name == "main" && start.parameters.isEmpty
+    case _ => false
+  }
+
+  private def isStartCall(value: PythonStatement[Adjusted]): Boolean = value match {
+    case PythonExpressionStatement(_, PythonCall(_, PythonName(_, "main"), Vector())) => true
+    case _ => false
   }
 
   /** Imports that only resolve annotations emitted by the Python printer. */
@@ -272,8 +332,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       // default.
       val classText = text(definition)
       def usedThroughSelf(name: String) = s"""\\bself\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b""".r.findFirstIn(classText).nonEmpty
-      def usedThroughClass(name: String) = s"""\\b${java.util.regex.Pattern.quote(definition.name)}\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b"""
-        .r.findFirstIn(texts.values.mkString("\n")).nonEmpty
+      def usedThroughClass(name: String) = context.throughClass(definition.name -> name)
       // In the class body an earlier class attribute is read by its plain name, as the class does not exist yet.
       val defaults = classFields.foldLeft(Vector.empty[S.Field]) { (done, field) =>
         val name = fieldName(field.target).get

@@ -31,12 +31,18 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
 final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingState, hash: String)
 ```
 
-- `TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text)` is the former `RawModule` (any kind or encoding;
-  no format holds several modules in one text, so the sketch's `atomarModules` is not needed). `RawProgram(modules,
+- `ModuleId` is `ModuleIdPathBased(path)` or `ModuleIdUuidBased(uuid)` (user, 2026-12-05; mixing allowed; an editor names a
+  new module after its class, a UUID only without one; a rename of the class renames a derived path).
+- `TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text)` is the former `RawModule` (any kind or encoding).
+  `atomarModules` (from the sketch; an earlier version of this file wrongly called it unnecessary) splits a Java or
+  Python module into its atomic modules: one per top-level class (with the package, all imports and the comments
+  directly before it, named after the class), and one of its global code under the module's id; each class's text
+  stays as written (`AtomarModules`, the one splitter of text as written, which the BlueJ layout uses too). `RawProgram(modules,
   dependencies)` stays the pipeline's Layer 0 (imports, archives, several languages) and is `RawText` too.
 - A text-based state's modules are Java or Python source modules (unique ids, at least one; languages may be mixed;
   the reading pipeline merges them). Its parsed forms, owners and conversions are caches derived from the text (D9),
-  never persisted. The structure editors edit single-module states.
+  never persisted. The structure editors edit one module at a time (`CodeComponentEditorState.focus`, its drafts keyed in
+  that module), the class diagram shows all modules' classes.
 - Deviation from the sketch: modules are a `Vector` (the written order is the reading order and keeps fingerprints
   stable); `convertible` exists only on `PseudoProgrammingState` (other states would need an artificial one).
 
@@ -57,9 +63,9 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 
 1. **Convertible → state**: `ProgrammingStateConverter.convert(convertible, language, dependencies)`, a pipeline
    (`ConvertibleReading`) with steps per kind: `convertible-raw-text` (a `RawText`'s modules read by converter 1 for their language,
-   `readState`; every `SourceKind`, the project import included (user, 2026-12-05): one module per language stays text, an
-   `.evacode` module is its serialized state, several modules of a language, `.jsh` and Snap among modules become the
-   shared tree with a notice), `convertible-gdp-deployed` (a deployed answer's plain text or tree, then the same reading), `convertible-editor-commit` (an
+   `readState`; every `SourceKind`, the project import included (user, 2026-12-05): Java and Python modules stay text, several of a language
+   too (user, 2026-12-05), an `.evacode` module is its serialized state, `.jsh` and Snap among modules become the shared
+   tree with a notice), `convertible-gdp-deployed` (a deployed answer's plain text or tree, then the same reading), `convertible-editor-commit` (an
    editor state's drafts committed by `ProgramCommits.forced`; drafts that cannot commit are dropped with a warning;
    rewrites are its diagnostics), then converter 2+3 when `language` differs. Its result `ConvertedState` holds the
    state and the dependencies the conversion yields: those added (e.g. a verbatim `Turtle` class), the known libraries
@@ -71,14 +77,14 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 ## Serialization (explicit literals; `$type` + `value`)
 
 ```json
-{"$type":"TextBased","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(10)"}],
+{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.py"},"kind":"python-module","text":"forward(10)"}],
   "dependencies":["Turtle","System"]}}
 {"$type":"SnapStructured","value":{"model":…,"metaInformation":{…,"availableDependencies":["Turtle"]}}}
 {"$type":"Expression","value":{"expression":…,"availableDependencies":[]}}
 {"$type":"Pseudo","value":{"hash":"<that version's reference>","convertible":{"$type":"GdpDeployedAnswer","value":
   {"source":{"$type":"Text","text":"class Main {…}","language":"Java"},"dependencies":["Turtle"],"hash":"<same>"}}}}
 {"$type":"Pseudo","value":{"hash":"<sha-256>","convertible":{"$type":"CodeComponentEditorState","value":
-  {"fullProgram":<TextBased value>,"currentlyShowing":<StructurePath>,"uncommittedChanges":[[<StructurePath>,"text"]]}}}}
+  {"fullProgram":<TextBased value>,"focus":<ModuleId>,"currentlyShowing":<StructurePath>,"uncommittedChanges":[[<StructurePath>,"text"]]}}}}
 ```
 
 - Dependencies: a registry library (`KnownDependencies`, by its explicit key) is written as its name; any other
@@ -132,6 +138,17 @@ program). The keys are the languages Eva can switch to: a module of a language a
 language», any other «Cancel». The callbacks are outward requests to the owner (Eva switches its tab), not
 editor-listener callbacks. Eva's environment carries the page's mode (`WorkbookEvaEditor`: `InExercise`, which also
 names project downloads); Eva adds its tab switches when it creates an editor (`EvaEditorContext.mode`).
+
+Several modules of one language stay (user, 2026-12-05): the structure editors edit them one at a time
+(`CodeComponentEditorState`: `focus` names the edited module, choosing a class of another module in the diagram commits
+the drafts and focuses that module; the diagram is the union of all modules' classes and a box per module holding
+module code: Python's, a `.jsh` module's loose statements); `convertModule` keeps a converted module as its own module. A class added in the Java
+diagram is a module of its own (`ModuleId.named`). A commit writes the focused module back in place: one that removes
+one class and adds one is a rename, the module keeping its position and following the class's name
+(`ModuleId.renamed`; a clashing path stays, with a notice). The editors have no merged view (Function, Class and UML
+modes); `ProgrammingStateConverter.mergeModules` (step `modules-merge`) stays in core: all modules read as one program
+and written once by the language's writer, a notice naming the merge; a class or function several modules define
+refuses it with their names.
 
 ## Decided questions
 

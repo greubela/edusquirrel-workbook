@@ -1,10 +1,10 @@
 package it.evadid.vm.conversion.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
-import it.evadid.vm.conversion.ParsedProgram
+import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleSplitting,
+import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, TextBasedProgramModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, SourceText,
   StepResult, SyncPipeline}
@@ -146,7 +146,7 @@ private[conversion] object ProjectLayout {
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
-        StepResult.Succeeded(RawProgram(Vector(TextBasedProgramModule(ModuleId(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
+        StepResult.Succeeded(RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
           writer(layout.globalCode.kind).whole(output))), written.program.availableDependencies))
       }
     else {
@@ -176,23 +176,13 @@ private[conversion] object ProjectLayout {
         val global = written.byKind(layout.globalCode.kind).globalCode.map(part => (part.fileStem, layout.globalCode, Vector(part)))
         val unused = layout.unusedCode.flatMap(format => written.byKind(format.kind).unusedCode.map(part => (part.fileStem, format, Vector(part))))
         val planned = classModules ++ global ++ unused
-        val ids = uniqueIds(planned.map((stem, format, _) => s"$stem.${format.fileExtension}"))
+        val ids = ModuleId.unique(planned.map((stem, format, _) => s"$stem.${format.fileExtension}"))
         val modules = planned.zip(ids).map { case ((_, format, parts), id) =>
-          TextBasedProgramModule(ModuleId(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
+          TextBasedProgramModule(ModuleIdPathBased(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
         }
         StepResult.Succeeded(RawProgram(modules, written.program.availableDependencies), warnings)
       }
     }
-  }
-
-  /** File names unique ignoring case (archives are unpacked on case-insensitive file systems): later duplicates get
-    * `_2`, `_3`, … before their extension.
-    */
-  private def uniqueIds(paths: Vector[String]): Vector[String] = paths.foldLeft(Vector.empty[String]) { (done, path) =>
-    val taken = done.map(_.toLowerCase(java.util.Locale.ROOT)).toSet
-    val (stem, extension) = path.splitAt(path.lastIndexOf('.'))
-    done :+ (Iterator.single(path) ++ Iterator.from(2).map(number => s"${stem}_$number$extension"))
-      .find(candidate => !taken(candidate.toLowerCase(java.util.Locale.ROOT))).get
   }
 
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
@@ -215,7 +205,7 @@ private[conversion] object ProjectLayout {
         KnownDependencies.javaClass(dependency).zip(source).filterNot((name, _) => defined(name)).map((name, text) => (dependency, name, text.trim + "\n"))
       }
       StepResult.Succeeded(RawProgram((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-        TextBasedProgramModule(ModuleId(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
+        TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
     }
   }
 
@@ -228,33 +218,18 @@ private[conversion] object ProjectLayout {
     case _ => state
   }
 
-  /** The program's classes by name, each with every import of the program and the comments before it, without
-    * `package` declarations: read from the program's Parsed tree, as its owners are. A class defined twice keeps both
-    * definitions.
+  /** The program's classes by name, each as its module's atomic module holds it ([[AtomarModules.split]]: as written,
+    * with the module's imports and the comments before it), without `package` declarations. A class defined twice keeps
+    * both definitions.
     */
-  private def classes(structured: ProgrammingStateTextBased): Vector[(String, String)] = structured.parsed match {
-    case ParsedProgram.Java(read) => read.program.classDefinitions.flatMap { unit =>
-      val text = read.textOf(unit)
-      val imports = unit.statements.collect { case value: JavaImport[?] => value.span.text(text).trim.replaceAll("\\s+", " ") }.distinct
-      val declarations = unit.statements.collect { case value @ (_: JavaImport[?] | _: JavaPackage[?]) => value.span }
-      val owners = unit.statements.collect { case owner: JavaClassDef[?] => owner }
-      owners.zip(0 +: owners.map(_.span.end)).map { (owner, from) =>
-        val preamble = SourceText.remove(text.substring(from, owner.span.start), declarations
-          .filter(span => from <= span.start && span.end <= owner.span.start).map(span => (span.start - from, span.end - from)))
-        val comments = preamble.linesIterator.filterNot(_.trim.isEmpty).mkString("\n")
-        val header = Seq(imports.mkString("\n"), comments).filter(_.nonEmpty).mkString("\n\n")
-        // The last class keeps the text after it, as its owner does.
-        val body = text.substring(owner.span.start, if owner eq owners.last then text.length else owner.span.end).trim
-        owner.name -> ((if header.isEmpty then body else s"$header\n\n$body") + "\n")
+  private def classes(structured: ProgrammingStateTextBased): Vector[(String, String)] =
+    structured.modules.flatMap(module => AtomarModules.split(module, keepPackage = false).toVector.flatMap(_.classes))
+      .map(found => found.name -> found.text).foldLeft(Vector.empty[(String, String)]) { (files, file) =>
+        files.indexWhere(_._1 == file._1) match {
+          case -1 => files :+ file
+          case index => files.updated(index, files(index)._1 -> (files(index)._2 + "\n" + file._2))
+        }
       }
-    }.foldLeft(Vector.empty[(String, String)]) { (files, file) =>
-      files.indexWhere(_._1 == file._1) match {
-        case -1 => files :+ file
-        case index => files.updated(index, files(index)._1 -> (files(index)._2 + "\n" + file._2))
-      }
-    }
-    case ParsedProgram.Python(_) => Vector.empty
-  }
 
   private val turtleCall = """\bTurtle\s*\.\s*([A-Za-z_]\w*)\s*\(""".r
 }

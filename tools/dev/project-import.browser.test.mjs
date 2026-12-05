@@ -12,7 +12,7 @@ const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
 
 // IMPORT_DIALOG_SCREENSHOT=<file> also saves the dialog showing a detected Python import.
-test('pasted Python and an uploaded .java file are imported into a Java exercise', async () => {
+test('pasted Python and uploaded .java and .jsh files are imported into a Java exercise', async () => {
   const browser = await chromium.launch({chromiumSandbox: true,
     executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
   try {
@@ -38,9 +38,18 @@ test('pasted Python and an uploaded .java file are imported into a Java exercise
     const editor = page.locator('dialog[open] .eva-editor');
     await editor.locator('.cm-content').waitFor();
     await page.waitForFunction(() => !!globalThis.EduSquirrelCodeMirrorLibraries?.EditorView);
-    const source = () => page.evaluate(() => EduSquirrelCodeMirrorLibraries.EditorView
-      .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor')).state.doc.toString());
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
+    // The shown text, once the native editor is mounted (a mode switch mounts a new one).
+    const source = async () => (await page.waitForFunction(() => {
+      const node = document.querySelector('dialog[open] .eva-editor .cm-editor');
+      const view = node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
+      return view && {text: view.state.doc.toString()};
+    })).jsonValue().then(found => found.text);
+    /** Waits until the shown text holds `part`. */
+    const shows = part => page.waitForFunction(part => {
+      const node = document.querySelector('dialog[open] .eva-editor .cm-editor');
+      return node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node)?.state.doc.toString().includes(part);
+    }, part);
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     const original = await source();
     const panel = page.locator('dialog[open] .editor-side-panel');
     await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
@@ -67,9 +76,8 @@ test('pasted Python and an uploaded .java file are imported into a Java exercise
     }
     await dialog.locator('.project-import__confirm').click();
     await dialog.waitFor({state: 'detached'});
-    await editor.getByRole('tab', {name: 'Program', exact: true}).click();
-    await page.waitForFunction(() => EduSquirrelCodeMirrorLibraries.EditorView
-      .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor'))?.state.doc.toString().includes('corner('));
+    await editor.getByRole('tab', {name: 'Class', exact: true}).click();
+    await shows('corner(');
     const imported = await source();
     assert.match(imported, /void corner\(/, 'the Python function is shown as a Java method');
     assert.match(imported, /class /, 'the editor stays a Java editor');
@@ -80,8 +88,25 @@ test('pasted Python and an uploaded .java file are imported into a Java exercise
     await dialog.getByText('Main.java: a Java program').waitFor();
     await dialog.locator('.project-import__confirm').click();
     await dialog.waitFor({state: 'detached'});
-    await page.waitForFunction(() => EduSquirrelCodeMirrorLibraries.EditorView
-      .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor'))?.state.doc.toString().includes('forward(30)'));
+    await shows('forward(30)');
+
+    // A .jsh file stays loose statements: the box Main, its functions methods, edited in Class Mode without a class.
+    await openImport();
+    const script = 'int twice(int x) {\n    return 2 * x;\n}\n\nTurtle.forward(twice(15));\n';
+    await dialog.locator('input[type=file]').setInputFiles({name: 'draw.jsh', mimeType: 'text/x-java', buffer: Buffer.from(script)});
+    await dialog.getByText(/draw\.jsh: a Java program/i).waitFor();
+    await dialog.locator('.project-import__confirm').click();
+    await dialog.waitFor({state: 'detached'});
+    await editor.getByRole('tab', {name: 'UML', exact: true}).click();
+    const uml = editor.locator('.java-function-editor__uml');
+    const heading = editor.locator('.java-function-editor__workspace-heading h3');
+    await uml.locator('.uml-class[data-uml-class="Main"] .uml-class__header .uml-entry').click();
+    assert.equal(await heading.textContent(), 'Main');
+    await shows('forward(twice(15))');
+    assert.equal((await source()).trim(), script.trim(), 'the loose statements as written, without a class');
+    await editor.getByRole('tab', {name: 'UML', exact: true}).click();
+    await uml.locator('.uml-class[data-uml-class="Main"] .uml-entry').filter({hasText: 'twice'}).click();
+    assert.equal(await heading.textContent(), 'Main.twice');
     assert.equal(errors.length, 0, errors.join('\n'));
   } finally {
     await browser.close();

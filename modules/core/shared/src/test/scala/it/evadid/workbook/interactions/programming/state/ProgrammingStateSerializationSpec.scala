@@ -28,9 +28,15 @@ class ProgrammingStateSerializationSpec extends FunSuite {
 
   test("Java and Python states persist their Layer 0 program by explicit names, never their trees") {
     assertEquals(serializer.serialize(ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle))),
-      """{"$type":"TextBased","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(1)"}],"dependencies":["Turtle"]}}""")
+      """{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.py"},"kind":"python-module","text":"forward(1)"}],"dependencies":["Turtle"]}}""")
     assertEquals(serializer.serialize(rawJava),
-      """{"$type":"TextBased","value":{"modules":[{"path":"main.java","kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
+      """{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.java"},"kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
+    import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
+    val draft = TextBasedProgramModule(ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000003")),
+      ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "// a draft module")
+    val mixed = ProgrammingStateTextBased(rawJava match { case state: ProgrammingStateTextBased => state.modules :+ draft; case _ => Vector(draft) }, Set.empty)
+    assert(serializer.serialize(mixed).contains("""{"id":{"$type":"UuidBased","uuid":"00000000-0000-4000-8000-000000000003"},"kind":"java-compilation-unit""""))
+    assertEquals(serializer.deserialize(serializer.serialize(mixed)), mixed)
   }
 
   test("unfinished drafts, Unicode, line separators and expressions round-trip as JSON, MessagePack and interaction content") {

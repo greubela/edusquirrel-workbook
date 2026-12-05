@@ -10,6 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaCommitControls
 import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
 import org.scalajs.dom
 
@@ -53,12 +54,42 @@ final class CodeComponentCommits(
     */
   private def write(from: CodeComponentEditorState, commit: ProgramCommits.Commit): Unit = {
     val current = state.now()
-    if current.fullProgram == from.fullProgram && current.uncommittedChanges == from.uncommittedChanges &&
-        answer.now() == from.fullProgram && (commit.program != from.fullProgram || commit.drafts != from.uncommittedChanges) then {
-      val next = current.committed(commit)
-      state.set(next)
-      if commit.program != from.fullProgram then (if next.pending then partialAnswer.getOrElse(answer) else answer).set(commit.program)
-    }
+    if current.fullProgram == from.fullProgram && current.focus == from.focus && current.uncommittedChanges == from.uncommittedChanges &&
+        answer.now() == from.fullProgram && (commit.program != from.focused || commit.drafts != from.uncommittedChanges) then
+      update(from, current.committed(commit))
+  }
+
+  /** Sets the editor's state `next` and writes its program when it changed `from`'s: MAJOR when no drafts are left,
+    * else MINOR.
+    */
+  private def update(from: CodeComponentEditorState, next: CodeComponentEditorState): Unit = {
+    state.set(next)
+    if next.fullProgram != from.fullProgram then (if next.pending then partialAnswer.getOrElse(answer) else answer).set(next.fullProgram)
+  }
+
+  /** `change` of the editor's state once its drafts are committed as a forced commit commits them (while the answer is
+    * the one they were made on), written as [[update]] writes it; the state it sets.
+    */
+  private def settled(change: CodeComponentEditorState => CodeComponentEditorState): CodeComponentEditorState = {
+    val from = state.now()
+    val committed = if from.uncommittedChanges.isEmpty || answer.now() != from.fullProgram then from else from.committed(from.forcedCommit)
+    val next = change(committed)
+    if next != from then update(from, next)
+    next
+  }
+
+  /** Edits the module `module` (its drafts committed first; one left uncommitted keeps the editor on its module): the
+    * state it then has.
+    */
+  def focusOn(module: ModuleId): CodeComponentEditorState =
+    if state.now().focus == module then state.now() else settled(_.focusedOn(module))
+
+  /** Adds the module of the class `className` with the text `text` and edits it, once the drafts are committed
+    * ([[CodeComponentEditorState.withModule]]), written as a change of the answer; whether it was added.
+    */
+  def addModule(className: String, text: String): Boolean = {
+    val before = state.now().fullProgram.modules.size
+    settled(_.withModule(className, text)).fullProgram.modules.size > before
   }
 
   /** The opened answer in definition order where it changes ([[ProgrammingStateTextBased.inDefinitionOrder]]),
@@ -74,7 +105,7 @@ final class CodeComponentCommits(
   /** Commits every draft up to unreadable statements now ([[ProgramCommits.forced]]); impossible drafts stay. */
   def forceCommit(): Unit = {
     val from = state.now()
-    if from.uncommittedChanges.nonEmpty then write(from, ProgramCommits.forced(from.fullProgram, from.uncommittedChanges))
+    if from.uncommittedChanges.nonEmpty then write(from, from.forcedCommit)
   }
 
   /** Forces a commit once the code editors have written what they still buffer (they write in a Future). */
@@ -104,16 +135,18 @@ final class CodeComponentCommits(
   private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
     drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
       val from = state.now()
-      EventStream.fromFuture(Future(from -> ProgramCommits.automatic(from.fullProgram, from.uncommittedChanges)))
+      EventStream.fromFuture(Future(from -> from.automaticCommit))
     }
 
   /** What a forced commit would write, computed in a Future, with the drafts it was computed from: the last result
     * stays while the next one is computed.
     */
   private val forced: Signal[ForcedCommit] =
-    drafted.changes.flatMapSwitch(from => EventStream.fromFuture(Future(ForcedCommit.of(from))))
-      .startWith(ForcedCommit.of(Drafted.of(state.now())))
-  override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.commit.program).distinct
+    drafted.changes.flatMapSwitch { _ =>
+      val from = state.now()
+      EventStream.fromFuture(Future(ForcedCommit.of(from)))
+    }.startWith(ForcedCommit.of(state.now()))
+  override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.written).distinct
   override def forcedRewrites: Signal[Seq[ConversionChange]] = forced.map(_.rewrites).distinct
   override def forcedLeft: Signal[Option[Seq[StructurePath]]] =
     drafted.combineWith(forced).map((current, analysed) => Option.when(analysed.from == current)(analysed.left)).distinct
@@ -151,14 +184,16 @@ final class CodeComponentCommits(
 }
 
 object CodeComponentCommits {
-  /** The committed program and its drafts, which commits are computed from. */
-  private final case class Drafted(program: ProgrammingStateTextBased, drafts: ProgramCommits.Drafts)
+  /** The committed program, the focused module and its drafts, which commits are computed from. */
+  private final case class Drafted(program: ProgrammingStateTextBased, focus: ModuleId, drafts: ProgramCommits.Drafts)
   private object Drafted {
-    def of(state: CodeComponentEditorState): Drafted = Drafted(state.fullProgram, state.uncommittedChanges)
+    def of(state: CodeComponentEditorState): Drafted = Drafted(state.fullProgram, state.focus, state.uncommittedChanges)
   }
 
-  /** What a forced commit of `from` writes ([[ProgramCommits.forced]]). */
-  private final case class ForcedCommit(from: Drafted, commit: ProgramCommits.Commit) {
+  /** What a forced commit of `from`'s drafts writes ([[ProgramCommits.forced]]): `commit` of its focused module and the
+    * whole program `written`.
+    */
+  private final case class ForcedCommit(from: Drafted, commit: ProgramCommits.Commit, written: ProgrammingStateTextBased) {
     /** What reading the drafts it commits rewrites. */
     lazy val rewrites: Seq[ConversionChange] = commit.rewritten.values.flatten.toSeq.distinct
     /** The definitions of the drafts it leaves that change the program (not only the whitespace around an owner),
@@ -167,9 +202,10 @@ object CodeComponentCommits {
     val left: Seq[StructurePath] = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toSeq.sortBy(_.label)
   }
   private object ForcedCommit {
-    def of(from: Drafted): ForcedCommit = ForcedCommit(from,
-      if from.drafts.isEmpty then ProgramCommits.Commit(from.program, from.drafts, Map.empty)
-      else ProgramCommits.forced(from.program, from.drafts))
+    def of(from: CodeComponentEditorState): ForcedCommit = {
+      val commit = from.forcedCommit
+      ForcedCommit(Drafted.of(from), commit, if from.uncommittedChanges.isEmpty then from.fullProgram else from.committed(commit).fullProgram)
+    }
   }
 
   /** What committing the drafts does, as the commit button shows it with `label` and `icon`: the check mark only

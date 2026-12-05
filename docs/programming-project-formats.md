@@ -7,8 +7,14 @@ These methods do not parse, translate, guess roles or split source. Writing a pr
 language writers' job ([writing a project](#writing-a-project)); reading is the [conversion pipeline](programming-conversions.md).
 
 The public models are in [`vm/conversion/project`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/project).
-`RawProgram` is an ordered collection of `TextBasedProgramModule`s plus program dependencies. Each module has a relative `ModuleId`,
-its `ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)).
+`RawProgram` is an ordered collection of `TextBasedProgramModule`s plus program dependencies. Each module has a `ModuleId`, its
+`ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)). An id is
+a relative path (`ModuleIdPathBased`: files, archives, and modules an editor names after their class, `ModuleId.named`:
+class `SecondMain` → `SecondMain.java`, a Python class → `<Class>.py`) or a UUID (`ModuleIdUuidBased`, only while no
+name can be derived); a program may mix them, and writing an archive names a UUID module `<uuid>.<ext>`. Renaming a
+module's class renames a path derived from it, a UUID and the file of a public Java class (`ModuleId.renamed`; a path
+another module holds is refused). States persist ids as `{"$type":"PathBased","path":…}` / `{"$type":"UuidBased","uuid":…}`;
+the archive manifest keeps plain paths.
 Merge drops exact duplicates and rejects a conflicting identity, including conflicting formats.
 
 | Grammar entry point | Source | Annotated |
@@ -66,7 +72,7 @@ them into one module's text with the imports it needs. The layout then selects:
 | `SingleFile` | One module `main.<ext>`, the whole program as its state of that language prints it |
 | `Archive`, `OneModulePerClass` | `<Class>.<ext>` per class (in its override's format), the global code (`Main.java`, `main.jsh`, `main.py`), and the unused code |
 | `Archive`, `OneModulePerPart` | `classes.<ext>` per class format, the global code, and the unused code |
-| `BlueJ` | `<Class>.java` per class as written, with all imports and the comments before it, without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
+| `BlueJ` | `<Class>.java` per class as written (its module's atomic modules, `TextBasedProgramModule.atomarModules`: with all imports and the comments before it), without `package` (other languages and Java loose code are written as classes first); then the class of each library the program requires (`Turtle` with forwarding methods for the spellings it calls) unless the program defines it: these libraries are the project's dependencies |
 
 File names are unique ignoring case (`_2`, `_3`, … otherwise). Snap keeps its meta information in the project's scene
 header; the writers' [writing patterns](programming-conversions.md#writing-patterns) report what each language changes
@@ -129,7 +135,8 @@ on the public converter API only:
 - **Reading:** a file through `readProject` in the format of `ProgrammingProjectFormat.forFileName` (a ZIP as `BlueJ`,
   which also takes an archive with its manifest at the root), pasted code through `readText`, then converted as all
   raw text is ([`convert`](programming-conversions.md#states-and-what-converts-to-them): one module by `readState`, an
-  `.evacode` file by the state's serializer, several BlueJ classes and a `.jsh` to the shared tree).
+  `.evacode` file by the state's serializer, several BlueJ classes as several modules of a text-based state, a `.jsh` to
+  the shared tree).
 - **Detection** (`ProgramImport.detect`): XML holding a Snap project is Snap; otherwise Java or Python, whichever parse
   leaves fewer unreadable spans (`SourceView.unreadable`); ties go to the answer's language, then Java. The user can
   override it.

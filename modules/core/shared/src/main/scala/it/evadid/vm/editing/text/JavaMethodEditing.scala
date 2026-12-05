@@ -36,6 +36,20 @@ object JavaMethodEditing {
         case _ => true
       }))
 
+  /** The owners whose methods the source of the owner stored as `owner` holds: a `.jsh` module's module code
+    * ([[PythonMethodEditing.module]]) as one unnamed owner of its methods outside classes that have a body, else its
+    * classes ([[discover]]).
+    */
+  def discover(source: String, owner: it.evadid.vm.naming.BeEntityName): Vector[ClassDeclaration] =
+    if owner != PythonMethodEditing.module then discover(source)
+    else {
+      val lines = SourceLines(source)
+      val whole = lines.span(0, source.length)
+      Vector(ClassDeclaration("", whole, whole, None,
+        ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.functions.filter(_.hasBody), DeclarationModifiers(
+          it.evadid.vm.code.defining.BeVisibility.Package)))
+    }
+
   def replaceMethod(source: String, function: FunctionDeclaration, draft: String): String =
     SourceText.replaced(source, function.span.start, function.span.end, draft)
 

@@ -49,8 +49,9 @@ object StructurePath {
   /** The whole program. */
   val program: StructurePath = StructurePath(Vector.empty)
 
-  /** Python's module code: its statements, functions and variables outside classes, named as Python names the module it
-    * runs (the editors' owner [[it.evadid.vm.editing.text.PythonMethodEditing.module]]).
+  /** A module's module code ([[it.evadid.vm.conversion.project.SourceKind.holdsModuleCode]]: Python's, Java's loose
+    * statements of a `.jsh`): its statements, functions and variables outside classes, named as Python names the module
+    * it runs (the editors' owner [[it.evadid.vm.editing.text.PythonMethodEditing.module]]).
     */
   val moduleCode: StructurePath = StructurePath(Vector(StructureDefinition(StructureType.Module, "__main__")))
 
@@ -58,12 +59,13 @@ object StructurePath {
   final case class Defined(path: StructurePath, span: SourceSpan)
 
   /** Every definition `declarations` (one module of `language`) hold, with its path: classes (nested ones within their
-    * outer definition), functions (nested ones within theirs) and attributes; Python's module functions and variables
-    * lie within [[moduleCode]].
+    * outer definition), functions (nested ones within theirs) and attributes; in a module that `holdsModuleCode` (always
+    * Python's), its functions and variables outside classes lie within [[moduleCode]].
     */
-  def definitions(declarations: ProgramDeclarations, language: ProgrammingLanguage): Vector[Defined] = {
+  def definitions(declarations: ProgramDeclarations, language: ProgrammingLanguage,
+      holdsModuleCode: Boolean = false): Vector[Defined] = {
+    val inModuleCode = holdsModuleCode || language == AppLanguage.Python
     final case class Node(definition: StructureDefinition, span: SourceSpan, container: Boolean)
-    val overloads = language != AppLanguage.Python
     def function(value: FunctionDeclaration): Vector[Node] =
       Node(functionDefinition(value, language), value.span, container = true) +: value.nestedFunctions.flatMap(function)
     def member(value: MemberDeclaration): Vector[Node] = value match {
@@ -77,7 +79,7 @@ object StructurePath {
       val enclosing = nodes.filter(other => other.container && other.span != node.span && other.span.contains(node.span))
         .sortBy(other => (other.span.start, -other.span.end)).map(_.definition)
       val path = StructurePath(enclosing :+ node.definition)
-      Defined(if !overloads && !path.definitions.headOption.exists(_.typeToDefine == StructureType.Class) then
+      Defined(if inModuleCode && !path.definitions.headOption.exists(_.typeToDefine == StructureType.Class) then
         StructurePath(moduleCode.definitions ++ path.definitions) else path, node.span)
     }.distinct
   }
@@ -95,10 +97,10 @@ object StructurePath {
       case Defined(path, `span`) if path.definitions.lastOption.exists(last => last.typeToDefine == kind && last.identifierGiven == name) => path
     }
 
-  /** The path of the innermost of `definitions` (of one module of `language`) holding `offset`; outside all of them,
-    * Python's [[moduleCode]] or, for other languages, the [[program]].
+  /** The path of the innermost of `definitions` (of one module of `kind`) holding `offset`; outside all of them, the
+    * [[moduleCode]] of a module holding one or else the [[program]].
     */
-  def at(definitions: Vector[Defined], language: ProgrammingLanguage, offset: Int): StructurePath =
+  def at(definitions: Vector[Defined], kind: it.evadid.vm.conversion.project.SourceKind, offset: Int): StructurePath =
     definitions.filter(_.span.contains(offset)).maxByOption(defined => (defined.path.definitions.size, -(defined.span.end - defined.span.start)))
-      .map(_.path).getOrElse(if language == AppLanguage.Python then moduleCode else program)
+      .map(_.path).getOrElse(if kind.holdsModuleCode then moduleCode else program)
 }

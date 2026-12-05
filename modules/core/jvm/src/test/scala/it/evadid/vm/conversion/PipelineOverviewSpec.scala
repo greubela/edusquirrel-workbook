@@ -42,9 +42,9 @@ class PipelineOverviewSpec extends munit.FunSuite {
     def ofReadings(member: Pipelines.TextReading[?, ?] => SyncPipeline[?, ?]) = Pipelines.textReadings.flatMap(reading => member(reading).steps)
     Map(
       "JavaFrontend.parse" -> JavaFrontend.parse.steps, "JavaFrontend.normalize" -> JavaFrontend.normalize.steps,
-      "JavaFrontend.adjust" -> JavaFrontend.adjust.steps, "JavaFrontend.lower" -> JavaFrontend.lower.steps,
+      "JavaFrontend.local" -> JavaFrontend.local.steps, "JavaFrontend.inProgram" -> JavaFrontend.inProgram.steps, "JavaFrontend.resolving" -> JavaFrontend.resolving.steps,
       "PythonFrontend.parse" -> PythonFrontend.parse.steps, "PythonFrontend.normalize" -> PythonFrontend.normalize.steps,
-      "PythonFrontend.adjust" -> PythonFrontend.adjust.steps, "PythonFrontend.lower" -> PythonFrontend.lower.steps,
+      "PythonFrontend.local" -> PythonFrontend.local.steps, "PythonFrontend.inProgram" -> PythonFrontend.inProgram.steps, "PythonFrontend.resolving" -> PythonFrontend.resolving.steps,
       "SnapFrontend.parse" -> SnapFrontend.parse.steps, "SnapFrontend.readXml" -> SnapFrontend.readXml(Set.empty).steps,
       "SnapFrontend.fromModules" -> SnapFrontend.fromModules.steps, "SnapFrontend.normalize" -> SnapFrontend.normalize.steps,
       "SnapFrontend.adjust" -> SnapFrontend.adjust.steps, "SnapFrontend.lower" -> SnapFrontend.lower.steps,
@@ -58,16 +58,17 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "Pipelines.definitionPaths" -> Pipelines.definitionPaths.steps,
       "TextReading.declarations" -> ofReadings(_.declarations), "TextReading.sourceView" -> ofReadings(_.sourceView),
       "TextReading.umlDiagram" -> ofReadings(_.umlDiagram), "TextReading.normalize" -> ofReadings(_.normalize),
-      "TextReading.fromParsed" -> ofReadings(_.fromParsed),
+      "TextReading.local" -> ofReadings(_.local), "TextReading.toNeutral" -> ofReadings(_.toNeutral),
       "Pipelines.rawToBe" -> Pipelines.rawToBe.steps, "Pipelines.snapFromParsed" -> Pipelines.snapFromParsed.steps,
       "Pipelines.snapToBe" -> Pipelines.snapToBe.steps, "Pipelines.snapDocumentToBe" -> Pipelines.snapDocumentToBe.steps,
       "StateConversion.reading" -> StateConversion.reading.steps, "StateConversion.converting" -> StateConversion.converting.steps,
       "ConvertibleReading.converting" -> ConvertibleReading.converting.steps,
-      "ConvertibleReading.convertingModule" -> ConvertibleReading.convertingModule.steps)
+      "ConvertibleReading.convertingModule" -> ConvertibleReading.convertingModule.steps,
+      "ConvertibleReading.mergingModules" -> ConvertibleReading.mergingModules.steps)
   }
 
   private val reported = (Vector(
-    StateConversion.converting.steps, ConvertibleReading.convertingModule.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
+    StateConversion.converting.steps, ConvertibleReading.convertingModule.steps, ConvertibleReading.mergingModules.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
     MainEntry.step.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
     Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps)) ++ Vector(
     WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,

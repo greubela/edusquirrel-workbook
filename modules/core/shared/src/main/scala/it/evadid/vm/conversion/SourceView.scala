@@ -24,6 +24,11 @@ final class SourceView private[conversion] (private[conversion] val parsed: Pars
     */
   lazy val definitions: Vector[StructurePath.Defined] = StructurePath.definitions(declarations, parsed.language)
 
+  /** [[definitions]] as a module holding module code names them (a `.jsh` module's; Python's always): those outside
+    * classes within [[StructurePath.moduleCode]].
+    */
+  lazy val moduleCodeDefinitions: Vector[StructurePath.Defined] = StructurePath.definitions(declarations, parsed.language, holdsModuleCode = true)
+
   /** The text's top-level statements besides comments and imports (Java's package declaration among them), in source
     * order: Python's module code, Java's classes and loose code.
     */

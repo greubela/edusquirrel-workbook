@@ -45,9 +45,9 @@ object MainEntry {
           case ParsedProgram.Python(read) => Pipelines.python.normalize(read).map(normalized => pythonStart(normalized.program).toVector)
         }
         Pipeline.continue(starts)(found => Pipelines.definitionPaths(raw).map(definitions =>
-          found.flatMap(function => definitions.get(function.origin.module).map { (language, defined) =>
+          found.flatMap(function => definitions.get(function.origin.module).map { (kind, defined) =>
             val offset = function.span.start
-            val path = StructurePath.at(defined, language, offset)
+            val path = StructurePath.at(defined, kind, offset)
             val span = defined.find(entry => entry.path == path && entry.span.contains(offset)).fold(function.span)(_.span)
             val text = parsed.source.texts(function.origin.module)
             val signature = function match {

@@ -6,21 +6,14 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import munit.FunSuite
 import org.scalajs.dom
 
 import scala.concurrent.Promise
 import scala.scalajs.js
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
-class CodeMirrorEditorMountSpec extends FunSuite {
+class CodeMirrorEditorMountSpec extends EditorDomSuite {
   test("mount yields, updates gutter numbering without rebuilding and releases native handles") {
-    val globals = js.Dynamic.global.globalThis
-    val window = EditorDomSuite.window
-    val names = List("window", "document", "Element", "Node")
-    val previous = names.map(name => (name, globals.selectDynamic(name),
-      js.Dynamic.global.Object.prototype.hasOwnProperty.call(globals, name).asInstanceOf[Boolean]))
-    names.foreach(name => globals.updateDynamic(name)(if (name == "window") window else window.selectDynamic(name)))
     val completed = Promise[Unit]()
     val remounted = Promise[Unit]()
     val renumbered = Promise[Unit]()
@@ -62,14 +55,12 @@ class CodeMirrorEditorMountSpec extends FunSuite {
         ).asInstanceOf[CodeMirror.CodeMirrorHandle]
       }
     val mounts = List((Python, false), (Python, true), (Java, true)).map { (language, enabled) =>
-      val host = dom.document.createElement("div")
-      dom.document.body.appendChild(host)
       val editor = CodeMirrorEditor(it.evadid.util.logging.Logger.withNameAndPrefixes(Some("test"), it.evadid.util.logging.derived.PrintToStdLogger.printNothing),
         Var(if language == Java then "int value = 1;\nvalue++;" else "print(1)"), language = language,
         config = Var(CodeMirrorEditorConfig(enabled)), loadingLabel = Val("loading"), createEditor = createEditor,
         diagnostics = Val(if language == Java then Seq(CodeMirrorEditor.Diagnostic(2, Some(2), Some(0), Some(5))) else Nil),
         firstLineNumber = if language == Java then firstLine.signal else Val(1))
-      render(host, if language == Python && !enabled then div(child <-- rebuild.signal.map(_ => editor.getDomElement()))
+      mount(if language == Python && !enabled then div(child <-- rebuild.signal.map(_ => editor.getDomElement()))
         else editor.getDomElement())
     }
     assertEquals(received.now(), Nil, "even a cached facade is not mounted synchronously")
@@ -90,13 +81,7 @@ class CodeMirrorEditorMountSpec extends FunSuite {
         }
       }
     }.transform { result =>
-      try mounts.foreach(_.unmount())
-      finally {
-        previous.foreach { (name, value, existed) =>
-          if (existed) globals.updateDynamic(name)(value)
-          else js.Dynamic.global.Reflect.deleteProperty(globals, name)
-        }
-      }
+      mounts.foreach(close => close())
       assertEquals(destroyed.now(), 4)
       result
     }

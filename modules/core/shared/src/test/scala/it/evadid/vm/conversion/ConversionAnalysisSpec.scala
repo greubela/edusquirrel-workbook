@@ -58,8 +58,8 @@ class ConversionAnalysisSpec extends FunSuite {
       |""".stripMargin, Python)
 
   test("definitions have paths from their declarations: overloads by parameter types, nested classes within their outer class") {
-    val (language, defined) = ProgrammingStateConverter.definitionPaths(java).orThrow.values.head
-    assertEquals(language, Java)
+    val (kind, defined) = ProgrammingStateConverter.definitionPaths(java).orThrow.values.head
+    assertEquals(kind.language, Java)
     assertEquals(defined.map(_.path).toSet, Set(path(cls("Main")), path(cls("Main"), function("draw", "int")), path(cls("Main"), function("draw")),
       path(cls("Main"), cls("Inner")), path(cls("Main"), cls("Inner"), function("step", "String[]", "int"))))
     assertEquals(path(cls("Main"), function("draw", "int")).toString, "[class Main, function draw(int)]")

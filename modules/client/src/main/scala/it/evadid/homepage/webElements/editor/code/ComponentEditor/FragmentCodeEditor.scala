@@ -126,9 +126,15 @@ abstract class FragmentCodeEditor[S, I](
 
   private def shown(range: FragmentRange, source: S): Option[String] = range.text(source).map(present)
 
+  /** Whether the fragment's `shown` text is what the editor's `draft` writes: the draft, or how it reads when typed
+    * ([[FragmentSource.asTyped]]).
+    */
+  private def showsDraft(shown: String, draft: String): Boolean =
+    shown == present(draft) || shown == present(sources.asTyped(draft))
+
   /** Keeps the fragment while its text is unchanged; otherwise locates it again and shows its current text. */
   private def refresh(source: S, current: Fragment[S, I]): Unit =
-    if !current.range.flatMap(shown(_, source)).contains(present(local.now())) then {
+    if !current.range.flatMap(shown(_, source)).exists(showsDraft(_, local.now())) then {
       val range = locate(source, current.identity)
       fragment.set(Some(Fragment(current.identity, range, source)))
       // Equal text is not set again: the editor would replace its document and lose keystrokes not yet written.
@@ -149,7 +155,7 @@ abstract class FragmentCodeEditor[S, I](
       val selectedRange = identity.flatMap(locate(next, _)).getOrElse(nextRange)
       fragment.set(Some(Fragment(identity.getOrElse(current.identity), Some(selectedRange), next)))
       state.set(next)
-      shown(selectedRange, next).filter(text => present(text) != present(draft)).foreach(local.set)
+      shown(selectedRange, next).filter(text => !showsDraft(text, draft)).foreach(local.set)
     }
 
   /** The overlay `printed` of the shown program within the fragment, as `local` places each part of it there. */
@@ -200,9 +206,13 @@ abstract class FragmentCodeEditor[S, I](
     },
     // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone. It is written while
     // the sources are those the fragment was shown in (the state may change otherwise, e.g. what its editor shows).
+    // Unmounting reads nothing: a callback that throws would stop Laminar releasing the rest of the editor.
     onUnmountCallback { _ =>
-      val closingSources = sources.sources(state.now())
-      Future { if sources.sources(state.now()) == closingSources then write(local.now()) }
+      val closing = state.now()
+      Future {
+        val current = state.now()
+        if current == closing || sources.sources(current) == sources.sources(closing) then write(local.now())
+      }
     },
     editor.getDomElement())
 }

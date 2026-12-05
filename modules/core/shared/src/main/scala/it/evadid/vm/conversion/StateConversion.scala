@@ -63,7 +63,7 @@ private[conversion] object StateConversion {
     * out ([[it.evadid.vm.conversion.writing.WritingPattern]]). A part kept as written in another language has no form in
     * `language` and fails the writing step ([[withoutForm]]).
     */
-  private def writing(language: ProgrammingLanguage): SyncPipeline[Read, ProgrammingState] = {
+  private[conversion] def writing(language: ProgrammingLanguage): SyncPipeline[Read, ProgrammingState] = {
     val write = written(language)
     val info = write.steps.last
     new SyncPipeline[Read, ProgrammingState] {

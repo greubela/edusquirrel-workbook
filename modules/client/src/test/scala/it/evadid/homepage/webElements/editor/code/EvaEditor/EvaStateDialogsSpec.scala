@@ -8,7 +8,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.Jav
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonComponentLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
@@ -90,7 +90,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   }
 
   private def module(path: String, kind: SourceKind, text: String) =
-    TextBasedProgramModule(ModuleId(path), ModuleFormat(kind, ModuleEncoding.Source), text)
+    TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
   private val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
     module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
 
@@ -105,7 +105,8 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       eventually(editor.selectedLanguage.contains(Python), "Eva shows the Python tab")
     }.map { _ =>
       assertEquals(state.now(), mixed, "showing it in its language changes nothing")
-      assert(dom.document.querySelector("textarea").asInstanceOf[dom.html.TextArea].value.contains("helper"), "the Python module is shown")
+      assert(dom.document.querySelectorAll(".java-function-editor__uml .uml-class").toSeq.exists(_.textContent.contains("helper")),
+        "the Python tab shows the program's diagram, the module among it")
     }.andThen { case _ => close() }
   }
 
@@ -116,7 +117,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       button(".eva-state-dialog__convert").foreach(_.click())
       state.now() match {
         case converted: ProgrammingStateTextBased =>
-          assertEquals(converted.modules.map(_.id.path), Vector("main.java", "helper.java"))
+          assertEquals(converted.modules.map(_.id.name), Vector("main.java", "helper.java"))
           assertEquals(converted.modules.head, mixed.modules.head)
         case other => fail(s"expected a text-based answer, got $other")
       }

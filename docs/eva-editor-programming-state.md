@@ -48,6 +48,8 @@ language stays disabled with its reason, one converting with changes shows a war
 (`EvaConversionTexts.availability`, `HtmlTabbedElement.Availability`). Without a worker the tabs are available and a
 switch reports its own failure.
 
+In a workbook a tab click sets the workbook's language, which converts the answer; when that language names the tab's
+already (a converted pseudo answer keeps its own language), the click converts directly (`EvaEditor.choose`).
 A switch first asks the editor to commit (`EvaConversionController.commitRequests`), then converts the committed
 answer asynchronously; success replaces the answer, failure keeps the editor. The switch's warnings or failure show
 as a notice with a close button (`EvaConversionController.dismiss`). Source changes, newer requests and unmount
@@ -62,11 +64,10 @@ invalidate stale completions. `setActiveTab(language)` exposes this awaitable op
 | `HtmlTabbedElement` | Eva's accessible language tab list and editor panel; the selection follows the answer, a click on an available tab requests the conversion |
 | `EvaToolbarControls` | Selected editor's modes, shown after the language tabs in Eva's single toolbar line (Snap adds none) |
 | `EvaConfigControls` | Selected editor's settings; `switch` is a Show/Hide pair over a Boolean view (the class diagram's private members, adding buttons) |
-| `EvaClassDiagramControls` | Selected editor's class diagram, shown by `EditorClassDiagramSideTab` with its classes on top of each other; choosing an entry opens it in the editor |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, display language, appearance and diagnostics (the answer carries its libraries); the MINOR and TEMPORARY answer Vars, commit requests and the run state (`ProgramRunState`) |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
-| `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab`, `EditorClassDiagramSideTab` and `EditorProgramOutputSideTab` |
-| `EvaSideTab` | Base of Eva's side tabs (settings, class diagram, program output); the side panel supplies Eva's shell and theme |
+| `EditorWithSidePanel` | Fullscreen Eva beside its side tabs: `EditorGradingSideTab` (`GradingSidePanel`: task, previews, grading and hints), then Eva's `EditorConfigSideTab` and `EditorProgramOutputSideTab` |
+| `EvaSideTab` | Base of Eva's side tabs (settings, program output); the side panel supplies Eva's shell and theme |
 | `ProgrammingExecutionPanel` | Program output tab: Run, Stop, `ProjectDownloadButton` and the [import](programming-project-formats.md#downloads-and-imports) (`ProjectImportDialog`), then an always-shown, full-height read-only console with the run's log (output, errors, traced calls), showing the trace annotation of the committed answer, which the exercise's `FeedbackControl` runs (`ProgramTraceSource`); without a trace source Eva has no output tab |
 
 Panels receive the central answer and task configuration directly. They do not read
@@ -84,13 +85,14 @@ dependencies (`FlowchartRequest`, `ProgrammingStateConverter.controlFlow`). The 
 ## Structure editors
 
 `CodeComponentEditor` (`editor/code/ComponentEditor`) edits Java and Python answers alike in a Function, Class or
-Program mode («Funktion», «Klasse», «Programm»), creating only the selected view, plus the class diagram for Eva's
-class diagram tab. It wires parts with one concern each:
+UML mode («Funktion», «Klasse», «UML»), creating only the selected view; UML mode shows the class diagram in the main
+area, its classes on top of each other, and choosing an entry opens it in Function or Class mode. There is no view of
+the whole program text. It wires parts with one concern each:
 
 | Part | Concern |
 | --- | --- |
 | `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](code-component-editor-commits.md) |
-| `CodeComponentAnalysis` | The worker's analysis of the shown program: located warnings, «unknown» classes, main methods |
+| `CodeComponentAnalysis` | The worker's analysis of the shown program (all modules): located warnings, «unknown» classes, main methods of the edited module |
 | `ProgramOverlays` | Diagnostics, draft marks, gutter notes, flags and definition links in the shown text's positions |
 | `CodeComponentNavigation` | Mode and selection, changed together through `Position` transitions |
 | `CodeComponentLanguage` | What differs per language: entry point, headings, fragment editors, dialogs (`JavaComponentLanguage` with `JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`) |
@@ -103,11 +105,21 @@ a diagram click (`CodeComponentNavigation.goTo`, `Position.definition`: the clas
 the selected class or in exactly one class; variables lead nowhere); while the key is held, such a name is underlined
 (`CodeMirrorLinkMark`). A committed rename keeps mode and selection on the renamed entry (`Position.renamed`).
 
+An answer of several modules of the editor's language is edited one module at a time: the diagram shows every module's
+classes and a box for each module's module code (Python's, named `__main__` or the module's stem; a `.jsh` module's
+loose statements, `Main`; a `.java` module's loose code, `Main`), which opens in Class mode and writes back into its
+module. A class or box chosen there focuses its module and opens at once; classes added in the diagram or typed beside
+a Java class get modules of their own, a class rename renames its module
+([several modules](code-component-editor-commits.md#state)). What the editors show (`shown`) derives from the
+selection filtered to the focused module, which a binder sets to the selection's module, so one click opens an entry
+of another module. The analysis reads the whole program; the diagram flags every module's main methods,
+the gutter the focused module's, its located warnings only for a program of one module (warnings carry no module yet).
+
 `FractionalCodeEditorConfig` (`editor/config`) holds the mode (`FractionalEditorMode`), the diagram's
 `UmlDisplayConfig` (private members and adding buttons, hidden by default) and the `CodeMirrorEditorConfig`. Eva
 passes a view of its configuration Var (`EvaEditorTab.Binding`), so mode and diagram settings survive language
 switches. The editor opens at the program's entry point in the configured mode; Function mode without an entry
-function opens the main Java class in Class mode, otherwise Program mode, and writes that back. Methods are shown
+function opens the main Java class (or module code box) in Class mode, otherwise UML mode, and writes that back. Methods are shown
 without their class indentation (`SourceText.dedent`) and stored with it (`SourceText.indentedLike`); a draft that
 grows beyond its declaration switches to the most local view that shows it (`FragmentCodeEditor.Scope`), never
 while brackets are open.

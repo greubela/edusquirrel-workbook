@@ -10,7 +10,7 @@ import upickle.default.*
 class ProjectModelSpec extends FunSuite {
   private val python = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
   private val archive = ProgrammingProjectFormat.Archive(ArchiveLayout.default)
-  private val module = TextBasedProgramModule(ModuleId("main.py"), python, "# deliberately incomplete\r\ndef (\n")
+  private val module = TextBasedProgramModule(ModuleIdPathBased("main.py"), python, "# deliberately incomplete\r\ndef (\n")
 
   test("every grammar and encoding has one unambiguous extension") {
     val formats = for kind <- SourceKind.values.toVector; encoding <- ModuleEncoding.values.toVector yield ModuleFormat(kind, encoding)
@@ -30,9 +30,55 @@ class ProjectModelSpec extends FunSuite {
     assertEquals(write(SourceKind.EvaExpression), "\"eva-expression\"")
     assertEquals(write(ModuleEncoding.Annotated), "\"annotated\"")
     assertEquals(write(ModuleSplitting.OneModulePerClass), "\"one-module-per-class\"")
-    assertEquals(write(ModuleId("src/ø.py")), "\"src/ø.py\"")
     intercept[Exception](read[SourceKind]("\"JavaCompilationUnit\""))
     intercept[Exception](read[ModuleEncoding]("\"future\""))
+  }
+
+  test("module ids are path or UUID based, written with explicit $type literals") {
+    val path: ModuleId = ModuleIdPathBased("src/ø.py")
+    val uuid: ModuleId = ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000001"))
+    assertEquals(write(path), """{"$type":"PathBased","path":"src/ø.py"}""")
+    assertEquals(write(uuid), """{"$type":"UuidBased","uuid":"00000000-0000-4000-8000-000000000001"}""")
+    assertEquals(read[ModuleId](write(path)), path)
+    assertEquals(read[ModuleId](write(uuid)), uuid)
+    intercept[Exception](read[ModuleId]("\"src/ø.py\""))
+    intercept[Exception](read[ModuleId]("""{"$type":"PathBased","path":"../x.py"}"""))
+    assertEquals(uuid.fileName(SourceKind.JavaCompilationUnit), "00000000-0000-4000-8000-000000000001.java")
+    assertEquals(path.withKind(SourceKind.JavaCompilationUnit), ModuleIdPathBased("src/ø.java"))
+    assertEquals(uuid.withKind(SourceKind.PythonModule), uuid)
+    assert(!uuid.holdsUnusedCode)
+  }
+
+  test("a new module is named after what it defines, unique ignoring case, else by a UUID") {
+    val taken = Vector(ModuleIdPathBased("Main.java"), ModuleIdPathBased("secondmain.java"))
+    assertEquals(ModuleId.named(Some("Robot"), SourceKind.JavaCompilationUnit, taken), ModuleIdPathBased("Robot.java"))
+    assertEquals(ModuleId.named(Some("SecondMain"), SourceKind.JavaCompilationUnit, taken), ModuleIdPathBased("SecondMain_2.java"))
+    assertEquals(ModuleId.named(Some("Robot"), SourceKind.PythonModule, taken), ModuleIdPathBased("Robot.py"))
+    assert(ModuleId.named(None, SourceKind.PythonModule, taken).isInstanceOf[ModuleIdUuidBased])
+  }
+
+  test("a module named after its class follows the class's rename; other paths stay unless Java's public class needs it") {
+    import ModuleId.Renaming
+    val javaKind = SourceKind.JavaCompilationUnit
+    val others = Vector(ModuleIdPathBased("Main.java"), ModuleIdPathBased("src/Robot.java"))
+    def renamed(id: ModuleId, from: String, to: String, kind: SourceKind = javaKind, public: Boolean = false) =
+      ModuleId.renamed(id, from, to, kind, public, others :+ id)
+    assertEquals(renamed(ModuleIdPathBased("src/Foo.java"), "Foo", "Bar"), Renaming.Renamed(ModuleIdPathBased("src/Bar.java")))
+    assertEquals(renamed(ModuleIdPathBased("Foo.py"), "Foo", "Bar", SourceKind.PythonModule), Renaming.Renamed(ModuleIdPathBased("Bar.py")))
+    assertEquals(renamed(ModuleIdUuidBased(java.util.UUID.randomUUID()), "Foo", "Bar"), Renaming.Renamed(ModuleIdPathBased("Bar.java")))
+    assertEquals(renamed(ModuleIdPathBased("drawing.java"), "Foo", "Bar"), Renaming.Kept)
+    assertEquals(renamed(ModuleIdPathBased("helpers.py"), "Foo", "Bar", SourceKind.PythonModule, public = true), Renaming.Kept)
+    assertEquals(renamed(ModuleIdPathBased("drawing.java"), "Foo", "Bar", public = true), Renaming.Renamed(ModuleIdPathBased("Bar.java")))
+    assertEquals(renamed(ModuleIdPathBased("Foo.java"), "Foo", "main"), Renaming.Clashing("main.java"))
+    assertEquals(renamed(ModuleIdPathBased("src/Foo.java"), "Foo", "robot"), Renaming.Clashing("src/robot.java"))
+  }
+
+  test("an archive writes a module without a path under its UUID with its extension") {
+    val id = ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000002"))
+    val raw = RawProgram(Vector(module, TextBasedProgramModule(id, python, "print(2)\n")))
+    val bytes = ProjectCodec.writeProject(raw, archive, ProjectCodec.fixedTime)
+    val read = ZipDirectory.read(bytes).map(_.id.name)
+    assert(read.contains("00000000-0000-4000-8000-000000000002.py"), read)
   }
 
   test("class overrides keep canonical entity identities through serialization") {
@@ -43,7 +89,7 @@ class ProjectModelSpec extends FunSuite {
   }
 
   test("raw edits and merges preserve order, identity, all metadata and libraries") {
-    val second = TextBasedProgramModule(ModuleId("Drawing.java"), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "class Drawing {}")
+    val second = TextBasedProgramModule(ModuleIdPathBased("Drawing.java"), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "class Drawing {}")
     val raw = RawProgram(Vector(module), Set(KnownDependencies.turtle))
     val changed = module.copy(text = "print(2)\n")
     assertEquals(raw.withModule(changed).modules, Vector(changed))
@@ -57,7 +103,7 @@ class ProjectModelSpec extends FunSuite {
 
   test("module identities reject unsafe or ambiguous paths") {
     Seq("", "/x.py", "../x.py", "a/../x.py", "a//x.py", "a/./x.py", "a/", "C:/x.py", "a\\x.py", "x\u0000.py")
-      .foreach(path => intercept[IllegalArgumentException](ModuleId(path)))
+      .foreach(path => intercept[IllegalArgumentException](ModuleIdPathBased(path)))
   }
 
   test("source I/O preserves every character without requiring valid syntax") {
@@ -86,14 +132,14 @@ class ProjectModelSpec extends FunSuite {
     val raw = RawProgram(Vector(module), Set(KnownDependencies.turtle))
     val bytes = ProgrammingStateConverter.writeProject(raw, archive)
     val entries = ZipDirectory.read(bytes)
-    assertEquals(entries.map(_.id.path), Vector("project.json", "main.py"))
+    assertEquals(entries.map(_.id.name), Vector("project.json", "main.py"))
     assertEquals(ProjectText.decode(entries.head.compressed),
       """{"schema":"edusquirrel-project","version":1,"modules":[{"path":"main.py","format":{"kind":"python-module","encoding":"source"}}],"dependencies":["Turtle"]}""")
     assertEquals(ProjectCodec.readArchive(entries.map(entry => entry.id -> entry.compressed)), raw)
   }
 
   test("archive layout never causes storage to parse, omit or translate modules") {
-    val snap = TextBasedProgramModule(ModuleId("stage.xml"), ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated), "<broken")
+    val snap = TextBasedProgramModule(ModuleIdPathBased("stage.xml"), ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated), "<broken")
     val raw = RawProgram(Vector(module, snap))
     val layout = ArchiveLayout.default.copy(unusedCode = None)
     val entries = ZipDirectory.read(ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.Archive(layout)))
@@ -102,10 +148,10 @@ class ProjectModelSpec extends FunSuite {
   }
 
   test("manifest-free archives classify modules by extension and reject unrepresented files") {
-    val raw = ProjectCodec.readArchive(Vector(ModuleId("nested/x.jsh") -> ProjectText.encode("foo();"), ModuleId("x.py") -> ProjectText.encode("print(1)")))
+    val raw = ProjectCodec.readArchive(Vector(ModuleIdPathBased("nested/x.jsh") -> ProjectText.encode("foo();"), ModuleIdPathBased("x.py") -> ProjectText.encode("print(1)")))
     assertEquals(raw.modules.map(_.format.kind), Vector(SourceKind.JavaStatements, SourceKind.PythonModule))
-    intercept[ProjectError](ProjectCodec.readArchive(Vector(ModuleId("README.md") -> ProjectText.encode("text"))))
-    intercept[Exception](ProjectCodec.readArchive(Vector(ModuleId("project.json") -> ProjectText.encode("{}"))))
+    intercept[ProjectError](ProjectCodec.readArchive(Vector(ModuleIdPathBased("README.md") -> ProjectText.encode("text"))))
+    intercept[Exception](ProjectCodec.readArchive(Vector(ModuleIdPathBased("project.json") -> ProjectText.encode("{}"))))
   }
 
   test("truncated archives, unsafe names and encrypted entries fail at the ZIP boundary") {
@@ -125,7 +171,7 @@ class ProjectModelSpec extends FunSuite {
     assertEquals(ZipDirectory.crc32(ProjectText.encode("123456789")), 0xCBF43926)
     assertEquals(ZipDirectory.crc32(Array.emptyByteArray), 0)
     val archive = ZipDirectory.write(Seq("p/" -> Array.emptyByteArray, "p/Grüße.py" -> ProjectText.encode("äöü\n")), ProjectCodec.fixedTime)
-    assertEquals(ZipDirectory.read(archive).map(entry => (entry.id.path, entry.method, ProjectText.decode(entry.compressed))),
+    assertEquals(ZipDirectory.read(archive).map(entry => (entry.id.name, entry.method, ProjectText.decode(entry.compressed))),
       Vector(("p/Grüße.py", 0, "äöü\n")), "the directory entry is no file")
     intercept[IllegalArgumentException](ZipDirectory.write(Seq("a" -> Array[Byte](1), "a" -> Array[Byte](2)), ProjectCodec.fixedTime))
     Seq("../escape", "/absolute").foreach(path => intercept[IllegalArgumentException](ZipDirectory.write(Seq(path -> Array.emptyByteArray), ProjectCodec.fixedTime)))

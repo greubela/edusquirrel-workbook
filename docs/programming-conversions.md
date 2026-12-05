@@ -53,13 +53,19 @@ and 3 for another language, then `convertible-dependencies`. Raw text converts b
 | --- | --- |
 | one `.java`, `.py` or Snap `.xml` module (any encoding) | converter 1 (`readState`) |
 | one `.evacode` module | the state its JSON serializes, with the given libraries; beside other modules it fails |
-| Java and Python modules, at most one per language | text-based, each module read by `readState` under its path (a library's verbatim Java classes become that library, a module of only such classes and blank modules are left out) |
-| several modules of one language, `.jsh`, Snap beside other modules | the shared tree (`Pipelines.rawToBe` after the same module reading), with a notice |
+| Java (`.java`, `.jsh`) and Python modules, several of a language too | text-based, each module read by `readState` under its id (a library's verbatim Java classes become that library, a module of only such classes and blank modules are left out); the texts stay the state |
+| Snap beside other modules | the shared tree (`Pipelines.rawToBe` after the same module reading), with a notice |
 
 Its `ConvertedState` holds the state and the dependencies
 the conversion yields: `added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called without depending on
 them) and `unknown`. `convertModule(state, module, language)` converts one module of a text-based state alone and
 writes it under the same path with the target's extension (step `module-language`); the other modules stay.
+`mergeModules(state, language)` writes all modules (of one or several languages) as one Java or Python module, for a
+view of the whole program as one text (step `modules-merge`): they are read as one program (converter 2; modules of
+definitions only first, as imported modules, the others in program order, so the result runs as before) and written
+once by the target's writer (converter 3), under the path of the language's first module (else the first module's, with
+the target's extension); a notice names the merge. A class, or a function of the same number of parameters, that
+several modules define refuses the merge with the names and modules: nothing is dropped or renamed.
 
 A `PseudoProgrammingState(convertible, hash)` holds a convertible unconverted, identified by `hash` (its reference):
 deployed GdP answers (that version's fingerprint) and, as a TEMPORARY answer only, an editor's state with drafts left
@@ -275,7 +281,12 @@ slices, …); only broken text is a node of its own (`JavaUnparsable`, `PythonUn
 The node families are typed by their layer ([`Phase`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Phase.scala):
 `JavaStatement[Parsed]` … `PythonStatement[Adjusted]`); each layer change is a total `PhaseRewrite`. Normalizing
 (`NormalizeJava`, `NormalizePython`) removes shorthand (`x op= y`, Java's `++`, Python's `a < b < c`; Java's `/=` and
-`%=` keep their narrowing as `JavaNarrowed`). Adjusting (`AdjustJavaUnsupported`, `AdjustPythonUnsupported`, rules in
+`%=` keep their narrowing as `JavaNarrowed`); a Java method declared inside a method, which Java rejects but students
+write, becomes a method of its own named `outer_inner` before it, wherever in the body (any block, at any depth) it
+stands; it stays in the class holding the outermost enclosing method (a local or anonymous class for their methods), and
+the calls of it within its block (block scoping, inner declarations shadow) call it
+([`LiftNestedMethods`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/LiftNestedMethods.scala),
+`LiftNestedMethodsSpec`). Adjusting (`AdjustJavaUnsupported`, `AdjustPythonUnsupported`, rules in
 [`JavaUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaUnsupported.scala) and
 [`PythonUnsupported`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonUnsupported.scala))
 removes what never has a shared form. Readable code never fails reading: what lowering or binding cannot represent
@@ -366,6 +377,7 @@ Patterns have no inverse: writers write the form they produce. Each frontend lis
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name` | yes |
+| | | `java-lift-nested-methods` (a method declared in any block of a method becomes `outer_inner` in the same class) | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators` (`s.isEmpty()` is written `s.equals("")`), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Language independent | `intrinsics-read-java`, then the shared `neutral-while-to-counting-for` | yes |
@@ -421,6 +433,20 @@ without a tree: declarations, unreadable spans, `balanced`, `code` without comme
   defines reading as written once over a frontend; `Pipelines.java` and `Pipelines.python` are its instances.
   Programs reach it through one dispatch (`Pipelines.parse`, `rawComparable`, `definitionPaths`, `textToNeutral`), a
   text through `textReading`; nothing else picks a language's reading.
+- **Per module as long as possible, then the whole program.** Each module is read alone through its module-local steps
+  (`TextFrontend.local`, kept per module by `TextReading.local`; the parser also keeps each tree per id and text): Java's
+  `java-normalize` and `java-lift-nested-methods`, Python's Normalized and Adjusted layers. What needs facts of other
+  modules runs in the language's whole-program stage (`TextFrontend.resolving`): still per module, each with the facts
+  the modules summarize (`JavaFrontend.inProgram`: the other modules' classes with a start for
+  `MoveMainMethodsToGlobalCode` and their loose methods for `AdjustJavaUnsupported`, then the lowering with all modules'
+  declarations, `JavaProgramFacts`; `PythonFrontend.inProgram`: `PythonProgramContext`) and kept per module and facts,
+  so editing a method body reads only its module again (`PipelinesSpec`). The modules' parts are then joined
+  (`java-join-modules`: global scripts numbered `main`, `main2`, … across modules and their shared namespace checked;
+  `python-join-modules`: the unused code before the start), and the built-in spellings read. The languages' parts are
+  merged at the language-independent layer (`neutral-merge`, parts that only define first, as imported modules) and
+  bound in one context (`ParsedProgramBuilder.bindParts`), which resolves calls across modules and languages: a Java
+  class calls a Python function or class, Python calls a Java class's static method or constructs it
+  (`CrossLanguageCallsSpec`).
 - **One lexer:** [`layer.CodeLexer`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/CodeLexer.scala),
   also for closure, trivia and comments of text the grammars cannot read; `JavaLexer` adds Java's keyword and name
   rules.

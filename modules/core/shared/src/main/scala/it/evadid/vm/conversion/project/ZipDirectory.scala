@@ -12,7 +12,7 @@ private[project] object ZipDirectory {
   val MaxArchiveBytes = 64 * 1024 * 1024
   val MaxEntries = 4096
 
-  final case class Entry(id: ModuleId, method: Int, checksum: Int, size: Int, compressed: Array[Byte])
+  final case class Entry(id: ModuleIdPathBased, method: Int, checksum: Int, size: Int, compressed: Array[Byte])
 
   def read(bytes: Array[Byte]): Vector[Entry] = {
     def check(condition: Boolean, reason: String): Unit = if !condition then throw ProjectError(reason)
@@ -55,7 +55,7 @@ private[project] object ZipDirectory {
         val nameBytes = bytes.slice(at + 46, at + 46 + nameLength)
         val name = ProjectText.decode(nameBytes)
         val directory = name.endsWith("/")
-        val id = ModuleId(if directory then name.dropRight(1) else name)
+        val id = ModuleIdPathBased(if directory then name.dropRight(1) else name)
         check(!paths(name), s"Duplicate ZIP path: $name")
         check((flags & 1) == 0, s"Encrypted ZIP entry: $name")
         check((flags & 0x800) != 0 || nameBytes.forall(_ >= 0), s"Non-ASCII ZIP paths must declare UTF-8: $name")

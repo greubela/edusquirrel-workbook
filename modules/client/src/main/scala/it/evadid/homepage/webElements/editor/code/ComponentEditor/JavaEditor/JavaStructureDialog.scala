@@ -20,13 +20,16 @@ import scala.collection.immutable.VectorMap
 /** The modal dialogs that add a class or a member to a structured Java answer or edit an attribute, and the deletion
   * of a selected method.
   *
-  * A successful request writes the extended answer to `state` and passes the new entry to `show`.
+  * A successful request writes the extended answer to `state` (a class: a module of its own, `addModule`) and passes the
+  * new entry to `show`.
   */
 final class JavaStructureDialog(
     state: Var[ProgrammingStateTextBased],
     labels: JavaEditorLabels,
     show: Observer[UmlEntityKey],
-    removingShown: Signal[Boolean]
+    removingShown: Signal[Boolean],
+    /** Adds a class as a module of its own: its name and text; whether it was added. */
+    addModule: (String, String) => Boolean
 ) extends Structure {
   import JavaMethodEditing.*
   import JavaStructureDialog.*
@@ -37,8 +40,10 @@ final class JavaStructureDialog(
 
   override def addClass: Action = Action(labels(Key.AddClass), () => addClassDialog())
 
+  /** A class's adding actions; a `.jsh` module's module code box has none (its members are written in Class Mode). */
   override def addMembers(umlClass: UmlClass): Seq[Action] =
-    Seq(Action(labels(Key.AddAttribute), () => addField(umlClass.sourceKey))) ++
+    if umlClass.sourceKey == it.evadid.vm.editing.text.PythonMethodEditing.module then Nil
+    else Seq(Action(labels(Key.AddAttribute), () => addField(umlClass.sourceKey))) ++
       Option.when(!umlClass.isInterface)(Action(labels(Key.AddConstructor), () => addConstructor(umlClass.sourceKey))) :+
       Action(labels(Key.AddFunction), () => addFunction(umlClass.sourceKey))
 
@@ -140,14 +145,10 @@ final class JavaStructureDialog(
     val key = BeEntityName.fromCodeString(name)
     if !validName(name) then error.set(Some(Key.InvalidClassName))
     else if current.definedClasses.keys.exists(it.evadid.vm.editing.text.ProgramOwners.sameName(_, key)) then error.set(Some(Key.ClassExists))
-    else {
-      val next = current.withClasses(VectorMap.from(current.definedClasses) + (key -> s"class $name {\n}"))
-      if parses(next.toString) then {
-        state.set(next)
-        close()
-        reveal(key, None)
-      } else error.set(Some(Key.ClassNotAdded))
-    }
+    else if addModule(name, s"class $name {\n}\n") then {
+      close()
+      reveal(key, None)
+    } else error.set(Some(Key.ClassExists))
   }
 
   private def submitFunction(className: BeEntityName, fields: MethodFields): Unit = {

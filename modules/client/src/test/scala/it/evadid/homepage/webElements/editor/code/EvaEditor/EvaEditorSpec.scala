@@ -48,7 +48,8 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   private class Fixture(source: ProgrammingState, languages: List[ProgrammingLanguage] = List(SnapLanguage, Python, Java),
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, human: Signal[HumanLanguage] = Val(English)) {
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, human: Signal[HumanLanguage] = Val(English),
+      workbookLanguage: Option[Var[ProgrammingLanguage]] = None) {
     val state = Var(source)
     val created = Var(Vector.empty[ProgrammingLanguage])
     val mounted = Var(Set.empty[ProgrammingLanguage])
@@ -72,7 +73,7 @@ class EvaEditorSpec extends EditorDomSuite {
       }
     }}
     val editor = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(specLabels, human), Some(choices),
-      analyzer = analyzer)
+      language = workbookLanguage, analyzer = analyzer)
     val close = mount(editor.getDomElement())
   }
 
@@ -397,6 +398,33 @@ class EvaEditorSpec extends EditorDomSuite {
     }.map { _ =>
       assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased].text
         .contains("forward(2)"), "the switch converts the answer committed before it")
+    }.andThen { case _ => f.close() }
+  }
+
+  test("a converted deployed answer keeps the other tabs disabled until its analysis arrives; a click on the workbook's language then converts") {
+    val libraries = it.evadid.vm.conversion.dependencies.KnownDependencies.libraries
+    val text = "import turtle\n\ndef main():\n    turtle.forward(10)\nmain()"
+    val deployed = PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
+      ConvertibleToProgrammingState.LegacySource.Text(text, Python), libraries, "sha256:deployed"))
+    // The workbook's language is Java, which a pseudo answer does not follow; converting it keeps Python.
+    val workbook = Var[ProgrammingLanguage](Java)
+    val f = new Fixture(deployed, List(Java, Python), analyzer = LocalWorker.analyzer(), workbookLanguage = Some(workbook))
+    laterOnPage(50).flatMap { _ =>
+      assertEquals(f.state.now(), deployed, "the workbook's language does not convert a pseudo answer")
+      f.state.set(deployed.converted.toOption.get.state)
+      assertEquals(f.state.now().associatedLanguage, Python)
+      assertEquals(tab("Java").getAttribute("aria-disabled"), "true", "the converted answer's analysis is pending")
+      click(tab("Java"))
+      laterOnPage(50)
+    }.flatMap { _ =>
+      assertEquals(f.state.now().associatedLanguage, Python, "a click on a tab being analysed is ignored")
+      eventually(tab("Java").getAttribute("aria-disabled") == "false", "the analysis enables Java", attempts = 1000)
+    }.flatMap { _ =>
+      click(tab("Java"))
+      eventually(f.state.now().associatedLanguage == Java, "the click converts although the workbook's language is Java already", attempts = 1000)
+    }.map { _ =>
+      assertEquals(workbook.now(), Java)
+      assertEquals(f.created.now().last, Java)
     }.andThen { case _ => f.close() }
   }
 

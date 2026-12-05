@@ -13,6 +13,12 @@ enum SourceKind(val language: ProgrammingLanguage, val extension: String, val pe
   case PythonModule extends SourceKind(Python, "py", "python-module")
   case SnapProject extends SourceKind(SnapLanguage, "xml", "snap-project")
   case EvaExpression extends SourceKind(EvaLanguage, "evacode", "eva-expression")
+
+  /** Whether a module of this kind holds module code beside its classes (statements, functions and variables outside
+    * any class), which the structure editors edit as an owner of its own
+    * ([[it.evadid.vm.conversion.layer.StructurePath.moduleCode]]): a Python module and Java's loose statements (`.jsh`).
+    */
+  def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements
 }
 object SourceKind {
   /** The kind a whole program written as one text of `language` is: a Java compilation unit, a Python module, a Snap

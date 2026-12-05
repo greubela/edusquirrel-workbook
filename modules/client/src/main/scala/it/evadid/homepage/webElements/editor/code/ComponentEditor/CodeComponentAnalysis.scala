@@ -10,13 +10,15 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.analysis.SourceWarning
 import it.evadid.vm.code.defining.BeUnknownDependency
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
+import it.evadid.vm.conversion.layer.StructurePath
 
 /** What the worker's analysis (`analyzer`) of a [[CodeComponentEditor]]'s shown program finds: located warnings, the
   * «unknown» classes and the main methods; and whether its sources can be read structurally ([[structureReady]]).
   */
 final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analyzer: ProgramAnalyzer,
     warningTexts: Signal[Map[SourceWarning.Kind, String]])(using sources: FragmentSource[CodeComponentEditorState]) {
-  private val program = state.map(_.program).distinct
+  /** All modules as shown: an analysis reads the whole program; what it locates is the focused module's. */
+  private val program = state.map(_.whole).distinct
   private val analysis = analyzer.statusOf(program)
 
   /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
@@ -37,17 +39,25 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     case _ => Nil
   }
 
-  /** The shown program's main methods ([[ProgrammingStateConverter.mainEntries]]) with the text they were found in:
+  /** The shown module's main methods ([[ProgrammingStateConverter.mainEntries]]) with the text they were found in:
     * the last ones stay while the next is analysed and while the source has unfinished brackets, strings or comments
     * (in which none are found).
     */
   val located: Signal[(Vector[MainEntry], String)] = ProgramAnalyzer.latest(
-    analysis.combineWith(program, structureReady).map {
-      case (Status.Ready(result), current, true) => Status.Ready(result.mains -> current.text)
+    analysis.combineWith(state.map(current => (current.focus, current.text)).distinct, structureReady).map {
+      case (Status.Ready(result), (focus, text), true) => Status.Ready(result.mains.filter(_.module == focus) -> text)
       case (Status.Failed(reason), _, true) => Status.Failed(reason)
       case _ => Status.Pending
     }, (Vector.empty[MainEntry], ""))(identity).distinct
 
   /** The main methods of [[located]]. */
   val mains: Signal[Vector[MainEntry]] = located.map(_._1).distinct
+
+  /** The main methods of every module, which the diagram flags: the last ones stay as [[located]]'s do. */
+  val allMains: Signal[Set[StructurePath]] = ProgramAnalyzer.latest(
+    analysis.combineWith(structureReady).map {
+      case (Status.Ready(result), true) => Status.Ready(result.mains.map(_.path).toSet)
+      case (Status.Failed(reason), true) => Status.Failed(reason)
+      case _ => Status.Pending
+    }, Set.empty[StructurePath])(identity).distinct
 }

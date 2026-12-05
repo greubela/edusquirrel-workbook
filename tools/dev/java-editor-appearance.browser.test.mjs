@@ -79,9 +79,9 @@ test('Java hints retain in-flight feedback across editor close and display-langu
     await page.getByRole('button', {name: /Editor.*öffnen|Open editor/i}).last().click();
     const editor = page.locator('dialog[open] .eva-editor');
     // A Java-only exercise offers no language choice.
-    await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeFull'], exact: true}).waitFor();
+    await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeClass'], exact: true}).waitFor();
     assert.equal(await editor.getByRole('tab', {name:'Java',exact:true}).count(), 0);
-    await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeFull'], exact: true}).click();
+    await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeClass'], exact: true}).click();
     const code = editor.locator('.cm-content');
     const draft = 'class Drawing {\n  static void square(int side) {';
     await code.click();

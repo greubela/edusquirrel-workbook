@@ -1,11 +1,11 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, StructurePath}
-import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleId, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
@@ -13,13 +13,14 @@ import munit.FunSuite
 
 /** Converting what is no programming state yet ([[ProgrammingStateConverter.convert]]): raw text, a deployed GdP answer
   * and an editor's state, with what converting reports and the dependencies it yields; one module of a program in
-  * another language ([[ProgrammingStateConverter.convertModule]]); pseudo states and dependencies as persisted.
+  * another language ([[ProgrammingStateConverter.convertModule]]); all modules merged into one
+  * ([[ProgrammingStateConverter.mergeModules]]); pseudo states and dependencies as persisted.
   */
 class ConvertibleReadingSpec extends FunSuite {
   private val turtle = Set(KnownDependencies.turtle)
   private val javaMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n"
   private def module(path: String, kind: SourceKind, text: String) =
-    TextBasedProgramModule(ModuleId(path), ModuleFormat(kind, ModuleEncoding.Source), text)
+    TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
 
   test("raw text converts as converter 1 reads it, to the language asked for") {
     val raw = module("main.py", SourceKind.PythonModule, "forward(10)\n")
@@ -43,18 +44,38 @@ class ConvertibleReadingSpec extends FunSuite {
     val blank = module("Empty.java", SourceKind.JavaCompilationUnit, "  \n")
     val converted = ProgrammingStateConverter.convert(project.RawProgram(Vector(start, helper, library, blank)), Java, Set.empty).orThrow
     val state = converted.state.asInstanceOf[ProgrammingStateTextBased]
-    assertEquals(state.modules.map(_.id.path), Vector("Main.java", "helper.py"), "the library's module and the blank one are left out")
+    assertEquals(state.modules.map(_.id.name), Vector("Main.java", "helper.py"), "the library's module and the blank one are left out")
     assertEquals(state.modules.map(_.text), Vector(javaMain.trim, "def twice(x):\n    return 2 * x"))
     assertEquals((state.availableDependencies, converted.added), (turtle, turtle))
   }
 
-  test("Java statements and Snap beside other modules are read to the shared tree, with a notice; an Eva module is its state") {
+  test("several modules of one language stay a text-based state of those modules, their texts as written") {
+    val start = module("Main.java", SourceKind.JavaCompilationUnit,
+      "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(Helper.twice(5));\n    }\n}\n")
+    val helper = module("Helper.java", SourceKind.JavaCompilationUnit, "// Doubles.\nclass Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
+    val converted = ProgrammingStateConverter.convert(project.RawProgram(Vector(start, helper)), Java, turtle)
+    assert(!converted.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), converted.stepDiagnostics.toString)
+    val state = converted.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(state.modules.map(module => module.id.name -> module.text), Vector("Main.java" -> start.text.trim, "Helper.java" -> helper.text.trim))
+    assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
+    val python = ProgrammingStateConverter.convert(project.RawProgram(Vector(module("box.py", SourceKind.PythonModule, "class Box:\n    side = 2\n"),
+      module("main.py", SourceKind.PythonModule, "print(Box.side)\n"))), Python, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(python.modules.map(_.id.name), Vector("box.py", "main.py"))
+    assertEquals(python.toBeExpression.programExecution.stdout, "2\n")
+  }
+
+  test("Java statements (.jsh) stay text, as written; an Eva module is its state") {
     val loose = module("main.jsh", SourceKind.JavaStatements, "int x = 2;\nSystem.out.println(x * 3);\n")
-    val tree = ProgrammingStateConverter.convert(loose, Java, Set.empty)
-    assert(tree.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), tree.stepDiagnostics.toString)
-    val java = tree.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
-    assert(java.text.contains("class Main"), java.text)
+    val read = ProgrammingStateConverter.convert(loose, Java, Set.empty)
+    assert(!read.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), read.stepDiagnostics.toString)
+    val java = read.orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(java.modules, Vector(loose), "no class wraps the statements")
     assertEquals(java.toBeExpression.programExecution.stdout, "6\n")
+    val beside = ProgrammingStateConverter.convert(project.RawProgram(Vector(module("Helper.java", SourceKind.JavaCompilationUnit,
+      "class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n"), module("main.jsh", SourceKind.JavaStatements,
+      "System.out.println(Helper.twice(4));\n"))), Java, Set.empty).orThrow.state.asInstanceOf[ProgrammingStateTextBased]
+    assertEquals(beside.modules.map(_.id.name), Vector("Helper.java", "main.jsh"))
+    assertEquals(beside.toBeExpression.programExecution.stdout, "8\n")
     val program = ProgrammingState.fromRaw("print(1)\n", Python).toBeExpression
     val eva = module("main.evacode", SourceKind.EvaExpression, ProgrammingState.serializer.serialize(program))
     assertEquals(ProgrammingStateConverter.convert(eva, it.evadid.core.datastructures.language.AppLanguage.EvaLanguage, turtle).orThrow.state,
@@ -96,7 +117,7 @@ class ConvertibleReadingSpec extends FunSuite {
 
   test("an editor's state persists inside a pseudo state, identified by the key of its JSON, and is restored on opening") {
     val committed = ProgrammingStateTextBased.fromRaw(javaMain, Java, turtle)
-    val editor = CodeComponentEditorState(committed, StructurePath.program, Map(StructurePath.program -> "class Main {"))
+    val editor = CodeComponentEditorState(committed, committed.modules.head.id, StructurePath.program, Map(StructurePath.program -> "class Main {"))
     val pseudo = PseudoProgrammingState.of(editor)
     val written = upickle.default.write[ProgrammingState](pseudo)
     assert(written.contains("\"CodeComponentEditorState\""), written)
@@ -122,19 +143,84 @@ class ConvertibleReadingSpec extends FunSuite {
     val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
       module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
     assertEquals(mixed.associatedLanguages, Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage](Java, Python))
-    assertEquals(mixed.modulesIn(Java).map(_.modules.map(_.id.path)), Some(Vector("main.java")))
-    assertEquals(mixed.modulesNotIn(Java).map(_.id.path), Vector("helper.py"))
-    val converted = ProgrammingStateConverter.convertModule(mixed, ModuleId("helper.py"), Java).orThrow.state match {
+    assertEquals(mixed.modulesIn(Java).map(_.modules.map(_.id.name)), Some(Vector("main.java")))
+    assertEquals(mixed.modulesNotIn(Java).map(_.id.name), Vector("helper.py"))
+    val converted = ProgrammingStateConverter.convertModule(mixed, ModuleIdPathBased("helper.py"), Java).orThrow.state match {
       case state: ProgrammingStateTextBased => state
       case other => fail(s"expected a text-based state, converted $other")
     }
-    assertEquals(converted.modules.map(_.id.path), Vector("main.java", "helper.java"))
+    assertEquals(converted.modules.map(_.id.name), Vector("main.java", "helper.java"))
     assertEquals(converted.associatedLanguages, Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage](Java))
     assertEquals(converted.modules.head, mixed.modules.head)
     assert(converted.modules(1).text.contains("helper"), converted.modules(1).text)
     // An editor of Java writes its modules back where they were; the Python module stays.
     val edited = mixed.modulesIn(Java).get.withText(javaMain.replace("10", "40"))
-    assertEquals(mixed.withModulesIn(Java, edited).modules.map(_.id.path), Vector("main.java", "helper.py"))
-    assert(ProgrammingStateConverter.convertModule(mixed, ModuleId("none.py"), Java).toOption.isEmpty)
+    assertEquals(mixed.withModulesIn(Java, edited).modules.map(_.id.name), Vector("main.java", "helper.py"))
+    assert(ProgrammingStateConverter.convertModule(mixed, ModuleIdPathBased("none.py"), Java).toOption.isEmpty)
+  }
+
+  private val callingMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n        helper();\n    }\n}\n"
+  private def merged(state: ProgrammingStateTextBased, language: ProgrammingLanguage) = ProgrammingStateConverter.mergeModules(state, language)
+  private def textBased(state: ProgrammingState) = state match {
+    case value: ProgrammingStateTextBased => value
+    case other => fail(s"expected a text-based state, merged $other")
+  }
+  private def commands(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+
+  test("modules merge into one module of a language, modules of definitions first; the merged program runs as before") {
+    val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, callingMain),
+      module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
+    val result = merged(mixed, Java)
+    val java = textBased(result.orThrow.state)
+    assertEquals(java.modules.map(_.id.name), Vector("main.java"), "the path of the language's module")
+    assertEquals(java.availableDependencies, turtle)
+    assert(java.text.indexOf("void helper()") < java.text.indexOf("main(String[]"), java.text)
+    assert(java.text.contains("Turtle.forward(5);") && java.text.contains("Turtle.forward(10);"), java.text)
+    assertEquals(commands(java), commands(mixed))
+    assertEquals(result.notices.map(_.text), Vector("helper.py is merged into main.java by the Java writer."))
+    val python = merged(mixed, Python)
+    assertEquals(textBased(python.orThrow.state).modules.map(_.id.name), Vector("helper.py"))
+    assert(python.notices.exists(_.text == "main.java is merged into helper.py by the Python writer."), python.notices.map(_.text).toString)
+    assertEquals(commands(python.orThrow.state), commands(mixed))
+    // Into a language without a module: the first module's path with the target's extension.
+    val written = merged(ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain)), turtle), Python)
+    assertEquals(textBased(written.orThrow.state).modules.map(_.id.name), Vector("main.py"))
+    assert(written.notices.exists(_.text == "main.java is written as main.py by the Python writer."), written.notices.map(_.text).toString)
+    // A Java class merges into a Python module before its code.
+    val classes = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def main():\n    forward(10)\n    Helper.twice(3)\n\nmain()\n"),
+      module("helper.java", SourceKind.JavaCompilationUnit, "class Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}\n")), turtle)
+    val intoPython = textBased(merged(classes, Python).orThrow.state)
+    assertEquals(intoPython.modules.map(_.id.name), Vector("main.py"))
+    assert(intoPython.text.indexOf("class Helper") < intoPython.text.indexOf("def main"), intoPython.text)
+    // One module of the language stays as it is.
+    val single = ProgrammingStateTextBased.fromRaw(javaMain, Java, turtle)
+    assertEquals(merged(single, Java).orThrow.state, single)
+  }
+
+  test("modules with statements of their own merge in the program's order") {
+    val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
+      module("more.py", SourceKind.PythonModule, "forward(5)\n")), turtle)
+    val java = textBased(merged(mixed, Java).orThrow.state)
+    assertEquals(java.modules.map(_.id.name), Vector("main.java"))
+    assertEquals(commands(java), commands(mixed))
+    assert(java.text.indexOf("forward(10)") < java.text.indexOf("forward(5)"), java.text)
+  }
+
+  test("a class or function several modules define refuses the merge, naming them and their modules") {
+    val functions = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
+      module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper() {\n        Turtle.forward(5);\n    }\n\n" +
+        "    public static void main(String[] args) {\n    }\n}\n")), turtle)
+    assertEquals(merged(functions, Python).failure.map(_.text),
+      Some[String]("Several modules define helper() (main.py, helper.java); rename them before merging the modules."))
+    val classes = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain +
+      "\nclass Shape {\n    int size() {\n        return 1;\n    }\n}\n"),
+      module("shape.py", SourceKind.PythonModule, "class Shape:\n    def area(self) -> int:\n        return 2\n")), turtle)
+    assert(merged(classes, Java).failure.exists(_.text.contains("define Shape (main.java, shape.py)")), merged(classes, Java).diagnostics.map(_.text).toString)
+    // Functions of different numbers of parameters are overloads, no clash.
+    val overloads = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
+      module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper(int x) {\n        Turtle.forward(x);\n    }\n\n" +
+        "    public static void main(String[] args) {\n    }\n}\n")), turtle)
+    assert(!merged(overloads, Python).failure.exists(_.text.contains("Several modules define")))
+    assert(merged(functions, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage).toOption.isEmpty, "only Java and Python have modules")
   }
 }

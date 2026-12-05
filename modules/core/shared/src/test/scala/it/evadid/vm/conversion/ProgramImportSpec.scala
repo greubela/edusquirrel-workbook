@@ -86,14 +86,14 @@ class ProgramImportSpec extends FunSuite {
     }
   }
 
-  test("a .jsh file is read as loose code and imported into a Java answer as its class Main") {
+  test("a .jsh file is imported into a Java answer as its loose statements, as written") {
     val script = "static int calls = 0;\nint twice(int x) {\n    calls = calls + 1;\n    return 2 * x;\n}\nSystem.out.println(twice(3) + calls);\n"
     ProgramImport.readFile("script.jsh", script.getBytes(UTF_8)).map { raw =>
       val plan = ProgramImport.plan(raw.toOption.get, Set.empty, Java)
       assertEquals(plan.languages, Vector(Java))
-      assert(plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "converting reports that loose code is read to the tree")
+      assert(!plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "the loose code stays text")
       val answer = plan.answer.getOrElse(fail(s"imports: ${plan.conversion.failure}")).asInstanceOf[ProgrammingStateTextBased]
-      assert(answer.text.contains("class Main {\n    static int calls = 0;"), answer.text)
+      assertEquals(answer.modules.map(module => module.format.kind -> module.text), Vector(SourceKind.JavaStatements -> script))
       assertEquals(answer.toBeExpression.programExecution.stdout, "7\n")
     }
   }
@@ -104,12 +104,15 @@ class ProgramImportSpec extends FunSuite {
     val bytes = ProgrammingStateConverter.toBytes(state, ProgrammingProjectFormat.BlueJ("Drawing")).orThrow
     ProgramImport.readFile("Drawing.zip", bytes).map { raw =>
       val read = raw.toOption.get
-      assert(read.modules.exists(_.id.path == "Turtle.java"), read.modules.map(_.id))
+      assert(read.modules.exists(_.id.name == "Turtle.java"), read.modules.map(_.id))
       val plan = ProgramImport.plan(read, Set(KnownDependencies.turtle), Java)
       assertEquals((plan.languages, plan.notAllowed), (Vector(Java), Set.empty))
-      assert(plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "several classes are read to the shared tree")
+      assert(!plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "several classes stay text")
       val answer = plan.answer.getOrElse(fail(s"imports: ${plan.conversion.failure}")).asInstanceOf[ProgrammingStateTextBased]
-      assertEquals(answer.definedClasses.keySet, Set("Main", "Helper").map(it.evadid.vm.naming.BeEntityName.fromCodeString), answer.text)
+      assertEquals(answer.modules.map(_.id.name), Vector("Main.java", "Helper.java"), "one module per class file, the library class left out")
+      assertEquals(answer.modules.flatMap(module => ProgrammingStateTextBased(Vector(module), Set.empty).definedClasses.keys).toSet,
+        Set("Main", "Helper").map(it.evadid.vm.naming.BeEntityName.fromCodeString))
+      assertEquals(answer.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
       val withoutTurtle = ProgramImport.plan(read, Set.empty, Java)
       assertEquals(withoutTurtle.notAllowed, Set(KnownDependencies.turtle))
     }
