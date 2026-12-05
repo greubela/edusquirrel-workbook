@@ -65,9 +65,10 @@ object ConvertibleToProgrammingState {
     /** The fingerprint the deployed version's feedback uses for it. */
     def hash: String
     override def associatedLanguages: Set[ProgrammingLanguage] = Set(associatedLanguage)
+    /** Its text's language; a language-independent tree converts to Java, which always has a main class to show. */
     override def associatedLanguage: ProgrammingLanguage = source match {
       case LegacySource.Text(_, language) => language
-      case LegacySource.Tree(_) => EvaLanguage
+      case LegacySource.Tree(_) => Java
     }
   }
 

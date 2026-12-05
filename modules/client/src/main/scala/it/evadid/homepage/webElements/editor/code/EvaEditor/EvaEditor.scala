@@ -10,7 +10,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnal
 import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, PseudoProgrammingState}
+import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState, PseudoProgrammingState}
 
 import scala.concurrent.Future
 
@@ -144,6 +144,15 @@ final case class EvaEditor(
     case _ => tabs.find(_.language == chosen).foreach(conversion.switchTo)
   }
 
+  /** The language of each deployed GdP answer converted («Convert» or a save) that Eva offers: the language the student
+    * wrote it in, which becomes the workbook's, so opening the editor again does not convert it to another one.
+    */
+  private def deployedConversions: EventStream[ProgrammingLanguage] =
+    underlyingVar.signal.distinct.scanLeft(state => (state, state))((pair, next) => (pair._2, next)).changes.collect {
+      case (previous, next) if GdpDeployedData.isDeployed(previous) && !next.isInstanceOf[PseudoProgrammingState] &&
+        tabs.exists(_.language == next.associatedLanguage) => next.associatedLanguage
+    }
+
   /** Running a main method shows the program output. */
   override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
 
@@ -178,6 +187,7 @@ final case class EvaEditor(
           mainRuns.emit(main)
       }),
       language.map(_.signal.distinct --> (follow(_))),
+      language.map(workbook => deployedConversions --> (converted => workbook.set(converted))),
       onMountCallback(context => appearance.watch(context.owner))),
     header = Seq(cls := "eva-editor__toolbar",
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
