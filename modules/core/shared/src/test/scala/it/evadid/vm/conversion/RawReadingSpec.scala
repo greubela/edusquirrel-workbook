@@ -59,7 +59,7 @@ class RawReadingSpec extends FunSuite {
   for kind <- Seq(SourceKind.JavaCompilationUnit, SourceKind.PythonModule) do
     test(s"a ${kind.persistedName} archive with a module per class reads as the program it was written from") {
       val archive = written(perClass(kind))
-      assert(archive.modules.size > 1, archive.modules.map(_.id.path))
+      assert(archive.modules.size > 1, archive.modules.map(_.id.name))
       assertEquals(readAgain(archive, kind), output(Pipelines.rawComparable(written(single(kind)))))
     }
 
@@ -78,8 +78,8 @@ class RawReadingSpec extends FunSuite {
   }
 
   test("modules of several languages are bound part by part in one context") {
-    val helper = TextBasedProgramModule(ModuleId("helper.py"), source(SourceKind.PythonModule), "def twice(x: int) -> int:\n    return 2 * x\n")
-    val start = TextBasedProgramModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "System.out.println(twice(3));\n")
+    val helper = TextBasedProgramModule(ModuleIdPathBased("helper.py"), source(SourceKind.PythonModule), "def twice(x: int) -> int:\n    return 2 * x\n")
+    val start = TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements), "System.out.println(twice(3));\n")
     val mixed = RawProgram(Vector(helper, start))
     val program = output(tree(mixed))
     assertEquals(program.programExecution.stdout.trim, "6")
@@ -91,13 +91,13 @@ class RawReadingSpec extends FunSuite {
   }
 
   test("loose Java statements (.jsh) read as global code") {
-    val statements = RawProgram(Vector(TextBasedProgramModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;\nSystem.out.println(x + 1);\n")))
+    val statements = RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements), "int x = 1;\nSystem.out.println(x + 1);\n")))
     val python = written(single(SourceKind.PythonModule), output(tree(statements))).modules.head.text
     assert(python.contains("print(x + 1)"), python)
   }
 
   test("a .jsh module's static fields and methods are module code, its other statements the body of main") {
-    val script = RawProgram(Vector(TextBasedProgramModule(ModuleId("main.jsh"), source(SourceKind.JavaStatements),
+    val script = RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased("main.jsh"), source(SourceKind.JavaStatements),
       """import java.util.List;
         |static int count = 0;
         |// Counts its calls.

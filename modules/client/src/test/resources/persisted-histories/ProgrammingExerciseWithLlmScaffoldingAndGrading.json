@@ -10,7 +10,10 @@
             "value": {
               "modules": [
                 {
-                  "path": "main.java",
+                  "id": {
+                    "$type": "PathBased",
+                    "path": "main.java"
+                  },
                   "kind": "java-compilation-unit",
                   "text": "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
                 }
@@ -29,7 +32,7 @@
         {
           "$type": "ScaffoldingCompletedEvent",
           "record": {
-            "state": "StateReference(sha256:c4a3e4da6f9d29529fea80de78d972a00833cc01390c445244e3a0eeb0c217fb)",
+            "state": "StateReference(sha256:c6421c6410c7fde0813b3b895fcc7cdb25a03d0ac9c78a25b555adb2f30d2b51)",
             "scaffoldingStatus": {
               "$type": "ScaffoldingFeedback",
               "feedback": [
@@ -47,7 +50,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:c4a3e4da6f9d29529fea80de78d972a00833cc01390c445244e3a0eeb0c217fb)",
+          "state": "StateReference(sha256:c6421c6410c7fde0813b3b895fcc7cdb25a03d0ac9c78a25b555adb2f30d2b51)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -55,7 +58,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:c4a3e4da6f9d29529fea80de78d972a00833cc01390c445244e3a0eeb0c217fb)",
+            "state": "StateReference(sha256:c6421c6410c7fde0813b3b895fcc7cdb25a03d0ac9c78a25b555adb2f30d2b51)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",

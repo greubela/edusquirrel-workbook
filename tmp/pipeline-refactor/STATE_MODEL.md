@@ -31,6 +31,8 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
 final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingState, hash: String)
 ```
 
+- `ModuleId` is `ModuleIdPathBased(path)` or `ModuleIdUuidBased(uuid)` (user, 2026-12-05; mixing allowed; an editor names a
+  new module after its class, a UUID only without one; a rename of the class renames a derived path).
 - `TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text)` is the former `RawModule` (any kind or encoding;
   no format holds several modules in one text, so the sketch's `atomarModules` is not needed). `RawProgram(modules,
   dependencies)` stays the pipeline's Layer 0 (imports, archives, several languages) and is `RawText` too.
@@ -71,7 +73,7 @@ final case class PseudoProgrammingState(convertible: ConvertibleToProgrammingSta
 ## Serialization (explicit literals; `$type` + `value`)
 
 ```json
-{"$type":"TextBased","value":{"modules":[{"path":"main.py","kind":"python-module","text":"forward(10)"}],
+{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.py"},"kind":"python-module","text":"forward(10)"}],
   "dependencies":["Turtle","System"]}}
 {"$type":"SnapStructured","value":{"model":…,"metaInformation":{…,"availableDependencies":["Turtle"]}}}
 {"$type":"Expression","value":{"expression":…,"availableDependencies":[]}}

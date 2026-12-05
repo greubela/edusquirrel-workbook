@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.conversion.ParsedProgram
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleSplitting,
+import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, TextBasedProgramModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, SourceText,
   StepResult, SyncPipeline}
@@ -146,7 +146,7 @@ private[conversion] object ProjectLayout {
       else {
         val output = written.byKind(layout.globalCode.kind)
         val stem = output.globalCode.fold("main")(_.fileStem)
-        StepResult.Succeeded(RawProgram(Vector(TextBasedProgramModule(ModuleId(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
+        StepResult.Succeeded(RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased(s"$stem.${layout.globalCode.fileExtension}"), layout.globalCode,
           writer(layout.globalCode.kind).whole(output))), written.program.availableDependencies))
       }
     else {
@@ -176,23 +176,13 @@ private[conversion] object ProjectLayout {
         val global = written.byKind(layout.globalCode.kind).globalCode.map(part => (part.fileStem, layout.globalCode, Vector(part)))
         val unused = layout.unusedCode.flatMap(format => written.byKind(format.kind).unusedCode.map(part => (part.fileStem, format, Vector(part))))
         val planned = classModules ++ global ++ unused
-        val ids = uniqueIds(planned.map((stem, format, _) => s"$stem.${format.fileExtension}"))
+        val ids = ModuleId.unique(planned.map((stem, format, _) => s"$stem.${format.fileExtension}"))
         val modules = planned.zip(ids).map { case ((_, format, parts), id) =>
-          TextBasedProgramModule(ModuleId(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
+          TextBasedProgramModule(ModuleIdPathBased(id), format, writer(format.kind).module(written.byKind(format.kind), parts))
         }
         StepResult.Succeeded(RawProgram(modules, written.program.availableDependencies), warnings)
       }
     }
-  }
-
-  /** File names unique ignoring case (archives are unpacked on case-insensitive file systems): later duplicates get
-    * `_2`, `_3`, … before their extension.
-    */
-  private def uniqueIds(paths: Vector[String]): Vector[String] = paths.foldLeft(Vector.empty[String]) { (done, path) =>
-    val taken = done.map(_.toLowerCase(java.util.Locale.ROOT)).toSet
-    val (stem, extension) = path.splitAt(path.lastIndexOf('.'))
-    done :+ (Iterator.single(path) ++ Iterator.from(2).map(number => s"${stem}_$number$extension"))
-      .find(candidate => !taken(candidate.toLowerCase(java.util.Locale.ROOT))).get
   }
 
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
@@ -215,7 +205,7 @@ private[conversion] object ProjectLayout {
         KnownDependencies.javaClass(dependency).zip(source).filterNot((name, _) => defined(name)).map((name, text) => (dependency, name, text.trim + "\n"))
       }
       StepResult.Succeeded(RawProgram((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-        TextBasedProgramModule(ModuleId(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
+        TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet))
     }
   }
 

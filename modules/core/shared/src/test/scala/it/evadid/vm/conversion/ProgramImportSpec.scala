@@ -104,7 +104,7 @@ class ProgramImportSpec extends FunSuite {
     val bytes = ProgrammingStateConverter.toBytes(state, ProgrammingProjectFormat.BlueJ("Drawing")).orThrow
     ProgramImport.readFile("Drawing.zip", bytes).map { raw =>
       val read = raw.toOption.get
-      assert(read.modules.exists(_.id.path == "Turtle.java"), read.modules.map(_.id))
+      assert(read.modules.exists(_.id.name == "Turtle.java"), read.modules.map(_.id))
       val plan = ProgramImport.plan(read, Set(KnownDependencies.turtle), Java)
       assertEquals((plan.languages, plan.notAllowed), (Vector(Java), Set.empty))
       assert(plan.conversion.stepDiagnostics.exists(_.step.id.value == "convertible-raw-text"), "several classes are read to the shared tree")

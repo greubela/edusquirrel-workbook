@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
 import it.evadid.vm.conversion.layer.{Origin, Program}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
@@ -32,7 +32,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
   private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
 
   /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
-  private val ownModules = texts.keySet.map(_.path.split('/').last.stripSuffix(".py"))
+  private val ownModules: Set[String] = texts.keySet.collect { case id: ModuleIdPathBased => id.path.split('/').last.stripSuffix(".py") }
   private def parsedType(hint: PythonTypeHint): NeutralType = PythonTypeLowering.lowered(hint)
 
   lazy val program: NeutralProgram = {

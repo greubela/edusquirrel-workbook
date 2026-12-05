@@ -7,8 +7,14 @@ These methods do not parse, translate, guess roles or split source. Writing a pr
 language writers' job ([writing a project](#writing-a-project)); reading is the [conversion pipeline](programming-conversions.md).
 
 The public models are in [`vm/conversion/project`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/project).
-`RawProgram` is an ordered collection of `TextBasedProgramModule`s plus program dependencies. Each module has a relative `ModuleId`,
-its `ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)).
+`RawProgram` is an ordered collection of `TextBasedProgramModule`s plus program dependencies. Each module has a `ModuleId`, its
+`ModuleFormat` and exact text, nothing else ([text is the state](programming-conversions.md#text-is-the-state)). An id is
+a relative path (`ModuleIdPathBased`: files, archives, and modules an editor names after their class, `ModuleId.named`:
+class `SecondMain` → `SecondMain.java`, a Python class → `<Class>.py`) or a UUID (`ModuleIdUuidBased`, only while no
+name can be derived); a program may mix them, and writing an archive names a UUID module `<uuid>.<ext>`. Renaming a
+module's class renames a path derived from it, a UUID and the file of a public Java class (`ModuleId.renamed`; a path
+another module holds is refused). States persist ids as `{"$type":"PathBased","path":…}` / `{"$type":"UuidBased","uuid":…}`;
+the archive manifest keeps plain paths.
 Merge drops exact duplicates and rejects a conflicting identity, including conflicting formats.
 
 | Grammar entry point | Source | Annotated |

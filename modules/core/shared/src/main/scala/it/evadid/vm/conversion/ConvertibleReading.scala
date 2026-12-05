@@ -171,11 +171,11 @@ private[conversion] object ConvertibleReading {
       override def apply(input: (ProgrammingStateTextBased, project.ModuleId, ProgrammingLanguage)): PipelineResult[ConvertedState] = {
         val (state, id, language) = input
         state.modules.find(_.id == id).fold[PipelineResult[ConvertedState]](PipelineResult.Failed(moduleInfo, PipelineDiagnostic(PipelineMessage(
-          s"The program has no module ${id.path}.", s"Das Programm hat kein Modul ${id.path}.")))) { module =>
+          s"The program has no module ${id.name}.", s"Das Programm hat kein Modul ${id.name}.")))) { module =>
           Pipeline.continue(converting((module, language, state.availableDependencies))) {
             case ConvertedState(converted: ProgrammingStateTextBased, _, _, _) if converted.modules.size == 1 =>
               val written = converted.modules.head
-              val replaced = written.copy(id = project.ModuleId(s"${stem(id)}.${written.format.kind.extension}"))
+              val replaced = written.copy(id = id.withKind(written.format.kind))
               val result = state.copy(modules = state.modules.map(found => if found.id == id then replaced else found),
                 availableDependencies = state.availableDependencies ++ converted.availableDependencies)
               PipelineResult.of(moduleInfo, scala.util.Try(result.raw).fold(error => StepResult.Failed(PipelineDiagnostic.fromException(error)),
@@ -186,12 +186,6 @@ private[conversion] object ConvertibleReading {
         }
       }
     }
-
-  /** A module's path without its extension. */
-  private def stem(id: project.ModuleId): String = id.path.lastIndexOf('.') match {
-    case dot if dot > id.path.lastIndexOf('/') => id.path.substring(0, dot)
-    case _ => id.path
-  }
 
   private val mergeInfo = PipelineStepInfo("modules-merge", PipelineLayer.Writing,
     "Merge the modules into one module of the language", "Die Module zu einem Modul der Sprache zusammenführen")
@@ -224,7 +218,7 @@ private[conversion] object ConvertibleReading {
           // Each module's definitions as it reads alone; what reading reports is reported once, by reading all together.
           val alone = state.modules.map(module => module -> StateConversion.reading(ProgrammingStateTextBased(Vector(module),
             state.availableDependencies)).toOption.map(_.program.expression))
-          val defined = alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.path)))
+          val defined = alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.name)))
           val clashes = defined.groupBy(_._1).values.filter(_.map(_._3).distinct.size > 1).toVector
             .map(found => s"${found.head._2} (${found.map(_._3).distinct.mkString(", ")})").sorted
           if clashes.nonEmpty then failed(
@@ -237,12 +231,12 @@ private[conversion] object ConvertibleReading {
             Pipeline.continue(Pipeline.continue(StateConversion.reading(parts))(StateConversion.writing(language).apply)) {
               case written: ProgrammingStateTextBased if written.modules.size == 1 =>
                 val module = written.modules.head
-                val into = module.copy(id = target.fold(project.ModuleId(s"${stem(state.modules.head.id)}.${module.format.kind.extension}"))(_.id))
+                val into = module.copy(id = target.fold(state.modules.head.id.withKind(module.format.kind))(_.id))
                 val result = ProgrammingStateTextBased(Vector(into), state.availableDependencies ++ written.availableDependencies)
-                val merged = state.modules.map(_.id.path).filterNot(_ == into.id.path).mkString(", ")
+                val merged = state.modules.map(_.id.name).filterNot(_ == into.id.name).mkString(", ")
                 PipelineResult.of(mergeInfo, StepResult.Succeeded(yielded(result, state.availableDependencies), Vector(PipelineDiagnostic(PipelineMessage(
-                  s"$merged ${if target.isEmpty then "is written as" else "is merged into"} ${into.id.path} by the $language writer.",
-                  s"$merged wird vom $language-Writer ${if target.isEmpty then "als" else "in"} ${into.id.path} geschrieben.")))))
+                  s"$merged ${if target.isEmpty then "is written as" else "is merged into"} ${into.id.name} by the $language writer.",
+                  s"$merged wird vom $language-Writer ${if target.isEmpty then "als" else "in"} ${into.id.name} geschrieben.")))))
               case _ => failed(s"$language has no text module.", s"$language hat kein Textmodul.")
             }
           }

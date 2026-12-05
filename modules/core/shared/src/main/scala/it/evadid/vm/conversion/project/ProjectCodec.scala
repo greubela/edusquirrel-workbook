@@ -20,16 +20,16 @@ private[conversion] object ProjectCodec {
 
   private case class Envelope(schema: String, version: Int, kind: SourceKind, text: String,
       dependencies: Vector[BeDependency]) derives ReadWriter
-  private case class ManifestModule(path: ModuleId, format: ModuleFormat) derives ReadWriter
+  private case class ManifestModule(path: String, format: ModuleFormat) derives ReadWriter
   private case class Manifest(schema: String, version: Int, modules: Vector[ManifestModule],
       dependencies: Vector[BeDependency]) derives ReadWriter
 
   private def check(condition: Boolean, reason: String): Unit = if !condition then throw ProjectError(reason)
   private def description(error: Throwable): String = Option(error.getMessage).getOrElse(error.getClass.getSimpleName).take(200)
-  private def archivePaths(ids: Vector[ModuleId]): Unit = {
-    val paths = ids.map(_.path).toSet
-    val conflict = ids.find(id => id.path.indices.exists(index => id.path(index) == '/' && paths(id.path.take(index))))
-    check(conflict.isEmpty, s"A project file is also used as a directory: ${conflict.map(_.path).getOrElse("")}")
+  private def archivePaths(ids: Vector[String]): Unit = {
+    val paths = ids.toSet
+    val conflict = ids.find(path => path.indices.exists(index => path(index) == '/' && paths(path.take(index))))
+    check(conflict.isEmpty, s"A project file is also used as a directory: ${conflict.getOrElse("")}")
   }
   private def dependencies(values: Set[BeDependency]): Vector[BeDependency] = values.toVector.sortBy(value => write(value))
   private def bounded(bytes: Array[Byte]): Array[Byte] = {
@@ -55,8 +55,8 @@ private[conversion] object ProjectCodec {
   }
 
   /** A ZIP's files, decompressed and checksum-checked, by their archive paths. */
-  private def archiveFiles(bytes: Array[Byte])(using ExecutionContext): Future[Vector[(ModuleId, Array[Byte])]] =
-    Future(ZipDirectory.read(bytes)).flatMap(_.foldLeft(Future.successful(Vector.empty[(ModuleId, Array[Byte])])) { (previous, entry) =>
+  private def archiveFiles(bytes: Array[Byte])(using ExecutionContext): Future[Vector[(ModuleIdPathBased, Array[Byte])]] =
+    Future(ZipDirectory.read(bytes)).flatMap(_.foldLeft(Future.successful(Vector.empty[(ModuleIdPathBased, Array[Byte])])) { (previous, entry) =>
       previous.flatMap { files =>
         val expanded = if entry.method == 0 then Future.successful(entry.compressed)
           else ProjectInflater.inflate(entry.compressed, entry.size)
@@ -83,11 +83,11 @@ private[conversion] object ProjectCodec {
   }
 
   /** Entries are already decompressed and checksum-checked; the archive's paths supply their identity. */
-  def readArchive(files: Vector[(ModuleId, Array[Byte])]): RawProgram = {
+  def readArchive(files: Vector[(ModuleIdPathBased, Array[Byte])]): RawProgram = {
     val byPath = files.toMap
     check(byPath.size == files.size, "Duplicate project archive paths.")
-    archivePaths(files.map(_._1))
-    byPath.get(ModuleId(ManifestPath)) match {
+    archivePaths(files.map(_._1.path))
+    byPath.get(ModuleIdPathBased(ManifestPath)) match {
       case None =>
         files.foldLeft(RawProgram(Vector.empty)) { case (program, (id, bytes)) =>
           val format = ModuleFormat.forFileName(id.path).getOrElse(throw ProjectError(s"Unknown module extension: ${id.path}", Some(id)))
@@ -97,15 +97,15 @@ private[conversion] object ProjectCodec {
       case Some(bytes) =>
         val manifest = read[Manifest](ProjectText.decode(bounded(bytes)))
         check(manifest.schema == "edusquirrel-project" && manifest.version == Version, "Unknown project manifest schema or version.")
-        val ids = manifest.modules.map(_.path)
+        val ids = manifest.modules.map(entry => Try(ModuleIdPathBased(entry.path)).getOrElse(throw ProjectError(s"Invalid module path: ${entry.path}")))
         check(ids.distinct.size == ids.size, "Duplicate module paths in project manifest.")
-        check(!ids.contains(ModuleId(ManifestPath)), "The project manifest cannot also be a module.")
-        check(ids.toSet == byPath.keySet - ModuleId(ManifestPath), "Project manifest entries and archive files disagree.")
-        val modules = manifest.modules.map { entry =>
-          val loaded = readSingle(byPath(entry.path), entry.format)
+        check(!ids.contains(ModuleIdPathBased(ManifestPath)), "The project manifest cannot also be a module.")
+        check(ids.toSet == byPath.keySet - ModuleIdPathBased(ManifestPath), "Project manifest entries and archive files disagree.")
+        val modules = manifest.modules.zip(ids).map { (entry, id) =>
+          val loaded = readSingle(byPath(id), entry.format)
           if entry.format.encoding == ModuleEncoding.Annotated then
             check(loaded.dependencies.isEmpty, "Archive module dependencies belong in the project manifest.")
-          loaded.modules.head.copy(id = entry.path)
+          loaded.modules.head.copy(id = id)
         }
         RawProgram(modules, manifest.dependencies.toSet)
     }
@@ -117,10 +117,10 @@ private[conversion] object ProjectCodec {
   /** A BlueJ project's classes: the files of its one folder (or of the archive's root) read as a manifest-free archive,
     * without BlueJ's `package.bluej` and `README.TXT`. Library classes are ordinary modules here.
     */
-  def readBlueJ(files: Vector[(ModuleId, Array[Byte])]): RawProgram = {
+  def readBlueJ(files: Vector[(ModuleIdPathBased, Array[Byte])]): RawProgram = {
     val folders = files.map(_._1.path.takeWhile(_ != '/')).distinct
     val inFolder = if folders.size == 1 && files.forall(_._1.path.contains('/')) then
-      files.map((id, bytes) => ModuleId(id.path.substring(id.path.indexOf('/') + 1)) -> bytes) else files
+      files.map((id, bytes) => ModuleIdPathBased(id.path.substring(id.path.indexOf('/') + 1)) -> bytes) else files
     readArchive(inFolder.filterNot((id, _) => blueJFiles(id.path)))
   }
 
@@ -141,12 +141,13 @@ private[conversion] object ProjectCodec {
         check(raw.dependencies.isEmpty, "Plain source cannot store dependencies; use an annotated module or an archive.")
       moduleBytes(module, moduleFormat, raw.dependencies)
     case ProgrammingProjectFormat.Archive(_) =>
-      check(!raw.modules.exists(_.id.path == ManifestPath), "project.json is reserved for the archive manifest.")
-      archivePaths(ModuleId(ManifestPath) +: raw.modules.map(_.id))
+      val paths = raw.modules.map(module => module.id.fileName(module.format.kind))
+      check(!paths.contains(ManifestPath), "project.json is reserved for the archive manifest.")
+      archivePaths(ManifestPath +: paths)
       val manifest = Manifest("edusquirrel-project", Version,
-        raw.modules.map(module => ManifestModule(module.id, module.format)), dependencies(raw.dependencies))
+        raw.modules.zip(paths).map((module, path) => ManifestModule(path, module.format)), dependencies(raw.dependencies))
       zipped((ManifestPath -> bounded(ProjectText.encode(write(manifest)))) +:
-        raw.modules.map(module => module.id.path -> moduleBytes(module, module.format, Set.empty)), modified)
+        raw.modules.zip(paths).map((module, path) => path -> moduleBytes(module, module.format, Set.empty)), modified)
     case ProgrammingProjectFormat.BlueJ(title) => blueJ(raw, title, modified)
   }
 
@@ -164,14 +165,15 @@ private[conversion] object ProjectCodec {
     * their classes only.
     */
   private def blueJ(raw: RawProgram, title: String, modified: Instant): Array[Byte] = {
-    raw.modules.foreach(module => check(module.format == javaSource && module.id.path.endsWith(".java") &&
-      !module.id.path.contains('/'), s"A BlueJ project holds Java classes in its folder only: ${module.id.path}"))
-    val classes = raw.modules.map(_.id.path.stripSuffix(".java"))
+    val paths = raw.modules.map(_.id.fileName(SourceKind.JavaCompilationUnit))
+    raw.modules.zip(paths).foreach((module, path) => check(module.format == javaSource && path.endsWith(".java") &&
+      !path.contains('/'), s"A BlueJ project holds Java classes in its folder only: $path"))
+    val classes = paths.map(_.stripSuffix(".java"))
     val libraryClasses = raw.dependencies.toVector.map(KnownDependencies.javaClass(_).filter(classes.contains))
     check(libraryClasses.forall(_.nonEmpty), "A BlueJ project keeps libraries only as their classes.")
     val folder = InfoUtil.fileNameSafe(title)
     zipped((s"$folder/" -> Array.emptyByteArray) +:
-      (raw.modules.map(module => s"$folder/${module.id.path}" -> moduleBytes(module, javaSource, Set.empty)) ++ Vector(
+      (raw.modules.zip(paths).map((module, path) => s"$folder/$path" -> moduleBytes(module, javaSource, Set.empty)) ++ Vector(
         s"$folder/package.bluej" -> ProjectText.encode(packageFile(classes)),
         s"$folder/README.TXT" -> ProjectText.encode(readme(title, classes.filter(libraryClasses.flatten.contains))))), modified)
   }

@@ -56,27 +56,27 @@ class ProjectLayoutSpec extends FunSuite {
 
   test("a single file holds the whole program as its state prints it") {
     val written = raw(ProgrammingProjectFormat.SingleFile(java))
-    assertEquals(written.modules.map(_.id.path), Vector("main.java"))
+    assertEquals(written.modules.map(_.id.name), Vector("main.java"))
     assertEquals(written.modules.head.text, program.toJavaState.toString)
     assertEquals(raw(ProgrammingProjectFormat.SingleFile(python)).modules.head.text, program.toPythonState.toString)
   }
 
   test("an archive per class holds each class and the global code as modules") {
     val written = raw(archive(java, java))
-    assertEquals(written.modules.map(_.id.path), Vector("Counter.java", "Main.java"))
+    assertEquals(written.modules.map(_.id.name), Vector("Counter.java", "Main.java"))
     assert(written.modules.head.text.startsWith("class Counter"), written.modules.head.text)
     val pythonModules = raw(archive(python, python)).modules
-    assertEquals(pythonModules.map(_.id.path), Vector("Counter.py", "main.py"))
+    assertEquals(pythonModules.map(_.id.name), Vector("Counter.py", "main.py"))
     assert(pythonModules.last.text.contains("def main():"), pythonModules.last.text)
   }
 
   test("an archive per part groups the classes of one format") {
-    assertEquals(raw(archive(java, python, ModuleSplitting.OneModulePerPart)).modules.map(_.id.path), Vector("classes.java", "main.py"))
+    assertEquals(raw(archive(java, python, ModuleSplitting.OneModulePerPart)).modules.map(_.id.name), Vector("classes.java", "main.py"))
   }
 
   test("a class override is keyed by the class's name in the program and mixes languages") {
     val written = raw(archive(java, java, overrides = Map(counter -> python)))
-    assertEquals(written.modules.map(_.id.path), Vector("Counter.py", "Main.java"))
+    assertEquals(written.modules.map(_.id.name), Vector("Counter.py", "Main.java"))
     assert(written.modules.head.text.startsWith("class Counter"), written.modules.head.text)
     assert(written.modules.head.text.contains("def next(self)"), written.modules.head.text)
     assertEquals(written.languages, Set[ProgrammingLanguage](Java, Python))
@@ -85,14 +85,14 @@ class ProjectLayoutSpec extends FunSuite {
   test("a Snap project is one module and cannot share the program with other kinds") {
     val snap = source(SourceKind.SnapProject)
     val turtle = ProgrammingState.fromRaw("for i in range(4):\n    print(i)\n", Python).toBeExpression
-    assertEquals(raw(archive(snap, snap), turtle).modules.map(_.id.path), Vector("project.xml"))
+    assertEquals(raw(archive(snap, snap), turtle).modules.map(_.id.name), Vector("project.xml"))
     assertEquals(raw(archive(snap, snap), turtle).languages, Set[ProgrammingLanguage](SnapLanguage))
     assert(failure(archive(java, snap), turtle).contains("holds the whole program"))
   }
 
   test("the default layout writes classes as .java, the global code and the unused code as .jsh") {
     val written = raw(ProgrammingProjectFormat.Archive(ArchiveLayout.default))
-    assertEquals(written.modules.map(_.id.path), Vector("Counter.java", "main.jsh"))
+    assertEquals(written.modules.map(_.id.name), Vector("Counter.java", "main.jsh"))
     assertEquals(written.modules.last.text, "Counter counter = new Counter(3);\nSystem.out.println(counter.next());")
   }
 
@@ -122,7 +122,7 @@ class ProjectLayoutSpec extends FunSuite {
         assertEquals(modules.modules.map(_.format.kind).toSet.contains(SourceKind.JavaStatements), true)
         val expression = ProgrammingStateConverter.convert(modules, EvaLanguage, Set.empty).toOption.get.state.toBeExpression.expression
         assertEquals(expression, program.toJavaState.toBeExpression.expression)
-        if name != "Java" then assert(modules.modules.exists(_.id.path == "UnusedCode.jsh"), modules.modules.map(_.id.path))
+        if name != "Java" then assert(modules.modules.exists(_.id.name == "UnusedCode.jsh"), modules.modules.map(_.id.name))
         else assertEquals(expression, program.expression)
       }
     }
@@ -167,14 +167,14 @@ class ProjectLayoutSpec extends FunSuite {
   test("a single file of the state's own kind holds the program as written; Eva's holds the shared tree's state") {
     val script = ProgrammingState.fromRaw("\n# Zählt.\nfor i in range(3):\n    print(i)   \n\n", Python, libraries)
     val written = raw(ProgrammingProjectFormat.SingleFile(python), script)
-    assertEquals(written.modules.map(module => (module.id.path, module.text)), Vector("main.py" -> "# Zählt.\nfor i in range(3):\n    print(i)\n"))
+    assertEquals(written.modules.map(module => (module.id.name, module.text)), Vector("main.py" -> "# Zählt.\nfor i in range(3):\n    print(i)\n"))
     assertEquals(written.dependencies, Set.empty, "plain source keeps no libraries")
     val snap = ProgrammingStateSnapStructured.mini
     val project = raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), snap)
     assertEquals(project.modules.map(_.text), Vector(snap.projectXml))
     assertEquals(project.dependencies, Set.empty, "its scene header holds them")
     val eva = raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.EvaExpression)), script)
-    assertEquals(eva.modules.map(_.id.path), Vector("main.evacode"))
+    assertEquals(eva.modules.map(_.id.name), Vector("main.evacode"))
     assertEquals(ProgrammingState.serializer.deserialize(eva.modules.head.text), script.toBeExpression)
     assertEquals(raw(ProgrammingProjectFormat.SingleFile(java), script).modules.head.text, script.toJavaState.toString,
       "another language's file is written from the shared tree")
@@ -200,12 +200,12 @@ class ProjectLayoutSpec extends FunSuite {
       |""".stripMargin, Java, libraries)
 
   private def blueJ(of: ProgrammingState): RawProgram = raw(ProgrammingProjectFormat.BlueJ("Hunde"), of)
-  private def classFiles(of: ProgrammingState): Map[String, String] = blueJ(of).modules.map(module => module.id.path -> module.text).toMap
+  private def classFiles(of: ProgrammingState): Map[String, String] = blueJ(of).modules.map(module => module.id.name -> module.text).toMap
 
   test("a BlueJ project holds each class as written with all imports and its comments, without the package declaration") {
     val project = blueJ(dogs)
-    val files = project.modules.map(module => module.id.path -> module.text).toMap
-    assertEquals(project.modules.map(_.id.path), Vector("Main.java", "Hund.java"))
+    val files = project.modules.map(module => module.id.name -> module.text).toMap
+    assertEquals(project.modules.map(_.id.name), Vector("Main.java", "Hund.java"))
     files.values.foreach { text =>
       assert(text.startsWith("import java.util.List;\nimport java.util.ArrayList;"), text)
       assert(!text.contains("package workbook"), text)
@@ -219,13 +219,13 @@ class ProjectLayoutSpec extends FunSuite {
     val web = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
       "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java, libraries)
     val webProject = blueJ(web)
-    val webFiles = webProject.modules.map(module => module.id.path -> module.text).toMap
+    val webFiles = webProject.modules.map(module => module.id.name -> module.text).toMap
     assert(webFiles("Web.java").contains("class Web"), webFiles.keySet)
     assertEquals(webProject.dependencies, Set(KnownDependencies.fetchText), "so the README names its class (ProjectCodecSpec)")
     val own = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Web.fetchText(\"x\");\n    }\n}\n\n" +
       "class Web {\n    static String fetchText(String url) { return url; }\n}", Java, libraries)
     val ownProject = blueJ(own)
-    assert(ownProject.modules.exists(module => module.id.path == "Web.java" && module.text.contains("return url;")), "the student's own class is kept")
+    assert(ownProject.modules.exists(module => module.id.name == "Web.java" && module.text.contains("return url;")), "the student's own class is kept")
     assertEquals((ownProject.modules.size, ownProject.dependencies), (2, Set.empty))
   }
 

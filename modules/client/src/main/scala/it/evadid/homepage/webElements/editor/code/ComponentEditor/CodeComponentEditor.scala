@@ -168,7 +168,7 @@ final class CodeComponentEditor(
       case (None, _, _) => None
       case (Some((module, result)), texts, human) =>
         val moduleLanguage = module.format.kind.language
-        Some(EvaStateDialogs.moduleDialog(module.id.path, moduleLanguage, result, texts, human,
+        Some(EvaStateDialogs.moduleDialog(module.id.name, moduleLanguage, result, texts, human,
           convert = () => result.foreach(convertModule(module, _)),
           original = mode.switchLanguageCallback.get(moduleLanguage).map(show => () => { commits.forceCommit(); show(StructurePath.program) }),
           cancel = () => unshown.update(_ + module.id)))

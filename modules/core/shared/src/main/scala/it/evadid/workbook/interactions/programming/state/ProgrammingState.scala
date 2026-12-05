@@ -654,7 +654,7 @@ object ProgrammingStateTextBased {
   /** Persisted as its text (D1, D9): each module's id, kind and text, and the libraries (by name where the registry
     * has them). The tree is read again by the cached parse step.
     */
-  private final case class SavedModule(path: it.evadid.vm.conversion.project.ModuleId, kind: it.evadid.vm.conversion.project.SourceKind,
+  private final case class SavedModule(id: it.evadid.vm.conversion.project.ModuleId, kind: it.evadid.vm.conversion.project.SourceKind,
       text: String) derives ReadWriter
   private final case class Saved(modules: Vector[SavedModule], dependencies: Set[BeDependency]) derives ReadWriter
 
@@ -663,7 +663,7 @@ object ProgrammingStateTextBased {
     saved => {
       import it.evadid.vm.conversion.project.*
       val state = ProgrammingStateTextBased(saved.modules.map(module =>
-        TextBasedProgramModule(module.path, ModuleFormat(module.kind, ModuleEncoding.Source), module.text)), saved.dependencies)
+        TextBasedProgramModule(module.id, ModuleFormat(module.kind, ModuleEncoding.Source), module.text)), saved.dependencies)
       state.raw // module ids are unique
       state
     })

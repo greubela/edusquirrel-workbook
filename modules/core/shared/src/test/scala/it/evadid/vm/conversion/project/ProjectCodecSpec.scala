@@ -7,7 +7,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 class ProjectCodecSpec extends FunSuite {
   private val source = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
   private val archive = ProgrammingProjectFormat.Archive(ArchiveLayout.default)
-  private val raw = RawProgram(Vector(TextBasedProgramModule(ModuleId("script.py"), source, "def (\r\n")))
+  private val raw = RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased("script.py"), source, "def (\r\n")))
 
   // Produced by Python zipfile, including a UTF-8 path, compressed empty directory and unreadable source.
   private val deflated = "UEsDBBQAAAAIAE9igl0AAAAAAgAAAAAAAAAHAAAAZm9sZGVyLwMAUEsDBBQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAZm9sZGVyL8O4LnB5e797v7JCRmpOTj4vV0pqmoIGFwBQSwECFAMUAAAACABPYoJdAAAAAAIAAAAAAAAABwAAAAAAAAAAABAA/UEAAAAAZm9sZGVyL1BLAQIUAxQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAAAAAAAAAAACAAScAAABmb2xkZXIvw7gucHlQSwUGAAAAAAIAAgBvAAAAZQAAAAAA"
@@ -25,7 +25,7 @@ class ProjectCodecSpec extends FunSuite {
     test(s"standard ZIP files support $name without parsing their source") {
       readProject(decode(fixture), archive).map { result =>
         val program = result.fold(error => fail(error.message), identity)
-        assertEquals(program.modules.map(_.id.path), Vector("folder/ø.py"))
+        assertEquals(program.modules.map(_.id.name), Vector("folder/ø.py"))
         assertEquals(program.modules.head.text, "\uFEFF# hello\r\ndef (\n")
         assertEquals(program.modules.head.format, source)
       }
@@ -38,7 +38,7 @@ class ProjectCodecSpec extends FunSuite {
     bytes(data) = 0xff.toByte
     readProject(bytes, archive).map { result =>
       assert(result.isLeft)
-      assertEquals(result.swap.toOption.get.module, Some(ModuleId("folder/ø.py")))
+      assertEquals(result.swap.toOption.get.module, Some(ModuleIdPathBased("folder/ø.py")))
     }
   }
 
@@ -48,7 +48,7 @@ class ProjectCodecSpec extends FunSuite {
     bytes(second + 24) = 1
     readProject(bytes, archive).map { result =>
       assert(result.isLeft)
-      assertEquals(result.swap.toOption.get.module, Some(ModuleId("folder/ø.py")))
+      assertEquals(result.swap.toOption.get.module, Some(ModuleIdPathBased("folder/ø.py")))
     }
   }
 
@@ -89,19 +89,19 @@ class ProjectCodecSpec extends FunSuite {
   }
 
   test("a file cannot double as an archive directory") {
-    intercept[ProjectError](writeProject(raw.copy(modules = raw.modules :+ raw.modules.head.copy(id = ModuleId("script.py/child.py"))), archive))
-    intercept[ProjectError](writeProject(RawProgram(Vector(raw.modules.head.copy(id = ModuleId("project.json/script.py")))), archive))
+    intercept[ProjectError](writeProject(raw.copy(modules = raw.modules :+ raw.modules.head.copy(id = ModuleIdPathBased("script.py/child.py"))), archive))
+    intercept[ProjectError](writeProject(RawProgram(Vector(raw.modules.head.copy(id = ModuleIdPathBased("project.json/script.py")))), archive))
   }
 
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
   private val blueJ = ProgrammingProjectFormat.BlueJ("Hunde und Katzen")
-  private val classes = RawProgram(Vector(TextBasedProgramModule(ModuleId("Main.java"), javaSource, "public class Main {\n}\n"),
-    TextBasedProgramModule(ModuleId("Web.java"), javaSource, "class Web {\n}\n")), Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
+  private val classes = RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased("Main.java"), javaSource, "public class Main {\n}\n"),
+    TextBasedProgramModule(ModuleIdPathBased("Web.java"), javaSource, "class Web {\n}\n")), Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
 
   test("a BlueJ project is one folder of classes with package.bluej and a README naming its library classes") {
     val modified = it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 20, 13, 45, 30))
     val bytes = writeProject(classes, blueJ, modified)
-    assertEquals(ZipDirectory.read(bytes).map(_.id.path), Vector("Hunde_und_Katzen/Main.java", "Hunde_und_Katzen/Web.java",
+    assertEquals(ZipDirectory.read(bytes).map(_.id.name), Vector("Hunde_und_Katzen/Main.java", "Hunde_und_Katzen/Web.java",
       "Hunde_und_Katzen/package.bluej", "Hunde_und_Katzen/README.TXT"))
     val text = files(bytes)
     assertEquals(text("Main.java"), "public class Main {\n}\n")
@@ -117,13 +117,13 @@ class ProjectCodecSpec extends FunSuite {
 
   /** A BlueJ archive's files by their path in its folder. */
   private def files(bytes: Array[Byte]): Map[String, String] =
-    ZipDirectory.read(bytes).map(entry => entry.id.path.substring(entry.id.path.indexOf('/') + 1) -> ProjectText.decode(entry.compressed)).toMap
+    ZipDirectory.read(bytes).map(entry => entry.id.name.substring(entry.id.name.indexOf('/') + 1) -> ProjectText.decode(entry.compressed)).toMap
 
   test("a BlueJ project reads back as its classes; it keeps libraries only as classes") {
     readProject(writeProject(classes, blueJ), blueJ).map(result => assertEquals(result, Right(classes.copy(dependencies = Set.empty))))
       .map { _ =>
         intercept[ProjectError](writeProject(classes.copy(modules = classes.modules.take(1)), blueJ))
-        intercept[ProjectError](writeProject(RawProgram(Vector(TextBasedProgramModule(ModuleId("main.py"), source, "print(1)"))), blueJ))
+        intercept[ProjectError](writeProject(RawProgram(Vector(TextBasedProgramModule(ModuleIdPathBased("main.py"), source, "print(1)"))), blueJ))
       }
   }
 }
