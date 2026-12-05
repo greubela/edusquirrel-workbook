@@ -11,7 +11,6 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const sessionFile = path.join(root, 'modules/core/shared/src/test/resources/gdp-deployed/samples/SessionData-2026GdP1.json');
-const login = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/login/map-de.json'), 'utf8'));
 
 test('a deployed GdP answer opens with the conversion dialog and converts only on Convert', async () => {
   const browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
@@ -31,9 +30,13 @@ test('a deployed GdP answer opens with the conversion dialog and converts only o
     await routeCodeMirrorBundle(page);
     await page.goto(origin + '/homepage/2026GdP1/');
     await page.locator('.container-login').waitFor();
-    const choosing = page.waitForEvent('filechooser');
-    await page.locator('.container-login').getByRole('button', {name:login.buttonLocalUpload, exact:true}).first().click();
-    await (await choosing).setFiles(sessionFile);
+    // Its user signed in online; without a backend here, the copy continues as a local account (its answers unchanged).
+    const session = JSON.parse(await readFile(sessionFile, 'utf8'));
+    session.userConfig = null;
+    // The sample names its histories by a fixture scenario; a page keys them by its workbook.
+    for (const [key] of session.knownUsageData) Object.assign(key, {programId:'edusquirrel', scenarioId:'2026GdP1'});
+    await page.locator('.container-login input[type=file]').setInputFiles({name:'SessionData-2026GdP1.json', mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify(session))});
     await page.locator('.container-login').waitFor({state:'detached'});
     await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
     await page.locator('.section-block').nth(1).click();

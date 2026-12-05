@@ -101,9 +101,9 @@ test('native Snap exports retain execution behavior through shared parsing and P
           // Editors add the exercise's libraries to uploaded projects, recorded fixtures included.
           const recorded = header ? JSON.parse(header.textContent) : {$type:'SnapStateMetaInformation',variables:{},functions:{}};
           const metaInformation = {...recorded, availableDependencies:[...new Set([...(recorded.availableDependencies ?? []), ...libraries])]};
-          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},metaInformation}};
+          return {$type:'SnapStructured',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},metaInformation}};
         };
-        window.pythonState = code => ({$type:'InternalRepresentation',value:{modules:[{path:'main.py',kind:'python-module',text:code}],
+        window.pythonState = code => ({$type:'TextBased',value:{modules:[{path:'main.py',kind:'python-module',text:code}],
           dependencies:libraries}});
       });
       const native = await page.evaluate(async ({name, xml}) => {
