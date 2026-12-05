@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.mailbox
 
-import com.raquo.laminar.api.L.*
+import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -16,9 +16,9 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
                          misplacedMails: Signal[Set[String]] = Val(Set.empty)) extends HtmlAppElement {
   private val controller = new MailboxEditorController(state, interaction.allowCompose)
   import controller.*
+  import MailboxEditor.Label
 
   private def labelText(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
-  private def labelText(key: String): Signal[String] = labelText(InteractionEditorLabel.MailEditor(key))
   private def imageUrl(src: String): Option[String] = interaction.imageDirectory.map(directory =>
     fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, directory + src).asUrlString)
 
@@ -27,29 +27,29 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
     toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), statusLine)
   override def dismissOnOutsideClick: Boolean = false
 
-  private def action(key: String, enabled: Signal[Boolean])(run: => Unit): Element = button(
-    typ := "button", text <-- labelText(key), disabled <-- enabled.map(!_), onClick --> (_ => run))
+  private def action(label: LanguageMapContentId, enabled: Signal[Boolean])(run: => Unit): Element = button(
+    typ := "button", text <-- labelText(label), disabled <-- enabled.map(!_), onClick --> (_ => run))
   private val hasSelection = selected.map(_.isDefined)
   /** Moves the selected message; a message cannot move into the folder it is shown in. */
-  private def moveAction(key: String, target: MailFolder): Element =
-    action(key, folder.signal.combineWith(hasSelection).map((f, s) => s && f != target))(moveSelected(target))
-  private def draftAction(key: String, draftOf: Mail => MailDraft): Element =
-    action(key, hasSelection.map(_ && allowCompose))(selectedNow.foreach(m => beginDraft(draftOf(m))))
+  private def moveAction(label: LanguageMapContentId, target: MailFolder): Element =
+    action(label, folder.signal.combineWith(hasSelection).map((f, s) => s && f != target))(moveSelected(target))
+  private def draftAction(label: LanguageMapContentId, draftOf: Mail => MailDraft): Element =
+    action(label, hasSelection.map(_ && allowCompose))(selectedNow.foreach(m => beginDraft(draftOf(m))))
 
   private def toolbar: Element = headerTag(cls := "mail-toolbar",
-    action("Compose", Val(allowCompose))(beginDraft(MailDraft())),
+    action(Label.Compose, Val(allowCompose))(beginDraft(MailDraft())),
     div(cls := "mail-folder-summary",
       strong(text <-- LabelSelection(folder.signal, MailFolder.values.toSeq, (f: MailFolder) => labelText(f.label))(Some(_))),
-      span(text <-- mails.combineWith(labelText("MessageCount")).map((ms, label) => label.replace("{count}", ms.size.toString)))),
-    draftAction("Reply", m => MailDraft.reply(m, MailBody.plainText(m))),
-    draftAction("Forward", m => MailDraft.forward(m, MailBody.plainText(m))),
-    moveAction("Mark", MailFolder.MARKED),
-    moveAction("Archive", MailFolder.ARCHIVE),
-    moveAction("Delete", MailFolder.TRASH),
-    action("Unread", selected.combineWith(state.signal).map((m, s) => m.exists(s.isRead)))(unread()),
-    moveAction("Restore", MailFolder.INBOX))
+      span(text <-- mails.combineWith(labelText(Label.MessageCount)).map((ms, label) => label.replace("{count}", ms.size.toString)))),
+    draftAction(Label.Reply, m => MailDraft.reply(m, MailBody.plainText(m))),
+    draftAction(Label.Forward, m => MailDraft.forward(m, MailBody.plainText(m))),
+    moveAction(Label.Mark, MailFolder.MARKED),
+    moveAction(Label.Archive, MailFolder.ARCHIVE),
+    moveAction(Label.Delete, MailFolder.TRASH),
+    action(Label.Unread, selected.combineWith(state.signal).map((m, s) => m.exists(s.isRead)))(unread()),
+    moveAction(Label.Restore, MailFolder.INBOX))
 
-  private def folderList: Element = navTag(cls := "mail-folders", aria.label <-- labelText("Folders"),
+  private def folderList: Element = navTag(cls := "mail-folders", aria.label <-- labelText(Label.Folders),
     MailFolder.values.toSeq.map(f => button(typ := "button",
       cls("is-selected") <-- folder.signal.map(_ == f), aria.pressed <-- folder.signal.map(v => (v == f).toString),
       span(MailboxEditor.icons(f)), span(text <-- labelText(f.label)),
@@ -58,7 +58,7 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
 
   private def mailList: Element = div(cls := "mail-list", role := "list",
     children <-- mails.combineWith(selection.signal, state.signal, misplacedMails).map { (ms, chosen, current, misplaced) =>
-      if (ms.isEmpty) List(p(text <-- labelText("EmptyFolder"))) else ms.map(m => button(
+      if (ms.isEmpty) List(p(text <-- labelText(Label.EmptyFolder))) else ms.map(m => button(
         typ := "button", cls := "mail-list-item", cls("is-unread") := !current.isRead(m),
         cls("answer-part--wrong") := misplaced(m.id),
         cls("is-selected") := chosen.contains(m.id), aria.pressed := chosen.contains(m.id).toString,
@@ -72,29 +72,29 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
     })
 
   private def viewer(mail: Option[Mail]): Element = mail match {
-    case None => div(cls := "mail-viewer", h2(text <-- labelText("NoSelection")), p(text <-- labelText("ChooseMail")))
+    case None => div(cls := "mail-viewer", h2(text <-- labelText(Label.NoSelection)), p(text <-- labelText(Label.ChooseMail)))
     case Some(m) => div(cls := "mail-viewer",
       headerTag(h2(m.subject), p(strong(m.senderName), " <", m.sender, ">"), p(m.timestamp),
-        p(text <-- labelText("To"), " ", (if (m.recipients.isEmpty) List(interaction.account) else m.recipients).mkString(", "))),
+        p(text <-- labelText(Label.To), " ", (if (m.recipients.isEmpty) List(interaction.account) else m.recipients).mkString(", "))),
       MailBody.render(m, imageUrl, pointAtLink(m, _), () => leaveLink(), followLink(m, _)),
-      m.attachment.map(a => button(typ := "button", cls := "mail-attachment", text <-- labelText("Attachment"), " ", a,
+      m.attachment.map(a => button(typ := "button", cls := "mail-attachment", text <-- labelText(Label.Attachment), " ", a,
         onClick --> (_ => openAttachment(m, a)))).toList)
   }
 
-  private def draftField(key: String, initial: String, multiline: Boolean)(update: (MailDraft, String) => MailDraft): Element = {
+  private def draftField(label: LanguageMapContentId, initial: String, multiline: Boolean)(update: (MailDraft, String) => MailDraft): Element = {
     val edit = onInput.mapToValue --> (v => draft.update(_.map(update(_, v))))
-    label(span(text <-- labelText(key)), if (multiline) textArea(value := initial, edit) else input(value := initial, edit))
+    labelTag(span(text <-- labelText(label)), if (multiline) textArea(value := initial, edit) else input(value := initial, edit))
   }
 
   private def composeForm(d: MailDraft): Element = form(cls := "mail-compose",
     onSubmit.preventDefault --> (_ => send(java.util.UUID.randomUUID().toString, interaction.account)),
-    h2(text <-- labelText("Compose")),
-    draftField("To", d.to, multiline = false)((current, v) => current.copy(to = v)),
-    draftField("Subject", d.subject, multiline = false)((current, v) => current.copy(subject = v)),
-    draftField("Body", d.body, multiline = true)((current, v) => current.copy(body = v)),
-    d.attachment.map(a => p(text <-- labelText("Attachment"), " ", a)).toList,
-    div(button(typ := "submit", text <-- labelText("Send")),
-      button(typ := "button", text <-- labelText(InteractionEditorLabel.Editor("Cancel")), onClick --> (_ => cancelDraft()))))
+    h2(text <-- labelText(Label.Compose)),
+    draftField(Label.To, d.to, multiline = false)((current, v) => current.copy(to = v)),
+    draftField(Label.Subject, d.subject, multiline = false)((current, v) => current.copy(subject = v)),
+    draftField(Label.Body, d.body, multiline = true)((current, v) => current.copy(body = v)),
+    d.attachment.map(a => p(text <-- labelText(Label.Attachment), " ", a)).toList,
+    div(button(typ := "submit", text <-- labelText(Label.Send)),
+      button(typ := "button", text <-- labelText(Label.Cancel), onClick --> (_ => cancelDraft()))))
 
   private def statusLine: Element = footerTag(cls := "mail-status", role := "status", aria.live := "polite",
     span("🌐 ", text <-- hoverUrl.signal),
@@ -102,6 +102,29 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
 }
 
 object MailboxEditor {
+  /** The mailbox's static labels. */
+  object Label {
+    val Archive: LanguageMapContentId = InteractionEditorLabel.MailEditor("Archive")
+    val Attachment: LanguageMapContentId = InteractionEditorLabel.MailEditor("Attachment")
+    val Body: LanguageMapContentId = InteractionEditorLabel.MailEditor("Body")
+    val ChooseMail: LanguageMapContentId = InteractionEditorLabel.MailEditor("ChooseMail")
+    val Compose: LanguageMapContentId = InteractionEditorLabel.MailEditor("Compose")
+    val Delete: LanguageMapContentId = InteractionEditorLabel.MailEditor("Delete")
+    val EmptyFolder: LanguageMapContentId = InteractionEditorLabel.MailEditor("EmptyFolder")
+    val Folders: LanguageMapContentId = InteractionEditorLabel.MailEditor("Folders")
+    val Forward: LanguageMapContentId = InteractionEditorLabel.MailEditor("Forward")
+    val Mark: LanguageMapContentId = InteractionEditorLabel.MailEditor("Mark")
+    val MessageCount: LanguageMapContentId = InteractionEditorLabel.MailEditor("MessageCount")
+    val NoSelection: LanguageMapContentId = InteractionEditorLabel.MailEditor("NoSelection")
+    val Reply: LanguageMapContentId = InteractionEditorLabel.MailEditor("Reply")
+    val Restore: LanguageMapContentId = InteractionEditorLabel.MailEditor("Restore")
+    val Send: LanguageMapContentId = InteractionEditorLabel.MailEditor("Send")
+    val Subject: LanguageMapContentId = InteractionEditorLabel.MailEditor("Subject")
+    val To: LanguageMapContentId = InteractionEditorLabel.MailEditor("To")
+    val Unread: LanguageMapContentId = InteractionEditorLabel.MailEditor("Unread")
+    val Cancel: LanguageMapContentId = InteractionEditorLabel.Editor("Cancel")
+  }
+
   val icons: Map[MailFolder, String] = Map(MailFolder.INBOX -> "📥", MailFolder.SENT -> "📤", MailFolder.MARKED -> "★",
     MailFolder.ARCHIVE -> "▣", MailFolder.TRASH -> "♲")
 }

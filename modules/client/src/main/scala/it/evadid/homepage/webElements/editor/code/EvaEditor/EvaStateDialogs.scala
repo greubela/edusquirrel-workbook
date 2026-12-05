@@ -17,19 +17,51 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * of the shown language: a pseudo answer ([[EvaPseudoDialog]]) and a module in another language
   * ([[EvaStateDialogs.moduleDialog]]).
   */
-final case class EvaStateDialogTexts(pseudoTitle: String, pseudoLegacy: String, pseudoEditor: String, changes: String,
-    unchanged: String, dependencies: String, added: String, missing: String, unknown: String, convert: String,
-    analysing: String, failed: String, moduleTitle: String, moduleDescription: String, moduleConvert: String,
-    moduleOriginal: String, moduleCancel: String)
+final case class EvaStateDialogTexts(private val texts: Map[LanguageMapContentId, String]) {
+  import EvaStateDialogTexts.*
+  def pseudoTitle: String = texts(PseudoTitle)
+  def pseudoLegacy: String = texts(PseudoLegacy)
+  def pseudoEditor: String = texts(PseudoEditor)
+  def changes: String = texts(PseudoChanges)
+  def unchanged: String = texts(PseudoUnchanged)
+  def dependencies: String = texts(PseudoDependencies)
+  def added: String = texts(PseudoAdded)
+  def missing: String = texts(PseudoMissing)
+  def unknown: String = texts(PseudoUnknown)
+  def convert: String = texts(PseudoConvert)
+  def analysing: String = texts(PseudoAnalysing)
+  def failed: String = texts(PseudoFailed)
+  def moduleTitle: String = texts(ModuleTitle)
+  def moduleDescription: String = texts(ModuleDescription)
+  def moduleConvert: String = texts(ModuleConvert)
+  def moduleOriginal: String = texts(ModuleOriginal)
+  def moduleCancel: String = texts(ModuleCancel)
+}
 
 object EvaStateDialogTexts {
-  def fromContent(text: LanguageMapContentId => Signal[String]): Signal[EvaStateDialogTexts] = Signal.combineSeq(Seq(
-    "PseudoTitle", "PseudoLegacy", "PseudoEditor", "PseudoChanges", "PseudoUnchanged", "PseudoDependencies", "PseudoAdded",
-    "PseudoMissing", "PseudoUnknown", "PseudoConvert", "PseudoAnalysing", "PseudoFailed", "ModuleTitle", "ModuleDescription",
-    "ModuleConvert", "ModuleOriginal", "ModuleCancel").map(key => text(InteractionEditorLabel.EvaEditor(key)))).map {
-    case Seq(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q) => EvaStateDialogTexts(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q)
-    case other => throw IllegalStateException(s"${other.size} dialog texts")
-  }
+  private val PseudoTitle = InteractionEditorLabel.EvaEditor("PseudoTitle")
+  private val PseudoLegacy = InteractionEditorLabel.EvaEditor("PseudoLegacy")
+  private val PseudoEditor = InteractionEditorLabel.EvaEditor("PseudoEditor")
+  private val PseudoChanges = InteractionEditorLabel.EvaEditor("PseudoChanges")
+  private val PseudoUnchanged = InteractionEditorLabel.EvaEditor("PseudoUnchanged")
+  private val PseudoDependencies = InteractionEditorLabel.EvaEditor("PseudoDependencies")
+  private val PseudoAdded = InteractionEditorLabel.EvaEditor("PseudoAdded")
+  private val PseudoMissing = InteractionEditorLabel.EvaEditor("PseudoMissing")
+  private val PseudoUnknown = InteractionEditorLabel.EvaEditor("PseudoUnknown")
+  private val PseudoConvert = InteractionEditorLabel.EvaEditor("PseudoConvert")
+  private val PseudoAnalysing = InteractionEditorLabel.EvaEditor("PseudoAnalysing")
+  private val PseudoFailed = InteractionEditorLabel.EvaEditor("PseudoFailed")
+  private val ModuleTitle = InteractionEditorLabel.EvaEditor("ModuleTitle")
+  private val ModuleDescription = InteractionEditorLabel.EvaEditor("ModuleDescription")
+  private val ModuleConvert = InteractionEditorLabel.EvaEditor("ModuleConvert")
+  private val ModuleOriginal = InteractionEditorLabel.EvaEditor("ModuleOriginal")
+  private val ModuleCancel = InteractionEditorLabel.EvaEditor("ModuleCancel")
+  private val all = Seq(PseudoTitle, PseudoLegacy, PseudoEditor, PseudoChanges, PseudoUnchanged, PseudoDependencies, PseudoAdded,
+    PseudoMissing, PseudoUnknown, PseudoConvert, PseudoAnalysing, PseudoFailed, ModuleTitle, ModuleDescription, ModuleConvert,
+    ModuleOriginal, ModuleCancel)
+
+  def fromContent(text: LanguageMapContentId => Signal[String]): Signal[EvaStateDialogTexts] =
+    Signal.combineSeq(all.map(id => text(id).map(id -> _))).map(texts => EvaStateDialogTexts(texts.toMap))
 }
 
 object EvaStateDialogs {

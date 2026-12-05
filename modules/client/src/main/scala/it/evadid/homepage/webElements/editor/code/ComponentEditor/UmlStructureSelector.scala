@@ -214,14 +214,15 @@ object UmlStructureSelector {
     /** The stereotype shown above a read-only class's name, and the hint explaining it. */
     def of(origin: UmlClassOrigin): Option[(Signal[String], Signal[String])] = origin match {
       case UmlClassOrigin.Program => None
-      case UmlClassOrigin.Library => Some(text(label("LibraryClass")) -> text(label("LibraryClassHint")))
-      case UmlClassOrigin.Unknown => Some(text(label("UnknownClass")) -> text(label("UnknownClassHint")))
+      case UmlClassOrigin.Library =>
+        Some(text(InteractionEditorLabel.ClassDiagram("LibraryClass")) -> text(InteractionEditorLabel.ClassDiagram("LibraryClassHint")))
+      case UmlClassOrigin.Unknown =>
+        Some(text(InteractionEditorLabel.ClassDiagram("UnknownClass")) -> text(InteractionEditorLabel.ClassDiagram("UnknownClassHint")))
     }
-    def impliedHint: Signal[String] = text(label("ImpliedMemberHint"))
-    def expandClass: Signal[String] = text(label("ExpandClass"))
-    def collapseClass: Signal[String] = text(label("CollapseClass"))
+    def impliedHint: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ImpliedMemberHint"))
+    def expandClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ExpandClass"))
+    def collapseClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("CollapseClass"))
     /** A main method's green flag. */
-    def runMain: Signal[String] = text(label("RunMain"))
-    private def label(key: String) = InteractionEditorLabel.ClassDiagram(key)
+    def runMain: Signal[String] = text(InteractionEditorLabel.ClassDiagram("RunMain"))
   }
 }

@@ -18,17 +18,31 @@ final class JavaEditorLabels(text: LanguageMapContentId => Signal[String]) {
 }
 
 object JavaEditorLabels {
-  /** The dialogs' labels; each name is its key in the `JavaEditor` or shared `Editor` labels. */
-  enum Key {
-    case Delete, AddAttribute, EditAttribute, AttributeName, AttributeType, Initializer, Visibility, AddConstructor, AssignFields, FieldExists
-    case AddClass, AddFunction
-    case ClassName, FunctionName, ReturnType, Parameters, StaticMethod, Cancel
-    case InvalidClassName, ClassExists, ClassNotAdded
-    case InvalidFunctionName, MissingReturnType, FunctionNotAdded
-
-    def entry: LanguageMapContentId = this match {
-      case Cancel => InteractionEditorLabel.Editor("Cancel")
-      case _ => InteractionEditorLabel.JavaEditor(toString)
-    }
+  /** The dialogs' labels; each holds its label id. */
+  enum Key(val entry: LanguageMapContentId) {
+    case Delete extends Key(InteractionEditorLabel.JavaEditor("Delete"))
+    case AddAttribute extends Key(InteractionEditorLabel.JavaEditor("AddAttribute"))
+    case EditAttribute extends Key(InteractionEditorLabel.JavaEditor("EditAttribute"))
+    case AttributeName extends Key(InteractionEditorLabel.JavaEditor("AttributeName"))
+    case AttributeType extends Key(InteractionEditorLabel.JavaEditor("AttributeType"))
+    case Initializer extends Key(InteractionEditorLabel.JavaEditor("Initializer"))
+    case Visibility extends Key(InteractionEditorLabel.JavaEditor("Visibility"))
+    case AddConstructor extends Key(InteractionEditorLabel.JavaEditor("AddConstructor"))
+    case AssignFields extends Key(InteractionEditorLabel.JavaEditor("AssignFields"))
+    case FieldExists extends Key(InteractionEditorLabel.JavaEditor("FieldExists"))
+    case AddClass extends Key(InteractionEditorLabel.JavaEditor("AddClass"))
+    case AddFunction extends Key(InteractionEditorLabel.JavaEditor("AddFunction"))
+    case ClassName extends Key(InteractionEditorLabel.JavaEditor("ClassName"))
+    case FunctionName extends Key(InteractionEditorLabel.JavaEditor("FunctionName"))
+    case ReturnType extends Key(InteractionEditorLabel.JavaEditor("ReturnType"))
+    case Parameters extends Key(InteractionEditorLabel.JavaEditor("Parameters"))
+    case StaticMethod extends Key(InteractionEditorLabel.JavaEditor("StaticMethod"))
+    case Cancel extends Key(InteractionEditorLabel.Editor("Cancel"))
+    case InvalidClassName extends Key(InteractionEditorLabel.JavaEditor("InvalidClassName"))
+    case ClassExists extends Key(InteractionEditorLabel.JavaEditor("ClassExists"))
+    case ClassNotAdded extends Key(InteractionEditorLabel.JavaEditor("ClassNotAdded"))
+    case InvalidFunctionName extends Key(InteractionEditorLabel.JavaEditor("InvalidFunctionName"))
+    case MissingReturnType extends Key(InteractionEditorLabel.JavaEditor("MissingReturnType"))
+    case FunctionNotAdded extends Key(InteractionEditorLabel.JavaEditor("FunctionNotAdded"))
   }
 }
