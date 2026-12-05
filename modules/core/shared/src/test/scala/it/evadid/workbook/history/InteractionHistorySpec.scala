@@ -194,6 +194,15 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(values(committed.events.values), refs("a", "b"), "in-flight feedback of retained answers stays")
   }
 
+  test("of answers recorded at the same time, the more important one is the latest") {
+    // Scala.js's millisecond clock gives a draft and the answer recorded right after it the same time.
+    val committed = history(answer("typing", 1, TEMPORARY), answer("wrong", 1))
+    assertEquals(committed.latestAnswer, Some(InteractionState("wrong", MINOR, t(1))))
+    assertEquals(committed.cleanedHistory().answerStates, Set(InteractionState("wrong", MINOR, t(1))), "the draft is superseded")
+    assertEquals(history(answer("typing", 1, TEMPORARY), answer("wrong", 1), answer("wrong", 1, MAJOR)).cleanedHistory().answerStates,
+      Set(InteractionState("wrong", MAJOR, t(1))))
+  }
+
   test("cleaning drops an answer's entry that the same answer with a higher importance supersedes") {
     // The same time, as Scala.js's millisecond clock gives a MINOR answer and its MAJOR commit.
     val upgraded = history(answer("a", 1), answer("a", 1, MAJOR)).cleanedHistory()

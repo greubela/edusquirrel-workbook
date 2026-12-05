@@ -107,9 +107,12 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     target.publish(history => selected.foldLeft(history)(_.addGradingStart(state, _, timestamp)))
   }
 
-  /** The importance the answer was recorded with (its latest event); an answer without an event has DEFAULT importance. */
+  /** The importance the answer was recorded with (its latest entry, [[InteractionHistory.answerOrder]]); an answer
+    * without an event has DEFAULT importance.
+    */
   private def importanceOf(forState: InteractionStateType): UpdateImportance =
-    history.answerEvents.filter(_.newState == forState).maxByOption(_.timestamp).map(_.updateImportance).getOrElse(UpdateImportance.DEFAULT)
+    history.answerStates.filter(_.value == forState).maxByOption(InteractionHistory.answerOrder).map(_.updateImportance)
+      .getOrElse(UpdateImportance.DEFAULT)
 
   // SCAFFOLDING
 

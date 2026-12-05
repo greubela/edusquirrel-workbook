@@ -67,8 +67,8 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The recorded answers with their importance and time. */
   lazy val answerStates: Set[InteractionState[InteractionFormat.State[F]]] =
     answerEvents.map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
-  /** The latest recorded answer. */
-  def latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] = answerStates.maxByOption(_.timestamp)
+  /** The latest recorded answer ([[InteractionHistory.answerOrder]]). */
+  def latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] = answerStates.maxByOption(InteractionHistory.answerOrder)
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
   lazy val gradingRecords: Map[StateReference, Map[GraderReference, GradingRecord[InteractionFormat.Grading[F]]]] =
     gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
@@ -254,17 +254,21 @@ object InteractionHistory {
   /** Orders annotation records by time, a completed one after others of the same time. */
   private def recency(record: AnnotationRecord[?]): (Instant, Boolean) = (record.time, record.status == AnnotationStatus.Completed)
 
+  /** Orders answers by time, a more important one after others of the same time: a coarse clock, as Scala.js's
+    * (milliseconds), gives a draft and the answer recorded right after it, or an answer and its commit, the same time.
+    */
+  private[workbook] def answerOrder(state: InteractionState[?]): (Instant, Int) = (state.timestamp, state.updateImportance.ordinal)
+
   /** The answers a cleanup keeps: DEFAULT answers only while no other answer exists, TEMPORARY answers only while
-    * they are the latest, and no answer that the next one upgrades (the same answer with a higher importance, e.g. MINOR
-    * committed as MAJOR, also at the same time). The latest answer always remains.
+    * they are the latest ([[answerOrder]]), and no answer that the next one upgrades (the same answer with a higher
+    * importance, e.g. MINOR committed as MAJOR, also at the same time). The latest answer always remains.
     */
   private def retained[T](answers: Set[InteractionState[T]]): Set[InteractionState[T]] = {
     val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
-    val candidates = if nonDefault.nonEmpty then nonDefault else answers.maxByOption(_.timestamp).toSet
-    val latest = candidates.iterator.map(_.timestamp).maxOption
-    val kept = candidates.filter(state => state.updateImportance != UpdateImportance.TEMPORARY || latest.contains(state.timestamp))
-    val ordered = kept.toSeq.sortWith((a, b) => a.timestamp.isBefore(b.timestamp) ||
-      a.timestamp == b.timestamp && a.updateImportance.ordinal < b.updateImportance.ordinal)
+    val candidates = if nonDefault.nonEmpty then nonDefault else answers.maxByOption(answerOrder).toSet
+    val latest = candidates.iterator.map(answerOrder).maxOption
+    val kept = candidates.filter(state => state.updateImportance != UpdateImportance.TEMPORARY || latest.contains(answerOrder(state)))
+    val ordered = kept.toSeq.sortBy(answerOrder)
     val upgraded = ordered.zip(ordered.drop(1)).collect {
       case (earlier, later) if later.value == earlier.value && later.updateImportance.ordinal > earlier.updateImportance.ordinal => earlier
     }.toSet
