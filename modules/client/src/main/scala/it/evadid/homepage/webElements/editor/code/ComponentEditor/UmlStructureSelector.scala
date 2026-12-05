@@ -6,18 +6,25 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
+import com.raquo.laminar.codecs.StringAsIsCodec
 import org.scalajs.dom
 import scala.scalajs.js
 import java.util.UUID
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.conversion.layer.StructurePath
 
 /** A language-independent UML model rendered as class boxes: name, attributes and functions.
   * It shows the `selection` it is given and reports clicks to `choose`; the owner decides what is selected.
-  * Only the program's own classes are clickable and get the `classFooter`. Library and unknown classes are
-  * read-only boxes under a stereotype; implied members (used, but defined nowhere) are marked in any box. Private
+  * Only the program's own classes are clickable and get the `classFooter`. Library classes are read-only boxes under a
+  * stereotype; the `unknown` classes (used, but defined nowhere) follow in their own style, marked pending while the
+  * analysis that finds them runs, and their implied members are marked. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
-  * to its title without changing selection.
+  * to its title without changing selection. While not `editable` (e.g. while the source has unfinished brackets), the
+  * entries cannot be chosen. With `mainFlags`, each main method's row ends in a green flag running it, also then, as
+  * far as what running executes can run.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
@@ -25,14 +32,24 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     classFooter: UmlClass => Modifier[HtmlElement] = _ => emptyMod,
     trailing: Modifier[HtmlElement] = emptyMod,
     showPrivateMembers: Signal[Boolean] = Val(true),
-    labels: UmlStructureSelector.OriginLabels) extends HtmlAppElement {
-  import it.evadid.core.datastructures.uml.UmlSelectedEntity
+    labels: UmlStructureSelector.OriginLabels,
+    /** Notes on entries, shown as a warning sign whose title holds them (e.g. what switching languages changes). */
+    notes: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
+    /** Information on entries, no warning: only their accessible description holds it (the editors' gutters show it,
+      * which assistive technology does not read), e.g. the shared built-ins their code means.
+      */
+    information: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
+    unknown: Signal[UmlStructureSelector.Unknown] = Val(UmlStructureSelector.Unknown.none),
+    editable: Signal[Boolean] = Val(true),
+    mainFlags: Option[UmlStructureSelector.MainFlags] = None) extends HtmlAppElement {
   import UmlRelationLayout.*
   private val root = Var(Option.empty[dom.Element])
   private val boxes = Var(Map.empty[String, Box])
   private val markerId = s"uml-${UUID.randomUUID()}"
 
-  /** Box positions in the row's content coordinates, which the arrows share however far the row is scrolled. */
+  /** Box positions in the row's content coordinates, which the arrows share however far the row is scrolled. An
+    * unknown box of a name the diagram also has (`turtle.spin` next to the library `turtle`) does not move its arrows.
+    */
   private def measure(): Unit = root.now().foreach { parent =>
     val viewport = parent.getBoundingClientRect()
     val originLeft = viewport.left + parent.clientLeft - parent.scrollLeft
@@ -42,7 +59,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       val node = nodes(index).asInstanceOf[dom.Element]
       val rect = node.getBoundingClientRect()
       node.getAttribute("data-uml-class") -> Box(rect.left - originLeft, rect.top - originTop, rect.width, rect.height)
-    }.toMap
+    }.distinctBy(_._1).toMap
     if next != boxes.now() then boxes.set(next)
   }
 
@@ -81,10 +98,6 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       }}
     }))
 
-  /** The selected entry with its current source, or `None` when nothing or a removed entry is selected. */
-  val selectedEntitySignal: Signal[Option[UmlSelectedEntity]] =
-    diagram.combineWith(selection).map((classes, key) => key.flatMap(classes.entity)).distinct
-
   override def getDomElement(): Element = div(
     cls := "uml-structure-selector",
     onMountCallback { context => root.set(Some(context.thisNode.ref)); watch(context.thisNode.ref, context.owner) },
@@ -92,7 +105,12 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     relationships,
     // A class whose origin changes (an edited library copy becomes the program's own) gets a new box.
     children <-- diagram.map(_.classes).split(umlClass => (umlClass.name, umlClass.origin))((key, _, umlClass) =>
-      renderClass(umlClass, key._2)), trailing)
+      renderClass(umlClass, key._2)),
+    div(cls := "uml-unknown-classes",
+      cls("uml-unknown-classes--pending") <-- unknown.map(_.pending),
+      aria.busy <-- unknown.map(_.pending),
+      children <-- unknown.map(_.diagram.classes).split(_.name)((_, _, umlClass) => renderClass(umlClass, UmlClassOrigin.Unknown))),
+    trailing)
 
   private def renderClass(umlClass: Signal[UmlClass], origin: UmlClassOrigin): Element = {
     val texts = labels.of(origin)
@@ -108,7 +126,8 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       texts.fold(emptyMod)((_, hint) => title <-- hint),
       div(cls := "uml-class__header",
         child.maybe <-- umlClass.map(value => Option.when(value.isInterface)(span(cls := "uml-class__stereotype", "«interface»"))),
-        texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype", child.text <-- name.map(value => s"«$value»"))),
+        texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype",
+          Option.when(origin == UmlClassOrigin.Unknown)(UiIcon.Warning.element), child.text <-- name.map(value => s"«$value»"))),
         div(cls := "uml-class__title",
           entry(origin, umlClass.map(_.key), umlClass.map(_.name), cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract)),
           button(tpe := "button", cls := "uml-class__toggle",
@@ -132,33 +151,78 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       if key._2 then span(cls := "uml-entry uml-entry--readonly uml-entry--implied", title <-- labels.impliedHint, child.text <-- member.map(_.label))
       else entry(origin, member.map(_.key), member.map(_.label),
         cls("uml-entry--static") <-- member.map(_.isStatic),
-        cls("uml-entry--abstract") <-- member.map(_.isAbstract)))))
+        cls("uml-entry--abstract") <-- member.map(_.isAbstract)),
+      if key._2 || !origin.editable then emptyMod else mainFlag(member.map(_.path)))))
+
+  /** A main method's green flag at the far right of its row, after the return type: a click runs that main without
+    * choosing the row. Like Run, it follows the run state: it warns (sign, tooltip, description) while running changes
+    * code, and is disabled while what running executes is analysed or cannot run (the reason its tooltip
+    * and description).
+    */
+  private def mainFlag(path: Signal[Option[StructurePath]]): Modifier[HtmlElement] = mainFlags.fold(emptyMod) { flags =>
+    val flagged = path.combineWith(flags.paths).map((at, mains) => at.filter(mains.contains)).distinct
+    Seq(cls("uml-class__member--main") <-- flagged.map(_.isDefined),
+      child.maybe <-- flagged.map(_.map { main =>
+        // Named by its label, the flag holds its description itself and stays its row's last element.
+        val run = ProgramRunState.entry(flags.state, labels.runMain, labelShown = false, "uml-entry__run-warning")
+        button(tpe := "button", cls := "uml-entry__run", UiIcon.Flag.element, run.button, run.description,
+          aria.label <-- labels.runMain.map(text => s"$text: ${main.label}"),
+          onClick.stopPropagation --> (_ => flags.run.onNext(main)))
+      }))
+  }
 
   private def entry(origin: UmlClassOrigin, key: Signal[UmlEntityKey], label: Signal[String], modifiers: Modifier[HtmlElement]*): HtmlElement =
     if !origin.editable then span(cls := "uml-entry uml-entry--readonly", child.text <-- label, modifiers)
     else {
       val selected = key.combineWith(selection).map((entryKey, chosen) => chosen.contains(entryKey))
+      val entryNotes = key.combineWith(notes).map((entryKey, all) => all.getOrElse(entryKey, Nil))
+      val entryInformation = key.combineWith(information).map((entryKey, all) => all.getOrElse(entryKey, Nil))
       button(tpe := "button", cls := "uml-entry",
+        disabled <-- editable.map(!_),
         cls("uml-entry--selected") <-- selected,
         aria.pressed <-- selected.map(_.toString),
         child.text <-- label,
+        // The note describes the entry without renaming it: the sign is hidden from its accessible name.
+        htmlAttr("aria-description", StringAsIsCodec) <-- entryNotes.combineWith(entryInformation)
+          .map(_ ++ _).map(_.mkString("\n")),
+        child.maybe <-- entryNotes.map(found => Option.when(found.nonEmpty)(span(cls := "uml-entry__note", aria.hidden := true,
+          title := found.mkString("\n"), "⚠"))),
         modifiers,
         onClick.compose(_.sample(key)) --> choose)
     }
 }
 
 object UmlStructureSelector {
-  /** Stereotypes and hints of read-only boxes, and the hint of implied members, by `blockeditor` map key. */
+  /** The «unknown» boxes of what a program implies but nothing defines, apart from its own and its libraries' classes;
+    * `pending` while the analysis that finds them runs, the boxes then being the last analysis's.
+    */
+  final case class Unknown(diagram: UmlClassDiagram, pending: Boolean)
+  object Unknown {
+    val none: Unknown = Unknown(UmlClassDiagram(Nil), pending = false)
+  }
+
+  /** The program's main methods by their definition's path ([[it.evadid.vm.conversion.MainEntry.path]]), whose rows
+    * end in a green flag, what a flag's click runs, and whether what running executes can run, which the flags follow.
+    */
+  final case class MainFlags(paths: Signal[Set[StructurePath]], run: Observer[StructurePath],
+      state: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)))
+
+  /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
+    * `ClassDiagram` entry of the interaction-editor map.
+    */
   final class OriginLabels(text: LanguageMapContentId => Signal[String]) {
     /** The stereotype shown above a read-only class's name, and the hint explaining it. */
     def of(origin: UmlClassOrigin): Option[(Signal[String], Signal[String])] = origin match {
       case UmlClassOrigin.Program => None
-      case UmlClassOrigin.Library => Some(text(label("LibraryClass")) -> text(label("LibraryClassHint")))
-      case UmlClassOrigin.Unknown => Some(text(label("UnknownClass")) -> text(label("UnknownClassHint")))
+      case UmlClassOrigin.Library =>
+        Some(text(InteractionEditorLabel.ClassDiagram("LibraryClass")) -> text(InteractionEditorLabel.ClassDiagram("LibraryClassHint")))
+      case UmlClassOrigin.Unknown =>
+        Some(text(InteractionEditorLabel.ClassDiagram("UnknownClass")) -> text(InteractionEditorLabel.ClassDiagram("UnknownClassHint")))
     }
-    def impliedHint: Signal[String] = text(label("ImpliedMemberHint"))
-    def expandClass: Signal[String] = text(label("ExpandClass"))
-    def collapseClass: Signal[String] = text(label("CollapseClass"))
-    private def label(key: String) = InteractionEditorLabel.ClassDiagram(key)
+    def impliedHint: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ImpliedMemberHint"))
+    def expandClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ExpandClass"))
+    def collapseClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("CollapseClass"))
+    /** A main method's green flag. */
+    def runMain: Signal[String] = text(InteractionEditorLabel.ClassDiagram("RunMain"))
   }
 }

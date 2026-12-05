@@ -36,7 +36,7 @@ class WorkbookDefinitionsSpec extends EditorDomSuite {
   }
 
   factories.foreach { (name, factory) =>
-    test(s"$name workbook definition has unique IDs and round-trips uPickle JSON and factory formats") {
+    test(s"$name workbook definition has unique IDs and round-trips every format, re-serializing to identical JSON") {
       val workbook = factory(null).createWorkbook
       val ids = workbook.allChildrenFullSubtree.map(_.elementId)
       assert(ids.nonEmpty, workbook.workbookId)
@@ -44,18 +44,12 @@ class WorkbookDefinitionsSpec extends EditorDomSuite {
       // Answers are stored under these keys within the workbook; a duplicate would merge two exercises' answers.
       val storageKeys = workbook.allInteractionsInThisInstance.map(_.keyForSerialization)
       assertEquals(storageKeys.diff(storageKeys.distinct), Nil, workbook.workbookId)
-      assertEquals(read[Workbook](write[Workbook](workbook)), workbook, workbook.workbookId)
+      val json = write[Workbook](workbook)
+      assertEquals(read[Workbook](json), workbook, workbook.workbookId)
+      assertEquals(write[Workbook](read[Workbook](json)), json, "a stored definition is stable when saved again")
+      assertEquals(readBinary[Workbook](writeBinary[Workbook](workbook)), workbook, workbook.workbookId)
       for serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike) do
         assertEquals(serializer.deserialize(serializer.serialize(workbook)), workbook, workbook.workbookId)
-    }
-  }
-
-  factories.foreach { (name, factory) =>
-    test(s"$name workbook definition round-trips MessagePack and re-serializes to identical JSON") {
-      val workbook = factory(null).createWorkbook
-      assertEquals(readBinary[Workbook](writeBinary[Workbook](workbook)), workbook, workbook.workbookId)
-      val json = write[Workbook](workbook)
-      assertEquals(write[Workbook](read[Workbook](json)), json, "a stored definition is stable when saved again")
     }
 
     test(s"$name workbook info keeps its active section, which belongs to the restored workbook") {

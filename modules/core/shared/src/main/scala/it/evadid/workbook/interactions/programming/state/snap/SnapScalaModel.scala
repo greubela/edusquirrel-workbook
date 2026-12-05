@@ -341,6 +341,9 @@ object SnapScalaModel {
   final case class PenTrails(element: Element) extends SnapElement derives ReadWriter
   @upickle.implicits.key("Headers")
   final case class Headers(element: Element) extends SnapElement derives ReadWriter
+  /** The scene header entry holding a program's meta information (`SnapMetaHeader`). */
+  @upickle.implicits.key("MetaInformationHeader")
+  final case class MetaInformationHeader(element: Element) extends SnapElement derives ReadWriter
   @upickle.implicits.key("Code")
   final case class Code(element: Element) extends SnapElement derives ReadWriter
   @upickle.implicits.key("Header")
@@ -467,6 +470,7 @@ object SnapScalaModel {
     case "thumbnail" => Thumbnail(e)
     case "pentrails" => PenTrails(e)
     case "headers" => Headers(e)
+    case "metaInformation" => MetaInformationHeader(e)
     case "code" => Code(e)
     case "header" => Header(e)
     case "translations" => Translations(e)

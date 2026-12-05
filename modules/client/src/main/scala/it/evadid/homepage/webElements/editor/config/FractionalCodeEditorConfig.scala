@@ -2,14 +2,14 @@ package it.evadid.homepage.webElements.editor.config
 
 import com.raquo.laminar.api.L.Var
 
-/** The view of a fractional (structure) code editor, from the smallest fragment to the whole program, as its
-  * mode tabs show them.
+/** The view of a fractional (structure) code editor, from the smallest fragment to the class diagram of the whole
+  * program, as its mode tabs show them.
   */
 enum FractionalEditorMode {
-  case Function, Class, Program
+  case Function, Class, Uml
 }
 
-/** The class diagram of a fractional code editor (Eva's class diagram tab): whether it lists private members
+/** The class diagram of a fractional code editor (its UML mode): whether it lists private members
   * (attributes and methods) and whether its classes offer buttons that add classes and members. The diagram starts
   * compact: public members only, without adding buttons; the editor's settings show the rest.
   */

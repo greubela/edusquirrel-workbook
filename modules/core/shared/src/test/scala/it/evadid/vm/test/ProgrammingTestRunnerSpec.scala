@@ -118,11 +118,11 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     val java = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw(
       "class Main { static void square(double size) { Turtle.forward(size); } public static void main(String[] args) { square(3); } }", Java))
     assert(java.exists(_.sharedModule.exists(_.functions.contains("square"))), java)
-    val snap = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toSnapScalaModel)
+    val snap = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toSnapStructured)
     assert(snap.isRight, snap)
     val expression = ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toBeExpression)
     assert(expression.exists(_.pythonSource.contains("forward")), expression)
-    assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toPythonStructured).isRight)
+    assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("forward(10)", Python).toPythonState).isRight)
     assert(ProgramForUnitTestExecution.fromState(ProgrammingState.fromRaw("class {", Java)).isLeft)
   }
 

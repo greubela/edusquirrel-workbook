@@ -24,7 +24,7 @@ class AnnotationHistorySpec extends FunSuite {
   private def ref(state: ProgrammingState) = InteractionFormat.referenceOf(format, state)
   private val log = Vector(ProgramLogEvent(at, ProgramLogKind.Output, "学校\n"), ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"))
   private def record(status: AnnotationStatus = AnnotationStatus.Completed, time: Instant = at) =
-    AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 3), time)
+    AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 3, None), time)
 
   test("annotation events round-trip with their format's name, typed value and fixed tags") {
     val requested = AnnotationRequestedEvent[F](ref(program), at, ProgramTraceFormat)
@@ -73,15 +73,66 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(history.completedAnnotation(ProgramTraceFormat, typed), None)
   }
 
+  test("cleaning drops stopped and failed annotations that a completed one of the same answer and format supersedes") {
+    val typed = ProgrammingState.fromRaw("print(2)\n", Python)
+    val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
+      .addState(InteractionState(typed, UpdateImportance.MAJOR, at.plusSeconds(1)))
+    def statuses(history: InteractionHistory[F], state: ProgrammingState) = history.annotationEvents.collect {
+      case event: AnnotationGeneratedEvent[F] if event.record.state == ref(state) => event.record.status
+    }
+    // The same time, as Scala.js's millisecond clock gives a completed result and a stop right after it.
+    val cleaned = answered.addAnnotation(record(time = at.plusSeconds(2)))
+      .addAnnotation(record(AnnotationStatus.Stopped, at.plusSeconds(2)))
+      .addAnnotation(record(AnnotationStatus.Failed("late"), at.plusSeconds(3)))
+      .addAnnotationRequest(program, ProgramTraceFormat, at.plusSeconds(4))
+      .addAnnotation(AnnotationRecord(ref(typed), ProgramTraceFormat, AnnotationStatus.Stopped, ProgramTrace(log, 3, None), at.plusSeconds(5)))
+      .cleanedHistory()
+    assertEquals(statuses(cleaned, program), Set[AnnotationStatus](AnnotationStatus.Completed))
+    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+    assertEquals(statuses(cleaned, typed), Set[AnnotationStatus](AnnotationStatus.Stopped), "without a completed result a stop stays")
+    assertEquals(cleaned.annotationEvents.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1, "requests stay")
+  }
+
+  test("a completed run supersedes only stopped and failed runs of the same main method; completion wins a time tie") {
+    import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+    def main(owner: String) = Some(StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
+      StructureDefinition(StructureType.Function, "main", Some(Vector("String[]"))))))
+    def run(status: AnnotationStatus, main: Option[StructurePath], seconds: Int) =
+      AnnotationRecord(ref(program), ProgramTraceFormat, status, ProgramTrace(log, 0, main), at.plusSeconds(seconds))
+    def runs(history: InteractionHistory[F]) = history.annotationEvents.collect {
+      case event: AnnotationGeneratedEvent[F] => event.record.status -> event.record.value.asInstanceOf[ProgramTrace].main
+    }
+    val answered = InteractionHistory.empty(format).addState(InteractionState(program, UpdateImportance.MAJOR, at))
+    // First's run stopped for Second's, at the same time on a coarse clock; Second's earlier failure is superseded.
+    val cleaned = answered.addAnnotation(run(AnnotationStatus.Failed("boom"), main("Second"), 1))
+      .addAnnotation(run(AnnotationStatus.Stopped, main("First"), 2))
+      .addAnnotation(run(AnnotationStatus.Completed, main("Second"), 2))
+      .cleanedHistory()
+    assertEquals(runs(cleaned), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Stopped -> main("First"),
+      AnnotationStatus.Completed -> main("Second")), "another main's stopped run stays")
+    assertEquals(cleaned.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(main("Second")))
+    assertEquals(cleaned.annotationForState(ProgramTraceFormat, program), Some(AnnotationState.Generated(AnnotationStatus.Completed,
+      ProgramTrace(log, 0, main("Second")), at.plusSeconds(2))))
+    val completedFirst = cleaned.addAnnotation(run(AnnotationStatus.Completed, main("First"), 3)).cleanedHistory()
+    assertEquals(runs(completedFirst), Set[(AnnotationStatus, Option[StructurePath])](AnnotationStatus.Completed -> main("First"),
+      AnnotationStatus.Completed -> main("Second")), "First's completed run supersedes its stop")
+  }
+
   test("a trace keeps its latest entries and counts the omitted ones; parts append") {
     val many = (1 to ProgramTrace.maxEntries + 7).map(i => ProgramLogEvent(at, ProgramLogKind.Output, s"$i\n"))
     val trace = ProgramTrace.of(many)
     assertEquals(trace.entries.size, ProgramTrace.maxEntries)
     assertEquals(trace.omitted, 7)
     assertEquals(trace.entries.head.message, "8\n")
-    val parts = ProgramTraceFormat.append(ProgramTraceFormat.append(ProgramTraceFormat.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
+    val parts = ProgramTraceFormat.append(ProgramTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5))), ProgramTrace.of(many.drop(5)))
     assertEquals(parts, trace)
-    intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0))
+    intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, None))
+    // Parts name the main method their run started at; the trace keeps it.
+    val main = it.evadid.vm.conversion.layer.StructurePath.moduleCode / it.evadid.vm.conversion.layer.StructureDefinition(
+      it.evadid.vm.conversion.layer.StructureType.Function, "main")
+    val started = ProgramTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5), Some(main)))
+    assertEquals(ProgramTraceFormat.append(started, ProgramTrace.of(many.drop(5), Some(main))), trace.copy(main = Some(main)))
+    assertEquals(read[ProgramTrace](write(trace.copy(main = Some(main)))).main, Some(main))
   }
 
   test("interaction formats list the annotations their histories may hold; others are rejected when added or read") {

@@ -1,55 +1,57 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource}
+import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
-import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
-/** What [[CodeComponentEditor]] needs to know about one language's structured answer `S`: its class diagram, its
-  * entry point, its class and function editors and the dialogs that add classes and members.
+/** What [[CodeComponentEditor]] needs to know about one language's structured answer: its entry point, headings, its
+  * class and function editors and the dialogs that add classes and members. The class diagram is the shown program's
+  * ([[CodeComponentEditorState.diagram]]) in every language.
   */
-trait CodeComponentLanguage[S] {
+trait CodeComponentLanguage {
   /** Identifies a function for the function editor. */
   type Function
 
-  def sources: FragmentSource[S]
+  def sources: FragmentSource
   def labels: CodeComponentLabels
   /** The editor's CSS modifier class. */
   def css: String
 
-  def diagram(state: S): UmlClassDiagram
-  /** Read-only boxes of what the program uses without defining it: its `libraries` and its unknown dependency. */
-  def external(libraries: Seq[BeDependency], unknown: Option[BeUnknownDependency]): UmlClassDiagram
   /** Where the program starts, in the mode that shows it. */
-  def entryPoint(state: S): CodeComponentNavigation.Position
-  /** Raw source of the whole program as its state ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.fromRaw]]),
-    * keeping the answer's `dependencies`.
+  def entryPoint(state: CodeComponentEditorState): CodeComponentNavigation.Position
+  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor; `moduleCode` when its box
+    * is a module's code (Python's).
     */
-  def parse(source: String, dependencies: Set[BeDependency]): S
-  /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor. */
-  def heading(key: UmlEntityKey, ofFunction: Boolean): String
+  def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String
 
-  def functionEditor(logger: Logger, state: Var[S], loading: Signal[String], config: Var[CodeMirrorEditorConfig],
-      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[S, Function]
-  def classEditor(logger: Logger, state: Var[S], loading: Signal[String], config: Var[CodeMirrorEditorConfig],
-      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]]): FragmentCodeEditor[S, BeEntityName]
+  def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function]
+  def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName]
 
   /** The function of the diagram entry `key` in `state`. */
-  def function(state: S, key: UmlEntityKey): Option[Function]
+  def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function]
   /** The diagram entry of `function`, as edited into `state`. */
-  def functionKey(state: S, function: Function): Option[UmlEntityKey]
+  def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey]
 
   /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
-    * offered only while `removingShown` holds.
+    * offered only while `removingShown` holds. A language whose classes each have a module of their own (Java) adds a
+    * class through `addModule` (its name and text; whether it was added), the editor's request to its commits.
     */
-  def structure(state: Var[S], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean]): CodeComponentLanguage.Structure
+  def structure(state: Var[CodeComponentEditorState], reveal: Observer[UmlEntityKey], removingShown: Signal[Boolean],
+      addModule: (String, String) => Boolean): CodeComponentLanguage.Structure
 }
 
 object CodeComponentLanguage {
+  /** The program `state` shows, for the structure dialogs: what they write becomes the shown owners (drafts). */
+  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateTextBased.SingleModule] =
+    state.zoomLazy(_.program)((current, shown) => current.withProgram(shown))
+
   /** A button of the class diagram. */
   final case class Action(label: Signal[String], run: () => Unit)
 

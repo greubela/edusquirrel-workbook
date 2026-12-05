@@ -14,6 +14,9 @@ private[evadid] object CodeMirrorRuntime {
   import CodeMirrorApi.*
   private val indent = "    "
   private lazy val diagnostics = new CodeMirrorDiagnostics
+  private lazy val changeMarks = new CodeMirrorChangeMarks
+  private lazy val lineMarkers = new CodeMirrorLineMarkers
+  private lazy val linkMark = new CodeMirrorLinkMark
 
   val facade: js.Object = js.Dynamic.literal(createEditor =
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
@@ -86,7 +89,10 @@ private[evadid] object CodeMirrorRuntime {
     ), js.Dynamic.literal(
       key = "Enter", run = ((target: js.Object) => newlineAndIndent(target, python)): js.Function1[js.Object, Boolean]
     )).concat(Libraries.closeBracketsKeymap, Libraries.defaultKeymap, Libraries.historyKeymap, Libraries.foldKeymap, Libraries.searchKeymap)),
-    diagnostics.field
+    diagnostics.field,
+    changeMarks.field,
+    linkMark.field,
+    lineMarkers.extension
   )
 
   private def languageExtension(language: String): Extension = language match {
@@ -116,6 +122,10 @@ private[evadid] object CodeMirrorRuntime {
     private val theme = new Compartment
     private val editorLanguage = new Compartment
     private val lineNumbers = new Compartment
+    private val access = new Compartment
+    private def accessOf(readOnly: Boolean): Extension =
+      if readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
+      else js.Array[Extension]()
     private def numberGutter(firstLine: Int): Extension = {
       val start = math.max(1, firstLine)
       Libraries.lineNumbers(js.Dynamic.literal(
@@ -144,8 +154,7 @@ private[evadid] object CodeMirrorRuntime {
         else undoHistory.of(Libraries.history()),
         theme.of(currentTheme()), editorLanguage.of(languageExtension(language)),
         lineNumbers.of(numberGutter(config.firstLineNumber)),
-        if config.readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
-        else js.Array[Extension](),
+        access.of(accessOf(config.readOnly)),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
             (update.startState.field(CodeMirrorJavaLineEndings.field) ne update.state.field(CodeMirrorJavaLineEndings.field))
@@ -196,12 +205,26 @@ private[evadid] object CodeMirrorRuntime {
     }
 
     def getDoc(): String = if isJava then javaSource else view.state.doc.toString()
+    /** The entries of a list passed from JavaScript, none for `null` or `undefined`. */
+    private def entries(value: js.Array[js.Object]): js.Array[js.Object] =
+      if value == null || js.isUndefined(value) then js.Array[js.Object]() else value
+    /** Dispatches `effect`, outside the undo history, while the editor exists. */
+    private def dispatchOutsideHistory(effect: js.Any): Unit = if !destroyed then
+      view.dispatch(js.Dynamic.literal(effects = effect, annotations = Libraries.Transaction.addToHistory.of(false)))
+
     def setDiagnostics(value: js.Array[js.Object]): Unit =
-      view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(
-        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value)))
-    def setFirstLineNumber(value: Int): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = lineNumbers.reconfigure(numberGutter(value)),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
+      view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(entries(value))))
+    def setChangeMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(changeMarks.effect.of(entries(value)))
+    def setLineNotes(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.notesEffect.of(entries(value)))
+    def setRunFlags(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.flagsEffect.of(entries(value)))
+    def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = if destroyed then js.undefined else
+      Option(view.posAtCoords(js.Dynamic.literal(x = x, y = y))).map(_.asInstanceOf[Int])
+        .flatMap(position => Option(view.state.wordAt(position)).map(_.asInstanceOf[SelectionRange]))
+        .map(word => js.Dynamic.literal(from = word.from, to = word.to, name = view.state.doc.sliceString(word.from, word.to)))
+        .fold[js.UndefOr[js.Dynamic]](js.undefined)(found => found)
+    def setLink(from: Int, to: Int): Unit = dispatchOutsideHistory(linkMark.effect.of(js.Array(from, to)))
+    def setFirstLineNumber(value: Int): Unit = dispatchOutsideHistory(lineNumbers.reconfigure(numberGutter(value)))
+    def setReadOnly(readOnly: Boolean): Unit = dispatchOutsideHistory(access.reconfigure(accessOf(readOnly)))
     def focus(): Unit = view.focus()
     def hasFocus(): Boolean = view.hasFocus
     def cursor(): Int = view.state.selection.main.head

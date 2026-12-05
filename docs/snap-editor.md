@@ -1,47 +1,45 @@
 # Snap editor design
 
-The native adapter has three owners in `webElements/editor/code/SnapEditor`:
-`SnapMorphicSession` owns the mounted IDE/world and asynchronous lifecycle;
-`SnapPaletteInstaller` installs and releases exercise palettes; `SnapPreviewRenderer`
-creates temporary IDE/world instances and destroys them in `finally`.
-`SnapProjectRuntime` shares stateless project/bootstrap operations. Live handles
-and scheduling state belong to one `Var[SnapSessionResources]` per session.
+The native adapter in `webElements/editor/code/SnapEditor` has three owners: `SnapMorphicSession` (mounted IDE/world,
+asynchronous lifecycle), `SnapPaletteInstaller` (installs and releases exercise palettes) and `SnapPreviewRenderer`
+(temporary IDE/world instances, destroyed in `finally`). `SnapProjectRuntime` shares stateless project/bootstrap
+operations. Live handles and scheduling state belong to one `Var[SnapSessionResources]` per session.
 
-## State and conversion
+## State, loading and ownership
 
-Snap edits a `Var[Option[ProgrammingStateSnapScalaModel]]` view of Eva's central answer
-(`None` while the answer is not shown as Snap) and publishes only meaningful changes: model
-comparison ignores generated media and XML spelling, while selectors, inputs, authored assets
-and script layout count. The saved [typed model](snap-scala-model.md) is lossless; never
-replace it with a lossy Python/Java conversion.
-
-## Loading and ownership
-
-- The Snap facade shares runtime readiness; preloading creates no IDE or Morphic world. See [startup loading](browser-startup-loading.md).
-- Each mounted editor owns its canvas, IDE and world. Unmount flushes pending edits and destroys native handles; late callbacks are ignored.
-- `SnapProjectBinding` connects the native project and the view: polled Snap edits are written into it, other values are opened in Snap. It remembers which answer Snap shows and Snap's serialization of it, so normalization and regenerated images are not edits.
-- Static previews use temporary IDEs and preserve Morphic's shared keyboard state.
+- Snap edits a `Var[Option[ProgrammingStateSnapStructured]]` view of Eva's central answer (`None` while not shown as
+  Snap) and publishes only meaningful changes: generated media and XML spelling are ignored; selectors, inputs,
+  authored assets and script layout count. The [typed model](snap-scala-model.md) is lossless; never replace it with a
+  Python/Java conversion.
+- `SnapProjectBinding` writes polled Snap edits into the view and opens other values in Snap. It remembers the shown
+  answer and Snap's serialization of it, so normalization and regenerated images are not edits.
+- The facade shares runtime readiness; preloading creates no IDE or world ([startup loading](browser-startup-loading.md)).
+  Each mounted editor owns its canvas, IDE and world; unmount flushes pending edits and destroys native handles; late
+  callbacks are ignored. Static previews use temporary IDEs and preserve Morphic's shared keyboard state.
 
 ## Human language
 
-- Editors and previews receive `Signal[HumanLanguage]`, normally `fullInfo.signals.currentLanguage`. Constant signals work for standalone use; compatibility overloads default to English.
-- The facade loads and caches dictionaries before drawing. Explicit locale mapping supports all eight workbook languages, including `ua`, `dk` and `ru`; do not derive codes from `nameAbbr`.
-- Language changes redraw previews. Live editors use native `reflectLanguage` on the existing IDE/world; Snap reloads scenes, then exercise libraries are reapplied.
-- Serialization runs with an English translator and restores the display locale in `finally`, including native refresh exports. Language-only refreshes produce no answer update.
-- The workbook signal overrides Snap's saved language preference. Learner-authored names and text remain unchanged.
+- Editors and previews take a `Signal[HumanLanguage]`, normally `fullInfo.signals.currentLanguage` (default
+  `Val(English)` for standalone use); it overrides Snap's saved language preference.
+- The [facade](../modules/core/js/src/main/scala/it/evadid/facades/Snap.scala) loads and caches dictionaries before drawing and maps all workbook languages
+  explicitly (`ua`, `dk`, `ru`, …); do not derive codes from `nameAbbr`.
+- Previews redraw on a change; live editors use native `reflectLanguage`, then exercise libraries are reapplied.
+- Serialization runs with an English translator and restores the display locale in `finally`; language-only refreshes
+  produce no answer update. Learner-authored names stay unchanged.
 
 ## Presentation and execution
 
-- `ProgrammingEditorPalette.layout` selects exercise libraries and available blocks. Both regular and turtle renderers use `SnapCodeEditorConfig.forPalette` to translate that shared layout into native tabs; Embroidery therefore exposes its declared Motion, Pen, Embroidery and Control categories. Mixed layouts use one tab with category buttons hidden.
-- Presentation belongs in `homepage/css/editors.css` and shared CSS.
-- Review bundled `gui.js` category/layout patches when upgrading Snap.
-- Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.
+- `ProgrammingEditorPalette.layout` selects exercise libraries and blocks; regular and turtle renderers map it to
+  native tabs with `SnapCodeEditorConfig.forPalette` (so Embroidery shows Motion, Pen, Embroidery and Control). Mixed
+  layouts use one tab without category buttons.
+- Styles belong in `homepage/css/editors.css` and shared CSS. Review the bundled `gui.js` category/layout patches when
+  upgrading Snap.
+- Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md); the
+  editor owns no execution service.
 
 ## Exercise-specific palettes
 
-Use `ProgrammingEditorPalette.Custom` directly in an exercise's existing
-`availablePalette` field. For example, a recreate-shape exercise can offer only
-start, movement and repeat blocks:
+Set `ProgrammingEditorPalette.Custom` in the exercise's `availablePalette`:
 
 ```scala
 TurtleRecreateShapeInteraction(
@@ -55,36 +53,20 @@ TurtleRecreateShapeInteraction(
 )
 ```
 
-`PaletteLayout.CatalogTabs(List(PaletteTab.Motion, PaletteTab.Control))` selects
-whole shared-catalog categories. `NativeSnap` selects the native categories and
-is not Python-compatible. `Mixed(Nil)` is an explicit empty palette. Category
-lists must be nonempty and unique, avoiding Snap's empty-list fallback to its
-full native palette.
+| Layout | Meaning |
+| --- | --- |
+| `Mixed(selectors)` | **Snap selectors** from `SnapPaletteCatalog` (right turn is `turn`, not `right`), including list blocks (`SnapPaletteCatalog.ListSelectors`); `Mixed(Nil)` is an explicit empty palette |
+| `CatalogTabs(List(PaletteTab.Motion, …))` | Whole shared-catalog categories; nonempty and unique (avoids Snap's fallback to its full palette) |
+| `NativeSnap` | Native categories; not Python-compatible |
 
-Mixed entries use **Snap selectors** from `SnapPaletteCatalog`, not canonical
-method names: the right-turn block is `turn`, not `right`. Uncatalogued selectors
-are rejected when the custom palette is constructed or deserialized. Supporting
-additional native selectors requires adding them to the shared catalogue and
-reviewing their conversion support first. Python compatibility is derived from
-the selected layout, not supplied by the exercise author.
-
-Mixed entries may also name predefined module blocks by id (`NumberList.get`,
-`NumberList.set`, `NumberList.swap`, `NumberList.length`; see
-[`SnapModuleBlocks`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapModuleBlocks.scala)).
-`ProgrammingEditorPalette.NumberList` combines them with control, operator and
-variable blocks and Make a block. The editor imports the listed definitions into
-the project as Snap imports a blocks library when they are missing, adding the
-`number list` variable only if absent, and shows their templates in palette
-order; module blocks are never retagged into another tab.
-
-Custom layouts use the same `SnapCodeEditorConfig.forPalette` mapping as presets;
-the exercise factory stores them in both JSON and constructor-style definitions.
-Palette selection controls offered blocks, not acceptance of submitted programs.
-Existing program blocks and separately defined grading constraints remain distinct.
+`ProgrammingEditorPalette.Lists` combines list blocks with control, operator and variable blocks and Make a block.
+Uncatalogued selectors are rejected on construction and deserialization; supporting a new one means adding it to the
+catalogue and reviewing its conversion support. Python compatibility is derived from the layout. Palettes control the
+offered blocks only, not acceptance of programs or grading constraints.
 
 ## Command usage limits
 
-Recreate-shape exercises use `maxCommandUsage: MaxCommandUsage` with independent maps:
+Recreate-shape exercises set `maxCommandUsage` with two independent maps:
 
 ```scala
 maxCommandUsage = MaxCommandUsage(
@@ -93,29 +75,19 @@ maxCommandUsage = MaxCommandUsage(
 )
 ```
 
-This permits one authored forward block/call, reused up to four times during
-execution. A missing entry is unlimited for that measure; zero forbids usage,
-and negative maxima are invalid. The default `MaxCommandUsage()` adds no limits.
-Each map entry creates its own required, always-running `TurtleCommandUsageGrader`,
-with a separate stable identity and grading result. The shape grader remains independent.
-
-Source occurrences include unused function bodies and both conditional branches;
-execution counts include only calls actually made. Source-only checks do not execute
-the program. Execution uses the existing bounded turtle analysis and requires completion:
-a failed or truncated execution produces a grading error, never a successful limit result.
-
-Keys currently identify turtle commands. Canonical names, supported aliases and drawing
-selectors such as `fd`, `forward`, `turn` and `gotoXY` resolve through `TurtleCommand`.
-Control blocks such as `doRepeat` are not yet supported as constrained elements and are
-rejected rather than silently ignored. `MaxCommandUsage` keeps the two maps independent
-of the current turtle grader so additional palette-element counters can be added later.
-Palette availability and usage grading remain separate concerns.
+- A missing entry is unlimited, zero forbids, negatives are invalid; `MaxCommandUsage()` adds no limits.
+- Each entry creates its own required, always-running `TurtleCommandUsageGrader` with a stable identity; the shape
+  grader is independent.
+- Source occurrences include unused function bodies and both branches, without executing. Execution counts only calls
+  made, in the bounded turtle analysis; a failed or truncated run is a grading error, never a pass.
+- Keys are turtle commands resolved through `TurtleCommand` (`fd`, `forward`, `turn`, `gotoXY`); control blocks such
+  as `doRepeat` are rejected, not ignored.
 
 ## Verification
 
 ```sh
-sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapTurtlePythonBridgeSpec *SnapTurtleCatalogSpec'
-sbt 'coreJS/testOnly *ProgrammingState*Spec *SnapTurtlePythonBridgeSpec *SnapTurtleCatalogSpec'
+sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
+sbt 'coreJS/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
 sbt 'client/testOnly *SnapCodeEditor*Spec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
-npm run test:workbooks -- snap-preview snap-language editor-layout
+npm run test:workbooks -- snap-language
 ```

@@ -15,14 +15,12 @@ case class Mail(id: String, sender: String, senderName: String, subject: String,
                 recipients: Seq[String] = Nil) derives ReadWriter
 
 /** Folders are exclusive. MARKED holds genuine messages requiring action, as in the original phishing simulator. */
-enum MailFolder(val persistedName: String) {
-  case INBOX extends MailFolder("inbox")
-  case SENT extends MailFolder("sent")
-  case MARKED extends MailFolder("marked")
-  case ARCHIVE extends MailFolder("archive")
-  case TRASH extends MailFolder("trash")
-
-  def label: LanguageMapContentId = InteractionEditorLabel.MailEditor("Folder" + persistedName.capitalize)
+enum MailFolder(val persistedName: String, val label: LanguageMapContentId) {
+  case INBOX extends MailFolder("inbox", InteractionEditorLabel.MailEditor("FolderInbox"))
+  case SENT extends MailFolder("sent", InteractionEditorLabel.MailEditor("FolderSent"))
+  case MARKED extends MailFolder("marked", InteractionEditorLabel.MailEditor("FolderMarked"))
+  case ARCHIVE extends MailFolder("archive", InteractionEditorLabel.MailEditor("FolderArchive"))
+  case TRASH extends MailFolder("trash", InteractionEditorLabel.MailEditor("FolderTrash"))
 }
 
 object MailFolder {

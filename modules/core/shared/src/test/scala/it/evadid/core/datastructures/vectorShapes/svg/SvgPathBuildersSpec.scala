@@ -65,7 +65,7 @@ class SvgPathBuildersSpec extends FunSuite {
       assertEquals(rectangle.current, start)
       for (inverted <- List(false, true)) {
         val connector = factory(start).addControlFlowConnector(2.0, inverted)
-        assertEquals(connector.current, Point(22.0, 20.0))
+        assertEquals(connector.current, Point(18.0, 20.0))
         assertEquals(connector.pathPoints(2), Point(14.0, if (inverted) 18.0 else 22.0))
       }
       for (height <- List(10.0, 30.0)) {

@@ -1,39 +1,37 @@
 package it.evadid.vm.analysis
 
-import it.evadid.vm.conversion.parsed.{ParsedExpression, ParsedProgram, ParsedStatement}
-import it.evadid.vm.parsing.source.{SourceLines, SourceSpan}
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.{SourceIdentity, SourceLines, SourceSpan}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 
-/** Adapter diagnostics use the syntax occurrence carried through the neutral model. */
+/** Warnings at the spans reading records: what it cannot represent and what binding leaves unsupported. */
 private[analysis] object ParsedSourceWarnings {
   def at(source: String, kind: SourceWarning.Kind, subject: String, span: SourceSpan): SourceWarning = {
     val lines = SourceLines(source)
     SourceWarning(kind, subject, lines.line(span.start), lines.column(span.start), lines.line(span.end), lines.column(span.end))
   }
 
-  def of(source: String, program: ParsedProgram): Seq[SourceWarning] = {
-    def visit(value: Any): Seq[SourceWarning] = value match {
-      case problem: ParsedStatement.Unsupported => problem.origin.toSeq.map(span => at(source,
-        if problem.unparsable then SourceWarning.Kind.Unreadable else SourceWarning.Kind.Unsupported,
-        problem.source.trim.linesIterator.nextOption().getOrElse(""), span))
-      case problem: ParsedExpression.Unsupported => problem.origin.toSeq.map(at(source, SourceWarning.Kind.Unsupported, problem.source, _))
-      case Some(value) => visit(value)
-      case values: Iterable[?] => values.toSeq.flatMap(visit)
-      case _: SourceSpan => Nil
-      case product: Product => product.productIterator.toSeq.flatMap(visit)
-      case _ => Nil
-    }
-    visit(program).distinct
+  /** `syntaxWarnings` of `module`'s text, then the parts reading keeps unsupported or unreadable
+    * ([[ProgrammingStateConverter.unsupportedParts]]), each warning once, then the placeholders binding to the state's
+    * dependencies made where reading had a supported form ([[bound]]).
+    */
+  def located(module: SingleModule, syntaxWarnings: Seq[SourceWarning]): Seq[SourceWarning] = {
+    val (state, text) = (module.state, module.text)
+    val known = (syntaxWarnings ++ ProgrammingStateConverter.unsupportedParts(state).map(part => at(text,
+      if part.unreadable then SourceWarning.Kind.Unreadable else SourceWarning.Kind.Unsupported, part.label, part.span))).distinct
+    known ++ ProgrammingStateConverter.read(state).toOption.toSeq.flatMap(read => bound(text, read.sourceOrigins, known))
   }
 
   /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is
     * not known to be a list, at the source spans binding recorded for them; spans `known` already marks are skipped.
     */
-  def bound(source: String, origins: Map[it.evadid.vm.parsing.source.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], SourceSpan],
-      known: Seq[SourceWarning]): Seq[SourceWarning] = {
+  private def bound(source: String, origins: Map[SourceIdentity[BeExpression], SourceSpan], known: Seq[SourceWarning]): Seq[SourceWarning] = {
     def place(warning: SourceWarning) = (warning.startLine, warning.startColumn, warning.endLine, warning.endColumn)
     val marked = known.map(place).toSet
-    origins.toSeq.collect { case (identity, span) if identity.value.isInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported] =>
-      at(source, SourceWarning.Kind.Unsupported, identity.value.asInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported].originalSource, span)
+    origins.toSeq.collect { case (identity, span) if identity.value.isInstanceOf[BeExpressionUnsupported] =>
+      at(source, SourceWarning.Kind.Unsupported, identity.value.asInstanceOf[BeExpressionUnsupported].originalSource, span)
     }.filterNot(warning => marked(place(warning))).sortBy(warning => (warning.startLine, warning.startColumn))
   }
 }

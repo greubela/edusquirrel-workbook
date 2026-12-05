@@ -6,24 +6,23 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "$type": "JavaStructured",
+            "$type": "TextBased",
             "value": {
-              "$type": "ProgrammingStateJavaStructured",
-              "definedClasses": [
-                [
-                  {
-                    "$type": "BeEntityNamePartsBased",
-                    "languageMapWithPartsString": [
-                      [
-                        "AllLanguages",
-                        "Drawing"
-                      ]
-                    ]
+              "modules": [
+                {
+                  "id": {
+                    "$type": "PathBased",
+                    "path": "main.java"
                   },
-                  "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
-                ]
+                  "kind": "java-compilation-unit",
+                  "text": "public class Drawing {\n  static void square(int side) {\n\n  }\n\n  public static void main(String[] args) {\n    square(25);\n  }\n}"
+                }
               ],
-              "usesDependencies": []
+              "dependencies": [
+                "FetchText",
+                "System",
+                "Turtle"
+              ]
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
@@ -33,7 +32,7 @@
         {
           "$type": "ScaffoldingCompletedEvent",
           "record": {
-            "state": "StateReference(sha256:b537c047faa57e77599d48bd6c366a886b1d140eb5668bd672c0474caa60f900)",
+            "state": "StateReference(sha256:c6421c6410c7fde0813b3b895fcc7cdb25a03d0ac9c78a25b555adb2f30d2b51)",
             "scaffoldingStatus": {
               "$type": "ScaffoldingFeedback",
               "feedback": [
@@ -51,7 +50,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:b537c047faa57e77599d48bd6c366a886b1d140eb5668bd672c0474caa60f900)",
+          "state": "StateReference(sha256:c6421c6410c7fde0813b3b895fcc7cdb25a03d0ac9c78a25b555adb2f30d2b51)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -59,7 +58,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:b537c047faa57e77599d48bd6c366a886b1d140eb5668bd672c0474caa60f900)",
+            "state": "StateReference(sha256:c6421c6410c7fde0813b3b895fcc7cdb25a03d0ac9c78a25b555adb2f30d2b51)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",
@@ -83,7 +82,22 @@
                   "message": "Error\n"
                 }
               ],
-              "omitted": 1
+              "omitted": 1,
+              "main": {
+                "definitions": [
+                  {
+                    "typeToDefine": "class",
+                    "identifierGiven": "Main"
+                  },
+                  {
+                    "typeToDefine": "function",
+                    "identifierGiven": "main",
+                    "parameterTypes": [
+                      "String[]"
+                    ]
+                  }
+                ]
+              }
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },

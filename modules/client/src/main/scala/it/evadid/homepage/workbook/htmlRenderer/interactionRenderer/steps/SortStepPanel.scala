@@ -7,8 +7,9 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.{ProgramEntry, ProgramExecution}
-import it.evadid.vm.simulation.data.{DataWorld, ListCommand}
+import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
@@ -16,8 +17,8 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
 /**
- * Replays the list operations of `sortFunction` on `example`, one recorded `ListCommand` per step, as bars.
- * By default only changes (set, swap) are steps; reads can be included. Highlighted bars show the
+ * Replays the list operations of `sortFunction` called with `example`, one recorded `ListCommand` per step, as bars;
+ * two changes that exchange two values are one swap. By default only changes (set, swap) are steps; reads can be included. Highlighted bars show the
  * positions the current step read or changed.
  */
 final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, example: Seq[Int],
@@ -27,14 +28,14 @@ final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, ex
 
   private val executions: Signal[Option[Either[String, ProgramExecution]]] =
     state.signal.changes.debounce(300).toSignal(state.now()).flatMapSwitch { value =>
-      Signal.fromFuture(Future {
-        try Right(value.toBeExpression.execute(DataWorld(list = example.toVector), ProgramEntry.Call(sortFunction)))
+      Signal.fromFuture(Future(ProgrammingStateConverter.toBeExpression(value).toEither.left.map(_.getMessage).flatMap { program =>
+        try Right(program.execute(ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(example)))))
         catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
-      })
+      }))
     }
 
   private val replay: Signal[SortStepPanel.Replay] = executions.combineWith(showReads.signal).map { (execution, reads) =>
-    SortStepPanel.Replay(example.toVector, execution.flatMap(_.toOption).fold(Nil)(_.moduleCommands(it.evadid.vm.modules.BeModules.NumberList)), reads)
+    SortStepPanel.Replay(example.toVector, execution.flatMap(_.toOption).fold(Nil)(run => ListCommand.withSwaps(example, run.listCommands)), reads)
   }.distinct
 
   private val navigator = new StepNavigator(replay.map(_.steps.size), text)

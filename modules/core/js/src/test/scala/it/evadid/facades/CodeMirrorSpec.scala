@@ -32,7 +32,7 @@ class CodeMirrorSpec extends CodeMirrorSuite {
         CodeMirror.preload().failed.zip(CodeMirror.editor(EditorConfig(host())).createInstance().failed)
       }.flatMap { _ =>
         assert(!CodeMirror.Api.available)
-        CodeMirrorSuite.loaded(CodeMirrorSuite.packages).flatMap { libraries =>
+        CodeMirrorSuite.loaded().flatMap { libraries =>
           globals.EduSquirrelCodeMirrorLibraries = libraries
           CodeMirror.preload()
         }.map(_ => assert(CodeMirror.Api.available))

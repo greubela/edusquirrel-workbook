@@ -11,7 +11,7 @@ enum PaletteLayout derives ReadWriter:
   /** An ordered subset of [[SnapPaletteCatalog]] tabs. */
   @upickle.implicits.key("CatalogTabs")
   case CatalogTabs(tabs: Seq[PaletteTab])
-  /** One mixed tab, blocks in the given order: Snap selectors and predefined module block ids ([[SnapModuleBlocks]]). */
+  /** One mixed tab of Snap selectors, in the given order. */
   @upickle.implicits.key("Mixed")
   case Mixed(selectors: Seq[String], allowCustomBlocks: Boolean = false, allowVariables: Boolean = false)
 
@@ -24,8 +24,8 @@ enum PaletteLayout derives ReadWriter:
   }
 
 object PaletteLayout {
-  /** What a mixed palette may list: Python-compatible Snap selectors and predefined module blocks. */
-  def mixedSelectorSet: Set[String] = SnapPaletteCatalog.pythonCompatibleSelectorSet ++ SnapModuleBlocks.all.map(_.id)
+  /** What a mixed palette may list: Python-compatible Snap selectors and the list blocks. */
+  def mixedSelectorSet: Set[String] = SnapPaletteCatalog.pythonCompatibleSelectorSet ++ SnapPaletteCatalog.ListSelectors
 
   /** Validate exercise-authored layouts before they reach the native editor. */
   private[snap] def validated(layout: PaletteLayout): PaletteLayout = {
@@ -37,7 +37,7 @@ object PaletteLayout {
       case PaletteLayout.Mixed(selectors, _, _) =>
         val supported = PaletteLayout.mixedSelectorSet
         val unknown = selectors.filterNot(supported.contains).distinct
-        require(unknown.isEmpty, s"Unsupported custom palette selectors: ${unknown.mkString(", ")}. Use Snap selectors from SnapPaletteCatalog or ids from SnapModuleBlocks.")
+        require(unknown.isEmpty, s"Unsupported custom palette selectors: ${unknown.mkString(", ")}. Use Snap selectors from SnapPaletteCatalog.")
     }
     layout
   }
@@ -61,11 +61,11 @@ enum ProgrammingEditorPalette(val layout: PaletteLayout) derives ReadWriter:
   case Embroidery extends ProgrammingEditorPalette(PaletteLayout.CatalogTabs(List(
     PaletteTab.Motion, PaletteTab.Pen, PaletteTab.Control
   )))
-  /** List exercises: control, operators, variables and own blocks, plus the number-list blocks. */
-  @upickle.implicits.key("NumberList")
-  case NumberList extends ProgrammingEditorPalette(PaletteLayout.Mixed(
+  /** List exercises: control, operators, variables, lists and own blocks. */
+  @upickle.implicits.key("Lists")
+  case Lists extends ProgrammingEditorPalette(PaletteLayout.Mixed(
     SnapPaletteCatalog.ControlLanguageSelectors ++ SnapPaletteCatalog.OperatorSelectors ++ SnapPaletteCatalog.VariableSelectors ++
-      SnapModuleBlocks.numberList.map(_.id), allowCustomBlocks = true, allowVariables = true))
+      SnapPaletteCatalog.ListSelectors, allowCustomBlocks = true, allowVariables = true))
   /** Exercise-specific layout, serialized with the exercise rather than defined in the client. */
   @upickle.implicits.key("Custom")
   case Custom(customLayout: PaletteLayout) extends ProgrammingEditorPalette(PaletteLayout.validated(customLayout))

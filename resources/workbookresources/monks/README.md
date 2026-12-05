@@ -62,7 +62,7 @@ the editor's side panel. Each target drawing is
 recorded from the sample solution (`CreateMonksWorkbook.editorTarget`) with the same helper
 methods, so the strokes match what the checked Java runner emits. The runner supports
 `Turtle.forward`, `Turtle.turnRight`, `Turtle.turnLeft`, `Turtle.penUp` and `Turtle.penDown`.
-Starter programs are `ProgrammingStateJavaStructured`. Exercise interfaces accept `ProgrammingState`.
+Starter programs are `ProgrammingStateInternalRepresentation`. Exercise interfaces accept `ProgrammingState`.
 
 The pictures of the Koch curve (`koch/koch-0.svg` to `koch/koch-2.svg`) are drawn by hand from computed
 coordinates (width 270). They only contain numbers, so both languages share them.

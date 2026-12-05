@@ -20,8 +20,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = from, to = to, insert = insert), userEvent = "input.type"))
 
   private def press(libs: js.Dynamic, view: js.Dynamic, key: String, shift: Boolean = false): Boolean =
-    libs.runScopeHandlers(view, js.Dynamic.newInstance(window.KeyboardEvent)("keydown",
-      js.Dynamic.literal(key = key, shiftKey = shift)), "editor").asInstanceOf[Boolean]
+    CodeMirrorSuite.press(view, key, shift)
 
   private def select(view: js.Dynamic, anchor: Int, head: Int): Unit =
     view.dispatch(js.Dynamic.literal(selection = js.Dynamic.literal(anchor = anchor, head = head)))
@@ -66,6 +65,29 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       handle.destroy()
       handle.setFirstLineNumber(4)
       assertEquals(parent.querySelector(".cm-editor"), null)
+      Future.unit
+    }
+  }
+
+  test("a read-only editor accepts programmatic documents and becomes editable through setReadOnly") {
+    withLibraries { libs =>
+      val parent = host()
+      val handle = CodeMirrorRuntime.createEditor(EditorConfig(parent, "x = 1", readOnly = true))
+      val view = viewIn(libs, parent)
+      def readOnly = view.state.readOnly.asInstanceOf[Boolean]
+      def editable = parent.querySelector(".cm-content").getAttribute("contenteditable")
+      assert(readOnly)
+      assertEquals(editable, "false")
+      handle.setDoc("x = 2")
+      assertEquals(handle.getDoc(), "x = 2")
+      handle.setReadOnly(false)
+      assert(!readOnly)
+      assertEquals(editable, "true")
+      assertEquals(handle.getDoc(), "x = 2")
+      handle.setReadOnly(true)
+      assert(readOnly)
+      handle.destroy()
+      handle.setReadOnly(false)
       Future.unit
     }
   }
@@ -118,11 +140,31 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         tick()
       }.flatMap { _ =>
         assertEquals(lineNumbers(parent), List("10", "11", "12"))
-        assert(!libs.undo(view).asInstanceOf[Boolean], "line numbering is not an undoable edit")
+        assert(!CodeMirrorSuite.undo(libs, view), "line numbering is not an undoable edit")
         handle.setFirstLineNumber(0)
         tick()
       }.map { _ =>
         assertEquals(lineNumbers(parent), List("1", "2", "3"))
+        handle.destroy()
+      }
+    }
+  }
+
+  test("line notes of severity info share a neutral information sign; other notes the warning sign") {
+    withLibraries { _ =>
+      val parent = host()
+      val handle = editor(parent, "a = [1]\nb = a[0]\nc = 2")
+      def signs(selector: String) = parent.querySelectorAll(selector).toList
+      handle.setLineNotes(js.Array[js.Object](
+        js.Dynamic.literal(line = 1, message = "new list", severity = "info", icon = "info.svg"),
+        js.Dynamic.literal(line = 2, message = "rewritten", severity = "warning"),
+        js.Dynamic.literal(line = 2, message = "list item (get)", severity = "info", icon = "info.svg"),
+        js.Dynamic.literal(line = 2, message = "print", severity = "info", icon = "info.svg")))
+      tick().map { _ =>
+        assertEquals(signs(".cm-edusquirrel-line-info").map(_.getAttribute("title")), List("new list", "list item (get)\n\nprint"))
+        assertEquals(signs(".cm-edusquirrel-line-note").map(_.getAttribute("title")), List("rewritten"),
+          "information alone shows no warning sign")
+        assert(signs(".cm-edusquirrel-line-info").forall(_.getAttribute("style").contains("info.svg")))
         handle.destroy()
       }
     }
@@ -234,12 +276,12 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         assertEquals(changes.length, 0, "replacing text by identical text is not a change")
         edit(view, 19, 19, "  int y;\n")
         assertEquals(changes.toList, List("class A {\r\n  int x;\n  int y;\r\n}\r\n"))
-        assert(libs.undo(view).asInstanceOf[Boolean])
+        assert(CodeMirrorSuite.undo(libs, view))
         assertEquals(changes.toList.last, source)
         handle.setDoc("a\nb\r\n\tc")
         assertEquals(handle.getDoc(), "a\nb\r\n\tc")
         handle.setDoc("a\nb\r\n\tc")
-        assert(!libs.undo(view).asInstanceOf[Boolean], "programmatic documents start a new history")
+        assert(!CodeMirrorSuite.undo(libs, view), "programmatic documents start a new history")
         edit(view, 1, 1, "!")
         assertEquals(changes.toList.last, "a!\nb\r\n\tc")
         assertEquals(changes.length, 3)

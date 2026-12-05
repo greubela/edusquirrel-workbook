@@ -8,6 +8,10 @@ on:
         description: Build the Pages artifact alongside browser checks
         type: boolean
         default: false
+      coverage:
+        description: Also run the shared core tests instrumented on the JVM and enforce branch coverage
+        type: boolean
+        default: false
     outputs:
       pages_artifact_name:
         description: Pages artifact produced by the release build
@@ -29,12 +33,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Only main's deploy requests it; pull requests run the shared core tests once, on Scala.js.
   core-coverage:
+    if: ${{ inputs.coverage }}
     uses: ./.github/workflows/core-coverage.yml
 
-  mysql-integration:
+  # Node checks need no Scala build, so they report within a minute.
+  static-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:static
+
+  # The JVM and Scala.js halves of the cross-built core compile on separate
+  # runners, so neither waits for the other or shares its heap. Shared core tests
+  # run on Scala.js (scala-js); this job runs the JVM-only core suites, the server,
+  # its MySQL integration and the assembly check.
+  scala-jvm:
+    runs-on: ubuntu-latest
+    # Allow a clean build cache.
+    timeout-minutes: 30
     services:
       mysql:
         image: mysql:8.4
@@ -73,70 +97,9 @@ jobs:
             project/build.properties
             project/repositories
       - uses: sbt/setup-sbt@v1
-      - name: Restore incremental JVM build
-        uses: actions/cache/restore@v5
-        with:
-          path: |
-            target/coreJVM
-            target/server
-            target/root
-            target/streams
-            project/target
-          key: ${{ runner.os }}-scala-jvm-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
-          # The last fallback survives build-definition changes; Zinc recompiles what they invalidate.
-          restore-keys: |
-            ${{ runner.os }}-scala-jvm-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
-            ${{ runner.os }}-scala-jvm-build-
-      - name: Test accounts and both typed history layouts against MySQL
-        env:
-          SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'server / MysqlIntegration / test'
-      - name: Verify standalone startup against a valid database
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-      - name: Build and start the standalone server against MySQL
-        env:
-          SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
-        run: |
-          sbt -batch -J-Xmx4G -Dsbt.supershell=false buildServerDev
-          node tools/dev/check-server-assembly.mjs
-
-  # Node checks need no Scala build, so they report within a minute.
-  static-tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm run test:static
-
-  # The JVM and Scala.js halves of the cross-built core compile on separate
-  # runners, so neither waits for the other or shares its heap.
-  scala-jvm:
-    runs-on: ubuntu-latest
-    # Allow a clean build cache.
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: sbt
-          # Only scala-js resolves every module, so only it saves the dependency cache.
-          cache-read-only: true
-          cache-dependency-path: |
-            build.sbt
-            project/*.scala
-            project/*.sbt
-            project/build.properties
-            project/repositories
-      - uses: sbt/setup-sbt@v1
       - name: Restore incremental JVM build
         uses: actions/cache@v5
         with:
@@ -151,8 +114,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-scala-jvm-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-
             ${{ runner.os }}-scala-jvm-build-
-      - name: Test the JVM modules
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'all coreJVM/test server/test'
+      - name: Test JVM-only core suites, the server, accounts and both typed history layouts against MySQL
+        env:
+          SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
+        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false coreJVM/jvmPlatformTests server/test 'server / MysqlIntegration / test' buildServerDev
+      - name: Start the standalone server against MySQL
+        env:
+          SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
+        run: node tools/dev/check-server-assembly.mjs
 
   scala-js:
     env:
@@ -252,6 +221,13 @@ jobs:
     needs: browser-bundles
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Two runners halve the wall-clock time of the Chromium suites on the critical path.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      WORKBOOK_TEST_SHARD: ${{ matrix.shard }}/2
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -342,11 +318,6 @@ jobs:
       - name: Build client and worker
         run: sbt -batch -J-Xmx4G -Dsbt.supershell=false buildClientDeploy buildWorkerDeploy
 
-      - name: Build CodeMirror bundle
-        run: |
-          npm ci
-          npm run build:codemirror
-
       - name: Build MathWorld
         working-directory: resources/programs/20260907MathworldMain
         run: |
@@ -365,7 +336,7 @@ jobs:
   # Preserve the required "tests" status as the gate for the whole test suite.
   tests:
     if: ${{ always() }}
-    needs: [static-tests, scala-jvm, scala-js, browser-bundles, browser-tests, mysql-integration, core-coverage]
+    needs: [static-tests, scala-jvm, scala-js, browser-bundles, browser-tests, core-coverage]
     runs-on: ubuntu-latest
     steps:
       - name: Require every test job to pass
@@ -375,7 +346,6 @@ jobs:
           SCALA_JS_RESULT: ${{ needs.scala-js.result }}
           BUNDLES_RESULT: ${{ needs.browser-bundles.result }}
           BROWSER_RESULT: ${{ needs.browser-tests.result }}
-          MYSQL_RESULT: ${{ needs.mysql-integration.result }}
           COVERAGE_RESULT: ${{ needs.core-coverage.result }}
         run: |
           test "$STATIC_RESULT" = success
@@ -383,5 +353,5 @@ jobs:
           test "$SCALA_JS_RESULT" = success
           test "$BUNDLES_RESULT" = success
           test "$BROWSER_RESULT" = success
-          test "$MYSQL_RESULT" = success
-          test "$COVERAGE_RESULT" = success
+          # Coverage runs only when requested (main's deploy).
+          test "$COVERAGE_RESULT" = success -o "$COVERAGE_RESULT" = skipped

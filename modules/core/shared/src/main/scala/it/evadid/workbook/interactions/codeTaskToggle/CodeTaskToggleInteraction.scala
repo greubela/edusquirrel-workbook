@@ -3,7 +3,6 @@ package it.evadid.workbook.interactions.codeTaskToggle
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.{DefaultSerializer}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.*
@@ -14,7 +13,6 @@ import it.evadid.workbook.history.InteractionHistory
 
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import upickle.default.{ReadWriter, macroRW}
 
 case class CodeTaskToggleInteraction(
                                       override val elementId: String,
@@ -38,9 +36,6 @@ case class CodeTaskToggleInteraction(
 }
 
 object CodeTaskToggleInteraction {
-  private given requirementRW: ReadWriter[AdvancedCodeRequirement] = macroRW
-
-  private[workbook] val requirementsSerializer = Serializer.fromUpickleJson[Seq[AdvancedCodeRequirement]]
   val factory: WorkbookElementFactory[CodeTaskToggleInteraction] = new WorkbookElementFactory[CodeTaskToggleInteraction] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "reorder", "codeEditorTitle", "advancedCodeTemplate", "advancedRequirements", "advancedSuccessMessage")
 

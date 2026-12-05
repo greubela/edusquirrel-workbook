@@ -34,8 +34,8 @@ class StepPanelsDomSpec extends EditorDomSuite {
   }
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
-    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python))
-    val panel = new TurtleStepPanel(state.signal, text, it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all, 50.millis, it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
+    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
+    val panel = new TurtleStepPanel(state.signal, text, 50.millis, it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
     (for {
@@ -48,7 +48,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
-      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python))
+      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
       _ = assertEquals(find(root, ".deferred-rendering__status"), "contentdisplay-renderingwaiting")
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
@@ -57,12 +57,17 @@ class StepPanelsDomSpec extends EditorDomSuite {
   }
 
   private val bubble = ProgrammingState.fromRaw(
-    """def sortiere():
-      |    n = NumberList.length()
+    """def tausche(liste: list[int], i, j):
+      |    merke = liste[i]
+      |    liste[i] = liste[j]
+      |    liste[j] = merke
+      |
+      |def sortiere(liste: list[int]):
+      |    n = len(liste)
       |    for d in range(n):
       |        for i in range(n - 1 - d):
-      |            if NumberList.get(i) > NumberList.get(i + 1):
-      |                NumberList.swap(i, i + 1)
+      |            if liste[i] > liste[i + 1]:
+      |                tausche(liste, i, i + 1)
       |""".stripMargin, Python)
 
   test("the sort panel replays changes as bars, can include reads and marks the sorted result") {
@@ -79,13 +84,14 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assert(root.querySelector(".sort-steps--sorted") != null)
       _ = assertEquals(find(root, ".step-panel__caption"), "Swap 1 and 2")
       _ = assertEquals(root.querySelectorAll(".sort-bar--changed").length, 2)
-      _ = assertEquals(find(root, ".step-panel__stats"), "2 swaps, 0 sets, 6 reads")
+      _ = assertEquals(find(root, ".step-panel__stats"), "2 swaps, 0 sets, 10 reads")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals((values, find(root, ".step-panel__caption")), (Seq("3", "1", "2"), "sortsteps-start"))
       _ = assert(root.querySelector(".sort-steps--sorted") == null)
       toggle = root.querySelector("input[type='checkbox']").asInstanceOf[dom.HTMLInputElement]
       _ = toggle.click()
-      _ <- eventually(find(root, ".step-navigator__position") == "0 / 9", "length, six reads and two swaps")
+      // Two changes that exchange two values replay as one swap, after the reads of the helper.
+      _ <- eventually(find(root, ".step-navigator__position") == "0 / 13", "length, ten reads and two swaps")
       _ = click(root, "stepnavigator-next")
       _ = click(root, "stepnavigator-next")
       _ = assertEquals(find(root, ".step-panel__caption"), "Read 0: 3")

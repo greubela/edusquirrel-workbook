@@ -3,8 +3,8 @@
 [deploy.sh](../deployment/deploy.sh) first fetches and fast-forwards the current branch (`--no-pull` skips
 this; a failed pull stops the run), then builds what the selected steps need and runs the three
 deployment scripts in order: database check, backend, website. The pull runs from a temporary copy
-of the script, because Git for Windows cannot replace a script that a running shell holds open. Each script also runs on its own. The
-backend needs `buildServerDeploy`, the website `buildClientDeploy buildWorkerDeploy`. MathWorld
+of the script, because Git for Windows cannot replace a script a running shell holds open. Each
+script also runs on its own. The backend needs `buildServerDeploy`, the website `buildClientDeploy buildWorkerDeploy`. MathWorld
 is not built for the deployment; its `dist/` is uploaded with `resources/` only if it was built separately.
 
 ```sh
@@ -76,10 +76,25 @@ Compose names the project after its directory (`server`), so a backend previousl
 
 ## Local backend
 
+For development, [dev.sh](../deployment/dev.sh) builds the server, client and worker and runs
+them without secrets: the backend on port 9000 against a disposable MySQL 8.4 in Docker (from
+`setup.sql`, on `127.0.0.1:3307`), the pages at `http://localhost:8000/homepage/`. Mail and LLM
+settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker.
+
+```sh
+deployment/dev.sh                    # build + run; Ctrl-C stops and removes everything
+deployment/dev.sh --skip-build       # run the artifacts that are already built
+deployment/dev.sh --keep-database    # keep data in the Docker volume edusquirrel-dev-mysql-data
+```
+
+A kept database whose schema no longer matches `setup.sql` stops the server; remove it with
+`docker volume rm edusquirrel-dev-mysql-data`.
+
 [locally-test-server.sh](../deployment/client/locally-test-server.sh) serves the pages at
 `http://localhost:8000` (127.0.0.1 only) and generates `deployment/client/.env` from
 `client.env`; `--with-backend` also runs the local `server.jar` on port 9000 with the settings
-of `server.env` (its database, real mail) and points the pages at it.
+of `server.env` (its database, real mail) and points the pages at it; `--with-dev-backend` uses
+the disposable Docker database instead, which `dev.sh` passes after building.
 
 To try client and server changes together by hand (for example workbook submissions), run the
 server directly and point the local page at it:
@@ -103,9 +118,11 @@ headers; leave it unset behind Caddy, which sets them. Mail commands also need
 The webspace (`CLIENT_FTP_ROOT`, served as `https://evadid.it/edusquirrel/`) mirrors the repository
 layout; it is independent of the GitHub Pages build. [deploy-client.sh](../deployment/client/deploy-client.sh)
 stages the published part in ignored `tmp/work/deployment/webspace/`: `homepage/`, `resources/`,
-`favicon.ico`, the client and worker of `artifacts/newest/` and `artifacts/stable/`, and
-`client.env` as `deployment/client/.env`. Hidden files and `node_modules` are left out, and
-`artifacts/history/` is never uploaded, neither here nor to the server, which receives only
+`favicon.ico`, the client and worker of `artifacts/newest/` and `artifacts/stable/`,
+[artifacts.htaccess](../deployment/client/artifacts.htaccess) as `artifacts/.htaccess`, and
+`client.env` as `deployment/client/.env`. The bundles keep fixed URLs, so that `.htaccess` makes
+browsers revalidate them on every load: a cached client never runs with an outdated worker. Hidden
+files, `node_modules` and `artifacts/history/` are never uploaded; the server receives only
 `artifacts/newest/server.jar`.
 
 [webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with the

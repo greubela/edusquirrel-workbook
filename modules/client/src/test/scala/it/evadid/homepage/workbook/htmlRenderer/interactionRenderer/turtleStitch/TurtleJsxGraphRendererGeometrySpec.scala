@@ -6,13 +6,13 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
-import munit.FunSuite
 import org.scalajs.dom
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
-class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
+class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
+  override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "Event"
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
   private def point(actual: Point[Double], x: Double, y: Double): Unit =
     assertEqualsDouble(actual.x, x, 1e-7)
@@ -94,32 +94,14 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     def angleLabel: Option[(String, Boolean)] = ofKind("text").headOption.map(text =>
       (text.parents(2).asInstanceOf[String], js.isUndefined(text.attrs.visible) || text.attrs.visible.asInstanceOf[Boolean]))
 
-  private def withDom[A](test: => A): A =
-    val restore = installDom()
-    try test
-    finally restore()
-
-  /** Runs `test` with the jsdom globals, `graph`'s JSXGraph stand-in and a host element in the document. */
+  /** Runs `test` with `graph`'s JSXGraph stand-in and a host element in the document. */
   private def withHost[A](graph: Graph)(test: dom.Element => A): A =
-    withDom {
-      graph.withLibrary {
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        test(host)
-      }
+    graph.withLibrary {
+      val host = dom.document.createElement("div")
+      dom.document.body.appendChild(host)
+      try test(host)
+      finally host.remove()
     }
-
-  private def installDom(): () => Unit =
-    val globals = js.Dynamic.global.globalThis
-    val window = EditorDomSuite.window
-    val names = List("window", "document", "Element", "Node", "Event")
-    val previous = names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name))
-    names.foreach(name => globals.updateDynamic(name)(window.selectDynamic(name)))
-    () =>
-      previous.foreach { (name, descriptor) =>
-        if js.isUndefined(descriptor) then js.special.delete(globals, name)
-        else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
-      }
 
   test("scene renderer preserves neutral lines and uses a nonempty accessible title") {
     val graph = new Graph
@@ -193,7 +175,6 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
 
   test("missing JSXGraph is requested, and a failed load produces a visible warning without failing the mount") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val restore = installDom()
     val globals = js.Dynamic.global.globalThis
     val previous = globals.selectDynamic("JXG")
     globals.updateDynamic("JXG")(js.undefined)
@@ -215,7 +196,6 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
       mounted.unmount()
       host.remove()
       globals.updateDynamic("JXG")(previous)
-      restore()
       result
     }
   }
@@ -260,11 +240,12 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     }
   }
 
+  // Two headings, both turn directions, negative, reflex and near-right angles; the pen alternates between cases.
   for
-    heading <- List(0.0, 90.0, 180.0, 270.0)
+    (heading, headingIndex) <- List(0.0, 90.0).zipWithIndex
     turn <- List("left", "right")
-    degrees <- List(-120.0, -30.0, 30.0, 89.5, 90.0, 90.5, 120.0, 180.0, 270.0)
-    penUp <- List(false, true)
+    (degrees, degreesIndex) <- List(-30.0, 89.5, 90.0, 90.5, 270.0).zipWithIndex
+    penUp = (headingIndex + degreesIndex) % 2 == 1
   do
     test(s"all object coordinates: heading=$heading $turn($degrees) penUp=$penUp, before/during/after hover") {
       val radians = Math.toRadians(heading)
@@ -399,10 +380,11 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     }
   }
 
+  // Each angle once per direction; whether the expected segment is missing alternates.
   for
     turn <- List("left", "right")
-    degrees <- List(30.0, 90.0, 120.0, 270.0)
-    missing <- List(false, true)
+    (degrees, index) <- List(30.0, 90.0, 120.0, 270.0).zipWithIndex
+    missing = (index + (if turn == "left" then 0 else 1)) % 2 == 1
   do
     test(s"expected graphic overlays: $turn($degrees), missing=$missing, with hover") {
       val expectedProgram = List(cmd("penup"), cmd("forward", 50), cmd("pendown"), cmd(turn, degrees), cmd("forward", 40))

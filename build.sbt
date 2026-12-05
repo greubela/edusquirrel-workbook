@@ -4,6 +4,10 @@ import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport.*
 import BuildArchitecture.*
 import BuildCommands.*
 
+// Downstream modules and test sources start type-checking from the upstream pickles, while the upstream
+// compiler still expands macros (upickle derivations, fastparse grammars): about a tenth off clean builds.
+ThisBuild / usePipelining := true
+
 lazy val root = (project in file("."))
   .settings(Settings.globalSettings)
   .aggregate(server, client, worker)
@@ -23,11 +27,18 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
   )
   .jvmSettings(
     coverageMinimumBranchTotal := 60.01,
-    coverageFailOnMinimum := true
+    coverageFailOnMinimum := true,
+    // Shared tests run on Scala.js in pull requests; this runs only the suites that exist on the JVM alone.
+    jvmPlatformTests := Def.taskDyn {
+      val suites = ((baseDirectory.value / "src" / "test" / "scala") ** "*.scala").get.map(_.base).sorted
+      (Test / testOnly).toTask(suites.map(" *." + _).mkString)
+    }.value
   )
   .jsSettings(
     libraryDependencies ++= jsDependencies.value
   )
+
+lazy val jvmPlatformTests = taskKey[Unit]("Run the core tests of modules/core/jvm only")
 
 lazy val MysqlIntegration = config("mysqlIntegration") extend Test
 
@@ -44,6 +55,9 @@ lazy val server = (project in file("./modules/server"))
     MysqlIntegration / envVars ++= sys.env.get("SQL_DATABASE").toList.flatMap(database => List(
       "SQL_EDITOR_DATABASES" -> database, "SQL_EDITOR_USER" -> sys.env.getOrElse("SQL_USER", ""),
       "SQL_EDITOR_PW" -> sys.env.getOrElse("SQL_PW", ""))).toMap,
+    // Histories the deployed GdP version wrote (core's `gdp-deployed` fixtures), stored as that version stored them.
+    MysqlIntegration / unmanagedResourceDirectories +=
+      (LocalRootProject / baseDirectory).value / "modules" / "core" / "shared" / "src" / "test" / "resources",
     // Package only the schema script; the deployment scripts beside it stay out of the server JAR.
     Compile / unmanagedResources += (LocalRootProject / baseDirectory).value / "deployment" / "database" / "setup.sql",
     Compile / mainClass := Some("it.evadid.server.BackendServer"),
@@ -81,7 +95,10 @@ lazy val client = (project in file("./modules/client"))
     scalaJSUseMainModuleInitializer := true,
     Compile / mainClass := Some("mainApp"),
     libraryDependencies += "org.scalameta" %%% "munit" % "1.3.6" % Test,
-    Test / jsEnv := new NodeJSEnv()
+    Test / jsEnv := new NodeJSEnv(),
+    // Each parallel test runner is its own Node process with its own jsdom window (EditorDomSuite), so suites that
+    // share global state per process still run one at a time inside it.
+    Test / parallelExecution := true
   )
 
 lazy val worker = (project in file("./modules/worker"))

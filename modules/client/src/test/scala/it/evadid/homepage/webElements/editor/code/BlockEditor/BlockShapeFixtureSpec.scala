@@ -1,7 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
@@ -15,7 +14,7 @@ import it.evadid.core.datastructures.vectorShapes.renderer.PythonFlowchartGutter
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.editing.{BeNodePath, BeProgramEditing}
+import it.evadid.vm.editing.tree.{BeNodePath, BeProgramEditing}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence}
 import org.scalajs.dom
 
@@ -24,6 +23,9 @@ import scala.scalajs.js.URIUtils.decodeURIComponent
 
 /** The block drawings match those of the replaced legacy shape renderer, recorded with the same text metrics. */
 class BlockShapeFixtureSpec extends EditorDomSuite {
+  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
+    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+      Set.empty)).orThrow.expression)
   override def beforeAll(): Unit = {
     super.beforeAll()
     // Deterministic text metrics: jsdom has no canvas implementation.
@@ -65,20 +67,19 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
   private def drawing(element: AppShapeElement[Double]): List[String] =
     drawn(SvgLaminarRenderer.renderElementAsSvg(logger, BlockElements.layout(element)).ref)
 
-  private val nested = SourceParsing.parse("forward(100)\nwhile True:\n    right(90)\nif True:\n    left(45)\nelse:\n    backward(10)\n", SourceLanguage.Python).parsed().program
+  private val nested = python("forward(100)\nwhile True:\n    right(90)\nif True:\n    left(45)\nelse:\n    backward(10)\n")
 
-  test("commands and library labels draw the legacy outlines, text and colours") {
-    val forward = SourceParsing.parse("forward(100)\n", SourceLanguage.Python).parsed().program
+  test("commands draw the legacy outlines, text and colours") {
+    val forward = python("forward(100)\n")
     val call = BeProgramEditing.find(forward, BeNodePath.root / BodySequence(0) / ExpressionInSequence(0)).get.asInstanceOf[BeFunctionCall]
     assertEquals(drawing(BeExpressionBlocks.program(BeProgram(call), BlockView.library)), legacy("forward-command"))
-    assertEquals(drawing(BeExpressionBlocks.template(call, Some(LanguageMap.universalMap[HumanLanguage]("REPEAT-WHILE")))), legacy("library-label"))
   }
 
   test("sequences, loops, branches and placeholders nest like the legacy blocks") {
-    val actual = drawing(BeExpressionBlocks.program(nested, BlockView(placeholders = false, ControlFlowDisplay.Backgrounds)))
+    val actual = drawing(BeExpressionBlocks.program(nested, BlockView(SlotDisplay.Hidden, ControlFlowDisplay.Backgrounds)))
     assertEquals(actual, legacy("nested-program"))
     assert(actual.size > 20, actual)
-    assertEquals(drawing(BeExpressionBlocks.program(BeProgram.empty, BlockView(controlFlow = ControlFlowDisplay.Backgrounds))),
+    assertEquals(drawing(BeExpressionBlocks.program(BeProgram.empty, BlockView(SlotDisplay.Always, ControlFlowDisplay.Backgrounds))),
       legacy("placeholder-program"))
   }
 

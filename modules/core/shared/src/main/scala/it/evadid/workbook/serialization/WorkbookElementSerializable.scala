@@ -5,7 +5,6 @@ import it.evadid.core.util.io.ParsingContext
 import scala.util.control.NonFatal
 import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.serialization.WorkbookElementSerializable.regularSerializer
 import upickle.ReadWriter
 import upickle.core.LinkedHashMap
 import upickle.default.*
@@ -20,8 +19,6 @@ object WorkbookElementSerializable {
     WorkbookElementSerializable(elementId, read.elementType, fields - "elementId")
   }
 
-  given regularSerializer: ReadWriter[WorkbookElementSerializable] = macroRW
-
   //val knownSubtypeSerializer: Map[String, Serializer[WorkbookElement]] = Map()
 }
 
@@ -30,7 +27,7 @@ case class WorkbookElementSerializable(
                                         elementId: String,
                                         elementType: String,
                                         allConstructorFields: Map[String, ujson.Value]
-                                      ) {
+                                      ) derives ReadWriter {
 
   lazy val toRegularJson: String = {
     write(allConstructorFields)
@@ -70,7 +67,7 @@ case class WorkbookElementSerializable(
     if (elementValue.isEmpty) {
       throw SerializedException(s"Key $elementKey not present in Element ${elementId}!")
     } else try {
-      read(elementValue.get)
+      readField(elementValue.get)
     } catch case NonFatal(err) => {
       throw SerializedException(s"Error parsing workbook element '$elementId' field '$elementKey': could not parse '${ParsingContext.preview(elementValue.get.toString)}' because: ${ParsingContext.reason(err)}", err)
     }
@@ -85,11 +82,15 @@ case class WorkbookElementSerializable(
     if (elementValue.isEmpty) {
       defaultValue
     } else try {
-      read(elementValue.get)
+      readField(elementValue.get)
     } catch case NonFatal(err) => {
       throw SerializedException(s"Error parsing workbook element '$elementId' field '$elementKey': could not parse '${ParsingContext.preview(elementValue.get.toString)}' because: ${ParsingContext.reason(err)}", err)
     }
   }
+
+  // Derived codecs read JSON null as null; a field never holds null.
+  private def readField[T: Reader](value: ujson.Value): T =
+    Option(read[T](value)).getOrElse(throw IllegalArgumentException("null is not a value"))
 
   // Get Multiple
   def getElements(elementKey: String): Seq[String] = {
@@ -104,7 +105,7 @@ case class WorkbookElementSerializable(
   // Other
 
   def getElementsAsSerializableElement(elementKey: String): Seq[WorkbookElementSerializable] = {
-    getElementsAs(elementKey)(using regularSerializer)
+    getElementsAs[WorkbookElementSerializable](elementKey)
   }
 
   private def resolveReference[T <: WorkbookElement](ref: WorkbookElementReference, parsedElements: Map[String, WorkbookElement]): T = {

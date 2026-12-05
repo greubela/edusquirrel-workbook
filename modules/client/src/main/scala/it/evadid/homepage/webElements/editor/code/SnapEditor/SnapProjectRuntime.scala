@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.SnapExtraPrimitives
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
@@ -43,6 +44,18 @@ private[SnapEditor] object SnapProjectRuntime:
       definitionsOf(dynamicIde.selectDynamic("currentSprite"), "customBlocks")
   }
 
+  /** Runs `body` and puts Snap's global scene settings back afterwards. Snap keeps the open scene's settings on shared
+    * prototypes (`Scene.captureGlobalSettings`), among them the code headers holding an answer's meta information, so
+    * a project opened elsewhere on the page (a preview) would otherwise end up in an open editor's next export.
+    */
+  def keepingGlobalSceneSettings[A](body: => A): A =
+    val scene = js.Dynamic.global.selectDynamic("Scene").selectDynamic("prototype")
+    val costume = js.Dynamic.global.selectDynamic("Costume").selectDynamic("prototype")
+    val saved = js.Dynamic.literal(stage = js.Dynamic.literal(dimensions = costume.selectDynamic("maxDimensions")))
+    scene.selectDynamic("captureGlobalSettings").applyDynamic("call")(saved)
+    try body
+    finally scene.selectDynamic("applyGlobalSettings").applyDynamic("call")(saved)
+
   def spriteMorphPrototype: js.Dynamic =
     js.Dynamic.global
       .selectDynamic("SpriteMorph")
@@ -59,26 +72,12 @@ private[SnapEditor] object SnapProjectRuntime:
       SnapExtraPrimitives.install()
     catch case _: Throwable => ()
 
-  private val SceneGlobalVariables = """(?s)</stage><variables>(.*?)</variables>""".r
-  private val VariableNameAttribute = """<variable\b[^>]*\bname="([^"]*)"""".r
-
-  /** Scene `<variables>` after `</stage>` are Snap globals. Empty sprite `<variables>` are ignored. */
+  /** Snap's globals: the variables of the project's first scene ([[ProgrammingStateConverter.snapDocument]]); sprites'
+    * variables lie within its stage. None for broken XML or a project without scenes.
+    */
   def sceneGlobalVariableNames(xml: String): List[String] =
-    SceneGlobalVariables.findFirstMatchIn(xml).toList.flatMap { matched =>
-      VariableNameAttribute
-        .findAllMatchIn(matched.group(1))
-        .map(found => unescapeXmlAttribute(found.group(1)))
-        .filter(_.nonEmpty)
-        .toList
-    }
-
-  def unescapeXmlAttribute(value: String): String =
-    value
-      .replace("&amp;", "&")
-      .replace("&apos;", "'")
-      .replace("&quot;", "\"")
-      .replace("&gt;", ">")
-      .replace("&lt;", "<")
+    ProgrammingStateConverter.snapDocument(xml).toOption.flatMap(_.project).flatMap(_.scenes.headOption).toList
+      .flatMap(_.variables.flatMap(_.name)).filter(_.nonEmpty)
 
   /**
    * Snap shows a set-block name even when the global frame has no such variable.

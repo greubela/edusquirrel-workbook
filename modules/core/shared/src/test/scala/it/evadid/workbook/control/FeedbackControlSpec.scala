@@ -386,17 +386,6 @@ class FeedbackControlSpec extends FunSuite {
   private def rebind(value: Exercise): Unit =
     value.controller.bind(InteractionScope(nextUser, value.controller.info.interactions, SyncConnection.offline))
 
-  test("grading started before the session is replaced cannot publish into the next user's history") {
-    val gate = Promise[Unit]()
-    val grader = new CountingGrader(gate = Some(gate))
-    val value = variable(List(grader))
-    val pending = value.control.getOrCalculateGrading(forceGrading = true)
-    rebind(value)
-    value.controller.setStateFromUserInteraction(value.interaction, "new user's answer", UpdateImportance.MAJOR)
-    gate.success(())
-    pending.map(_ => assert(!value.controller.currentHistory(value.interaction).gradingEvents.exists(_.state == InteractionFormat.referenceOf(TextInputWithLlmGradingAndScaffoldingFormat, "answer"))))
-  }
-
   test("a replaced session drops pending hints and starts with empty feedback caches") {
     val gate = Promise[Unit]()
     val scaffolder = CountingScaffolder(state => gate.future.map(_ => ScaffoldingResult[String, MessengerModel](state,

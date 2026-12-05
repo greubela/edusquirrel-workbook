@@ -33,6 +33,18 @@
     overflow-wrap: anywhere;
 }
 
+.eva-editor__dismiss {
+    float: right;
+    margin-left: var(--space-sm);
+    padding: 0 var(--space-xs);
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: 1.25em;
+    line-height: 1;
+    cursor: pointer;
+}
+
 .code-editor__loading,
 .code-mirror-editor__loading {
     margin: 0;
@@ -58,8 +70,62 @@
 .eva-editor__controls { display: contents; }
 .eva-editor__toolbar > .eva-editor__segments,
 .eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
+/* A structure editor's commit button stands out while drafts wait to be committed. */
+.eva-editor__segments[role] .eva-editor__commit--pending:not(:disabled) {
+    border-color: var(--control-accent);
+    color: var(--control-accent);
+}
+/* Its icon warns, as Run's and the tabs' do, while committing would make relevant changes. */
+/* Run warns while committing the drafts first would make relevant changes: a small warning icon beside its own, as a
+   language tab shows it; its tooltip and description list the changes. */
+.programming-execution__warning {
+    width: 14px;
+    height: 14px;
+    margin-left: -4px;
+    color: var(--editor-warning-ink, currentColor);
+}
+/* Why the program cannot run may list where, one line each. */
+.programming-execution__status { white-space: pre-line; }
+/* The status names the main method the shown run started at, on a line of its own. */
+.programming-execution__main {
+    display: block;
+    color: var(--color-text-secondary);
+}
 /* Conversion notices go above the tabs, which stay joined to the editor. */
 .eva-editor__toolbar > .eva-editor__error { order: -1; }
+
+/* Questions before converting what is not yet a state of the shown language (EvaStateDialogs). */
+.eva-state-dialog {
+    flex: 1 0 100%;
+    order: -1;
+    display: grid;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+.eva-state-dialog p,
+.eva-state-dialog ul { margin: 0; }
+.eva-state-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+.eva-state-dialog__actions button {
+    padding: var(--space-xs) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    cursor: pointer;
+}
+/* Hover recolours only (AGENTS.md: hovering never moves or resizes anything). */
+.eva-state-dialog__actions button:hover:not(:disabled),
+.eva-state-dialog__actions button:focus-visible { background: var(--color-surface-muted); }
+.eva-state-dialog__actions button:disabled { cursor: default; opacity: 0.6; }
 .eva-editor__download { display: contents; }
 
 .eva-editor__content,
@@ -224,6 +290,102 @@
     box-shadow: 0 0 0 1px rgba(var(--edusquirrel-diag-soft), 0.10);
     text-decoration-color: rgba(var(--edusquirrel-diag-soft), 0.86);
 }
+/* Uncommitted changes: a faint background on added (green) and changed (blue) characters, a thin red marker
+   where characters were removed. */
+.edusquirrel-code-mirror {
+    --edusquirrel-uncommitted-added: 64, 190, 96;
+    --edusquirrel-uncommitted-changed: 80, 150, 255;
+    --edusquirrel-uncommitted-removed: 235, 80, 80;
+    --edusquirrel-uncommitted-alpha: 0.12;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-added {
+    background-color: rgba(var(--edusquirrel-uncommitted-added), var(--edusquirrel-uncommitted-alpha));
+}
+.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-changed {
+    background-color: rgba(var(--edusquirrel-uncommitted-changed), var(--edusquirrel-uncommitted-alpha));
+}
+.edusquirrel-code-mirror .cm-edusquirrel-uncommitted-removed {
+    display: inline-block;
+    width: 0;
+    height: 1.2em;
+    vertical-align: text-bottom;
+    border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
+    pointer-events: none;
+}
+/* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
+   them centres its elements alike. */
+.edusquirrel-code-mirror .cm-gutter:not(.cm-flowchart-gutter) .cm-gutterElement {
+    display: flex;
+    align-items: center;
+}
+.edusquirrel-code-mirror .cm-lineNumbers .cm-gutterElement {
+    justify-content: flex-end;
+}
+
+/* The name under the pointer that leads to its definition while Ctrl or Cmd is held (Ctrl/Cmd+click goes there). */
+.edusquirrel-code-mirror .cm-edusquirrel-link {
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* A line's markers: the green flag that runs a main method (as in the class diagram) first, then one warning sign
+   summarising the line's warnings, e.g. what switching editors or languages changes in the element starting there,
+   then one information sign summarising what the line's code means in the shared model (its built-ins). */
+.edusquirrel-code-mirror .cm-edusquirrel-line-markers {
+    min-width: 0;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-line-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    height: 100%;
+    padding: 0 2px;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-line-note {
+    color: rgb(var(--edusquirrel-diag-warning));
+    cursor: help;
+}
+/* Information is no warning: drawn in the gutter's own (neutral) text colour, slightly smaller than the signs. */
+.edusquirrel-code-mirror .cm-edusquirrel-line-info {
+    width: 0.9em;
+    height: 0.9em;
+    opacity: 0.7;
+    cursor: help;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag:hover:not(:disabled) {
+    background: rgba(63, 191, 58, 0.18);
+}
+/* Every run entry (Run, the class diagram's and the gutter's green flags; ProgramRunState) is greyed out while what
+   running executes is analysed or cannot run; its tooltip says why. The state variant outranks the entries' own. */
+.run-entry:disabled,
+.run-entry:disabled:is(:hover, :focus, :active) {
+    opacity: 0.4;
+    filter: grayscale(1);
+    cursor: not-allowed;
+}
+/* Every gutter icon takes the flag's box. */
+.edusquirrel-code-mirror .cm-edusquirrel-run-flag > .ui-icon,
+.edusquirrel-code-mirror .cm-edusquirrel-line-note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1em;
+    height: 1.1em;
+    line-height: 1;
+    vertical-align: middle;
+}
+
 .edusquirrel-code-mirror .cm-scroller {
     font-family: var(--code-font-family, var(--font-code-family));
     font-size: var(--code-font-size, 14px);
@@ -295,23 +457,21 @@
 
 /* Eva's side tabs (settings, console) share its shell; their groups and texts stack. */
 .eva-side-tab,
-.eva-side-tab :is(.programming-execution, fieldset) {
+.eva-side-tab :is(.programming-execution, .eva-settings > div) {
     display: grid;
     gap: var(--space-sm);
     min-width: 0;
     margin: 0;
 }
-.eva-side-tab fieldset { padding: 0; border: 0; }
-/* The class diagram tab: the classes on top of each other, at least as wide as the tab; relationships run between
-   them. Classes keep their full height and their members one line each; wider classes scroll sideways. */
-.class-diagram-tab { display: grid; gap: var(--space-sm); min-width: 0; }
-/* Without a height limit nothing needs a vertical scrollbar; an explicit `hidden` keeps the sideways scroll from adding one. */
-.class-diagram-tab .uml-structure-selector { flex-direction: column; align-items: flex-start; overflow-x: auto; overflow-y: hidden; padding: var(--space-xs) 0; gap: var(--space-xl); }
-.class-diagram-tab .uml-class { box-sizing: border-box; min-width: 100%; }
-.class-diagram-tab :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }
-.eva-side-tab legend { padding: 0; font-weight: 600; }
+/* Settings are radio buttons in the single choice task's boxes (`choice-interaction` in digital-workbooks.css). */
+.eva-side-tab .eva-settings .choice-interaction { margin: 0; }
+/* UML Mode's class diagram fills the editor panel, which scrolls: the classes side by side, wrapping into rows, with
+   their full height; relationships run between them. */
+.java-function-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-md); background: var(--editor-code-surface); }
+.class-diagram { display: grid; align-content: start; gap: var(--space-sm); min-width: 0; }
+.class-diagram .uml-structure-selector { flex-wrap: wrap; overflow: visible; padding: var(--space-xs) 0; }
+.class-diagram :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }
 .eva-side-tab p { margin: 0; color: var(--editor-muted); }
-.eva-side-tab .eva-editor__segments { width: fit-content; flex-wrap: wrap; }
 /* The program output tab gives its console the side panel's remaining height. */
 .html-tabs__panel:has(> .eva-side-tab > .programming-execution) { grid-template-rows: minmax(0, 1fr); }
 .eva-side-tab:has(> .programming-execution) { grid-template-rows: minmax(0, 1fr); }
@@ -333,4 +493,5 @@
 }
 .program-console:focus-visible { outline: 2px solid var(--editor-focus); outline-offset: 2px; }
 .program-console__error { color: var(--editor-console-error); }
+.program-console__warning { color: var(--editor-console-warning); }
 .program-console__call { color: var(--editor-console-trace); }

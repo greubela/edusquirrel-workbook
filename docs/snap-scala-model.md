@@ -1,6 +1,6 @@
 # Full Snap project model in shared core
 
-`ProgrammingStateSnapScalaModel` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapScalaModel.fromRaw`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala) and leaves through `toSnapXml`.
+`ProgrammingStateSnapStructured` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset, together with its [meta information](programming-state-meta-information.md), kept in the project's scene header. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapStructured.fromRaw`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala) and leaves through `projectXml` (`toSnapXml` from any state).
 
 All project node types live in
 [SnapScalaModel.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapScalaModel.scala).
@@ -27,7 +27,7 @@ import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
 
-val typed = ProgrammingStateSnapScalaModel.fromRaw(
+val typed = ProgrammingStateSnapStructured.fromRaw(
   "<project name='Example'><scenes><scene><stage><sprites>" +
     "<sprite name='Turtle' x='0'><scripts/></sprite>" +
     "</sprites></stage></scene></scenes></project>"
@@ -45,7 +45,7 @@ val savedXml: String = changed.toSnapXml
 
 `transform` visits nodes from children to parents. Copies preserve the other nodes, assets, identities and extension content. To author a tree directly, construct typed nodes around `Element`, for example `Project(Element("project", selfClosing = true))` and `Document(Vector(project))`. Attribute edits accept decoded values and escape them for XML.
 
-`toSnapScalaModel` returns an error for malformed input instead of silently returning an incomplete project. The reader is shared Scala, with no browser DOM or XML-library dependency. Input limits are 64 MiB, one million nodes and 256 levels of nesting. DOCTYPE declarations and unknown DTD entities remain opaque: the reader never fetches external resources or expands entities.
+Malformed input is an error, never an incomplete project: `ProgrammingStateConverter.snapDocument` returns it, `fromRaw` throws it. The reader ([`SnapSource`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapSource.scala), [`SnapDocumentStep`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapDocumentStep.scala)) is shared Scala, with no browser DOM or XML-library dependency. Input limits are 64 MiB, one million nodes and 256 levels of nesting. DOCTYPE declarations and unknown DTD entities remain opaque: the reader never fetches external resources or expands entities.
 
 ## Round-trip contract
 
@@ -56,24 +56,22 @@ without recursively decoding escaped text. Opaque native data remains intact.
 Formatting identity is **not a required contract**. The current reader also retains source spelling and whitespace, but callers should depend on preservation of content and metadata. Whitespace inside text, literals and CSV can carry meaning and must remain intact.
 
 - Document/node codecs retain the complete XML tree.
-- The `ProgrammingStateSnapScalaModel` codec excludes generated thumbnails and pen trails from JSON/MessagePack history. Authored costumes, sounds and opaque data remain.
+- The `ProgrammingStateSnapStructured` codec excludes generated thumbnails and pen trails from JSON/MessagePack history. Authored costumes, sounds and opaque data remain.
 - XML → model conversion remains lossless. Python/Java conversion uses the checked executable subset and may reject valid native Snap programs.
-- Opaque legacy floating data is retained. Development schema changes require resetting saved answers.
+- Opaque legacy floating data is retained. Schema changes remove saved answers (no migration readers).
 
 ## Checks
 
 ```sh
-sbt 'coreJVM/testOnly *ProgrammingStateSnapScalaModelSpec *SnapScalaWorkbookProjectsSpec *NativeSnapFormatSpec'
-sbt 'coreJS/testOnly *ProgrammingStateSnapScalaModelSpec'
+sbt 'coreJVM/testOnly *ProgrammingStateSnapStructuredSpec *NativeSnapFormatSpec'
+sbt 'coreJS/testOnly *ProgrammingStateSnapStructuredSpec'
 sbt 'client/testOnly *EvaEditorSpec *SnapCodeEditorSyncSpec'
 ```
 
-Shared tests exercise full projects, single-stage legacy projects, block libraries, separate media modules, immutable edits, malformed input and serialization on both JVM and Scala.js. The JVM fixture check reads all eight published embroidery projects, including their complete image payloads. Client checks cover typed state publication and preservation of legacy metadata.
-
-`NativeSnapFormatSpec` reads projects saved by the bundled TurtleStitch editor itself
-(`modules/core/jvm/src/test/resources/snap-native/`): the published embroidery projects, our writer's output for a
-set of Python and Java programs, and a project with the editor's wider vocabulary. Each must read losslessly, have no
-unclassified element, give every closed-vocabulary attribute a typed value and, for our programs, mean the same
-program after the editor saved it. `NativeSnapFixtures` documents regeneration with
-`tools/dev/generate-native-snap-fixtures.mjs`, which loads each project with the same extra primitives
-(`SnapExtraPrimitives`) as our editor.
+Shared tests cover full and single-stage legacy projects, block libraries, media modules, immutable edits, malformed
+input and serialization on both platforms. `NativeSnapFormatSpec` reads projects saved by the bundled TurtleStitch
+editor itself (`modules/core/jvm/src/test/resources/snap-native/`: the published embroidery projects, our writer's
+output for Python and Java programs, the editor's wider vocabulary): each must read losslessly, leave no element
+unclassified, type every closed-vocabulary attribute and, for our programs, mean the same program after the editor
+saved it. `NativeSnapFixtures` documents regeneration with `tools/dev/generate-native-snap-fixtures.mjs`, which uses
+our editor's extra primitives (`SnapExtraPrimitives`).

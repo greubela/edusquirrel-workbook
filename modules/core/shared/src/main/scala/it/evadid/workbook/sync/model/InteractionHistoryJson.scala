@@ -4,37 +4,53 @@ import it.evadid.core.util.io.ParsingContext
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.EventId
+import it.evadid.workbook.history.events.{EventId, InteractionEvents}
+import it.evadid.workbook.sync.model.InteractionHistoryJson.WrittenEvent
 import java.time.Instant
 import upickle.default.*
 
 /** Self-describing transport and storage boundary; decoding never needs a workbook registry. The history is nested
   * as JSON, not as an escaped string.
+  *
+  * An envelope decodes its history once ([[toTyped]]). One the current codecs wrote
+  * ([[InteractionHistoryJson.fromHistory]]) holds the history it was written from, and the envelopes derived from it
+  * ([[merge]], [[selected]]) keep its events' JSON and text, so that they encode and render only events new to them.
+  * JSON read from elsewhere is written anew: it may hold data of the version deployed for the GdP course
+  * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData]]).
   */
 case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.Value) derives ReadWriter {
-  def toTyped: InteractionHistory[format.type] = typedAs(format)
+  /** The history, decoded once. */
+  lazy val toTyped: InteractionHistory[format.type] =
+    ParsingContext(s"interaction history (${format.name})", historyJson.render()) {
+      read[InteractionHistory[format.type]](historyJson)(using InteractionFormat.codecsFor[format.type](format).historyReadWriter)
+    }
+
+  /** The events the current codecs wrote here, by ID: all of an envelope they wrote, none of one read. */
+  private[model] def writtenEvents: Map[EventId, WrittenEvent] = Map.empty
 
   def typedAs[F <: InteractionFormat](expected: F): InteractionHistory[F] = {
     require(format == expected, s"History format ${format.name} does not match ${expected.name}")
-    ParsingContext(s"interaction history (${format.name})", historyJson.render()) {
-      read[InteractionHistory[F]](historyJson)(using InteractionFormat.codecsFor(expected).historyReadWriter)
-    }
+    // The format singleton determines the history's type.
+    toTyped.asInstanceOf[InteractionHistory[F]]
   }
 
   def eventIds: Set[EventId] = toTyped.events.ids
 
   /** Stored records merge additively; superseded DEFAULT and TEMPORARY answers do not accumulate. */
   def merge(other: InteractionHistoryJson): InteractionHistoryJson =
-    InteractionHistoryJson.fromHistory(format, toTyped.mergeWith(other.typedAs(format)).cleanedHistory())
+    InteractionHistoryJson.fromHistory(format, toTyped.mergeWith(other.typedAs(format)).cleanedHistory(),
+      writtenEvents ++ other.writtenEvents)
 
-  def cleanWithStrategy(strategy: EventSyncStrategy): InteractionHistoryJson =
-    InteractionHistoryJson.fromHistory(format, toTyped.cleanWithStrategy(strategy))
-
-  def between(starting: Instant, until: Instant): InteractionHistoryJson = {
+  /** The strategy's selection of the events within the inclusive window; this envelope itself where it selects every
+    * event of a history the current codecs wrote.
+    */
+  def selected(strategy: EventSyncStrategy, starting: Instant, until: Instant): InteractionHistoryJson = {
     require(!until.isBefore(starting), "History range end must not precede its start")
     val history = toTyped
-    InteractionHistoryJson.fromHistory(format, history.copy(events = history.events.copy(values =
-      history.events.values.filter(event => !event.timestamp.isBefore(starting) && !event.timestamp.isAfter(until)))))
+    val kept = history.cleanWithStrategy(strategy).events.values
+      .filter(event => !event.timestamp.isBefore(starting) && !event.timestamp.isAfter(until))
+    if kept.size == history.size && writtenEvents.size == kept.size then this
+    else InteractionHistoryJson.fromHistory(format, history.copy(events = InteractionEvents(kept)), writtenEvents)
   }
 
   def serialized: String = write(this)
@@ -42,7 +58,39 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
 
 object InteractionHistoryJson {
   def fromHistory[F <: InteractionFormat](format: F, history: InteractionHistory[F]): InteractionHistoryJson =
-    InteractionHistoryJson(format, writeJs(history)(using InteractionFormat.codecsFor(format).historyReadWriter))
+    fromHistory(format, history, Map.empty)
+
+  /** `history` written by the current codecs, keeping the events (by ID) that `written` holds as they wrote them. */
+  private def fromHistory[F <: InteractionFormat](format: F, history: InteractionHistory[F],
+      written: Map[EventId, WrittenEvent]): InteractionHistoryJson =
+    Written(format, history, InteractionFormat.codecsFor(format).historyJson(history, written.get(_).map(_.json)), written)
+
+  /** An event's JSON as the current codecs wrote it, and its text, rendered once for every envelope that holds it. */
+  private[model] final class WrittenEvent(val json: ujson.Value) {
+    lazy val text: String = ujson.write(json)
+  }
+
+  /** An envelope the current codecs wrote from `history`, which it holds instead of decoding its JSON again; its text
+    * joins its events' texts, those of `reused` as they were rendered.
+    */
+  private final class Written[F <: InteractionFormat](writtenFormat: F, history: InteractionHistory[F], json: ujson.Value,
+      reused: Map[EventId, WrittenEvent]) extends InteractionHistoryJson(writtenFormat, json) {
+    private lazy val events: Seq[(EventId, WrittenEvent)] = InteractionFormat.codecsFor(writtenFormat).eventsOf(json)
+      .map((id, event) => id -> reused.get(id).filter(_.json eq event).getOrElse(WrittenEvent(event)))
+    // The format singleton determines the history's type.
+    override lazy val toTyped: InteractionHistory[this.format.type] = history.asInstanceOf[InteractionHistory[this.format.type]]
+    override private[model] lazy val writtenEvents: Map[EventId, WrittenEvent] = events.toMap
+    override lazy val serialized: String = text(format, events.iterator.map(_._2.text))
+  }
+
+  /** The text [[serialized]] writes for an envelope of `format` whose events are written as `events`, in their order:
+    * compact JSON writes an array as its items' texts.
+    */
+  private def text(format: InteractionFormat, events: Iterator[String]): String = {
+    val empty = write(InteractionHistoryJson(format, InteractionFormat.codecsFor(format).historyJson(InteractionHistory.empty(format), _ => None)))
+    val values = empty.lastIndexOf("[]") + 1
+    events.mkString(empty.substring(0, values), ",", empty.substring(values))
+  }
 
   /** An envelope for a history read as text, e.g. from a database column; malformed JSON fails here. */
   def apply(format: InteractionFormat, historyJson: String): InteractionHistoryJson =
@@ -55,12 +103,13 @@ object InteractionHistoryJson {
   }
 
   /** The storage read rule: each stored record is decoded and narrowed to the strategy's selection within the
-    * inclusive window. A record that cannot be read is reported and left out, so that it cannot hide the others.
+    * inclusive window ([[InteractionHistoryJson.selected]]). A record that cannot be read is reported and left out, so
+    * that it cannot hide the others.
     */
   def readable[K, S](stored: Iterable[(K, S)])(decode: S => InteractionHistoryJson, strategy: EventSyncStrategy,
       starting: Instant, until: Instant, discarded: (K, Throwable) => Unit): Map[K, InteractionHistoryJson] =
     stored.flatMap { (key, value) =>
-      scala.util.Try(decode(value).cleanWithStrategy(strategy).between(starting, until)).fold(
+      scala.util.Try(decode(value).selected(strategy, starting, until)).fold(
         error => { discarded(key, error); None }, history => Some(key -> history))
     }.toMap
 }

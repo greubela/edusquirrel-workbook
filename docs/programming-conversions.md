@@ -1,186 +1,331 @@
 # Programming conversions
 
+Storage before parsing (files, archives, downloads, imports) is [Layer 0](programming-project-formats.md); Snap's meta
+information, static members and visibility are in [state meta information](programming-state-meta-information.md). The
+[pipeline overview](programming-pipeline-overview.html) (open it in a browser) shows every step by layer and language;
+`PipelineOverviewSpec` keeps its catalogue in line with the code.
+
 ## Hard rule: three converters, one implementation each
-
-There are exactly three kinds of converters, and exactly **one implementation of each kind per language**:
-
-1. **Raw → state**: text in a language becomes that language's state. `ProgrammingState.fromRaw(text, language)`
-   dispatches to `ProgrammingStateJavaStructured.fromRaw`, `ProgrammingStatePythonStructured.fromRaw` or
-   `ProgrammingStateSnapScalaModel.fromRaw`; nothing else turns text into a state.
-2. **State → `ProgrammingStateBeExpression`**: each language's one parser (`ProgrammingStateDerivations.expression`).
-3. **`ProgrammingStateBeExpression` → state**: each language's one printer, read back by converter 1
-   (`toJavaStructured`, `toPythonStructured`, `toSnapScalaModel`).
-
-There are no direct language-to-language converters (no Python → Snap, Java → Python, …): every conversion and every
-execution in another language goes through `BeExpression`. **`BeExpression` is the single source of truth**: behavior is
-the same whatever the source language, and what `BeExpression` cannot represent is not supported. **Everything a
-`ProgrammingStateBeExpression` holds must survive every round trip to any other language and back**; a loss is a bug in
-that language's parser or printer, tested by round-trip specs (e.g. `CrossLanguageRoundTripSpec`).
-
-States carry their `usesDependencies` (`getDependencies`): `fromRaw` detects the libraries text calls — also when it
-does not compile — plus optional `allowedDependencies`; edits (`withClasses`, `withSource`) and all three converters keep
-them. Views such as the UML diagrams read them from the state instead of re-analysing the code.
 
 ```
 raw text → (1) → language state → (2) → BeExpression → (3) → language state
 ```
 
-Each immutable state owns `ProgrammingStateDerivations`, shared by views and graders.
-`convertToLanguage` returns a structured target state plus diagnostics; the texts `toJavaCode`, `toPythonCode` and
-`toSnapXml` print a state. See [source parsing](source-parsing.md) for the single textual entry point.
+1. **Raw → state:** `ProgrammingStateConverter.readState(text, language, dependencies)` (a `PipelineResult`): Java and
+   Python through their parse step, Snap XML as step `snap-state` (`SnapFrontend.readXml`). `ProgrammingState.fromRaw`
+   delegates to it and throws (fixed texts such as templates). The text is kept as typed (trimmed; Python block headers
+   without a body get `pass`; blank text is the empty program) as the one module (`ProgrammingStateTextBased.single`).
+2. **State → `ProgrammingStateBeExpression`:** `toBeExpression(state)`; text through `read` (cached Parsed layer), Snap
+   through `readSnap` guided by its meta information. Both end in `Pipelines.bound` (shared patterns per part, then
+   `bind`: `ParsedProgramBuilder.bindParts`, each language arranging its part, `JavaToExpression.arranged`,
+   `PythonToExpression.arranged`).
+3. **`ProgrammingStateBeExpression` → state:** `ProgrammingStateTextBased.of(program, language)` and
+   `ProgrammingStateSnapStructured.of` apply their [writing patterns](#writing-patterns), then write (Snap also records
+   its meta information). The written text is read by the parse step ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D2);
+   other printed text is never read back.
 
-| Responsibility | Location under `vm` |
+There are no language-to-language converters: every conversion and every run in another language goes through
+`BeExpression`, the single source of truth. What it cannot represent is unsupported; what it holds survives every round
+trip unless a writing pattern changes it with a warning; any other loss is a bug (`CrossLanguageRoundTripSpec`,
+`CorpusRoundTripSpec`).
+
+States carry their `availableDependencies`; edits and all three converters keep them, and views read them from the state.
+
+### States and what converts to them
+
+A `ProgrammingState` is `ProgrammingStateTextBased`, `ProgrammingStateSnapStructured`, `ProgrammingStateBeExpression` or
+`PseudoProgrammingState` ([state model](../tmp/pipeline-refactor/STATE_MODEL.md)). A `ConvertibleToProgrammingState`
+(raw text `TextBasedProgramModule`/`RawProgram`, `GdpDeployedData.DeployedAnswer`, `CodeComponentEditorState`) becomes
+one only through `ProgrammingStateConverter.convert(convertible, language, dependencies)` (`ConvertibleReading`, cached):
+one step per kind (`convertible-raw-text`; `convertible-gdp-deployed` with a notice; `convertible-editor-commit`, the
+drafts committed as a forced commit, rewrites reported, uncommittable drafts reported as a loss), converters 2 and 3 for
+another language, then `convertible-dependencies`. The `ConvertedState` holds the state and the dependencies it yields:
+`added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called but not depended on), `unknown`.
+
+| Raw text | State |
 | --- | --- |
-| Source stages for Java, Python and Snap | `parsing.source` |
-| Shared Java/Python model and binding | `conversion.parsed` |
-| Language adapters | `conversion.javaexpression`, `pythonexpression`, `snapexpression` |
-| Printers and module layout | `conversion.printing`, `expressionjava`, `expressionpython`, `expressionsnap` |
-| Class hoisting / structured states | `conversion.structured` |
-| Lossless Snap XML writer / program mapping | `conversion.snapmodelxml`, `turtlestitchexpression` |
-| SQL blocks | `conversion.sqlblocks` |
+| one `.java`, `.py` or Snap `.xml` module | converter 1 |
+| one `.evacode` module | the state its JSON serializes (fails beside other modules) |
+| Java (`.java`, `.jsh`) and Python modules, also a lone `.jsh` | text-based, as written; `.java`/`.py` modules read by `readState` under their ids (verbatim library classes become that library, blank modules are left out) |
+| Snap beside other modules | the shared tree (`Pipelines.rawToBe`), with a notice |
 
-The offered Turtle commands are the shared subset in `TurtleCommand.turtleClass`, with real Python `turtle` names
-and a generated Java implementation. Stitch commands, custom arc functions and queries misrepresented as commands
-are excluded. Use `circle(radius, extent, steps)` for arcs/polygons. Exported Java supports `#RRGGBB`/`#RGB` colours
-and common named colours; movement, pen settings, dots and reset are retained.
+`ModuleConversion`: `convertModule` rewrites one module in another language under the same path (`module-language`);
+`mergeModules` writes all modules as one Java or Python module (`modules-merge`, definition-only modules first) and
+refuses when several modules define the same class or function arity; nothing is dropped or renamed.
 
-## Neutral object model
+A `PseudoProgrammingState(convertible, hash)` holds a convertible unconverted (deployed GdP answers; TEMPORARY editor
+states with drafts left after a forced commit). Readers use `ProgrammingState.readable` (converts without writing);
+`ProgrammingState.settled` converts an editor state once the latest answer is committed; deployed answers convert only on
+the student's request. `ConvertibleReadingSpec`.
 
-`BeExpression` represents definitions, calls, values and control flow independently
-of source language. `BeFunctionCall.target` distinguishes free calls, static methods,
-instance methods and constructors; receivers and members are explicit nodes. Printers
-supply target syntax such as Python's `self`. The tree contains no metadata that selects alternate semantics.
+### Text is the state
 
-Drawing and console execution are described in [analysis and execution](program-analysis-and-execution.md):
-every language is drawn by the BeExpression interpreter and run (the editor's run button, unit tests) as the Python
-printed from its BeExpression; there is no separate Java runtime. Declared types keep their kind: Java `int`, `long`,
-`short`, `byte` and Python `int` become `BeDataType.Int` and print as `int`, Java `double`/`float` and Python `float` become
-`Numeric` (`double`/`float`); inferred types of unannotated Python stay `Numeric`. Java keeps integer division and
-remainder; true division of two whole numbers prints as `(double) a / b`, which the parser reads back as division. The
-shared numeric type has no fixed width, so `int` overflow is not preserved (conversions warn). Snap shows the truncation
-`int(x)` of a repeatable number as `sign of x × floor of (abs of x)` and reads that pattern back as `int(x)`, so
-whole-number division keeps truncating towards zero (`-7 / 2` is `-3`) through Snap. Snap has no types; its code-mapping headers,
-which Snap loads and saves unchanged and shows only with its hidden codification setting, keep them
-([`SnapTypeHeaders`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapexpression/SnapTypeHeaders.scala)):
-a custom block's `<header>` holds its signature (`def koch(laenge: float, tiefe: int) -> int:`) and the scene's
-`<headers>` a `variables` entry with one `name: type` line per program variable. Missing or damaged entries are
-ignored, so projects from Snap's own editor read numbers as `float`. `NativeSnapFormatSpec` checks that the bundled
-editor keeps them. Names compare by their
-parts (`Main` and `main` are one name), so Python prints no `main` entry function for a program with a class `Main`. The Java parser's input
-is bounded by `JavaInputLimits`. Snap rejects object features without a supported representation. Source frontends own interpretation and
-validation, printers own syntax: unsupported features are rejected or represented explicitly,
-never silently dropped, and UI components do not duplicate conversion dispatch. Extend supported
-subsets with semantic round-trip tests, not alternate interpreters or source replay.
+A Java or Python state's text is its central source of truth ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D9): saved,
+downloaded and loaded again, the text is all that remains. Internal forms (the cached Parsed layer, `RawProgram`) derive
+from the text and add nothing to it; there is no meta information beside it. What a language cannot show, its writer
+changes explicitly and reports ([writing patterns](#writing-patterns)); the change stays on the way back. Snap is the one
+exception: its `SnapStateMetaInformation` keeps types, variable places and visibilities in the project's scene header
+([state meta information](programming-state-meta-information.md)).
+
+`convertToLanguage(state, language)` (`StateConversion`) is cached per state and language, readings per `RawProgram`
+(`Pipelines.rawToBe`) and Snap document (`Pipelines.snapDocumentToBe`); the state's `toJavaState`, `toPythonCode`, … are
+these results, throwing on failure.
+
+### Code locations (under `it.evadid.vm`)
+
+| Responsibility | Location |
+| --- | --- |
+| Public API: Layer 0, reading, converting, writing, views, main methods, analyses | `conversion.ProgrammingStateConverter` |
+| Route assembly (`private[conversion]`): layer order, caches, module merging, binding; states, convertibles, modules | `conversion` (`Pipelines`, `StateConversion`, `ConvertibleReading`, `ModuleConversion`, `SourceSteps`, `WritingSteps`) |
+| Editing on top of the converter: shared tree, program text, commits | `editing.tree`, `editing.text`, `editing.commits` |
+| Layer 0 | `conversion.project` |
+| Layer types (`Phase`, `Origin`, `PhaseRewrite`, `Pipeline`, `CodeLexer`; public `PipelineResult`, `SourceSpan`, `StructurePath`, `SourceText`) | `conversion.layer` |
+| Frontends, syntax trees, grammars, writers per language | `conversion.javacode`, `conversion.pythoncode`, `conversion.snapcode` |
+| Language-independent layer, built-in spellings, binding | `conversion.neutral`, `conversion.intrinsics`, `conversion.binding` |
+| Views (declarations, UML, layout-free comparison), libraries | `conversion.views`, `conversion.dependencies` |
+| Writing a project, writing patterns, module layout | `conversion.writing`, `conversion.printing` |
+| Snap blocks, mapping and lossless XML; SQL blocks | `conversion.snapexpression`, `conversion.snapmodelxml`, `conversion.turtlestitchexpression`, `conversion.sqlblocks` |
+
+**Writing:** one writer per language, reached only through `ProgrammingStateConverter` (`writtenModule`,
+`toSnapDocument`, `fragment`, `toRaw` for [projects](programming-project-formats.md#writing-a-project)). Each applies its
+[writing patterns](#writing-patterns), then matches once over `BeExpression` and writes the Normalized form reading
+produces (`i = i + 1`, not `i++`). Snap writes its document (`be-to-snap`), then XML (`be-to-snap-xml`). Round trips
+compare layout-free Normalized programs (`Pipelines.rawComparable`; `WritingRoundTripLawSpec`).
+
+## Numbers, text and names
+
+`BeExpression` is language-independent (`BeFunctionCall.target` tells free calls, static and instance methods and
+constructors apart). Every language is drawn by the BeExpression interpreter and run as the Python printed from it
+([analysis and execution](program-analysis-and-execution.md)); there is no Java runtime.
+
+- **Types:** Java `int`/`long`/`short` and Python `int` are `BeDataType.Int`; `double`/`float` are `Numeric`;
+  integer-preserving arithmetic keeps `Int`, mixed operands widen, decimal slots widen explicitly (`3.0`, `float(n)`).
+  Java `char` and `byte` are unsupported.
+- **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
+- **Division:** Java keeps integer division (known 32-bit operands, constant divisor other than `0`/`-1`); true division
+  of whole numbers is `(double) a / b`. `int` overflow is not preserved (documented, not reported).
+- **Names** compare by their parts (`Main` and `main` are one name); capitals keep their spelling
+  (`NamingStyle.isConstant`). Snap's types come from its meta information.
+
+Frontends own interpretation and validation, writers own syntax: unsupported features are rejected or represented
+explicitly, never dropped. Extend the subset with round-trip tests.
 
 ## Libraries and built-ins
 
-`BeIntrinsic` identifies built-in behavior independently of names. `BeDependency`
-holds library definitions; `KnownDependencies` supplies them. Printers add required
-libraries, and parsers mask only exact definitions (ignoring layout). Edited copies
-remain user code. `JavaSpelling` owns Java operator/built-in spellings in both directions.
+`BeIntrinsic` identifies built-in behavior independently of names; `BeDependency` holds library definitions
+(`KnownDependencies`). Java classes that are a library's class verbatim (`JavaLibraryClasses`) and Python library code
+(`PythonLibraryCode.masked`) are the library's; edited copies are user code. `IntrinsicSpellings` defines each built-in
+once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
+Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
+definition of that name shadows them. Console output is one table, `SystemFunctionality.outputs`.
 
-Unresolved paths bind to `BeUnknownDependency`: for example, `System.out2.println(x)`
-requires a root `System`, an `out2` attribute and its receiver's method. Generated
-stubs make the exported structure compile; they do not implement unknown behavior.
+- `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
+  is unsupported, Snap has no inline output.
+- The gutter shows calls bound to built-ins (`ConversionAnalysis.intrinsics`, meanings from `IntrinsicMeanings`, e.g.
+  `forward(10)` → "turtle command forward"), from the binder's records, not the text.
+- Unresolved paths bind to `BeUnknownDependency` (`System.out2.println(x)`).
 
-### Exercise environments
+### A state is self-contained
 
-`ProgrammingEnvironment` selects available libraries. `state.inEnvironment(env)`
-shares derivations for that environment; ordinary state projections use all libraries.
-Exercises pass their environment to graders, Eva conversions and worker analysis.
-Language operators/built-ins always exist; unavailable library calls bind as unknown
-code. Snap's palette controls available blocks. See `ProgrammingLibrary` and
-`ProgrammingExerciseEnvironment` for library names and exercise defaults.
+A state's library calls bind only to its own dependencies; calls of other libraries are unknown dependencies. Operators
+and built-ins always exist, optional libraries (turtle, `fetchText`; `KnownDependencies.libraryOf`) only through a
+dependency. Exercises configure their answers' dependencies (`updateDependencies`); graders, previews, conversions and
+the worker take the state alone. Text read without a context depends on nothing (a lone `forward(10)` is unknown);
+`calledLibraries` reports known libraries called without adding them. Diagrams draw the state's libraries
+(`libraryUmlDiagram`) and unknown dependencies (`unknownUmlDiagram`) as separate boxes.
 
-## Lists and arrays
+## Lists, sets and dictionaries
 
-Lists are objects of the built-in class `List` ([`ListFunctionality`](../modules/core/shared/src/main/scala/it/evadid/vm/modules/ListFunctionality.scala)):
-two constructors (`BeIntrinsic.ListOf` from items, `ListFilled` with *n* copies of a value) and the methods `get`, `set`,
-`append` and `length`, typed per call by `BeDataType.ListType(element)`. Each language's existing converters read and
-print them; Java arrays are lists too:
+Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunctionality`, `DictFunctionality`), typed
+`ListType`, `SetType`, `DictType`; Java arrays are lists. Python is written first:
 
 | | Python | Java | Snap |
 | --- | --- | --- | --- |
-| type | `list[int]` | `List<Integer>`, `ArrayList<Integer>`, `int[]` | `list[int]` in the `variables` header |
-| new | `[1, 2]`, `[0] * n` | `new ArrayList<>(List.of(1, 2))`, `{1, 2}`, `new int[n]`, `Collections.nCopies(n, 0)` | `list`, `reshape 0 to n` |
-| read, replace | `xs[i]`, `xs[i] = v` | `xs.get(i)`, `xs.set(i, v)`, `xs[i]`, `xs[i] = v` | `item (i + 1) of`, `replace item` |
-| append, count | `xs.append(v)`, `len(xs)` | `xs.add(v)`, `xs.size()`, `xs.length` | `add … to`, `length of` |
+| list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()` | `list`, `item (i + 1) of`, `add … to` |
+| set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
+| dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
+| loop | `for x in xs:` | `for (int x : xs)` | `for each item in list` |
 
-Indices count from 0; Snap's positions are shifted where Snap is read and written. `new int[n]` holds the type's
-default (`0`, `False`); `new ArrayList<>(n)` only reserves room, so it is empty, as in Java. Whole-number literals make
-`int` lists; Java prints casts only where a `double` meets an `int` item or index. Indexing a value not known to be a
-list stays unsupported (and is marked in the source). The interpreter keeps lists in a per-run store, so assigned and
-passed lists are shared and changes show everywhere. Python's literal negative indices count from the end
-(`xs[-1]` is `xs[len(xs) - 1]`, Java `xs.get(xs.size() - 1)`); computed indices keep the shared meaning. Not yet
-supported: arrays of arrays, slices, removing items and iterating with `for x in xs`. `ListConversionSpec` and `CrossLanguageRoundTripSpec` cover lists.
+- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists only
+  (`NeutralExpression.Index.fromEnd`). Collections are mutable, insertion-ordered, shared by reference; reading a missing
+  key or resizing while iterating stops the run.
+- New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
+  copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
+- Not supported: arrays of arrays, slices, symmetric difference, strict subsets, deleting list items, `d.get(k)` without
+  default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
 
-## Loops
+`ListConversionSpec`, `SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec`.
 
-`ParsedStatement.countingLoop` lowers both languages consistently: unused literal
-counters become `BeRepeatNr`, unit steps become inclusive `BeFor`, and other steps
-become initialization plus `BeWhile`. Empty literal ranges remain empty; mutable
-bounds/counters must preserve their original behavior. `CountingLoopSpec` and
-`ParsedStructureSpec` cover these decisions.
+## Loops, functions and the interpreter
 
-## Modules and the shared interpreter
-
-`BeModule[C]` owns typed library calls, intrinsic identities and dependency definitions
-for Turtle, NumberList and Sudoku. `BeProgramInterpreter` executes startup or a chosen
-`ProgramEntry` on a `DataWorld`, recording module calls in order. Expression calls run
-before their consumer; boolean operators short-circuit and recursive calls isolate locals.
-
-```scala
-state.toBeExpression.moduleCommands(BeModules.Turtle)
-run.completedModuleCommands(BeModules.NumberList) // refuses partial executions
-```
-
-Snap module blocks use ordinary runnable definitions and saved data. Import recognizes
-them as library functionality; export restores them. `turtleCommandExecutionInfo`
-provides the shared turtle status and commands used by drawing and grading.
-
-## Types of untyped functions
-
-`ParsedTypeInference` combines call-site and usage evidence for unannotated parameters
-and return values. Explicit annotations survive; conflicting evidence remains `Any`
-(Java `Object`). Snap numeric types do not preserve Java's integer/double distinction.
-
-## Functions that return a value
-
-Declared results round-trip between Java and Python. Snap uses reporter/predicate
-blocks, with `report` ending the function. Unused reporter results, bare returns and
-undeclared return types without a supported Snap form are rejected. See
-`ReturningFunctionConversionSpec` and `ParsedTypeInferenceSpec`.
+- **Loops:** `NeutralStatement.countingLoop` lowers both languages alike (`BeRepeatNr`, inclusive `BeFor`, else
+  `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. Where Python's
+  loop variable is used after the loop, Java copies a fresh counter into it (`for (int j2 = 0; …) { j = j2; … }`), which
+  reads back as the loop over `j` (`CountingLoopSpec`).
+- **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
+  `Object`). Annotate list parameters of functions only a test calls.
+- **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
+- **Overloads** are told apart by parameter count (`CallBinding`); same-arity and constructor overloads are unsupported
+  (`JavaUnsupported.overloads`). Snap keys them `draw/1` (`SnapMetaHeader.functionKey`); Python's writing pattern
+  `python-overloads-renamed` names them `draw_1`, which stays (`OverloadedMethodsSpec`).
+- **Interpreter:** `BeModule[C]` owns typed library calls (turtle, console); `BeProgramInterpreter` runs startup or one
+  function, recording module calls in order (`state.toBeExpression.moduleCommands(BeModules.Turtle)`,
+  `run.completedModuleCommands(BeModules.Turtle)`, which refuses partial executions).
 
 ## Unfinished and unsupported source
 
-`BeExpressionUnparsable` retains unreadable source; `BeExpressionUnsupported` retains
-recognized constructs without a shared form. Native editing preserves both.
-Cross-language conversion rejects the first such construct with its category and
-available source location, rather than returning a partial program. Malformed XML
-fails syntax validation. Drawing stops at placeholders. `IncompleteSourceConversionSpec`
-checks every language pair.
+Syntax trees hold the program as written, including what has no shared form; only broken text is a node of its own
+(`JavaUnparsable`, `PythonUnparsable`; in `BeExpression`, `BeExpressionUnparsable` and `BeExpressionUnsupported` with a
+reason). Node families are typed by layer ([`Phase`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Phase.scala)),
+each layer change a total `PhaseRewrite`: Normalizing removes shorthand (`x op= y`, `++`, `a < b < c`) and lifts a Java
+method declared inside a method to `outer_inner` (`LiftNestedMethods`); Adjusting removes what never has a shared form
+(`JavaUnsupported`, `PythonUnsupported`). Readable code never fails reading: what cannot be represented becomes an
+unsupported part at the smallest statement or expression; converting fails at the first one with its location, drawing
+stops at placeholders (`UnsupportedPartsSpec`, `IncompleteSourceConversionSpec`).
 
 ## Entry points and empty programs
 
-`ModuleLayout` gives startup one canonical form: Snap's green flag, Java's static
-`Main.main`, and a called Python `main`. Object classes precede module code. Literal
-module initializers may become fields; other initialization stays in execution order.
-Python module assignments retain annotations and `global` declarations. A parameterless
-`main` called once as the final top-level statement lowers back to startup.
+A program starts with its entry function ([`EntryFunction`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/printing/EntryFunction.scala)),
+a parameterless `main` startup calls once, last:
 
-Each detached Snap script becomes its own reserved, uncalled function (`unused_code`,
-`unused_code_2`, … in Python; `unusedCode`, `unusedCode2`, … in Java; see `BeProgram.unusedCodeName`)
-and exports as a separate loose script, so scripts are never merged. Empty source remains an empty program across all conversions, including
-a green flag in Snap. `StructuredProgrammingStateSpec` tests these contracts.
+| | Python | Java | Snap |
+| --- | --- | --- | --- |
+| entry function | `def main()` + final `main()` | `main(String[] args)`; loose `.jsh` code is its body | the green flag script |
+| program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
+| locals of `main` | `main`'s variables | `main`'s variables | other project variables |
 
-Language-specific spellings are printer concerns: Snap slots hold a string's text (never its
-quoted literal), `join`/`say`/`pick random` map to text `+`, printing and the shared `random()`
-built-in, and Java uses `Math.*` where Python imports from `math`/`random`.
-`NativeSnapRoundTripSpec` runs a project saved by native Snap through Python and Java.
+An empty program stays empty everywhere. `ModuleLayout` places definitions in [definition order](#python-definition-order)
+and the rest in `main`; Java writes global code as `public class Main` (`MoveMainMethodsToGlobalCode`); Snap dissolves the
+entry function into the green flag (`EntryFunction.lowered`). Detached Snap scripts become uncalled functions
+`unused_code`, `unused_code_2`, … (`BeProgram.unusedCodeName`), written apart in
+[archives](programming-project-formats.md#writing-a-project). Variables keep place, type and initialization order on
+every route (`VariablePlacementRoundTripSpec`).
 
-## Project downloads
+### Python definition order
 
-`ProjectExport` produces BlueJ Java projects, Python `main.py`, Snap XML or the Eva expression
-state (`ProgrammingState.serializer` JSON) with required libraries and exercise data; file endings
-are `ProgrammingLanguage.fileEnding` (`java`, `py`, `xml`, `evacode`). Single-file projects download
-as that file, others as a ZIP (`ZipArchive`). `InfoUtil.downloadName` names every download (time, then subject).
+Python runs a module top to bottom, `BeExpression` has no such order. Writing Python and joining classes in the editors
+use one rule, [`DefinitionOrder`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/DefinitionOrder.scala):
+imports, then definitions (`def`, `class`, assignments whose value calls nothing), then script statements, each keeping
+relative order. A definition stays among the script statements when it uses or rebinds a name an earlier script
+statement bound or used, or calls a module function after one: after `n = int(input())`, `class Grid: size = n` stays.
+The writer applies it to `BeExpression` (`ModuleLayout`), editors to the Parsed tree (`PythonDefinitionOrder`); an
+opened answer is reordered once ([commits](code-component-editor-commits.md#commits)):
+
+```
+as typed          in definition order
+print(1)          class Box:
+class Box:            pass
+    pass          print(1)
+print(Box())      print(Box())
+```
+
+### Main methods
+
+`ProgrammingStateConverter.mainEntries(state)` lists where a run can start (the green flags) as
+[`MainEntry`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/MainEntry.scala)s: a `path` (e.g.
+`[class Second, function main(String[])]`), the `module` and the signature's `span`.
+
+- Java ([GOALS.md](../tmp/pipeline-refactor/GOALS.md) D7): each class's `static void main(String[])`; later ones become
+  the uncalled `main2`, `main3`, … (`JavaToNeutral.startName`).
+- Python: at most one, the `main()` or `Main.main()` the module code's last statement calls without arguments.
+
+`withEntry(state, path)` makes startup call the chosen start (`EntryFunction.startingAt`); the interpreter and the run's
+Python start from it.
+
+## Applied patterns and diagnostics
+
+Every conversion returns a [`PipelineResult`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/PipelineResult.scala):
+the output or the failing step, with each step's diagnostics (`Message`, `Loss`, `AppliedPattern`) in order, by
+`PipelineLayer` (`byLayer`); `notices` is what the editor shows after a language switch. Patterns have stable
+`PatternId`s and no inverse (writers write the form they produce); every Java and Python node has an
+[`Origin`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Origin.scala) (`Source(module, span)` or
+`Replaced(pattern, of)`), so locations point at the source. `readingPatterns(language)` lists them; a selection:
+
+| Reading | Layer | Patterns | Relevant |
+| --- | --- | --- | --- |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-lift-nested-methods` | yes |
+| | | `java-move-main-methods-to-global-code` | no (the user's decision) |
+| | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard` | yes |
+| | | `python-print-to-error-stream` | no (written back) |
+| Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
+| | Adjusted | `snap-timed-speech`, `snap-unsupported-block` | yes |
+| all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
+
+**Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or
+written back; unsupported parts are relevant. The [conversion analysis](#conversion-analysis) keeps only relevant
+applications: gutter notes show what could change later; buttons warn only of what that action changes now; forced
+commits, conversions and runs report the rewrites they apply, while automatic commits commit `Easy` drafts as typed and
+never warn ([commits](code-component-editor-commits.md#commits)). Student messages are `PipelineMessage`s (English and
+German). `ConversionDiagnosticsSpec`, `SnapPhasesSpec`.
+
+## Writing patterns
+
+The writer's counterpart of reading patterns: what a target cannot hold is changed explicitly before writing and
+reported. A [`WritingPattern`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala)
+has a stable id, English and German descriptions and `rewrite: BeExpression => BeExpression` with a message per change;
+each is its own Writing-layer step before the writer (`LanguageWriter.patterns`, `prepared`), reporting unlocated
+`AppliedPattern`s. A change the writer's syntax makes (Java's joining) only reports. Changes are not undone on reading
+back ([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
+
+| Writer | Pattern | Change, with a warning |
+| --- | --- | --- |
+| Java | `java-printed-values-joined` | printing several values prints one text joined with spaces |
+| Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
+| | `python-package-members-public` | package-private members become public |
+| | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
+| Snap | `snap-comments-dropped` | comments are removed |
+
+All are relevant (the [conversion analysis](#conversion-analysis) and the switch notice report them).
+`WritingPatternsSpec`, `VisibilityRoundTripSpec`.
+
+## Reading text as written
+
+Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: `readState`/`convert`, then
+`read`/`toBeExpression`, `parse` for the Parsed layer, `snapDocument` for Snap XML. Editors read a single text with
+`source(text, language)`, a treeless [`SourceView`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/SourceView.scala)
+(declarations, unreadable spans, definitions with paths and spans).
+
+- **One route for both text languages:** [`Pipelines.TextReading`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/Pipelines.scala),
+  instantiated as `Pipelines.java` and `Pipelines.python`; nothing else picks a language's reading.
+- **Per module as long as possible:** module-local steps (`TextFrontend.local`) are cached per module; steps needing
+  other modules' facts (`TextFrontend.resolving`: `JavaFrontend.inProgram`, `PythonFrontend.inProgram`) are cached per
+  module and facts, so editing a method body rereads only its module (`PipelinesSpec`). Parts are then joined
+  (`java-join-modules`, `python-join-modules`), merged across languages (`neutral-merge`) and bound in one context, so
+  Java and Python call each other (`CrossLanguageCallsSpec`).
+- **Text details:** one lexer (`layer.CodeLexer`); unfinished text stays as unparsable nodes (`JavaInputLimits` caps
+  input before the grammar); Python's spans come from `PythonSourceText`'s offset map, never from searching text. The
+  structure editors' owners come from `ParsedProgram.classes` (`ProgramOwners`; edits replace only their read range).
+- **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
+- **Analyses take states and expose no trees:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`,
+  `redeclaredLocals`, `definitionPaths` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
+  text as written); `RawProgram` is Layer 0 only.
+
+`SourceViewSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`.
+
+## Conversion analysis
+
+`ProgrammingStateConverter.conversionAnalysis(state, targets)`
+([`ConversionAnalysis`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ConversionAnalysis.scala)) tells
+editors what converting does: `reading` (relevant reading patterns) and per target `Blocked(error, message)`, `Lossless`
+or `WithChanges`. Each `ConversionChange` keeps layer, step, kind, message, `location` and the innermost definition's
+path; `intrinsics` are information only. It is serializable and runs in the analysis worker
+(`WorkerCommands.conversionAnalysis`).
+
+A [`StructurePath`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/StructurePath.scala) names a
+definition by its enclosing definitions, e.g. `[class Main, function draw(int)]`, Python module code `[module __main__]`;
+paths do not shift when other text changes (`definitionPaths(state)`, `UmlClassDiagram.entityOf`).
+
+## Snap reading and shared semantics
+
+Snap is parsed by `SnapFrontend.parse`, lowered by `SnapToNeutral` (custom blocks to functions, green flag to the entry
+function, detached scripts to `unused_code…`, `Owner.member` names to static classes) and bound like every language
+(`Pipelines.snapToBe`). Its state is the lossless document (`SnapScalaModel.Document`); `SnapProgram` adds a program
+view and the meta information; untyped variables take types from assigned values (`SnapVariableTypes`).
+
+`vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
+integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text.
+
+The corpora in `vm/conversion/roundtrip` check normalized trees, writing fixpoints and interpreter behavior in each
+language and through the other (`CorpusRoundTripSpec`); JVM `ExternalExecutionSpec` runs written programs with `javac`
+and `python3`; `tools/dev/snap-conversion.browser.test.mjs` checks the bundled Snap runtime.

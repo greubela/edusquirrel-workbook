@@ -11,7 +11,7 @@ import it.evadid.core.datastructures.vectorShapes.helper.{AlignmentInParent, Ren
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPath.BuilderBasedSvgPath
 import it.evadid.core.datastructures.vectorShapes.svg.{SvgPath, SvgPathBuilder}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.editing.{BeNodePath, BeSequenceSlot}
+import it.evadid.vm.editing.tree.{BeNodePath, BeSequenceSlot}
 
 /** What an interactive element of a block drawing stands for. */
 enum BlockRole {
@@ -21,6 +21,8 @@ enum BlockRole {
   case Slot(slot: BeSequenceSlot)
   /** A value (parameter, repeat count, assigned value) edited as an expression. */
   case Value(path: BeNodePath)
+  /** The variable an assignment at `path` sets, chosen among the known variables. */
+  case Target(path: BeNodePath)
 }
 
 /** Paint, font and editor role of one block element. Blocks manage their own spacing: no default padding. */

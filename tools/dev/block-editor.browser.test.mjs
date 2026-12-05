@@ -1,6 +1,6 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import {mkdir, readFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import {chromium} from 'playwright';
@@ -11,6 +11,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 /** Drags with real pointer events from the centre of one element to the centre of another. */
 async function drag(page, from, to) {
+  // The library scrolls: its later entries are dragged once scrolled into view, as a learner would.
+  await from.scrollIntoViewIfNeeded();
   const start = await from.boundingBox();
   const end = await to.boundingBox();
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -71,16 +73,13 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await popup.waitFor({state:'detached'});
     await editor.locator('.block-editor__drawing text', {hasText:/^42$/}).waitFor();
 
-    await mkdir(path.join(root, 'tmp/work/browser-tests'), {recursive:true});
-    await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor.png')});
-
     // A program block dropped on the library is removed.
     await drag(page, statements.first(), editor.locator('.block-editor__library'));
     await page.waitForFunction(count => document.querySelectorAll('dialog[open] .block-editor__drawing [data-block-role=statement]').length === count, initial);
 
     // A loop dragged to the end accepts a command in its body; its count must be a whole number.
     const slots = editor.locator('.block-editor__drawing [data-block-role=slot]');
-    await drag(page, editor.locator('.block-editor__template', {hasText:'REPEAT-TIMES'}), slots.last());
+    await drag(page, editor.locator('.block-editor__template', {hasText:'times'}), slots.last());
     await page.waitForFunction(count => document.querySelectorAll('dialog[open] .block-editor__drawing [data-block-role=statement]').length === count + 1, initial);
     const loopBody = slots.nth(await slots.count() - 2);
     const start = await forward.boundingBox();
@@ -88,7 +87,6 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
     await page.mouse.down();
     await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, {steps:10});
-    await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor-dragging.png')});
     await page.mouse.up();
     // The body's command is the last one drawn with the template's default distance.
     await editor.locator('.block-editor__drawing [data-block-role=value]', {hasText:/^100$/}).last().click();
@@ -105,7 +103,13 @@ test('the Eva block tab inserts, moves, removes and edits blocks of the central 
     await input.fill('add(3+5, 3)');
     await input.press('Enter');
     await editor.locator('.block-editor__drawing [data-block-role=value]', {hasText:/^8$/}).waitFor();
-    await editor.screenshot({path:path.join(root, 'tmp/work/browser-tests/block-editor-loop.png')});
+
+    // A dropped new variable asks for its name and type and starts with the type's default value.
+    await drag(page, editor.locator('.block-editor__template', {hasText:'new variable'}), slots.first());
+    await editor.locator('.block-editor__variable-name').fill('steps');
+    await editor.locator('.block-editor__variable-type').selectOption('decimal');
+    await editor.locator('.block-editor__variable-popup .block-editor__popup-apply').click();
+    await editor.locator('.block-editor__drawing [data-block-role=target]', {hasText:'steps'}).waitFor();
 
     // The other editors see the block edits.
     await dialog.getByRole('tab', {name:'Python'}).click();

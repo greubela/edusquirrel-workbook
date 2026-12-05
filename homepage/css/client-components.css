@@ -64,6 +64,10 @@
 .svg-highlight-path { fill: none; stroke: var(--color-yellow-7); stroke-width: 6px; opacity: 0.5; pointer-events: none; }
 
 .be-program-snap-renderer--editor > .snap-keyboard-handler { opacity: 0; pointer-events: none; }
+/* Morphic parks its shared keyboard textarea on the body at the page position where the first block preview was
+   drawn, and browsers may focus it later (Safari and Firefox autofocus it when a clicked tab keeps no focus). Fixed to
+   the viewport, its focus never scrolls the page back there. Eva's Snap editor moves it below its canvas. */
+body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 0 !important; }
 
 /* Language picker flag artwork. */
 .flag-fill-black { fill: var(--color-flag-black); }

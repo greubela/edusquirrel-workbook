@@ -14,6 +14,9 @@ import com.raquo.airstream.state.Var
 import scala.util.Try
 
 class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.code.EditorDomSuite {
+  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
+    it.evadid.workbook.abstractions.InteractionFormat.referenceOf(it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat, state)
+
   private def coverage(commands: List[TurtleCommand[Double]], target: TurtleGraphic) =
     TurtleDrawingGrading.assess(commands, target, TurtleDrawingPolicy.Coverage)
 
@@ -27,7 +30,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
       ("forward(5)\nforward(5)", "M0 0 L10 0"),
       ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
     Future.traverse(cases) { (code, path) =>
-      val source = ProgrammingState.fromRaw(code, Python)
+      val source = ProgrammingState.fromRaw(code, Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(TurtleDrawingPolicy.values.toList) { policy =>
         val visual = TurtleDrawingGrading.assess(source.toBeExpression.turtleCommandExecutionInfo.completedCommands, target, policy)
@@ -41,11 +44,11 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
   }
 
   private def previewAssessment(state: ProgrammingState): Try[TurtleDrawingGrading.Assessment] =
-    CompareShapePreview(pageInfo, Var(state).signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), TurtleDrawingPolicy.Strokes, it.evadid.vm.conversion.dependencies.ProgrammingEnvironment.all)
+    CompareShapePreview(pageInfo, Var(state).signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), TurtleDrawingPolicy.Strokes)
       .assessment(it.evadid.vm.analysis.ProgramAnalysis.of(state))
 
   test("previews compare the analysed commands as graders compare the state") {
-    val state = ProgrammingState.fromRaw("forward(12)", Python)
+    val state = ProgrammingState.fromRaw("forward(12)", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     val target = TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0")
     val commands = it.evadid.vm.analysis.ProgramAnalysis.of(state).completedCommands.toOption.get
     TurtleDrawingPolicy.values.toList.foreach { policy =>
@@ -57,17 +60,17 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
 
   test("preview conversion retains Java drafts it cannot display") {
     List("class Drawing {").foreach { code =>
-      val state = ProgrammingState.fromRaw(code, Java)
-      val fingerprint = state.fingerprint()
+      val state = ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      val fingerprint = reference(state)
       assert(previewAssessment(state).isFailure)
-      assertEquals(state.fingerprint(), fingerprint)
+      assertEquals(reference(state), fingerprint)
       assertEquals(state.toJavaCode, code)
     }
   }
 
   test("shape preview evaluates complete Java classes through the shared expression tree") {
     val code = "class Drawing { static void main(String[] args) { Turtle.forward(12); } }"
-    val state = ProgrammingState.fromRaw(code, Java)
+    val state = ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
     val assessment = previewAssessment(state).get
     assert(assessment.matches)
     assertEquals(state.toJavaCode, code)
@@ -76,7 +79,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
   }
 
   test("shape preview assesses supported turtle commands") {
-    val assessment = previewAssessment(ProgrammingState.fromRaw("forward(12)", Python)).get
+    val assessment = previewAssessment(ProgrammingState.fromRaw("forward(12)", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).get
     assert(assessment.matches)
     assert(assessment.scene.lines.forall(_.result == LineResult.Correct))
   }

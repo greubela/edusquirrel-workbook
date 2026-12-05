@@ -16,7 +16,6 @@ import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.conversion.expressionpython.BeExpressionToPythonString
 import it.evadid.vm.naming.NamingStyle.SnakeCase
 
 import scala.annotation.tailrec
@@ -55,7 +54,7 @@ object BeExpressionToFlowchart {
 
   def defaultLabel(expression: BeExpression): String = {
     try {
-      val source = BeExpressionToPythonString(English, skipUnparsable = false).forExpression(expression)
+      val source = it.evadid.vm.conversion.ProgrammingStateConverter.fragment(expression, it.evadid.core.datastructures.language.AppLanguage.Python, English)
       val printed = expression match {
         case _: BeDefineFunction | _: BeDefineClass => source.linesIterator.nextOption().getOrElse(source)
         case _ => source
@@ -121,6 +120,10 @@ object BeExpressionToFlowchart {
         val test = node(name + (if down then " >= " else " <= ") + label(repetition.end), NodeKind.Decision, Some(repetition))
         loop(test, repetition.body, next, Some(name + (if down then " -= 1" else " += 1")))
         process(name + " = " + label(repetition.start), test)
+      case repetition: BeForEach =>
+        val test = node(repetition.variable.name.getNameIn(English, SnakeCase) + " in " + label(repetition.collection), NodeKind.Decision, Some(repetition))
+        loop(test, repetition.body, next, None)
+        test
       case returned: BeReturn => process(label(returned), end, Some(returned))
       case _: BeSingleLineComment => next
       case other => process(label(other), next, Some(other))

@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
@@ -112,7 +114,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("a Java hint sends one feedback command whose prompt holds the task, numbered source lines and no checks") {
     val backend = new LlmBackend(reply)
-    val element = exercise(ProgrammingState.fromRaw(source, Java))
+    val element = exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries))
     val configuration = Some(LlmConfiguration("https://llm.example/chat", "tutor-model", Some("session-key")))
     element.hint(context(backend, configuration = configuration)).map { result =>
       assertEquals(backend.routed.now(), Set("feedback-llm-request"))
@@ -133,7 +135,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assertEquals(prompt("checks").arr.toList, Nil)
       assertEquals(prompt.obj.keySet.toSet, Set("feedbackLanguage", "task", "source", "checks"))
 
-      assertEquals(result.forState, ProgrammingState.fromRaw(source, Java): ProgrammingState)
+      assertEquals(result.forState, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries): ProgrammingState)
       assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(
         German -> "1. What does sum return when a is smaller than b?"))), "identifier backticks are removed")
       val accepted = ujson.read(result.additionalInformation.get.completeHistory.messages.head.text)
@@ -143,7 +145,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("the stored hint is reused for the same answer without a second command") {
     val backend = new LlmBackend(reply)
-    val element = exercise(ProgrammingState.fromRaw(source, Java))
+    val element = exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries))
     val ctx = context(backend)
     for {
       first <- element.hint(ctx)
@@ -156,8 +158,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("the task falls back to English, and structured Java and Python answers are sent as their source text") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"), reply.replace("source-3", "source-1"))
-    val structured = ProgrammingStateJavaStructured.fromRaw(source)
-    val python = ProgrammingState.fromRaw("def total(a, b):\n    return a - b\n", Python)
+    val structured = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
+    val python = ProgrammingState.fromRaw("def total(a, b):\n    return a - b\n", Python, KnownDependencies.libraries)
     val englishOnly = Map[HumanLanguage, String](English -> "Return the sum.")
     for {
       _ <- exercise(structured).hint(context(backend, texts = englishOnly))
@@ -174,7 +176,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("public check results are part of the prompt and may be cited") {
     val backend = new LlmBackend("""{"hints":[{"text":"Which result does check one report for this method?","evidenceIds":["check-1"]}]}""")
-    val answer = ProgrammingState.fromRaw(source, Java)
+    val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val element = exercise(answer, tests = true)
     element.addGrading(GradingResult(element.grader, answer, GradingStatus.Incorrect, None, None, Instant.now()))
     element.hint(context(backend, language = English)).map { result =>
@@ -187,7 +189,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("a passing public requirement skips the model; an ungraded answer may receive no hint") {
     val backend = new LlmBackend("""{"hints":[]}""")
-    val answer = ProgrammingState.fromRaw("def total(a, b):\n    return a + b", Python)
+    val answer = ProgrammingState.fromRaw("def total(a, b):\n    return a + b", Python, KnownDependencies.libraries)
     val graded = exercise(answer, tests = true)
     graded.addGrading(GradingResult(graded.grader, answer, GradingStatus.Correct))
     for {
@@ -208,7 +210,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   private def exerciseWithHidden(checks: List[ProgrammingUnitTestGrader] = List(publicCheck, hiddenCheck)): Answered = {
     val element = ProgrammingExerciseFullJava(s"hidden-${java.util.UUID.randomUUID()}",
-      Some(ProgrammingTestSuite(checks)), startingProgram = source, hintTask = Some(task))
+      Some(ProgrammingTestSuite(checks)), startingProgram = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), hintTask = Some(task))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, element.defaultValue, UpdateImportance.MAJOR)
     Answered(element, answers)
@@ -239,8 +241,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   }
 
   test("the local fallback needs passing hidden checks for the current answer and does not expose them") {
-    val answer = ProgrammingState.fromRaw(source, Java)
-    val older = ProgrammingState.fromRaw(source + "\n// another answer", Java)
+    val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+    val older = ProgrammingState.fromRaw(source + "\n// another answer", Java, KnownDependencies.libraries)
     val privateInfo = AdditionalProgrammingTestInfo(LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](
       English -> "Internal grading note")), testInvocation = Some(ProgrammingTestInvocation(Some("sum"),
       Vector(ProgrammingTestInvocation.Scalar.Integer("8021")))))
@@ -268,7 +270,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("the local fallback rechecks results before returning its message") {
     val element = exerciseWithHidden()
-    val answer = ProgrammingState.fromRaw(source, Java)
+    val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val backend = new LlmBackend()
     val lookupStarted = Promise[Unit]()
     val fallbackText = Promise[LanguageMap[HumanLanguage]]()
@@ -299,7 +301,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("a hint can explain a public mismatch without asking a question") {
     val backend = new LlmBackend("""{"hints":[{"text":"Trace the two arguments through the return expression.","evidenceIds":["check-1","source-3"]}]}""")
-    val answer = ProgrammingState.fromRaw(source, Java)
+    val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val element = exercise(answer, tests = true)
     val feedback = LanguageMap.mapBasedLanguageMap(Map[HumanLanguage,String](English -> "The result was negative."))
     element.addGrading(GradingResult(element.grader, answer, GradingStatus.Incorrect, feedback, None))
@@ -312,29 +314,65 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("a check without a result is listed as unavailable and cannot be cited") {
     val backend = new LlmBackend("""{"hints":[{"text":"Why does check one fail?","evidenceIds":["check-1"]}]}""")
-    exercise(ProgrammingState.fromRaw(source, Java), tests = true).hint(context(backend)).map { result =>
+    exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), tests = true).hint(context(backend)).map { result =>
         assertEquals(backend.prompts.head("checks")(0), ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "unavailable"))
         assert(rejected(result), result.scaffoldingStatus.toString)
       }
   }
 
+  private def hints(items: (String, String)*): String = ujson.write(ujson.Obj("hints" -> ujson.Arr.from(items.map {
+    case (text, id) => ujson.Obj("text" -> text, "evidenceIds" -> ujson.Arr(id))
+  })))
+
+  test("a reply with several grounded observations displays and saves only its first hint") {
+    val backend = new LlmBackend(hints("Look at the first line." -> "source-1", "Trace the return." -> "source-3", "Read the task again." -> "task"))
+    exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)).hint(context(backend)).map { result =>
+      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(German -> "1. Look at the first line."))))
+      val saved = ujson.read(result.additionalInformation.get.completeHistory.messages.head.text)
+      assertEquals(saved("hints").arr.map(_("text").str).toList, List("Look at the first line."))
+    }
+  }
+
   test("replies outside the hint contract are rejected") {
     val invalid = List(
-      """{"hints":[{"text":"Check source-3","evidenceIds":["source-3"]}]}""",
+      hints(Seq.fill(4)("Trace the return." -> "task")*),
+      hints("Trace the return." -> "task", "Which line?" -> "source-99"),
       """{"hints":[{"text":"Which line?","evidenceIds":["source-99"]}]}""",
+      """{"hints":[{"text":"Check source-3","evidenceIds":["source-3"]}]}""",
       """{"hints":[{"text":"Which line?","evidenceIds":["source-3"],"answer":"line 3"}]}""",
+      """{"hints":[],"note":1}""",
+      """{"hints":[{"text":"Which line?","evidenceIds":["task","task"]}]}""",
+      """{"hints":[{"text":[[[["x"]]]],"evidenceIds":[]}]}""",
       """{"hints":[{"text":"","evidenceIds":["task"]}]}""",
       """Sure! Here is a hint: which line?""")
     Future.traverse(invalid) { raw =>
       val backend = new LlmBackend(raw)
-      exercise(ProgrammingState.fromRaw(source, Java)).hint(context(backend))
+      exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)).hint(context(backend))
         .map(result => raw -> rejected(result))
     }.map(outcomes => assertEquals(outcomes.filterNot(_._2), Nil))
   }
 
+  test("the prompt reports drafts the parser could not read, but not complete Python bodies") {
+    val drafts = List(
+      ProgrammingState.fromRaw("class A { static void f() { System.out.println(", Java, KnownDependencies.libraries) -> true,
+      ProgrammingState.fromRaw("def gap(a, b):\n    return abs(a - b", Python, KnownDependencies.libraries) -> true,
+      // A structured Python state completes an empty suite with `pass`.
+      ProgrammingState.fromRaw("if x:\n    print(1)\nelse:\n    # unfinished", Python, KnownDependencies.libraries) -> false,
+      ProgrammingState.fromRaw("if x:\nprint(1)", Python, KnownDependencies.libraries) -> false,
+      ProgrammingState.fromRaw("if x:\n    # the body follows\n    print(1)", Python, KnownDependencies.libraries) -> false,
+      ProgrammingState.fromRaw("x = (\n    1 + 2\n)\nprint(x)", Python, KnownDependencies.libraries) -> false,
+      ProgrammingState.fromRaw("match x:\n    case 0:\n        print(0)\n    case _:\n        print(1)", Python, KnownDependencies.libraries) -> false)
+    Future.traverse(drafts) { (draft, flagged) =>
+      val backend = new LlmBackend(reply.replace("source-3", "source-1"))
+      exercise(draft).hint(context(backend)).map { _ =>
+        assertEquals(backend.requests.head.systemPrompt.contains("could not read this draft"), flagged, draft.toString)
+      }
+    }
+  }
+
   test("a Snap answer is discussed as its Python form") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"))
-    val snapAnswer: ProgrammingState = ProgrammingState.fromRaw("forward(10)\n", Python).toSnapScalaModel
+    val snapAnswer: ProgrammingState = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).toSnapStructured
     exercise(snapAnswer).hint(context(backend)).map { _ =>
       val prompt = backend.prompts.head
       assertEquals(prompt("source")("language").str, Python.name)
@@ -346,7 +384,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"))
     val target = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(Seq.empty[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]])
     val shape = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction(
-      s"turtle-${java.util.UUID.randomUUID()}", ProgrammingState.fromRaw("forward(10)\n", Python), target, instructionText = Some(task))
+      s"turtle-${java.util.UUID.randomUUID()}", ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), target, instructionText = Some(task))
     assertEquals(shape.copy(elementId = "no-task", instructionText = None).scaffoldingElement, None)
     OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding().map { _ =>
       assertEquals(backend.prompts.map(_("task")("text").str), Vector("Gib die Summe zweier positiver Zahlen zurück."))
@@ -357,7 +395,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a matching drawing still allows a hint about a required method") {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-    val answer = ProgrammingState.fromRaw("forward(10)\n", Python)
+    val answer = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries)
     val shape = TurtleRecreateShapeInteraction("hint-same-drawing", answer,
       TurtleGraphic(List(TurtleCommand.Forward(10.0))), instructionText = Some(task))
     val backend = new LlmBackend("""{"hints":[{"text":"Compare where the drawing happens with the requested method.","evidenceIds":["source-1","task"]}]}""")
@@ -378,17 +416,25 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
   }
 
-  test("no command is sent without a task resolver or without an LLM client") {
+  test("hints need a resolver, an LLM client, the current answer, a task and a short source; otherwise no command is sent") {
     val backend = new LlmBackend(reply)
-    val java = exercise(ProgrammingState.fromRaw(source, Java))
-    val scaffolder = java.element.scaffoldingElement.get
+    val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+    val long = ProgrammingState.fromRaw((1 to 401).map(i => s"int v$i = $i;").mkString("\n"), Java, KnownDependencies.libraries)
+    def refusal(answered: Answered, state: ProgrammingState, execution: ExecutionContextInformation): Future[String] =
+      answered.element.scaffoldingElement.get.handleFeedbackGeneration(state, answered.evidence(state), execution).failed.map(_.getMessage)
+    val java = exercise(answer)
     for {
-      noResolver <- scaffolder.handleFeedbackGeneration(ProgrammingState.fromRaw(source, Java), java.evidence(ProgrammingState.fromRaw(source, Java)), TestExecutionContext(List(backend))).failed
-      noClient <- scaffolder.handleFeedbackGeneration(ProgrammingState.fromRaw(source, Java), java.evidence(ProgrammingState.fromRaw(source, Java)),
-        TestExecutionContext(Nil, languageMapIdResolver = Some(resolver(German)))).failed
+      noResolver <- refusal(java, answer, TestExecutionContext(List(backend)))
+      noClient <- refusal(java, answer, TestExecutionContext(Nil, languageMapIdResolver = Some(resolver(German))))
+      changed <- refusal(java, ProgrammingState.fromRaw("Turtle.forward(99);", Java, KnownDependencies.libraries), context(backend))
+      noTask <- refusal(java, answer, context(backend, texts = Map.empty))
+      tooLong <- refusal(exercise(long), long, context(backend))
     } yield {
-      assert(noResolver.getMessage.contains("LanguageMapIdResolver"), noResolver.getMessage)
-      assert(noClient.getMessage.contains("No execution client"), noClient.getMessage)
+      assert(noResolver.contains("LanguageMapIdResolver"), noResolver)
+      assert(noClient.contains("No execution client"), noClient)
+      assert(changed.contains("answer changed"), changed)
+      assert(noTask.contains("instructions are missing"), noTask)
+      assert(tooLong.contains("too many lines"), tooLong)
       assertEquals(backend.requests, Vector.empty[LLMCommands.FeedbackLlmRequest])
     }
   }
@@ -396,27 +442,18 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a hint is not accepted when the answer changed while the request was running") {
     val element = ProgrammingExerciseFullJava("java-changing", hintTask = Some(task))
     val answers = OfflineController.of(element)
-    answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java), UpdateImportance.MAJOR,
+    answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), UpdateImportance.MAJOR,
       timestamp = Instant.now().minusSeconds(1))
     val backend = new LlmBackend(reply) {
       override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
-        answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source + "\n// edited", Java),
+        answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source + "\n// edited", Java, KnownDependencies.libraries),
           UpdateImportance.MAJOR)
         super.rawExecution(logger, request, progress)
       }
     }
-    element.scaffoldingElement.get.handleFeedbackGeneration(ProgrammingState.fromRaw(source, Java), answers.feedback(element).evidenceFor(ProgrammingState.fromRaw(source, Java)), context(backend)).failed.map { error =>
+    element.scaffoldingElement.get.handleFeedbackGeneration(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), answers.feedback(element).evidenceFor(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)), context(backend)).failed.map { error =>
       assertEquals(backend.requests.size, 1)
       assert(error.getMessage.contains("changed"), error.getMessage)
     }
-  }
-
-  test("oversized sources are refused before any command is sent") {
-    val backend = new LlmBackend(reply)
-    val long = ProgrammingState.fromRaw((1 to 401).map(i => s"int v$i = $i;").mkString("\n"), Java)
-    { val longExercise = exercise(long); longExercise.element.scaffoldingElement.get.handleFeedbackGeneration(long, longExercise.evidence(long), context(backend)) }.failed.map { error =>
-      assert(error.getMessage.contains("too many lines"), error.getMessage)
-      assertEquals(backend.requests.size, 0)
-    }
-  }
+   }
 }

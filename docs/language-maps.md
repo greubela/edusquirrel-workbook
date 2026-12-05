@@ -37,7 +37,10 @@ editors, step panels, QR, sorting, matching, mail, …) are entries
 `interactionEditor/MailEditor-Send`. Code names them only through
 [InteractionEditorLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionEditorLabel.scala)
 (`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
-`Editor-…`. Workbook content stays in the workbook's group.
+`Editor-…`. Each key is a literal where the label is defined (a label object's
+`val`, an enum case's parameter, a labels holder's field), never computed from
+case names, and travels as a `LanguageMapContentId`, not a key string. Workbook
+content stays in the workbook's group.
 
 Group directories and workbook keys are camelCase (`monksWorkbook/cardStoryOrderItem0`); lookup ignores case,
 so this is for readability. Keys say what they hold (`sec2Ex1Instr3`, `towerTallyColumn0`) and, where a
@@ -49,9 +52,9 @@ The workbook chrome (navigation, jump rail, user menu, the shared feedback panel
 and status icons) has its labels in `basic`, grouped the same way by component:
 `basic/JumpRail-ToNextOpen`, named through
 [WorkbookLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookLabel.scala).
-[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks for both maps
-that every named label exists in German, English and Danish and that every entry
-is named.
+[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks for both maps,
+by these `<Enum>.<Part>("<Key>")` constructions, that every named label exists in
+German, English and Danish and that every entry is named.
 
 ## Model
 
@@ -102,7 +105,7 @@ a selection field, a key type and its `LanguageKey`.
   light CodeMirror; `CodeView.selectedProgram` converts an exercise's answer
   asynchronously to the chosen language if the exercise offers it, else to its
   first language.
-- Large programs are never previewed whole. [ProgramEntryPoint](../modules/core/shared/src/main/scala/it/evadid/vm/editing/ProgramEntryPoint.scala)
+- Large programs are never previewed whole. [ProgramEntryPoint](../modules/core/shared/src/main/scala/it/evadid/vm/editing/text/ProgramEntryPoint.scala)
   decides per language where a program starts: Java's `main` method, else its
   main class; Python's `main` function, else the module code; Snap!'s
   green-flag scripts. Previews show that part, and the Java and Python editors

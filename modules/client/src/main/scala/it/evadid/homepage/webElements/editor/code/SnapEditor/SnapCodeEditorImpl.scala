@@ -25,7 +25,7 @@ trait SnapCodeEditorImpl {
   /** Mount the complete interactive Snap editor bound to `project` ([[SnapProjectBinding]]) until `owner` ends, and
     * keep its Morphic world ticking. A `None` project is not shown as Snap: Snap keeps its project and writes nothing.
     */
-  def renderEditorInto(project: Var[Option[ProgrammingStateSnapScalaModel]], canvas: Canvas, config: SnapCodeEditorConfig)(
+  def renderEditorInto(project: Var[Option[ProgrammingStateSnapStructured]], canvas: Canvas, config: SnapCodeEditorConfig)(
       using owner: Owner): Unit
 
   /** Render only the scripts as a static, tightly-sized preview. */

@@ -2,39 +2,21 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 
 import com.raquo.airstream.ownership.{ManualOwner, Owner}
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.*
-import munit.FunSuite
 import SnapProjectBindingSpec.FakeNative
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
-class SnapCodeEditorSyncSpec extends FunSuite {
+class SnapCodeEditorSyncSpec extends EditorDomSuite {
   private val logger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("test"), it.evadid.util.logging.derived.PrintToStdLogger.printNothing)
-  private val globals = js.Dynamic.global.globalThis
-  private val window = EditorDomSuite.window
-  private val names = List("window", "document", "Element", "Node")
-  private var previous = List.empty[(String, js.Dynamic)]
-
-  override def beforeAll(): Unit = {
-    previous = names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name))
-    names.foreach(name => globals.updateDynamic(name)(window.selectDynamic(name)))
-  }
-
-  override def afterAll(): Unit = {
-    previous.foreach { (name, descriptor) =>
-      if js.isUndefined(descriptor) then js.special.delete(globals, name)
-      else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
-    }
-  }
-
   private def withKeyboard(test: it.evadid.facades.Snap.KeyboardInput => Unit): Unit = {
     val keyboard = dom.document.createElement("textarea").asInstanceOf[it.evadid.facades.Snap.KeyboardInput]
     keyboard.id = "morphic_keyboard"
@@ -47,13 +29,13 @@ class SnapCodeEditorSyncSpec extends FunSuite {
     override def publishProjectChanges(): Unit = flushPendingProjectChanges()
     val languages = Var(List.empty[HumanLanguage])
     override def changeLanguage(language: HumanLanguage): Unit = languages.update(_ :+ language)
-    var project: Option[Var[Option[ProgrammingStateSnapScalaModel]]] = None
+    var project: Option[Var[Option[ProgrammingStateSnapStructured]]] = None
     var current: Option[String] = None
     var previewed = List.empty[String]
     var renders = 0
     var flushes = 0
     var librariesCleared = 0
-    override def renderEditorInto(project: Var[Option[ProgrammingStateSnapScalaModel]], canvas: Canvas,
+    override def renderEditorInto(project: Var[Option[ProgrammingStateSnapStructured]], canvas: Canvas,
         config: SnapCodeEditorConfig)(using owner: Owner): Unit = {
       renders += 1
       this.project = Some(project)
@@ -78,7 +60,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
     SnapPreviewEditor(state.signal, SnapCodeEditorConfig.Testing, impl, language)
 
   test("the editor binds the answer as its Snap project and drops writes once it is no longer Snap") {
-    val state = Var[ProgrammingState](ProgrammingStateSnapScalaModel.mini)
+    val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)
     val impl = new RecordingImpl
     val editor = snapEditor(state, impl)
     val owner = new ManualOwner
@@ -169,8 +151,8 @@ class SnapCodeEditorSyncSpec extends FunSuite {
   test("empty-canvas diagnostics distinguish real blocks from empty project containers") {
     assert(!CanvasVisibility.looksLikeProgramWithBlocks("<project><scenes><scene><stage><sprites><sprite><scripts></scripts></sprite></sprites></stage></scene></scenes></project>"))
     // An empty program still shows its green-flag hat.
-    assert(CanvasVisibility.looksLikeProgramWithBlocks(ProgrammingStateSnapScalaModel.empty.toSnapXml))
-    assert(CanvasVisibility.looksLikeProgramWithBlocks(ProgrammingStateSnapScalaModel.mini.toSnapXml))
+    assert(CanvasVisibility.looksLikeProgramWithBlocks(ProgrammingStateSnapStructured.empty.toSnapXml))
+    assert(CanvasVisibility.looksLikeProgramWithBlocks(ProgrammingStateSnapStructured.mini.toSnapXml))
     assert(CanvasVisibility.looksLikeProgramWithBlocks("<scripts><custom-block s=\"example\"/></scripts>"))
     assert(!CanvasVisibility.looksLikeProgramWithBlocks("<blocks><block-definition s=\"example\"/></blocks>"))
   }
@@ -197,10 +179,10 @@ class SnapCodeEditorSyncSpec extends FunSuite {
   test("text edits retain their exact source without rebuilding an identical block preview") {
     val java = "public class Drawing { static void line(int size) { Turtle.forward(size); } " +
       "public static void main(String[] args) { line(30); } }"
-    val python = ProgrammingState.fromRaw(java, Java).toPythonCode
+    val python = ProgrammingState.fromRaw(java, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries).toPythonCode
     for ((source, wrap) <- List[(String, String => ProgrammingState)](
-      java -> ((code: String) => ProgrammingState.fromRaw(code, Java)),
-      python -> ((code: String) => ProgrammingState.fromRaw(code, Python))
+      java -> ((code: String) => ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)),
+      python -> ((code: String) => ProgrammingState.fromRaw(code, Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
     )) withRoot { container =>
       val initial = wrap(source)
       val state = Var[ProgrammingState](initial)
@@ -231,7 +213,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
 
   test("invalid drafts remove the old preview and restoring its source renders it again") {
     withRoot { container =>
-      val initial = ProgrammingStateSnapScalaModel.mini
+      val initial = ProgrammingStateSnapStructured.mini
       val state = Var[ProgrammingState](initial)
       val impl = new RecordingImpl
       val mounted = render(container, snapPreview(state, impl).getDomElement())
@@ -251,7 +233,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
 
   test("identical pending previews share readiness and ignore invalidated mounts") {
     withRoot { container =>
-      val initial = ProgrammingStateSnapScalaModel.mini
+      val initial = ProgrammingStateSnapStructured.mini
       val state = Var[ProgrammingState](initial)
       val impl = new DeferredImpl
       val preview = snapPreview(state, impl)
@@ -267,36 +249,36 @@ class SnapCodeEditorSyncSpec extends FunSuite {
       first.unmount()
       impl.release()
       assertEquals(impl.previewed, Nil)
-      state.set(ProgrammingStateSnapScalaModel.empty)
+      state.set(ProgrammingStateSnapStructured.empty)
       val second = render(container, preview.getDomElement())
       try {
         impl.release()
-        assertEquals(impl.previewed, List(ProgrammingStateSnapScalaModel.empty.toSnapXml))
+        assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml))
       } finally second.unmount()
     }
   }
 
   test("pending previews render only the latest mounted state after runtime readiness") {
     withRoot { container =>
-      val initial = ProgrammingStateSnapScalaModel.mini
+      val initial = ProgrammingStateSnapStructured.mini
       val state = Var[ProgrammingState](initial)
       val impl = new DeferredImpl
       val preview = snapPreview(state, impl)
       val mounted = render(container, preview.getDomElement())
       try {
         assertEquals(impl.previewed, Nil)
-        state.set(ProgrammingStateSnapScalaModel.empty)
+        state.set(ProgrammingStateSnapStructured.empty)
         impl.release()
-        assertEquals(impl.previewed, List(ProgrammingStateSnapScalaModel.empty.toSnapXml))
+        assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml))
         state.set(initial)
       } finally mounted.unmount()
       impl.release()
-      assertEquals(impl.previewed, List(ProgrammingStateSnapScalaModel.empty.toSnapXml))
+      assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.empty.toSnapXml))
     }
   }
 
   test("destroying an uninitialized native editor does not access the unloaded Snap runtime") {
-    assert(js.isUndefined(globals.selectDynamic("SpriteMorph")))
+    assert(js.isUndefined(js.Dynamic.global.globalThis.selectDynamic("SpriteMorph")))
     val impl = new SnapMorphicSession()
     impl.destroy()
     impl.destroy()
@@ -304,54 +286,54 @@ class SnapCodeEditorSyncSpec extends FunSuite {
 
   test("closing and reopening while Snap loads mounts only the current canvas") {
     withRoot { container =>
-      val state = Var[ProgrammingState](ProgrammingStateSnapScalaModel.mini)
+      val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)
       val impl = new DeferredImpl
       val editor = snapEditor(state, impl)
       val first = render(container, editor.getDomElement())
       first.unmount()
       val second = render(container, editor.getDomElement())
       try {
-        state.set(ProgrammingStateSnapScalaModel.empty)
+        state.set(ProgrammingStateSnapStructured.empty)
         impl.release()
         assertEquals(impl.renders, 1)
-        assertEquals(impl.current, Some(ProgrammingStateSnapScalaModel.empty.toSnapXml))
+        assertEquals(impl.current, Some(ProgrammingStateSnapStructured.empty.toSnapXml))
       } finally second.unmount()
     }
   }
 
   test("runtime failures produce a visible preview error and allow a later state to recover") {
     withRoot { container =>
-      val state = Var[ProgrammingState](ProgrammingStateSnapScalaModel.mini)
+      val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)
       val impl = new DeferredImpl
       val mounted = render(container, snapPreview(state, impl).getDomElement())
       try {
         impl.pending.head._2(new IllegalStateException("runtime failed"))
         assert(container.querySelector("[role=alert]").textContent.contains("runtime failed"))
-        state.set(ProgrammingStateSnapScalaModel.mini.copy())
+        state.set(ProgrammingStateSnapStructured.mini.copy())
         impl.release()
         assertEquals(container.querySelector("[role=alert]"), null)
-        assertEquals(impl.previewed, List(ProgrammingStateSnapScalaModel.mini.toSnapXml))
-        state.set(ProgrammingStateSnapScalaModel.empty)
+        assertEquals(impl.previewed, List(ProgrammingStateSnapStructured.mini.toSnapXml))
+        state.set(ProgrammingStateSnapStructured.empty)
         impl.pending.head._2(new IllegalStateException("another failure"))
         state.set(ProgrammingState.fromRaw("public class Drawing {", Java))
         assertEquals(container.querySelector("[role=alert]"), null)
         assert(container.textContent.contains("Preview unavailable for this draft."))
-        state.set(ProgrammingStateSnapScalaModel.mini)
+        state.set(ProgrammingStateSnapStructured.mini)
         impl.release()
-        assertEquals(impl.previewed, List.fill(2)(ProgrammingStateSnapScalaModel.mini.toSnapXml))
+        assertEquals(impl.previewed, List.fill(2)(ProgrammingStateSnapStructured.mini.toSnapXml))
       } finally mounted.unmount()
     }
   }
 
   test("leaving the native keyboard publishes pending edits before another control reads the answer") {
     withRoot { container =>
-      val state = Var[ProgrammingState](ProgrammingStateSnapScalaModel.mini)
+      val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)
       val impl = new RecordingImpl
       val editor = snapEditor(state, impl)
       val mounted = render(container, editor.getDomElement())
       try withKeyboard { keyboard =>
         container.querySelector(".be-program-snap-renderer--editor").appendChild(keyboard)
-        keyboard.dispatchEvent(js.Dynamic.newInstance(window.Event)("blur").asInstanceOf[dom.Event])
+        keyboard.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.Event)("blur").asInstanceOf[dom.Event])
         assertEquals(impl.flushes, 1)
       } finally mounted.unmount()
     }
@@ -359,7 +341,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
 
   test("the editor observes the language signal without remounting or changing the answer") {
     withRoot { container =>
-      val initial = ProgrammingStateSnapScalaModel.mini
+      val initial = ProgrammingStateSnapStructured.mini
       val state = Var[ProgrammingState](initial)
       val language = Var[HumanLanguage](German)
       val impl = new RecordingImpl
@@ -381,7 +363,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
 
   test("an unchanged project gets a fresh preview when the language changes") {
     withRoot { container =>
-      val initial = ProgrammingStateSnapScalaModel.mini
+      val initial = ProgrammingStateSnapStructured.mini
       val state = Var[ProgrammingState](initial)
       val language = Var[HumanLanguage](German)
       val impl = new RecordingImpl
@@ -404,7 +386,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
 
   test("late dictionaries cannot render an outdated editor language or update a closed mount") {
     withRoot { container =>
-      val state = Var[ProgrammingState](ProgrammingStateSnapScalaModel.mini)
+      val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)
       val language = Var[HumanLanguage](German)
       val impl = new DeferredImpl
       val editor = snapEditor(state, impl, language.signal)
@@ -422,7 +404,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
 
   test("late dictionaries cannot repaint an outdated preview language") {
     withRoot { container =>
-      val initial = ProgrammingStateSnapScalaModel.mini
+      val initial = ProgrammingStateSnapStructured.mini
       val state = Var[ProgrammingState](initial)
       val language = Var[HumanLanguage](German)
       val impl = new DeferredImpl
@@ -461,7 +443,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
       val next = cosmetic.replace("<l>10</l>", "<l>20</l>")
       native.xml = Some(next)
       binding.publish()
-      val typed = state.now().asInstanceOf[ProgrammingStateSnapScalaModel]
+      val typed = state.now().asInstanceOf[ProgrammingStateSnapStructured]
       assertEquals(Some(typed), editor.project.now())
       assert(!typed.toSnapXml.contains("huge"))
       assertEquals(changes.now(), List(typed))
@@ -477,7 +459,7 @@ class SnapCodeEditorSyncSpec extends FunSuite {
   }
 
   test("legacy expression answers render through the typed Snap view without replacing their program") {
-    val original = ProgrammingStateSnapScalaModel.mini.toBeExpression
+    val original = ProgrammingStateSnapStructured.mini.toBeExpression
     val state = Var[ProgrammingState](original)
     val impl = new RecordingImpl
     val editor = snapEditor(state, impl)

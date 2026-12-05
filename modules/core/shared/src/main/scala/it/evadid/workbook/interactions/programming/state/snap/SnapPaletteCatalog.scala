@@ -25,6 +25,10 @@ object SnapPaletteCatalog {
 
   val VariableSelectors: Seq[String] = SnapControlFlow.VariableCommandOrder
 
+  /** Snap's list blocks that the shared lists translate ([[it.evadid.vm.modules.ListFunctionality]]), and `for each`. */
+  val ListSelectors: Seq[String] = Seq("reportNewList", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute",
+    "reportListContainsItem", "reportListIndex", "doDeleteFromList", "doInsertInList", "doForEach")
+
   def selectorsForTab(tab: PaletteTab): Seq[String] =
     tab match
       case PaletteTab.Motion | PaletteTab.Pen =>

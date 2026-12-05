@@ -1,0 +1,222 @@
+package it.evadid.homepage.webElements.editor.code.ComponentEditor
+
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaCommitControls
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.editing.commits.ProgramCommits
+import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
+import org.scalajs.dom
+
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+
+/** The commits of a [[CodeComponentEditor]]'s drafts ([[ProgramCommits]]) into the central `answer`, independent of its
+  * views: automatically `commitDelay` after the drafts last changed, for what reads completely (as typed: what reading it
+  * changes matters only where the program is converted or run, which warn of it), and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S, the commit button, `commitRequests` (running,
+  * grading, switching languages), hiding the page and unmounting. A commit is written as `answer` (MAJOR) when no drafts
+  * are left, else as `partialAnswer` (MINOR), and only while the answer is still the one the drafts were made on; an
+  * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
+  * `temporaryAnswer` where that changes it ([[definitionOrder]]), only with one.
+  *
+  * What a forced commit would write is computed ahead for Eva ([[EvaCommitControls]]) and the commit button
+  * ([[status]]). Its [[binders]] bind the commits to the editor's element.
+  *
+  * With a `central` answer, drafts a forced commit leaves on hiding the page or unmounting are kept as a TEMPORARY
+  * pseudo answer of the editor's state ([[PseudoProgrammingState.of]]), from which the editor opens again; an explicit
+  * save (Ctrl+S, the commit button) of a pseudo answer writes its conversion.
+  */
+final class CodeComponentCommits(
+    state: Var[CodeComponentEditorState],
+    answer: Var[ProgrammingStateTextBased],
+    partialAnswer: Option[Var[ProgrammingStateTextBased]],
+    temporaryAnswer: Option[Var[ProgrammingStateTextBased]],
+    commitRequests: EventStream[Unit],
+    commitDelay: Int,
+    central: Option[CodeComponentEditor.Central] = None
+) extends EvaCommitControls {
+  import CodeComponentCommits.*
+
+  /** Whether the editor's element is mounted; drafts are released only while it is not. */
+  private val mounted = Var(false)
+
+  private val drafted = state.signal.map(Drafted.of).distinct
+
+  /** Writes `commit` of `from`'s drafts while the committed program, the drafts and the answer are still those it was
+    * computed from (what the editor shows may have changed): MAJOR when no drafts are left, else MINOR. A stale commit
+    * (newer drafts, an outside change) is dropped.
+    */
+  private def write(from: CodeComponentEditorState, commit: ProgramCommits.Commit): Unit = {
+    val current = state.now()
+    if current.fullProgram == from.fullProgram && current.focus == from.focus && current.uncommittedChanges == from.uncommittedChanges &&
+        answer.now() == from.fullProgram && (commit.program != from.focused || commit.drafts != from.uncommittedChanges) then
+      update(from, current.committed(commit))
+  }
+
+  /** Sets the editor's state `next` and writes its program when it changed `from`'s: MAJOR when no drafts are left,
+    * else MINOR.
+    */
+  private def update(from: CodeComponentEditorState, next: CodeComponentEditorState): Unit = {
+    state.set(next)
+    if next.fullProgram != from.fullProgram then (if next.pending then partialAnswer.getOrElse(answer) else answer).set(next.fullProgram)
+  }
+
+  /** `change` of the editor's state once its drafts are committed as a forced commit commits them (while the answer is
+    * the one they were made on), written as [[update]] writes it; the state it sets.
+    */
+  private def settled(change: CodeComponentEditorState => CodeComponentEditorState): CodeComponentEditorState = {
+    val from = state.now()
+    val committed = if from.uncommittedChanges.isEmpty || answer.now() != from.fullProgram then from else from.committed(from.forcedCommit)
+    val next = change(committed)
+    if next != from then update(from, next)
+    next
+  }
+
+  /** Edits the module `module` (its drafts committed first; one left uncommitted keeps the editor on its module): the
+    * state it then has.
+    */
+  def focusOn(module: ModuleId): CodeComponentEditorState =
+    if state.now().focus == module then state.now() else settled(_.focusedOn(module))
+
+  /** Adds the module of the class `className` with the text `text` and edits it, once the drafts are committed
+    * ([[CodeComponentEditorState.withModule]]), written as a change of the answer; whether it was added.
+    */
+  def addModule(className: String, text: String): Boolean = {
+    val before = state.now().fullProgram.modules.size
+    settled(_.withModule(className, text)).fullProgram.modules.size > before
+  }
+
+  /** The opened answer in definition order where it changes ([[ProgrammingStateTextBased.inDefinitionOrder]]),
+    * with the answer it was computed from: computed once per editor with a `temporaryAnswer`, in a Future, and written
+    * once as it; none without one.
+    */
+  private val definitionOrder: EventStream[(ProgrammingStateTextBased, ProgrammingStateTextBased)] =
+    temporaryAnswer.fold(EventStream.empty) { _ =>
+      val opened = answer.now()
+      EventStream.fromFuture(Future(opened.inDefinitionOrder.map(opened -> _)), emitOnce = true).collect { case Some(found) => found }
+    }
+
+  /** Commits every draft up to unreadable statements now ([[ProgramCommits.forced]]); impossible drafts stay. */
+  def forceCommit(): Unit = {
+    val from = state.now()
+    if from.uncommittedChanges.nonEmpty then write(from, from.forcedCommit)
+  }
+
+  /** Forces a commit once the code editors have written what they still buffer (they write in a Future). */
+  def forceCommitSoon(): Future[Unit] = Future.unit.flatMap(_ => Future(forceCommit()))
+
+  /** An explicit save: a forced commit, then a pseudo answer still left is written as its conversion. */
+  def save(): Future[Unit] = forceCommitSoon().map(_ => central.foreach(found => found.answer.now() match {
+    case pseudo: PseudoProgrammingState => pseudo.converted.toOption.foreach(converted =>
+      if found.answer.now() == pseudo then found.answer.set(converted.state))
+    case _ => ()
+  }))
+
+  /** Keeps the drafts a forced commit left as a TEMPORARY pseudo answer of the editor's state, while the central answer
+    * is the program the editor shows (not a part of one of several languages).
+    */
+  private def keepDrafts(): Unit = central.foreach { found =>
+    val current = state.now()
+    if current.pending && found.answer.now() == current.fullProgram then
+      found.temporary.foreach(_.set(PseudoProgrammingState.of(current)))
+  }
+
+  /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
+  private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
+    drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
+      val from = state.now()
+      EventStream.fromFuture(Future(from -> from.automaticCommit))
+    }
+
+  /** What a forced commit would write, computed in a Future, with the drafts it was computed from: the last result
+    * stays while the next one is computed.
+    */
+  private val forced: Signal[ForcedCommit] =
+    drafted.changes.flatMapSwitch { _ =>
+      val from = state.now()
+      EventStream.fromFuture(Future(ForcedCommit.of(from)))
+    }.startWith(ForcedCommit.of(state.now()))
+  override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.written).distinct
+  override def forcedLeft: Signal[Option[Seq[StructurePath]]] =
+    drafted.combineWith(forced).map((current, analysed) => Option.when(analysed.from == current)(analysed.left)).distinct
+
+  /** Whether the drafts change the committed program. */
+  val pending: Signal[Boolean] = state.signal.map(_.pending).distinct
+
+  /** What committing does: nothing without drafts changing the program, else what the forced commit of the current
+    * drafts writes, once it is computed; until then (it is of earlier drafts) they are analysed.
+    */
+  val status: Signal[Status] = pending.combineWith(drafted, forced).map {
+    case (false, _, _) => Status.Committed
+    case (_, current, analysed) if analysed.from != current => Status.Analysing
+    case _ => Status.Ready
+  }.distinct
+
+  /** The commits and the drafts' sync with the answer, bound to the editor's element: unmounting commits, then releases
+    * the drafts once the code editors have written what they buffer, unless the editor is mounted again.
+    */
+  val binders: Seq[Modifier[HtmlElement]] = Seq(
+    onMountCallback(_ => mounted.set(true)),
+    answer.signal --> (next => if next != state.now().fullProgram then state.update(_.rebasedOn(next))),
+    definitionOrder --> ((from, ordered) => if answer.now() == from then temporaryAnswer.foreach(_.set(ordered))),
+    automaticCommits --> ((from, commit) => write(from, commit)),
+    commitRequests --> (_ => forceCommit()),
+    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => forceCommitSoon().foreach(_ => keepDrafts())),
+    onKeyDown.filter(CodeMirrorEditor.isSaveShortcut) --> { event => event.preventDefault(); save() },
+    onUnmountCallback { _ =>
+      mounted.set(false)
+      forceCommitSoon().foreach { _ =>
+        keepDrafts()
+        if !mounted.now() then state.set(opened(answer, central))
+      }
+    })
+}
+
+object CodeComponentCommits {
+  /** The editor's state when it is opened on `answer`: on the drafts a pseudo answer of its own state in `central`
+    * holds ([[CodeComponentEditorState.opened]]), else nothing drafted.
+    */
+  def opened(answer: Var[ProgrammingStateTextBased], central: Option[CodeComponentEditor.Central]): CodeComponentEditorState =
+    central.fold(CodeComponentEditorState.of(answer.now()))(found => CodeComponentEditorState.opened(found.answer.now(), answer.now()))
+
+  /** The committed program, the focused module and its drafts, which commits are computed from. */
+  private final case class Drafted(program: ProgrammingStateTextBased, focus: ModuleId, drafts: ProgramCommits.Drafts)
+  private object Drafted {
+    def of(state: CodeComponentEditorState): Drafted = Drafted(state.fullProgram, state.focus, state.uncommittedChanges)
+  }
+
+  /** What a forced commit of `from`'s drafts writes ([[ProgramCommits.forced]]): `commit` of its focused module and the
+    * whole program `written`.
+    */
+  private final case class ForcedCommit(from: Drafted, commit: ProgramCommits.Commit, written: ProgrammingStateTextBased) {
+    /** The definitions of the drafts it leaves that change the program (not only the whitespace around an owner),
+      * computed with the commit.
+      */
+    val left: Seq[StructurePath] = commit.drafts.filter(draft => ProgramCommits.pending(commit.program, Map(draft))).keys.toSeq.sortBy(_.label)
+  }
+  private object ForcedCommit {
+    def of(from: CodeComponentEditorState): ForcedCommit = {
+      val commit = from.forcedCommit
+      ForcedCommit(Drafted.of(from), commit, if from.uncommittedChanges.isEmpty then from.fullProgram else from.committed(commit).fullProgram)
+    }
+  }
+
+  /** What committing the drafts does, as the commit button shows it with `label` and `icon`: the check mark only
+    * while everything is committed.
+    */
+  enum Status(val label: Key, val icon: Option[UiIcon]) {
+    /** No draft changes the program: the button is disabled. */
+    case Committed extends Status(Key.Committed, Some(UiIcon.Commit))
+    /** What the forced commit writes is still computed for the current drafts. */
+    case Analysing extends Status(Key.CommitAnalysing, None)
+    /** The forced commit writes the drafts as typed, until the automatic commit does; it changes nothing, so it never
+      * warns.
+      */
+    case Ready extends Status(Key.Commit, None)
+  }
+}

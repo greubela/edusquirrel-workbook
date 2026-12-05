@@ -1,0 +1,123 @@
+package it.evadid.vm.conversion.snapcode
+
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, PipelineMessage, SameTypePattern}
+import it.evadid.vm.conversion.layer.Phase.Normalized
+import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
+
+/** Snap's reading patterns on its native blocks ([[SnapProgram]]). Blocks have no place in a text, so each application
+  * is reported unlocated, naming the block it changes.
+  */
+private[snapcode] object SnapPatterns {
+  /** `project` with every block of its scripts and block definitions replaced by `change`, nested blocks first. */
+  def everyBlock(project: Project)(change: BlockLike => BlockLike): Project = {
+    def block(value: BlockLike): BlockLike = change(value match {
+      case primitive: PrimitiveBlock => primitive.copy(inputs = primitive.inputs.map(input))
+      case custom: CustomBlockCall => custom.copy(inputs = custom.inputs.map(input))
+    })
+    def input(value: InputValue): InputValue = value match {
+      case NestedBlock(nested) => NestedBlock(block(nested))
+      case NestedScript(nested) => NestedScript(script(nested))
+      case ListLiteral(items) => ListLiteral(items.map(input))
+      case other => other
+    }
+    def script(value: Script): Script = value.copy(blocks = value.blocks.map(block))
+    def definition(value: CustomBlockDefinition): CustomBlockDefinition = value.copy(body = value.body.map(script))
+    project.copy(scenes = project.scenes.map(scene => scene.copy(customBlocks = scene.customBlocks.map(definition),
+      primitiveBlocks = scene.primitiveBlocks.map(definition), stage = scene.stage.copy(blocks = scene.stage.blocks.map(definition),
+        scripts = scene.stage.scripts.map(script), sprites = scene.stage.sprites.map(sprite =>
+          sprite.copy(blocks = sprite.blocks.map(definition), scripts = sprite.scripts.map(script)))))))
+  }
+
+  /** A pattern replacing single blocks: `replaced` gives a block's replacement with the message reporting it. */
+  sealed trait BlockPattern extends SameTypePattern[SnapProgram[Normalized]] {
+    protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])]
+
+    override def matchesPattern(ast: SnapProgram[Normalized]): Boolean = ast.project.allBlocks.exists(replaced(_).nonEmpty)
+
+    override protected def astWithReplacement(in: SnapProgram[Normalized]): SnapProgram[Normalized] =
+      in.withProject(everyBlock(in.project)(block => replaced(block).fold(block)(_._1)))
+
+    override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] =
+      ast.project.allBlocks.flatMap(replaced).map((_, message) => AppliedPattern.unlocated(info, message))
+  }
+
+  /** Normalized: `reportGetVar` naming its variable is the variable block (`<block var="name"/>`), as Snap saves it. Not
+    * relevant: only the saved spelling changes; Snap shows the same variable block.
+    */
+  object VariableGetter extends BlockPattern {
+    override val id: String = "snap-variable-getter"
+
+    override val relevant: Boolean = false
+
+    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
+      "A variable reporter reportGetVar becomes the variable block it reads.",
+      "Ein Variablen-Reporter reportGetVar wird der Variablenblock, den er liest.")
+
+    override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
+      case PrimitiveBlock(Some("reportGetVar"), variable, inputs, comment) =>
+        val name = variable.filter(_.trim.nonEmpty).orElse(inputs.collectFirst { case Literal(text) if text.trim.nonEmpty => text.trim }).getOrElse("x")
+        Some(PrimitiveBlock(None, Some(name), Vector.empty, comment) -> PipelineMessage(s"reportGetVar $name becomes the variable block $name.",
+          s"reportGetVar $name wird der Variablenblock $name."))
+      case _ => None
+    }
+  }
+
+  /** Adjusted: `say … for … secs` and `think … for … secs` say and think without waiting; the shared form has no time.
+    * Relevant: written back, the block has no duration.
+    */
+  object TimedSpeech extends BlockPattern {
+    override val id: String = "snap-timed-speech"
+
+    override val relevant: Boolean = true
+
+    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
+      "A say or think block with a duration becomes the block without one; the shared form has no time.",
+      "Ein Sage- oder Denke-Block mit Dauer wird der Block ohne Dauer; die gemeinsame Form kennt keine Zeit.")
+
+    private val untimed = Map("doSayFor" -> ("bubble", "say … for … secs", "say …", "sage … für … Sek.", "sage …"),
+      "doThinkFor" -> ("doThink", "think … for … secs", "think …", "denke … für … Sek.", "denke …"))
+
+    override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
+      case primitive @ PrimitiveBlock(Some(selector), _, inputs, _) if untimed.contains(selector) =>
+        val (replacement, timed, plain, timedGerman, plainGerman) = untimed(selector)
+        Some(primitive.copy(selector = Some(replacement), inputs = inputs.take(1)) -> PipelineMessage(
+          s"'$timed' becomes '$plain'; its duration is dropped.", s"'$timedGerman' wird '$plainGerman'; seine Dauer entfällt."))
+      case _ => None
+    }
+  }
+
+  /** Adjusted: the definitions of the helper blocks Snap's writer adds for shared operations ([[SnapIntrinsicBlocks]]) are
+    * dropped; reading takes their calls as the operations themselves. Not relevant: the writer adds them again for the
+    * calls.
+    */
+  object IntrinsicHelperDefinitions extends SameTypePattern[SnapProgram[Normalized]] {
+    override val id: String = "snap-intrinsic-helper-definitions"
+
+    override val relevant: Boolean = false
+
+    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
+      "The definitions of the helper blocks for shared operations (text split, …) are dropped; their calls are the operations.",
+      "Die Definitionen der Hilfsblöcke für gemeinsame Operationen (text split, …) entfallen; ihre Aufrufe sind die Operationen.")
+
+    private def helpers(project: Project): Vector[CustomBlockDefinition] =
+      project.scenes.flatMap(_.customBlocks.filter(block => SnapIntrinsicBlocks.owns(block.spec)))
+
+    override def matchesPattern(ast: SnapProgram[Normalized]): Boolean = helpers(ast.project).nonEmpty
+
+    override protected def astWithReplacement(in: SnapProgram[Normalized]): SnapProgram[Normalized] =
+      in.withProject(SnapUnsupported.withoutIntrinsicHelpers(in.project))
+
+    override def applications(ast: SnapProgram[Normalized]): Seq[PipelineDiagnostic] = helpers(ast.project).map(helper =>
+      AppliedPattern.unlocated(info, PipelineMessage(s"The definition of the helper block '${helper.spec}' is dropped; its calls are the operation.",
+        s"Die Definition des Hilfsblocks '${helper.spec}' entfällt; seine Aufrufe sind die Operation.")))
+  }
+
+  /** Adjusted: a block without a shared form, which makes the whole project unsupported ([[AdjustSnapUnsupported]]).
+    * Relevant: the project cannot be converted at all.
+    */
+  val unsupportedBlock: PatternInfo = PatternInfo("snap-unsupported-block", relevant = true,
+    "A block without a shared form is reported with its reason; a project with one has no shared form.",
+    "Ein Block ohne gemeinsame Form wird mit seinem Grund gemeldet; ein Projekt mit einem solchen hat keine gemeinsame Form.")
+}

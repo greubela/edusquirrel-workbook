@@ -29,6 +29,11 @@ object NamingStyle {
     }
   }
 
+  /** Whether `spelling` is a constant's: capital letters, digits and underscores, starting with a letter (`DEFAULT`,
+    * `MAX_SIZE`, `A`). Such names keep their spelling, which no style's parts could restore.
+    */
+  def isConstant(spelling: String): Boolean = spelling.nonEmpty && spelling.head.isUpper && spelling.forall(char => char.isUpper || char.isDigit || char == '_')
+
   def fromAnyNotationToParts(stringWithUnknownStyle: String): List[String] = {
     val parts = splitOnSpaces(stringWithUnknownStyle).flatMap(splitOnUnderscore).flatMap(splitOnUppercase).filter(_.nonEmpty)
     // "_" is a real Python name. Splitting on underscores would drop it entirely.

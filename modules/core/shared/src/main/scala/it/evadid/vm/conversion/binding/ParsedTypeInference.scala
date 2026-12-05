@@ -1,0 +1,280 @@
+package it.evadid.vm.conversion.binding
+
+import it.evadid.vm.conversion.neutral.*
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+
+import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.usage.BeUseValue
+import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.conversion.neutral.NeutralStatement as S
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
+
+/** Fills in the types an untyped source leaves out, before the shared tree is built, so that typed targets
+  * such as Java receive compilable signatures.
+  *
+  *  - An unannotated parameter of a function, method or constructor takes the one type its evidence agrees on:
+  *    the arguments passed to it (a constructor's through `Owner(…)`, a method's through any `….name(…)` call),
+  *    and its own direct uses as an argument of a typed function or an operand of arithmetic.
+  *    An instance field assigned from such a parameter takes its type.
+  *  - A function that returns a value without declaring a result takes the one type its returned values
+  *    share, otherwise `AnyValue`; it never stays a function returning nothing.
+  *
+  * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
+  */
+private[conversion] object ParsedTypeInference {
+  private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "quotient", "**")
+  private val logic = Set("<", "<=", ">", ">=", "==", "!=", "and", "or", "&&", "||", "not", "!")
+
+  def infer(program: NeutralProgram): NeutralProgram = {
+    // Signatures depend on each other through calls: rounds settle chains of helper functions before the
+    // remaining results fall back to `AnyValue`.
+    val settled = Iterator.iterate(program)(round(_, fallback = false)).sliding(2).collectFirst { case Seq(a, b) if a == b => a }
+    round(settled.getOrElse(program), fallback = true)
+  }
+
+  private def round(program: NeutralProgram, fallback: Boolean): NeutralProgram = {
+    // Overloads differ in their number of parameters; a call reaches the one of its number of arguments.
+    val functions = definitions(program.statements).map(definition => (definition.name, definition.parameters.size) -> definition).toMap
+    val calls = callsIn(program.statements)
+    val memberCalls = expressionsIn(program.statements, nested = true).flatMap(subexpressions).collect {
+      case call @ (_: E.Call | _: E.Construct | _: E.MethodCall) => call
+    }
+    val moduleTypes = variableTypes(program.statements, Map.empty, functions)
+    NeutralProgram(program.statements.map(rewrite(_, functions, calls, memberCalls, fallback, moduleTypes)))
+  }
+
+  private def rewrite(statement: NeutralStatement, functions: Map[(String, Int), S.FunctionDef], calls: Seq[E.Call],
+      memberCalls: Seq[NeutralExpression], fallback: Boolean, moduleTypes: Map[String, NeutralType]): NeutralStatement =
+    statement match {
+      case definition: S.FunctionDef if definition.kind == NeutralFunctionKind.Function =>
+        val parameters = definition.parameters.zipWithIndex.map { (parameter, index) =>
+          parameter.typeHint.fold(parameter.copy(typeHint = parameterType(definition, parameter.name, index, functions, calls, moduleTypes)))(_ => parameter)
+        }
+        val typed = definition.copy(parameters = parameters, body = definition.body.map(rewrite(_, functions, calls, memberCalls, fallback, moduleTypes)))
+        if typed.returnType.nonEmpty || !returnsValue(typed.body) then typed
+        else returnedType(typed, functions, moduleTypes).orElse(Option.when(fallback)(NeutralType.AnyValue))
+          .fold(typed)(result => typed.copy(returnType = Some(result)))
+      case definition: S.ClassDef =>
+        val methods = definition.methods.map(method => method.copy(parameters = method.parameters.zipWithIndex.map { (parameter, index) =>
+          parameter.typeHint.fold(parameter.copy(typeHint = memberParameterType(definition.name, method, definition.methods.count(_.name == method.name) > 1,
+            parameter.name, index, functions, memberCalls, moduleTypes)))(_ => parameter)
+        }))
+        val retyped = definition.methods.map(_.parameters).zip(methods.map(_.parameters)).toMap
+        definition.copy(methods = methods, fields = definition.fields.map(field =>
+          field.copy(assigned = field.assigned.map((value, parameters) => (value, retyped.getOrElse(parameters, parameters))))))
+      case other => mapBodies(other, rewrite(_, functions, calls, memberCalls, fallback, moduleTypes))
+    }
+
+  /** Whether a call passing `arguments` reaches the `index`th of `parameters` parameters: a call reaches the overload of
+    * its number of arguments, or the function of its name when there are no overloads.
+    */
+  private def reaches(arguments: Seq[NeutralExpression], index: Int, parameters: Int, overloaded: Boolean): Boolean =
+    arguments.size == parameters || !overloaded && arguments.size > index
+
+  /** The function a call of `callee` with `arity` arguments reaches ([[reaches]]). */
+  private def called(functions: Map[(String, Int), S.FunctionDef], callee: String, arity: Int): Option[S.FunctionDef] =
+    functions.get(callee -> arity).orElse(functions.collect { case ((`callee`, _), definition) => definition }.toList match {
+      case List(only) => Some(only)
+      case _ => None
+    })
+
+  private def memberParameterType(owner: String, method: S.FunctionDef, overloaded: Boolean, name: String, index: Int,
+      functions: Map[(String, Int), S.FunctionDef], calls: Seq[NeutralExpression], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
+    def reached(arguments: Seq[NeutralExpression]) = Option.when(reaches(arguments, index, method.parameters.size, overloaded))(arguments(index))
+    val passed = calls.flatMap {
+      case E.Construct(`owner`, arguments) if method.kind == NeutralFunctionKind.Constructor => arguments.lift(index)
+      case E.Call(Seq(`owner`), arguments) if method.kind == NeutralFunctionKind.Constructor => arguments.lift(index)
+      case E.Call(path, arguments) if method.kind != NeutralFunctionKind.Constructor && path.size > 1 && path.last == method.name => reached(arguments)
+      case E.MethodCall(_, method.name, arguments) if method.kind != NeutralFunctionKind.Constructor => reached(arguments)
+      case _ => None
+    }.map(typeOf(_, moduleTypes, functions))
+    val used = expressionsIn(method.body).flatMap(usesAs(name, _, functions))
+    agreed(passed).orElse(agreed(used))
+  }
+
+  private def parameterType(definition: S.FunctionDef, name: String, index: Int, functions: Map[(String, Int), S.FunctionDef],
+      calls: Seq[E.Call], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
+    val overloaded = functions.keys.count(_._1 == definition.name) > 1
+    val passed = calls.collect { case E.Call(Seq(`definition`.name), arguments)
+        if reaches(arguments, index, definition.parameters.size, overloaded) => arguments(index) }
+      .map(typeOf(_, moduleTypes, functions))
+    val used = expressionsIn(definition.body).flatMap(usesAs(name, _, functions))
+    agreed(passed).orElse(agreed(used))
+  }
+
+  /** The types a direct use of `name` requires: an argument of a typed function, or an arithmetic operand. */
+  private def usesAs(name: String, expression: NeutralExpression, functions: Map[(String, Int), S.FunctionDef]): Seq[Option[NeutralType]] =
+    expression match {
+      case E.Call(Seq(callee), arguments) =>
+        arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(callee, arguments.size, index, functions) }
+      case E.Binary(operator, E.Name(`name`), other) if arithmetic(operator.symbol) =>
+        Seq(typeOf(other, Map.empty, functions).filter(isNumber))
+      case E.Binary(operator, other, E.Name(`name`)) if arithmetic(operator.symbol) =>
+        Seq(typeOf(other, Map.empty, functions).filter(isNumber))
+      case _ => Nil
+    }
+
+  private def isNumber(parsed: NeutralType): Boolean = parsed == NeutralType.Numeric || parsed == NeutralType.Integer
+
+  private def argumentType(callee: String, arity: Int, index: Int, functions: Map[(String, Int), S.FunctionDef]): Option[NeutralType] =
+    called(functions, callee, arity).flatMap(_.parameters.lift(index).flatMap(_.typeHint))
+      .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
+
+  private def known(name: String): Option[BeDefineFunction] =
+    IntrinsicSpellings.named(name).flatMap(_.definition)
+      .orElse(CoreLibrary.builtinFunctionDefinitions.collectFirst { case (`name`, definition) => definition })
+
+  private def returnedType(definition: S.FunctionDef, functions: Map[(String, Int), S.FunctionDef], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
+    val parameters = moduleTypes ++ definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
+    val locals = variableTypes(definition.body, parameters, functions)
+    agreed(returns(definition.body).map(typeOf(_, locals, functions)))
+  }
+
+  /** Source-order evidence for values passed through module variables and locals. Functions own their scopes. */
+  private def variableTypes(statements: Seq[NeutralStatement], initial: Map[String, NeutralType],
+      functions: Map[(String, Int), S.FunctionDef]): Map[String, NeutralType] = statements.foldLeft(initial) { (known, statement) =>
+    def assigned(name: String, hint: Option[NeutralType], value: Option[E]) =
+      hint.orElse(value.flatMap(typeOf(_, known, functions))).fold(known)(kind => known.updated(name, kind))
+    statement match {
+      case S.Assign(name, hint, value, _) => assigned(name, hint, Some(value))
+      case S.Declare(name, hint, value, _) => assigned(name, Some(hint), value)
+      case _: S.FunctionDef | _: S.ClassDef => known
+      case other => bodies(other).foldLeft(known)((scope, body) => variableTypes(body, scope, functions))
+    }
+  }
+
+  /** The type of an expression when it is evident from its form alone. */
+  private def typeOf(expression: NeutralExpression, locals: Map[String, NeutralType], functions: Map[(String, Int), S.FunctionDef]): Option[NeutralType] =
+    expression match {
+      case E.Literal(raw) => parsedType(BeUseValue(BeDataValueLiteral(raw), None).staticInformationExpression.staticType)
+      case E.Name(name) => locals.get(name)
+      case E.Unary(operator, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
+      case E.Unary(NeutralOperator.Minus, operand) => typeOf(operand, locals, functions).filter(isNumber)
+      case E.Binary(NeutralOperator.BitOr | NeutralOperator.BitAnd | NeutralOperator.Minus, left, right)
+          if typeOf(left, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) && typeOf(right, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) =>
+        typeOf(left, locals, functions)
+      case E.Binary(operator, _, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
+      case E.Binary(operator, left, right) if arithmetic(operator.symbol) =>
+        (typeOf(left, locals, functions), typeOf(right, locals, functions)) match {
+          case (Some(a), Some(b)) if isNumber(a) && isNumber(b) =>
+            Some(if a == NeutralType.Integer && b == NeutralType.Integer &&
+              !Set(NeutralOperator.Divide, NeutralOperator.Quotient)(operator) &&
+              (operator != NeutralOperator.Power || E.wholeNumber(right).exists(_ >= 0)) then NeutralType.Integer else NeutralType.Numeric)
+          case (Some(NeutralType.Text), _) | (_, Some(NeutralType.Text)) if operator == NeutralOperator.Plus => Some(NeutralType.Text)
+          case _ => None
+        }
+      case E.ListOf(_, Some(element)) => Some(NeutralType.ListOf(element))
+      case E.ListOf(items, None) if items.nonEmpty => agreed(items.map(typeOf(_, locals, functions))).map(NeutralType.ListOf(_))
+      case E.ListFilled(_, value, element) => element.orElse(typeOf(value, locals, functions)).map(NeutralType.ListOf(_))
+      case E.SetOf(_, Some(element)) => Some(NeutralType.SetOf(element))
+      case E.SetOf(items, None) if items.nonEmpty => agreed(items.map(typeOf(_, locals, functions))).map(NeutralType.SetOf(_))
+      case E.DictOf(_, Some((key, value))) => Some(NeutralType.DictOf(key, value))
+      case E.DictOf(entries, None) if entries.nonEmpty =>
+        for {
+          key <- agreed(entries.map((key, _) => typeOf(key, locals, functions)))
+          value <- agreed(entries.map((_, value) => typeOf(value, locals, functions)))
+        } yield NeutralType.DictOf(key, value)
+      case E.CollectionOperation(NeutralCollectionOperation.Contains, _, _) => Some(NeutralType.Boolean)
+      case E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)) => typeOf(E.Binary(operator, target, change), locals, functions)
+      case E.CollectionOperation(operation, source, _) => typeOf(source, locals, functions).collect {
+        case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
+        case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
+        case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(key)
+        case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
+        case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
+        case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(key)
+        case dict: NeutralType.DictOf if operation == NeutralCollectionOperation.ToDict => dict
+      }
+      case E.Call(Seq(callee), arguments) if known(callee).flatMap(_.intrinsic).exists(it.evadid.vm.conversion.intrinsics.MathIntrinsics.integerPreserving) &&
+          arguments.nonEmpty && arguments.forall(typeOf(_, locals, functions).contains(NeutralType.Integer)) => Some(NeutralType.Integer)
+      case E.Call(Seq(callee), arguments) =>
+        called(functions, callee, arguments.size).flatMap(_.returnType).filterNot(_ == NeutralType.AnyValue)
+          .orElse(known(callee).flatMap(_.outputs).flatMap(output => parsedType(output.variableType)))
+      case _ => None
+    }
+
+  private def parsedType(dataType: BeDataType): Option[NeutralType] =
+    if dataType == BeDataType.Int then Some(NeutralType.Integer)
+    else if dataType == BeDataType.Numeric then Some(NeutralType.Numeric)
+    else if dataType == BeDataType.Boolean then Some(NeutralType.Boolean)
+    else if dataType == BeDataType.String then Some(NeutralType.Text)
+    else None
+
+  /** The single type all known evidence agrees on; unknown evidence is ignored, conflicting evidence is none. */
+  private def agreed(evidence: Seq[Option[NeutralType]]): Option[NeutralType] = evidence.flatten.distinct match {
+    case Seq(single) => Some(single)
+    case types if types.nonEmpty && types.forall(isNumber) => Some(NeutralType.Numeric)
+    case _ => None
+  }
+
+  private def definitions(statements: Seq[NeutralStatement]): Seq[S.FunctionDef] = statements.flatMap {
+    case definition: S.FunctionDef => definition +: definitions(definition.body)
+    case other => bodies(other).flatMap(definitions)
+  }
+
+  private def returnsValue(statements: Seq[NeutralStatement]): Boolean = returns(statements).nonEmpty
+
+  /** Values returned by this body, not counting nested definitions. */
+  private def returns(statements: Seq[NeutralStatement]): Seq[NeutralExpression] = statements.flatMap {
+    case S.Return(Some(value), _) => Seq(value)
+    case _: S.FunctionDef | _: S.ClassDef => Nil
+    case other => bodies(other).flatMap(returns)
+  }
+
+  private def callsIn(statements: Seq[NeutralStatement]): Seq[E.Call] =
+    expressionsIn(statements, nested = true).flatMap(subexpressions).collect { case call: E.Call => call }
+
+  /** The expressions of these statements; with `nested`, also those inside nested definitions and classes. */
+  private def expressionsIn(statements: Seq[NeutralStatement], nested: Boolean = false): Seq[NeutralExpression] = statements.flatMap {
+    case S.Declare(_, _, initial, _) => initial.toSeq.flatMap(subexpressions)
+    case S.Assign(_, _, value, _) => subexpressions(value)
+    case S.AssignMember(receiver, _, value, _) => subexpressions(receiver) ++ subexpressions(value)
+    case S.AssignIndex(receiver, index, value, _, _) => Seq(receiver, index, value).flatMap(subexpressions)
+    case S.DeleteIndex(receiver, index, _) => Seq(receiver, index).flatMap(subexpressions)
+    case S.If(condition, thenBody, elseBody, _) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
+    case S.While(condition, body, _) => subexpressions(condition) ++ expressionsIn(body, nested)
+    case S.Repeat(times, body, _) => subexpressions(times) ++ expressionsIn(body, nested)
+    case S.For(_, start, end, body, _, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
+    case S.ForEach(_, collection, body, _) => subexpressions(collection) ++ expressionsIn(body, nested)
+    case S.Return(value, _) => value.toSeq.flatMap(subexpressions)
+    case S.Evaluate(value, _) => subexpressions(value)
+    case definition: S.FunctionDef if nested => expressionsIn(definition.body, nested)
+    case definition: S.ClassDef if nested => definition.methods.flatMap(method => expressionsIn(method.body, nested))
+    case _ => Nil
+  }
+
+  private def subexpressions(expression: NeutralExpression): Seq[NeutralExpression] = expression +: (expression match {
+    case E.Unary(_, operand) => subexpressions(operand)
+    case E.Binary(_, left, right) => subexpressions(left) ++ subexpressions(right)
+    case E.Call(_, arguments) => arguments.flatMap(subexpressions)
+    case E.MethodCall(receiver, _, arguments) => subexpressions(receiver) ++ arguments.flatMap(subexpressions)
+    case E.Member(receiver, _) => subexpressions(receiver)
+    case E.Construct(_, arguments) => arguments.flatMap(subexpressions)
+    case E.ListOf(items, _) => items.flatMap(subexpressions)
+    case E.ListFilled(length, value, _) => subexpressions(length) ++ subexpressions(value)
+    case E.Index(receiver, index, _, _) => subexpressions(receiver) ++ subexpressions(index)
+    case E.ListOperation(_, list, arguments) => subexpressions(list) ++ arguments.flatMap(subexpressions)
+    case E.SetOf(items, _) => items.flatMap(subexpressions)
+    case E.DictOf(entries, _) => entries.flatMap((key, value) => subexpressions(key) ++ subexpressions(value))
+    case E.CollectionOperation(_, collection, arguments) => subexpressions(collection) ++ arguments.flatMap(subexpressions)
+    case _ => Nil
+  })
+
+  private def bodies(statement: NeutralStatement): Seq[Seq[NeutralStatement]] = statement match {
+    case S.If(_, thenBody, elseBody, _) => Seq(thenBody, elseBody)
+    case S.While(_, body, _) => Seq(body)
+    case S.Repeat(_, body, _) => Seq(body)
+    case S.For(_, _, _, body, _, _, _) => Seq(body)
+    case S.ForEach(_, _, body, _) => Seq(body)
+    case _ => Nil
+  }
+
+  private def mapBodies(statement: NeutralStatement, update: NeutralStatement => NeutralStatement): NeutralStatement = statement match {
+    case branch: S.If => branch.copy(thenBody = branch.thenBody.map(update), elseBody = branch.elseBody.map(update))
+    case loop: S.While => loop.copy(body = loop.body.map(update))
+    case loop: S.Repeat => loop.copy(body = loop.body.map(update))
+    case loop: S.For => loop.copy(body = loop.body.map(update))
+    case loop: S.ForEach => loop.copy(body = loop.body.map(update))
+    case other => other
+  }
+}

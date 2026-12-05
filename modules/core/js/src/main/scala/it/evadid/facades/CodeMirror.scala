@@ -95,6 +95,9 @@ object CodeMirror {
       def field[A](field: Field[A]): A = js.native
 
       def update(specs: js.Object*): Transaction = js.native
+
+      /** The word around `position`, if there is one. */
+      def wordAt(position: Int): SelectionRange | Null = js.native
     }
 
     @js.native trait Transaction extends js.Object {
@@ -144,6 +147,9 @@ object CodeMirror {
       val hasFocus: Boolean = js.native
 
       def lineBlockAt(position: Int): BlockInfo = js.native
+
+      /** The document position at the screen coordinates `{x, y}`, if they are within the text. */
+      def posAtCoords(coordinates: js.Object): Int | Null = js.native
 
       val defaultLineHeight: Double = js.native
 
@@ -330,7 +336,28 @@ object CodeMirror {
 
     def setDiagnostics(diagnostics: js.Array[js.Object]): Unit = js.native
 
+    /** Marks of uncommitted changes, each `{from, to, kind}` with `kind` `added`, `removed` or `changed`. */
+    def setChangeMarks(marks: js.Array[js.Object]): Unit = js.native
+
+    /** Notes in the marker gutter, each `{line, message}`; a line's notes share one warning sign. */
+    def setLineNotes(notes: js.Array[js.Object]): Unit = js.native
+
+    /** Green flags in the marker gutter, each `{line, title, label, icon, description, warning, disabled}`: a button
+      * carrying its line as `data-line`, whose clicks the host handles, first on its line; a nonempty `warning` joins the
+      * line's notes.
+      */
+    def setRunFlags(flags: js.Array[js.Object]): Unit = js.native
+
+    /** The word at the screen point (`clientX`, `clientY`) as `{from, to, name}`, if there is one there. */
+    def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = js.native
+
+    /** Marks `[from, to)` as a link, its class `cm-edusquirrel-link`; an empty range removes the mark. */
+    def setLink(from: Int, to: Int): Unit = js.native
+
     def setFirstLineNumber(value: Int): Unit = js.native
+
+    /** Whether the reader can change the document; programmatic changes ([[setDoc]]) apply either way. */
+    def setReadOnly(readOnly: Boolean): Unit = js.native
 
     def focus(): Unit = js.native
 
@@ -348,7 +375,9 @@ object CodeMirror {
   final case class FlowchartSlice(image: String, width: Double, height: Double,
                                   top: Double, span: Double, x: Double = 0) derives ReadWriter
   final case class FlowchartRow(slices: List[FlowchartSlice], title: String = "") derives ReadWriter
-  final case class Flowchart(width: Double, rows: Map[Int, FlowchartRow]) derives ReadWriter
+  /** `minLineHeights`: the height in pixels each line (0: the header line) needs at least for its rows. */
+  final case class Flowchart(width: Double, rows: Map[Int, FlowchartRow], minLineHeights: Map[Int, Double] = Map.empty)
+    derives ReadWriter
   object Flowchart { val empty: Flowchart = Flowchart(1, Map.empty) }
 
   final case class EditorConfig(
@@ -361,7 +390,7 @@ object CodeMirror {
       */
     flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
     firstLineNumber: Int = 1,
-    /** Shows the document without letting the reader change it. */
+    /** Shows the document without letting the reader change it, until [[CodeMirrorHandle.setReadOnly]] allows it. */
     readOnly: Boolean = false
   )
 
@@ -375,7 +404,7 @@ object CodeMirror {
     val firstLineNumber: js.UndefOr[Int]
   }
 
-  // One local module built from package.json; its import is asynchronous and shares the browser's ESM cache.
+  // One vendored module in the program resources; its import is asynchronous and shares the browser's ESM cache.
   private val pending = Var(Option.empty[Future[Unit]])
 
   private[evadid] def inBackground[A](work: => A): Future[A] = {
@@ -392,7 +421,7 @@ object CodeMirror {
       val result = Promise[Unit]()
       pending.set(Some(result.future))
       val timeout = setTimeout(15000) { result.tryFailure(RuntimeException("CodeMirror modules timed out")) }
-      val importing = js.`import`[js.Object](BrowserLoading.codeMirror).toFuture
+      val importing = js.`import`[js.Object](BrowserLoading.resource("programs/20261203CodeMirror/codemirror.mjs")).toFuture
       importing.failed.foreach(result.tryFailure)
       importing.foreach { module =>
         if !result.isCompleted then {

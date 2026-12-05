@@ -1,8 +1,12 @@
 package it.evadid.vm.code.errors
 
+import upickle.default.ReadWriter
+
 /** Why an attempted language conversion failed (parse or translate). Unknown `toLanguage` targets use [[UnsupportedOperationException]] instead. */
-enum ProgrammingConversionKind {
+enum ProgrammingConversionKind derives ReadWriter {
+  @upickle.implicits.key("unparsable")
   case Unparsable
+  @upickle.implicits.key("unsupported-construct")
   case UnsupportedConstruct
 }
 
@@ -14,8 +18,8 @@ final case class ProgrammingConversionError(
     kind: ProgrammingConversionKind,
     line: Option[Int] = None,
     column: Option[Int] = None,
-    span: Option[it.evadid.vm.parsing.source.SourceSpan] = None
-)
+    span: Option[it.evadid.vm.conversion.layer.SourceSpan] = None
+) derives ReadWriter
 
 /** Conversion failure that remains an [[IllegalArgumentException]] for existing callers. */
 final class ProgrammingConversionException(

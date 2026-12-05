@@ -8,7 +8,7 @@ import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.fe
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ml.{BlockFeedbackSignals, DecisionLayer, FeatureExtractor, MlRouter, MlTrainingLogger, RouterMode}
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.model.{BlockFeedbackMeta, BlockFeedbackRequest, BlockFeedbackResult, FeedbackDebug, PythonRuntimeOutcome}
-import it.evadid.vm.analysis.feedback.{PythonStaticRules, VmStaticRules}
+import it.evadid.vm.analysis.feedback.{PythonSourceFacts, PythonStaticRules, VmStaticRules}
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.runtime.PythonRunStatus
 import it.evadid.vm.code.abstractions.BeExpression
 
@@ -35,26 +35,6 @@ object BlockFeedbackService:
       }.drop(1).takeWhile(_ <= maxWords).size
       // Keep the explanation and first step complete, even across the word limit.
       lines.take(math.max(minimumLines, withinBudget)).mkString("\n").trim
-
-  private def maxIndentLevelFromPythonSource(rawPython: String, spacesPerLevel: Int = 4): Int =
-    if rawPython == null || rawPython.isEmpty then 0
-    else
-      val normalized = rawPython.replace("\r\n", "\n")
-      val indents =
-        normalized.linesIterator
-          .map { line =>
-            val trimmed = line.dropWhile(c => c == ' ' || c == '\t')
-            if trimmed.isEmpty then 0
-            else
-              val prefix = line.take(line.length - trimmed.length)
-              val columns = prefix.foldLeft(0) { (acc, ch) =>
-                if ch == '\t' then acc + spacesPerLevel else acc + 1
-              }
-              math.max(0, columns / math.max(1, spacesPerLevel))
-          }
-          .toSeq
-
-      if indents.isEmpty then 0 else indents.max
 
   private def shouldUseProxyLlm: Boolean = {
     val hasWindow =
@@ -215,10 +195,8 @@ object BlockFeedbackService:
         case Some(hint) => testPlan.copy(derivedHints = Seq(hint) ++ testPlan.derivedHints)
         case None       => testPlan
       val studentHasNoFunction =
-        !effectiveRequest.config.isScriptExercise &&
-        !rawPython.linesIterator.exists(l => l.trim.startsWith("def "))
-      val meaningfulLineCount = rawPython.linesIterator.count(l => l.trim.nonEmpty && !l.trim.startsWith("#"))
-      val isTrivialScriptSubmission = effectiveRequest.config.isScriptExercise && meaningfulLineCount < 2
+        !effectiveRequest.config.isScriptExercise && nameCheck.definedFunctions.isEmpty
+      val isTrivialScriptSubmission = effectiveRequest.config.isScriptExercise && PythonSourceFacts.of(rawPython).statementLines < 2
       val llmEligibleEffective = llmEligible && !nameCheck.hasMismatch && !studentHasNoFunction && !isTrivialScriptSubmission
 
       val visibleTestNames = testPlanEffective.visibleTests.map(_.name)

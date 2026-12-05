@@ -27,6 +27,10 @@ const cases = [
   {name:'unsupported native visibility block', xml:project(forward(literal(3)) + block('hide')), unsupported:true}
 ];
 
+for (const name of ['py-text-intrinsics', 'py-list-intrinsics', 'py-math-intrinsics']) {
+  cases.push({name, xml:await readFile(path.join(root, 'modules/core/jvm/src/test/resources/snap-native', name + '.xml'), 'utf8')});
+}
+
 function result(reply) {
   function find(value) {
     if (!value || typeof value !== 'object') return;
@@ -80,8 +84,9 @@ test('native Snap exports retain execution behavior through shared parsing and P
         const request = (requestId, name, json) => new Promise((resolve,reject) => {
           pending.set(requestId,{resolve,reject}); worker.postMessage(JSON.stringify({requestId,command:{name,json}}));
         });
-        window.corpusRequest = (requestId, state) => request(requestId, 'worker.programAnalysis',
-          {state,environment:{libraries:['Turtle','System','Web','NumberList','Sudoku']}});
+        window.corpusRequest = (requestId, state) => request(requestId, 'worker.programAnalysis', {state});
+        // The libraries an exercise gives its programs: states carry their dependencies.
+        const libraries = ['Turtle','System','FetchText'];
         // Typed answer states: a Snap project from its parsed root element, Python as its main script.
         window.snapState = async (requestId, xml) => {
           const reply = await request(requestId, 'worker.parseSnapXml', {xml, tag:'project'});
@@ -92,9 +97,14 @@ test('native Snap exports retain execution behavior through shared parsing and P
           };
           const [project] = find(reply.response?.result) ?? [];
           if (!project) throw new Error(`Snap XML did not parse: ${JSON.stringify(reply)}`);
-          return {$type:'SnapModel',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},usesDependencies:[]}};
+          const header = new DOMParser().parseFromString(xml, 'application/xml').querySelector('headers > metaInformation');
+          // Editors add the exercise's libraries to uploaded projects, recorded fixtures included.
+          const recorded = header ? JSON.parse(header.textContent) : {$type:'SnapStateMetaInformation',variables:{},functions:{}};
+          const metaInformation = {...recorded, availableDependencies:[...new Set([...(recorded.availableDependencies ?? []), ...libraries])]};
+          return {$type:'SnapStructured',value:{$type:'Saved',model:{nodes:[{$type:'Project',element:project}]},metaInformation}};
         };
-        window.pythonState = code => ({$type:'PythonStructured',value:{$type:'ProgrammingStatePythonStructured',definedClasses:[],mainScript:code,usesDependencies:[]}});
+        window.pythonState = code => ({$type:'TextBased',value:{modules:[{id:{$type:'PathBased',path:'main.py'},kind:'python-module',text:code}],
+          dependencies:libraries}});
       });
       const native = await page.evaluate(async ({name, xml}) => {
         const world = new WorldMorph(document.getElementById('world'), false);

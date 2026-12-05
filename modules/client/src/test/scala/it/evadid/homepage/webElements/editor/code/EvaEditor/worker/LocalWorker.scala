@@ -40,10 +40,12 @@ final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double =
 }
 
 object LocalWorker {
-  /** A page analyzer whose worker runs the core [[it.evadid.vm.analysis.ProgramAnalysis]] locally. */
+  /** A page analyzer whose worker runs the core [[it.evadid.vm.analysis.ProgramAnalysis]] and conversion analysis locally. */
   def analyzer(): it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer = {
     val executor = ExecutionClient(Seq(it.evadid.distribution.commandTypes.WorkerCommands.programAnalysis
-      .toLocalExecutionClient((request, _) => scala.concurrent.Future(it.evadid.vm.analysis.ProgramAnalysis.of(request.state, request.environment)))))
+      .toLocalExecutionClient((request, _) => scala.concurrent.Future(it.evadid.vm.analysis.ProgramAnalysis.of(request.state, request.main))),
+      it.evadid.distribution.commandTypes.WorkerCommands.conversionAnalysis.toLocalExecutionClient((request, _) =>
+        scala.concurrent.Future(it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(request.state, request.targets)))))
     val workers = Factory(executor)
     it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer(SharedWorker(() => workers()))
   }

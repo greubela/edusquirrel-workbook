@@ -1,5 +1,6 @@
 package it.evadid.core.util.io.serializer
 
+import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.*
 import upickle.ReadWriter
@@ -21,6 +22,34 @@ object DefaultSerializer {
   /** The one codec of points in time, written as [[instantText]]. */
   given instantReadWriter: ReadWriter[Instant] =
     upickle.default.readwriter[String].bimap[Instant](instantText, Instant.parse)
+
+  /** A set written as an array in one order, by the canonical text of its items' JSON ([[ContentIdentity.text]]), so
+    * that equal sets are written alike wherever and however they were built: an answer's fingerprint is its written JSON
+    * ([[it.evadid.workbook.abstractions.InteractionFormat]]). Read in any order. upickle writes sets in iteration order,
+    * so a type's derived codec takes this one from a given beside it, `given ReadWriter[Set[Int]] =
+    * canonicalSet(readwriter[Int])`. `item` is passed explicitly (a by-name implicit search would join upickle's number
+    * and text codecs from the unfinished codec itself) and by name, so that a recursive type's sets take its own codec
+    * (a union of data types).
+    */
+  def canonicalSet[T](item: => ReadWriter[T]): ReadWriter[Set[T]] = {
+    lazy val items = item
+    upickle.default.readwriter[ujson.Value].bimap[Set[T]](
+      set => ujson.Arr.from(set.toSeq.map(writeJs(_)(using items)).sortBy(ContentIdentity.text)),
+      json => json.arr.iterator.map(read[T](_)(using items)).toSet)
+  }
+
+  /** A map whose keys are not text, written as upickle writes it (an array of `[key, value]` pairs) in one order, by
+    * the canonical text of the keys' JSON, as [[canonicalSet]]. Maps with text keys are JSON objects, whose canonical
+    * text orders their members itself. Codecs are passed as to [[canonicalSet]].
+    */
+  def canonicalMap[K, V](key: => ReadWriter[K], value: => ReadWriter[V]): ReadWriter[Map[K, V]] = {
+    lazy val keys = key
+    lazy val values = value
+    upickle.default.readwriter[ujson.Value].bimap[Map[K, V]](
+      map => ujson.Arr.from(map.toSeq.map((k, v) => (writeJs(k)(using keys), v)).sortBy((k, _) => ContentIdentity.text(k))
+        .map((k, v) => ujson.Arr(k, writeJs(v)(using values)))),
+      json => json.arr.iterator.map(pair => read[K](pair(0))(using keys) -> read[V](pair(1))(using values)).toMap)
+  }
 
   lazy val serializerExceptionS: Serializer[SerializedException] = Serializer.fromUpickleJson(using SerializedException.derived$ReadWriter)
   /** Any error as its saved [[SerializedException]] (messages only). */

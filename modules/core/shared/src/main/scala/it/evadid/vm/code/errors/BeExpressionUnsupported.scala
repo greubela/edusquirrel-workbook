@@ -6,11 +6,12 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.tree.BeExpressionNode
 import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
 import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
-import it.evadid.vm.naming.CodeRepresentationConfig
+import it.evadid.vm.naming.{BeEntityName, CodeRepresentationConfig}
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 /** Recognised source without a shared form; `reason` says why, when the front end knows. */
-case class BeExpressionUnsupported(originalSource: String, parsedFromLanguage: Option[ProgrammingLanguage] = None, reason: String = "") extends BeSourcePlaceholder{
+case class BeExpressionUnsupported(originalSource: String, parsedFromLanguage: Option[ProgrammingLanguage] = None, reason: String = "",
+    definition: Option[BeSourceDefinition] = None) extends BeSourcePlaceholder{
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
 
@@ -28,4 +29,12 @@ case class BeExpressionUnsupported(originalSource: String, parsedFromLanguage: O
   }
 
 
+}
+
+object BeExpressionUnsupported {
+  /** The source of a class without a shared form, by the class's name. */
+  object OfClass {
+    def unapply(source: BeExpressionUnsupported): Option[BeEntityName] =
+      source.definition.filter(_.kind == BeSourceDefinitionKind.Class).map(_.name)
+  }
 }

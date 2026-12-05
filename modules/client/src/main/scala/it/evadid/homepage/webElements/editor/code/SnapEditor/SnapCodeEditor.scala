@@ -8,7 +8,7 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorTab}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
@@ -21,13 +21,17 @@ case class SnapCodeEditor(
                            impl: SnapCodeEditorImpl,
                            loadingLabel: Signal[String],
                            humanLanguage: Signal[HumanLanguage] = Val(English),
-                           conversionMarked: Signal[Boolean] = Val(false)
-                         ) extends HtmlAppElement {
+                           conversionMarked: Signal[Boolean] = Val(false),
+                           settings: Option[SnapEditorSettings] = None
+                         ) extends HtmlAppElement with EvaConfigControls {
+
+  /** Within Eva, which parts of the IDE it shows. */
+  override def configControls: Element = settings.fold(div())(_.controls)
 
   /** The answer as the Snap project this editor shows; `None` while the answer is not shown as Snap (e.g. after a
     * language switch, before Laminar unmounts this editor), and writes are then dropped.
     */
-  private[SnapEditor] val project: Var[Option[ProgrammingStateSnapScalaModel]] =
+  private[SnapEditor] val project: Var[Option[ProgrammingStateSnapStructured]] =
     state.zoomLazy(SnapCodeEditor.shown)((current, value) => value.filter(_ => SnapCodeEditor.shownAsSnap(current)).getOrElse(current))
 
   private[SnapEditor] def mountEditorInto(canvas: Canvas, owner: Owner): Unit = {
@@ -124,8 +128,8 @@ object SnapCodeEditor {
   /** Snap projects, and expression answers whose Snap view the editor shows (e.g. in previews). */
   private[SnapEditor] def shownAsSnap(state: ProgrammingState): Boolean =
     state.associatedLanguage == SnapLanguage || state.isInstanceOf[ProgrammingStateBeExpression]
-  private def shown(state: ProgrammingState): Option[ProgrammingStateSnapScalaModel] = state match {
-    case model: ProgrammingStateSnapScalaModel => Some(model.persistent)
+  private def shown(state: ProgrammingState): Option[ProgrammingStateSnapStructured] = state match {
+    case model: ProgrammingStateSnapStructured => Some(model.persistent)
     case other if shownAsSnap(other) => Some(SnapProjectBinding.typed(other.toSnapXml))
     case _ => None
   }
@@ -135,7 +139,8 @@ object SnapCodeEditor {
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,
-        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined))
+        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined),
+        Some(SnapEditorSettings(binding.snapConfig, context.environment.labels.snap)))
     }
   }
 }

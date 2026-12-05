@@ -1,11 +1,10 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, WorkbookContent}
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
@@ -33,15 +32,12 @@ case class TurtleCommandUsageGrader(
     maximum: Int,
     measure: CommandUsageMeasure,
     testId: String,
-    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-    /** The libraries the exercise provides; its exercise sets it ([[ProgrammingTestGrader.inEnvironment]]). */
-    environment: ProgrammingEnvironment = ProgrammingEnvironment.all
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = TurtleCommandUsageGrader.codec.persistedType
   require(maximum >= 0, "A command usage maximum must not be negative.")
-  override def inEnvironment(environment: ProgrammingEnvironment): TurtleCommandUsageGrader = copy(environment = environment)
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
-  private val canonicalCommand = TurtleCommand.resolveCanonicalNames(command)
+  private val canonicalCommand = TurtleIntrinsics.named(command.universalInterpretation()).map(_.name)
     .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: ${command.universalInterpretation()}"))
 
   override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
@@ -49,7 +45,7 @@ case class TurtleCommandUsageGrader(
 
   override protected def handleGrading(state: ProgrammingState, contextInformation: ExecutionContextInformation)
       : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
-    val program = state.inEnvironment(environment).expression
+    val program = state.toBeExpression
     val expression = program.expression
     val malformed = expression.subtree.exists {
       case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
@@ -94,7 +90,7 @@ object TurtleCommandUsageGrader {
     List(CommandUsageMeasure.OccurrencesInCode -> limits.occurrencesInCode,
       CommandUsageMeasure.CallsDuringExecution -> limits.callsDuringExecution).flatMap { (measure, entries) =>
       entries.toList.sortBy(_._1).map { (name, maximum) =>
-        val canonical = TurtleCommand.resolveCanonicalNames(name)
+        val canonical = TurtleIntrinsics.named(name).map(_.name)
           .getOrElse(throw IllegalArgumentException(s"Unknown turtle command in usage limits: $name"))
         TurtleCommandUsageGrader(canonical, maximum, measure, s"$elementId-command-$name-$measure")
       }

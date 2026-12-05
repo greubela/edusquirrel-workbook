@@ -1,0 +1,135 @@
+package it.evadid.vm.conversion.javacode
+
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.layer.{LayerPatterns, LayerRewrites, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, PipelineSteps, ProgramPattern, SyncPipeline}
+import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
+import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
+import it.evadid.vm.conversion.layer.Program
+import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
+import it.evadid.vm.conversion.layer.{SourceProgram, TextFrontend}
+import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
+import it.evadid.vm.conversion.neutral.NeutralProgram
+
+/** Java's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.TextFrontend]]): one
+  * compilation unit (the whole text) per module. Each layer's patterns are one ordered list ([[normalizing]],
+  * [[adjusting]]; all of them: [[patterns]]).
+  *
+  *  - Normalized: [[NormalizeJava]], then methods declared inside methods as methods of their own ([[LiftNestedMethods]]),
+  *    both module by module ([[local]]), then classes' starts and static members as global code
+  *    ([[MoveMainMethodsToGlobalCode]], which needs the names of the other modules' classes with a start). Text
+  *    comparisons keep Java's spelling (`equals`, `isEmpty`), which its writer writes.
+  *  - Adjusted: text comparisons as the shared operators ([[TextComparisonsToOperators]]), then [[AdjustJavaUnsupported]]
+  *    (loose methods of all modules share one namespace).
+  *  - Lowered: [[JavaToNeutral]] module by module with the whole program's facts, the modules joined (global scripts
+  *    numbered across modules), then Java's spellings of built-ins ([[ReadIntrinsicCalls]]); see [[resolving]].
+  */
+private[conversion] object JavaFrontend extends TextFrontend {
+  type Node[P] = JavaCompilationUnit[P]
+
+  override val language: ProgrammingLanguage = AppLanguage.Java
+
+  /** A single text is a compilation unit: package, imports and classes. */
+  override val kind: SourceKind = SourceKind.JavaCompilationUnit
+
+  /** Compilation units (`.java`), and loose statements (`.jsh`), which are global code. */
+  override val kinds: Set[SourceKind] = Set(SourceKind.JavaCompilationUnit, SourceKind.JavaStatements)
+
+  /** Every module is read, one tree each; unreadable statements stay as nodes. Loose statements, of a `.jsh` module or
+    * beside classes, are the program's startup code ([[JavaToNeutral]]); the global code layer is what moving a start
+    * out of its class gives ([[MoveMainMethodsToGlobalCode]]).
+    */
+  override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[JavaCompilationUnit[Parsed]]] =
+    step("java-syntax", PipelineLayer.Parsed, "Read Java", "Java lesen")(JavaProgramParser.program(_)(units => Program(classDefinitions = units)))
+
+  /** The normalizing patterns a module applies on its own, in order. */
+  private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] = Vector(ProgramPattern(LiftNestedMethods[Normalized]()))
+
+  /** The Normalized layer of a whole read program, in order. */
+  val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,
+    localNormalizing :+ ProgramPattern(MoveMainMethodsToGlobalCode.info, MoveMainMethodsToGlobalCode[Normalized](_)))
+
+  /** The Adjusted layer of a module whose program's other modules have the loose methods `elsewhere`, in order. */
+  private def adjustingWith(elsewhere: Set[(String, Int)]): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
+    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
+      Vector.empty)
+
+  /** The Adjusted layer, in order. */
+  val adjusting: LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] = adjustingWith(Set.empty)
+
+  private val intrinsics = ReadIntrinsicCalls(AppLanguage.Java)
+
+  override val patterns: Vector[LayerPatterns] =
+    Vector(normalizing.patterns, adjusting.patterns, LayerPatterns(PipelineLayer.LanguageIndependent, Vector(intrinsics.info)))
+
+  override val normalize: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], SourceProgram[JavaCompilationUnit[Normalized]]] = normalizing.step
+
+  type LocalPhase = Normalized
+
+  /** A module's own steps: [[NormalizeJava]] and lifting nested methods; moving starts out of their classes waits for the
+    * names of the other modules' classes with a start.
+    */
+  override val local: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], SourceProgram[JavaCompilationUnit[Normalized]]] =
+    LayerRewrites(Vector.empty, NormalizeJava, localNormalizing).step
+
+  /** What a module's Normalized and Adjusted layers need of the program's other modules: the names of their classes with
+    * a start (`entries`, [[MoveMainMethodsToGlobalCode]]) and their methods outside classes (`looseMethods`,
+    * [[AdjustJavaUnsupported]]).
+    */
+  private[conversion] final case class Elsewhere(entries: Set[String], looseMethods: Set[(String, Int)])
+
+  /** A module's rest of the Normalized layer and its Adjusted layer, given what is `elsewhere`. */
+  private def inProgram(elsewhere: Elsewhere): SyncPipeline[SourceProgram[JavaCompilationUnit[Normalized]], SourceProgram[JavaCompilationUnit[Adjusted]]] =
+    PipelineSteps.onProgram(PipelineLayer.Normalized)(ProgramPattern(MoveMainMethodsToGlobalCode.info,
+      MoveMainMethodsToGlobalCode[Normalized](_, elsewhere.entries))).andThen(adjustingWith(elsewhere.looseMethods).step)
+
+  /** [[inProgram]] of each module, kept per module text and what is elsewhere. */
+  private val adjustedInProgram: SyncPipeline[(SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere), SourceProgram[JavaCompilationUnit[Adjusted]]] =
+    new SyncPipeline[(SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere), SourceProgram[JavaCompilationUnit[Adjusted]]] {
+      override val steps: Vector[PipelineStepInfo] = inProgram(Elsewhere(Set.empty, Set.empty)).steps
+      override def apply(input: (SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere)): PipelineResult[SourceProgram[JavaCompilationUnit[Adjusted]]] =
+        inProgram(input._2)(input._1)
+    }.cachedBy((read, elsewhere) => (read.texts, elsewhere), Some(128))
+
+  /** A module lowered with the whole program's facts ([[JavaToNeutral.module]]), kept per module text, what is elsewhere
+    * and the facts.
+    */
+  private val lowering: SyncPipeline[(SourceProgram[JavaCompilationUnit[Adjusted]], Elsewhere, JavaProgramFacts), JavaModulePart] =
+    step("java-lowering", PipelineLayer.LanguageIndependent, "Translate Java to the shared form", "Java in die gemeinsame Form übersetzen") {
+      (input: (SourceProgram[JavaCompilationUnit[Adjusted]], Elsewhere, JavaProgramFacts)) => JavaToNeutral.module(input._1.texts, input._1.program, input._3)
+    }.cachedBy((read, elsewhere, facts) => (read.texts, elsewhere, facts), Some(128))
+
+  /** The whole program's neutral program from its modules' parts ([[JavaToNeutral.joined]]): global scripts numbered and
+    * their shared namespace checked across modules.
+    */
+  private val joining: SyncPipeline[Vector[JavaModulePart], NeutralProgram] =
+    step("java-join-modules", PipelineLayer.LanguageIndependent, "Join the modules' Java as one program", "Das Java der Module zu einem Programm verbinden")(
+      JavaToNeutral.joined)
+
+  /** The modules of a program lowered one by one, each with what the program's other modules tell: its start moved and
+    * its Adjusted layer, with the names of the other modules' classes with a start and their loose methods; then lowered
+    * with the facts of all modules' declarations ([[JavaProgramFacts]]). Each module's result is kept per module text and
+    * these facts, so editing a method's body reads only its module again.
+    */
+  val inProgram: SyncPipeline[Vector[SourceProgram[JavaCompilationUnit[Normalized]]], Vector[JavaModulePart]] =
+    new SyncPipeline[Vector[SourceProgram[JavaCompilationUnit[Normalized]]], Vector[JavaModulePart]] {
+      private val adjusted = Pipeline.each(adjustedInProgram)
+      private val lowered = Pipeline.each(lowering)
+      override val steps: Vector[PipelineStepInfo] = adjusted.steps ++ lowered.steps
+      override def apply(modules: Vector[SourceProgram[JavaCompilationUnit[Normalized]]]): PipelineResult[Vector[JavaModulePart]] = {
+        val entries = modules.map(read => MoveMainMethodsToGlobalCode.entryNames(read.texts, read.program))
+        val loose = modules.map(read => JavaUnsupported.looseMethods(read.program))
+        val elsewhere = modules.indices.map(index => Elsewhere(entries.patch(index, Nil, 1).flatten.toSet, loose.patch(index, Nil, 1).flatten.toSet)).toVector
+        Pipeline.continue(adjusted(modules.zip(elsewhere))) { reads =>
+          val facts = reads.map(read => JavaProgramFacts.of(read.texts, read.program)).foldLeft(JavaProgramFacts.empty)(_ ++ _)
+          lowered(reads.lazyZip(elsewhere).map((read, around) => (read, around, facts)))
+        }
+      }
+    }
+
+  /** The whole-program stage: the modules lowered with what the others tell ([[inProgram]]), the parts joined, then
+    * Java's spellings of built-ins, which the program's own definitions in all its modules hide.
+    */
+  override val resolving: SyncPipeline[Vector[SourceProgram[JavaCompilationUnit[Normalized]]], NeutralProgram] =
+    inProgram.andThen(joining).andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
+}

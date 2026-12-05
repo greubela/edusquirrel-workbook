@@ -4,17 +4,20 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 
 /** Draws a [[FlowchartGutter.Chart]] as the block editor's control-flow column: connector backgrounds with the flow
-  * lines on top, without expression shapes. The editor's line heights set the rows, so each source line's slice is
-  * drawn at the size it is shown; the segment size follows from the most crowded line.
+  * lines on top, without expression shapes. Each source line is as high as the larger of its text and its rows'
+  * minimum heights: the chart reports the latter as [[it.evadid.facades.CodeMirror.Flowchart.minLineHeights]], which
+  * the editor applies to its lines, and draws each line's slice at the resulting height.
   */
 object CodeMirrorFlowchartGutter {
   private val gutterLogger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("CodeMirrorFlowchartGutter"))
   /** The height of a line the editor has not reported. */
   private val fallbackLineHeight = 20.0
-  /** The largest segment size; roomy lines would otherwise widen the gutter beyond use. */
-  private val maxSegment = 3.0
-  /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). */
-  private val closing = Set("else", "endif", "endloop", "stop")
+  /** The control-flow unit in pixels; flow lines are a third of it (2 px) wide. */
+  private val segment = 6.0
+  /** Rows that end a structure; they move onto following source lines without rows of their own (such as `}`). An
+    * else row stays on its own line: the `else`, or the decision of an `else if`/`elif`.
+    */
+  private val closing = Set("endelseif", "endif", "endloop", "stop")
 
   /** `lineHeights(n)` is the height in pixels of source line `n`; `lineHeights(0)`, that of the editor's empty
     * header line above the first (0 without one). A graph's start that shares its line with other rows moves up
@@ -27,7 +30,6 @@ object CodeMirrorFlowchartGutter {
     import org.scalajs.dom
     import scala.scalajs.js.URIUtils.encodeURIComponent
 
-    def lineHeight(line: Int) = lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight)
     val lineCount = lineHeights.size - 1
     val hasHeader = lineHeights.headOption.exists(_ > 0)
     val spans = chart.flow.filter(_.nonEmpty).map(plan => (plan.map(_.line).min, plan.map(_.line).max))
@@ -37,7 +39,7 @@ object CodeMirrorFlowchartGutter {
       def free(line: Int) = (if line == 0 then hasHeader else line <= lineCount) &&
         !others.exists((from, to) => from <= line && line <= to)
       val trailing = Iterator.from(last + 1).takeWhile(free)
-        .take(plan.reverse.takeWhile(row => closing(row.kind)).size).map(FlowchartGutter.FlowLine(_, "after")).toList
+        .take(plan.reverse.takeWhile(row => closing(row.kind) && !row.fixed).size).map(FlowchartGutter.FlowLine(_, "after")).toList
       val gaps = plan.zipWithIndex.flatMap { (line, index) =>
         val next = plan.lift(index + 1).map(_.line).getOrElse(line.line)
         line :: ((line.line + 1) until next).map(FlowchartGutter.FlowLine(_, "gap")).toList
@@ -50,20 +52,31 @@ object CodeMirrorFlowchartGutter {
       val layout = FlowLayout(rows.map { row => row.kind match {
         case "start" => FlowLine.Plain(FlowShape.ProgramStarter)
         case "stop" => FlowLine.Plain(FlowShape.ProgramStopper)
+        case "return" => FlowLine.Plain(FlowShape.Return)
         case "if" => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
         case "else" => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
+        case "elseif" => FlowLine.Regroup(FlowShape.ElseIfSplit, 1, List.fill(2)(FlowShape.Directed(true, false)))
+        case "nextelseif" => FlowLine.Regroup(FlowShape.ElseIfResplit, 2, List.fill(2)(FlowShape.Directed(true, false)))
         case "endif" => FlowLine.Decrease(FlowShape.IfElseUnion)
+        case "endelseif" => FlowLine.Regroup(FlowShape.ElseIfUnion, 2, Nil)
         case "loop" => FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false))
         case "endloop" => FlowLine.Decrease(FlowShape.RepetitionUnion)
-        case _ => FlowLine.Plain(FlowShape.Directed(true, false))
+        case _ => FlowLine.Plain(FlowShape.Directed(true, true))
       }})
-      (plan, rows, layout, rows.zip(layout.flowHeights(1.0)))
+      // A statement sharing its line with other rows still gets the three segments its arrow needs
+      // (`FlowOverlay.directed` draws one from three quarters of its four-segment step).
+      val shared = rows.groupBy(_.line).collect { case (line, together) if together.size > 1 => line }.toSet
+      (plan, rows, layout, rows.zip(layout.flowHeights(1.0)).map { (row, weight) =>
+        row -> (if row.kind == "process" && shared(row.line) then math.max(weight, 3.0) else weight)
+      })
     }
     // Rows sharing a source line split its height by their minimum heights in segments.
     def perLine(weighted: List[(FlowchartGutter.FlowLine, Double)]) = weighted.groupMapReduce(_._1.line)(_._2)(_ + _)
-    val segment = plans.flatMap((_, _, _, weighted) => perLine(weighted).map((line, units) => lineHeight(line) / units))
-      .minOption.fold(maxSegment)(math.min(maxSegment, _))
-    val config = BlockRenderingConfig(segmentSize = segment)
+    val required = plans.flatMap((_, _, _, weighted) => perLine(weighted)).groupMapReduce(_._1)(_._2 * segment)(math.max)
+      .filter(_._2 > 0)
+    def lineHeight(line: Int) =
+      math.max(lineHeights.lift(line).filter(_ > 0).getOrElse(fallbackLineHeight), required.getOrElse(line, 0.0))
+    val config = BlockRenderingConfig(segmentSize = segment, flowStrokeFraction = 1.0 / 3)
 
     def depthOf(plan: List[FlowchartGutter.FlowLine]) =
       chart.nodes.filter(node => plan.exists(_.line == node.line)).map(_.depth).minOption.getOrElse(0)
@@ -71,7 +84,9 @@ object CodeMirrorFlowchartGutter {
       val span = (rows.map(_.line).min, rows.map(_.line).max)
       val units = perLine(weighted)
       val heights = weighted.map((row, weight) => lineHeight(row.line) * weight / units(row.line))
-      val overlay = layout.overlay(config, heights)
+      // The flow runs one segment below its rows' connectors: it passes the connector before it turns and ends in the
+      // middle of the last block.
+      val overlay = layout.overlay(config, heights, top = Some(2 * segment))
       val widths = layout.columnWidths(segment)
       val width = (overlay.displaySize(segment).width :: layout.stacked.toList.map((line, stack) =>
         widths.take(stack.size).sum + line.shape.naturalSize(segment).width)).max + 1
@@ -104,17 +119,17 @@ object CodeMirrorFlowchartGutter {
       val title = chart.nodes.find(_.line == line).map(node => s"${node.kind}: ${node.label}").getOrElse("")
       line -> FlowchartRow(layers, title)
     }
-    Flowchart(slices.map((_, slice) => slice.x + slice.width).maxOption.getOrElse(1.0), rows)
+    Flowchart(slices.map((_, slice) => slice.x + slice.width).maxOption.getOrElse(1.0), rows, required)
   }
 
-  /** Each run of closing rows takes the source lines of the gap rows right after it, its last rows first; trailing
-    * lines after a graph (kind `after`) serve only this and are otherwise dropped.
+  /** Each run of closing rows not yet on their closing braces takes the source lines of the gap rows right after it, its
+    * last rows first; trailing lines after a graph (kind `after`) serve only this and are otherwise dropped.
     */
   private def settle(rows: List[FlowchartGutter.FlowLine]): List[FlowchartGutter.FlowLine] = rows match {
     case Nil => Nil
     case head :: tail if head.kind == "after" => settle(tail)
-    case head :: _ if closing(head.kind) =>
-      val (closings, afterClosings) = rows.span(row => closing(row.kind))
+    case head :: _ if closing(head.kind) && !head.fixed =>
+      val (closings, afterClosings) = rows.span(row => closing(row.kind) && !row.fixed)
       val (gaps, rest) = afterClosings.span(row => row.kind == "gap" || row.kind == "after")
       val moved = math.min(closings.size, gaps.size)
       val (staying, moving) = closings.splitAt(closings.size - moved)

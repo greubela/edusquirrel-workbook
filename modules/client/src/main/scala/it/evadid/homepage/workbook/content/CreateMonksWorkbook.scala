@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.workbook.elements.display.ResourceLocation
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -19,7 +20,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateJavaStructured
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
 import it.evadid.workbook.interactions.slideshow.*
@@ -125,27 +126,26 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
    * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String, tests: Option[ProgrammingTestSuite] = None,
                          policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
-    List(text(lead), TurtleRecreateShapeInteraction("monks-" + id, ProgrammingStateJavaStructured.fromRaw(EditorCode(id)),
+    List(text(lead), TurtleRecreateShapeInteraction("monks-" + id, ProgrammingStateTextBased.fromRaw(EditorCode(id), Java),
       editorTarget(id), comparisonPolicy = policy, customExerciseConfig = Some(EditorConfig), instructionText = Some(lm(lead)), testSuite = tests))
 
   private def snowflakeTests: ProgrammingTestSuite = {
     import ProgrammingUnitTestGrader.DrawingTest
-    val environment = Some(TurtleRecreateShapeInteraction.defaultEnvironment)
     def curve(id: String, length: Double, depth: Int, requireRecursion: Boolean = false): ProgrammingUnitTestGrader =
       ProgrammingUnitTestGrader(s"monks-k4-$id", s"""assert run_function("koch", [$length, $depth])["status"] == 'Completed'""",
-        sharedProgramEnvironment = environment,
+        sharedProgram = true,
         drawingTest = Some(DrawingTest.Matches(TurtleGraphic(Sketch.koch(length, depth)), requireRecursion = requireRecursion)))
 
     ProgrammingTestSuite(List(
       curve("base", 90, 0).copy(publicDescription = Some(lm("sec4KochBaseCheck")), publishInvocationArguments = true),
       curve("curve", 135, 1).copy(publicDescription = Some(lm("sec4KochCurveCheck")), publishInvocationArguments = true),
       ProgrammingUnitTestGrader("monks-k4-startup", """assert run_program()["status"] == 'Completed'""",
-        publicDescription = Some(lm("sec4KochStartupCheck")), sharedProgramEnvironment = environment,
+        publicDescription = Some(lm("sec4KochStartupCheck")), sharedProgram = true,
         drawingTest = Some(DrawingTest.DrawnBy("koch"))),
       ProgrammingUnitTestGrader("monks-k4-recursion",
         """assert (run_function("koch", [135, 3], trace_calls=True)["recursiveCallCount"] >
           |        run_function("koch", [135, 1], trace_calls=True)["recursiveCallCount"])""".stripMargin,
-        publicDescription = Some(lm("sec4KochRecursionCheck")), sharedProgramEnvironment = environment),
+        publicDescription = Some(lm("sec4KochRecursionCheck")), sharedProgram = true),
       curve("transfer", 137.5, 4, requireRecursion = true).copy(importance = HIDDEN_TEST)))
   }
 

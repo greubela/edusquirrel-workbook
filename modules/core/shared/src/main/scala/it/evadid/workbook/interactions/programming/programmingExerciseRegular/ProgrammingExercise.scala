@@ -1,7 +1,8 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
-import it.evadid.vm.conversion.dependencies.{ProgrammingEnvironment, ProgrammingLibrary}
-import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.BeProgram
@@ -13,7 +14,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import it.evadid.workbook.history.InteractionHistory
 import upickle.default.*
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapScalaModel
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateSnapStructured
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import scala.util.Try
@@ -26,14 +27,15 @@ case class ProgrammingExercise(
 
                                 /** Optional Python turtle program whose drawing is the target for geometric matching. */
                                 referencePython: Option[String] = None,
-                                environment: ProgrammingEnvironment = ProgrammingEnvironment.all
-                              ) extends WorkbookInteractionElement[ProgrammingExerciseFormat.type] with ProgrammingExerciseEnvironment
+                                dependencies: Set[BeDependency] = KnownDependencies.libraries
+                              ) extends WorkbookInteractionElement[ProgrammingExerciseFormat.type]
     derives upickle.default.ReadWriter {
   override val associatedFactory = ProgrammingExercise.factory
 
-  override val defaultValue: ProgrammingState = ProgrammingStateSnapScalaModel.mini
-  override val gradingElements = ProgrammingTestGrader.inEnvironment(testSuite.toList.flatMap(_.graders), environment)
-  override val annotationElements = List(ProgramTraceAnnotator(environment))
+  /** A small Snap project, depending on the exercise's libraries (every library by default). */
+  override val defaultValue: ProgrammingState = ProgrammingStateSnapStructured.mini.updateDependencies(_ ++ dependencies)
+  override val gradingElements = testSuite.toList.flatMap(_.graders)
+  override val annotationElements = List(ProgramTraceAnnotator())
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
 
@@ -50,7 +52,7 @@ object ProgrammingExercise {
         element.getOptionalElementAs[Option[BeTestSuite]]("testSuite", None),
         element.getOptionalElementAs[ProgrammingEditorPalette]("editorPalette", ProgrammingEditorPalette.Default),
         element.getOptionalElementAs[Option[String]]("referencePython", None),
-        element.getOptionalElementAs[ProgrammingEnvironment]("environment", ProgrammingEnvironment.all)
+        element.getOptionalElementAs[Set[BeDependency]]("dependencies", KnownDependencies.libraries)
       )
     }
 
@@ -59,7 +61,7 @@ object ProgrammingExercise {
         .withElementAddedAs("testSuite", element.testSuite)
         .withElementAddedAs("editorPalette", element.editorPalette)
         .withElementAddedAs("referencePython", element.referencePython)
-      if element.environment == ProgrammingEnvironment.all then serialized else serialized.withElementAddedAs("environment", element.environment)
+      if element.dependencies == KnownDependencies.libraries then serialized else serialized.withElementAddedAs("dependencies", element.dependencies)
   }
 
 }

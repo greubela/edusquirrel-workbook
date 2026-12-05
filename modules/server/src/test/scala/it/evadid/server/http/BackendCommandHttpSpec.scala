@@ -1,13 +1,12 @@
 package it.evadid.server.http
 
-import it.evadid.server.{BackendServer, ServerConfig as BackendConfig, TestServerConfig}
+import it.evadid.server.{BackendServer, ServerConfig as BackendConfig, TestPlayServerConfig, TestServerConfig}
 import it.evadid.server.events.submission.SubmissionFixtures
 
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
 import munit.{AnyFixture, FunSuite}
-import play.api.Mode
-import play.core.server.{Server, ServerConfig}
+import play.core.server.Server
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
 import java.util.zip.GZIPOutputStream
@@ -26,8 +25,8 @@ class BackendCommandHttpSpec extends FunSuite {
     private var running: Option[Backend] = None
     def apply(): Backend = running.get
     override def beforeAll(): Unit = running = Some(Backend(
-      BackendServer.createServer(ServerConfig(port = Some(0), address = "127.0.0.1", mode = Mode.Test))(BackendServer.routes(TestServerConfig())),
-      HttpClient.newHttpClient()))
+      BackendServer.createServer(TestPlayServerConfig())(BackendServer.routes(TestServerConfig())),
+      HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(requestTimeout).build()))
     override def afterAll(): Unit = running.foreach { started =>
       started.client.close()
       started.server.stop()
@@ -35,8 +34,11 @@ class BackendCommandHttpSpec extends FunSuite {
   }
   override def munitFixtures: Seq[AnyFixture[?]] = List(backend)
 
+  /** A request that hangs fails its test instead of stalling the suite. */
+  private val requestTimeout = java.time.Duration.ofSeconds(60)
+
   private def send(request: HttpRequest.Builder): HttpResponse[String] =
-    backend().client.send(request.build(), HttpResponse.BodyHandlers.ofString())
+    backend().client.send(request.timeout(requestTimeout).build(), HttpResponse.BodyHandlers.ofString())
 
   private def commandRequest = HttpRequest.newBuilder(URI.create(backend().base + "/executeCommand"))
     .header("Content-Type", "application/json")
@@ -45,7 +47,7 @@ class BackendCommandHttpSpec extends FunSuite {
     send(commandRequest.POST(HttpRequest.BodyPublishers.ofString(body)))
 
   private def postEncoded(body: Array[Byte], encoding: String): HttpResponse[String] =
-    send(commandRequest.timeout(java.time.Duration.ofSeconds(20)).header("Content-Encoding", encoding)
+    send(commandRequest.header("Content-Encoding", encoding)
       .POST(HttpRequest.BodyPublishers.ofByteArray(body)))
 
   private def gzip(body: String): Array[Byte] = {
@@ -117,7 +119,7 @@ class BackendCommandHttpSpec extends FunSuite {
     assertEquals(BackendConfig.allowedOriginsFrom(Some(" http://localhost:8000/, http://127.0.0.1:8000 ,")),
       Set("http://localhost:8000", "http://127.0.0.1:8000"))
     assertEquals(BackendConfig.allowedOriginsFrom(None), Set.empty[String])
-    val server = BackendServer.createServer(ServerConfig(port = Some(0), address = "127.0.0.1", mode = Mode.Test))(
+    val server = BackendServer.createServer(TestPlayServerConfig())(
       BackendServer.routes(TestServerConfig("SERVER_ALLOWED_ORIGINS" -> "http://localhost:8000")))
     try {
       val client = HttpClient.newHttpClient()
@@ -125,7 +127,7 @@ class BackendCommandHttpSpec extends FunSuite {
           URI.create(s"http://127.0.0.1:${server.httpPort.get}/executeCommand"))
         .header("Origin", origin).header("Content-Type", "application/json")
         .method(method, if method == "POST" then HttpRequest.BodyPublishers.ofString(write(ExecutionCommand("requires-login", ujson.Obj())))
-          else HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString())
+          else HttpRequest.BodyPublishers.noBody()).timeout(requestTimeout).build(), HttpResponse.BodyHandlers.ofString())
       def allowedOrigin(response: HttpResponse[String]) = response.headers().firstValue("Access-Control-Allow-Origin")
       val preflight = request("http://localhost:8000", "OPTIONS")
       assertEquals(preflight.statusCode(), 204)

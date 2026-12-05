@@ -128,10 +128,48 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
         current.withUserChange(interaction, transform(current.currentValueOf(interaction)), _ => importance))),
       store.observable.deriveValue(_.currentValueOf(interaction)))
 
-  /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it. */
+  /** How often each interaction's editors were asked to commit what they hold uncommitted, by key ([[requestCommit]]). */
+  private val commitRequests = State(Map.empty[String, Int])
+
+  /** Asks the editors of `interaction`'s answer to commit what they hold uncommitted (a structure editor's drafts),
+    * before an action that needs the committed answer, e.g. grading on request or running. Editors follow
+    * [[commitRequestsOf]] and write their commit while this request is delivered, so the answer read afterwards is
+    * committed; whether the answer changed.
+    */
+  def requestCommit[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Boolean = {
+    val before = currentValue(interaction)
+    val key = interaction.keyForSerialization
+    commitRequests.update(requests => requests.updated(key, requests.getOrElse(key, 0) + 1))
+    currentValue(interaction) != before
+  }
+
+  /** The number of commits requested of `interaction`'s editors ([[requestCommit]]); each change is a request. */
+  def commitRequestsOf(interaction: WorkbookInteractionElement[? <: InteractionFormat]): ObservableValue[Int] =
+    commitRequests.observable.deriveValue(_.getOrElse(interaction.keyForSerialization, 0))
+
+  /** Grades the current answer on request, after its editors committed what they hold ([[requestCommit]]). A commit
+    * starts the automatic grading of the new answer; the forced grading follows it, as a forced request joining a
+    * pending grading would not run the graders that run only on request.
+    */
+  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): scala.concurrent.Future[?] = {
+    val control = feedback(interaction)
+    if requestCommit(interaction) then
+      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using scala.concurrent.ExecutionContext.parasitic)
+    else control.getOrCalculateGrading(forceGrading = true)
+  }
+
+  /** Commits a TEMPORARY current answer as MAJOR, so strategies that skip TEMPORARY answers send it; a program held as an
+    * editor's pseudo state is committed as its conversion (no saved answer is a pseudo state,
+    * [[it.evadid.workbook.interactions.programming.state.ProgrammingState.settled]]).
+    */
   def commitCurrentState[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =
     updateHistory(interaction)(history => history.latestAnswer.filter(_.updateImportance == UpdateImportance.TEMPORARY)
-      .fold(history)(last => history.addState(InteractionState(last.value, UpdateImportance.MAJOR, Instant.now()))))
+      .fold(history)(last => history.addState(InteractionState((last.value: Any) match {
+        // The answer's format determines its type: a program stays a program.
+        case program: it.evadid.workbook.interactions.programming.state.ProgrammingState =>
+          it.evadid.workbook.interactions.programming.state.ProgrammingState.settled(program).asInstanceOf[InteractionFormat.State[F]]
+        case _ => last.value
+      }, UpdateImportance.MAJOR, Instant.now()))))
 
   /** Back to the default answer; the session and its completed feedback computations stay. */
   def resetLocalHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Unit =

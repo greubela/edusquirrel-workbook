@@ -1,15 +1,16 @@
 package it.evadid.vm.conversion.snapexpression
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.vm.conversion.turtlestitchexpression.{TurtleStitchProgramModel, TurtleStitchToBeExpressionParser}
+import it.evadid.vm.conversion.snapcode.SourceParsing
+import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
+import it.evadid.vm.conversion.snapcode.SnapToNeutral
 import it.evadid.workbook.interactions.programming.state.snap.SnapCanvasLayout
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
+import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.NamingStyle
 
@@ -33,16 +34,19 @@ object SnapExpressionSupport {
       // `say/think … for … secs` print like `say/think`; `join` joins text.
       "doSayFor" + "doThinkFor" + "reportJoinWords" +
       // `sqrt of` and `pick random 0 to 0.99…` (see SnapControlFlow.RandomUpperBound); other options stop the conversion.
-      "reportMonadic" + "reportRandom" +
+      "reportMonadic" + "reportRandom" + "reportRound" + "reportTextAttribute" + "reportLetter" + "reportTextSplit" +
+      "reportListContainsItem" + "reportListIndex" + "doDeleteFromList" + "doInsertInList" +
       // Lists: new list, reshape (a list of n copies), item of, replace item, add and length of.
-      "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute"
+      "reportNewList" + "reportReshape" + "reportListItem" + "doReplaceInList" + "doAddToList" + "reportListAttribute" +
+      // `for each item in list`.
+      "doForEach"
 
 
   def isScriptStatement(expression: BeExpression): Boolean =
     expression match
       case _: BeDefineFunction => false
       case variable: BeDefineVariable => variable.initValue.nonEmpty
-      // Snap scripts have no comment statements; ConversionResult reports that comments are dropped.
+      // Snap scripts have no comment statements; the Snap writer reports the dropped comments as a loss (SnapWriter.diagnostics).
       case _: it.evadid.vm.code.errors.BeSingleLineComment => false
       // The green-flag hat is Snap execution metadata, not Python source.
       case call: BeFunctionCall => snapSelectorOf(call) != "receiveGo"
@@ -54,31 +58,12 @@ object SnapExpressionSupport {
   def scriptStatementCount(expressions: List[BeExpression]): Int =
     scriptStatements(expressions).size
 
-  def collectUserFunctionArities(expression: BeExpression): Map[String, Int] = {
-    val arities = scala.collection.mutable.LinkedHashMap.empty[String, Int]
-    def walk(node: BeExpression): Unit = node match
-      case defn: BeDefineFunction =>
-        val name = pythonNameOf(defn)
-        if name.nonEmpty then arities += name -> defn.inputs.size
-        walk(defn.body)
-      case seq: it.evadid.vm.code.controlStructures.BeSequence =>
-        seq.body.foreach(walk)
-      case start: it.evadid.vm.code.others.BeStartProgram =>
-        start.startSequence.foreach(_.body.foreach(walk))
-      case ifElse: it.evadid.vm.code.controlStructures.BeIfElse =>
-        ifElse.thenBody.body.foreach(walk)
-        ifElse.elseBody.body.foreach(walk)
-      case whileExpr: it.evadid.vm.code.controlStructures.BeWhile =>
-        whileExpr.body.body.foreach(walk)
-      case repeat: it.evadid.vm.code.controlStructures.BeRepeatNr =>
-        walk(repeat.amount)
-        repeat.body.body.foreach(walk)
-      case forExpr: it.evadid.vm.code.controlStructures.BeFor =>
-        forExpr.body.body.foreach(walk)
-      case _ => ()
-    walk(expression)
-    arities.toMap
-  }
+  /** The arity of each user function by its Python name, of overloads the largest: a call passes as many arguments as
+    * its overload has parameters.
+    */
+  def collectUserFunctionArities(expression: BeExpression): Map[String, Int] =
+    SnapControlFlow.definedFunctions(expression).map(defn => pythonNameOf(defn) -> defn.inputs.size).filter(_._1.nonEmpty)
+      .groupMapReduce(_._1)(_._2)(math.max)
 
   /**
    * Everything in `xml` that Python cannot represent, named so the message is actionable.
@@ -88,23 +73,9 @@ object SnapExpressionSupport {
    * and a call without a matching definition is already an `Undefined!` block in Snap.
    */
   def unsupportedSnapSelectors(xml: String): List[String] =
-    SourceParsing.parse(xml, SourceLanguage.Snap).unsupportedSelectors.toTry.get
+    SourceParsing.snap(xml).unsupportedSelectors.toTry.get
 
-  /** Primitive blocks outside the supported set, and custom blocks Python cannot express. */
-  def unsupportedSnapSelectors(document: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document,
-      project: TurtleStitchProgramModel.Project): List[String] = {
-    // Predefined module blocks are implemented with list primitives; their calls are what the program uses.
-    val fromBlocks = TurtleStitchToBeExpressionParser.withoutModuleLibraries(project).allBlocks.toList.collect {
-      case TurtleStitchProgramModel.PrimitiveBlock(Some("doStopThis"), _, inputs, _)
-          if inputs != Vector(TurtleStitchProgramModel.Literal("this block")) =>
-        "stop: only 'this block' has a function-return representation"
-      case TurtleStitchProgramModel.PrimitiveBlock(Some(selector), _, _, _) if !AllowedSnapSelectors.contains(selector) => selector
-    } ++ project.unreadBlocks.map(block => s"'$block' outside a script")
-    val definitionProblems = SnapCustomBlockRules.allDefinitions(document).flatMap(_.pythonIncompatibility)
-    val undefinedCalls =
-      SnapCustomBlockRules.obsoleteCalls(document, Nil).map(call => s"'${call.spec}' has no matching block definition")
-    (fromBlocks ++ definitionProblems ++ undefinedCalls).distinct
-  }
+
 
   def isPythonCompatibleXml(xml: String): Boolean =
     unsupportedSnapSelectors(xml).isEmpty
@@ -122,18 +93,24 @@ object SnapExpressionSupport {
 
   /** Python / SnakeCase name used in printed code and allow-list checks. */
   def pythonName(call: BeFunctionCall): String =
-    if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.Print) then "print"
-    else if call.funcDef.intrinsic.contains(it.evadid.vm.code.defining.BeIntrinsic.PrintErr) then "print_to_err"
-    else call.funcDef.functionTypeInfo.displayName
+    call.funcDef.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(call.funcDef.functionTypeInfo.displayName
       .getNameIn(AppLanguage.English, NamingStyle.SnakeCase)
-      .trim
+      .trim)
 
   def pythonNameOf(defn: BeDefineFunction): String =
     defn.functionTypeInfo.displayName.getNameIn(AppLanguage.English, NamingStyle.SnakeCase).trim
 
-  /** Snap `<block s>` selector for this call (maps Python snake_case → Snap id). */
-  def snapSelectorOf(call: BeFunctionCall): String =
-    SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call))
+  /** Snap `<block s>` selector for this call: a turtle command's or console output's block from the intrinsic table
+    * (`turn`, `bubble`), else the catalog's block of its Python name, else that name.
+    */
+  def snapSelectorOf(call: BeFunctionCall): String = {
+    val intrinsic = call.funcDef.intrinsic.collect {
+      case output if SystemIntrinsics.sharedName.contains(output) => Seq(pythonName(call))
+      case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.functionTypeInfo.displayName.universalInterpretation())
+    }
+    intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
+      .getOrElse(SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))
+  }
 
   /** Definition spec for a block this module creates from a Python `def`. */
   def customBlockSemanticSpecOf(defn: BeDefineFunction): String =
@@ -143,30 +120,48 @@ object SnapExpressionSupport {
     )
 
   /**
-   * Python names that two `def`s would share once mapped onto Snap block specs.
+   * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.
    *
-   * Snap resolves calls by spec, so two definitions with the same name would collapse
-   * into one block and silently swallow the other's body.
+   * Snap resolves calls by spec, so two definitions with the same name and inputs would collapse
+   * into one block and silently swallow the other's body; overloads differ in their inputs.
    */
   def duplicateFunctionNames(expression: BeExpression): List[String] =
-    SnapProjectXml
+    BeToSnap
       .collectFunctionDefs(expression)
-      .map(pythonNameOf)
-      .groupBy(identity)
-      .collect { case (name, occurrences) if occurrences.size > 1 => name }
+      .groupBy(defn => pythonNameOf(defn) -> defn.inputs.size)
+      .collect { case ((name, _), occurrences) if occurrences.size > 1 => name }
       .toList
+      .distinct
       .sorted
 
   /**
    * Accept only allow-listed top-level statements (comments / unsupported rejected).
    * @return Right(statements) in program order, or Left(error)
    */
-  def validateSubset(expression: BeExpression): Either[String, List[BeExpression]] =
+  /** Whether `expression`, its static-only classes flattened ([[SnapStaticMembers]]), has a Snap form. */
+  def validateSubset(original: BeExpression): Either[String, List[BeExpression]] =
+    val expression = SnapStaticMembers.flattened(original)
     duplicateFunctionNames(expression) match
+      case _ if usesSetsOrDictionaries(expression) =>
+        Left("Snap has no sets or dictionaries; programs that use them cannot be converted to Snap.")
       case Nil =>
         SnapControlFlow.validateStatements(topLevelStatements(expression), collectUserFunctionArities(expression))
       case names =>
         Left(s"Two block definitions would share the name(s): ${names.mkString(", ")}")
+
+  /** Whether `expression` makes, changes or declares a set or a dictionary, which Snap has no blocks or types for. */
+  private def usesSetsOrDictionaries(expression: BeExpression): Boolean = {
+    def isSetOrDictionary(dataType: it.evadid.vm.types.BeDataType) =
+      dataType.isInstanceOf[it.evadid.vm.types.BeDataType.SetType] || dataType.isInstanceOf[it.evadid.vm.types.BeDataType.DictType]
+    expression.subtree.exists {
+      case call: BeFunctionCall => it.evadid.vm.modules.SetFunctionality.isSetOperation(call.funcDef) ||
+        it.evadid.vm.modules.DictFunctionality.isDictOperation(call.funcDef)
+      case variable: BeDefineVariable => isSetOrDictionary(variable.variableType)
+      case function: BeDefineFunction => (function.inputs ++ function.outputs).exists(variable => isSetOrDictionary(variable.variableType))
+      case loop: it.evadid.vm.code.controlStructures.BeForEach => isSetOrDictionary(loop.collection.staticInformationExpression.staticType)
+      case _ => false
+    }
+  }
 
   def hasSupportedStatements(expression: BeExpression): Boolean =
     SnapControlFlow.hasSupportedStatements(expression, collectUserFunctionArities(expression))

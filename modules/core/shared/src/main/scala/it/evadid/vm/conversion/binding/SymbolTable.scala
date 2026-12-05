@@ -1,0 +1,380 @@
+package it.evadid.vm.conversion.binding
+
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+import it.evadid.vm.types.BeDataType.AnyType
+
+import it.evadid.core.datastructures.language.*
+import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.BeSequence
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.modules.SystemFunctionality
+import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
+
+private[conversion] object SymbolTable {
+  sealed trait KnownStructure {
+    def name: String
+  }
+
+  object KnownStructure {
+    final case class Variable(name: String, variable: BeDefineVariable) extends KnownStructure
+
+    final case class Function(name: String, function: BeDefineFunction) extends KnownStructure
+
+    final case class Operator(name: String, function: BeDefineFunction) extends KnownStructure
+
+    final case class Class(name: String, clazz: BeDefineClass) extends KnownStructure
+  }
+
+  val defaultKnownStructures: Seq[KnownStructure] =
+    CoreLibrary.operatorDefinitionsWithSymbols.map { case (symbol, function) =>
+      KnownStructure.Operator(symbol, function)
+    } ++ CoreLibrary.builtinFunctionDefinitions.map { case (name, function) =>
+      KnownStructure.Function(name, function)
+    }
+
+  /** The predefined names of a program depending on `dependencies`: the built-ins and its libraries' functions
+    * ([[KnownDependencies.provides]]).
+    */
+  def knownStructures(dependencies: Set[BeDependency]): Seq[KnownStructure] = defaultKnownStructures.filter {
+    case KnownStructure.Function(_, function) => KnownDependencies.provides(dependencies, function)
+    case KnownStructure.Operator(_, function) => KnownDependencies.provides(dependencies, function)
+    case _ => true
+  }
+
+  /** @param functions by name, the one known last
+    * @param overloads functions by name and number of parameters, which tells a program's overloads apart
+    */
+  final case class CurrentlyKnownStructures(
+                                             variables: Map[String, BeDefineVariable],
+                                             functions: Map[String, BeDefineFunction],
+                                             operators: Map[(String, Int), List[BeDefineFunction]],
+                                             classes: Map[String, BeDefineClass],
+                                             overloads: Map[(String, Int), BeDefineFunction] = Map.empty
+                                           ) {
+    def addVariable(name: String, variable: BeDefineVariable): CurrentlyKnownStructures =
+      copy(variables = variables.updated(name, variable))
+
+    def addFunction(name: String, function: BeDefineFunction): CurrentlyKnownStructures =
+      copy(functions = functions.updated(name, function), overloads = overloads.updated(name -> function.inputs.size, function))
+
+    def addOperator(name: String, function: BeDefineFunction): CurrentlyKnownStructures = {
+      val key = name -> function.inputs.length
+      val existing = operators.getOrElse(key, List.empty)
+      val updatedList =
+        if (existing.exists(_ eq function)) existing.map(cur => if (cur eq function) function else cur)
+        else existing :+ function
+      copy(
+        functions = functions.updated(name, function),
+        operators = operators.updated(key, updatedList)
+      )
+    }
+
+    def removeOperator(key: (String, Int), function: BeDefineFunction): CurrentlyKnownStructures =
+      copy(operators = operators.updatedWith(key)(_.map(_.filterNot(_ eq function))))
+
+    def addClass(name: String, clazz: BeDefineClass): CurrentlyKnownStructures =
+      copy(classes = classes.updated(name, clazz))
+
+    def +(structure: KnownStructure): CurrentlyKnownStructures = structure match {
+      case KnownStructure.Variable(name, variable) => addVariable(name, variable)
+      case KnownStructure.Function(name, function) => addFunction(name, function)
+      case KnownStructure.Operator(name, function) => addOperator(name, function)
+      case KnownStructure.Class(name, clazz) => addClass(name, clazz)
+    }
+  }
+
+  object CurrentlyKnownStructures {
+    val empty: CurrentlyKnownStructures =
+      CurrentlyKnownStructures(Map.empty, Map.empty, Map.empty[(String, Int), List[BeDefineFunction]], Map.empty)
+
+    def fromKnown(structures: Seq[KnownStructure]): CurrentlyKnownStructures =
+      structures.foldLeft(empty)(_ + _)
+  }
+
+  /** What is known while a parsed program is bound to definitions. A context is an immutable value: each operation
+    * that learns something returns the extended context together with its result, and the builder passes it on.
+    *
+    * @param structures            definitions that names, operators and class types resolve against
+    * @param scopes                variable scopes, innermost first; the last one is the module scope
+    * @param functionsByName       call-resolution cache: known functions, declared signatures and the definitions
+    *                              made for unknown names
+    * @param declaredCallableNames functions and classes declared in the source; they shadow known names
+    * @param definedVariables      every variable defined so far, in order, including those of closed scopes
+    * @param definedFunctions      every registered function and operator, in order
+    * @param definedClasses        every class, replaced in place when it is registered again
+    * @param currentClass          the class whose method body is read, for `self`/`this`
+    * @param dependencies          the libraries the program depends on, which its library calls bind to; a call of
+    *                              another library binds like undefined code ([[ParsedSources.missingLibraries]])
+    * @param sources               where built definitions and placeholders came from in the source
+    * @param overloaded            declared functions of one name and several numbers of parameters: a call binds to the
+    *                              one of its number of arguments ([[resolveFunction]])
+    */
+  final case class ParseContext(
+      structures: CurrentlyKnownStructures,
+      scopes: List[Map[String, BeDefineVariable]],
+      functionsByName: Map[String, BeDefineFunction],
+      declaredCallableNames: Set[String],
+      definedVariables: List[BeDefineVariable],
+      definedFunctions: List[BeDefineFunction],
+      definedClasses: List[BeDefineClass],
+      currentClass: Option[BeDefineClass],
+      dependencies: Set[BeDependency],
+      sources: ParsedSources,
+      readsSnap: Boolean = false,
+      overloaded: Set[String] = Set.empty) {
+
+    /** A fresh context on what this one knows so far, with the same declared names, dependencies and recorded
+      * sources, e.g. for a class or method body.
+      */
+    def child(currentClass: Option[BeDefineClass] = None): ParseContext =
+      ParseContext.initial(structures, dependencies, declaredCallableNames, currentClass, sources, readsSnap).copy(overloaded = overloaded)
+
+    def withSources(update: ParsedSources => ParsedSources): ParseContext = copy(sources = update(sources))
+
+    // Variables
+
+    def pushScope: ParseContext = copy(scopes = Map.empty :: scopes)
+
+    def popScope: ParseContext = copy(scopes = scopes.tail)
+
+    def lookupVariable(name: String): Option[BeDefineVariable] = scopes.collectFirst { case scope if scope.contains(name) => scope(name) }
+
+    /** The visible variable `name`, defined in the innermost scope if there is none. */
+    def assignVariable(name: String, dataType: BeDataType): (BeDefineVariable, ParseContext) =
+      lookupVariable(name).map(_ -> this).getOrElse(defineVariable(name, dataType))
+
+    /** The variable `name` of the innermost scope, defined there if it has none: a loop counter is local to its
+      * function, as in Python, unless the function declares it `global` (which makes it the module variable).
+      */
+    def localVariable(name: String, dataType: BeDataType): (BeDefineVariable, ParseContext) =
+      scopes.head.get(name).map(_ -> this).getOrElse(defineVariable(name, dataType))
+
+    /** A new variable `name` in the innermost scope, hiding outer ones. */
+    def defineVariable(name: String, dataType: BeDataType): (BeDefineVariable, ParseContext) = {
+      val variable = newVariable(name, dataType)
+      (variable, copy(scopes = scopes.head.updated(name, variable) :: scopes.tail).registerVariable(name, variable))
+    }
+
+    /** The module-level variable `name`, defined there if no module code has assigned it yet. */
+    def moduleVariable(name: String, dataType: BeDataType): (BeDefineVariable, ParseContext) =
+      scopes.last.get(name).map(_ -> this).getOrElse {
+        val variable = newVariable(name, dataType)
+        (variable, copy(scopes = scopes.init :+ scopes.last.updated(name, variable)).registerVariable(name, variable))
+      }
+
+    /** The module variable `name` (see [[moduleVariable]]), which this scope then uses for `name`, its loops included. */
+    def globalVariable(name: String): (BeDefineVariable, ParseContext) = {
+      val (variable, next) = moduleVariable(name, AnyType)
+      (variable, next.copy(scopes = next.scopes.head.updated(name, variable) :: next.scopes.tail))
+    }
+
+    def registerVariable(name: String, variable: BeDefineVariable): ParseContext =
+      copy(definedVariables = withAdded(definedVariables, variable), structures = structures.addVariable(name, variable))
+
+    /** A variable named as written; read from Snap, it keeps its Snap spelling (`my var`). */
+    private def newVariable(name: String, dataType: BeDataType) = {
+      val entity = BeEntityName.fromCodeString(name)
+      BeDefineVariable(if readsSnap then entity.readFromSnap(name) else entity, dataType)
+    }
+
+    // Functions
+
+    /** Binds a function's signature before its body is read, so recursive calls know its parameters and
+      * result; [[registerFunction]] then replaces it with the built definition.
+      */
+    def declareFunction(name: String, signature: BeDefineFunction): ParseContext =
+      copy(functionsByName = functionsByName.updated(name, signature), structures = structures.addFunction(name, signature))
+
+    def registerFunction(name: String, function: BeDefineFunction, isOperator: Boolean = false): ParseContext =
+      copy(functionsByName = functionsByName.updated(name, function), definedFunctions = withAdded(definedFunctions, function),
+        structures = if isOperator then structures.addOperator(name, function) else structures.addFunction(name, function))
+
+    /** Reserve declarations before reading their bodies or any calls in the block, with the names it overloads. */
+    def reserveCallableNames(names: Set[String], overloads: Set[String] = Set.empty): ParseContext = {
+      val added = names -- declaredCallableNames
+      copy(declaredCallableNames = declaredCallableNames ++ added, functionsByName = functionsByName -- added, overloaded = overloaded ++ overloads)
+    }
+
+    private def hasSourceBinding(name: String): Boolean = {
+      val owner = name.takeWhile(_ != '.')
+      declaredCallableNames.contains(owner) || lookupVariable(owner).nonEmpty || structures.classes.contains(owner)
+    }
+
+    /** The definition a call of `name` binds to: a cached one, or one made for a turtle command, console output
+      * ([[newFunction]]), or else an unknown function with `arity` untyped parameters.
+      * A callable parameter/local shadows a cached builtin or turtle alias in this scope and is not cached.
+      * An [[overloaded]] name binds to its overload of `arity` parameters, declared so far or later.
+      */
+    def resolveFunction(name: String, arity: Int): (BeDefineFunction, ParseContext) = {
+      val (resolved, next) =
+        if lookupVariable(name.takeWhile(_ != '.')).nonEmpty then (newFunction(name, arity), this)
+        else if overloaded(name) then (structures.overloads.getOrElse(name -> arity, newFunction(name, arity)), this)
+        else functionsByName.get(name).map(_ -> this).getOrElse {
+          val function = newFunction(name, arity)
+          val missing = Option.unless(hasSourceBinding(name))(missingLibrary(name)).flatten
+          (function, copy(functionsByName = functionsByName.updated(name, function)).withSources(sources => missing.fold(sources)(sources.missing)))
+        }
+      // print/println accepts zero or several arguments; one call must not fix later calls' arity.
+      resolved.intrinsic match {
+        case Some(value) if SystemFunctionality.intrinsics(value) => (SystemFunctionality.function(value, arity), next)
+        case _ => (resolved, next)
+      }
+    }
+
+    /** A function for a call of `name` that no cached definition answers: the shared function of an intrinsic theme the
+      * binder reads by name ([[IntrinsicSpellings.named]]) unless the source binds `name` itself; one of a library the
+      * program does not depend on stays the written, undefined name.
+      */
+    private def newFunction(name: String, arity: Int): BeDefineFunction = {
+      val named = Option.unless(hasSourceBinding(name))(IntrinsicSpellings.named(name)).flatten
+        .filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
+      named.flatMap(_.definition).map { method =>
+        // Preserve the class signature while binding only the arguments supplied by this call.
+        if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
+      }.getOrElse(BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
+        BeDefineFunction.functionInfo(named.fold(BeEntityName.fromCodeString(name))(_.name)), named.flatMap(_.intrinsic)))
+    }
+
+    /** The library a call of `name` would bind to if the program depended on it, when it does not. */
+    private def missingLibrary(name: String): Option[BeDependency] = {
+      val intrinsics = IntrinsicSpellings.named(name).flatMap(_.intrinsic) ++ ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
+      intrinsics.find(!KnownDependencies.provides(dependencies, _)).flatMap(KnownDependencies.libraryOf)
+    }
+
+    /** `function`, widened with untyped parameters when a call passes more than `arity` arguments. A widened
+      * operator moves from its old arity to the new one.
+      */
+    def ensureFunctionArity(name: String, function: BeDefineFunction, arity: Int): (BeDefineFunction, ParseContext) =
+      if arity <= function.inputs.length then (function, this)
+      else {
+        val updated = function.copy(inputs = function.inputs ++ positionalParameters(function.inputs.length, arity))
+        val previousKey = name -> function.inputs.length
+        val isOperator = structures.operators.get(previousKey).exists(_.exists(_ eq function))
+        (updated, copy(
+          functionsByName = functionsByName.updated(name, updated),
+          definedFunctions = definedFunctions.map(existing => if existing eq function then updated else existing),
+          structures = if isOperator then structures.removeOperator(previousKey, function).addOperator(name, updated)
+            else structures.addFunction(name, updated)))
+      }
+
+    private def positionalParameters(from: Int, until: Int): List[BeDefineVariable] =
+      (from until until).map(index => newVariable(s"arg$index", AnyType)).toList
+
+    // Operators
+
+    /** The operator overload whose parameters fit the arguments best; an untyped operator is made for unknown ones. */
+    def resolveOperator(symbol: String, arity: Int, arguments: List[BeExpression]): (BeDefineFunction, ParseContext) =
+      structures.operators.get(symbol -> arity).filter(_.nonEmpty) match {
+        case Some(candidates) => (it.evadid.vm.conversion.intrinsics.CoreLibrary.specializedOperator(symbol, bestCandidate(candidates, arguments), arguments), this)
+        case None =>
+          val parameters = (0 until arity).map {
+            case 0 => "left"
+            case 1 => "right"
+            case other => s"arg$other"
+          }.map(newVariable(_, AnyType)).toList
+          val function = BeDefineFunction(parameters, Some(newVariable("result", AnyType)), BeExpression.pass, BeDefineFunction.operatorInfo(symbol, 1))
+          (function, registerFunction(symbol, function, isOperator = true))
+      }
+
+    /** The overload whose parameters fit the arguments best: an exact type costs 0, a conversion 1, and an `Any`
+      * parameter taking a value of a known type 2, so `int + int` is numeric addition rather than `str + Any`.
+      */
+    private def bestCandidate(candidates: List[BeDefineFunction], arguments: List[BeExpression]): BeDefineFunction = {
+      val scored = candidates.zipWithIndex.flatMap { case (candidate, index) =>
+        val assignmentResults = candidate.inputs.zip(arguments).map { case (param, argument) =>
+          val argumentType = argument.staticInformationExpression.staticType
+          (param.variableType == AnyType && argumentType != AnyType, param.variableType.canTakeValuesFrom(argumentType))
+        }
+        Option.when(!assignmentResults.exists(_._2.isInstanceOf[AssigningNotPossible])) {
+          val score = assignmentResults.map {
+            case (true, _) => 2
+            case (_, _: AssigningPossibleWithSameType) => 0
+            case (_, _: AssigningPossibleWithImplicitCast) => 1
+            case _ => 2
+          }.sum
+          (candidate, score, index)
+        }
+      }
+      scored.sortBy { case (_, score, index) => (score, index) }.headOption.map(_._1).getOrElse(candidates.head)
+    }
+
+    // Classes
+
+    def registerClass(name: String, clazz: BeDefineClass): ParseContext = {
+      val existing = definedClasses.indexWhere(_.name.universalInterpretation() == clazz.name.universalInterpretation())
+      copy(definedClasses = if existing < 0 then definedClasses :+ clazz else definedClasses.updated(existing, clazz),
+        structures = structures.addClass(name, clazz))
+    }
+
+    /** The class `name` names: spelled so, or spelled in another naming style (`draw_square` for `DrawSquare`) unless the
+      * source declares a function of exactly that name (`main` beside a class `Main`).
+      */
+    def lookupClass(name: String): Option[BeDefineClass] =
+      structures.classes.get(name).orElse(Option.unless(declaredCallableNames(name))(
+        structures.classes.values.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())).flatten)
+
+    def classForType(dataType: BeDataType): Option[BeDefineClass] = dataType match {
+      case BeDataType.ClassType(name) => structures.classes.values.find(_.name.universalInterpretation() == name.universalInterpretation())
+      case _ => None
+    }
+
+    /** `items` with `item` appended unless that very instance is already present. */
+    private def withAdded[T <: AnyRef](items: List[T], item: T): List[T] = if items.exists(_ eq item) then items else items :+ item
+  }
+
+  object ParseContext {
+    /** The built-in functions of libraries, by name ([[KnownDependencies.libraryOf]]): what a program calls without them. */
+    private val libraryFunctions: Map[String, BeDefineFunction] = defaultKnownStructures.collect {
+      case KnownStructure.Function(name, function) if function.intrinsic.exists(KnownDependencies.libraryOf(_).nonEmpty) => name -> function
+    }.toMap
+
+    /** A context that knows `known`; known operators also answer calls by their symbol. */
+    def initial(known: CurrentlyKnownStructures, dependencies: Set[BeDependency], declaredNames: Set[String] = Set.empty,
+        currentClass: Option[BeDefineClass] = None, sources: ParsedSources = ParsedSources.empty, readsSnap: Boolean = false): ParseContext = {
+      val operators = known.operators.toList.flatMap { case ((symbol, _), functions) => functions.map(symbol -> _) }
+      val functions = operators.map(_._2) ++ known.functions.values
+      ParseContext(
+        structures = known,
+        scopes = List(known.variables),
+        functionsByName = operators.foldLeft(known.functions) { case (cache, (symbol, function)) =>
+          if cache.contains(symbol) then cache else cache.updated(symbol, function) },
+        declaredCallableNames = declaredNames,
+        definedVariables = known.variables.values.toList,
+        definedFunctions = functions.foldLeft(List.empty[BeDefineFunction])((defined, function) =>
+          if defined.exists(_ eq function) then defined else defined :+ function),
+        definedClasses = known.classes.values.toList,
+        currentClass = currentClass,
+        dependencies = dependencies,
+        sources = sources,
+        readsSnap = readsSnap)
+    }
+  }
+
+  /** What binding recorded about the source: where built definitions and parts came from (functions by the span
+    * of their declaration; placeholders, unsupported or unreadable code, and each statement and field value read from a
+    * text, by identity, for located diagnostics and notes), and the libraries the program calls without depending on them
+    * (their calls are part of its unknown dependency).
+    */
+  final case class ParsedSources(functions: Map[SourceSpan, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], SourceSpan],
+      missingLibraries: Set[BeDependency] = Set.empty) {
+    def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
+    def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
+    /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
+      * locates it where reading knows one (a placeholder the statement is need not be another warning).
+      */
+    def statement(value: BeExpression, origin: SourceSpan): ParsedSources = value match {
+      case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => this
+      case _ if origins.contains(SourceIdentity(value)) => this
+      case _ => this.origin(value, origin)
+    }
+    def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
+  }
+
+  object ParsedSources {
+    val empty: ParsedSources = ParsedSources(Map.empty, Map.empty)
+  }
+}

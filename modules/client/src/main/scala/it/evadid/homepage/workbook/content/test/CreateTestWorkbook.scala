@@ -7,7 +7,6 @@ import it.evadid.workbook.elements.display.ContentDisplay
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{MaxCommandUsage, RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
-import it.evadid.vm.conversion.expressionsnap.SnapProjectXml
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
@@ -108,7 +107,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         LanguageMapContentId("testWorkbook/sec1Instr1")),
       TurtleRecreateShapeInteraction(
         "turtle-recreate-1",
-        ProgrammingStateSnapScalaModel.mini.toBeExpression,
+        ProgrammingStateSnapStructured.mini.toBeExpression,
         exp1,
         TurtleDrawingPolicy.Strokes,
         Some(RecreateTurtleDidacticConfig(
@@ -122,7 +121,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
         LanguageMapContentId("testWorkbook/sec1Instr2")),
       TurtleRecreateShapeInteraction(
         "Turtle-Recreate-2",
-        ProgrammingStateSnapScalaModel.mini.toBeExpression,
+        ProgrammingStateSnapStructured.mini.toBeExpression,
         exp2,
         TurtleDrawingPolicy.Strokes,
         Some(RecreateTurtleDidacticConfig(
@@ -144,7 +143,7 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
 
       ContentDisplay("java-square-pilot-instructions", javaSquareInstructions),
       ProgrammingExerciseFullJava("java-square-pilot", startingProgram =
-        startingProgramJava, hintTask = Some(javaSquareInstructions))
+        ProgrammingState.fromRaw(startingProgramJava, Java), hintTask = Some(javaSquareInstructions))
     ))
 
     section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](

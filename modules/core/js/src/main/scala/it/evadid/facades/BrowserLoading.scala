@@ -61,6 +61,4 @@ object BrowserLoading {
   }
   def resource(path: String): String = new dom.URL("resources/" + path, siteRoot).href
   def worker: String = new dom.URL("artifacts/newest/worker.js", siteRoot).href
-  /** The CodeMirror bundle built from package.json (tools/dev/build-codemirror.mjs). */
-  def codeMirror: String = new dom.URL("artifacts/newest/codemirror.mjs", siteRoot).href
 }

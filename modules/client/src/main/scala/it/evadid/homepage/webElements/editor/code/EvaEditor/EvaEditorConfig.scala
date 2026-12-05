@@ -24,16 +24,16 @@ case class EvaEditorConfig(
 object EvaEditorConfig {
   def Default: EvaEditorConfig = EvaEditorConfig()
 
-  /** The language choices of `languages`, in their order. Editors receive logging, labels, the display language and
-    * the structure editors' configuration through their [[EvaEditorTab.Binding]] when created, so only the
-    * languages and Snap's configuration determine the tabs.
+  /** The language choices of `languages` that have an editor, in their order. Editors receive logging, labels, the
+    * display language and the structure editors' configuration through their [[EvaEditorTab.Binding]] when created, so
+    * only the languages and Snap's configuration determine the tabs.
     */
   def tabs(languages: Seq[ProgrammingLanguage], snapConfig: SnapCodeEditorConfig): Seq[EvaEditorTab] =
-    languages.distinct.map {
-      case Python => PythonComponentLanguage.forEvaTab
-      case SnapLanguage => SnapCodeEditor.forEvaTab(snapConfig)
-      case Java => JavaComponentLanguage.forEvaTab
-      case EvaLanguage => BlockProgramEditor.forEvaTab()
-      case language => throw UnsupportedOperationException(s"No editor is available for '$language'.")
+    languages.distinct.flatMap {
+      case Python => Some(PythonComponentLanguage.forEvaTab)
+      case SnapLanguage => Some(SnapCodeEditor.forEvaTab(snapConfig))
+      case Java => Some(JavaComponentLanguage.forEvaTab)
+      case EvaLanguage => Some(BlockProgramEditor.forEvaTab())
+      case _ => None
     }
 }

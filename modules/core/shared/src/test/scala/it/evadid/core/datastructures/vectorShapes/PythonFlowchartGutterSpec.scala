@@ -91,11 +91,17 @@ class PythonFlowchartGutterSpec extends FunSuite {
       1 -> "start", 1 -> "loop", 2 -> "if", 3 -> "process", 4 -> "else",
       5 -> "process", 5 -> "endif", 5 -> "endloop", 6 -> "process", 6 -> "stop"
     ))
+    // Blocks close on their last statement, even a pass without a row, not on the blank line after it.
+    val passing = chart("def main():\n    if a < 3:\n        print(1)\n    else:\n        pass\n\nmain()")
+    assertEquals(passing.flow.head.map(row => row.line -> row.kind), List(
+      1 -> "start", 2 -> "if", 3 -> "process", 4 -> "else", 5 -> "endif", 5 -> "stop"
+    ))
   }
 
   test("overlay scopes separate declarations from bodies and omit unreachable statements") {
     val result = chart("def answer():\n    return 42\n    print(0)\nprint(answer())")
-    assertEquals(result.flow.map(_.map(_.line).distinct), List(List(1, 2)))
+    // The stop lies on the body's last line, as Java's lies on its closing brace.
+    assertEquals(result.flow.map(_.map(_.line).distinct), List(List(1, 2, 3)))
     assert(result.flow.forall(rows => rows.head.kind == "start" && rows.last.kind == "stop"))
   }
 
@@ -105,9 +111,8 @@ class PythonFlowchartGutterSpec extends FunSuite {
       List((3, "start", 4, "stop"), (5, "start", 7, "stop")))
   }
 
-  test("a function keeps its graph around a nested function, which has its own") {
+  test("nested functions without shared scope do not advertise runnable graphs") {
     val result = chart("def outer():\n    x = 1\n    def inner():\n        print(x)\n    inner()\nouter()")
-    assertEquals(result.flow.map(rows => (rows.head.line, rows.last.line)), List((1, 5), (3, 4)))
-    assert(!result.flow.head.exists(row => row.line == 4), "the outer rows skip the nested body")
+    assert(result.flow.isEmpty, "unsupported nested scopes have no shared flowchart")
   }
 }

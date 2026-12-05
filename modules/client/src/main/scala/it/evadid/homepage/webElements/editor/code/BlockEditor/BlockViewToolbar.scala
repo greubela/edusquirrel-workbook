@@ -1,16 +1,18 @@
 package it.evadid.homepage.webElements.editor.code.BlockEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockView, ControlFlowDisplay}
+import it.evadid.core.datastructures.vectorShapes.blocks.{BlockView, ControlFlowDisplay, SlotDisplay}
 import it.evadid.homepage.webElements.HtmlAppElement
 
-/** The drawing options of the block editor: value placeholders and how control flow is shown. */
+/** The drawing options of the block editor: whether every drop slot is shown as a placeholder, or only the
+  * destination while dragging, and how control flow is shown.
+  */
 final class BlockViewToolbar(view: Var[BlockView], labels: BlockEditorLabels) extends HtmlAppElement {
   override def getDomElement(): Element = div(
     cls := "block-editor__toolbar",
     label(cls := "block-editor__option",
-      input(typ := "checkbox", checked <-- view.signal.map(_.placeholders),
-        onInput.mapToChecked --> (enabled => view.update(_.copy(placeholders = enabled)))),
+      input(typ := "checkbox", checked <-- view.signal.map(_.slots == SlotDisplay.Always),
+        onInput.mapToChecked --> (always => view.update(_.copy(slots = if always then SlotDisplay.Always else SlotDisplay.OnDrop)))),
       span(child.text <-- labels.placeholders)),
     label(cls := "block-editor__option",
       span(child.text <-- labels.controlFlow),

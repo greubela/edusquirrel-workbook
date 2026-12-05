@@ -1,38 +1,42 @@
 package it.evadid.vm.simulation
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeObjectExpression, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{BeModule, BeModules, ListFunctionality, ModuleCommand, SystemCommand}
-import it.evadid.vm.simulation.data.{DataLibraries, DataWorld, ListCommand, SudokuCommand, SudokuGrid}
+import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
+import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, NumericLiteral}
+import it.evadid.vm.types.BeDataType.{AnyType, DictType, ListType, SetType}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 
 import scala.annotation.tailrec
 import scala.util.control.NonFatal
 
-/** Where execution starts: the program's startup code, or one function called with numeric arguments. */
+/** Where execution starts: the program's startup code, or one function called with numbers and new lists. */
 enum ProgramEntry {
   case Startup
-  case Call(function: String, arguments: Seq[Double] = Nil)
+  case Call(function: String, arguments: Seq[ProgramArgument] = Nil)
 }
 
 /**
- * Commands of one execution in order, plus the data afterwards. As for drawings, check `status`
- * before treating the commands as complete; a failure keeps the commands recorded until then.
- * `returnValue` is the numeric result of a called function (booleans are 1 and 0).
+ * Commands of one execution in order, plus the lists a called function received, as they are afterwards. As for
+ * drawings, check `status` before treating the commands as complete; a failure keeps the commands recorded until then.
+ * `returnValue` is the numeric result of a called function (booleans are 1 and 0). `listCommands` are the reads,
+ * changes and counts on the first list it received, in order.
  */
 final case class ProgramExecution(
     recorded: List[ModuleCommand],
-    world: DataWorld,
+    argumentLists: Vector[Vector[Double]],
+    listCommands: List[ListCommand],
     returnValue: Option[Double],
     status: TurtleExecutionStatus) {
   def stdout: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToOut(text) => text }.mkString
@@ -51,16 +55,16 @@ final case class ProgramExecution(
 
 /**
  * The shared interpreter for the executable subset of `BeExpression`: numbers (booleans are 1 and 0)
- * and text, control flow, functions with parameters and return values, built-ins, turtle commands and
- * the `NumberList`/`Sudoku` libraries. Calls inside an expression run first, innermost and left to
+ * and text, lists, control flow, functions with parameters and return values, built-ins and turtle
+ * commands. Calls inside an expression run first, innermost and left to
  * right (`and`/`or` skip their right operand once the left one decides); functions update module
  * variables, while their parameters and locals end with the call.
  */
 object BeProgramInterpreter {
 
-  def run(expression: BeExpression, world: DataWorld = DataWorld(), entry: ProgramEntry = ProgramEntry.Startup,
+  def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.Startup,
       limits: TurtleExecutionLimits = TurtleExecutionLimits(), isCancelled: () => Boolean = () => false): ProgramExecution = {
-    val initial = State.initial(expression, world)
+    val initial = State.initial(expression)
     val run = Run(limits, isCancelled)
     val finished = guarded(initial) {
       entry match {
@@ -68,7 +72,15 @@ object BeProgramInterpreter {
         case ProgramEntry.Call(name, arguments) => run.callEntry(name, arguments, initial)
       }
     }
-    ProgramExecution(finished.recorded.toList, finished.world, finished.returned.collect { case Value.Num(number) => number }, finished.status)
+    val argumentLists = finished.arguments.map(ref => finished.collections(ref) match {
+      case Stored.ListItems(items) => items.map {
+        case Value.Num(number) => number
+        case _ => Double.NaN
+      }
+      case _ => Vector.empty
+    })
+    ProgramExecution(finished.recorded.toList, argumentLists, finished.listCommands.toList,
+      finished.returned.collect { case Value.Num(number) => number }, finished.status)
   }
 
   private val booleanOperators = Set("<", ">", "==", "<=", ">=", "!=", "and", "or", "not")
@@ -87,36 +99,53 @@ object BeProgramInterpreter {
         case _ => false
       }
       if !computable || !literalInputs then folded
-      else scala.util.Try(eval(folded, State.initial(folded, DataWorld()))).toOption.map {
+      else scala.util.Try(eval(folded, State.initial(folded))).toOption.map {
         case Value.Num(number) if folded.isOperator && booleanOperators(SnapControlFlow.operatorSymbol(folded)) =>
           BeUseValue(BeDataValueLiteral(if number != 0 then "True" else "False"), None)
         case Value.Num(number) if number.isNaN || number.isInfinite => folded
         case Value.Num(number) => BeUseValue(BeDataValueLiteral(text(Value.Num(number))), None)
         case value: Value.Text => literal(value)
+        case _ => folded
       }.getOrElse(folded)
     case other => other
   }
 
-  /** The values programs compute with: numbers (booleans are 1 and 0), text and lists. A list value refers to an
-    * entry of [[State.lists]], so variables and parameters that hold the same list see its changes.
+  /** The values programs compute with: numbers (booleans are 1 and 0), text and collections (lists, sets and
+    * dictionaries). A collection value refers to an entry of [[State.collections]], so variables and parameters that
+    * hold the same collection see its changes.
     */
   private enum Value {
     case Num(value: Double)
     case Text(value: String)
-    case ListRef(index: Int)
+    case Ref(index: Int)
+    case Nothing
   }
 
-  /** The most items all lists of one run may hold together. */
+  /** A collection's content. Sets and dictionaries keep insertion order; their items and keys are numbers or text. */
+  private enum Stored {
+    case ListItems(items: Vector[Value])
+    case SetItems(items: Vector[Value])
+    case DictEntries(entries: Vector[(Value, Value)])
+
+    def size: Int = this match {
+      case ListItems(items) => items.size
+      case SetItems(items) => items.size
+      case DictEntries(entries) => entries.size
+    }
+  }
+
+  /** The most items (and entries) all collections of one run may hold together. */
   private val maxListItems = 1_000_000
+
+  private def isCollectionOperation(definition: BeDefineFunction): Boolean =
+    ListFunctionality.isListOperation(definition) || SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) || definition.intrinsic.contains(BeIntrinsic.TextSplit)
 
   private final case class State(
       env: Map[String, Value],
       defs: Map[String, BeDefineFunction],
-      world: DataWorld,
       /** Calls of module functions in program order; the counts bound each kind separately. */
       recorded: Vector[ModuleCommand] = Vector.empty,
       turtleCount: Int = 0,
-      dataCount: Int = 0,
       steps: Int = 0,
       callDepth: Int = 0,
       status: TurtleExecutionStatus = TurtleExecutionStatus.Completed,
@@ -124,8 +153,11 @@ object BeProgramInterpreter {
       returned: Option[Value] = None,
       /** Module variables: names assigned or declared outside every function call. */
       globals: Set[String] = Set.empty,
-      /** The items of every list created so far, by [[Value.ListRef]]. */
-      lists: Vector[Vector[Value]] = Vector.empty) {
+      /** The content of every collection created so far, by [[Value.Ref]]. */
+      collections: Vector[Stored] = Vector.empty,
+      /** The lists a called function received, by [[Value.Ref]], and the operations on the first one. */
+      arguments: Vector[Int] = Vector.empty,
+      listCommands: Vector[ListCommand] = Vector.empty) {
     def running: Boolean = status == TurtleExecutionStatus.Completed && returned.isEmpty
     /** Binds `name`; at module level (outside calls) it becomes a module variable. */
     def bind(name: String, value: Value): State =
@@ -133,13 +165,28 @@ object BeProgramInterpreter {
   }
 
   private object State {
-    def initial(expression: BeExpression, world: DataWorld): State = {
+    def initial(expression: BeExpression): State = {
       val defs = TurtleCommandSites.nodes(expression).collect {
-        case (_, definition: BeDefineFunction) => SnapExpressionSupport.pythonNameOf(definition) -> definition
+        case (_, definition: BeDefineFunction) => definitionKey(definition) -> definition
       }.toMap
-      State(Map.empty, defs, world)
+      State(Map.empty, defs)
     }
   }
+
+  /** A function's key: its name, or `Owner.name` for a static method, which a module function's name cannot clash with,
+    * and its number of parameters, which tells overloads apart.
+    */
+  private def definitionKey(definition: BeDefineFunction): String = {
+    val name = if definition.functionTypeInfo.funcType == BeDefineFunction.StaticMethod then
+      staticKey(definition.functionTypeInfo.isMethodInClass.get.name, SnapExpressionSupport.pythonNameOf(definition))
+    else SnapExpressionSupport.pythonNameOf(definition)
+    s"$name/${definition.inputs.size}"
+  }
+
+  /** Where a class keeps its static attribute or method `member`: `Owner.member`, which no program variable can name. */
+  private def staticKey(owner: BeEntityName, member: String): String = s"${owner.universalInterpretation()}.$member"
+
+  private def staticKey(owner: BeEntityName, member: BeDefineVariable): String = staticKey(owner, SnapControlFlow.variableName(member))
 
   private def guarded(state: State)(body: => State): State =
     try body catch {
@@ -149,13 +196,23 @@ object BeProgramInterpreter {
   /** One execution: its limits and cancellation check are fixed while each step returns a new [[State]]. */
   private final class Run(limits: TurtleExecutionLimits, isCancelled: () => Boolean) {
     /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
-    def callEntry(name: String, arguments: Seq[Double], initial: State): State = {
+    def callEntry(name: String, arguments: Seq[ProgramArgument], initial: State): State = {
       val wanted = BeEntityName.fromCodeString(name).universalInterpretation()
-      val definition = initial.defs.values.find(_.functionTypeInfo.displayName.universalInterpretation() == wanted)
+      // Of overloads, the one of as many parameters as the test passes values.
+      val named = initial.defs.values.filter(_.functionTypeInfo.displayName.universalInterpretation() == wanted)
+      val definition = named.find(_.inputs.size == arguments.size).orElse(named.headOption)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
       if definition.inputs.size != arguments.size then
         throw IllegalArgumentException(s"$name expects ${definition.inputs.size} values, the test passes ${arguments.size}.")
-      val (returned, after) = invoke(definition, arguments.map(Value.Num(_)).toList, initial)
+      // Each list argument is a new list of the run, which the call can change.
+      val (values, prepared) = arguments.foldLeft((Vector.empty[Value], initial)) {
+        case ((done, state), ProgramArgument.Number(value)) => (done :+ Value.Num(value), state)
+        case ((done, state), ProgramArgument.NumberList(items)) =>
+          (done :+ Value.Ref(state.collections.size), state.copy(
+            collections = state.collections :+ Stored.ListItems(items.toVector.map(item => Value.Num(item.toDouble))),
+            arguments = state.arguments :+ state.collections.size))
+      }
+      val (returned, after) = invoke(definition, values.toList, prepared)
       after.copy(returned = Some(returned))
     }
 
@@ -170,6 +227,17 @@ object BeProgramInterpreter {
         case BeStartProgram(Some(seq)) => interpret(seq, state)
         case BeStartProgram(None) => state
         case seq: BeSequence => seq.body.foldLeft(state)((current, child) => interpret(child, current))
+        // A class's static attributes start with their initializers, in order, when startup reaches the class.
+        case owner: BeDefineClass => owner.staticAttributes.foldLeft(state) { (current, attribute) =>
+          val key = staticKey(owner.name, attribute)
+          attribute.initValue.fold(current.bind(key, current.env.getOrElse(key, Value.Num(0.0)))) { value =>
+            val (resolved, evaluated) = resolveCalls(value, current)
+            evaluated.bind(key, eval(resolved, evaluated))
+          }
+        }
+        case BeAssignMember(BeClassReference(owner), member, value) =>
+          val (resolved, evaluated) = resolveCalls(value, state)
+          evaluated.bind(staticKey(owner, member), eval(resolved, evaluated))
         case _: BeObjectExpression => unsupportedObjectExecution()
         case _: BeDefineFunction => state
         // A declared variable exists before it is assigned (Java fields and Python `x: float` start at 0); an initializer sets it.
@@ -204,6 +272,12 @@ object BeProgramInterpreter {
             case BeFor.Direction.Either => if start <= end then 1L else -1L
           }
           forBody(loop, start, end, step, bounded)
+        case loop: BeForEach =>
+          val (collection, evaluated) = resolveCalls(loop.collection, state)
+          eval(collection, evaluated) match {
+            case Value.Ref(reference) => forEachBody(loop, reference, evaluated.collections(reference).size, 0, evaluated)
+            case _ => throw IllegalArgumentException("Only a list, set or dictionary can be iterated.")
+          }
         case branch: BeIfElse =>
           val (condition, evaluated) = resolveCalls(branch.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("True"), None)), state)
           interpret(if evalBool(condition, evaluated) then branch.thenBody else branch.elseBody, evaluated)
@@ -224,6 +298,26 @@ object BeProgramInterpreter {
         forBody(loop, index + step, end, step, interpret(loop.body, bound))
       }
 
+    /** Each item of the collection at `reference` by position: a list's or set's items, a dictionary's keys. Java and
+      * Python (for sets and dictionaries) fail when the collection changes its size while a loop iterates it; so does this.
+      */
+    @tailrec private def forEachBody(loop: BeForEach, reference: Int, size: Int, position: Int, state: State): State =
+      if !state.running then state
+      else {
+        val stored = state.collections(reference)
+        // The run stops here, keeping what the passes before recorded.
+        if stored.size != size then state.copy(status = TurtleExecutionStatus.Failed("The collection changed its size while a loop iterated it."))
+        else if position >= size then state
+        else {
+          val item = stored match {
+            case Stored.ListItems(items) => items(position)
+            case Stored.SetItems(items) => items(position)
+            case Stored.DictEntries(entries) => entries(position)._1
+          }
+          forEachBody(loop, reference, size, position + 1, interpret(loop.body, state.bind(SnapControlFlow.variableName(loop.variable), item)))
+        }
+      }
+
     @tailrec private def whileBody(loop: BeWhile, iterations: Int, state: State): State =
       if !state.running then state
       else {
@@ -234,11 +328,11 @@ object BeProgramInterpreter {
       }
 
     private def interpretCall(unresolved: BeFunctionCall, before: State): State =
-      if ListFunctionality.isListOperation(unresolved.funcDef) then listOperation(unresolved, before)._2
+      if isCollectionOperation(unresolved.funcDef) then collectionOperation(unresolved, before)._2
       else functionCall(unresolved, before)
 
-    /** Runs a list construction or method: its receiver and arguments first, then the operation on the list store. */
-    private def listOperation(call: BeFunctionCall, state: State): (Value, State) = {
+    /** Runs a collection's construction or method: its receiver and arguments first, then the operation on the store. */
+    private def collectionOperation(call: BeFunctionCall, state: State): (Value, State) = {
       val (receiver, afterReceiver) = call.target.receiver.fold((Option.empty[BeExpression], state)) { value =>
         val (resolved, evaluated) = resolveCalls(value, state)
         (Some(resolved), evaluated)
@@ -247,51 +341,149 @@ object BeProgramInterpreter {
       val arguments = resolved.arguments.map(eval(_, evaluated))
       if !evaluated.running then (Value.Num(0.0), evaluated)
       else {
-        def list: Int = receiver.map(eval(_, evaluated)) match {
-          case Some(Value.ListRef(index)) => index
-          case _ => throw IllegalArgumentException("Only a list has items.")
+        def reference: Int = receiver.map(eval(_, evaluated)) match {
+          case Some(Value.Ref(index)) => index
+          case _ => throw IllegalArgumentException("Only a list, set or dictionary has items.")
         }
-        def items = evaluated.lists(list)
+        def items = evaluated.collections(reference) match {
+          case Stored.ListItems(items) => items
+          case _ => throw IllegalArgumentException("Only a list has positions.")
+        }
+        def members = evaluated.collections(reference) match {
+          case Stored.SetItems(items) => items
+          case _ => throw IllegalArgumentException("Only a set has members.")
+        }
+        def entries = evaluated.collections(reference) match {
+          case Stored.DictEntries(entries) => entries
+          case _ => throw IllegalArgumentException("Only a dictionary has keys.")
+        }
         def position(value: Value): Int = {
           val index = number(value)
           if index != math.rint(index) || index < 0 || index >= items.size then
             throw IndexOutOfBoundsException(s"The list has no item at position ${text(value)}; it holds ${items.size} items.")
           index.toInt
         }
-        def created(values: Vector[Value]): (Value, State) =
-          if evaluated.lists.map(_.size).sum + values.size > maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
-          else (Value.ListRef(evaluated.lists.size), evaluated.copy(lists = evaluated.lists :+ values))
-        def changed(values: Vector[Value]): (Value, State) = (Value.Num(0.0), evaluated.copy(lists = evaluated.lists.updated(list, values)))
-        call.funcDef.intrinsic.get match {
-          case BeIntrinsic.ListOf => created(arguments.toVector)
+        // Like Python, which hashes them, sets and dictionaries compare their items and keys by value.
+        def key(value: Value): Value = value match {
+          case _: Value.Ref => throw IllegalArgumentException("Only numbers and text can be set items or dictionary keys.")
+          case other => other
+        }
+        def value(of: Value): Option[Value] = entries.find(_._1 == key(of)).map(_._2)
+        /** The items of a list or set, or the keys of a dictionary, that a new collection is made of. */
+        def itemsOf(value: Value): Vector[Value] = value match {
+          case Value.Ref(index) => evaluated.collections(index) match {
+            case Stored.ListItems(items) => items
+            case Stored.SetItems(items) => items
+            case Stored.DictEntries(entries) => entries.map(_._1)
+          }
+          case _ => throw IllegalArgumentException("Only a list, set or dictionary has items.")
+        }
+        def put(entries: Vector[(Value, Value)], at: Value, value: Value) = entries.indexWhere(_._1 == key(at)) match {
+          case -1 => entries :+ (at -> value)
+          case index => entries.updated(index, at -> value)
+        }
+        def total = evaluated.collections.map(_.size).sum
+        def limited = (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
+        def created(content: Stored): (Value, State) =
+          if total + content.size > maxListItems then limited
+          else (Value.Ref(evaluated.collections.size), evaluated.copy(collections = evaluated.collections :+ content))
+        def changed(content: Stored): (Value, State) = (Value.Num(0.0), evaluated.copy(collections = evaluated.collections.updated(reference, content)))
+        def grown(content: Stored): (Value, State) = if total >= maxListItems then limited else changed(content)
+        val outcome = call.funcDef.intrinsic.get match {
+          case BeIntrinsic.TextSplit =>
+            val separator = text(arguments(1))
+            require(separator.nonEmpty, "The separator must not be empty.")
+            val limit = (maxListItems.toLong - total + 1).min(Int.MaxValue).max(1).toInt
+            created(Stored.ListItems(text(arguments.head).split(java.util.regex.Pattern.quote(separator), limit).toVector.map(Value.Text(_))))
+          case BeIntrinsic.ListIndexOf => (Value.Num(items.indexOf(arguments.head).toDouble), evaluated)
+          case BeIntrinsic.ListRemoveAt =>
+            val index = position(arguments.head)
+            (items(index), evaluated.copy(collections = evaluated.collections.updated(reference, Stored.ListItems(items.patch(index, Nil, 1)))))
+          case BeIntrinsic.ListInsert =>
+            val index = number(arguments.head)
+            require(index == math.rint(index) && index >= 0 && index <= items.size, "The insertion position is outside the list.")
+            grown(Stored.ListItems(items.patch(index.toInt, Vector(arguments(1)), 0)))
+          case BeIntrinsic.ListOf => created(Stored.ListItems(arguments.toVector))
           case BeIntrinsic.ListFilled =>
             val length = number(arguments.head)
             if length != math.rint(length) || length < 0 then throw IllegalArgumentException(s"A list cannot have ${text(arguments.head)} items.")
-            if length > maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
-            else created(Vector.fill(length.toInt)(arguments(1)))
+            if length > maxListItems then limited
+            else created(Stored.ListItems(Vector.fill(length.toInt)(arguments(1))))
           case BeIntrinsic.ListGet => (items(position(arguments.head)), evaluated)
-          case BeIntrinsic.ListSet => changed(items.updated(position(arguments.head), arguments(1)))
-          case BeIntrinsic.ListAppend =>
-            if evaluated.lists.map(_.size).sum >= maxListItems then (Value.Num(0.0), evaluated.copy(status = TurtleExecutionStatus.LimitExceeded))
-            else changed(items :+ arguments.head)
+          case BeIntrinsic.ListSet => changed(Stored.ListItems(items.updated(position(arguments.head), arguments(1))))
+          case BeIntrinsic.ListAppend => grown(Stored.ListItems(items :+ arguments.head))
           case BeIntrinsic.ListLength => (Value.Num(items.size.toDouble), evaluated)
-          case other => throw IllegalArgumentException(s"$other is not a list operation")
+          case BeIntrinsic.ListContains => (truth(items.contains(arguments.head)), evaluated)
+          case BeIntrinsic.ListFrom => created(Stored.ListItems(itemsOf(arguments.head)))
+          case BeIntrinsic.SetFrom => created(Stored.SetItems(itemsOf(arguments.head).map(key).distinct))
+          case BeIntrinsic.DictFrom => arguments.head match {
+            case Value.Ref(index) => evaluated.collections(index) match {
+              case copied: Stored.DictEntries => created(copied)
+              case _ => throw IllegalArgumentException("Only a dictionary has entries.")
+            }
+            case _ => throw IllegalArgumentException("Only a dictionary has entries.")
+          }
+          case BeIntrinsic.SetOf => created(Stored.SetItems(arguments.map(key).distinct.toVector))
+          case BeIntrinsic.SetAdd => if members.contains(key(arguments.head)) then (Value.Num(0.0), evaluated) else grown(Stored.SetItems(members :+ arguments.head))
+          case BeIntrinsic.SetRemove => changed(Stored.SetItems(members.filterNot(_ == key(arguments.head))))
+          case BeIntrinsic.SetContains => (truth(members.contains(key(arguments.head))), evaluated)
+          case BeIntrinsic.SetSize => (Value.Num(members.size.toDouble), evaluated)
+          // Set algebra keeps the receiver's order, joined items after its own.
+          case BeIntrinsic.SetUnion => created(Stored.SetItems((members ++ itemsOf(arguments.head).map(key)).distinct))
+          case BeIntrinsic.SetIntersection => created(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetDifference => created(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetAddAll =>
+            val joined = (members ++ itemsOf(arguments.head).map(key)).distinct
+            if total + joined.size - members.size > maxListItems then limited else changed(Stored.SetItems(joined))
+          case BeIntrinsic.SetRetainAll => changed(Stored.SetItems(members.filter(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetRemoveAll => changed(Stored.SetItems(members.filterNot(itemsOf(arguments.head).contains)))
+          case BeIntrinsic.SetContainsAll => (truth(itemsOf(arguments.head).forall(members.contains)), evaluated)
+          case BeIntrinsic.DictOf => created(Stored.DictEntries(arguments.grouped(2).foldLeft(Vector.empty[(Value, Value)]) { (done, pair) =>
+            put(done, pair.head, pair(1))
+          }))
+          case BeIntrinsic.DictGet => (value(arguments.head).getOrElse(
+            throw java.util.NoSuchElementException(s"The dictionary has no key ${shown(arguments.head, AnyType, evaluated)}.")), evaluated)
+          case BeIntrinsic.DictGetOrDefault => (value(arguments.head).getOrElse(arguments(1)), evaluated)
+          case BeIntrinsic.DictPut =>
+            if value(arguments.head).nonEmpty then changed(Stored.DictEntries(put(entries, arguments.head, arguments(1))))
+            else grown(Stored.DictEntries(put(entries, arguments.head, arguments(1))))
+          case BeIntrinsic.DictContainsKey => (truth(value(arguments.head).nonEmpty), evaluated)
+          case BeIntrinsic.DictRemove => changed(Stored.DictEntries(entries.filterNot(_._1 == key(arguments.head))))
+          case BeIntrinsic.DictSize => (Value.Num(entries.size.toDouble), evaluated)
+          case BeIntrinsic.DictKeys => created(Stored.ListItems(entries.map(_._1)))
+          case BeIntrinsic.DictValues => created(Stored.ListItems(entries.map(_._2)))
+          case other => throw IllegalArgumentException(s"$other is not a collection operation")
         }
+        observe(call.funcDef.intrinsic.get, receiver.map(eval(_, evaluated)), arguments, items.size, outcome)
       }
     }
 
+    /** Records a read, change or count of the first list a called function received. */
+    private def observe(intrinsic: BeIntrinsic, receiver: Option[Value], arguments: List[Value], size: => Int,
+        outcome: (Value, State)): (Value, State) = (receiver, outcome) match {
+      case (Some(Value.Ref(ref)), (value, after)) if after.arguments.headOption.contains(ref) =>
+        def whole(item: Value) = number(item).toInt
+        val command = intrinsic match {
+          case BeIntrinsic.ListGet => Some(ListCommand.Get(whole(arguments.head), whole(value)))
+          case BeIntrinsic.ListSet => Some(ListCommand.Set(whole(arguments.head), whole(arguments(1))))
+          case BeIntrinsic.ListLength => Some(ListCommand.Length(size))
+          case _ => None
+        }
+        if command.nonEmpty && after.listCommands.size >= limits.maxDataCommands then (value, after.copy(status = TurtleExecutionStatus.LimitExceeded))
+        else (value, after.copy(listCommands = after.listCommands ++ command))
+      case _ => outcome
+    }
+
     private def functionCall(unresolved: BeFunctionCall, before: State): State = {
-      val library = isDataModule(unresolved.funcDef)
-      if isObjectOperation(unresolved) && !library && !BeModules.System.owns(unresolved.funcDef) then
+      if isObjectOperation(unresolved) && !BeModules.System.owns(unresolved.funcDef) then
         unsupportedObjectExecution()
       else if unresolved.isOperator then before
       else {
         val (call, state) = resolveArguments(unresolved, before)
         if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
-        else if library then dataOperation(call.funcDef, call.arguments.map(evalNumber(_, state)), state, limits)._2
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
-          case None if TurtleCommand.isTurtleMethod(call.funcDef) => turtleCommand(call, state)
+          case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, state)
           case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.functionTypeInfo.displayName.universalInterpretation()}")
         }
       }
@@ -331,23 +523,20 @@ object BeProgramInterpreter {
           val isAnd = SnapControlFlow.operatorSymbol(call) == "and"
           val (left, afterLeft) = resolveCalls(call.arguments.head, state)
           val leftTrue = evalBool(left, afterLeft)
-          if leftTrue != isAnd then (literal(truth(leftTrue)), afterLeft)
+          if leftTrue != isAnd then (literal(truth(leftTrue), BeDataType.Boolean), afterLeft)
           else {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
-            (literal(truth(evalBool(right, afterRight))), afterRight)
+            (literal(truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
           }
-        case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) =>
-          val (value, after) = listOperation(call, state)
-          (literal(value), after)
+        case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
+          val (value, after) = collectionOperation(call, state)
+          (literal(value, call.staticInformationExpression.staticType), after)
         case call: BeFunctionCall =>
           val (resolved, evaluated) = resolveArguments(call, state)
-          if isDataModule(resolved.funcDef) then {
-            val (value, after) = dataOperation(resolved.funcDef, resolved.arguments.map(evalNumber(_, evaluated)), evaluated, limits)
-            (literal(Value.Num(value)), after)
-          } else userDefinition(resolved, evaluated) match {
+          userDefinition(resolved, evaluated) match {
             case Some(definition) =>
               val (value, after) = invoke(definition, resolved.arguments.map(eval(_, evaluated)), evaluated)
-              (literal(value), after)
+              (literal(value, resolved.staticInformationExpression.staticType), after)
             case None => (resolved, evaluated)
           }
         case sequence: BeSequence =>
@@ -373,40 +562,73 @@ object BeProgramInterpreter {
   private def cannotRun(placeholder: BeSourcePlaceholder): Nothing =
     throw IllegalArgumentException(s"This part of the program cannot run: ${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
 
-  /** Records a print: its arguments' text, separated by spaces and ending the line. */
+  /** Records a print: its arguments' text, separated by spaces and, unless it prints inline, ending the line. */
   private def recordPrint(call: BeFunctionCall, state: State): State = {
-    val message = call.arguments.map(argument => display(eval(argument, state), state)).mkString(" ") + "\n"
-    val command = if call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr) then SystemCommand.PrintToErr(message)
+    val intrinsic = call.funcDef.intrinsic.get
+    val message = call.arguments.map(shownText(_, state)).mkString(" ") + (if SystemFunctionality.inline(intrinsic) then "" else "\n")
+    val command = if SystemFunctionality.toErrorStream(intrinsic) then SystemCommand.PrintToErr(message)
       else SystemCommand.PrintToOut(message)
     state.copy(recorded = state.recorded :+ ModuleCommand.System(command))
   }
 
-  private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] =
-    if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleCommand.isTurtleMethod(call.funcDef) ||
-      isDataModule(call.funcDef) then None
-    else state.defs.get(SnapExpressionSupport.pythonName(call))
+  private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {
+    case BeCallTarget.StaticMethod(definition) => state.defs.get(definitionKey(definition))
+    case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleFunctionality.isTurtleMethod(call.funcDef) => None
+    case _ => state.defs.get(s"${SnapExpressionSupport.pythonName(call)}/${call.funcDef.inputs.size}")
+  }
 
   private val stringLiterals = Serializer.stringLiteralIO(parseEverything = true)
 
-  private def literal(value: Value): BeExpression = value match
+  /** `value` standing in an expression for what computed it; a number keeps whether it is floating-point or boolean. */
+  private def literal(value: Value, dataType: BeDataType = BeDataType.AnyType): BeExpression = value match
+    case Value.Nothing => BeUseValue(it.evadid.vm.types.BeDataValueUnit(), None)
+    case Value.Num(number) if dataType == BeDataType.Boolean => BeUseValue(BeDataValueLiteral(if number != 0 then "true" else "false"), None)
+    case Value.Num(number) if dataType == BeDataType.Numeric && number.isFinite =>
+      BeUseValue(BeDataValueLiteral(NumericLiteral.decimalText(number)), None)
+    case Value.Num(number) if number == math.rint(number) && number.abs <= Int.MaxValue => BeUseValue(BeDataValueLiteral(text(value)), None)
     case Value.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
     case Value.Text(text) => BeUseValue(BeDataValueLiteral(stringLiterals.serialize(text)), None)
-    case Value.ListRef(index) => BeUseValue(BeDataValueLiteral(listMarker + index), None)
+    case Value.Ref(index) => BeUseValue(BeDataValueLiteral(collectionMarker + index), None)
 
-  /** How a computed list stands in its consumer's expression; no source literal starts with this. */
-  private val listMarker = "\u0000list:"
+  /** How a computed collection stands in its consumer's expression; no source literal starts with this. */
+  private val collectionMarker = "\u0000list:"
 
-  /** A value as `print` shows it; lists show their items like Python, text items quoted. */
-  private def display(value: Value, state: State): String = value match
-    case Value.ListRef(index) => state.lists(index).map {
-      case Value.Text(item) => "'" + item + "'"
-      case item => display(item, state)
-    }.mkString("[", ", ", "]")
+  /** What `expression` computes, as `print` and `str` show it by its static type. */
+  private def shownText(expression: BeExpression, state: State): String =
+    display(eval(expression, state), expression.staticInformationExpression.staticType, state)
+
+  /** A value of `dataType` as `print` shows it; collections show their items like Python (in insertion order), text
+    * items quoted. Floating-point numbers (`Numeric`: Python's `float`, Java's `double`) show whole values with a
+    * decimal point (`2.0`) as both languages do, in Python's notation (up to 10^16); others show them as integers.
+    * Booleans show as Python's `True` and `False`, as the program runs as Python.
+    */
+  private def display(value: Value, dataType: BeDataType, state: State): String = value match
+    case Value.Num(number) if dataType == BeDataType.Boolean => if number != 0 then "True" else "False"
+    case Value.Num(number) if dataType == BeDataType.Numeric && number == math.rint(number) && number.abs < 1e16 =>
+      (if number == 0 && 1 / number < 0 then "-" else "") + text(value) + ".0"
+    case Value.Ref(index) => (state.collections(index), dataType) match {
+      case (Stored.ListItems(items), ListType(item)) => items.map(shown(_, item, state)).mkString("[", ", ", "]")
+      case (Stored.ListItems(items), _) => items.map(shown(_, AnyType, state)).mkString("[", ", ", "]")
+      case (Stored.SetItems(items), _) if items.isEmpty => "set()"
+      case (Stored.SetItems(items), SetType(item)) => items.map(shown(_, item, state)).mkString("{", ", ", "}")
+      case (Stored.SetItems(items), _) => items.map(shown(_, AnyType, state)).mkString("{", ", ", "}")
+      case (Stored.DictEntries(entries), types) =>
+        val (keyType, valueType) = types match
+          case DictType(key, value) => (key, value)
+          case _ => (AnyType, AnyType)
+        entries.map((key, value) => s"${shown(key, keyType, state)}: ${shown(value, valueType, state)}").mkString("{", ", ", "}")
+    }
     case other => text(other)
+
+  /** An item of `dataType` as a collection shows it: text quoted. */
+  private def shown(item: Value, dataType: BeDataType, state: State): String = item match
+    case Value.Text(text) => "'" + text + "'"
+    case other => display(other, dataType, state)
 
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
-    !call.target.isInstanceOf[BeCallTarget.Function] && !TurtleCommand.isTurtleMethod(call.funcDef)
+    !call.target.isInstanceOf[BeCallTarget.Function] && !call.target.isInstanceOf[BeCallTarget.StaticMethod] &&
+      !TurtleFunctionality.isTurtleMethod(call.funcDef)
 
   private def unsupportedObjectExecution(): Nothing =
     throw UnsupportedOperationException("The program simulator does not support object operations.")
@@ -415,11 +637,12 @@ object BeProgramInterpreter {
 
   private def numericArg(expression: BeExpression, state: State): Option[Double] =
     expression match
+      case BeMemberAccess(BeClassReference(_), _) => Some(evalNumber(expression, state))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
       case BeUseValue(BeDataValueLiteral(value), _) => numericLiteral(value)
       case BeUseValue(BeUseValueReference(_), _) => Some(evalNumber(expression, state))
-      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists(numericIntrinsics) => Some(evalNumber(call, state))
+      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists(numericResults) => Some(evalNumber(call, state))
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
       case _ => None
 
@@ -428,7 +651,7 @@ object BeProgramInterpreter {
       case BeUseValue(BeDataValueLiteral(value), _) if numericLiteral(value).isEmpty =>
         Some(if value.trim.startsWith("\"") then scala.util.Try(ujson.read(value).str)
           .getOrElse(stringLiterals.deserialize(value))
-        else stringLiterals.deserialize(value))
+        else it.evadid.vm.types.StringLiteral.content(value))
       case _ => None
 
   private def numericLiteral(value: String): Option[Double] =
@@ -436,9 +659,11 @@ object BeProgramInterpreter {
 
   private def eval(expression: BeExpression, state: State): Value =
     expression match
+      case BeMemberAccess(BeClassReference(owner), member) => state.env.getOrElse(staticKey(owner, member), Value.Num(0.0))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
-      case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(listMarker) => Value.ListRef(value.stripPrefix(listMarker).toInt)
+      case BeUseValue(it.evadid.vm.types.BeDataValueUnit(), _) => Value.Nothing
+      case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(collectionMarker) => Value.Ref(value.stripPrefix(collectionMarker).toInt)
       case BeUseValue(BeDataValueLiteral(value), _) =>
         value.trim.toDoubleOption.map(Value.Num(_))
           .orElse(stringArg(expression).filterNot(_ => isTruthy(value) || value.trim.equalsIgnoreCase("false")).map(Value.Text(_)))
@@ -448,10 +673,26 @@ object BeProgramInterpreter {
       case call: BeFunctionCall if call.isOperator => evalOperator(call, state)
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToText) =>
-        Value.Text(call.arguments.headOption.map(argument => display(eval(argument, state), state)).getOrElse(""))
+        Value.Text(call.arguments.headOption.map(shownText(_, state)).getOrElse(""))
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToBoolean) =>
         truth(call.arguments.headOption.exists(evalBool(_, state)))
-      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Random) =>
+      case call: BeFunctionCall if it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
+        val arguments = call.arguments.map(eval(_, state))
+        val receiver = text(arguments.head)
+        call.funcDef.intrinsic.get match {
+          case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
+          case BeIntrinsic.TextLetter =>
+            val index = number(arguments(1))
+            require(index == math.rint(index) && index >= 0 && index < receiver.length, "The text index is outside the text.")
+            Value.Text(receiver.charAt(index.toInt).toString)
+          case BeIntrinsic.TextUpper => Value.Text(receiver.toUpperCase)
+          case BeIntrinsic.TextLower => Value.Text(receiver.toLowerCase)
+          case BeIntrinsic.TextTrim => Value.Text(receiver.trim)
+          case BeIntrinsic.TextContains => truth(receiver.contains(text(arguments(1))))
+          case other => throw IllegalArgumentException(s"Unresolved text operation: $other")
+        }
+      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) => Value.Num(math.Pi)
+      case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.Random, BeIntrinsic.RandomInteger)) =>
         throw IllegalArgumentException("A random number cannot be computed in advance.")
       case call: BeFunctionCall if call.funcDef.intrinsic.exists(numericIntrinsics) =>
         val values = call.arguments.map(evalNumber(_, state))
@@ -462,6 +703,7 @@ object BeProgramInterpreter {
           case BeIntrinsic.Maximum => values.max
           case BeIntrinsic.Minimum => values.min
           case BeIntrinsic.SquareRoot => math.sqrt(value)
+          case BeIntrinsic.RoundHalfUp => math.floor(value + 0.5)
           case _ => value)
       case _ => Value.Num(0.0)
 
@@ -469,31 +711,83 @@ object BeProgramInterpreter {
   private def number(value: Value): Double = value match
     case Value.Num(number) => number
     case Value.Text(text) => text.trim.toDoubleOption.getOrElse(throw IllegalArgumentException(s"The text \"$text\" is not a number."))
-    case Value.ListRef(_) => throw IllegalArgumentException("A list is not a number.")
+    case Value.Ref(_) => throw IllegalArgumentException("A list, set or dictionary is not a number.")
+    case Value.Nothing => throw IllegalArgumentException("None is not a number.")
 
   private def text(value: Value): String = value match
     case Value.Text(text) => text
     case Value.Num(number) => if number == math.rint(number) && !number.isInfinite then number.toLong.toString else number.toString
-    case Value.ListRef(_) => "list"
+    case Value.Ref(_) => "collection"
+    case Value.Nothing => "None"
 
   private def evalNumber(expression: BeExpression, state: State): Double = number(eval(expression, state))
 
   /** Built-ins whose numeric result the interpreter computes; `int` truncates towards zero. */
   private val numericIntrinsics: Set[BeIntrinsic] =
-    Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot)
+    Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot, BeIntrinsic.RoundHalfUp)
+
+  private val numericResults: Set[BeIntrinsic] = numericIntrinsics ++
+    Set(BeIntrinsic.TextLength, BeIntrinsic.Pi, BeIntrinsic.Random, BeIntrinsic.RandomInteger)
 
   private def evalOperator(call: BeFunctionCall, state: State): Value = {
     val op = SnapControlFlow.operatorSymbol(call)
     val values = call.arguments.map(eval(_, state))
     def isText = values.exists(_.isInstanceOf[Value.Text])
     op match
-      case "+" if isText => Value.Text(values.map(display(_, state)).mkString)
-      case "==" if isText => truth(chained(values)(_ == _))
-      case "!=" if isText => truth(values.size >= 2 && values.head != values(1))
+      case "*" if isText =>
+        val (content, count) = if values.head.isInstanceOf[Value.Text] then (text(values.head), number(values(1))) else (text(values(1)), number(values.head))
+        require(count == math.rint(count), "Text repetition needs a whole count.")
+        require(content.length.toDouble * count.max(0) <= maxListItems, "The repeated text is too large.")
+        Value.Text(content * count.toInt.max(0))
+      case "<" if isText => truth(chained(values.map(text))(_ < _))
+      case "<=" if isText => truth(chained(values.map(text))(_ <= _))
+      case ">" if isText => truth(chained(values.map(text))(_ > _))
+      case ">=" if isText => truth(chained(values.map(text))(_ >= _))
+      case "+" if isText => Value.Text(values.zip(call.arguments).map((value, argument) => display(value, argument.staticInformationExpression.staticType, state)).mkString)
+      case "is" => truth(values.head == values(1))
+      case "is not" => truth(values.head != values(1))
+      case "==" if isText || values.contains(Value.Nothing) => truth(chained(values)(_ == _))
+      case "!=" if isText || values.contains(Value.Nothing) => truth(values.size >= 2 && values.head != values(1))
       case "and" => truth(values.forall(truthy))
       case "or" => truth(values.exists(truthy))
       case "not" => truth(!values.headOption.exists(truthy))
+      case "&" | "|" | "^" | "<<" | ">>" | "~" => Value.Num(bitwise(op, values.map(number)).toDouble)
       case _ => Value.Num(arithmetic(op, values.map(number)))
+  }
+
+  /** Whole numbers the runtime's `Double`s hold exactly. */
+  private val exactWhole = 1L << 53
+
+  /** The bitwise operators on whole numbers, as Python computes them on its unbounded integers: `&`, `|`, `^` and `~` on
+    * two's complement, `>>` shifting with the sign (floor division by a power of two), `<<` multiplying by one. Other
+    * numbers, negative shift counts and results beyond what the runtime holds exactly stop the run. Java's `int` agrees
+    * within its range and for shift counts below 32 (it wraps and masks counts: an overflow the shared numbers do not keep).
+    */
+  private def bitwise(op: String, args: List[Double]): Long = {
+    val whole = args.map { value =>
+      if value != math.rint(value) || value.abs > exactWhole then
+        throw IllegalArgumentException(s"The operator $op computes with whole numbers, not ${text(Value.Num(value))}.")
+      value.toLong
+    }
+    def shift(count: Long): Int = {
+      if count < 0 then throw IllegalArgumentException(s"The operator $op cannot shift by a negative count ($count).")
+      count.min(63).toInt
+    }
+    val result = (op, whole) match {
+      case ("&", List(a, b)) => a & b
+      case ("|", List(a, b)) => a | b
+      case ("^", List(a, b)) => a ^ b
+      case ("~", List(a)) => ~a
+      case (">>", List(a, b)) => a >> shift(b)
+      case ("<<", List(a, b)) =>
+        val count = shift(b)
+        if a != 0 && (count >= 54 || (a << count >> count) != a) then
+          throw ArithmeticException(s"$a << $b is too large for the shared numbers.")
+        a << count
+      case _ => throw IllegalArgumentException(s"The operator $op takes ${if op == "~" then "one value" else "two values"}.")
+    }
+    if result.abs > exactWhole then throw ArithmeticException(s"The result of $op is too large for the shared numbers.")
+    result
   }
 
   /** Booleans are the numbers 1 and 0. */
@@ -504,7 +798,8 @@ object BeProgramInterpreter {
   private def truthy(value: Value): Boolean = value match
     case Value.Num(number) => number != 0
     case Value.Text(text) => text.nonEmpty
-    case Value.ListRef(_) => true
+    case Value.Ref(_) => true
+    case Value.Nothing => false
 
   private def arithmetic(op: String, args: List[Double]): Double =
     op match
@@ -551,78 +846,5 @@ object BeProgramInterpreter {
   private def isTruthy(value: String): Boolean = {
     val trimmed = value.trim
     trimmed.equalsIgnoreCase("true") || trimmed == "1"
-  }
-
-  // Data libraries
-
-  private def isDataModule(definition: BeDefineFunction): Boolean =
-    BeModules.of(definition).exists(module => module == BeModules.NumberList || module == BeModules.Sudoku)
-
-  private def whole(value: Double, what: String): Int =
-    if value.isWhole && value.abs <= Int.MaxValue then value.toInt
-    else throw IllegalArgumentException(s"$what must be a whole number, not $value.")
-
-  private def dataOperation(definition: BeDefineFunction, values: List[Double], state: State, limits: TurtleExecutionLimits): (Double, State) =
-    if state.dataCount >= limits.maxDataCommands then (0.0, state.copy(status = TurtleExecutionStatus.LimitExceeded))
-    else definition.intrinsic match {
-      case Some(BeIntrinsic.NumberList) => listOperation(DataLibraries.methodName(definition), values, state)
-      case Some(BeIntrinsic.Sudoku) => sudokuOperation(DataLibraries.methodName(definition), values, state)
-      case other => throw IllegalStateException(s"Not a data operation: $other")
-    }
-
-  private def listOperation(method: String, values: List[Double], state: State): (Double, State) = {
-    val list = state.world.list
-    def index(value: Double) = {
-      val position = whole(value, "A list position")
-      if position < 0 || position >= list.size then
-        throw IllegalArgumentException(s"Position $position is outside the list (positions 0 to ${list.size - 1}).")
-      position
-    }
-    def record(command: ListCommand, changed: Vector[Int] = list) = state.copy(recorded = state.recorded :+ ModuleCommand.NumberList(command),
-      dataCount = state.dataCount + 1, world = state.world.copy(list = changed))
-    (method, values) match {
-      case ("get", List(position)) =>
-        val i = index(position)
-        (list(i).toDouble, record(ListCommand.Get(i, list(i))))
-      case ("set", List(position, value)) =>
-        val i = index(position)
-        val v = whole(value, "A list value")
-        (0.0, record(ListCommand.Set(i, v), list.updated(i, v)))
-      case ("swap", List(first, second)) =>
-        val (i, j) = (index(first), index(second))
-        (0.0, record(ListCommand.Swap(i, j), list.updated(i, list(j)).updated(j, list(i))))
-      case ("length", Nil) => (list.size.toDouble, record(ListCommand.Length(list.size)))
-      case _ => throw IllegalArgumentException(s"NumberList.$method does not take ${values.size} values.")
-    }
-  }
-
-  private def sudokuOperation(method: String, values: List[Double], state: State): (Double, State) = {
-    val grid = state.world.sudoku
-    def coordinate(value: Double, what: String) = {
-      val result = whole(value, what)
-      if result < 0 || result > 8 then throw IllegalArgumentException(s"$what $result is outside the sudoku (0 to 8).")
-      result
-    }
-    def changeable(row: Int, column: Int): Unit =
-      if grid.givens(row * 9 + column) then
-        throw IllegalArgumentException(s"Row $row, column $column holds a given number and cannot be changed.")
-    def record(command: SudokuCommand, changed: SudokuGrid = grid) = state.copy(recorded = state.recorded :+ ModuleCommand.Sudoku(command),
-      dataCount = state.dataCount + 1, world = state.world.copy(sudoku = changed))
-    (method, values) match {
-      case ("get", List(r, c)) =>
-        val (row, column) = (coordinate(r, "Row"), coordinate(c, "Column"))
-        (grid(row, column).toDouble, record(SudokuCommand.Get(row, column, grid(row, column))))
-      case ("set", List(r, c, v)) =>
-        val (row, column) = (coordinate(r, "Row"), coordinate(c, "Column"))
-        val value = whole(v, "A sudoku value")
-        if value < 1 || value > 9 then throw IllegalArgumentException(s"A sudoku cell holds 1 to 9, not $value.")
-        changeable(row, column)
-        (0.0, record(SudokuCommand.Set(row, column, value), grid.updated(row, column, value)))
-      case ("remove", List(r, c)) =>
-        val (row, column) = (coordinate(r, "Row"), coordinate(c, "Column"))
-        changeable(row, column)
-        (0.0, record(SudokuCommand.Remove(row, column), grid.updated(row, column, 0)))
-      case _ => throw IllegalArgumentException(s"Sudoku.$method does not take ${values.size} values.")
-    }
   }
 }

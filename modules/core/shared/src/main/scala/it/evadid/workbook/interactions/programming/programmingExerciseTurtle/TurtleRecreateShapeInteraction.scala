@@ -1,9 +1,10 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
-import it.evadid.vm.conversion.dependencies.{KnownDependencies, ProgrammingEnvironment, ProgrammingLibrary}
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.test.BeTestSuite
-import it.evadid.workbook.interactions.programming.{ProgrammingExerciseEnvironment, ProgrammingTestGrader}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.util.io.Serializer
@@ -33,13 +34,13 @@ case class TurtleRecreateShapeInteraction
   customExerciseConfig: Option[RecreateTurtleDidacticConfig] = Some(defaultDidacticConfig),
   structureTests: Seq[ProgramStructureGrader] = Seq.empty,
   instructionText: Option[LanguageMapContentId] = None,
-  environment: ProgrammingEnvironment = TurtleRecreateShapeInteraction.defaultEnvironment,
+  dependencies: Set[BeDependency] = TurtleRecreateShapeInteraction.defaultDependencies,
   testSuite: Option[BeTestSuite] = None
-) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] with ProgrammingExerciseEnvironment {
+) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
 
-  /** The starting program uses the environment's libraries (turtle and console output by default), so every editor
-    * offers them from the start. */
-  override val defaultValue: ProgrammingState = initProgram.withDependencies(KnownDependencies.ofLibraries(environment))
+  /** The starting program depends on the exercise's libraries (turtle and console output by default): its calls of
+    * them bind, and every edit and conversion keeps them. */
+  override val defaultValue: ProgrammingState = initProgram.updateDependencies(_ ++ dependencies)
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val associatedFactory: WorkbookElementFactory[TurtleRecreateShapeInteraction] = TurtleRecreateShapeInteraction.factory
@@ -47,9 +48,9 @@ case class TurtleRecreateShapeInteraction
   def exerciseConfig: RecreateTurtleDidacticConfig = customExerciseConfig.getOrElse(RecreateTurtleDidacticConfig.defaultDidacticConfig)
 
   override val gradingElements: Seq[WorkbookInteractionGrader[ProgrammingState, AdditionalProgrammingTestInfo]] =
-    ProgrammingTestGrader.inEnvironment(List(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++
-      TurtleCommandUsageGrader.forLimits(elementId, exerciseConfig.maxCommandUsage) ++ structureTests ++ testSuite.toList.flatMap(_.graders), environment)
-  override val annotationElements = List(ProgramTraceAnnotator(environment))
+    List(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++
+      TurtleCommandUsageGrader.forLimits(elementId, exerciseConfig.maxCommandUsage) ++ structureTests ++ testSuite.toList.flatMap(_.graders)
+  override val annotationElements = List(ProgramTraceAnnotator())
   /** The hint button asks about the current program against the public task text. */
   override val scaffoldingElement: Option[ProgrammingHintScaffolder] = instructionText.map(task => new ProgrammingHintScaffolder(
     ProgrammingHintScaffolder.Exercise(defaultValue, gradingElements), task))
@@ -58,10 +59,10 @@ case class TurtleRecreateShapeInteraction
 
 object TurtleRecreateShapeInteraction  {
   /** Turtle graphics and console output. */
-  val defaultEnvironment: ProgrammingEnvironment = ProgrammingEnvironment.of(ProgrammingLibrary.Turtle, ProgrammingLibrary.System)
+  val defaultDependencies: Set[BeDependency] = Set(KnownDependencies.turtle, KnownDependencies.system)
 
   val factory: WorkbookElementFactory[TurtleRecreateShapeInteraction] = new SimpleWorkbookElementFactory[TurtleRecreateShapeInteraction]() {
-    override protected val constructorFieldOrder = List("elementId", "initProgram", "desiredResult", "comparisonPolicy", "customExerciseConfig", "structureTests", "instructionText", "environment", "testSuite")
+    override protected val constructorFieldOrder = List("elementId", "initProgram", "desiredResult", "comparisonPolicy", "customExerciseConfig", "structureTests", "instructionText", "dependencies", "testSuite")
 
     override def finishSerialization(baseElement: WorkbookElementSerializable, element: TurtleRecreateShapeInteraction): WorkbookElementSerializable = {
       val serialized = baseElement
@@ -72,9 +73,9 @@ object TurtleRecreateShapeInteraction  {
         .withElementAddedAs("instructionText", element.instructionText)
       val withPolicy = if element.comparisonPolicy == TurtleDrawingPolicy.Strokes then serialized
         else serialized.withElementAddedAs("comparisonPolicy", element.comparisonPolicy)
-      val withEnvironment = if element.environment == defaultEnvironment then withPolicy
-        else withPolicy.withElementAddedAs("environment", element.environment)
-      if element.testSuite.isEmpty then withEnvironment else withEnvironment.withElementAddedAs("testSuite", element.testSuite)
+      val withDependencies = if element.dependencies == defaultDependencies then withPolicy
+        else withPolicy.withElementAddedAs("dependencies", element.dependencies)
+      if element.testSuite.isEmpty then withDependencies else withDependencies.withElementAddedAs("testSuite", element.testSuite)
     }
 
     override def finishDeserialization(serialized: WorkbookElementSerializable): TurtleRecreateShapeInteraction =
@@ -86,7 +87,7 @@ object TurtleRecreateShapeInteraction  {
         serialized.getOptionalElementAs[Option[RecreateTurtleDidacticConfig]]("customExerciseConfig", None),
         serialized.getElementAs[Seq[ProgramStructureGrader]]("structureTests"),
         serialized.getElementAs[Option[LanguageMapContentId]]("instructionText"),
-        serialized.getOptionalElementAs[ProgrammingEnvironment]("environment", defaultEnvironment),
+        serialized.getOptionalElementAs[Set[BeDependency]]("dependencies", defaultDependencies),
         serialized.getOptionalElementAs[Option[BeTestSuite]]("testSuite", None),
       )
   }

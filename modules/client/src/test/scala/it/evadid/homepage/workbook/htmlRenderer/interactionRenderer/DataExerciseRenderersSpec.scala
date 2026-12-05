@@ -39,18 +39,26 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   private def java(main: String, methods: String = "") =
     ProgrammingState.fromRaw(s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}", Java)
 
-  test("the data preview shows the list after main") {
-    val state: Var[ProgrammingState] = Var(java("NumberList.swap(0, 1);"))
-    val preview = new ProgramDataPreview(state, ExerciseDataView.NumberList, text).getDomElement()
+  private def numbers(values: Int*) = it.evadid.vm.simulation.data.ProgramArgument.NumberList(values)
+  private def number(value: Int) = it.evadid.vm.simulation.data.ProgramArgument.Number(value)
+  private val swapMethod = "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    int merke = liste.get(i);\n" +
+    "    liste.set(i, liste.get(j));\n    liste.set(j, merke);\n  }"
+  private val swapView = ExerciseDataView.NumberList("tausche", Seq(numbers(9, 3, 7, 1, 5), number(0), number(1)))
+
+  test("the data preview shows the list after the exercise's call") {
+    val state: Var[ProgrammingState] = Var(java("", swapMethod))
+    val preview = new ProgramDataPreview(state, swapView, text).getDomElement()
     val close = mount(preview)
-    eventually(all(preview.ref, ".program-data-list__value") == Seq("3", "7", "9", "1", "5"), preview.ref.textContent)
+    eventually(all(preview.ref, ".program-data-list__value") == Seq("3", "9", "7", "1", "5"), preview.ref.textContent)
       .map(_ => assertEquals(all(preview.ref, ".program-data-list__index"), Seq("0", "1", "2", "3", "4")))
       .andThen(_ => close())
   }
 
   test("the sudoku preview distinguishes givens, placed numbers and empty cells") {
-    val state: Var[ProgrammingState] = Var(java("Sudoku.set(0, 2, 4);"))
-    val preview = new ProgramDataPreview(state, ExerciseDataView.Sudoku, text).getDomElement()
+    val state: Var[ProgrammingState] = Var(java("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
+    val sudoku = ExerciseDataView.Sudoku("setze", Seq(it.evadid.vm.simulation.data.ProgramArgument.NumberList(
+      it.evadid.vm.simulation.data.SudokuGrid.default.cells)))
+    val preview = new ProgramDataPreview(state, sudoku, text).getDomElement()
     val close = mount(preview)
     eventually(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
       assertEquals(preview.ref.querySelectorAll(".program-data-sudoku td").length, 81)
@@ -61,8 +69,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("the data preview explains failed runs and programs that cannot run") {
-    val state: Var[ProgrammingState] = Var(java("NumberList.get(99);"))
-    val preview = new ProgramDataPreview(state, ExerciseDataView.NumberList, text).getDomElement()
+    val state: Var[ProgrammingState] = Var(java("", "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    liste.get(99);\n  }"))
+    val preview = new ProgramDataPreview(state, swapView, text).getDomElement()
     val close = mount(preview)
     (for {
       _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
@@ -73,15 +81,15 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("full Java data exercises show the data and the task beside the editor instead of the drawing") {
-    val element = ProgrammingExerciseFullJava("java-data", instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(ExerciseDataView.NumberList))
+    val element = ProgrammingExerciseFullJava("java-data", instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
-    val state: Var[ProgrammingState] = Var(java("NumberList.swap(0, 1);"))
+    val state: Var[ProgrammingState] = Var(java("", swapMethod))
     val side = HtmlProgrammingExerciseFullJavaRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
     val close = mount(side)
     try {
       val tabs = side.ref.querySelectorAll("[role=tab]")
-      assertEquals((0 until tabs.length).map(tabs(_).getAttribute("aria-selected")), Seq("true", "false", "false", "false"),
-        "the grading tab comes first and is selected, then Eva's settings, class diagram and program output")
+      assertEquals((0 until tabs.length).map(tabs(_).getAttribute("aria-selected")), Seq("true", "false", "false"),
+        "the grading tab comes first and is selected, then Eva's settings and program output")
       assert(side.ref.querySelector(".program-data-preview") != null)
       assert(side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"), "the task card is shown")
       assert(side.ref.textContent.toLowerCase.contains("programdata-title"), side.ref.textContent)
@@ -101,7 +109,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     } finally close()
   }
 
-  private val sortExercise = SortListExercise("sort-renderer", ProgrammingState.fromRaw("def sortiere():\n    NumberList.swap(0, 1)\n", Python),
+  private val sortExercise = SortListExercise("sort-renderer", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),
     "sortiere", exampleList = Seq(2, 1, 3), testLists = Seq(Seq(2, 1), Seq(3, 1, 2)))
 
   test("the sort exercise overview shows the program above the editor button, the replay and one result row per test list") {
@@ -118,8 +126,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("the editor side modules replay sorting and turtle drawings") {
     load(sortExercise)
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
-    val turtleCard = HtmlTurtleRecreateShapeRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python)).signal,
-      it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction.defaultEnvironment,
+    val turtleCard = HtmlTurtleRecreateShapeRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python,
+      it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction.defaultDependencies)).signal,
       it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {

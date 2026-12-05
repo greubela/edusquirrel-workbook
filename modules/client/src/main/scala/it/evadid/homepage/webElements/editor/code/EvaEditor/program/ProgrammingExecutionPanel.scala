@@ -1,63 +1,57 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor.program
 
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.simulation.python.{ProgramLogKind, ProgramTrace}
-import it.evadid.workbook.abstractions.annotation.{AnnotationState, AnnotationStatus}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
 
 /** Eva's console, shown in its program output side tab: the trace annotation of the current answer
   * ([[ProgramTraceSource]]) in one read-only console that is always shown: printed output, the error stream and
   * traced calls in the order they happened, each in its own colour, live while the program runs. Run requests a new
-  * trace and Stop stops it; the trace stays with its answer. Whether the answer can run, and why not, comes from the
-  * [[ProgramAnalyzer]]; it depends only on the programming state, not on the editor's language. Further `actions`
-  * (such as the project download) join Run and Stop in its action bar.
+  * trace and Stop stops it; the trace stays with its answer. Run follows `run`, whether what a run executes can run
+  * ([[ProgramRunState]], shared with the green flags): disabled while it is analysed, disabled with the reason (also
+  * the status) while it cannot run, and with a warning icon beside its own while running changes code (converting it to
+  * Python); the reason or the changes are its tooltip and description. The status names the main method the
+  * shown run started at ([[ProgramTrace.main]]). Further `actions` (such as the project download) join Run and Stop in
+  * its action bar.
   */
 final class ProgrammingExecutionPanel(
-    source: Signal[ProgrammingState],
-    environment: ProgrammingEnvironment,
+    run: Signal[ProgramRunState],
     labels: ProgrammingExecutionLabels,
     trace: ProgramTraceSource,
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     actions: Seq[Element] = Nil
 ) extends HtmlAppElement {
   import ProgrammingExecutionPanel.{lineClass, lines}
 
   override def getDomElement(): Element = {
-    val status = analyzer.statusOf(source, environment)
-    /** Why the program cannot run, or `None` while it can or is still analysed. */
-    val unavailable: Signal[Option[String]] = status.map {
-      case Status.Failed(reason) => Some(reason)
-      case Status.Ready(analysis) => analysis.python.left.toOption
-      case Status.Pending => None
-    }
-    val runnable = status.map {
-      case Status.Ready(analysis) => analysis.python.isRight
-      case _ => false
-    }
     val running = trace.annotation.map(_.exists(_.isInstanceOf[AnnotationState.Running[?]]))
+    val runEntry = ProgramRunState.entry(run, labels.run, labelShown = true, "programming-execution__warning", busy = running)
 
     /** Running, stopped, or why the program cannot run. */
-    val state = trace.annotation.combineWith(unavailable, labels.running, labels.stopped, labels.unavailable).map {
-      case (Some(_: AnnotationState.Running[?]), _, runningText, _, _) => runningText
-      case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _, stoppedText, _) => stoppedText
-      case (_, Some(reason), _, _, unavailableText) => s"$unavailableText ($reason)"
+    val state = trace.annotation.combineWith(run.map(_.reason), labels.running, labels.stopped).map {
+      case (Some(_: AnnotationState.Running[?]), _, runningText, _) => runningText
+      case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _, stoppedText) => stoppedText
+      case (_, Some(reason), _, _) => reason
       case _ => ""
     }
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
-        button(typ := "button", UiIcon.Run.element, span(child.text <-- labels.run),
-          disabled <-- runnable.combineWith(running).map((can, busy) => busy || !can),
-          onClick --> (_ => trace.run())),
+        // As a language tab: the warning icon beside Run's own; its tooltip and description list the changes, or say
+        // why it cannot run.
+        button(typ := "button", UiIcon.Run.element, runEntry.button,
+          span(child.text <-- labels.run),
+          onClick --> (_ => trace.run(AnnotationRequest.OfAnswer))),
+        runEntry.description,
         button(typ := "button", UiIcon.Stop.element, span(child.text <-- labels.stop),
           disabled <-- running.map(!_),
           onClick --> (_ => trace.stop())),
         actions),
-      p(role := "status", child.text <-- state),
+      p(cls := "programming-execution__status", role := "status", child.text <-- state,
+        child.maybe <-- trace.annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).flatMap(_.main)).distinct
+          .combineWith(labels.startedAt).map((main, text) =>
+            main.map(path => span(cls := "programming-execution__main", text.replace("{main}", path.label))))),
       // Read-only log: output as printed, errors and traced calls in their own colours.
       pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- labels.console, tabIndex := 0,
         // Each entry keeps its element while the run appends more; the recorded result may still correct it.
@@ -74,6 +68,14 @@ object ProgrammingExecutionPanel {
     case ProgramLogKind.Output => "program-console__output"
     case ProgramLogKind.Error => "program-console__error"
     case ProgramLogKind.Call => "program-console__call"
+    case ProgramLogKind.Warning => "program-console__warning"
+  }
+
+  /** The trace an annotation shows: running or recorded. */
+  private def traceOf(annotation: AnnotationState[ProgramTrace]): Option[ProgramTrace] = annotation match {
+    case AnnotationState.Running(partial, _) => Some(partial)
+    case AnnotationState.Generated(_, value, _) => Some(value)
+    case AnnotationState.Requested(_) => None
   }
 
   /** The console of an annotation: a mark for omitted earlier entries, then the trace's entries, then the reason a
@@ -81,12 +83,8 @@ object ProgrammingExecutionPanel {
     * printed before it. A line depends only on its entry and the one before.
     */
   private[program] def lines(annotation: Option[AnnotationState[ProgramTrace]]): Vector[Line] = {
-    val (trace, failure) = annotation match {
-      case Some(AnnotationState.Running(partial, _)) => (partial, None)
-      case Some(AnnotationState.Generated(AnnotationStatus.Failed(message), value, _)) => (value, Some(message))
-      case Some(AnnotationState.Generated(_, value, _)) => (value, None)
-      case Some(AnnotationState.Requested(_)) | None => (ProgramTrace.empty, None)
-    }
+    val trace = annotation.flatMap(traceOf).getOrElse(ProgramTrace.empty)
+    val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) => message }
     val entries = trace.entries
     def endsLine(index: Int) = index < 0 || entries(index).kind == ProgramLogKind.Call || entries(index).message.endsWith("\n")
     val omitted = Option.when(trace.omitted > 0)(Line(-1, ProgramLogKind.Call, "…\n"))

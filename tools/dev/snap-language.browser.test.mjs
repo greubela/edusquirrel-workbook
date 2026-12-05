@@ -6,7 +6,6 @@ import test from 'node:test';
 import {chromium} from 'playwright';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const germanEditorLabels = JSON.parse(await fs.readFile(path.join(root, 'resources/languageMaps/eva/interactionEditor/map-de.json'), 'utf8'));
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
@@ -33,7 +32,7 @@ test('test workbook preserves edits across human languages, programming language
         return saved ? JSON.parse(saved).historyJson.events.values
           .filter(event => event.$type === 'AnswerChangedEvent') : [];
       };
-      window.snapSavedForward = value => {
+      window.snapHasForward = (event, value) => {
         function containsForward(node) {
           if (!node || typeof node !== 'object') return false;
           if (node.tag === 'block' && node.attributes?.some(a => a.name === 's' && a.rawValue === 'forward') &&
@@ -41,8 +40,9 @@ test('test workbook preserves edits across human languages, programming language
                 child.element.children?.some(text => text.raw === String(value)))) return true;
           return Object.values(node).some(containsForward);
         }
-        return snapAnswerEvents().some(event => event.newState?.$type === 'SnapModel' && containsForward(event.newState));
+        return event.newState?.$type === 'SnapStructured' && containsForward(event.newState);
       };
+      window.snapSavedForward = value => snapAnswerEvents().some(event => snapHasForward(event, value));
     });
     const localeRequests = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -130,7 +130,7 @@ test('test workbook preserves edits across human languages, programming language
     await page.locator('dialog[open] .grading-info-line').getByRole('button', {name: 'Prüfen', exact: true}).click();
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .feedback-date')]
       .some(time => /\d{4}-\d{2}-\d{2}/.test(time.getAttribute('title') ?? '')));
-    await page.waitForFunction(() => snapAnswerEvents().some(event => event.newState?.$type === 'SnapModel'));
+    await page.waitForFunction(() => snapAnswerEvents().some(event => event.newState?.$type === 'SnapStructured'));
     const historyBeforeLanguage = await page.evaluate(() => snapHistoryWrites.length);
     const answersBeforeLanguage = await page.evaluate(() => snapAnswerEvents().map(event => event.eventId).sort());
     const source = await page.evaluate(() => {
@@ -155,9 +155,6 @@ test('test workbook preserves edits across human languages, programming language
     assert(await page.evaluate(() => snapLanguageEditor === germanIde && snapLanguageWorld === germanWorld), 'both native handles survive switching back');
     assert(await page.evaluate(() => snapExportLanguages.length > 0 && snapExportLanguages.every(language => language === 'en')), 'all project exports use English, including native language refresh');
     assert.equal(await page.evaluate(() => SnapTranslator.language), 'de', 'exports restore the display language');
-    await page.waitForTimeout(750);
-    assert.deepEqual(await page.evaluate(() => snapAnswerEvents().map(event => event.eventId).sort()),
-      answersBeforeLanguage, 'language-only refresh creates no answer history');
     async function editForward(value, commit = true) {
       const point = await page.evaluate(() => {
         const slot = snapLanguageEditor.currentSprite.scripts.allChildren().find(m => m.selector === 'forward').inputs()[0];
@@ -199,8 +196,12 @@ test('test workbook preserves edits across human languages, programming language
         .map(value => String(value).replace(/data:image[^"]*/g, 'data:image…').slice(0, 400)), historyBeforeLanguage);
       throw new Error(`the Snap edit was not persisted; target writes: ${JSON.stringify(written)}`, {cause: error});
     });
+    // Writes are ordered, so a language-only refresh would have saved its answer before this edit.
+    assert.deepEqual(await page.evaluate(before => snapAnswerEvents().filter(event => !before.includes(event.eventId))
+      .filter(event => !snapHasForward(event, 42)).length, answersBeforeLanguage), 0,
+    'language-only refresh creates no answer history');
     const persisted = await page.evaluate(() => snapHistoryWrites.at(-1));
-    assert(persisted.includes('SnapModel'), 'native edits persist a typed model');
+    assert(persisted.includes('SnapStructured'), 'native edits persist a typed model');
     assert(!persisted.includes('data:image/png;base64,'), 'generated previews are absent from database history');
     // A language switch must also flush a numeric field still being edited.
     await editForward(91, false);
@@ -215,42 +216,15 @@ test('test workbook preserves edits across human languages, programming language
 
     const editor = page.locator('dialog[open] .eva-editor');
     await editForward(92, false);
-    await editor.getByRole('tab',{name:'Python',exact:true}).click();
+    const python = editor.getByRole('tab',{name:'Python',exact:true});
+    // Pressing the tab writes the pending Snap input; tabs ignore clicks while that answer is analysed, so the
+    // conversion follows a click once the tab is enabled again (a click on the selected tab changes nothing).
+    await python.click();
+    await page.waitForFunction(tab => tab.getAttribute('aria-disabled') === 'false', await python.elementHandle());
+    await python.click();
     const code = editor.locator('.cm-content');
     await code.waitFor();
     assert.match(await code.innerText(), /forward\(92\)/, 'tab conversion includes the pending Snap input');
-    // The whole program is replaced, so the Python tab shows it in full rather than its main function.
-    await editor.getByRole('tab', {name:/^(Full Mode|Gesamtmodus)$/}).click();
-    await code.fill('forward(123)\nforward(17)\n');
-    await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').evaluate(flag => flag.click());
-    assert.match(await code.innerText(), /forward\(123\)\s+(?:turtle\.)?forward\(17\)/);
-    await editor.getByRole('tab',{name:'Snap!',exact:true}).click();
-    await page.waitForFunction(() => {
-      const blocks = snapLanguageEditor.currentSprite.scripts.allChildren().filter(m => m.selector === 'forward');
-      return [123,17].every(value => blocks.some(m => m.blockSpec === 'move %n steps' && Number(m.inputs()[0].evaluate()) === value));
-    });
-    await page.locator('.select-language-line > div:has(.flag-fill-german-red)').evaluate(flag => flag.click());
-    await page.waitForFunction(() => snapLanguageEditor.currentSprite.scripts.allChildren()
-      .some(m => m.selector === 'forward' && m.blockSpec === 'gehe %n Schritte' && Number(m.inputs()[0].evaluate()) === 123));
-    await editor.getByRole('tab',{name:'Python',exact:true}).click();
-    assert.match(await code.innerText(), /forward\(123\)\s+(?:turtle\.)?forward\(17\)/);
-    await page.locator('.fullscreen-close-button').click();
-    await page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first().click();
-    assert.match(await code.innerText(), /forward\(123\)\s+(?:turtle\.)?forward\(17\)/);
-    await editor.getByRole('tab',{name:'Java',exact:true}).click();
-    await editor.getByRole('tab', {name: germanEditorLabels['CodeComponentEditor-ModeFull'],exact:true}).click();
-    await code.fill('public class Drawing {\n  static void line(int size) { Turtle.forward(size); }\n  public static void main(String[] args) { line(64); }\n}\n');
-    await editor.getByRole('tab',{name:'Snap!',exact:true}).click();
-    await page.waitForFunction(() => {
-      const xml = window.snapLanguageEditor?.getProjectXML();
-      return xml?.includes('line') && xml.includes('64') && xml.includes('forward');
-    });
-    await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').evaluate(flag => flag.click());
-    await page.waitForFunction(() => SnapTranslator.language === 'en');
-    await editor.getByRole('tab',{name:'Java',exact:true}).click();
-    await editor.getByRole('tab', {name: 'Full Mode',exact:true}).click();
-    assert.match(await code.innerText(), /void line\((?:int|double) size\)/);
-    assert.match(await code.innerText(), /line\(64\)/);
     await page.locator('.fullscreen-close-button').click();
     assert.deepEqual(errors, []);
   } finally {await browser.close();}

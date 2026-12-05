@@ -1,5 +1,7 @@
 package it.evadid.vm.simulation.turtle
 
+import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.vm.code.abstractions.BeExpression
@@ -33,7 +35,7 @@ private[simulation] object TurtleCommandSites {
     val helpers = all.collect { case (_, definition: BeDefineFunction) => SnapExpressionSupport.pythonNameOf(definition) }.toSet
     all.flatMap {
       case (path, call: BeFunctionCall) if !call.isOperator && BeModules.qualifiedName(call.funcDef).isEmpty &&
-          (TurtleCommand.isTurtleMethod(call.funcDef) || !helpers(SnapExpressionSupport.pythonName(call))) =>
+          (TurtleFunctionality.isTurtleMethod(call.funcDef) || !helpers(SnapExpressionSupport.pythonName(call))) =>
         val python = SnapExpressionSupport.pythonName(call)
         val name = SnapTurtleCatalog.turtleCommandByPythonName.getOrElse(python, python)
         Some(site(path, BeEntityName.fromCodeString(name), call.arguments.toVector))
@@ -47,7 +49,7 @@ private[simulation] object TurtleCommandSites {
       val values = literals.flatten
       TurtleCommand.fromCall(name, values.flatMap(_.left.toOption), values.flatMap(_.toOption))
     }
-    TurtleCommandSite(path, TurtleCommand.canonicalName(name), arguments, command)
+    TurtleCommandSite(path, TurtleIntrinsics.canonical(name), arguments, command)
   }
 
   /** Only literal arguments are classified here; arithmetic and variables remain symbolic. */

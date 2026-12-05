@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.core.datastructures.geometry.Point
@@ -27,13 +26,13 @@ import scala.concurrent.duration.FiniteDuration
  * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
  * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker shows the turtle.
  */
-final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String], environment: ProgrammingEnvironment,
+final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
     delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
   private val rendering = new DeferredRendering[ProgrammingState, Either[String, ProgramAnalysis.TurtleRun]](
-    source, value => analyzer.analyse(value, environment).map(_.turtle), delay)
+    source, value => analyzer.analyse(value).map(_.drawingRun), delay)
 
   private val executions: Signal[Option[Either[String, ProgramAnalysis.TurtleRun]]] =
     rendering.result.map(_.map(_.toEither.left.map(error => Option(error.getMessage).getOrElse(error.getClass.getSimpleName)).flatten))

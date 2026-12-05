@@ -22,9 +22,13 @@ consumers; library APIs such as Algebrite are shared. Synchronous renderers may 
 
 Page startup owns scheduling and configuration. Facades own imports, compatibility
 patches and native handle creation. Snap fetches dependencies in parallel and
-executes them in order; failed loads can retry. CodeMirror imports one local
-module, `artifacts/newest/codemirror.mjs`, built from the locked npm packages by
-[build-codemirror.mjs](../tools/dev/build-codemirror.mjs). Python initializes Pyodide inside the command worker.
+executes them in order; failed loads can retry. CodeMirror imports one vendored
+module, `resources/programs/20261203CodeMirror/codemirror.mjs`: a third-party file
+like Snap's and JSXGraph's, which nothing in this repository builds. Its header lists
+the bundled npm packages, their versions and licence. To update it, bundle newer
+versions as one ES module exporting the names the facade reads (`CodeMirror.scala`),
+put it in a new dated `resources/programs/` folder with that header, and point the
+facade there. Python initializes Pyodide inside the command worker.
 Pyodide stays on the maintained 0.29 line because 314.x requires module workers.
 Mounted editors own cleanup and discard late completion after unmount. Scala editor
 settings and flowchart results stay typed; JavaScript conversion belongs only at
@@ -52,7 +56,7 @@ CI permits Chromium's sandbox through an executable-scoped AppArmor profile on
 Ubuntu. The browser runner checks sandbox startup before running workbook tests.
 
 See the [test guide](core-package-unit-tests.md) for module checks and rebuilt
-browser artifacts. Run `npm run test:workbooks -- startup-loading snap-preview codemirror worker-execution`
+browser artifacts. Run `npm run test:workbooks -- startup-loading codemirror worker-execution`
 for stalled/failed loads, reuse, fallback editing and unmount cleanup. Startup
 fixtures cover both site-root and GitHub Pages repository paths.
 

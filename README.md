@@ -16,13 +16,13 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `tools/` | Site assembly, browser checks, fixture generators and optional LLM proxies |
 | `artifacts/` | Generated bundles and server assemblies; ignored by Git |
 | `project/` | sbt build definitions, plugins and artifact tasks |
-| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all |
+| `deployment/` | Deployment scripts per target (`database/` with the authoritative `setup.sql`, `server/`, `client/`), shared `lib/` and ignored `secrets/` with tracked `*.example` templates; `deploy.sh` runs them all, `dev.sh` builds and runs a local stack with a disposable database |
 | `docs/` | Maintained architecture, migration status, authoring and development guides |
 | `.github/` | CI workflows and repository tooling instructions |
 | `target/` | Generated Scala build output and reports; ignored by Git |
 | `node_modules/` | Installed Node development dependencies; generated and ignored by Git |
 | `_site/`, `dist/` | Generated site/export output; ignored by Git |
-| `tmp/` | Workbook migration references (`bitcoin/`, `evacuation/`, `image-recognition/`, `phishing/`) and ignored local scratch files (`work/`) |
+| `tmp/` | Workbook migration references (`bitcoin/`, `evacuation/`, `image-recognition/`, `phishing/`), the active refactors' requirements and plans (`interaction-refactor/`, `pipeline-refactor/`, linked from AGENTS.md) and ignored local scratch files (`work/`) |
 
 Keep migration references in subject directories under `tmp/`. Put disposable
 extracts, logs and captures in ignored `tmp/work/<subject>/`; use `integration/`
@@ -91,9 +91,8 @@ into workbooks. See the
 | [homepage/index.html](homepage/index.html) | Classic catalogue, including PDF/ZIP editions |
 | [workbooks](homepage/workbooks/index.html) | Laminar catalogue of available digital workbooks; browsing is public |
 | [evacuationWorkbook](homepage/evacuationWorkbook/index.html) | Partial evacuation adaptation with local EVA2 playback, locker/door comparisons with saved graphs, a budget plan and model critique |
-| [2026GdP1](homepage/2026GdP1/index.html) | Seven turtle tasks on loops, functions and parameters plus a reflection; [authoring notes](docs/2026-gdp1-workbook.md) (DE/EN; Snap/Python/Java) |
 | [workbookDesign](homepage/workbookDesign/index.html) | Test workbook and interaction examples, including local EVA2 floor construction |
-| [monksWorkbook](homepage/monksWorkbook/index.html) | Mons Komputarius stories, sorting, towers and Koch recursion practice (DE/EN) |
+| [monksWorkbook](homepage/monksWorkbook/index.html) | Mons Komputarius stories, sorting, towers and Koch recursion practice (DE/EN); live for the GdP course |
 | [embroideryWorkbook](homepage/embroideryWorkbook/index.html) | Embroidery workbook |
 | [embroideryPreviewWorkbook](homepage/embroideryPreviewWorkbook/index.html) | Separate embroidery edition with geometric turtle previews, conditionals and recursion (DE/EN) |
 | [compressionWorkbook](homepage/compressionWorkbook/index.html) | Data compression workbook |
@@ -123,7 +122,7 @@ npm run assemble
 npm run preview
 ```
 
-This builds `artifacts/newest/client.js` and `worker.js`, assembles a local `_site/`, and serves it at `http://localhost:4173`. The npm `assemble` script uses [assemble-site.mjs](tools/dev/assemble-site.mjs), whose local preview layout differs from the deployment layout described below. The npm `build` command runs `sbt buildJS` and builds `artifacts/newest/codemirror.mjs` from the locked CodeMirror packages ([build-codemirror.mjs](tools/dev/build-codemirror.mjs)); the client imports that bundle, and site assembly and deployment require it.
+This builds `artifacts/newest/client.js` and `worker.js`, assembles a local `_site/`, and serves it at `http://localhost:4173`. The npm `assemble` script uses [assemble-site.mjs](tools/dev/assemble-site.mjs), whose local preview layout differs from the deployment layout described below. The npm `build` command runs `sbt buildJS`, updating both published browser artifacts. The client loads CodeMirror from the vendored `resources/programs/20261203CodeMirror/codemirror.mjs`, which no build regenerates ([update procedure](docs/browser-startup-loading.md#ownership)).
 
 Useful artifact tasks:
 
@@ -202,11 +201,10 @@ avoid exhaustive class/method lists and historical test-run logs.
 - [SQL editor](docs/sql-editor.md): SQL exercises, their database references and execution.
 - [QR interaction](docs/qr-code-interaction.md): encoding model, requirements, region colors and reference tests.
 - [Plant workshop](docs/plant-workshop-workbook.md): sections, code tasks and the retired standalone page.
-- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) and [block editor](docs/block-editor.md): representations and editor lifecycle.
+- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) and [block editor](docs/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/code-component-editor-commits.md).
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
-- [Programming conversions](docs/programming-conversions.md): shared VM transformation packages and their state conversion API.
-- [Source parsing](docs/source-parsing.md): the stepwise parsing pipeline (structured → syntax → parsed) with its single entry point.
+- [Programming conversions](docs/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/programming-state-meta-information.md) and [project formats](docs/programming-project-formats.md) (Layer 0, downloads and imports).
 - [Core test guide](docs/core-package-unit-tests.md): test locations, behavioral expectations and verification commands.
 - [Serialization boundaries](docs/serialization-boundaries.md): which types need codecs, codec contracts and behavioral verification.
 

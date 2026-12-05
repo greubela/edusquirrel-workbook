@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.workbook.sync.UpdateImportance
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.vectorShapes.renderer.{SvgLaminarRenderer, VmToSvg}
 import it.evadid.homepage.control.model.FullInfo
@@ -14,7 +15,6 @@ import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
-import it.evadid.workbook.sync.UpdateImportance
 
 import scala.util.Try
 
@@ -27,12 +27,12 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     // Static preview based on the custom display engine (not working yet, for test purposes).
     val shapeLogger = Logger.withNameAndPrefixes(Some("HtmlProgrammingExerciseRenderer::ShapeRenderingLogger"), PrintToStdLogger.printEverything)
     val staticRendering = ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("StaticPreview"),
-      Try(SvgLaminarRenderer.render(shapeLogger, VmToSvg.renderBeExpression(shapeLogger, answer.now().inEnvironment(element.environment).expression.expression)))
+      Try(SvgLaminarRenderer.render(shapeLogger, VmToSvg.renderBeExpression(shapeLogger, answer.now().toBeExpression.expression)))
         .getOrElse(div(child.text <-- fullInfo.signals.textSignal(WorkbookLabel.GradingStatus("Error")))))
 
     // Drawings are static: the worker derives them from the shared BeExpression for every language.
     val runCard = ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"),
-      StaticTurtleDrawing(answer.signal, element.environment).getDomElement())
+      StaticTurtleDrawing(answer.signal).getDomElement())
 
     ProgrammingExerciseLine(fullInfo, element, answer, EvaEditorConfig(snapConfig = SnapCodeEditorConfig.forPalette(element.editorPalette)),
       overviewCards = List(staticRendering, runCard))

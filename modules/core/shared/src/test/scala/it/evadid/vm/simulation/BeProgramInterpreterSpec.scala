@@ -1,14 +1,16 @@
 package it.evadid.vm.simulation
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.simulation.data.{DataWorld, ListCommand, SudokuCommand, SudokuGrid}
+import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingState}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateTextBased, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 
 class BeProgramInterpreterSpec extends FunSuite {
-  private def java(body: String) = ProgrammingStateJavaStructured.fromRaw(s"public class Main {\n$body\n}")
+  private def java(body: String) = ProgrammingStateTextBased.fromRaw(s"public class Main {\n$body\n}", Java, KnownDependencies.libraries)
   /** Helper methods called directly, with an empty startup. */
   private def withEmptyMain(methods: String) =
     java(methods + "\n    public static void main(String[] args) {\n    }").toBeExpression
@@ -24,7 +26,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     assert(execution.completed, execution.status.toString)
     assertEquals(execution.stdout, "first\nsecond\n\nlast\n")
     assertEquals(execution.moduleCommands(BeModules.Turtle).size, 1)
-    val python = program.toPythonStructured
+    val python = program.toPythonState
     assert(python.toPythonCode.contains("print("), python.toPythonCode)
     val converted = python.toBeExpression.programExecution
     assertEquals(converted.stdout, execution.stdout)
@@ -48,53 +50,56 @@ class BeProgramInterpreterSpec extends FunSuite {
     val python = source.toPythonCode
     assert(python.startsWith("import sys\n"), python)
     assert(python.contains("print(\"error\", file=sys.stderr)") && python.contains("print(file=sys.stderr)"), python)
-    val back = source.toPythonStructured.toBeExpression.programExecution
+    val back = source.toPythonState.toBeExpression.programExecution
     assertEquals(back.stdout, expression.programExecution.stdout)
     assertEquals(back.stderr, expression.programExecution.stderr)
   }
 
   test("Python keyword arguments: print(..., file=sys.stderr) is the error stream, other keywords stay placeholders") {
-    val written = ProgrammingState.fromRaw("import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", end=\"\")\n", Python)
+    val written = ProgrammingState.fromRaw("import sys\nprint(\"a\", 1, file=sys.stderr)\nprint(\"b\")\nprint(\"c\", sep=\"\")\n", Python, KnownDependencies.libraries)
     val expression = written.toBeExpression
     assertEquals(expression.programExecution.stderr, "a 1\n")
     assertEquals(expression.programExecution.stdout, "b\n")
     val unsupported = expression.expression.subtree.collect { case value: it.evadid.vm.code.errors.BeExpressionUnsupported => value }
     assertEquals(unsupported.size, 1, expression.expression.toString)
-    val java = ProgrammingState.fromRaw("import sys\nprint(\"a\", file=sys.stderr)\n", Python).toJavaCode
+    val java = ProgrammingState.fromRaw("import sys\nprint(\"a\", file=sys.stderr)\n", Python, KnownDependencies.libraries).toJavaCode
     assert(java.contains("System.err.println(\"a\");"), java)
-    intercept[IllegalArgumentException](written.toJavaStructured)
+    intercept[IllegalArgumentException](written.toJavaState)
   }
 
+  private def numbers(values: Int*) = ProgramArgument.NumberList(values)
+  private def number(value: Double) = ProgramArgument.Number(value)
+
   private val swap = java(
-    """    static void tausche(int i, int j) {
-      |        int merke = NumberList.get(i);
-      |        NumberList.set(i, NumberList.get(j));
-      |        NumberList.set(j, merke);
+    """    static void tausche(java.util.List<Integer> liste, int i, int j) {
+      |        int merke = liste.get(i);
+      |        liste.set(i, liste.get(j));
+      |        liste.set(j, merke);
       |    }
       |    public static void main(String[] args) {
-      |        tausche(0, 2);
+      |        java.util.List<Integer> liste = new java.util.ArrayList<>(java.util.List.of(9, 3, 7));
+      |        tausche(liste, 0, 2);
       |    }""".stripMargin)
 
-  test("list commands are extracted from a call like turtle commands, with the data afterwards") {
-    val run = swap.toBeExpression.execute(DataWorld(list = Vector(4, 8, 15)), ProgramEntry.Call("tausche", Seq(0, 2)))
+  test("a called function's list operations are recorded like turtle commands, with the list afterwards") {
+    val run = swap.toBeExpression.execute(ProgramEntry.Call("tausche", Seq(numbers(4, 8, 15), number(0), number(2))))
     assertEquals(run.status, TurtleExecutionStatus.Completed)
-    assertEquals(run.completedModuleCommands(BeModules.NumberList), List(ListCommand.Get(0, 4), ListCommand.Get(2, 15), ListCommand.Set(0, 15), ListCommand.Set(2, 4)))
-    assertEquals(run.world.list, Vector(15, 8, 4))
+    assertEquals(run.listCommands, List(ListCommand.Get(0, 4), ListCommand.Get(2, 15), ListCommand.Set(0, 15), ListCommand.Set(2, 4)))
+    assertEquals(run.argumentLists, Vector(Vector(15.0, 8.0, 4.0)))
     assertEquals(run.moduleCommands(BeModules.Turtle), Nil)
   }
 
-  test("the startup run uses the default data and is available on the expression state") {
+  test("the startup run records no list operations: only a called function's list is observed") {
     val run = swap.toBeExpression.programExecution
-    assertEquals(run.world.list, Vector(9, 3, 7, 1, 5))
-    assertEquals(run.moduleCommands(BeModules.NumberList).count(_.isInstanceOf[ListCommand.Set]), 2)
+    assert(run.completed, run.status.toString)
+    assertEquals((run.listCommands, run.argumentLists), (Nil, Vector.empty))
   }
 
-  test("library calls print qualified and bind again after a round trip through Python") {
+  test("list operations print in each language and run again after a round trip through Python") {
     val python = swap.toPythonCode
-    assert(python.contains("NumberList.get(i)"), python)
-    assert(swap.toJavaCode.contains("NumberList.set(j, merke)"))
-    val again = ProgrammingState.fromRaw(python, Python).toBeExpression.execute(DataWorld(list = Vector(1, 2, 3)), ProgramEntry.Call("tausche", Seq(0, 2)))
-    assertEquals(again.world.list, Vector(3, 2, 1))
+    assert(python.contains("liste[i] = liste[j]"), python)
+    val again = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.execute(ProgramEntry.Call("tausche", Seq(numbers(1, 2, 3), number(0), number(2))))
+    assertEquals(again.argumentLists, Vector(Vector(3.0, 2.0, 1.0)))
   }
 
   test("functions return values, recurse and short-circuit conditions") {
@@ -105,113 +110,86 @@ class BeProgramInterpreterSpec extends FunSuite {
         |        }
         |        return n * fakultaet(n - 1);
         |    }
-        |    static boolean sicher(int position) {
-        |        return position < NumberList.length() && NumberList.get(position) > 0;
+        |    static boolean sicher(java.util.List<Integer> liste, int position) {
+        |        return position < liste.size() && liste.get(position) > 0;
         |    }""".stripMargin)
-    assertEquals(program.execute(entry = ProgramEntry.Call("fakultaet", Seq(5))).returnValue, Some(120.0))
-    val guarded = program.execute(DataWorld(list = Vector(3)), ProgramEntry.Call("sicher", Seq(4)))
+    assertEquals(program.execute(ProgramEntry.Call("fakultaet", Seq(number(5)))).returnValue, Some(120.0))
+    val guarded = program.execute(ProgramEntry.Call("sicher", Seq(numbers(3), number(4))))
     assertEquals((guarded.status, guarded.returnValue), (TurtleExecutionStatus.Completed, Some(0.0)))
-    assertEquals(guarded.moduleCommands(BeModules.NumberList), List(ListCommand.Length(1)), "the right operand is not evaluated")
+    assertEquals(guarded.listCommands, List(ListCommand.Length(1)), "the right operand is not evaluated")
   }
 
   test("for loops ascend and run zero times when the start is beyond the end, as in Java and Python") {
     val program = withEmptyMain(
-      """    static void markiere() {
-        |        for (int i = 0; i < NumberList.length() - 1; i++) {
-        |            NumberList.set(i, 0);
+      """    static void markiere(java.util.List<Integer> liste) {
+        |        for (int i = 0; i < liste.size() - 1; i++) {
+        |            liste.set(i, 0);
         |        }
         |    }""".stripMargin)
-    val single = program.execute(DataWorld(list = Vector(7)), ProgramEntry.Call("markiere"))
-    assertEquals((single.status, single.world.list, single.moduleCommands(BeModules.NumberList)), (TurtleExecutionStatus.Completed, Vector(7), List(ListCommand.Length(1))))
-  }
-
-  test("sudoku operations record commands, read 0 for empty cells and protect givens") {
-    val program = withEmptyMain(
-      """    static void probe() {
-        |        Sudoku.set(0, 2, Sudoku.get(0, 2) + 4);
-        |        Sudoku.remove(0, 2);
-        |        Sudoku.set(0, 0, 1);
-        |    }""".stripMargin)
-    val run = program.execute(entry = ProgramEntry.Call("probe"))
-    assertEquals(run.moduleCommands(BeModules.Sudoku), List(SudokuCommand.Get(0, 2, 0), SudokuCommand.Set(0, 2, 4), SudokuCommand.Remove(0, 2)))
-    assert(run.status.toString.contains("given"), run.status.toString)
-    intercept[IllegalArgumentException](run.completedModuleCommands(BeModules.Sudoku))
-    assertEquals(run.world.sudoku, SudokuGrid.default)
+    val single = program.execute(ProgramEntry.Call("markiere", Seq(numbers(7))))
+    assertEquals((single.status, single.argumentLists, single.listCommands), (TurtleExecutionStatus.Completed, Vector(Vector(7.0)), List(ListCommand.Length(1))))
   }
 
   test("runtime problems and endless loops end with an explanatory status instead of an exception") {
     val program = withEmptyMain(
-      """    static void weit() {
-        |        NumberList.get(NumberList.length());
+      """    static void weit(java.util.List<Integer> liste) {
+        |        liste.get(liste.size());
         |    }
-        |    static void endlos() {
+        |    static void endlos(java.util.List<Integer> liste) {
         |        while (true) {
-        |            NumberList.length();
+        |            liste.size();
         |        }
         |    }""".stripMargin)
-    assert(program.execute(entry = ProgramEntry.Call("weit")).status.toString.contains("outside the list"))
-    assertEquals(program.execute(entry = ProgramEntry.Call("endlos"), limits = TurtleExecutionLimits(maxLoopIterations = 50)).status,
+    assert(program.execute(ProgramEntry.Call("weit", Seq(numbers(1)))).status.toString.contains("no item at position 1"))
+    assertEquals(program.execute(ProgramEntry.Call("endlos", Seq(numbers(1))), limits = TurtleExecutionLimits(maxLoopIterations = 50)).status,
       TurtleExecutionStatus.LimitExceeded)
-    assert(program.execute(entry = ProgramEntry.Call("fehlt")).status.toString.contains("does not define fehlt"))
+    assert(program.execute(ProgramEntry.Call("fehlt")).status.toString.contains("does not define fehlt"))
   }
 
   private val arithmetic = ProgrammingState.fromRaw(
     """def rechne(a, b):
       |    return a % b + (a // b) * 10 - (-b)
-      |def zaehle(n):
+      |def zaehle(liste: list[int], n):
       |    k = 0
       |    while k < n:
       |        k += 1
-      |        NumberList.set(0, k)
+      |        liste[0] = k
       |    return k
       |def teile(a):
-      |    NumberList.set(0, 10 / a)
-      |""".stripMargin, Python).toBeExpression
+      |    return 10 / a
+      |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
 
   test("operators follow Python semantics for remainder and floor division; while loops repeat until false") {
-    assertEquals(arithmetic.execute(entry = ProgramEntry.Call("rechne", Seq(7, 2))).returnValue, Some(1.0 + 30.0 + 2.0))
-    assertEquals(arithmetic.execute(entry = ProgramEntry.Call("rechne", Seq(-7, 2))).returnValue, Some(1.0 - 40.0 + 2.0))
-    val counted = arithmetic.execute(DataWorld(list = Vector(0)), ProgramEntry.Call("zaehle", Seq(3)))
-    assertEquals((counted.returnValue, counted.world.list), (Some(3.0), Vector(3)))
+    assertEquals(arithmetic.execute(ProgramEntry.Call("rechne", Seq(number(7), number(2)))).returnValue, Some(1.0 + 30.0 + 2.0))
+    assertEquals(arithmetic.execute(ProgramEntry.Call("rechne", Seq(number(-7), number(2)))).returnValue, Some(1.0 - 40.0 + 2.0))
+    val counted = arithmetic.execute(ProgramEntry.Call("zaehle", Seq(numbers(0), number(3))))
+    assertEquals((counted.returnValue, counted.argumentLists), (Some(3.0), Vector(Vector(3.0))))
   }
 
   test("invalid calls and values fail with an explanation instead of an exception") {
-    def status(entry: ProgramEntry, world: DataWorld = DataWorld()) = arithmetic.execute(world, entry).status.toString
-    assert(status(ProgramEntry.Call("rechne", Seq(1))).contains("expects 2 values"))
-    assert(status(ProgramEntry.Call("teile", Seq(0))).contains("Division by zero"))
-    assert(status(ProgramEntry.Call("teile", Seq(4))).contains("whole number"), "2.5 cannot be stored in the list")
-    val sudoku = withEmptyMain(
-      """    static void falsch() {
-        |        Sudoku.set(0, 2, 10);
-        |    }
-        |    static void ausserhalb() {
-        |        Sudoku.get(9, 0);
-        |    }""".stripMargin)
-    assert(sudoku.execute(entry = ProgramEntry.Call("falsch")).status.toString.contains("1 to 9"))
-    assert(sudoku.execute(entry = ProgramEntry.Call("ausserhalb")).status.toString.contains("outside the sudoku"))
+    def status(entry: ProgramEntry) = arithmetic.execute(entry).status.toString
+    assert(status(ProgramEntry.Call("rechne", Seq(number(1)))).contains("expects 2 values"))
+    assert(status(ProgramEntry.Call("teile", Seq(number(0)))).contains("Division by zero"))
   }
 
-  test("step, call-depth and data-command limits end execution and keep the recorded commands") {
+  test("step, call-depth and list-operation limits end execution and keep the recorded commands") {
     val recursion = withEmptyMain(
-      """    static void tief(int n) {
-        |        NumberList.length();
-        |        tief(n + 1);
+      """    static void tief(java.util.List<Integer> liste, int n) {
+        |        liste.size();
+        |        tief(liste, n + 1);
         |    }""".stripMargin)
-    val deep = recursion.execute(entry = ProgramEntry.Call("tief", Seq(0)), limits = TurtleExecutionLimits(maxCallDepth = 5))
-    assertEquals((deep.status, deep.moduleCommands(BeModules.NumberList).size), (TurtleExecutionStatus.LimitExceeded, 5))
-    val bounded = arithmetic.execute(DataWorld(list = Vector(0)), ProgramEntry.Call("zaehle", Seq(100)), TurtleExecutionLimits(maxDataCommands = 4))
-    assertEquals((bounded.status, bounded.moduleCommands(BeModules.NumberList).size), (TurtleExecutionStatus.LimitExceeded, 4))
-    val steps = arithmetic.execute(DataWorld(list = Vector(0)), ProgramEntry.Call("zaehle", Seq(100)), TurtleExecutionLimits(maxSteps = 20))
+    val deep = recursion.execute(ProgramEntry.Call("tief", Seq(numbers(1), number(0))), limits = TurtleExecutionLimits(maxCallDepth = 5))
+    assertEquals((deep.status, deep.listCommands.size), (TurtleExecutionStatus.LimitExceeded, 5))
+    val bounded = arithmetic.execute(ProgramEntry.Call("zaehle", Seq(numbers(0), number(100))), TurtleExecutionLimits(maxDataCommands = 4))
+    assertEquals((bounded.status, bounded.listCommands.size), (TurtleExecutionStatus.LimitExceeded, 4))
+    val steps = arithmetic.execute(ProgramEntry.Call("zaehle", Seq(numbers(0), number(100))), TurtleExecutionLimits(maxSteps = 20))
     assertEquals(steps.status, TurtleExecutionStatus.LimitExceeded)
-    intercept[IllegalArgumentException](steps.completedModuleCommands(BeModules.NumberList))
+    intercept[IllegalArgumentException](steps.completedModuleCommands(BeModules.Turtle))
   }
 
-  test("cancellation stops a run, and startup runs record turtle and list commands together") {
+  test("cancellation stops a run") {
     val cancelled = BeProgramInterpreter.run(swap.toBeExpression.expression, isCancelled = () => true)
     assertEquals(cancelled.status, TurtleExecutionStatus.Cancelled)
-    val mixed = ProgrammingState.fromRaw("forward(10)\nNumberList.swap(0, 1)\nright(90)\n", Python).toBeExpression.programExecution
-    assertEquals(mixed.completedModuleCommands(BeModules.Turtle).map(_.name.universalInterpretation()), List("forward", "right"))
-    assertEquals(mixed.completedModuleCommands(BeModules.NumberList), List(ListCommand.Swap(0, 1)))
   }
 
   test("recursive calls keep their caller's locals, while functions still update module variables") {
@@ -220,22 +198,38 @@ class BeProgramInterpreterSpec extends FunSuite {
         |def zaehle():
         |    global zaehler
         |    zaehler = zaehler + 1
-        |def tiefe(n):
+        |def tiefe(liste: list[int], n):
         |    for i in range(3):
         |        if n > 0:
-        |            tiefe(n - 1)
-        |        NumberList.set(0, i)
+        |            tiefe(liste, n - 1)
+        |        liste[0] = i
         |    return n
         |zaehle()
         |zaehle()
-        |NumberList.set(1, zaehler)
-        |""".stripMargin, Python).toBeExpression
-    val startup = program.execute(DataWorld(list = Vector(0, 0)))
-    assertEquals(startup.world.list, Vector(0, 2), startup.status.toString)
-    val nested = program.execute(DataWorld(list = Vector(0, 0)), ProgramEntry.Call("tiefe", Seq(2)))
+        |print(zaehler)
+        |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
+    assertEquals(program.programExecution.stdout, "2\n")
+    val nested = program.execute(ProgramEntry.Call("tiefe", Seq(numbers(0, 0), number(2))))
     // Every level runs its own loop to the end: 3 + 3·3 + 3·3·3 assignments, the last one from the outermost loop.
     assertEquals((nested.status, nested.returnValue), (TurtleExecutionStatus.Completed, Some(2.0)))
-    assertEquals(nested.moduleCommands(BeModules.NumberList).size, 39)
-    assertEquals(nested.world.list, Vector(2, 0))
+    assertEquals(nested.listCommands.count(_.isInstanceOf[ListCommand.Set]), 39)
+    assertEquals(nested.argumentLists, Vector(Vector(2.0, 0.0)))
+  }
+
+  private def python(source: String) = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.programExecution
+
+  test("bitwise operators compute on whole numbers like Python's integers") {
+    val run = python("a = 12\nb = 10\nn = -7\nprint(a & b)\nprint(a | b)\nprint(a ^ b)\nprint(~a)\nprint(a << 3)\nprint(n >> 1)\n" +
+      "print(n & 255)\nprint(1 << 52)\nprint(n >> 80)\nx = 6\nx |= 1\nx &= 3\nprint(x)\n")
+    assert(run.completed, run.status.toString)
+    assertEquals(run.stdout, "8\n14\n6\n-13\n96\n-4\n249\n4503599627370496\n-1\n3\n")
+  }
+
+  test("bitwise operators stop the run on fractions, negative shift counts and results the shared numbers cannot hold") {
+    Seq("x = 2.5\nprint(x | 1)\n" -> "whole numbers", "s = -1\nprint(1 << s)\n" -> "negative count", "s = 60\nprint(1 << s)\n" -> "too large")
+      .foreach { (source, message) =>
+        val run = python(source)
+        assert(!run.completed && run.status.toString.contains(message), s"$source: ${run.status}")
+      }
   }
 }

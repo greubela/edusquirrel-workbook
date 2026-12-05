@@ -1,23 +1,27 @@
 package it.evadid.vm.conversion.dependencies
 
+import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic}
-import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
-import it.evadid.vm.types.BeDataValueLiteral
-import it.evadid.vm.conversion.printing.ModuleLayout
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.modules.SystemFunctionality
+import it.evadid.vm.conversion.layer.SourceText
+import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
+import it.evadid.vm.conversion.javacode.JavaProgramParser
 
-/** The libraries printed programs may need, and how printers and parsers treat their definitions.
+/** The libraries programs may depend on, and how printers and parsers treat their definitions.
   *
-  * A dependency is required when the program calls a function with its intrinsic. Printers add the
-  * required definitions; the parsing pipeline's first step masks a definition only when it matches exactly
-  * (ignoring layout), so an edited copy stays an ordinary user definition.
+  * A program's state carries its dependencies; binding resolves library calls against them ([[provides]]): a call of a
+  * library the program does not depend on belongs to its unknown dependency. A dependency is required when the program
+  * calls a function with its intrinsic. Printers add the required definitions; the parsing pipeline's first step masks a
+  * definition only when it matches exactly (ignoring layout), so an edited copy stays an ordinary user definition.
   */
 object KnownDependencies {
   /** Python's `turtle` module; Java gets a generated class with the same static methods. */
   val turtle: BeDependency = BeDependency(BeEntityName.fromCodeString("Turtle"),
-    Map(Python -> "import turtle", Java -> JavaTurtleLibrary.source), definedClasses = List(it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.turtleClass))
+    Map(Python -> "import turtle", Java -> JavaTurtleLibrary.source), definedClasses = List(TurtleFunctionality.turtleClass))
 
   /** Reading the text behind a URL; Snap's `url` reporter provides it natively. */
   val fetchText: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("fetch_text"), Map(
@@ -42,7 +46,7 @@ object KnownDependencies {
 
   /** Console output, to the output and the error stream (`System.out`, `System.err`, `print`). */
   val system: BeDependency = BeDependency(BeEntityName.fromLiteral("SystemFunctionality"), Map.empty,
-    definedClasses = List(it.evadid.vm.modules.SystemFunctionality.library))
+    definedClasses = List(SystemFunctionality.library))
 
   /** Python prints to the error stream with `print(..., file=sys.stderr)`: a detail of printing, not a module. */
   private val pythonErrorStreamImport = "import sys"
@@ -51,15 +55,6 @@ object KnownDependencies {
   val squareRoot: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("sqrt"), Map(Python -> "from math import sqrt"))
   val random: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("random"), Map(Python -> "from random import random"))
 
-  val arithmeticMethods: Map[String, String] = Map("modulo" -> "%", "signedRemainder" -> "fmod", "divide" -> "/", "floorDivide" -> "//")
-  def javaArithmeticMethod(call: BeFunctionCall): Option[String] = {
-    val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
-    val hasNonzeroLiteral = call.arguments.lift(1).exists {
-      case BeUseValue(BeDataValueLiteral(raw), _) => raw.toDoubleOption.exists(value => value.isFinite && value != 0)
-      case _ => false
-    }
-    Option.unless(symbol == "/" && hasNonzeroLiteral)(arithmeticMethods.collectFirst { case (method, `symbol`) => method }).flatten
-  }
   val ieeeDivide: BeDependency = BeDependency(BeEntityName.fromCodeString("ieeeDivide"), Map(Python ->
     """def ieee_divide(value, divisor):
       |    import math
@@ -71,6 +66,7 @@ object KnownDependencies {
 
   val signedRemainderImport: BeDependency = BeDependency(BeEntityName.fromCodeString("math"), Map(Python -> "import math"))
 
+  /** Java's arithmetic helper class ([[OperatorIntrinsics.javaArithmeticHelper]]). */
   val modulo: BeDependency = BeDependency(BeEntityName.fromCodeString("WorkbookMath"), Map(Java ->
     """class WorkbookMath {
       |    static double divide(double value, double divisor) {
@@ -97,90 +93,151 @@ object KnownDependencies {
       |    }
       |}""".stripMargin))
 
-  private val byIntrinsic: Seq[(BeIntrinsic, BeDependency)] = Seq(BeIntrinsic.Turtle -> turtle, BeIntrinsic.FetchText -> fetchText,
-    BeIntrinsic.Print -> system, BeIntrinsic.PrintErr -> system, BeIntrinsic.SquareRoot -> squareRoot, BeIntrinsic.Random -> random)
+  val textSplit: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
+    """class WorkbookText {
+      |    static java.util.List<String> split(String text, String separator) {
+      |        if (separator.isEmpty()) throw new IllegalArgumentException("The separator must not be empty.");
+      |        return new java.util.ArrayList<>(java.util.Arrays.asList(text.split(java.util.regex.Pattern.quote(separator), -1)));
+      |    }
+      |}""".stripMargin))
+  val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
+    Python -> "from random import randint",
+    Java -> """class WorkbookRandom {
+      |    static int between(int start, int end) {
+      |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
+      |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
+      |    }
+      |}""".stripMargin))
+  val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->
+    """def index_of(items, value):
+      |    try:
+      |        return items.index(value)
+      |    except ValueError:
+      |        return -1""".stripMargin))
 
-  /** Python modules that provide a dependency: importing one in any form (`import turtle`,
-    * `from turtle import *`, `from turtle import forward`) means that library, not user code.
+  /** One library: its persisted name (an explicit literal, not derived from code), the intrinsics that need it, the
+    * Python modules that provide it (importing one in any form, `import turtle`, `from turtle import *`, means that
+    * library, not user code), the static method Java calls for its function, and its APIs ([[LibraryStubs]]).
+    * `optional`: its intrinsics are the library's own, which a program has only when it depends on it ([[provides]]);
+    * the other entries' intrinsics are language built-ins every program has. Entries are in registry order.
     */
-  private val pythonModules: Map[String, BeDependency] = Map("turtle" -> turtle, "math" -> squareRoot, "random" -> random, "sys" -> system)
+  private final case class Entry(key: String, dependency: BeDependency, intrinsics: Seq[BeIntrinsic] = Nil, pythonModules: Seq[String] = Nil,
+      javaFunction: Option[Seq[String]] = None, stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty, optional: Boolean = false)
 
-  def providedByPythonModule(module: String): Option[BeDependency] = pythonModules.get(module)
+  private val entries: Seq[Entry] = Seq(
+    Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
+      optional = true),
+    Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
+      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
+    Entry("TextSplit", textSplit, Seq(BeIntrinsic.TextSplit)),
+    Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
+      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
+    Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),
+    // Python's `math` import, for `fmod`, `pi` and rounding half up.
+    Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
+    Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr), Seq("sys"),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
+    Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
+    Entry("Random", random, Seq(BeIntrinsic.Random), Seq("random"),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
+    Entry("WorkbookMath", modulo),
+    Entry("IeeeDivide", ieeeDivide))
+
+  private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency).orElse(entries.find(_.dependency == dependency))
+
+  def providedByPythonModule(module: String): Option[BeDependency] = entries.find(_.pythonModules.contains(module)).map(_.dependency)
+
+  /** `dependency`'s API in `language`, which class diagrams show: its stubs, or the classes it adds to a Java program
+    * itself (the generated `Turtle`, `Web`, `WorkbookMath`), whose code is at once their API and what an export writes.
+    */
+  def api(dependency: BeDependency, language: ProgrammingLanguage): Seq[LibraryStub] =
+    entry(dependency).flatMap(_.stubs.get(language))
+      .getOrElse(dependency.definition(language).filter(_ => language == Java).map(LibraryStub(_, exported = true)).toSeq)
 
   /** Java calls a library function as a static method of the class its definition adds. */
-  private val javaFunctionCalls: Map[BeIntrinsic, Seq[String]] = Map(BeIntrinsic.FetchText -> Seq("Web", "fetchText"))
+  def javaCall(intrinsic: BeIntrinsic): Option[String] =
+    entries.find(_.intrinsics.contains(intrinsic)).flatMap(_.javaFunction).map(_.mkString("."))
 
-  def javaCall(intrinsic: BeIntrinsic): Option[String] = javaFunctionCalls.get(intrinsic).map(_.mkString("."))
+  /** The shared function names of the qualified Java calls of library functions, e.g. `Web.fetchText` → `fetch_text`. */
+  lazy val javaFunctionNames: Map[Seq[String], String] =
+    entries.flatMap(entry => entry.javaFunction.map(_ -> entry.dependency.structureName.universalInterpretation())).toMap
 
-  /** The shared function name a qualified Java call to a library function stands for. */
-  def functionForJavaCall(path: Seq[String]): Option[String] = javaFunctionCalls.collectFirst {
-    case (intrinsic, `path`) => byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency.structureName.universalInterpretation() }.get
-  }
-
-  val all: Seq[BeDependency] = byIntrinsic.map(_._2).distinct ++ Seq(modulo, ieeeDivide)
+  /** Every library, in registry order. */
+  val all: Seq[BeDependency] = entries.map(_.dependency)
 
   /** The Python lines printed for libraries: their definitions and the error stream's import. */
   def pythonLibraryDefinitions: Seq[String] = all.flatMap(_.definition(Python)) :+ pythonErrorStreamImport
 
-  /** The dependencies a program calls into, in registry order. */
+  /** The libraries an exercise can give its programs: turtle graphics, console output and reading a URL. */
+  val libraries: Set[BeDependency] = Set(turtle, system, fetchText)
+
+  /** The library whose own function `intrinsic` is ([[Entry.optional]]): a program has it only when it depends on it. */
+  def libraryOf(intrinsic: BeIntrinsic): Option[BeDependency] =
+    entries.find(entry => entry.optional && entry.intrinsics.contains(intrinsic)).map(_.dependency)
+
+  /** Whether a program depending on `dependencies` has `intrinsic`: a library's own function when it depends on that
+    * library ([[libraryOf]]), a language built-in (operators, `int`, `max`, `print`, …) always.
+    */
+  def provides(dependencies: Set[BeDependency], intrinsic: BeIntrinsic): Boolean = libraryOf(intrinsic).forall(dependencies.contains)
+
+  /** Whether a program depending on `dependencies` has `function` ([[provides]] for its intrinsic). */
+  def provides(dependencies: Set[BeDependency], function: BeDefineFunction): Boolean = function.intrinsic.forall(provides(dependencies, _))
+
+  /** The libraries whose functions `expression`'s calls bind to, in registry order. */
+  def calledIn(expression: BeExpression): Seq[BeDependency] = {
+    val used = expression.subtree.collect { case call: BeFunctionCall => call }.flatMap(_.funcDef.intrinsic).toSet
+    entries.filter(_.intrinsics.exists(used)).map(_.dependency)
+  }
+
+  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators need. */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
-    val used = calls.flatMap(_.funcDef.intrinsic).toSet
     val operators = calls.filter(_.isOperator).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()).toSet
-    byIntrinsic.collect { case (intrinsic, dependency) if used(intrinsic) => dependency }.distinct ++
-      Option.when(calls.exists(call => call.isOperator && javaArithmeticMethod(call).isDefined))(modulo) ++ Option.when(operators("fmod"))(signedRemainderImport) ++
+    calledIn(expression) ++
+      Option.when(calls.exists(call => call.isOperator && OperatorIntrinsics.javaArithmeticHelper(call).isDefined))(modulo) ++ Option.when(operators("fmod"))(signedRemainderImport) ++
       Option.when(operators("quotient"))(ieeeDivide)
   }
 
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =
     requiredBy(expression).flatMap(_.definition(language)) ++ Option.when(language == Python && expression.subtree.exists {
-      case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.PrintErr)
+      case call: BeFunctionCall => call.funcDef.intrinsic.exists(SystemFunctionality.toErrorStream)
       case _ => false
     })(pythonErrorStreamImport)
 
 
-  /** Every dependency a state can use, by its persisted name (an explicit literal, not derived from code). */
-  private val byKey: Seq[(String, BeDependency)] = Seq("Turtle" -> turtle, "FetchText" -> fetchText, "System" -> system,
-    "SquareRoot" -> squareRoot, "Random" -> random, "WorkbookMath" -> modulo,
-    "IeeeDivide" -> ieeeDivide, "SignedRemainder" -> signedRemainderImport)
-
-  /** The dependencies of `environment`'s libraries: what a program in it may use from the start. */
-  def ofLibraries(environment: ProgrammingEnvironment): Set[BeDependency] =
-    byIntrinsic.collect { case (intrinsic, dependency) if environment.libraries.exists(_.intrinsics(intrinsic)) => dependency }.toSet
-
-  /** `dependencies` that `environment` provides, in registry order: the libraries a program's views show. */
-  def providedIn(dependencies: Set[BeDependency], environment: ProgrammingEnvironment): Seq[BeDependency] =
-    byKey.map(_._2).filter(dependency => dependencies.exists(_ eq dependency) &&
-      byIntrinsic.collect { case (intrinsic, `dependency`) => intrinsic }.forall(environment.provides))
-
-  /** Dependencies persist by name; an unknown name fails. */
-  given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[String].bimap(
-    dependency => byKey.collectFirst { case (key, known) if known eq dependency => key }
-      .getOrElse(throw IllegalArgumentException(s"Dependency ${dependency.structureName.universalInterpretation()} has no persisted name.")),
-    key => byKey.collectFirst { case (`key`, known) => known }.getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'.")))
-
-  /** The dependencies `source` calls into, also when it does not compile: each written call binds as the parser binds
-    * it in `environment` ([[it.evadid.vm.conversion.parsed.SymbolTable.ParseContext.resolveFunction]]); Python imports
-    * of a library's module count as well.
+  /** A registry library persists as its name (`"Turtle"`); any other definition (a teacher's, in an exercise) in full, as
+    * the tree codec writes it. A name the registry does not hold is malformed data and fails.
     */
-  def detectedIn(source: String, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Set[BeDependency] = {
-    import it.evadid.vm.conversion.parsed.SymbolTable.{CurrentlyKnownStructures, ParseContext}
-    import it.evadid.vm.parsing.source.SourceCalls
-    val context = ParseContext.initial(CurrentlyKnownStructures.fromKnown(environment.knownStructures), environment)
-    val calls = SourceCalls.of(source, python = language == Python).map { call =>
-      val written = if language == Java then
-        it.evadid.vm.conversion.expressionjava.JavaSpelling.calls.get(call.path).orElse(functionForJavaCall(call.path))
-          .getOrElse(call.path.mkString("."))
-      else call.path.mkString(".")
-      context.resolveFunction(written, call.arity)._1
-    }
-    val called = calls.flatMap(_.intrinsic).flatMap(intrinsic => byIntrinsic.collectFirst { case (`intrinsic`, dependency) => dependency })
-    val imported = if language == Python then SourceCalls.pythonImports(source).flatMap(providedByPythonModule) else Nil
-    (called ++ imported).toSet
-  }
+  given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[ujson.Value].bimap(
+    dependency => entry(dependency).fold(upickle.default.writeJs[BeExpression](dependency)(using BeExpression.rw))(found => ujson.Str(found.key)),
+    {
+      case ujson.Str(key) => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'."))
+      case json => upickle.default.read[BeExpression](json)(using BeExpression.rw) match {
+        case dependency: BeDependency => dependency
+        case other => throw IllegalArgumentException(s"${other.getClass.getSimpleName} is no dependency.")
+      }
+    })
+
+  /** The class `dependency`'s Java definition adds (`Turtle`, `Web`, `WorkbookMath`, …), named by the grammar's header
+    * rule.
+    */
+  def javaClass(dependency: BeDependency): Option[String] =
+    dependency.definition(Java).flatMap(JavaProgramParser.declaredType)
+
+  /** A program's libraries persist by name, in one order for the answer's fingerprint
+    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]).
+    */
+  given upickle.default.ReadWriter[Set[BeDependency]] =
+    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(upickle.default.readwriter[BeDependency])
+
+  /** The dependency whose Java definition `classSource` is verbatim, ignoring layout. */
+  def ofJavaDefinition(classSource: String): Option[BeDependency] = javaDefinitions.get(SourceText.compact(classSource))
 
   /** Whether `classSource` is a dependency's Java definition verbatim, ignoring layout. */
-  def isJavaDefinition(classSource: String): Boolean = javaDefinitions(it.evadid.vm.parsing.source.SourceText.compact(classSource))
+  def isJavaDefinition(classSource: String): Boolean = ofJavaDefinition(classSource).nonEmpty
 
-  private lazy val javaDefinitions: Set[String] = all.flatMap(_.definition(Java)).map(it.evadid.vm.parsing.source.SourceText.compact).toSet
+  private lazy val javaDefinitions: Map[String, BeDependency] =
+    all.flatMap(dependency => dependency.definition(Java).map(SourceText.compact(_) -> dependency)).toMap
 }

@@ -1,5 +1,8 @@
 package it.evadid.vm.simulation.turtle
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -8,12 +11,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import munit.FunSuite
 
 class TurtleCommandExecutionInfoSpec extends FunSuite {
-  private def expression(code: String) = ProgrammingState.fromRaw(code, Python).toBeExpression.expression
+  private def expression(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries).toBeExpression.expression
   private def analyze(code: String, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
     TurtleProgramAnalysis(expression(code), limits)
   private def forward(distance: Double): TurtleCommand[Double] = TurtleCommand.Forward(distance)
   private def java(body: String, helpers: String = "") = ProgrammingState.fromRaw(
-    s"class Drawing { public static void main(String[] args) { $body } $helpers }", Java).toBeExpression
+    s"class Drawing { public static void main(String[] args) { $body } $helpers }", Java, KnownDependencies.libraries).toBeExpression
 
   test("source occurrences and executed frequencies retain their distinct parameter semantics") {
     val result = analyze("for i in range(3):\n    forward(i * 10)\nforward(10)")
@@ -84,13 +87,13 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("canonical alias values retain entity-name formatting and language-map transformations") {
-    val name = TurtleCommand.canonicalName(BeEntityName.fromLiteral(" PU "))
+    val name = TurtleIntrinsics.canonical(BeEntityName.fromLiteral(" PU "))
     assertEquals(name, TurtleCommand.PenUp.name)
     assertEquals(name.getNameIn(English, NamingStyle.CamelCase), "penUp")
     assertEquals(name.getNameIn(German, NamingStyle.SnakeCase), "pen_up")
     assertEquals(name.asLanguageMap(NamingStyle.CamelCase).getInLanguage(German), "penUp")
     val unknown = BeEntityName.fromLiteral("custom-operation")
-    assertEquals(TurtleCommand.canonicalName(unknown), unknown)
+    assertEquals(TurtleIntrinsics.canonical(unknown), unknown)
   }
 
   test("textual parameters retain exact matching") {
@@ -167,6 +170,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
       .turtleCommandExecutionInfo
     assertEquals(result.completedCommands, List(forward(10), forward(20), forward(10)))
     assertEquals(result.nrOfCommandExecuted(forward(10)), 2)
+    // The class's static methods are global functions, which precede the entry function main.
     assertEquals(result.turtleCommandSitesInCodeOrder.map(_.literalCommand), List(None, Some(forward(99)), Some(forward(10))))
     assertEquals(result.nrOfCommandInCodeIgnoreParameter(forward(0)), 3)
     assertEquals(result.nrOfLiteralCommandInCode(forward(10)), 1)

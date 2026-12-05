@@ -2,6 +2,10 @@
 
 The full user requirements are retained in [tmp/interaction-refactor/USER_PROMPT.txt](tmp/interaction-refactor/USER_PROMPT.txt). Follow them throughout this branch. Additional requirements are retained in [tmp/interaction-refactor/ADDITIONAL_REQUIREMENTS.txt](tmp/interaction-refactor/ADDITIONAL_REQUIREMENTS.txt).
 
+# Active parsing pipeline refactor
+
+The agreed design for the parsing pipeline refactor is retained in [tmp/pipeline-refactor/DESIGN.md](tmp/pipeline-refactor/DESIGN.md). Follow it on this branch. The user's goals for finishing it are retained in [tmp/pipeline-refactor/USER_PROMPT.txt](tmp/pipeline-refactor/USER_PROMPT.txt); their status, plan and open decisions are in [tmp/pipeline-refactor/GOALS.md](tmp/pipeline-refactor/GOALS.md).
+
 # Repository directory rules
 
 Read the repository layout and content-placement guide in [README.md](README.md) before choosing a location for new files.
@@ -18,20 +22,41 @@ Read the repository layout and content-placement guide in [README.md](README.md)
 
 Programming conversions (hard rule): there are only three converter kinds — raw text → language state
 (`ProgrammingState.fromRaw`), language state → `ProgrammingStateBeExpression`, and `ProgrammingStateBeExpression` →
-language state — with exactly one implementation of each per language; never add direct language-to-language converters.
-`BeExpression` is the single source of truth: behavior is consistent across languages, what it cannot represent is not
-supported, and everything in a `ProgrammingStateBeExpression` must survive all round trips to any other language. States
-carry their dependencies (`usesDependencies`). See [programming conversions](docs/programming-conversions.md).
+language state (the language's writer: the Java/Python `ProgrammingStateTextBased` is written as text and
+read by its parse step, see [GOALS.md](tmp/pipeline-refactor/GOALS.md) D2; `ProgrammingStateSnapStructured.of` writes Snap's document
+and meta information) — with exactly one implementation of each per language; never add direct language-to-language
+converters.
+`BeExpression` is the single source of truth: behavior is consistent across languages and what it cannot represent is not
+supported. A language state's text is its central source of truth (D9): internal forms (parsed trees, caches,
+serialization helpers) may exist for speed or convenience, but they derive from the text, stay as close as possible to the
+language as written and add nothing the text does not hold, so there is no side channel of meta information for Java or
+Python. The one sanctioned exception is Snap's `SnapStateMetaInformation` (types, variable places, visibilities, kept in
+the project's scene header), because Snap lacks too many concepts to lose them all. A round trip keeps everything in a
+`ProgrammingStateBeExpression`, or the target's writer changes it through an explicit writing pattern and warns that it
+is lost or changed; the change then stays (it is not restored on the way back). States carry their dependencies
+(`availableDependencies`). See [programming conversions](docs/programming-conversions.md).
+
+Programming states (D10, [state model](tmp/pipeline-refactor/STATE_MODEL.md)): a `ProgrammingState` is
+`ProgrammingStateTextBased` (ordered Java/Python source modules, languages may mix), `ProgrammingStateSnapStructured`,
+`ProgrammingStateBeExpression` or `PseudoProgrammingState`. What is not yet a state is a `ConvertibleToProgrammingState`
+(raw text modules, a deployed GdP answer, a `CodeComponentEditorState`); it becomes one only through the core convert
+pipeline (`ProgrammingStateConverter.convert`, one module: `convertModule`), whose result reports what converting
+changes and the dependencies it yields; editors ask the pipeline and show its result. A `PseudoProgrammingState` holds a
+convertible unconverted and is never a non-temporary answer, except deployed GdP answers: those, and an editor state
+Eva was opened with, convert only when the student clicks Convert in Eva's dialog or saves, never on their own
+(grading reads the conversion without writing it). Dependencies persist by registry name, custom ones in full.
 
 Follow the workbook element/interaction → renderer → optional editor structure described in [docs/workbook-interaction-architecture.md](docs/workbook-interaction-architecture.md).
 
 State rule: keep changing application, editor and lifecycle state either in `val`-bound Airstream `Var[T]` values in the client or, wherever it need not depend on the UI, in a core `State[T]` (for example the answers in `InteractionController`). Both are transactional and encapsulated: change them only through transitions on their owner and observe their signals or observables, in a functional, event-based style. Do not introduce Scala `var` fields, captured mutable locals or mutable collection holders for this state. Derive values with signals and immutable transformations; keep temporary calculations immutable as well. This applies to tab adapters, optional modules and asynchronous request/lifecycle guards. Shared core remains independent of Laminar/Airstream; client views adapt core State through `StateHelper`/`InteractionSignals`. See [state and serialization](docs/state-and-serialization.md).
 
-Editor architecture: create only the selected editor, bind it to the central answer state (through an `InteractionSignals` Var view), and release it on Laminar unmount. Observe Var signals instead of adding editor-listener callbacks; treat all changes alike, without edit/restoration channels or synchronization-baseline stores. Panels are downstream GUI components receiving the central answer state and task configuration, not contexts bound or activated by Eva. Run long computations in Futures and use workers where supported. Do not introduce fullscreen lifecycle interfaces or retained hidden editors. Derive UI flags from authoritative state (for example, a native handle determines fallback visibility) instead of storing copies.
+Absence and multiplicity rule: where zero or several values are a legitimate state (a program's modules, a lookup by id or name, a language without a writer), accessors return `Option`/`Seq` (or `Either`/`PipelineResult` inside pipelines) and callers choose what they need (e.g. `ProgrammingStateTextBased.moduleTexts`, a one-module `SingleModule`); do not `require`/throw or take `.head`/`.get` for them. Keep throwing only for invariants guarded by construction.
 
-Cache rule: do not implement custom caches. Anything that keeps results per input uses `AsyncDataCache` (core `datastructures/storage`): it shares running loads, retries failures, bounds unbounded inputs with its optional `capacity` and accepts synchronously computed outputs through `informAboutResult` (see `SourceParsing`). Give long-lived caches a non-recording logger such as `ConsoleLogger`.
+Editor architecture: create only the selected editor, bind it to the central answer state (through an `InteractionSignals` Var view), and release it on Laminar unmount. Observe Var signals instead of adding editor-listener callbacks (an editor's `EditorMode`, given at construction, may hold outward requests to its owner, such as `switchLanguageCallback`; nothing reports back through them); treat all changes alike, without edit/restoration channels or synchronization-baseline stores. Panels are downstream GUI components receiving the central answer state and task configuration, not contexts bound or activated by Eva. Run long computations in Futures and use workers where supported. Do not introduce fullscreen lifecycle interfaces or retained hidden editors. Derive UI flags from authoritative state (for example, a native handle determines fallback visibility) instead of storing copies.
 
-Persisted-data policy: there is no legacy data. When a saved schema changes, existing records are removed and only the current format is written and read; do not add migration readers, adapters for earlier formats, old field/tag aliases, or backward-compatible payloads. Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names; `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` reference files pin each format's saved history and the saved user configuration and session JSON. Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC text, also in database columns) through its single codec; convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`; browser code names no zones, so no time zone database is bundled) or zone-less boundaries such as ZIP entries. Catch malformed/unsupported data at storage boundaries and discard the affected record without crashing or clearing unrelated data.
+Cache rule: do not implement custom caches. Anything that keeps results per input uses `AsyncDataCache` (core `datastructures/storage`), configured with its `CacheFunction` (`SyncCacheFunction` or `AsyncCacheFunction`) and optional `CacheLoggingConfig` rather than subclassed: it shares running loads, retries failures, bounds unbounded inputs with its optional `capacity`, answers synchronous functions at once through `tryLoadingSync` (see `SourceParsing`) and accepts outputs computed elsewhere through `informAboutResult`. Pipelines cache through it (`cached`, `cachedBy`). Give long-lived caches a non-recording logger such as `ConsoleLogger`.
+
+Persisted-data policy: there is no legacy data. When a saved schema changes, existing records are removed and only the current format is written and read; do not add migration readers, adapters for earlier formats, old field/tag aliases, or backward-compatible payloads. The one requested exception: data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version (the GdP deployment), read by `GdpDeployedData` only after the current reader fails: answers held unconverted as `PseudoProgrammingState`s of `GdpDeployedData.DeployedAnswer` (their plain program text or block tree and libraries, written again in the current format under that version's fingerprint, converted by the pipeline from the text only when the student asks: the text is kept, the current construction decides the structure), runs without `main` (their history names the program's start main), feedback of programs finding the answer by that fingerprint and of other formats through `AnswerChangedEvent.gdpDeployedReference` (that version's fingerprints stay in `GdpDeployedData`), chat participants written as strings in messaging transcripts, LLM-graded text answers and LLM programming hints (`GdpDeployedData.chatParticipant`), and session files continued in the current workbook definition; keep those readers and add none for other schemas (see [deployed GdP data](docs/state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)). Persisted names (formats, element types, `$type` tags and enum values, grader types) are explicit literals, not class names; `PersistedHistorySnapshotSpec` and `PersistedRecordSnapshotSpec` reference files pin each format's saved history and the saved user configuration and session JSON. Points in time are `Instant`s, written only as `DefaultSerializer.instantText` (nine-digit ISO 8601 UTC text, also in database columns) through its single codec; convert to `LocalDateTime` only for display (`InfoUtil.localDateTime`; browser code names no zones, so no time zone database is bundled) or zone-less boundaries such as ZIP entries. Catch malformed/unsupported data at storage boundaries and discard the affected record without crashing or clearing unrelated data.
 
 ## Serialization architecture
 
@@ -51,6 +76,17 @@ Transport and persisted histories use `InteractionHistoryJson(format, historyJso
 Do not infer a format from an element ID, reconstruct histories with raw JSON, or
 add compatibility readers. See [docs/interaction-format.md](docs/interaction-format.md)
 and [docs/database/interaction-history.md](docs/database/interaction-history.md).
+
+## Hover and focus styles
+
+Hovering or focusing must never move or resize anything: do not add or widen borders, padding, margins, outlines
+that take space, or transforms on hover (the generic `button:hover` once framed the gutter's green flag and made
+the editor jump). Highlight a hovered element by changing its background colour; recolouring an existing border
+is fine.
+
+## Pull requests
+
+Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).
 
 ## Browser tests in agent containers
 

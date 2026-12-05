@@ -6,12 +6,18 @@
         {
           "$type": "AnswerChangedEvent",
           "newState": {
-            "$type": "PythonStructured",
+            "$type": "TextBased",
             "value": {
-              "$type": "ProgrammingStatePythonStructured",
-              "definedClasses": [],
-              "mainScript": "def sortiere():\n    # NumberList.length(), NumberList.get(i) und NumberList.swap(i, j) stehen zur Verfügung.\n    pass\n\nsortiere()",
-              "usesDependencies": []
+              "modules": [
+                {
+                  "path": "main.py",
+                  "kind": "python-module",
+                  "text": "def sortiere(liste: list[int]):\n    # liste[i], liste[i] = wert und len(liste) stehen zur Verfügung;\n    # vertausche zwei Werte mit einer Hilfsvariable.\n    pass\n\nsortiere([5, 1, 4, 2, 8])"
+                }
+              ],
+              "dependencies": [
+                "System"
+              ]
             }
           },
           "timestamp": "2026-11-28T12:00:00.123456789Z",
@@ -20,16 +26,16 @@
         },
         {
           "$type": "GradingStartedEvent",
-          "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+          "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
-          "grader": "GraderReference(sha256:5d13a1a4864cc2bb3f79eae7ee8e496fbe4e82709de542e52888e7c3fe0b77ee)",
+          "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
         {
           "$type": "GradingCompletedEvent",
           "record": {
-            "grader": "GraderReference(sha256:5d13a1a4864cc2bb3f79eae7ee8e496fbe4e82709de542e52888e7c3fe0b77ee)",
-            "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+            "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
+            "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
             "gradingStatus": "Incorrect",
             "feedbackInformation": {
               "$type": "LanguageMapBasedContent",
@@ -47,7 +53,7 @@
         },
         {
           "$type": "AnnotationRequestedEvent",
-          "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+          "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "format": "ProgramTrace",
           "eventId": "00000000-0000-4000-8000-000000000005"
@@ -55,7 +61,7 @@
         {
           "$type": "AnnotationGeneratedEvent",
           "record": {
-            "state": "StateReference(sha256:f8d966015abb63f1dabdd07024117dec6fa0075f767ae1eae6441718ba9508b5)",
+            "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
             "format": "ProgramTrace",
             "status": {
               "$type": "Failed",
@@ -79,7 +85,22 @@
                   "message": "Error\n"
                 }
               ],
-              "omitted": 1
+              "omitted": 1,
+              "main": {
+                "definitions": [
+                  {
+                    "typeToDefine": "class",
+                    "identifierGiven": "Main"
+                  },
+                  {
+                    "typeToDefine": "function",
+                    "identifierGiven": "main",
+                    "parameterTypes": [
+                      "String[]"
+                    ]
+                  }
+                ]
+              }
             },
             "time": "2026-11-28T12:00:00.123456794Z"
           },

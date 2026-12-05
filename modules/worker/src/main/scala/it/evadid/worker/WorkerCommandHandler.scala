@@ -1,10 +1,8 @@
 package it.evadid.worker
 
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
 import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
-import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.workbook.interactions.qr.QrCode
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -16,11 +14,13 @@ object WorkerCommandHandler {
     parseSnapXml.toLocalExecutionClient((request, _) => Future {
       require(request.tag.matches("[A-Za-z_][A-Za-z0-9_.:-]*"), "Invalid Snap XML tag")
       // Every element with the tag, nested ones included, in document order.
-      val document = SourceParsing.parse(request.xml, SourceLanguage.Snap).syntax.fold(failure => throw IllegalArgumentException(failure.message), identity)
+      val document = it.evadid.vm.conversion.ProgrammingStateConverter.snapDocument(request.xml).fold(failure => throw IllegalArgumentException(failure.message), identity)
       (document.root +: document.root.descendants).map(_.element).filter(_.tag == request.tag)
     }),
-    flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source))),
-    programAnalysis.toLocalExecutionClient((request, _) => Future(it.evadid.vm.analysis.ProgramAnalysis.of(request.state, request.environment))),
+    flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
+    programAnalysis.toLocalExecutionClient((request, _) => Future(it.evadid.vm.analysis.ProgramAnalysis.of(request.state, request.main))),
+    conversionAnalysis.toLocalExecutionClient((request, _) =>
+      Future(it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(request.state, request.targets))),
     runPython.toReportingLocalExecutionClient((request, logger, progress) => PyodideCommandRuntime.run(request, logger, progress)),
     calculateQrCode.toLocalExecutionClient((request, _) => Future {
       val code = QrCode.fromText(request.text, request.errorCorrection, request.version, request.mask)

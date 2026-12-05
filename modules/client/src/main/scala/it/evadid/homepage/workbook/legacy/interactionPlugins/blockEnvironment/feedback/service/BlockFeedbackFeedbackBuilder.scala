@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.BlockFeedbackTestResultFormatter
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.model.{BlockFeedbackRequest, FeedbackTestDisplay, PythonRuntimeOutcome, PythonTestResult, BlockFeedbackResult}
-import it.evadid.vm.analysis.feedback.{RuleResult, RuleSeverity}
+import it.evadid.vm.analysis.feedback.{PythonSourceFacts, RuleResult, RuleSeverity}
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.runtime.PythonRunStatus
 import it.evadid.homepage.workbook.legacy.model.feedback.FeedbackStatus
 
@@ -60,221 +60,37 @@ object BlockFeedbackFeedbackBuilder:
     val lower = msg.trim.toLowerCase
     lower == "assertion failed" || lower.startsWith("assertion failed")
 
-  private def countPrintStatements(rawPython: String): Int =
-    Option(rawPython)
-      .getOrElse("")
-      .replace("\r\n", "\n")
-      .split("\n", -1)
-      .map(_.trim)
-      .count(line => line.startsWith("print("))
-
-  private def containsObviousPlaceholders(rawPython: String): Boolean =
-    val text = Option(rawPython).getOrElse("")
-    val lower = text.toLowerCase
-    lower.contains("todo") ||
-    lower.contains("fixme") ||
-    text.linesIterator.exists(line =>
-      val t = line.trim
-      t == "pass" || t == "..." || t == "???"
+  private def detectDeadCodeIssues(facts: PythonSourceFacts, humanLanguage: HumanLanguage): Seq[String] =
+    val isGerman = humanLanguage == AppLanguage.German
+    facts.unusedImports.map(imported =>
+      if isGerman then s"Nicht verwendeter Import in Zeile ${imported.line}: '${imported.name}'"
+      else s"Unused import on line ${imported.line}: '${imported.name}'"
+    ) ++ facts.underscoreVariables.map(variable =>
+      if isGerman then s"Nicht verwendete Variable in Zeile ${variable.line} (beginnt mit _)"
+      else s"Unused variable on line ${variable.line} (starts with _)"
     )
 
-  private def findUnusedImports(rawPython: String, humanLanguage: HumanLanguage): Seq[String] =
-    val lines = Option(rawPython).getOrElse("").replace("\r\n", "\n").split("\n", -1).toSeq
+  private def analyzePerfOptimizations(facts: PythonSourceFacts, humanLanguage: HumanLanguage): Seq[String] =
     val isGerman = humanLanguage == AppLanguage.German
-    val importLines = lines.zipWithIndex.filter { case (line, _) =>
-      val t = line.trim
-      (t.startsWith("import ") || t.startsWith("from ")) && !t.startsWith("#")
-    }
-    importLines.flatMap { case (line, lineNum) =>
-      val trimmed = line.trim
-      val moduleName =
-        if trimmed.startsWith("import ") then trimmed.drop(7).takeWhile(c => c.isLetterOrDigit || c == '_' || c == '.').split("\\.").head
-        else if trimmed.startsWith("from ") then trimmed.drop(5).takeWhile(c => c.isLetterOrDigit || c == '_' || c == '.').split("\\.").head
-        else ""
-      if moduleName.nonEmpty && !rawPython.contains(s"$moduleName.") then
-        if isGerman then
-          Seq(s"Nicht verwendeter Import in Zeile ${lineNum + 1}: '$moduleName'")
-        else
-          Seq(s"Unused import on line ${lineNum + 1}: '$moduleName'")
-      else Seq.empty
-    }
+    val comprehensions = Option.when(facts.appendingNestedFor && !facts.listComprehensions)(
+      if isGerman then "Du könntest verschachtelte Schleifen mit List Comprehensions vereinfachen"
+      else "You could simplify nested loops with list comprehensions")
+    val depth = facts.loopDepth
+    val nesting = Option.when(depth >= 3)(
+      if isGerman then s"Dein Code hat $depth verschachtelte Schleifen-Ebenen. Tiefe Schachtelung kann schwer lesbar und ineffizient sein überlege, ob du die Logik vereinfachen kannst."
+      else s"Your code has $depth levels of nested loops. Deep nesting can be hard to read and inefficient consider whether the logic can be simplified.")
+    comprehensions.toSeq ++ nesting
 
-  private def findUnusedVariables(rawPython: String, humanLanguage: HumanLanguage): Seq[String] =
-    val lines = Option(rawPython).getOrElse("").replace("\r\n", "\n").split("\n", -1)
+  private def analyzeCodeStyle(facts: PythonSourceFacts, humanLanguage: HumanLanguage): Seq[String] =
+    val printCount = facts.printCalls
     val isGerman = humanLanguage == AppLanguage.German
-    lines.toIndexedSeq.zipWithIndex.flatMap { case (line, idx) =>
-      val trimmed = line.trim
-      if trimmed.matches("^_[a-zA-Z0-9_]+ *=.*") then
-        if isGerman then
-          Seq(s"Nicht verwendete Variable in Zeile ${idx + 1} (beginnt mit _)")
-        else
-          Seq(s"Unused variable on line ${idx + 1} (starts with _)")
-      else Seq.empty
-    }
-
-  private def detectDeadCodeIssues(rawPython: String, humanLanguage: HumanLanguage): Seq[String] =
-    findUnusedImports(rawPython, humanLanguage) ++ findUnusedVariables(rawPython, humanLanguage)
-
-  /**
-   * Detects top-level `def` blocks (indent=0) that are never called anywhere
-   * outside their own body in the rest of the script.
-   * These are "orphaned" definitions — irrelevant to the exercise.
-   *
-   * Example: a student pastes in `def merge_sorted(...)` when working on a
-   * Fibonacci exercise — merge_sorted is never called, so it is irrelevant.
-   */
-  def detectOrphanedDefs(rawPython: String): Seq[String] =
-    val lines = Option(rawPython).getOrElse("").replace("\r\n", "\n").split("\n", -1).toIndexedSeq
-    val DefPat = """^def\s+([a-zA-Z_]\w*)\s*\(""".r
-
-    val topLevelDefs: Seq[(String, Int)] = lines.zipWithIndex.collect {
-      case (line, idx) if DefPat.findFirstMatchIn(line).isDefined =>
-        (DefPat.findFirstMatchIn(line).get.group(1), idx)
-    }
-
-    if topLevelDefs.isEmpty then return Seq.empty
-
-    topLevelDefs.flatMap { case (name, defIdx) =>
-      val bodyEndRelative = lines.drop(defIdx + 1).indexWhere { l =>
-        l.trim.nonEmpty && !l.headOption.exists(c => c == ' ' || c == '\t')
-      }
-      val bodyEndIdx = if bodyEndRelative < 0 then lines.length else defIdx + 1 + bodyEndRelative
-      val bodyRange = defIdx until bodyEndIdx
-
-      val callPattern = s"""\\b${java.util.regex.Pattern.quote(name)}\\s*\\(""".r
-      val calledOutside = lines.zipWithIndex.exists { case (line, idx) =>
-        !bodyRange.contains(idx) && callPattern.findFirstIn(line).isDefined
-      }
-
-      if calledOutside then None else Some(name)
-    }
-
-  /** Returns rawPython with the bodies of all orphaned top-level functions blanked out.
-   *  Used so that perf/style analysis does not fire on irrelevant code.
-   */
-  private def stripOrphanedFunctionBodies(rawPython: String, orphanedNames: Seq[String]): String =
-    if orphanedNames.isEmpty then return rawPython
-    val lines = Option(rawPython).getOrElse("").replace("\r\n", "\n").split("\n", -1).toIndexedSeq
-    val DefPat = """^def\s+([a-zA-Z_]\w*)\s*\(""".r
-
-    val blankRanges = orphanedNames.flatMap { name =>
-      lines.zipWithIndex.collectFirst {
-        case (line, idx) if DefPat.findFirstMatchIn(line).exists(_.group(1) == name) =>
-          val bodyEndRelative = lines.drop(idx + 1).indexWhere { l =>
-            l.trim.nonEmpty && !l.headOption.exists(c => c == ' ' || c == '\t')
-          }
-          val bodyEndIdx = if bodyEndRelative < 0 then lines.length else idx + 1 + bodyEndRelative
-          idx until bodyEndIdx
-      }
-    }
-
-    val blankSet = blankRanges.flatMap(_.toSeq).toSet
-    lines.zipWithIndex.map { case (line, idx) =>
-      if blankSet.contains(idx) then "" else line
-    }.mkString("\n")
-
-  private def countNestedLoops(rawPython: String): Int =
-    val lines =
-      Option(rawPython)
-        .getOrElse("")
-        .replace("\r\n", "\n")
-        .split("\n", -1)
-        .toIndexedSeq
-
-    val loopIndents =
-      lines.flatMap { line =>
-        val indent = line.takeWhile(_ == ' ').length
-        val trimmed = line.dropWhile(_ == ' ')
-        if trimmed.startsWith("for ") || trimmed.startsWith("while ") then Some(indent) else None
-      }
-
-    loopIndents.sliding(2).count {
-      case Seq(outer, inner) => inner > outer
-      case _                 => false
-    }
-
-  private def hasListComprehension(rawPython: String): Boolean =
-    val text = Option(rawPython).getOrElse("")
-    text.contains("[") && text.contains("for") && text.contains("in") &&
-    text.linesIterator.exists(line =>
-      line.trim.matches(".*\\[.*for .* in .*\\].*")
-    )
-
-  /** Returns the maximum loop nesting depth */
-  private def maxLoopNestingDepth(rawPython: String): Int =
-    val lines = Option(rawPython).getOrElse("").replace("\r\n", "\n").split("\n", -1).toIndexedSeq
-    var stack = List.empty[Int]
-    var maxDepth = 0
-    lines.foreach { line =>
-      val indent = line.takeWhile(_ == ' ').length
-      val trimmed = line.dropWhile(_ == ' ')
-      stack = stack.dropWhile(_ >= indent)
-      if trimmed.startsWith("for ") || trimmed.startsWith("while ") then
-        stack = indent :: stack
-        if stack.size > maxDepth then maxDepth = stack.size
-    }
-    maxDepth
-
-  private def analyzePerfOptimizations(rawPython: String, humanLanguage: HumanLanguage): Seq[String] =
-    val nestedLoops = countNestedLoops(rawPython)
-    val hasComprehension = hasListComprehension(rawPython)
-    val isGerman = humanLanguage == AppLanguage.German
-
-    val suggestions = scala.collection.mutable.ListBuffer[String]()
-    if nestedLoops > 0 && !hasComprehension then
-      val lines = Option(rawPython).getOrElse("").replace("\r\n", "\n").split("\n", -1).toIndexedSeq
-      val loopLines = lines.zipWithIndex.flatMap { case (line, i) =>
-        val indent = line.takeWhile(_ == ' ').length
-        val t = line.dropWhile(_ == ' ')
-        if t.startsWith("for ") || t.startsWith("while ") then Some((i, indent)) else None
-      }
-      val isSimpleForFor = if loopLines.size >= 2 then
-        val (outerIdx, outerIndent) = loopLines(0)
-        val (innerIdx, innerIndent) = loopLines(1)
-        val outerIsFor = lines(outerIdx).dropWhile(_ == ' ').startsWith("for ")
-        val innerIsFor = lines(innerIdx).dropWhile(_ == ' ').startsWith("for ")
-        val innerBody = lines.drop(innerIdx + 1).takeWhile { l =>
-          l.trim.isEmpty || l.takeWhile(_ == ' ').length > innerIndent
-        }
-        val hasBreak       = innerBody.exists(l => l.trim == "break" || l.trim.startsWith("break "))
-        val appendCount    = innerBody.count(_.contains(".append("))
-        val hasOnlyAppend  = appendCount == 1
-        outerIsFor && innerIsFor && !hasBreak && hasOnlyAppend
-      else false
-
-      if isSimpleForFor then
-        if isGerman then
-          suggestions += "Du könntest verschachtelte Schleifen mit List Comprehensions vereinfachen"
-        else
-          suggestions += "You could simplify nested loops with list comprehensions"
-
-    val depth = maxLoopNestingDepth(rawPython)
-    if depth >= 3 then
-      if isGerman then
-        suggestions += s"Dein Code hat $depth verschachtelte Schleifen-Ebenen. Tiefe Schachtelung kann schwer lesbar und ineffizient sein überlege, ob du die Logik vereinfachen kannst."
-      else
-        suggestions += s"Your code has $depth levels of nested loops. Deep nesting can be hard to read and inefficient consider whether the logic can be simplified."
-
-    suggestions.toSeq
-
-  private def analyzeCodeStyle(rawPython: String, humanLanguage: HumanLanguage): Seq[String] =
-    val printCount = countPrintStatements(rawPython)
-    val isGerman = humanLanguage == AppLanguage.German
-
-    val suggestions = scala.collection.mutable.ListBuffer[String]()
-
     if printCount > 5 then
-      if isGerman then
-        suggestions += "Du hast viele Debug Print Anweisungen. Überlege, welche wirklich nötig sind"
-      else
-        suggestions += "You have many debug print statements. Consider which ones are really necessary"
+      Seq(if isGerman then "Du hast viele Debug Print Anweisungen. Überlege, welche wirklich nötig sind"
+        else "You have many debug print statements. Consider which ones are really necessary")
     else if printCount > 2 then
-      if isGerman then
-        suggestions += "Du hast noch Debug Print Anweisungen, die du vor dem Einreichen entfernen könntest"
-      else
-        suggestions += "You still have debug print statements that you could remove before submitting"
-
-    suggestions.toSeq
+      Seq(if isGerman then "Du hast noch Debug Print Anweisungen, die du vor dem Einreichen entfernen könntest"
+        else "You still have debug print statements that you could remove before submitting")
+    else Seq.empty
 
   def buildFeedback(
     request: BlockFeedbackRequest,
@@ -306,14 +122,18 @@ object BlockFeedbackFeedbackBuilder:
 
     val allTestsPassed = request.config.enableUnitTests && outcome.tests.nonEmpty && outcome.tests.forall(_.passed) &&
       outcome.runStatus.contains(PythonRunStatus.Success) && outcome.runtimeError.isEmpty
-    val orphanedDefs = if request.config.isScriptExercise then detectOrphanedDefs(rawPython) else Seq.empty
+    // "Orphaned" functions, irrelevant to the exercise: a student pastes in `def merge_sorted(...)` when working on a
+    // Fibonacci exercise and never calls it.
+    val orphanedDefs =
+      if request.config.isScriptExercise then PythonSourceFacts.of(rawPython).unusedFunctions.map(_.name) else Seq.empty
     val hintsRaw =
       if hints0.nonEmpty then hints0
       else if allTestsPassed then
-        val relevantPython = stripOrphanedFunctionBodies(rawPython, orphanedDefs)
-        val deadCodeIssues = detectDeadCodeIssues(relevantPython, request.humanLanguage)
-        val perfSuggestions = analyzePerfOptimizations(relevantPython, request.humanLanguage)
-        val styleSuggestions = analyzeCodeStyle(relevantPython, request.humanLanguage)
+        // Analysis leaves the orphaned functions out, so it does not fire on irrelevant code.
+        val relevant = PythonSourceFacts.of(rawPython, without = orphanedDefs.toSet)
+        val deadCodeIssues = detectDeadCodeIssues(relevant, request.humanLanguage)
+        val perfSuggestions = analyzePerfOptimizations(relevant, request.humanLanguage)
+        val styleSuggestions = analyzeCodeStyle(relevant, request.humanLanguage)
         val isGerman = request.humanLanguage == AppLanguage.German
         val orphanHints: Seq[String] = if orphanedDefs.nonEmpty then
           val names = orphanedDefs.mkString(", ")
@@ -395,17 +215,9 @@ object BlockFeedbackFeedbackBuilder:
     val allIssues = deadCodeIssues ++ perfSuggestions ++ styleSuggestions
     if allIssues.isEmpty then baseline
     else
-      val improvements = scala.collection.mutable.ListBuffer[String]()
-      deadCodeIssues.headOption.foreach { issue =>
-        if isGerman then improvements += s"Eine kleine Aufräumaktion: $issue"
-        else improvements += s"A small cleanup: $issue"
-      }
-      styleSuggestions.headOption.foreach { suggestion =>
-        improvements += suggestion
-      }
-      perfSuggestions.headOption.foreach { suggestion =>
-        improvements += suggestion
-      }
+      val improvements =
+        deadCodeIssues.headOption.map(issue => if isGerman then s"Eine kleine Aufräumaktion: $issue" else s"A small cleanup: $issue").toSeq ++
+          styleSuggestions.headOption ++ perfSuggestions.headOption
       val improvementText =
         if improvements.size == 1 then
           if isGerman then "\n\nEine kleine Anmerkung: " + improvements.head

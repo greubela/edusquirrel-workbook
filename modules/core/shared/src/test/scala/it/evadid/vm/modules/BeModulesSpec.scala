@@ -1,64 +1,51 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.vm.simulation.data.{DataLibraries, DataWorld, ListCommand, SudokuCommand}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
 class BeModulesSpec extends FunSuite {
-  private val mixed = ProgrammingState.fromRaw(
-    "forward(10)\nNumberList.swap(0, 1)\nSudoku.set(0, 2, 4)\nright(90)\nNumberList.length()\n", Python).toBeExpression
+  private val mixed = ProgrammingState.fromRaw("forward(10)\nprint(1)\nright(90)\n", Python, KnownDependencies.libraries).toBeExpression
 
   test("the registry lists the predefined modules, each owning exactly its library's functions") {
-    assertEquals(BeModules.all.map(_.name), Seq("Turtle", "NumberList", "Sudoku", "SystemFunctionality"))
+    assertEquals(BeModules.all.map(_.name), Seq("Turtle", "SystemFunctionality"))
     BeModules.all.foreach { module =>
       assert(module.library.methods.nonEmpty, module.name)
       assert(module.library.methods.forall(module.owns), module.name)
       assert(module.library.methods.forall(method => BeModules.of(method).contains(module)), module.name)
       assertEquals(BeModules.all.count(other => module.library.methods.exists(other.owns)), 1, module.name)
     }
-    assertEquals(BeModules.NumberList.library, DataLibraries.numberList)
-    assertEquals(BeModules.Turtle.library, TurtleCommand.turtleClass)
-    assert(BeModules.Turtle.dependency.nonEmpty && BeModules.NumberList.dependency.isEmpty)
+    assertEquals(BeModules.Turtle.library, TurtleFunctionality.turtleClass)
+    assert(BeModules.Turtle.dependency.nonEmpty)
   }
 
-  test("data modules are spelled with their name in every language; the turtle keeps its own spellings") {
-    assertEquals(BeModules.qualifiedName(DataLibraries.numberList.methods.head), Some("NumberList"))
-    assertEquals(BeModules.qualifiedName(DataLibraries.sudoku.methods.head), Some("Sudoku"))
-    assertEquals(BeModules.qualifiedName(TurtleCommand.turtleClass.methods.head), None)
-    assertEquals(BeModules.of(TurtleCommand.turtleClass.methods.head), Some(BeModules.Turtle))
+  test("the turtle keeps its own spellings") {
+    assertEquals(BeModules.qualifiedName(TurtleFunctionality.turtleClass.methods.head), None)
+    assertEquals(BeModules.of(TurtleFunctionality.turtleClass.methods.head), Some(BeModules.Turtle))
   }
 
   test("an expression lists the calls of one module's functions in source order") {
-    val expression = mixed.expression
-    assertEquals(expression.moduleCalls(BeModules.Turtle).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()),
+    assertEquals(mixed.expression.moduleCalls(BeModules.Turtle).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()),
       Vector("forward", "right"))
-    assertEquals(expression.moduleCalls(BeModules.NumberList).map(DataLibraries.methodName.compose(_.funcDef)), Vector("swap", "length"))
-    assertEquals(expression.moduleCalls(BeModules.Sudoku).size, 1)
-    val java = ProgrammingState.fromRaw("public class Main {\n  static void f() { NumberList.get(0); }\n  public static void main(String[] args) { f(); }\n}", Java)
-    assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.NumberList).size, 1, "calls inside functions count too")
-    assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.Turtle), Vector.empty)
+    val java = ProgrammingState.fromRaw("public class Main {\n  static void f() { Turtle.forward(5); }\n  public static void main(String[] args) { f(); }\n}", Java, KnownDependencies.libraries)
+    assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.Turtle).size, 1, "calls inside functions count too")
   }
 
   test("a run yields each module's executed calls as that module's typed commands, keeping their order") {
-    val run = mixed.execute(DataWorld(list = Vector(2, 1)))
+    val run = mixed.execute()
     assertEquals(run.status, TurtleExecutionStatus.Completed)
     assertEquals(run.moduleCommands(BeModules.Turtle).map(_.name.universalInterpretation()), List("forward", "right"))
-    assertEquals(run.moduleCommands(BeModules.NumberList), List(ListCommand.Swap(0, 1), ListCommand.Length(2)))
-    assertEquals(run.moduleCommands(BeModules.Sudoku), List(SudokuCommand.Set(0, 2, 4)))
-    assertEquals(run.recorded, List(
-      ModuleCommand.Turtle(TurtleCommand.Forward(10.0)), ModuleCommand.NumberList(ListCommand.Swap(0, 1)),
-      ModuleCommand.Sudoku(SudokuCommand.Set(0, 2, 4)), ModuleCommand.Turtle(TurtleCommand.Right(90.0)),
-      ModuleCommand.NumberList(ListCommand.Length(2))))
-    assertEquals(mixed.moduleCommands(BeModules.NumberList), mixed.execute().moduleCommands(BeModules.NumberList), "the state runs startup on the default data")
-    assertEquals(mixed.moduleCommands(BeModules.NumberList).last, ListCommand.Length(DataWorld.defaultList.size))
+    assertEquals(run.recorded, List(ModuleCommand.Turtle(TurtleCommand.Forward(10.0)), ModuleCommand.System(SystemCommand.PrintToOut("1\n")),
+      ModuleCommand.Turtle(TurtleCommand.Right(90.0))))
   }
 
   test("completed module commands refuse partial runs") {
-    val failing = ProgrammingState.fromRaw("NumberList.swap(0, 1)\nNumberList.get(99)\n", Python).toBeExpression.execute()
-    assertEquals(failing.moduleCommands(BeModules.NumberList), List(ListCommand.Swap(0, 1)), "commands before the failure are kept")
-    intercept[IllegalArgumentException](failing.completedModuleCommands(BeModules.NumberList))
+    val failing = ProgrammingState.fromRaw("forward(10)\nvalues = [1]\nprint(values[5])\n", Python, KnownDependencies.libraries).toBeExpression.execute()
+    assertEquals(failing.moduleCommands(BeModules.Turtle).size, 1, "commands before the failure are kept")
+    intercept[IllegalArgumentException](failing.completedModuleCommands(BeModules.Turtle))
   }
 }

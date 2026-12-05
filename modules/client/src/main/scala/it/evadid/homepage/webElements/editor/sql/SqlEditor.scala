@@ -17,38 +17,34 @@ import scala.util.{Failure, Success}
 
 final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
     loadingLabel: Signal[String]) extends HtmlAppElement {
-  private case class Block(id: Int, text: String)
+  import SqlEditor.{Block, Blocks}
   private val blockMode = Var(false)
-  private var nextId = 0
-  private def block(text: String): Block = { nextId += 1; Block(nextId, text) }
-  private val blocks = Var(SqlBlocks.split(state.now()).map(block))
+  /** The blocks of the SQL text, with the id the next new block gets. */
+  private val blockState = Var(Blocks.empty.withTexts(SqlBlocks.split(state.now())))
+  private val blocks = blockState.signal.map(_.items)
   private val busy = Var(false)
   private val connection = Var("Connection not checked")
   private val connectionKind = Var("unknown")
   private val response = Var(Option.empty[Response])
   private val lastRun = Var(Option.empty[Response])
   private val executionError = Var(Option.empty[String])
-  private var mounted = false
-  private var generation = 0
-  private var publishingBlocks = false
-  private var draggedBlock = Option.empty[Int]
+  /** The current request's generation: a newer request or unmounting drops the completion of an older one. */
+  private val generation = Var(0)
+  /** The block being dragged. */
+  private val draggedBlock = Var(Option.empty[Int])
   override def dismissOnOutsideClick: Boolean = false
   private val textEditor = CodeMirrorEditor(logger, state, SQL, loadingLabel)
 
-  private def publish(next: List[Block]): Unit = {
-    blocks.set(next)
-    publishingBlocks = true
-    state.set(SqlBlocks.join(next.map(_.text)))
-    publishingBlocks = false
-  }
-  private def update(id: Int, text: String): Unit = publish(blocks.now().map(b => if b.id == id then b.copy(text = text) else b))
+  /** Sets the blocks and the SQL text they join to in one transaction. */
+  private def publish(next: Blocks): Unit = Var.set(blockState -> next, state -> SqlBlocks.join(next.items.map(_.text)))
+  private def publishItems(items: List[Block]): Unit = publish(blockState.now().copy(items = items))
+  private def update(id: Int, text: String): Unit = publishItems(blockState.now().items.map(b => if b.id == id then b.copy(text = text) else b))
   private def move(id: Int, offset: Int): Unit = {
-    val from = blocks.now().indexWhere(_.id == id)
-    publish(SqlBlocks.move(blocks.now(), from, from + offset))
+    val current = blockState.now().items
+    val from = current.indexWhere(_.id == id)
+    publishItems(SqlBlocks.move(current, from, from + offset))
   }
-  private def add(text: String): Unit = {
-    publish(SqlBlocks.split(SqlBlocks.appendClause(state.now(), text)).map(block))
-  }
+  private def add(text: String): Unit = publish(blockState.now().withTexts(SqlBlocks.split(SqlBlocks.appendClause(state.now(), text))))
 
   private def request(run: Boolean): Unit = {
     if busy.now() then return
@@ -56,12 +52,13 @@ final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: S
     executionError.set(None)
     connection.set("Connecting…")
     connectionKind.set("checking")
-    generation += 1
-    val current = generation
+    // Read now: inside a transaction (a click) the Var takes the new value only once this one ends.
+    val current = generation.now() + 1
+    generation.set(current)
     SqlEditorCommands.execute.sendCommandTo(backend, Request(databaseConfig, if run then Some(state.now()) else None))
       .map(info => info.result)
       .onComplete { result =>
-        if mounted && current == generation then {
+        if current == generation.now() then {
           busy.set(false)
           result match {
             case Success(value) =>
@@ -95,37 +92,38 @@ final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: S
         onClick --> (_ => add(s"WHERE column_name $operator 1"))))),
     p("Add clauses from the palette. Drag blocks or use the arrow buttons to reorder them."),
     div(
-      children <-- blocks.signal.split(_.id) { (id, initial, signal) =>
+      children <-- blocks.split(_.id) { (id, initial, signal) =>
         div(
           cls := "sql-editor__block", draggable := true,
           onDragStart --> { event =>
-            draggedBlock = Some(id)
+            draggedBlock.set(Some(id))
             event.dataTransfer.setData("text/plain", id.toString)
           },
-          onDragEnd --> (_ => draggedBlock = None),
-          onDragOver --> { event => if draggedBlock.nonEmpty then event.preventDefault() },
+          onDragEnd --> (_ => draggedBlock.set(None)),
+          onDragOver --> { event => if draggedBlock.now().nonEmpty then event.preventDefault() },
           onDrop --> { event =>
             event.preventDefault()
-            draggedBlock.foreach { source =>
-              val current = blocks.now()
-              publish(SqlBlocks.move(current, current.indexWhere(_.id == source), current.indexWhere(_.id == id)))
+            draggedBlock.now().foreach { source =>
+              val current = blockState.now().items
+              publishItems(SqlBlocks.move(current, current.indexWhere(_.id == source), current.indexWhere(_.id == id)))
             }
-            draggedBlock = None
+            draggedBlock.set(None)
           },
           div(cls := "sql-editor__block-heading",
             strong(child.text <-- signal.map(b => SqlBlocks.label(b.text))),
             button(typ := "button", aria.label := "Move block up", "↑",
-              disabled <-- blocks.signal.map(_.headOption.exists(_.id == id)), onClick --> (_ => move(id, -1))),
+              disabled <-- blocks.map(_.headOption.exists(_.id == id)), onClick --> (_ => move(id, -1))),
             button(typ := "button", aria.label := "Move block down", "↓",
-              disabled <-- blocks.signal.map(_.lastOption.exists(_.id == id)), onClick --> (_ => move(id, 1))),
-            button(typ := "button", aria.label := "Remove block", "Remove", onClick --> (_ => publish(blocks.now().filterNot(_.id == id))))
+              disabled <-- blocks.map(_.lastOption.exists(_.id == id)), onClick --> (_ => move(id, 1))),
+            button(typ := "button", aria.label := "Remove block", "Remove",
+              onClick --> (_ => publishItems(blockState.now().items.filterNot(_.id == id))))
           ),
           textArea(aria.label := "SQL clause", value <-- signal.map(_.text),
             onInput.mapToValue --> (text => update(id, text)))
         )
       }
     ),
-    child <-- blocks.signal.map(bs => if bs.isEmpty then p("No blocks yet. Add a SQL clause above.") else emptyNode)
+    child <-- blocks.map(bs => if bs.isEmpty then p("No blocks yet. Add a SQL clause above.") else emptyNode)
   )
 
   private def renderResults(value: Response): Element = div(
@@ -149,15 +147,15 @@ final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: S
     cls := "sql-editor",
     styleTag(SqlEditor.styles),
     onMountCallback { ctx =>
-      mounted = true
-      blocks.set(SqlBlocks.split(state.now()).map(block))
+      blockState.update(_.withTexts(SqlBlocks.split(state.now())))
+      // The text changed elsewhere (the text editor, the answer): the blocks follow it. Blocks published with their text
+      // already join to it.
       state.signal.changes.foreach { source =>
-        if !publishingBlocks && SqlBlocks.join(blocks.now().map(_.text)) != source then
-          blocks.set(SqlBlocks.split(source).map(block))
+        if SqlBlocks.join(blockState.now().items.map(_.text)) != source then blockState.update(_.withTexts(SqlBlocks.split(source)))
       }(using ctx.owner)
       request(false)
     },
-    onUnmountCallback { _ => mounted = false; generation += 1; busy.set(false); draggedBlock = None },
+    onUnmountCallback { _ => Var.set(generation -> (generation.now() + 1), busy -> false, draggedBlock -> None) },
     h2("SQL editor"),
     div(cls := "sql-editor__toolbar",
       div(role := "tablist", aria.label := "SQL editor modes",
@@ -192,6 +190,18 @@ final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: S
 }
 
 object SqlEditor {
+  private final case class Block(id: Int, text: String)
+
+  /** The SQL text's blocks, each with an id of its own, and the id the next new block gets. */
+  private final case class Blocks(items: List[Block], nextId: Int) {
+    /** New blocks of `texts`, numbered after the ids given so far. */
+    def withTexts(texts: List[String]): Blocks =
+      Blocks(texts.zipWithIndex.map((text, index) => Block(nextId + index + 1, text)), nextId + texts.size)
+  }
+  private object Blocks {
+    val empty: Blocks = Blocks(Nil, 0)
+  }
+
   private val styles = """
     .sql-editor {padding:20px; color:#17243a; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px;}
     .sql-editor button {padding:6px 12px; margin:3px; border:1px solid #94a3b8; border-radius:6px; background:white; color:#17243a; cursor:pointer;}

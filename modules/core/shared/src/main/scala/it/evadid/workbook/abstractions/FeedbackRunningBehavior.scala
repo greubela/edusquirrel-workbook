@@ -13,10 +13,14 @@ enum FeedbackRunningBehavior derives ReadWriter {
   case RUN_ON_AT_LEAST_MINOR
   @upickle.implicits.key("RUN_ONLY_MANUALLY")
   case RUN_ONLY_MANUALLY
+  /** After MAJOR changes only, e.g. once everything an editor showed is committed. */
+  @upickle.implicits.key("RUN_ON_MAJOR")
+  case RUN_ON_MAJOR
 
   def runsAutomatically(importance: UpdateImportance): Boolean = this match {
     case RUN_ALWAYS => true
     case RUN_ON_AT_LEAST_MINOR => importance.ordinal >= UpdateImportance.MINOR.ordinal
     case RUN_ONLY_MANUALLY => false
+    case RUN_ON_MAJOR => importance == UpdateImportance.MAJOR
   }
 }

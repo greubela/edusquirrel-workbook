@@ -51,14 +51,12 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
 
     if libraries.exists(_.useNativeCategory) then
       spriteMorphPrototype.applyDynamic("initBlocks")()
-    val (moduleIds, primitiveIds) = libraries.flatMap(_.selectableElements.map(_.id)).partition(SnapModuleBlocks.byId(_).nonEmpty)
-    ensurePrimitiveSelectors(primitiveIds)
+    ensurePrimitiveSelectors(libraries.flatMap(_.selectableElements.map(_.id)))
     SnapExtraPrimitives.install()
-    SnapCustomBlocks.installModuleBlocks(ide, moduleIds.flatMap(SnapModuleBlocks.byId).distinct)
 
     val blockTemplates = exerciseBlockTemplates(libraries, ide)
 
-    // The palette's primitive selectors; custom and module blocks are matched by their definitions instead.
+    // The palette's primitive selectors; custom blocks are matched by their definitions instead.
     lazy val offeredSelectors: Set[String] = libraries.flatMap(tab => blockTemplates(tab.name, true).toList).flatMap { item =>
       val selector = item.asInstanceOf[js.Dynamic].selectDynamic("selector")
       Option.when(js.typeOf(selector) == "string")(selector.toString)
@@ -92,7 +90,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
         (if tab.includeVariableControls then SnapVariableButtons.paletteItems(ide) else Nil) ++
           (if tab.includeMakeBlockButton then nativeMakeBlockButton(ide) else Nil)
       val blocks = tab.selectableElements.flatMap { data =>
-        SnapModuleBlocks.byId(data.id).fold(createTemplateBlock(data))(SnapCustomBlocks.moduleTemplateBlock(ide, _)) match
+        createTemplateBlock(data) match
           case Some(block) => List(block)
           case None =>
             println(s"Snap library: skipping unknown block selector '${data.id}'")

@@ -7,7 +7,7 @@ import scala.concurrent.ExecutionContext
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.UpdateImportance
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
@@ -17,7 +17,6 @@ import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.test.ProgrammingTestSuite
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
@@ -110,7 +109,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     import ProgrammingUnitTestGrader.DrawingTest
     val target = TurtleGraphic(List(TurtleCommand.Forward(10.0)))
     val curve = ProgrammingUnitTestGrader("curve", "assert True", GradingImportance.HIDDEN_TEST,
-      sharedProgramEnvironment = Some(ProgrammingEnvironment.all), drawingTest = Some(DrawingTest.Matches(target, true)))
+      sharedProgram = true, drawingTest = Some(DrawingTest.Matches(target, true)))
     val owner = curve.copy(drawingTest = Some(DrawingTest.DrawnBy("side")))
     for grader <- List(curve, owner) do assertEquals(read[ProgrammingUnitTestGrader](write(grader)), grader)
 
@@ -135,10 +134,10 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     val grader = ProgrammingUnitTestGrader("area", """assert run_java("area", [2, 3])["commands"] == [["forward", 6]]""", publicDescription = Some(description),
       publishInvocationArguments = true)
     val exercise = ProgrammingExerciseFullJava("graded-hint", Some(ProgrammingTestSuite(List(grader))),
-      startingProgram = """public class Main {
+      startingProgram = ProgrammingState.fromRaw("""public class Main {
                           |  public static void main(String[] args) {}
                           |  static void area(int width, int height) { Turtle.forward(width + height); }
-                          |}""".stripMargin,
+                          |}""".stripMargin, Java),
       hintTask = Some(LanguageMapContentId("test/task")))
     final class Llm extends LocalExecutionClient[it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, String] {
       val prompts = State(Vector.empty[String])

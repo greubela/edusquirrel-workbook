@@ -82,7 +82,8 @@ panel is an editor shell: in the dark editor theme `colors.css` maps the page's 
 tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
 `--radius-md`, the controls inside them `--radius-sm`.
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
-whereas answer tables save entered strings.
+answer tables save entered strings, and the programming structure editors save only
+[committed drafts](code-component-editor-commits.md).
 
 ## Grading and scaffolding
 
@@ -100,7 +101,7 @@ automatically. LLM grading and hints run only on explicit request; each LLM grad
 one criterion. Programming exercises share `ProgrammingHintScaffolder`.
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
-or literal content), resolved by `LaminarRenderHelper.workbookContentSignal` without
+or literal content), resolved by `HomepageSignalInfo.contentSignal` without
 flattening the saved model to strings. Grader codecs are registered in the interaction's
 `InteractionFormat`. Feedback is recorded per answer, independently of display language;
 a language change reuses it and merges feedback translations. Request rules are in
@@ -158,7 +159,7 @@ feedback” section.
   `it.evadid.facades`. Optional preloading must not block the initial page render.
 - Register the element factory and `HtmlRenderFactory` renderer. Add grader codecs
   to the formats that allow them in `InteractionFormat`; element-definition codecs
-  also use `WorkbookInteractionGrader.universalSerializer`.
+  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `knownCodecs`).
 - Test shared behavior/codecs on JVM and Scala.js, and browser workflows involving
   persistence, language changes and editor lifetimes.
 

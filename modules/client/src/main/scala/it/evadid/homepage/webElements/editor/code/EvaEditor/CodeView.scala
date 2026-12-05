@@ -9,9 +9,9 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorDisplay
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
-import it.evadid.vm.editing.ProgramEntryPoint
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.editing.text.ProgramEntryPoint
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -43,12 +43,12 @@ object CodeView {
   /** Where `state` starts ([[ProgramEntryPoint]]) in `language`: its `main` method or class, or its green-flag
     * scripts, never a whole larger program. A draft without that form is shown in its own language.
     */
-  def program(state: ProgrammingState, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Shown =
-    if language == SnapLanguage then Shown.Blocks(greenFlag(state, environment))
-    else sourceIn(state, language, environment).getOrElse(own(state, environment))
+  def program(state: ProgrammingState, language: ProgrammingLanguage): Shown =
+    if language == SnapLanguage then Shown.Blocks(greenFlag(state))
+    else sourceIn(state, language).getOrElse(own(state))
 
-  private def greenFlag(state: ProgrammingState, environment: ProgrammingEnvironment): ProgrammingState =
-    Try(state.inEnvironment(environment).snapModel).toOption.flatMap(_.toOption)
+  private def greenFlag(state: ProgrammingState): ProgrammingState =
+    ProgrammingStateConverter.convertToLanguage(state, SnapLanguage).toOption.collect { case snap: ProgrammingStateSnapStructured => snap }
       .fold(state)(snap => snap.copy(model = ProgramEntryPoint.snap(snap.model)))
 
   /** Code written for one language; Snap! code is a project shown as blocks. */
@@ -57,28 +57,25 @@ object CodeView {
     else Shown.Source(code.programmingLanguage, code.code)
 
   /** The entry point's source in `language`, if programs are converted to it and the conversion succeeds. */
-  private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage, environment: ProgrammingEnvironment): Option[Shown] = {
-    val converted = language match {
-      case Python => Some(Try(ProgramEntryPoint.pythonSource(state.inEnvironment(environment).pythonStructured)))
-      case Java => Some(Try(ProgramEntryPoint.javaSource(state.inEnvironment(environment).javaStructured)))
-      case _ => None
-    }
-    converted.flatMap(_.toOption).map(Shown.Source(language, _))
-  }
+  private def sourceIn(state: ProgrammingState, language: ProgrammingLanguage): Option[Shown] =
+    Option.when(language == Python || language == Java)(ProgrammingStateConverter.convertToLanguage(state, language).toOption).flatten.collect {
+      case converted: ProgrammingStateTextBased =>
+        Try(if language == Python then ProgramEntryPoint.pythonSource(converted) else ProgramEntryPoint.javaSource(converted))
+    }.flatMap(_.toOption).map(Shown.Source(language, _))
 
-  private def own(state: ProgrammingState, environment: ProgrammingEnvironment): Shown =
-    sourceIn(state, state.associatedLanguage, environment).getOrElse(Shown.Blocks(greenFlag(state, environment)))
+  private def own(state: ProgrammingState): Shown =
+    sourceIn(state, state.associatedLanguage).getOrElse(Shown.Blocks(greenFlag(state)))
 
   /** `state` in the chosen language when `offered` includes it, otherwise in the first offered language. The
     * conversion runs asynchronously; the previous view stays until the next one is ready.
     */
   def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
-                      environment: ProgrammingEnvironment, label: Signal[String], humanLanguage: Signal[HumanLanguage],
+                      label: Signal[String], humanLanguage: Signal[HumanLanguage],
                       snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()): Element = {
     val languages = offered.map(_.filter(previewLanguages.contains)).distinct
     val shown = state.combineWith(choice.signal, languages).distinct.flatMapSwitch { (current, language, available) =>
       val target = if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
-      EventStream.fromFuture(Future(program(current, target, environment)))
+      EventStream.fromFuture(Future(program(current, target)))
     }.map(Option(_)).toSignal(None)
     apply(shown, languages, choice, label, humanLanguage, snapConfig)
   }
@@ -105,7 +102,7 @@ object CodeView {
     override def content(panel: Panel): HtmlAppElement =
       if language == SnapLanguage then SnapPreviewEditor(panel.shown.map {
         case Shown.Blocks(state) => state
-        case Shown.Source(language, code) => Try(ProgrammingState.fromRaw(code, language)).getOrElse(ProgrammingStateSnapScalaModel.empty)
+        case Shown.Source(language, code) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)
       }, panel.snapConfig, SnapMorphicSession(), panel.humanLanguage)
       else CodeMirrorDisplay(panel.shown.map {
         case Shown.Source(_, code) => code

@@ -18,11 +18,29 @@ object BeExpression {
 
   val pass: BeSequence = BeSequence.optionalBody(List())
 
+  /** `expression` with every node `replace` matches replaced (that node's children are not visited), others rebuilt
+    * from their rewritten children.
+    */
+  def rewritten(expression: BeExpression)(replace: PartialFunction[BeExpression, BeExpression]): BeExpression =
+    replace.applyOrElse(expression, (other: BeExpression) => {
+      val children = other.structureInfo.getChildren(false, it.evadid.vm.types.BeScope.GlobalScope()).collect {
+        case it.evadid.vm.code.tree.BeExpressionReference(info, child) => info.myRoleInParent -> rewritten(child)(replace)
+      }.toMap
+      if children.isEmpty then other else other.structureInfo.withReplacedChildren(children)
+    })
+
   private[vm] given ReadWriter[BeDefineFunction] = macroRW
 
   private[vm] given ReadWriter[BeDefineClass] = macroRW
 
   private[vm] given ReadWriter[BeDefineVariable] = macroRW
+
+  // Hand-written: maps are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalMap): a call's
+  // arguments by parameter, a library's definitions by language.
+  private given callArguments: ReadWriter[Map[BeDefineVariable, BeExpression]] =
+    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[BeDefineVariable], rw)
+  private given libraryDefinitions: ReadWriter[Map[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, String]] =
+    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage], readwriter[String])
 
 
   // BeExpression is open, so its case-class codecs have no automatic sealed
@@ -36,6 +54,7 @@ object BeExpression {
 
   given rw: ReadWriter[BeExpression] = ReadWriter.merge(
     taggedExpressionRW[BeFor]("BeFor"),
+    taggedExpressionRW[BeForEach]("BeForEach"),
     taggedExpressionRW[BeIfElse]("BeIfElse"),
     taggedExpressionRW[BeRepeatNr]("BeRepeatNr"),
 
@@ -51,6 +70,7 @@ object BeExpression {
     taggedExpressionRW[BeStartProgram]("BeStartProgram"),
 
     taggedExpressionRW[BeCurrentInstance]("BeCurrentInstance"),
+    taggedExpressionRW[BeClassReference]("BeClassReference"),
     taggedExpressionRW[BeMemberAccess]("BeMemberAccess"),
     taggedExpressionRW[BeAssignMember]("BeAssignMember"),
     taggedExpressionRW[BeAssignVariable]("BeAssignVariable"),
@@ -76,12 +96,12 @@ trait BeExpression {
 
   lazy val structureInfo: BeExpressionStructureInfo[?]
 
+  /** The direct child expressions, in source order (extension points left out). */
+  def children: Vector[BeExpression] =
+    structureInfo.getChildren(false, GlobalScope()).toVector.collect { case BeExpressionReference(_, child) => child }
+
   /** This expression and its descendants, depth first in source order. */
-  def subtree: Vector[BeExpression] =
-    this +: structureInfo.getChildren(false, GlobalScope()).toVector.flatMap {
-      case BeExpressionReference(_, child) => child.subtree
-      case _ => Vector.empty
-    }
+  def subtree: Vector[BeExpression] = this +: children.flatMap(_.subtree)
 
   /** The calls of `module`'s functions in this subtree, in source order. */
   def moduleCalls(module: it.evadid.vm.modules.BeModule[?]): Vector[BeFunctionCall] =

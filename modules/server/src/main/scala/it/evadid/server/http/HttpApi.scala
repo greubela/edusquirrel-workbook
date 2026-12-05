@@ -30,7 +30,9 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
           val response = fail(Instant.now(),
             s"Execution command exceeds the $maxCommandBodyBytes byte request limit. Reduce the saved history or attached data.",
             None, None, requestLogger("CommandBodyParser"))
-          Left(EntityTooLarge(write(response)).as("application/json").withHeaders(cors(request)*))
+          // The rest of the body is not read: closing the connection stops a client that is still sending it.
+          Left(EntityTooLarge(write(response)).as("application/json")
+            .withHeaders(cors(request) :+ (play.api.http.HeaderNames.CONNECTION -> "close")*))
         case result => result
       }(using ExecutionContext.parasitic)
     }

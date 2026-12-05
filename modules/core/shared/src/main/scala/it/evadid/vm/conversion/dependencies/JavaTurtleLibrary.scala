@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.dependencies
 
-import it.evadid.vm.parsing.source.SourceText.indent
+import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeDataType
@@ -14,17 +15,9 @@ import it.evadid.vm.types.BeDataType
   * right, positive angles turn left and y points up. Segments are drawn in a Swing window unless the
   * JVM is headless; `segments()` returns them as `{x1, y1, x2, y2}`.
   */
-object JavaTurtleLibrary {
-  /** Java spellings that differ from the canonical names, all of them turtle aliases: the Java turtle
-    * API (as in the checked Java exercise) turns with `turnLeft`/`turnRight`, and `goto` is reserved.
-    */
-  private val javaSpellings = Map("left" -> "turnLeft", "right" -> "turnRight", "goto" -> "setPosition")
-
+private[vm] object JavaTurtleLibrary {
   /** The Java name of a turtle method, as printed in calls and declared in the library class. */
-  def methodName(method: BeDefineFunction): String = {
-    val name = method.functionTypeInfo.displayName.getNameIn(English, NamingStyle.CamelCase)
-    javaSpellings.getOrElse(name, name)
-  }
+  def methodName(method: BeDefineFunction): String = TurtleIntrinsics.javaName(TurtleFunctionality.operationOf(method))
 
   private def javaType(dataType: BeDataType): String =
     if dataType == BeDataType.Boolean then "boolean" else if dataType == BeDataType.String then "String" else "double"
@@ -179,7 +172,7 @@ object JavaTurtleLibrary {
   lazy val source: String = withMethods(Nil)
 
   private def withMethods(extra: Seq[String]): String = {
-    val methods = TurtleCommand.turtleClass.methods.map(method) ++ extra
+    val methods = TurtleFunctionality.turtleClass.methods.map(method) ++ extra
     s"class Turtle {\n    // Turtle graphics for running this program on a regular JVM.\n${indent((support +: methods).mkString("\n\n"))}\n}"
   }
 
@@ -188,9 +181,9 @@ object JavaTurtleLibrary {
     * `Turtle.fd`, … as aliases). Kept apart from `source`, which printers and parsers match verbatim.
     */
   def exportSource(calledNames: Set[String]): String = {
-    val declared = TurtleCommand.turtleClass.methods.map(methodName).toSet
+    val declared = TurtleFunctionality.turtleClass.methods.map(methodName).toSet
     val aliases = calledNames.toSeq.sorted.filterNot(declared).flatMap { alias =>
-      TurtleCommand.resolveTurtleMethod(alias).map { target =>
+      TurtleIntrinsics.named(alias).flatMap(_.definition).map { target =>
         val inputs = target.inputs.map(_.name.getNameIn(English, NamingStyle.CamelCase))
         val parameters = target.inputs.zip(inputs).map((input, name) => s"${javaType(input.variableType)} $name").mkString(", ")
         s"public static void $alias($parameters) {\n    ${methodName(target)}(${inputs.mkString(", ")});\n}"

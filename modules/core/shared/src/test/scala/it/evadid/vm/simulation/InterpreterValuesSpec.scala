@@ -15,7 +15,7 @@ class InterpreterValuesSpec extends FunSuite {
       |print("a" != "a")
       |""".stripMargin)
     assert(result.completed, result.status.toString)
-    assertEquals(result.stdout, "hello world\n1\n0\n1\n0\n")
+    assertEquals(result.stdout, "hello world\nTrue\nFalse\nTrue\nFalse\n")
   }
 
   test("boolean conversion and numeric intrinsics compute both truth values and negative integers") {
@@ -26,11 +26,11 @@ class InterpreterValuesSpec extends FunSuite {
       |print(int(-3.8))
       |print(int(3.8))
       |print(abs(-4))
-      |print(min(3, -2, 5))
-      |print(max(3, -2, 5))
+      |print(min(min(3, -2), 5))
+      |print(max(max(3, -2), 5))
       |""".stripMargin)
     assert(result.completed, result.status.toString)
-    assertEquals(result.stdout, "0\n1\n0\n1\n-3\n3\n4\n-2\n5\n")
+    assertEquals(result.stdout, "False\nTrue\nFalse\nTrue\n-3\n3\n4\n-2\n5\n")
   }
 
   test("floor division and remainder agree for positive and negative divisors") {

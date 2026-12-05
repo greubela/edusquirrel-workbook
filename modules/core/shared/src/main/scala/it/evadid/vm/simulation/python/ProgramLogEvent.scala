@@ -15,6 +15,9 @@ enum ProgramLogKind derives ReadWriter {
   /** A traced call, e.g. `Turtle -> forward(100)`. */
   @upickle.implicits.key("Call")
   case Call
+  /** A note about the run itself, e.g. which of several `main` methods ran. */
+  @upickle.implicits.key("Warning")
+  case Warning
 }
 
 /** One entry of a run's console log, created when its text reached the worker's log. A run's log is ordered by

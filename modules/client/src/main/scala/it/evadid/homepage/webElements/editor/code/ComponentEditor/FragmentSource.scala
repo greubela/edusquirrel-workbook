@@ -1,73 +1,62 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.vm.editing.commits.CodeComponentEditorState
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.editing.PythonMethodEditing
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.source.{SourceParsing, SourceSpan}
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
-import it.evadid.workbook.interactions.programming.state.{ProgrammingStateJavaStructured, ProgrammingStatePythonStructured}
+import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
-import scala.collection.immutable.VectorMap
-
-/** A structured answer `S` as the named sources a [[FragmentCodeEditor]] edits: Java's classes, Python's classes
-  * and module. The printed program joins `sources` with a blank line.
+/** What differs per language in reading a structure editor's state ([[CodeComponentEditorState]]) as the named
+  * sources a [[FragmentCodeEditor]] edits: its classes and its module code (Python's, a `.jsh` module's loose
+  * statements). The state's printed program writes them where the program text holds them
+  * ([[CodeComponentEditorState.written]]), which places fragments, marks and flags.
   */
-trait FragmentSource[S] {
-  def language: ProgrammingLanguage
+sealed abstract class FragmentSource(val language: ProgrammingLanguage) {
+  /** The sources in program order (Python's module last). */
+  def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)]
 
-  /** The sources in the order the printed program shows them. */
-  def sources(state: S): Seq[(BeEntityName, String)]
+  def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String]
 
-  def source(state: S, owner: BeEntityName): Option[String]
-
-  /** `state` with `owner`'s source replaced by `code`, and the owner's key afterwards (a renamed class). */
-  def updated(state: S, owner: BeEntityName, code: String): (S, BeEntityName)
-
-  def printed(state: S): String
+  /** `code` as a source holding a whole module reads it when typed ([[updated]]): Python's open blocks with `pass`. The
+    * editor keeps its text while the source shows that reading of it.
+    */
+  def asTyped(code: String): String = code
 
   /** Whether `[start, end)` of one owner's source `code` holds only whitespace and comments besides `spans`. */
-  def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean
+  def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
+    ProgrammingStateConverter.source(code, language).onlyTriviaAround(start, end, spans)
 
   /** Whether `code` closes its brackets, strings and comments. */
-  def balanced(code: String): Boolean
+  def balanced(code: String): Boolean = ProgrammingStateConverter.source(code, language).balanced
+
+  /** `state` with `owner`'s source replaced by `code`, and the owner's key afterwards: a class is stored under the class
+    * its source declares ([[ProgramOwners.keyAfter]]). The module code of a module holding nothing else is the module's
+    * whole text, read as typed ([[CodeComponentEditorState.withText]]: Python's open blocks with `pass`).
+    */
+  def updated(state: CodeComponentEditorState, owner: BeEntityName, code: String): (CodeComponentEditorState, BeEntityName) =
+    if owner == PythonMethodEditing.module && state.owners.map(_._1) == Vector(owner) then (state.withText(code), owner)
+    else {
+      val key = ProgramOwners.keyAfter(language, owner, code, state.owners.map(_._1).filterNot(_ == owner))
+      (state.withOwners(state.owners.map((name, value) => if name == owner then key -> code else name -> value)), key)
+    }
 }
 
 object FragmentSource {
-  given java: FragmentSource[ProgrammingStateJavaStructured] with {
-    def language: ProgrammingLanguage = Java
-    def sources(state: ProgrammingStateJavaStructured): Seq[(BeEntityName, String)] = state.definedClasses.toSeq
-    def source(state: ProgrammingStateJavaStructured, owner: BeEntityName): Option[String] = state.definedClasses.get(owner)
-    def printed(state: ProgrammingStateJavaStructured): String = state.toString
-
-    /** A class whose edited declaration names another class that is not yet defined keeps its position under the new name. */
-    def updated(state: ProgrammingStateJavaStructured, owner: BeEntityName, code: String): (ProgrammingStateJavaStructured, BeEntityName) = {
-      val key = declaredJavaClass(code).filterNot(name => state.definedClasses.keys.exists(sameName(_, name))).getOrElse(owner)
-      (state.withClasses(VectorMap.from(state.definedClasses.map((name, value) => if name == owner then key -> code else name -> value))), key)
-    }
-    def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      SourceParsing.parse(code, SourceLanguage.Java).structured.onlyTriviaAround(start, end, spans)
-    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Java).structured.balanced
+  /** Java's classes, and a `.jsh` module's loose statements. */
+  val java: FragmentSource = new FragmentSource(Java) {
+    def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] =
+      state.owners.filter((owner, code) => owner != PythonMethodEditing.module || code.nonEmpty)
+    def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
+      if owner == PythonMethodEditing.module && state.holdsModuleCode then Some(state.mainScript) else state.definedClasses.get(owner)
   }
 
-  given python: FragmentSource[ProgrammingStatePythonStructured] with {
-    def language: ProgrammingLanguage = Python
-    def sources(state: ProgrammingStatePythonStructured): Seq[(BeEntityName, String)] =
-      (state.definedClasses.toSeq :+ (PythonMethodEditing.module -> state.mainScript)).filter(_._2.nonEmpty)
-    def source(state: ProgrammingStatePythonStructured, owner: BeEntityName): Option[String] = PythonMethodEditing.source(state, owner)
-    def printed(state: ProgrammingStatePythonStructured): String = state.toString
-    def updated(state: ProgrammingStatePythonStructured, owner: BeEntityName, code: String): (ProgrammingStatePythonStructured, BeEntityName) =
-      (PythonMethodEditing.updated(state, owner, code), PythonMethodEditing.ownerAfter(owner, code))
-    /** Python reads code by logical lines: a code line starting in the range outside `spans` is code around them. */
-    def onlyTriviaAround(code: String, start: Int, end: Int, spans: Seq[SourceSpan]): Boolean =
-      !SourceParsing.parse(code, SourceLanguage.Python).structured.codeLines.exists(line =>
-        start <= line.span.start && line.span.start < end && !spans.exists(_.contains(line.span.start)))
-    def balanced(code: String): Boolean = SourceParsing.parse(code, SourceLanguage.Python).structured.balanced
+  /** Python's classes and module code. */
+  val python: FragmentSource = new FragmentSource(Python) {
+    override def asTyped(code: String): String = ProgrammingStateTextBased.readModule(code, Python).text
+    def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
+    def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
+      if owner == PythonMethodEditing.module then Some(state.mainScript) else state.definedClasses.get(owner)
   }
-
-  /** The name of the first Java class declared in `source`. */
-  def declaredJavaClass(source: String): Option[BeEntityName] =
-    SourceParsing.parse(source, SourceLanguage.Java).structured.classes.headOption.map(owner => BeEntityName.fromCodeString(owner.name))
-
-  def sameName(left: BeEntityName, right: BeEntityName): Boolean =
-    left.universalInterpretation() == right.universalInterpretation()
 }

@@ -1,6 +1,7 @@
 package it.evadid.vm.naming
 
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 
@@ -21,8 +22,6 @@ object KnownBeEntityNames {
     BeEntityName.fromUniversalNameInParts("object")
   )
 
-  private val printingName = BeEntityName.fromUniversalNameInParts("print")
-  private val printingAliases = Set("print", "println", "system.out.println", "java.lang.system.out.println", "systemfunctionality.printtoout", "system_functionality.print_to_out")
 
   val functionNames: List[BeEntityName] = List(
     BeEntityName.fromUniversalNameInParts("str"),
@@ -30,8 +29,10 @@ object KnownBeEntityNames {
     BeEntityName.fromUniversalNameInParts("float"),
     BeEntityName.fromUniversalNameInParts("bool"),
     BeEntityName.fromUniversalNameInParts("abs"),
-    printingName,
-    BeEntityName.fromUniversalNameInParts("print_to_err"),
+    SystemIntrinsics.print,
+    SystemIntrinsics.printToErr,
+    SystemIntrinsics.printInline,
+    SystemIntrinsics.printInlineToErr,
     BeEntityName.fromUniversalNameInParts("input"),
     BeEntityName.fromUniversalNameInParts("len"),
     BeEntityName.fromUniversalNameInParts("range"),
@@ -49,7 +50,7 @@ object KnownBeEntityNames {
   )
 
   lazy val methodNames: List[BeEntityName] =
-    TurtleCommand.turtleClass.methods.map(_.functionTypeInfo.displayName)
+    TurtleFunctionality.turtleClass.methods.map(_.functionTypeInfo.displayName)
 
   val operatorNames: List[BeEntityName] = List(
     "+", "-", "*", "/", "//", "%", "**", "@",
@@ -87,16 +88,11 @@ object KnownBeEntityNames {
       canonicalLookup.get(normalize(canonical)).map(alias -> _)
     }
 
-  /** Function-call names only; declarations and variables retain their source names. */
-  def resolveCanonicalNames(name: String): Option[BeEntityName] =
-    TurtleCommand.resolveCanonicalNames(name).orElse(resolveSystemMethods(name))
-
-  def resolveSystemMethods(name: String): Option[BeEntityName] =
-    Option.when(printingAliases.contains(normalize(name)))(printingName).orElse(
-      Option.when(Set("print_to_err", "system.err.println", "java.lang.system.err.println", "systemfunctionality.printtoerr", "system_functionality.print_to_err")(normalize(name)))(BeEntityName.fromUniversalNameInParts("print_to_err")))
-
+  /** The known name `name` means: a call the intrinsic registry reads by name (turtle commands, console output, with
+    * their aliases), or else one of these names in any human language and naming style.
+    */
   def byName(name: String): Option[BeEntityName] =
-    resolveCanonicalNames(name).orElse(lookup.get(normalize(name)))
+    IntrinsicSpellings.named(name).map(_.name).orElse(lookup.get(normalize(name)))
 
   private def normalize(name: String): String = name.trim.toLowerCase
 }

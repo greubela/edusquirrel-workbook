@@ -5,17 +5,33 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.ShownIn
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
+import it.evadid.vm.conversion.ConversionChange
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, PseudoProgrammingState}
 
 import scala.concurrent.Future
 
 /** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages: the language
   * tabs, then the editor's [[EvaToolbarControls]], form one toolbar line above it. Beside it, Eva adds its settings
-  * ([[EditorConfigSideTab]]), the class diagram ([[EditorClassDiagramSideTab]]) and the console with the project
+  * ([[EditorConfigSideTab]]) and the console with the project
   * download ([[EditorProgramOutputSideTab]]).
   *
-  * Each typing editor publishes after a pause, focus loss, page hiding or unmount. The selected tab follows the
-  * answer's representation; choosing another one is [[EvaConversionController]]'s conversion. The configured
+  * Each typing editor publishes after a pause, focus loss, page hiding or unmount; the structure editors keep drafts
+  * until they commit them ([[EvaCommitControls]]). The selected tab follows the answer's representation; choosing
+  * another one is [[EvaConversionController]]'s conversion, after the editor's drafts are committed. An answer whose
+  * modules are written in several languages shows its first module's language, or the one chosen for it
+  * ([[showLanguage]], a tab click or an editor's «Show in original language»), without converting. A pseudo answer
+  * ([[PseudoProgrammingState]]) is converted only when the student
+  * asks: [[EvaPseudoDialog]] above the editor, a save, or a tab click; the workbook's language does not convert it. The other tabs
+  * are disabled, ignoring clicks, while `analyzer` analyses what converting the answer (as that commit writes it)
+  * does, at first and on every change, then follow that analysis: a blocked
+  * language stays disabled with its reason, one converting with changes is marked with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
+  * executes, the answer as that commit writes it: disabled while it is analysed, disabled with the reason while drafts
+  * stay behind or it cannot run, warned with what running changes ([[EvaConversionController.Analysed.running]]).
+  * Committing itself never warns: it stores the text as typed. The configured
   * languages and Snap's configuration determine the tabs, whose change rebuilds the tabs and the editor; the
   * structure editors observe and change their part of the configuration without being rebuilt.
   */
@@ -27,27 +43,62 @@ final case class EvaEditor(
     /** The workbook's programming language: the editor converts the answer to it when it offers that language, and
       * its tabs set it. Without one, a tab converts the answer directly.
       */
-    language: Option[Var[ProgrammingLanguage]] = None
+    language: Option[Var[ProgrammingLanguage]] = None,
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
 ) extends SimpleWebEditor[ProgrammingState, EvaEditorConfig] {
   val appearance: EditorAppearance = EditorAppearance()
-  private val conversion = EvaConversionController(underlyingVar, underlyingVar.set, environment.programming)
-  private val context = EvaEditorContext(environment, appearance, conversion.marker)
 
   /** The structure editors' part of the configuration, which they observe and change while they are shown. */
   private val fractionalConfig = config.zoomLazy(_.fractionalConfig)((current, fractional) => current.copy(fractionalConfig = fractional))
+  /** Snap's part, which its settings change; a change rebuilds the tabs and so the Snap editor. */
+  private val snapConfig = config.zoomLazy(_.snapConfig)((current, snap) => current.copy(snapConfig = snap))
 
   private def tabsFor(current: EvaEditorConfig): Seq[EvaEditorTab] =
     choices.getOrElse(EvaEditorConfig.tabs(current.enabledLanguages, current.snapConfig)).distinctBy(_.language)
   /** For lookups by language; the rendered tabs come from `tabsSignal`, whose identity selects the editor. */
   private def tabs: Seq[EvaEditorTab] = tabsFor(config.now())
   private val tabsSignal = config.signal.distinctBy(current => (current.enabledLanguages, current.snapConfig)).map(tabsFor)
-  private val selected = underlyingVar.signal.combineWith(tabsSignal).map((source, current) =>
-    current.find(_.language == source.associatedLanguage)).distinct
+  /** The selected editor's drafts, once mounted: the tabs creating it need the conversion that observes it. */
+  private def committing: Signal[Option[EvaCommitControls]] =
+    Val(()).flatMapSwitch(_ => editor.map(_.collect { case controls: EvaCommitControls => controls }))
+  /** The answer as committing the selected editor's drafts writes it: what switching languages converts and what
+    * running executes.
+    */
+  private val forcedAnswer: Signal[ProgrammingState] = committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer))
+  private val conversion = EvaConversionController(underlyingVar, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
+  /** What running changes, which Run and the green flags warn of. */
+  private val runWarning: Signal[Option[String]] = conversion.analysed.combineWith(environment.labels.conversion, environment.humanLanguage)
+    .map((analysed, texts, human) => texts.running(analysed.toSeq.flatMap(_.running), human, change => analysed.flatMap(_.code(change)))).distinct
+  /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
+    * unless it leaves drafts.
+    */
+  private val run: Signal[ProgramRunState] = ProgramRunState.of(forcedAnswer,
+    committing.flatMapSwitch(_.fold(Val(Option(Seq.empty[StructurePath])))(_.forcedLeft)), runWarning, analyzer, environment.labels)
+  /** Main methods chosen in the editor (their green flags), run while what running executes can run. */
+  private val mainRequests = new EventBus[StructurePath]
+  /** Runs of a main method chosen in the editor, which the program output tab then shows. */
+  private val mainRuns = new EventBus[StructurePath]
+  /** The language chosen to show an answer of several languages in, with the definition to select there
+    * ([[showLanguage]]); it applies while the answer has modules of that language.
+    */
+  private val shown = Var(Option.empty[ShownIn])
+  private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
+    conversion.commitRequests.mergeWith(environment.commitRequests),
+    runMain = environment.trace.map(_ => mainRequests.writer.onNext),
+    run = run, analyzer = analyzer,
+    languageSwitches = () => tabs.map(tab => tab.language -> ((target: StructurePath) => showLanguage(tab.language, target))).toMap,
+    target = shown.signal)
+  private val selected = underlyingVar.signal.combineWith(tabsSignal, shown.signal).map((source, current, view) =>
+    view.map(_.language).filter(source.associatedLanguages).flatMap(chosen => current.find(_.language == chosen))
+      .orElse(current.find(_.language == source.associatedLanguage))).distinct
+
+  /** Asks before a pseudo answer is converted. */
+  private val pseudoDialog = EvaPseudoDialog(underlyingVar, environment.labels.stateDialogs, environment.humanLanguage)
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
-    tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, context), selected, choose, environment.labels.languages,
-    unavailable = tab => conversion.blockedBy(tab).combineWith(environment.labels.conversion).map((failure, texts) => failure.map(texts.describe)),
-    prepare = conversion.check(_),
+    tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, snapConfig, context), selected, choose, environment.labels.languages,
+    availability = tab => conversion.target(tab.language).combineWith(conversion.analysed, environment.labels.conversion, environment.humanLanguage)
+      .map((target, analysed, texts, human) => texts.availability(target, human, change => analysed.flatMap(_.code(change)))).distinct,
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the
@@ -55,7 +106,20 @@ final case class EvaEditor(
     */
   private val editor: Signal[Option[HtmlAppElement]] = languageTabs.selectedContent
 
-  def selectedLanguage: Option[ProgrammingLanguage] = tabs.find(_.language == underlyingVar.now().associatedLanguage).map(_.language)
+  def selectedLanguage: Option[ProgrammingLanguage] = {
+    val answer = underlyingVar.now()
+    val language = shown.now().map(_.language).filter(answer.associatedLanguages).getOrElse(answer.associatedLanguage)
+    tabs.find(_.language == language).map(_.language)
+  }
+
+  /** Shows the answer in `language` with `target` selected (an editor's «Show in original language»): an answer with
+    * modules of that language is shown as it is, any other converted as a tab click converts it.
+    */
+  def showLanguage(language: ProgrammingLanguage, target: StructurePath): Unit =
+    tabs.find(_.language == language).foreach { tab =>
+      shown.set(Some(ShownIn(language, target)))
+      if !underlyingVar.now().associatedLanguages(language) then conversion.switchTo(tab)
+    }
 
   def error: Option[EvaConversionFailure] = conversion.error
 
@@ -63,40 +127,62 @@ final case class EvaEditor(
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
     tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
 
-  /** A tab click sets the workbook's language when there is one (which then converts the answer), else converts. */
-  private def choose(tab: EvaEditorTab): Unit = language.fold(conversion.switchTo(tab))(_.set(tab.language))
+  /** A tab click shows an answer with modules of the tab's language in it ([[showLanguage]]); otherwise it sets the
+    * workbook's language when it names another one (which then converts the answer), else converts: the workbook's
+    * language may already name the tab's while the answer is in another one (a converted pseudo answer keeps its own
+    * language), and setting it unchanged converts nothing.
+    */
+  private def choose(tab: EvaEditorTab): Unit =
+    if underlyingVar.now().associatedLanguages.size > 1 && underlyingVar.now().associatedLanguages(tab.language) then
+      showLanguage(tab.language, StructurePath.program)
+    else language.filterNot(_.now() == tab.language).fold(conversion.switchTo(tab))(_.set(tab.language))
 
-  /** Choosing an editing mode shows the class diagram, which highlights what the mode edits. */
-  override def sideTabRequests: EventStream[String] = editor.flatMapSwitch {
-    case Some(diagram: EvaClassDiagramControls) => diagram.diagramRequests.mapTo(EditorClassDiagramSideTab.key)
-    case _ => EventStream.empty
+  /** The workbook's language `chosen`: shown where the answer has modules of it; a pseudo answer is not converted. */
+  private def follow(chosen: ProgrammingLanguage): Unit = underlyingVar.now() match {
+    case _: PseudoProgrammingState => ()
+    case answer if answer.associatedLanguages.size > 1 && answer.associatedLanguages(chosen) => showLanguage(chosen, StructurePath.program)
+    case _ => tabs.find(_.language == chosen).foreach(conversion.switchTo)
   }
 
-  override def sideTabs: Seq[HtmlTabElement[Any]] =
-    Seq(EditorConfigSideTab(editor, environment.labels), EditorClassDiagramSideTab(editor, environment.labels)) ++
-      environment.trace.map(EditorProgramOutputSideTab(underlyingVar.signal, environment, _))
+  /** Running a main method shows the program output. */
+  override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
 
+  override def sideTabs: Seq[HtmlTabElement[Any]] =
+    Seq(EditorConfigSideTab(editor, environment.labels)) ++
+      environment.trace.map(EditorProgramOutputSideTab(underlyingVar, environment, _, run))
+
+  /** The last language switch's failure or warnings, until the answer changes or the student closes it. */
   private def conversionNotice: Signal[Option[Element]] =
-    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
-      case (Some(result), prefix, texts) => EvaConversionFailure.of(result) match {
-        case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", s"$prefix: ${texts.describe(failure)}"))
-        // A successful switch may lose functionality; the details are technical, the heading localized.
-        case None => Option.when(result.conversionInfo.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
-          role := "status", strong(texts.warnings), result.conversionInfo.map(info => div(info.warningMsg))))
+    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion, environment.humanLanguage).map {
+      case (Some(result), prefix, texts, human) => EvaConversionFailure.of(result) match {
+        case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
+          span(s"$prefix: ${texts.describe(failure, human)}")))
+        // A successful switch may lose functionality: what it loses, under the heading.
+        case None => Option.when(result.notices.nonEmpty)(div(cls := "eva-editor__error eva-editor__error--warning",
+          role := "status", dismissButton, strong(texts.warnings), result.notices.map(message => div(message.message.getInLanguage(human)))))
       }
       case _ => None
     }
+
+  private def dismissButton: Element = button(typ := "button", cls := "eva-editor__dismiss", title <-- environment.labels.dismissNotice,
+    aria.label <-- environment.labels.dismissNotice, "×", onClick --> (_ => conversion.dismiss()))
 
   override def getDomElement(): Element = languageTabs.element(
     root = Seq(
       cls <-- selected.map(tab => "eva-editor editor-appearance" + tab.fold("")(_.css)),
       dataAttr("editor-theme") <-- appearance.theme,
       conversion.binders,
-      language.map(_.signal.distinct --> (chosen => tabs.find(_.language == chosen).foreach(conversion.switchTo))),
+      environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
+        main =>
+          trace.run(AnnotationRequest.RunMain(main))
+          mainRuns.emit(main)
+      }),
+      language.map(_.signal.distinct --> (follow(_))),
       onMountCallback(context => appearance.watch(context.owner))),
     header = Seq(cls := "eva-editor__toolbar",
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }),
-      child.maybe <-- conversionNotice),
+      child.maybe <-- conversionNotice,
+      child.maybe <-- pseudoDialog.element),
     panelModifiers = Seq(cls := "eva-editor__content"),
     // An editor for a single language offers no language choice.
     onlyWithChoice = true)

@@ -20,6 +20,8 @@ import it.evadid.vm.types.BeDataType.ListType
   * | `set` | `xs[i] = v` | `xs.set(i, v)`, `xs[i] = v` | `replace item (i + 1) of xs with v` |
   * | `append` | `xs.append(v)` | `xs.add(v)` | `add v to xs` |
   * | `length` | `len(xs)` | `xs.size()`, `xs.length` | `length of xs` |
+  * | `contains` | `x in xs` | `xs.contains(x)` | — |
+  * | [[from]] (a list or set's items) | `list(xs)` | `new ArrayList<>(xs)` | — |
   *
   * Indices count from 0; Snap's positions are translated where Snap is read and written.
   */
@@ -35,9 +37,11 @@ object ListFunctionality {
 
   /** The methods called on a list, by intrinsic, with their shared names. */
   private val methodNames: Map[BeIntrinsic, String] = Map(
-    BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length")
+    BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length",
+    BeIntrinsic.ListContains -> "contains", BeIntrinsic.ListIndexOf -> "index_of",
+    BeIntrinsic.ListRemoveAt -> "remove_at", BeIntrinsic.ListInsert -> "insert")
 
-  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled
+  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled + BeIntrinsic.ListFrom
 
   def isListOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
 
@@ -49,6 +53,10 @@ object ListFunctionality {
       case BeIntrinsic.ListSet => (List(index, variable("value", element)), None)
       case BeIntrinsic.ListAppend => (List(variable("value", element)), None)
       case BeIntrinsic.ListLength => (Nil, Some(BeDataType.Int))
+      case BeIntrinsic.ListContains => (List(variable("value", element)), Some(BeDataType.Boolean))
+      case BeIntrinsic.ListIndexOf => (List(variable("value", element)), Some(BeDataType.Int))
+      case BeIntrinsic.ListRemoveAt => (List(index), Some(element))
+      case BeIntrinsic.ListInsert => (List(index, variable("value", element)), None)
       case other => throw IllegalArgumentException(s"$other is not a list method")
     }
     BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,
@@ -65,8 +73,11 @@ object ListFunctionality {
     * in Python and Java, so `[1, 2]` is a list of `int`s; with other numbers they make a list of numbers.
     */
   def commonType(items: Seq[BeExpression]): BeDataType = {
-    def typeOf(item: BeExpression) = item match {
+    def typeOf(item: BeExpression): BeDataType = item match {
       case it.evadid.vm.code.usage.BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) if raw.trim.matches("-?[0-9]+") => BeDataType.Int
+      // A negated whole number, as the front ends read `-1`.
+      case call: BeFunctionCall if call.isOperator && call.arguments.size == 1 &&
+          call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "-" && typeOf(call.arguments.head) == BeDataType.Int => BeDataType.Int
       case _ => item.staticInformationExpression.staticType
     }
     items.map(typeOf).distinct match {
@@ -84,6 +95,18 @@ object ListFunctionality {
   def filled(length: BeExpression, value: BeExpression, element: BeDataType): BeFunctionCall = {
     val definition = constructor(BeIntrinsic.ListFilled, List(variable("length", BeDataType.Int), variable("value", element)), element)
     BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(List(length, value)).toMap)
+  }
+
+  /** A new list of the items of `collection`, a list or a set. */
+  def from(collection: BeExpression): BeFunctionCall = {
+    val source = collection.staticInformationExpression.staticType
+    val element = source match {
+      case ListType(item) => item
+      case BeDataType.SetType(item) => item
+      case _ => BeDataType.AnyType
+    }
+    val definition = constructor(BeIntrinsic.ListFrom, List(variable("items", source)), element)
+    BeFunctionCall(BeCallTarget.Constructor(definition), Map(definition.inputs.head -> collection))
   }
 
   /** `intrinsic` called on `list` with `arguments` (an index first for `get` and `set`). */

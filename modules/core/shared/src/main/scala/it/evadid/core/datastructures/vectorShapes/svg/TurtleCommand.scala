@@ -1,41 +1,42 @@
 package it.evadid.core.datastructures.vectorShapes.svg
 
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.types.BeDataType
-import it.evadid.vm.types.BeDataType.{Numeric as NumericType, String as StringType, Unit as UnitType}
+import it.evadid.vm.modules.TurtleFunctionality
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.naming.BeEntityName
 import upickle.default.*
 
-/** Typed drawing operations. Text aliases and argument lists are decoded at language boundaries. */
+/** Typed drawing operations. Text aliases and argument lists are decoded at language boundaries, by the operations of
+  * [[TurtleFunctionality]].
+  */
 sealed trait TurtleCommand[+T] derives ReadWriter {
   import TurtleCommand.*
 
   def name: BeEntityName = this match {
     case Unsupported(entityName, _, _) => entityName
     case Stitch(mode, _, _) => mode.name
-    case Forward(_) => canonicalNames("forward")
-    case Backward(_) => canonicalNames("backward")
-    case Left(_) => canonicalNames("left")
-    case Right(_) => canonicalNames("right")
-    case SetHeading(_) => canonicalNames("setheading")
-    case SetX(_) => canonicalNames("setx")
-    case SetY(_) => canonicalNames("sety")
-    case Dot(_) => canonicalNames("dot")
-    case PenSize(_) => canonicalNames("pensize")
-    case Speed(_) => canonicalNames("speed")
-    case Goto(_, _) => canonicalNames("goto")
-    case Towards(_, _) => canonicalNames("towards")
-    case ArcLeft(_, _) => canonicalNames("arc_left")
-    case ArcRight(_, _) => canonicalNames("arc_right")
-    case PenUp => canonicalNames("pen_up")
-    case PenDown => canonicalNames("pen_down")
-    case ShowTurtle => canonicalNames("showturtle")
-    case HideTurtle => canonicalNames("hideturtle")
-    case Home => canonicalNames("home")
-    case Reset => canonicalNames("reset")
-    case Clear => canonicalNames("clear")
-    case Circle(_, _, _) => canonicalNames("circle")
-    case Color(_) => canonicalNames("color")
+    case Forward(_) => TurtleFunctionality.name("forward")
+    case Backward(_) => TurtleFunctionality.name("backward")
+    case Left(_) => TurtleFunctionality.name("left")
+    case Right(_) => TurtleFunctionality.name("right")
+    case SetHeading(_) => TurtleFunctionality.name("setheading")
+    case SetX(_) => TurtleFunctionality.name("setx")
+    case SetY(_) => TurtleFunctionality.name("sety")
+    case Dot(_) => TurtleFunctionality.name("dot")
+    case PenSize(_) => TurtleFunctionality.name("pensize")
+    case Speed(_) => TurtleFunctionality.name("speed")
+    case Goto(_, _) => TurtleFunctionality.name("goto")
+    case Towards(_, _) => TurtleFunctionality.name("towards")
+    case ArcLeft(_, _) => TurtleFunctionality.name("arc_left")
+    case ArcRight(_, _) => TurtleFunctionality.name("arc_right")
+    case PenUp => TurtleFunctionality.name("pen_up")
+    case PenDown => TurtleFunctionality.name("pen_down")
+    case ShowTurtle => TurtleFunctionality.name("showturtle")
+    case HideTurtle => TurtleFunctionality.name("hideturtle")
+    case Home => TurtleFunctionality.name("home")
+    case Reset => TurtleFunctionality.name("reset")
+    case Clear => TurtleFunctionality.name("clear")
+    case Circle(_, _, _) => TurtleFunctionality.name("circle")
+    case Color(_) => TurtleFunctionality.name("color")
   }
 
   /** Derived argument views for VM observation/formatting, never separately stored state. */
@@ -111,7 +112,7 @@ enum TurtleStitchMode derives ReadWriter {
   @upickle.implicits.key("Trim") case Trim
   @upickle.implicits.key("StopRunning") case StopRunning
 
-  def name: BeEntityName = TurtleCommand.resolveCanonicalNames(this match {
+  def name: BeEntityName = TurtleFunctionality.name(this match {
     case Running => "running_stitch"
     case Cross => "cross_stitch"
     case Bean => "bean_stitch"
@@ -123,7 +124,7 @@ enum TurtleStitchMode derives ReadWriter {
     case Tie => "tie_stitch"
     case Trim => "trim_stitch"
     case StopRunning => "stop_running"
-  }).get
+  })
 }
 
 object TurtleCommand {
@@ -181,177 +182,13 @@ object TurtleCommand {
   case class Unsupported[+T](entityName: BeEntityName, numeric: Seq[T], text: Seq[String]) extends TurtleCommand[T] derives ReadWriter
 
 
-  private val canonicalNames: Map[String, BeEntityName] = List(
-    List("forward", "fd") -> "forward",
-    List("backward", "back", "bk") -> "backward",
-    List("left", "lt", "turn_left", "turnleft") -> "left",
-    List("right", "rt", "turn", "turn_right", "turnright") -> "right",
-    List("setheading", "seth", "set_heading") -> "setheading",
-    List("setx", "set_x", "setxposition") -> "setx",
-    List("sety", "set_y", "setyposition") -> "sety",
-    List("dot") -> "dot",
-    List("pensize", "setsize", "width") -> "pensize",
-    List("speed") -> "speed",
-    List("goto", "setpos", "setposition", "goto_x_y", "gotoxy") -> "goto",
-    List("towards") -> "towards",
-    List("arc", "arcleft", "arc_left") -> "arc_left",
-    List("arcright", "arc_right") -> "arc_right",
-    List("penup", "pu", "up", "pen_up") -> "pen_up",
-    List("pendown", "pd", "down", "pen_down") -> "pen_down",
-    List("showturtle", "st", "show_turtle") -> "showturtle",
-    List("hideturtle", "ht", "hide_turtle") -> "hideturtle",
-    List("home") -> "home",
-    List("reset") -> "reset",
-    List("clear", "clearscreen", "clear_screen") -> "clear",
-    List("circle") -> "circle",
-    List("color", "pencolor", "pen_color", "setcolor", "set_color") -> "color",
-    List("running_stitch", "runningstitch") -> "running_stitch",
-    List("cross_stitch", "crossstitch") -> "cross_stitch",
-    List("bean_stitch", "beanstitch") -> "bean_stitch",
-    List("zigzag_stitch", "zigzagstitch") -> "zigzag_stitch",
-    List("z_stitch", "zstitch") -> "z_stitch",
-    List("satin_stitch", "satinstitch") -> "satin_stitch",
-    List("tatami_stitch", "tatamistitch") -> "tatami_stitch",
-    List("jump_stitch", "jumpstitch") -> "jump_stitch",
-    List("tie_stitch", "tiestitch") -> "tie_stitch",
-    List("trim_stitch", "trimstitch", "trim") -> "trim_stitch",
-    List("stop_running", "stoprunning") -> "stop_running"
-  ).flatMap { (aliases, canonical) =>
-    val name = BeEntityName.fromUniversalNameInParts(canonical)
-    aliases.map(_ -> name)
-  }.toMap
-
-  /** Resolve a known turtle alias without constructing a temporary entity name.
-    * Only unqualified names and the explicit turtle/Turtle qualifier are recognized.
-    */
-  def resolveCanonicalNames(sourceName: String): Option[BeEntityName] = {
-    val source = sourceName.trim
-    val unqualified = source.split("\\.", -1).toList match {
-      case name :: Nil => Some(name)
-      case owner :: name :: Nil if owner == "turtle" || owner == "Turtle" => Some(name)
-      case _ => None
-    }
-    unqualified.flatMap { name =>
-      val normalized = name.toLowerCase.replace('-', '_')
-      canonicalNames.get(normalized).orElse(
-        canonicalNames.get(NamingStyle.fromAnyNotationToParts(name).mkString("_")))
-    }
-  }
-
-  def resolveCanonicalNames(name: BeEntityName): Option[BeEntityName] =
-    resolveCanonicalNames(name.universalInterpretation())
-
-  /** The same alias normalization is used for source occurrences and execution. */
-  def canonicalName(name: BeEntityName): BeEntityName = resolveCanonicalNames(name).getOrElse(name)
-
-  private type FunctionSignature = (String, List[(String, BeDataType)], Option[BeDataType])
-
-  private val turtleMethodSignatures: List[FunctionSignature] = List(
-    ("forward", List("distance" -> NumericType), Some(UnitType)),
-    ("backward", List("distance" -> NumericType), Some(UnitType)),
-    ("left", List("angle" -> NumericType), Some(UnitType)),
-    ("right", List("angle" -> NumericType), Some(UnitType)),
-    ("penUp", Nil, Some(UnitType)),
-    ("penDown", Nil, Some(UnitType)),
-    ("circle", List("radius" -> NumericType), Some(UnitType)),
-    ("goto", List("x" -> NumericType, "y" -> NumericType), Some(UnitType)),
-    ("setheading", List("angle" -> NumericType), Some(UnitType)),
-    ("speed", List("value" -> NumericType), Some(UnitType)),
-    ("color", List("value" -> StringType), Some(UnitType)),
-    ("pensize", List("width" -> NumericType), Some(UnitType)),
-    ("home", Nil, Some(UnitType)),
-    ("setx", List("x" -> NumericType), Some(UnitType)),
-    ("sety", List("y" -> NumericType), Some(UnitType)),
-    ("dot", List("size" -> NumericType), Some(UnitType)),
-    ("showturtle", Nil, Some(UnitType)),
-    ("hideturtle", Nil, Some(UnitType)),
-    ("reset", Nil, Some(UnitType)),
-    ("clear", Nil, Some(UnitType))
-  )
-
-  /** One shared, typed turtle definition; methods retain the canonical name objects. */
-  lazy val turtleClass: BeDefineClass = {
-    def variable(name: String, dataType: BeDataType): BeDefineVariable =
-      BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
-    val className = BeEntityName.fromUniversalNameInParts("turtle")
-    val signatures = turtleMethodSignatures.map { (alias, inputs, output) =>
-      BeDefineClass.MethodSignature(
-        resolveCanonicalNames(alias).getOrElse(throw IllegalArgumentException(s"Unknown turtle method: $alias")),
-        inputs.map((name, dataType) => variable(name, dataType)),
-        output.map(dataType => variable("result", dataType)))
-    }
-    val definition = BeDefineClass.withMethods(className, Nil, signatures)
-    definition.copy(methods = definition.methods.map(method => method.copy(
-      functionTypeInfo = method.functionTypeInfo.copy(funcType = BeDefineFunction.StaticMethod),
-      intrinsic = Some(BeIntrinsic.Turtle))))
-  }
-
-  def isTurtleMethod(definition: BeDefineFunction): Boolean =
-    definition.intrinsic.contains(BeIntrinsic.Turtle)
-
-  def resolveTurtleMethod(sourceName: String): Option[BeDefineFunction] =
-    resolveCanonicalNames(sourceName).flatMap { name =>
-      turtleClass.methods.find(_.functionTypeInfo.displayName == name)
-    }
-
-  def resolveTurtleMethod(name: BeEntityName): Option[BeDefineFunction] =
-    resolveTurtleMethod(name.universalInterpretation())
-
   def fromText[T: Fractional](name: String, args: Seq[T] = Nil, stringArgs: Seq[String] = Nil): TurtleCommand[T] =
     fromCall(BeEntityName.fromCodeString(name.trim.toLowerCase.replace('-', '_')), args, stringArgs)
 
-  def fromCall[T: Fractional](name: BeEntityName, args: Seq[T] = Nil, stringArgs: Seq[String] = Nil): TurtleCommand[T] = {
-    val normalized = canonicalName(name).universalInterpretation().trim.toLowerCase.replace('-', '_')
-    def one(make: T => TurtleCommand[T]): Option[TurtleCommand[T]] = if args.size == 1 && stringArgs.isEmpty then args.headOption.map(make) else None
-    def two(make: (T, T) => TurtleCommand[T]): Option[TurtleCommand[T]] = args match {
-      case Seq(first, second) if stringArgs.isEmpty => Some(make(first, second))
-      case _ => None
-    }
-    def noArgs(command: TurtleCommand[T]): Option[TurtleCommand[T]] = Option.when(args.isEmpty && stringArgs.isEmpty)(command)
-    def stitch(mode: TurtleStitchMode): Option[TurtleCommand[T]] = Some(Stitch(mode, args, stringArgs))
-    val decoded: Option[TurtleCommand[T]] = normalized match {
-      case "forward" => one(Forward(_))
-      case "backward" => one(Backward(_))
-      case "left" => one(Left(_))
-      case "right" => one(Right(_))
-      case "setheading" => one(SetHeading(_))
-      case "setx" => one(SetX(_))
-      case "sety" => one(SetY(_))
-      case "dot" => one(Dot(_))
-      case "pensize" => one(PenSize(_))
-      case "speed" => one(Speed(_))
-      case "goto" => two(Goto(_, _))
-      case "towards" => two(Towards(_, _))
-      case "arc_left" => two(ArcLeft(_, _))
-      case "arc_right" => two(ArcRight(_, _))
-      case "pen_up" => noArgs(PenUp)
-      case "pen_down" => noArgs(PenDown)
-      case "showturtle" => noArgs(ShowTurtle)
-      case "hideturtle" => noArgs(HideTurtle)
-      case "home" => noArgs(Home)
-      case "reset" => noArgs(Reset)
-      case "clear" => noArgs(Clear)
-      case "circle" => if args.nonEmpty && args.size <= 3 && stringArgs.isEmpty then args.headOption.map(radius => Circle(radius, args.lift(1), args.lift(2))) else None
-      case "color" =>
-        stringArgs.headOption.orElse {
-          if args.size >= 3 then {
-            val n = summon[Fractional[T]]
-            Some(s"rgb(${n.toDouble(args(0)).toInt},${n.toDouble(args(1)).toInt},${n.toDouble(args(2)).toInt})")
-          } else None
-        }.map(Color(_))
-      case "running_stitch" => stitch(TurtleStitchMode.Running)
-      case "cross_stitch" => stitch(TurtleStitchMode.Cross)
-      case "bean_stitch" => stitch(TurtleStitchMode.Bean)
-      case "zigzag_stitch" => stitch(TurtleStitchMode.Zigzag)
-      case "z_stitch" => stitch(TurtleStitchMode.Z)
-      case "satin_stitch" => stitch(TurtleStitchMode.Satin)
-      case "tatami_stitch" => stitch(TurtleStitchMode.Tatami)
-      case "jump_stitch" => stitch(TurtleStitchMode.Jump)
-      case "tie_stitch" => stitch(TurtleStitchMode.Tie)
-      case "trim_stitch" => stitch(TurtleStitchMode.Trim)
-      case "stop_running" => stitch(TurtleStitchMode.StopRunning)
-      case _ => None
-    }
-    decoded.getOrElse(Unsupported(name, args, stringArgs))
-  }
+  /** The drawing command of a call of `name` (any alias), or an unsupported command when no operation takes its
+    * arguments.
+    */
+  def fromCall[T: Fractional](name: BeEntityName, args: Seq[T] = Nil, stringArgs: Seq[String] = Nil): TurtleCommand[T] =
+    TurtleIntrinsics.operation(name.universalInterpretation()).flatMap(_.decode[T](args, stringArgs, summon[Fractional[T]]))
+      .getOrElse(Unsupported(name, args, stringArgs))
 }

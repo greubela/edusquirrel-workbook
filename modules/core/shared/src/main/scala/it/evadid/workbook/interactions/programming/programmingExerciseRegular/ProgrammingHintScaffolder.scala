@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
 import it.evadid.distribution.commandTypes.LLMCommands
-import it.evadid.vm.parsing.source.SourceParsing
 import it.evadid.util.logging.BasicLogger
 import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, GradingStatus, WorkbookInteractionGrader}
@@ -122,10 +121,11 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     Context(sourceLanguage, source, sourceLines, checks, latest, hiddenChecksPassed)
   }
 
-  /** The source language's name and the code it is discussed in. */
-  private def sourceOf(state: ProgrammingState): (String, String) = state match {
-    case value: ProgrammingStateJavaStructured => Java.name -> value.toString
-    case value: ProgrammingStatePythonStructured => Python.name -> value.toString
+  /** The source language's name and the code it is discussed in: a text-based program's module texts, separated by a
+    * blank line.
+    */
+  private def sourceOf(state: ProgrammingState): (String, String) = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+    case value: ProgrammingStateTextBased => value.associatedLanguage.name -> value.moduleTexts.mkString("\n\n")
     // Blocks and Snap projects are discussed as the Python they correspond to.
     case other => Python.name -> other.toPythonCode
   }
@@ -228,11 +228,7 @@ object ProgrammingHintScaffolder {
 
     def request(language: HumanLanguage, task: String, state: ProgrammingState): LLMCommands.FeedbackLlmRequest = {
       val unreadable = state.associatedLanguage match {
-        case Java => state.derivations.javaSource.readable.isLeft
-        case Python =>
-          val structure = SourceParsing.parse(source, SourceParsing.SourceLanguage.Python).structured
-          val lines = structure.codeLines
-          !structure.balanced || lines.indices.exists(i => lines(i).opensBlock && lines.lift(i + 1).forall(_.indent <= lines(i).indent))
+        case language @ (Java | Python) => it.evadid.vm.conversion.ProgrammingStateConverter.source(source, language).unreadable.nonEmpty
         case _ => false
       }
       val systemPrompt = if unreadable then tutorInstructions +

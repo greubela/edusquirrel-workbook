@@ -45,10 +45,11 @@ object UnknownDependencies {
       case definition: BeDefineVariable => definition.name
       case assignment: BeAssignVariable => assignment.target.name
       case loop: BeFor => loop.variable.name
+      case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable.name
       case definition: BeDefineClass => definition.name
     } ++ nodes.collect { case definition: BeDefineFunction => definition.inputs.map(_.name) }.flatten)
       .map(_.universalInterpretation()).toSet ++ Set("self", "this")
-    nodes.collect { case BeExpressionUnsupported(attributeSource(path), _, _) => path }
+    nodes.collect { case BeExpressionUnsupported(attributeSource(path), _, _, _) => path }
       .filterNot(path => bound(BeEntityName.fromCodeString(path.takeWhile(_ != '.')).universalInterpretation()))
       .map(path => UnknownAttribute(path.split('.').toSeq)).distinct
   }

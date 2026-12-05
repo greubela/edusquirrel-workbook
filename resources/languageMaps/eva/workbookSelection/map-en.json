@@ -37,7 +37,5 @@
   "evacuationTitle": "Evacuation with grid automata",
   "evacuationDescription": "Construct floors, compare locker and door layouts, and question evacuation models.",
   "embroideryPreviewTitle": "Embroidery machine – interactive turtle previews",
-  "embroideryPreviewDescription": "Program patterns directly in the editor, including conditionals and recursion. New edition in German and English.",
-  "2026GdP1Title": "2026GdP1 – Turtle graphics and program structure",
-  "2026GdP1Description": "Practise squares, loops, functions and parameters using Snap, Python or Java."
+  "embroideryPreviewDescription": "Program patterns directly in the editor, including conditionals and recursion. New edition in German and English."
 }

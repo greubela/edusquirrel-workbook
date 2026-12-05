@@ -1,24 +1,20 @@
 package it.evadid.server.http
 
-import it.evadid.server.BackendServer
+import it.evadid.server.{BackendServer, TestPlayServerConfig}
 
 import munit.{AnyFixture, FunSuite}
-import play.api.Mode
 import play.api.mvc.Results.*
-import play.core.server.{Server, ServerConfig}
+import play.core.server.Server
 import java.net.{URI, InetAddress}
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
-import java.util.Properties
 
 class ForwardedAddressSpec extends FunSuite {
   private val trustedProxies = List("127.0.0.1", "192.0.2.1")
 
   private def echoServer(trusted: String): Server = {
-    val properties = new Properties()
     // Use the same indexed property format as deployment/server/docker-compose.yml.
-    properties.setProperty("play.http.forwarded.version", "x-forwarded")
-    properties.setProperty("play.http.forwarded.trustedProxies.0", trusted)
-    val config = ServerConfig(port = Some(0), address = "127.0.0.1", mode = Mode.Test, properties = properties)
+    val config = TestPlayServerConfig("play.http.forwarded.version" -> "x-forwarded",
+      "play.http.forwarded.trustedProxies.0" -> trusted)
     BackendServer.createServer(config) { (action, _) =>
       { case _ => action { request =>
         Ok(request.connection.remoteAddress.getHostAddress)

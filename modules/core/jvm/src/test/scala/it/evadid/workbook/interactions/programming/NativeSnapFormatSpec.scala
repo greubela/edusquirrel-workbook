@@ -1,8 +1,9 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.dependencies.ProgrammingEnvironment
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
@@ -19,22 +20,39 @@ import upickle.default.{read, write}
   * program after native Snap has loaded and saved it. See [[NativeSnapFixtures]] for regeneration.
   */
 class NativeSnapFormatSpec extends FunSuite {
-  private def model(name: String): Document =
-    ProgrammingStateSnapScalaModel.fromRaw(NativeSnapFixtures.read(name)).model
+  /** XML files of a directory by file name, each read once and parsed once for the whole suite. */
+  private def projects(directory: java.nio.file.Path): Map[String, (String, ProgrammingStateSnapStructured)] = {
+    val files = Files.list(directory)
+    val names = try scala.jdk.CollectionConverters.IteratorHasAsScala(files.iterator()).asScala
+      .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally files.close()
+    names.map { name =>
+      val xml = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
+      name -> (xml, ProgrammingStateSnapStructured.fromRaw(xml, KnownDependencies.libraries))
+    }.toMap
+  }
+  private lazy val native = projects(NativeSnapFixtures.directory)
+  private lazy val published = projects(NativeSnapFixtures.embroideryProjects)
+  private def nativeState(name: String): ProgrammingStateSnapStructured = native(name)._2
+  private def model(name: String): Document = nativeState(name).model
   private def nodes(document: Document): Vector[SnapElement] = document.root +: document.root.descendants
-  private def python(state: ProgrammingState): String = state.toPythonStructured.toString
+  private def python(state: ProgrammingState): String = state.toPythonState.toString
+
+  test("native exports and published projects read losslessly, and the history codec drops only generated images") {
+    assert(published.nonEmpty, "The published Snap project fixtures must be present.")
+    val sources = native.toVector.map((name, project) => (name, project, true)) ++
+      published.toVector.map((name, project) => (s"published $name", project, false))
+    sources.foreach { case (name, (xml, state), savedNatively) =>
+      val document = state.model
+      assertEquals(document.toXml, xml, s"$name: the model writes back exactly what was saved")
+      assertEquals(read[Document](write(document)), document, name)
+      assertEquals(read[ProgrammingStateSnapStructured](write(state)).model.toXml,
+        it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml), name)
+      assert(document.project.exists(_.scenes.nonEmpty), name)
+      if savedNatively then assert(document.project.exists(_.app.exists(_.startsWith("Snap!"))), s"$name: saved by the bundled editor")
+    }
+  }
 
   NativeSnapFixtures.all.foreach { name =>
-    test(s"$name: native XML reads losslessly and its history codec round-trips") {
-      val xml = NativeSnapFixtures.read(name)
-      val document = model(name)
-      assertEquals(document.toXml, xml, "the model writes back exactly what the editor saved")
-      assertEquals(read[Document](write(document)), document)
-      val state = ProgrammingStateSnapScalaModel(document, Set.empty)
-      assertEquals(read[ProgrammingStateSnapScalaModel](write(state)).toSnapXml, it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml))
-      assert(document.project.exists(_.app.exists(_.startsWith("Snap!"))), "saved by the bundled editor")
-    }
-
     test(s"$name: every native element has a typed node and every closed-vocabulary attribute a typed value") {
       val document = model(name)
       assertEquals(nodes(document).collect { case e: Extension => e.element.tag }.distinct, Vector.empty[String])
@@ -57,40 +75,37 @@ class NativeSnapFormatSpec extends FunSuite {
 
   test("our writer's programs mean the same program after the native editor saved them") {
     NativeSnapFixtures.programs.foreach { (name, program) =>
-      val ours = program.toSnapScalaModel
-      val native = ProgrammingState.fromRaw(NativeSnapFixtures.read(s"$name.xml"), SnapLanguage)
-      assertEquals(python(native), python(ours), name)
-      assertEquals(SnapCustomBlockRules.obsoleteCalls(native.toSnapXml), Nil, s"$name: every call resolves natively")
+      val ours = program.toSnapStructured
+      val (xml, saved) = native(s"$name.xml")
+      assertEquals(python(saved), python(ours), name)
+      assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, s"$name: every call resolves natively")
     }
   }
 
-  test("the native editor keeps the type headers, so types at function boundaries and of variables survive it") {
-    val native = ProgrammingState.fromRaw(NativeSnapFixtures.read("java-types.xml"), SnapLanguage)
-    val java = native.toJavaStructured.toString
-    Seq("static int count", "static double size", "static int twice(int n)", "static void koch(double laenge, int tiefe)")
+  test("the native editor keeps the meta information header, so types at function boundaries and of variables survive it") {
+    val java = nativeState("java-types.xml").toJavaState.toString
+    Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static void koch(double laenge, int tiefe)")
       .foreach(signature => assert(java.contains(signature), s"$signature after the native editor saved it:\n$java"))
+    val locals = python(nativeState("py-local-types.xml"))
+    Seq("def spiral(size: int, turns: int):", "    step: int = size * 2", "    done: bool = False", "    for k in range(turns):")
+      .foreach(line => assert(locals.contains(line), s"$line after the native editor saved it:\n$locals"))
   }
 
   test("every native export draws the same turtle commands through its Python conversion") {
     def commands(state: ProgrammingState) =
-      ProgramAnalysis.of(state, ProgrammingEnvironment.all).turtle.map(_.commands)
-    NativeSnapFixtures.all.foreach { name =>
-      val native = ProgrammingState.fromRaw(NativeSnapFixtures.read(name), SnapLanguage)
-      val analysis = ProgramAnalysis.of(native, ProgrammingEnvironment.all)
+      ProgramAnalysis.of(state).turtle.map(_.commands)
+    native.foreach { case (name, (_, state)) =>
+      val analysis = ProgramAnalysis.of(state)
       analysis.python.foreach { code =>
-        assertEquals(commands(ProgrammingState.fromRaw(code, Python)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
+        assertEquals(commands(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)), analysis.turtle.map(_.commands), s"$name via Python:\n$code")
       }
     }
   }
 
   test("published projects mean the same program before and after the native editor saved them") {
-    val published = Files.list(NativeSnapFixtures.embroideryProjects)
-    val names = try scala.jdk.CollectionConverters.IteratorHasAsScala(published.iterator()).asScala
-      .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally published.close()
-    names.foreach { name =>
-      val original = ProgrammingState.fromRaw(Files.readString(NativeSnapFixtures.embroideryProjects.resolve(name), StandardCharsets.UTF_8), SnapLanguage)
+    published.foreach { case (name, (_, original)) =>
       val before = scala.util.Try(python(original)).toEither
-      val after = scala.util.Try(python(ProgrammingState.fromRaw(NativeSnapFixtures.read(name), SnapLanguage))).toEither
+      val after = scala.util.Try(python(nativeState(name))).toEither
       before match {
         case Right(source) => assertEquals(after, Right(source), name)
         case Left(error: it.evadid.vm.code.errors.ProgrammingConversionException) =>
@@ -126,7 +141,7 @@ class NativeSnapFormatSpec extends FunSuite {
   }
 
   test("definitions saved in a sprite are sprite-local, and the Python writer does not claim them") {
-    val xml = NativeSnapFixtures.read("features.xml")
+    val (xml, _) = native("features.xml")
     assertEquals(SnapCustomBlockRules.globalDefinitions(xml).map(_.spec), List("double %n", "is big %x", "when ready"))
     val local = SnapCustomBlockRules.localDefinitions(xml)
     assertEquals(local.map(block => (block.spec, block.isGlobal, block.category)), List(("stitch twice", false, BlockCategory.Embroidery)))

@@ -1,7 +1,9 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
 /**
- * Scala.js data model mirroring the TurtleStitch/Snap! project XML structure.
+ * The program view of a Snap document ([[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document]],
+ * the state's form), mapped by [[TurtleStitchModelMapper]] inside Snap's frontend only. It holds what the document
+ * holds and no meta information: that stays the state's [[it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation]].
  *
  * Important upstream references in TurtleStitch/Snap (for compatibility audits):
  * - `src/scenes.js`: `Project` / `Scene` constructors (lines ~65 and ~114).
@@ -12,7 +14,7 @@ package it.evadid.vm.conversion.turtlestitchexpression
  *   `ScriptsMorph.prototype.toXML` (line ~2424),
  *   `BlockMorph.prototype.toScriptXML` / `toBlockXML` (line ~2436+).
  */
-object TurtleStitchProgramModel {
+private[vm] object TurtleStitchProgramModel {
 
   /**
    * Mirrors `<project ...>` and multi-scene support in Snap/TurtleStitch.
@@ -40,10 +42,6 @@ object TurtleStitchProgramModel {
 
     /** Every block in scripts and definition bodies, nested blocks included. */
     def allBlocks: Vector[BlockLike] = (scripts ++ customDefinitions.flatMap(_.body)).flatMap(_.blocks).flatMap(_.withNested)
-
-    /** The program variables' types the scenes' code-mapping headers keep ([[it.evadid.vm.conversion.snapexpression.SnapTypeHeaders]]). */
-    def variableTypes: Map[String, it.evadid.vm.types.BeDataType] = scenes.flatMap(_.headers.get(
-      it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.VariablesKey)).map(it.evadid.vm.conversion.snapexpression.SnapTypeHeaders.parseVariablesHeader).foldLeft(Map.empty)(_ ++ _)
 
     /** Variables of every scene, stage and sprite. */
     def variables: Vector[Variable] = scenes.flatMap(scene =>

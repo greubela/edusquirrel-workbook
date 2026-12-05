@@ -33,5 +33,5 @@ final case class BlockFeedbackRequest(
     def pythonSource: String =
         pythonSourceOverride
           .map(_.replace("\r\n", "\n"))
-                    .getOrElse(studentCodePython.structureInfo.toStringInLanguage(AppLanguage.Python, humanLanguage, true))
+                    .getOrElse(it.evadid.vm.conversion.ProgrammingStateConverter.fragment(studentCodePython, it.evadid.core.datastructures.language.AppLanguage.Python, humanLanguage, withoutUnparsable = true))
 }

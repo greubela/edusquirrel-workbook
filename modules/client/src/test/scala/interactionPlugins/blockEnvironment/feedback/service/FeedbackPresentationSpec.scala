@@ -1,7 +1,7 @@
 package interactionPlugins.blockEnvironment.feedback.service
 
-import it.evadid.vm.parsing.source.SourceParsing
-import it.evadid.vm.parsing.source.SourceParsing.SourceLanguage
+import it.evadid.vm.BeProgram
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -15,6 +15,9 @@ import it.evadid.vm.code.others.BeStartProgram
 import munit.FunSuite
 
 final class FeedbackPresentationSpec extends FunSuite:
+  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
+    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+      Set.empty)).orThrow.expression)
   private val maximumSource =
     """def maximum(xs):
       |    m = xs[0]
@@ -30,7 +33,7 @@ final class FeedbackPresentationSpec extends FunSuite:
         AppLanguage.English -> "Return the maximum value in the list.",
         AppLanguage.German -> "Gib den größten Wert der Liste zurück."
       )),
-      studentCodePython = BeStartProgram(SourceParsing.parse(maximumSource, SourceLanguage.Python).parsed().details.codeExpression),
+      studentCodePython = python(maximumSource).fullProgram,
       pythonSourceOverride = Some(maximumSource),
       submissionNr = 1,
       config = BlockFeedbackConfig(enableUnitTests = true),
@@ -64,7 +67,7 @@ final class FeedbackPresentationSpec extends FunSuite:
 
   test("native block programs keep their block-model warnings") {
     val nativeRequest = request().copy(
-      studentCodePython = BeStartProgram(SourceParsing.parse("print(1)", SourceLanguage.Python).parsed().details.codeExpression),
+      studentCodePython = python("print(1)").fullProgram,
       pythonSourceOverride = None
     )
     val warning = vmWarnings.head
@@ -99,6 +102,17 @@ final class FeedbackPresentationSpec extends FunSuite:
       assert(feedback.allTestsPassed)
       assertEquals(feedback.status, FeedbackStatus.FINISHED)
     }
+  }
+
+  test("cleanup notes read the code's tree: the unused imported name, with never called functions left out") {
+    val source = "from math import floor, ceil\n\ndef unused():\n    return ceil(1)\n\n" +
+      "def pairs(xs):\n    # pairs.append(x)\n    result = []\n    for x in xs:\n        for y in xs:\n            result.append((x, y))\n    return result\n\nprint(pairs([floor(1.5)]))\n"
+    val script = request().copy(pythonSourceOverride = Some(source), config = BlockFeedbackConfig(enableUnitTests = true, isScriptExercise = true))
+    val hint = BlockFeedbackFeedbackBuilder.buildFeedback(script, plan, success, Nil, Nil).displayHints.mkString("\n")
+    assert(hint.contains("1. A small cleanup: Unused import on line 1: 'ceil'"), hint)
+    assert(hint.contains("2. You could simplify nested loops with list comprehensions"), hint)
+    val german = BlockFeedbackFeedbackBuilder.buildFeedback(script.copy(humanLanguage = AppLanguage.German), plan, success, Nil, Nil)
+    assert(german.displayHints.mkString.contains("Nicht verwendeter Import in Zeile 1: 'ceil'"), german.displayHints.mkString)
   }
 
   test("passing test rows do not hide a runtime error") {

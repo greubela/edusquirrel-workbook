@@ -8,27 +8,32 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
 import it.evadid.workbook.elements.display.ContentDisplay
-import it.evadid.workbook.interactions.programming.ProgrammingExerciseEnvironment
+import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 
-/** The single way workbook renderers create Eva: page logging, localized labels, the display language, the
-  * exercise's programming environment and its id, which names project downloads.
+/** The single way workbook renderers create Eva: page logging, localized labels, the display language and the
+  * exercise's id, which names project downloads.
   */
 object WorkbookEvaEditor {
-  type Exercise[F <: InteractionFormat] = WorkbookInteractionElement[F] & ProgrammingExerciseEnvironment
-
-  def environment[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F])(using InteractionFormat.State[F] =:= ProgrammingState): EvaEditorEnvironment =
+  /** Eva's environment for `exercise`: structure editors write commits that leave drafts as MINOR changes, an opened
+    * answer's definition order as a TEMPORARY one, and commit their drafts when the controller asks for the committed
+    * answer (before grading or running).
+    */
+  def environment[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F])(using programs: InteractionFormat.State[F] =:= ProgrammingState): EvaEditorEnvironment =
     EvaEditorEnvironment(
       fullInfo.loggerSystemInfo.uiAndDomLogger,
       EvaEditorLabels.fromContent(fullInfo.signals.textSignal),
       fullInfo.signals.currentLanguage,
-      exercise.environment,
-      exercise.elementId,
+      it.evadid.homepage.webElements.editor.code.EditorMode.InExercise(exercise),
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
-      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)))
+      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)),
+      Some(programs(exercise.defaultValue)),
+      partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
+      temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),
+      commitRequests = fullInfo.interactions.commitRequests(exercise))
 
-  def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: Exercise[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
+  def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
       (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
     EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(fullInfo.homepage.programmingLanguage))
 

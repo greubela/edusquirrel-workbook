@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -31,10 +32,11 @@ class SessionFileJourneySpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
   private val user = AllUserInfo.createNewUser("Student", "journey@example.invalid", UserConfig(Nil, false))
   private val square = TurtleGraphic.TurtleGraphicProgram(
-    ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python, TurtleRecreateShapeInteraction.defaultDependencies).toBeExpression.turtleCommandExecutionInfo.completedCommands)
   /** A square drawn by a reporter and a predicate. */
   private val program = ProgrammingState.fromRaw("def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n" +
-    "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n", Python)
+    "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n", Python,
+    TurtleRecreateShapeInteraction.defaultDependencies)
 
   private def workbook(): AllWorkbookInfo = {
     val interactions = List(TurtleRecreateShapeInteraction("square", ProgrammingState.fromRaw("pass\n", Python), square), TextInteraction("note"))
@@ -76,7 +78,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   test("a downloaded session file continues in a fresh page with nobody signed in: user, workbook, answers and grading") {
     val first = client(Some(workbook()), Some(user))
-    val answer: ProgrammingState = program.toSnapScalaModel
+    val answer: ProgrammingState = program.toSnapStructured
     first.interactions.setStateFromUserInteraction(interaction(first, "square").asInstanceOf[TurtleRecreateShapeInteraction],
       answer, UpdateImportance.MAJOR)
     first.interactions.setStateFromUserInteraction(interaction(first, "note").asInstanceOf[TextInteraction], "my reasoning", UpdateImportance.MAJOR)
@@ -95,7 +97,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
           .flatMap(_ => second.interactions.feedback(restored).getOrCalculateGrading(forceGrading = true)).map { graded =>
           assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Correct, "the restored reporter answer still draws the square")
           List(Python, Java).foreach { language =>
-            val converted = second.interactions.currentValue(restored).convertToLanguage(language).finalState.get
+            val converted = ProgrammingStateConverter.convertToLanguage(second.interactions.currentValue(restored), language).toOption.get
             assertEquals(converted.toBeExpression.turtleCommandExecutionInfo.completedCommands, square.toTurtleProgram.toList, language.toString)
           }
         }

@@ -17,7 +17,10 @@ object StringLiteral {
     * literals are their source text.
     */
   def content(literal: String): String =
-    if !isQuoted(literal) then literal
+    if literal.length >= 6 && (literal.startsWith("\"\"\"") && literal.endsWith("\"\"\"") ||
+        literal.startsWith("'''") && literal.endsWith("'''")) then
+      content(literal.head.toString + literal.substring(3, literal.length - 3) + literal.last)
+    else if !isQuoted(literal) then literal
     else escapeSequence.replaceAllIn(literal.substring(1, literal.length - 1), escape => scala.util.matching.Regex.quoteReplacement(
       escape.group(1) match {
         case "n" => "\n"
