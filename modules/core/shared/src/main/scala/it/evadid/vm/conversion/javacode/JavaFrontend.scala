@@ -15,7 +15,8 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   * compilation unit (the whole text) per program. Each layer's patterns are one ordered list ([[normalizing]],
   * [[adjusting]]; all of them: [[patterns]]).
   *
-  *  - Normalized: [[NormalizeJava]], then classes' starts and static members as global code
+  *  - Normalized: [[NormalizeJava]], then methods declared inside methods as methods of their own ([[LiftNestedMethods]]),
+  *    then classes' starts and static members as global code
   *    ([[MoveMainMethodsToGlobalCode]]). Text comparisons keep Java's spelling (`equals`, `isEmpty`), which its writer writes.
   *  - Adjusted: text comparisons as the shared operators ([[TextComparisonsToOperators]]), then [[AdjustJavaUnsupported]].
   *  - Lowered: [[JavaToNeutral]], then Java's spellings of built-ins ([[ReadIntrinsicCalls]]).
@@ -45,7 +46,8 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The Normalized layer, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,
-    Vector(ProgramPattern(MoveMainMethodsToGlobalCode.info, MoveMainMethodsToGlobalCode[Normalized](_))))
+    Vector(ProgramPattern(LiftNestedMethods[Normalized]()),
+      ProgramPattern(MoveMainMethodsToGlobalCode.info, MoveMainMethodsToGlobalCode[Normalized](_))))
 
   /** The Adjusted layer, in order. */
   val adjusting: LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
