@@ -38,7 +38,7 @@ final class PythonComponentLanguage(dialogLabels: PythonEditorLabels) extends Co
     val whole = CodeComponentNavigation.Position(Mode.Class, Some(module))
     def started(owner: UmlClass => Boolean, name: String) = shown.diagram.classes.find(owner)
       .flatMap(_.functions.find(_.name == name)).fold(whole)(found => CodeComponentNavigation.Position(Mode.Function, Some(found.key)))
-    ProgramEntryPoint.python(shown.program) match {
+    ProgramEntryPoint.python(shown.program.state) match {
       case ProgramEntryPoint.Python.Function(function) => started(_.key == module, function.name)
       case ProgramEntryPoint.Python.Method(className, function) => started(_.sourceKey == className, function.name)
       case ProgramEntryPoint.Python.Module => whole

@@ -16,7 +16,7 @@ private[conversion] object JavaUmlDiagram {
     * statements, methods and static fields) is a box of its own before the classes ([[moduleBox]]).
     */
   def apply(state: ProgrammingStateTextBased): UmlClassDiagram = {
-    val modules = state.singleModules.flatMap(single => single.definedClasses.toSeq.map((key, code) => (key, code, single.modules.head.id)))
+    val modules = state.singleModules.flatMap(single => single.definedClasses.toSeq.map((key, code) => (key, code, single.module.id)))
       .distinctBy(_._1).map { (sourceKey, code, id) =>
         val read = diagram(code)
         if read.classes.isEmpty then UmlClassDiagram(Seq(UmlClass(sourceKey, sourceKey.universalInterpretation(), code.trim, isAbstract = false,
@@ -33,8 +33,8 @@ private[conversion] object JavaUmlDiagram {
   /** The box of the module code of the `.jsh` module `single`, stored as [[PythonMethodEditing.module]]: named `Main`
     * (the class Java's global code runs in), else, when a box has that name (`taken`), after its module.
     */
-  private def moduleBox(single: ProgrammingStateTextBased, taken: Set[String]): UmlClass = {
-    val id = single.modules.head.id
+  private def moduleBox(single: ProgrammingStateTextBased.SingleModule, taken: Set[String]): UmlClass = {
+    val id = single.module.id
     val code = single.mainScript
     val view = ProgrammingStateConverter.source(code, Java)
     val name = if !taken("Main") then "Main" else moduleName(id, taken)

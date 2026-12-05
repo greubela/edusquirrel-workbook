@@ -62,7 +62,7 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(applied(java, Python),
       Vector("Python defines one function per name: the overload draw(size) is written as draw_1 and stays so."))
     val python = converted(java, Python).orThrow.asInstanceOf[ProgrammingStateTextBased]
-    assert(python.text.contains("def draw_1(size: int):") && python.text.contains("draw_1(5)"), python.text)
+    assert(python.moduleTexts.head.contains("def draw_1(size: int):") && python.moduleTexts.head.contains("draw_1(5)"), python.moduleTexts.head)
     assertEquals(applied(python, Python), Vector.empty, "the written names need no renaming")
     assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
   }

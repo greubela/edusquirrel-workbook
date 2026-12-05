@@ -4,7 +4,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceLines, SourceSpan}
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 
 /** Warnings at the spans reading records: what it cannot represent and what binding leaves unsupported. */
 private[analysis] object ParsedSourceWarnings {
@@ -13,12 +13,12 @@ private[analysis] object ParsedSourceWarnings {
     SourceWarning(kind, subject, lines.line(span.start), lines.column(span.start), lines.line(span.end), lines.column(span.end))
   }
 
-  /** `syntaxWarnings` of `state`'s text, then the parts reading keeps unsupported or unreadable
+  /** `syntaxWarnings` of `module`'s text, then the parts reading keeps unsupported or unreadable
     * ([[ProgrammingStateConverter.unsupportedParts]]), each warning once, then the placeholders binding to the state's
     * dependencies made where reading had a supported form ([[bound]]).
     */
-  def located(state: ProgrammingStateTextBased, syntaxWarnings: Seq[SourceWarning]): Seq[SourceWarning] = {
-    val text = state.text
+  def located(module: SingleModule, syntaxWarnings: Seq[SourceWarning]): Seq[SourceWarning] = {
+    val (state, text) = (module.state, module.text)
     val known = (syntaxWarnings ++ ProgrammingStateConverter.unsupportedParts(state).map(part => at(text,
       if part.unreadable then SourceWarning.Kind.Unreadable else SourceWarning.Kind.Unsupported, part.label, part.span))).distinct
     known ++ ProgrammingStateConverter.read(state).toOption.toSeq.flatMap(read => bound(text, read.sourceOrigins, known))

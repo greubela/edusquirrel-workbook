@@ -49,7 +49,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   private final class Opened(text: String) {
     val state: Var[ProgrammingStateTextBased] = Var(ProgrammingStateTextBased.fromRaw(text, Python))
     val written: Var[Vector[String]] = Var(Vector.empty)
-    private val temporary = state.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => { written.update(_ :+ next.text); next })
+    private val temporary = state.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => { written.update(_ :+ next.moduleTexts.head); next })
     val component: CodeComponentEditor = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
       config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
       temporaryAnswer = Some(temporary))
@@ -69,8 +69,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(opened.component)) { root =>
       eventually(opened.written.now().nonEmpty, "the ordered answer is written").flatMap(_ => later(100)).map { _ =>
         assertEquals(opened.written.now(), Vector(ordered), "written once")
-        assertEquals(opened.state.now().text, ordered)
-        assertEquals(opened.component.state.now().fullProgram.text, ordered, "the editor shows the ordered answer")
+        assertEquals(opened.state.now().moduleTexts, Vector(ordered))
+        assertEquals(opened.component.state.now().fullProgram.moduleTexts, Vector(ordered), "the editor shows the ordered answer")
       }
     }
   }
@@ -78,7 +78,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   test("without a TEMPORARY answer, an opened answer is not reordered") {
     val text = "print(1)\n\nclass Box:\n    pass\n\nprint(Box())"
     val state = Var(ProgrammingStateTextBased.fromRaw(text, Python))
-    mountedAsync(view(editor(state)))(_ => later(200).map(_ => assertEquals(state.now().text, text)))
+    mountedAsync(view(editor(state)))(_ => later(200).map(_ => assertEquals(state.now().moduleTexts, Vector(text))))
   }
 
   test("an opened answer already in definition order, or one that cannot be ordered, is not written") {
@@ -161,7 +161,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       click(entry(root, "+main1()"))
       assertEquals(shows, (List("Function"), "main1", "def main1():\n    forward(10)"))
       typeInto(field, "def main2():\n    forward(10)")
-      eventually(state.now().text.contains("def main2():"), "the rename commits")
+      eventually(state.now().moduleTexts.head.contains("def main2():"), "the rename commits")
         .flatMap(_ => eventually(shows._2 == "main2", s"the renamed function stays shown: $shows"))
         .map(_ => assertEquals(shows, (List("Function"), "main2", "def main2():\n    forward(10)")))
     }
@@ -325,7 +325,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       assert(isDisabled(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML")), "the unfinished draft keeps its editor")
       // Finished, it reads: the module code's draft, which commits after the pause and runs.
       typeInto(field, valueOf(field).replace("turtle.forward(", "turtle.forward(100)"))
-      eventually(state.now().asInstanceOf[ProgrammingStateTextBased].text.startsWith("import turtle\ndef main():\n    turtle.forward(100)"),
+      eventually(state.now().asInstanceOf[ProgrammingStateTextBased].moduleTexts.head.startsWith("import turtle\ndef main():\n    turtle.forward(100)"),
         s"the import commits: ${state.now()}", attempts = 1000)
     }.flatMap { _ =>
       mode("UML")
@@ -350,7 +350,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       component.state.update(_.withText("def main():\n    forward(20)\nmain()\n"))
       assertEquals(shows, ("(Analysing changes)", false))
       click(button)
-      eventually(state.now().text.contains("forward(20)"), "the click commits the drafts")
+      eventually(state.now().moduleTexts.head.contains("forward(20)"), "the click commits the drafts")
         .flatMap(_ => eventually(shows == ("No unsaved changes", true), "nothing is left to commit"))
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }

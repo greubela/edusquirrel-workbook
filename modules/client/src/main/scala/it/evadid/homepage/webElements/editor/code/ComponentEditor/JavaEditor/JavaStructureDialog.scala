@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.Jav
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 
 import scala.collection.immutable.VectorMap
 
@@ -23,7 +23,7 @@ import scala.collection.immutable.VectorMap
   * new entry to `show`.
   */
 final class JavaStructureDialog(
-    state: Var[ProgrammingStateTextBased],
+    state: Var[SingleModule],
     labels: JavaEditorLabels,
     show: Observer[UmlEntityKey],
     removingShown: Signal[Boolean],
@@ -35,7 +35,7 @@ final class JavaStructureDialog(
 
   /** Shows the class stored under `className` or, when `functionCode` names one, its function. */
   private def reveal(className: BeEntityName, functionCode: Option[String]): Unit =
-    ProgrammingStateConverter.umlDiagram(state.now()).editable.key(className, functionCode).foreach(show.onNext)
+    ProgrammingStateConverter.umlDiagram(state.now().state).editable.key(className, functionCode).foreach(show.onNext)
 
   override def addClass: Action = Action(labels(Key.AddClass), () => addClassDialog())
 
@@ -58,7 +58,7 @@ final class JavaStructureDialog(
     }
 
   private def deleteFunction(className: BeEntityName, key: UmlEntityKey): Unit =
-    for code <- state.now().definedClasses.get(className); entity <- ProgrammingStateConverter.umlDiagram(state.now()).entity(key);
+    for code <- state.now().definedClasses.get(className); entity <- ProgrammingStateConverter.umlDiagram(state.now().state).entity(key);
       owner <- ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.programClasses.headOption;
       method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
       state.update(current => current.withClasses(current.definedClasses.updated(className,
@@ -161,7 +161,7 @@ final class JavaStructureDialog(
     } {
       val edited = insertMethod(text, target, methodDeclaration(fields.returnType.trim, name, fields.parameters.trim, fields.isStatic))
       val next = current.withClasses(current.definedClasses.updated(className, edited))
-      if parses(next.toString) then {
+      if parses(next.text) then {
         state.set(next)
         close()
         reveal(className, discover(edited).flatMap(_.functions)

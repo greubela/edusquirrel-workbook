@@ -34,8 +34,8 @@ cannot represent is unsupported, and everything a `ProgrammingStateBeExpression`
 a writing pattern changes it with a warning; any other loss is a parser or writer bug (`CrossLanguageRoundTripSpec`,
 `CorpusRoundTripSpec`).
 
-States carry their `availableDependencies` (persisted by registry name, a custom definition in full); edits (`withText`,
-`withOwners`, `withClasses`, `mergeInto`, Snap's `withModel`, `updateDependencies`) and all three converters keep them, and views read them from the state instead of
+States carry their `availableDependencies` (persisted by registry name, a custom definition in full); edits (a module's
+`withText`, `withOwners`, `withClasses`, `mergeInto`, Snap's `withModel`, `updateDependencies`) and all three converters keep them, and views read them from the state instead of
 re-analysing code.
 
 ### States and what converts to them

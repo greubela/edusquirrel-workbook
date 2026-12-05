@@ -586,9 +586,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field(root), edited)
       eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft").flatMap { _ =>
         val current = component.state.now()
-        assertEquals(ProgramCommits.sizes(current.fullProgram, current.uncommittedChanges), Map(ProgramCommits.ownerPath(main) -> CommitSize.Easy),
+        assertEquals(ProgramCommits.sizes(current.focused, current.uncommittedChanges), Map(ProgramCommits.ownerPath(main) -> CommitSize.Easy),
           "an addition to the class, not an impossible draft of the next method")
-        val marked = UncommittedChanges.of(Java, current.fullProgram.text, current.definedClasses.toSeq, current.written).spans
+        val marked = UncommittedChanges.of(Java, current.focused.text, current.definedClasses.toSeq, current.written).spans
         assertEquals(marked.map(span => (span.kind, current.text.substring(span.shown.start.offset, span.shown.end.offset).trim)),
           Vector((SourceDiff.Kind.Added, members.trim)), "the new members are marked as added where they are shown")
         assertEquals(marked.map(_.shown.start.line), Vector(6))
@@ -673,7 +673,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
           assert(valueOf(field(root)).startsWith("static int doubled(int x)"), valueOf(field(root)))
           click(entry(root, "Helper"))
           typeInto(field(root), helperClass.replace("class Helper", "class Tool"))
-          eventually(component.state.now().fullProgram.text.contains("class Tool"), "the class rename commits")
+          eventually(component.state.now().fullProgram.moduleTexts.exists(_.contains("class Tool")), "the class rename commits")
         }.flatMap(_ => eventually(heading(root) == "class Tool", "the renamed class stays shown"))
         .map(_ => assertEquals(shows(root, component), (List("Class"), "Class view", "class Tool", "Tool")))
     }
@@ -697,7 +697,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val component = central.editor()
     val hint = english("codecomponenteditor-commithint")
     /** Main's method `main` as `body` in the program the editor shows. */
-    def drafting(body: String): Unit = component.state.update(current => current.withText(current.fullProgram.text.replace("forward(10);", body)))
+    def drafting(body: String): Unit = component.state.update(current => current.withText(current.focused.text.replace("forward(10);", body)))
     mountedAsync(view(component)) { root =>
       assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
       assertEquals(commitExplained(root), (hint, ""))

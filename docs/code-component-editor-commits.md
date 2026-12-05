@@ -16,8 +16,8 @@ final case class CodeComponentEditorState(
     clashing: Option[String] = None)        // a rename's derived path another module has (not persisted)
 ```
 
-- **Several modules:** the editors edit one module at a time (`focused`, a one-module program the drafts and all commit
-  logic are keyed in); the class diagram is the union of all modules' classes (`diagram`, `whole`; Python's module box
+- **Several modules:** the editors edit one module at a time (`focused`, a `ProgrammingStateTextBased.SingleModule`: one
+  text and its owners, which the drafts and all commit logic are keyed in; a whole program has `moduleTexts`); the class diagram is the union of all modules' classes (`diagram`, `whole`; Python's module box
   is `ProgrammingStateTextBased.scriptModule`'s; every module holding module code, `SourceKind.holdsModuleCode`, has
   its box: Python's modules and a `.jsh` module's loose statements, written back as loose statements without a class).
   Choosing a class of another module commits the drafts, then focuses its module (`CodeComponentSelection`,

@@ -10,7 +10,7 @@ class LocatedSourceWarningsSpec extends FunSuite {
   test("identical unknown calls in nested Python blocks have distinct original positions") {
     val text = "\r\n\tdef f():\r\n\t\tmissing(1)\r\n\t\tmissing(1)\r\n"
     // Positions are in the state's text, which is trimmed.
-    val warnings = PythonSourceWarnings.of(ProgrammingStateTextBased.fromRaw(text, Python), Set(Seq("missing")))
+    val warnings = PythonSourceWarnings.of(ProgrammingStateTextBased.readModule(text, Python), Set(Seq("missing")))
     assertEquals(warnings.map(w => (w.startLine, w.startColumn, w.endColumn)), Seq((2, 3, 10), (3, 3, 10)))
   }
 

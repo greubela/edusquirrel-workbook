@@ -116,11 +116,12 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertNotEquals(status(stored), TurtleExecutionStatus.Completed)
     // The Java tab converts it: the placeholder is written as its text, which the current reading reads.
     val java = stored.toJavaState
-    assert(java.text.contains(array), java.text)
+    assert(java.moduleTexts.head.contains(array), java.moduleTexts.head)
     assertEquals(placeholders(java).toList, Nil)
     assertEquals(status(java), TurtleExecutionStatus.Completed)
     // An edit is text, read again.
-    val moved = java.withText(java.text.replace(array, "").replace("Turtle.forward(60);", s"Turtle.forward(60);\n        $array"))
+    val moved = ProgrammingStateTextBased.fromRaw(java.moduleTexts.head.replace(array, "").replace("Turtle.forward(60);", s"Turtle.forward(60);\n        $array"),
+      Java, java.availableDependencies)
     assertEquals(placeholders(moved).toList, Nil)
     assertEquals(status(moved), TurtleExecutionStatus.Completed)
   }

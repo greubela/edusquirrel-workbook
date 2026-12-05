@@ -85,7 +85,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
         assertEquals(serializer.deserialize(written), pseudo)
         pseudo.converted.orThrow.state match {
           case state: ProgrammingStateTextBased =>
-            assertEquals(state.text, source)
+            assertEquals(state.moduleTexts, Vector(source))
             assertEquals(state.availableDependencies, Set(KnownDependencies.turtle))
             assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(25.0))
           case other => fail(s"expected a Java state, converted $other")

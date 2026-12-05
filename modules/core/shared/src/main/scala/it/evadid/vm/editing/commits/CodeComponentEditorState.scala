@@ -9,6 +9,7 @@ import it.evadid.vm.conversion.project.{ModuleId, ModuleIdUuidBased, SourceKind,
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import upickle.default.*
 
@@ -43,7 +44,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   private lazy val focusIndex: Int = fullProgram.modules.indexWhere(_.id == focus)
 
   /** The focused module as a program of its own, with the program's libraries: what the drafts are keyed in. */
-  lazy val focused: ProgrammingStateTextBased = fullProgram.singleModules(focusIndex)
+  lazy val focused: SingleModule = fullProgram.singleModules(focusIndex)
 
   /** The owners as the editors show them: the focused module's, committed, with the drafts in place
     * ([[ProgramCommits.shown]]).
@@ -61,12 +62,12 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   def holdsModuleCode: Boolean = focused.holdsModuleCode
 
   /** The focused module as shown, drafts included: what the code editors show. */
-  lazy val program: ProgrammingStateTextBased = ProgramCommits.showing(focused, uncommittedChanges)
+  lazy val program: SingleModule = ProgramCommits.showing(focused, uncommittedChanges)
 
   /** All modules as shown: the focused module with its drafts in place. */
   lazy val whole: ProgrammingStateTextBased =
     if uncommittedChanges.isEmpty then fullProgram
-    else fullProgram.copy(modules = fullProgram.modules.updated(focusIndex, program.modules.head))
+    else fullProgram.copy(modules = fullProgram.modules.updated(focusIndex, program.module))
 
   /** The class diagram of all modules as shown, drafts included. */
   lazy val diagram: UmlClassDiagram = ProgrammingStateConverter.umlDiagram(whole)
@@ -85,7 +86,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     * named after its module in [[diagram]]).
     */
   def inDiagram(key: UmlEntityKey): UmlEntityKey =
-    ProgrammingStateConverter.umlDiagram(program).sourceKey(key).flatMap(boxOf).fold(key)(box => key.copy(className = box.name))
+    ProgrammingStateConverter.umlDiagram(program.state).sourceKey(key).flatMap(boxOf).fold(key)(box => key.copy(className = box.name))
 
   /** The shown program's text with where each shown owner is written in it ([[ProgramCommits.written]], as [[program]]
     * writes them): the fragment editors place their fragments, marks and flags through it.
@@ -113,7 +114,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     withOwners(classes.toVector ++ owners.filter(_._1 == PythonMethodEditing.module))
 
   /** This state showing the focused module `shown` (a structure dialog's result). */
-  def withProgram(shown: ProgrammingStateTextBased): CodeComponentEditorState = withOwners(shown.owners)
+  def withProgram(shown: SingleModule): CodeComponentEditorState = withOwners(shown.owners)
 
   /** This state showing the program text `edited` as typed ([[ProgramCommits.typed]]: the whole text of a module holding
     * only module code, as its class editor writes it).
@@ -134,7 +135,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   def committed(commit: ProgramCommits.Commit): CodeComponentEditorState = {
     val (kept, split) = splitOff(commit)
     val (id, clash) = renamedId(kept.program)
-    val module = kept.program.modules.head.copy(id = id)
+    val module = kept.program.module.copy(id = id)
     val modules = split.foldLeft(fullProgram.modules.updated(focusIndex, module)) { case (all, (name, text)) =>
       all :+ TextBasedProgramModule(ModuleId.named(Some(name), module.format.kind, all.map(_.id)), module.format, text)
     }
@@ -149,7 +150,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     * until they are committed with it.
     */
   private def splitOff(commit: ProgramCommits.Commit): (ProgramCommits.Commit, Vector[(String, String)]) = {
-    val written = commit.program.modules.head
+    val written = commit.program.module
     if written.format.kind != SourceKind.JavaCompilationUnit then (commit, Vector.empty)
     else {
       val before = focused.definedClasses.keys.toVector
@@ -173,8 +174,8 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     * commit that removes one class and adds one renames it ([[ModuleId.renamed]]); a module without a name takes the
     * name of the one class it gains. A `.jsh` module, named after no class, keeps its id.
     */
-  private def renamedId(next: ProgrammingStateTextBased): (ModuleId, Option[String]) = {
-    def names(program: ProgrammingStateTextBased) = program.definedClasses.keys.map(_.spelling()).toSet
+  private def renamedId(next: SingleModule): (ModuleId, Option[String]) = {
+    def names(program: SingleModule) = program.definedClasses.keys.map(_.spelling()).toSet
     val (before, after) = (names(focused), names(next))
     ((before -- after).toVector, (after -- before).toVector) match {
       case _ if focused.holdsModuleCode && focused.associatedLanguage == Java => (focus, None)
@@ -185,8 +186,8 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   }
 
   /** The focused module's id after its class `from` is renamed to `to` in `next`. */
-  private def following(next: ProgrammingStateTextBased, from: String, to: String): (ModuleId, Option[String]) = {
-    val kind = focused.modules.head.format.kind
+  private def following(next: SingleModule, from: String, to: String): (ModuleId, Option[String]) = {
+    val kind = focused.module.format.kind
     val public = kind == SourceKind.JavaCompilationUnit && ProgrammingStateConverter.source(next.text, Java).declarations.topLevelClasses
       .exists(found => found.name == to && found.modifiers.visibility == BeVisibility.Public)
     ModuleId.renamed(focus, from, to, kind, public, fullProgram.modules.map(_.id)) match {
@@ -210,7 +211,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     if pending || fullProgram.singleModules.exists(_.owners.exists((owner, _) =>
         ProgramOwners.sameName(owner, BeEntityName.fromCodeString(className)))) then this
     else {
-      val format = focused.modules.head.format match {
+      val format = focused.module.format match {
         case statements if statements.kind == SourceKind.JavaStatements => statements.copy(kind = SourceKind.JavaCompilationUnit)
         case other => other
       }

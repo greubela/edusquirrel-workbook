@@ -75,7 +75,7 @@ class VisibilityRoundTripSpec extends FunSuite {
       "python-package-members-public" -> "Python cannot show package-private members: Robot.help() is written as a public member and stays public."))
     // The Python text is all that is kept: nothing else remembers the members' former visibility.
     val asPython = via(java, Python).asInstanceOf[ProgrammingStateTextBased]
-    assertEquals(visibilities(asPython), visibilities(ProgrammingState.fromRaw(asPython.text, Python)))
+    assertEquals(visibilities(asPython), visibilities(ProgrammingState.fromRaw(asPython.moduleTexts.head, Python)))
   }
 
   test("Java's global code is public class Main: public survives Python, also beside other classes") {

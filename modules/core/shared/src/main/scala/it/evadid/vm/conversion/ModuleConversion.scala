@@ -29,9 +29,7 @@ private[conversion] object ModuleConversion {
     * another form (a language without text modules).
     */
   private def written(converted: ProgrammingState, placed: SourceKind => ModuleId): Option[TextBasedProgramModule] = converted match {
-    case state: ProgrammingStateTextBased if state.modules.size == 1 =>
-      val module = state.modules.head
-      Some(module.copy(id = placed(module.format.kind)))
+    case ProgrammingStateTextBased(Vector(module), _) => Some(module.copy(id = placed(module.format.kind)))
     case _ => None
   }
 

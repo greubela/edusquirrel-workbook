@@ -47,8 +47,8 @@ class held the start (`MoveMainMethodsToGlobalCode`). Programs run without check
 ## Edits and deployed GdP states
 
 - `ProgrammingStateTextBased.mergeInto(functionName, fullFunctionDefinition)` replaces or adds one method
-  of the Java class holding the start, or a Python module function; `withText`, `withOwners`, `withClasses` keep the
-  dependencies.
+  of the Java class holding the start, or a Python module function, in the module holding it; one module's
+  `SingleModule.withText`, `withOwners`, `withClasses` keep the dependencies.
 - `ProgrammingStateSnapStructured.withModel` reads a Snap editor edit with the answer's meta information (entries of
   removed variables and blocks dropped; new project variables are the program's). `SnapNameConflicts` renames a block's
   script variable named like a program variable (`k` → `k2`), which Snap keeps apart but Python and Java cannot.

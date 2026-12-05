@@ -54,7 +54,7 @@ object FragmentSource {
 
   /** Python's classes and module code. */
   val python: FragmentSource = new FragmentSource(Python) {
-    override def asTyped(code: String): String = ProgrammingStateTextBased.fromRaw(code, Python, Set.empty).text
+    override def asTyped(code: String): String = ProgrammingStateTextBased.readModule(code, Python).text
     def sources(state: CodeComponentEditorState): Seq[(BeEntityName, String)] = state.owners.filter(_._2.nonEmpty)
     def source(state: CodeComponentEditorState, owner: BeEntityName): Option[String] =
       if owner == PythonMethodEditing.module then Some(state.mainScript) else state.definedClasses.get(owner)

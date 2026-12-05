@@ -71,7 +71,7 @@ private[conversion] object ProjectLayout {
     case other => other.toBeExpression
   }
 
-  /** `program` as the one module of a single file of its own kind, as written: a Java or Python state's text (trimmed,
+  /** `program` as the one module of a single file of its own kind, as written: a Java or Python module's text (trimmed,
     * ending in a line break), a Snap state's project; Eva's text is the shared tree's state
     * ([[ProgrammingState.serializer]]) of any program.
     */
@@ -79,13 +79,18 @@ private[conversion] object ProjectLayout {
     case ProgrammingProjectFormat.SingleFile(module) =>
       def single(text: String) =
         RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(module.kind), module, text)), program.availableDependencies)
-      (program, module.kind) match {
-        case (state: ProgrammingStateTextBased, kind) if state.raw.modules.head.format.kind == kind =>
-          Some(single(state.text.trim + "\n"))
+      val ownText = program match {
+        case state: ProgrammingStateTextBased => state.singleModules match {
+          case Vector(only) if only.module.format.kind == module.kind => Some(only.text)
+          case _ => None
+        }
+        case _ => None
+      }
+      ownText.map(text => single(text.trim + "\n")).orElse((program, module.kind) match {
         case (state: ProgrammingStateSnapStructured, SourceKind.SnapProject) => Some(single(state.projectXml))
         case (_, SourceKind.EvaExpression) => Some(single(ProgrammingState.serializer.serialize(shared(program))))
         case _ => None
-      }
+      })
     case _ => None
   }
 

@@ -9,14 +9,14 @@ import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 
 /** The modal dialogs that add a class or a member (function, attribute, constructor) to the module or a class of a
   * structured Python answer. A successful request writes the extended answer to `state` and passes the new entry to
   * `show`. Each dialog's kind holds its caption ([[PythonStructureDialog.Kind]]).
   */
 final class PythonStructureDialog(
-    state: Var[ProgrammingStateTextBased],
+    state: Var[SingleModule],
     labels: PythonEditorLabels,
     show: Observer[UmlEntityKey]
 ) extends Structure {
@@ -49,7 +49,7 @@ final class PythonStructureDialog(
     case Some(next) =>
       state.set(next)
       close()
-      val model = ProgrammingStateConverter.umlDiagram(next).classes.find(_.sourceKey == current.revealedOwner)
+      val model = ProgrammingStateConverter.umlDiagram(next.state).classes.find(_.sourceKey == current.revealedOwner)
       val member = current.revealedFunction.flatMap(name => model.flatMap(_.functions.find(_.name == name))).map(_.key)
       model.foreach(clazz => show.onNext(member.getOrElse(clazz.key)))
     case None => error.set(true)
@@ -118,7 +118,7 @@ object PythonStructureDialog {
     def revealedFunction: Option[String] = Option.when(kind.addsFunction)(functionName)
 
     /** `current` with the entry added, unless it is invalid or exists already. */
-    def added(current: ProgrammingStateTextBased): Option[ProgrammingStateTextBased] = {
+    def added(current: SingleModule): Option[SingleModule] = {
       val validName = PythonMethodEditing.validName(identifier)
       if kind == Kind.AddClass then {
         val key = BeEntityName.fromCodeString(identifier)
@@ -126,7 +126,7 @@ object PythonStructureDialog {
           current.withClasses(current.definedClasses.toVector :+ (key -> s"class $identifier:\n    pass")))
       } else PythonMethodEditing.source(current, owner).flatMap { code =>
         val next = PythonMethodEditing.insert(code, declaration, module)
-        val duplicate = if kind == Kind.AddAttribute then ProgrammingStateConverter.umlDiagram(current).classes.find(_.sourceKey == owner)
+        val duplicate = if kind == Kind.AddAttribute then ProgrammingStateConverter.umlDiagram(current.state).classes.find(_.sourceKey == owner)
           .exists(_.attributes.exists(_.name == identifier))
         else PythonMethodEditing.functions(code, module).exists(_.name == functionName)
         Option.when((validName || kind == Kind.AddConstructor) && !duplicate && PythonMethodEditing.valid(next))(

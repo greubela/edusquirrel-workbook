@@ -15,9 +15,10 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The localized texts of the dialogs asking before Eva or a structure editor converts something that is not yet a state
   * of the shown language: a pseudo answer ([[EvaPseudoDialog]]) and a module in another language
-  * ([[EvaStateDialogs.moduleDialog]]).
+  * ([[EvaStateDialogs.moduleDialog]]). Only [[EvaStateDialogTexts.fromContent]] makes one, with a text for every label,
+  * so each lookup finds its text by construction.
   */
-final case class EvaStateDialogTexts(private val texts: Map[LanguageMapContentId, String]) {
+final case class EvaStateDialogTexts private (private val texts: Map[LanguageMapContentId, String]) {
   import EvaStateDialogTexts.*
   def pseudoTitle: String = texts(PseudoTitle)
   def pseudoLegacy: String = texts(PseudoLegacy)

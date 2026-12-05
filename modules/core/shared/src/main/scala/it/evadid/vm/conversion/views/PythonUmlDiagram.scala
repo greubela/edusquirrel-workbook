@@ -16,16 +16,16 @@ private[vm] object PythonUmlDiagram {
     * be written), the others after their module ([[moduleBoxName]]).
     */
   def apply(state: ProgrammingStateTextBased): UmlClassDiagram = {
-    val classes = state.singleModules.flatMap(single => single.definedClasses.toVector.map((key, code) => (key, code, single.modules.head.id)))
+    val classes = state.singleModules.flatMap(single => single.definedClasses.toVector.map((key, code) => (key, code, single.module.id)))
       .distinctBy(_._1).map { (key, code, id) =>
         val read = Pipelines.python.umlDiagram(code).toOption.map(_.classes).getOrElse(UmlClassDiagram(Nil))
         PythonUmlClasses.named(read.classes.headOption.getOrElse(UmlClass(key, "", code, isAbstract = false, Nil, Nil, UmlClassOrigin.Program)), key, code)
           .copy(module = Some(id)) -> read.relations
       }
     val taken = classes.map(_._1.name).toSet
-    val scripts = state.singleModules.filter(single => single.modules.head.id == state.scriptModule || single.mainScript.trim.nonEmpty)
+    val scripts = state.singleModules.filter(single => single.module.id == state.scriptModule || single.mainScript.trim.nonEmpty)
       .map { single =>
-        val id = single.modules.head.id
+        val id = single.module.id
         val script = single.mainScript
         val module = Pipelines.python.umlDiagram(script).toOption.map(_.module)
           .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program,

@@ -96,8 +96,8 @@ private[conversion] object ConvertibleReading {
     val read = modules.foldLeft[PipelineResult[Vector[(TextBasedProgramModule, Set[BeDependency])]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
       Pipeline.continue(done)(sofar => if !singlyRead(module.format.kind) then PipelineResult.Succeeded(sofar :+ (module -> Set.empty))
         else ProgrammingStateConverter.readState(module.text, module.format.kind.language).map {
-          case state: ProgrammingStateTextBased => sofar :+ (TextBasedProgramModule(module.id, ModuleFormat(module.format.kind, ModuleEncoding.Source),
-            state.modules.head.text) -> state.availableDependencies)
+          case ProgrammingStateTextBased(Vector(read), dependencies) =>
+            sofar :+ (TextBasedProgramModule(module.id, ModuleFormat(module.format.kind, ModuleEncoding.Source), read.text) -> dependencies)
           case _ => sofar :+ (module -> Set.empty)
         })
     }

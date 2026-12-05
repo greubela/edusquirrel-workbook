@@ -210,8 +210,7 @@ object ProgrammingStateConverter {
   /** `program` written as one Java or Python module, names spelled in `humanLanguage`: Java's classes (global code as
     * `Main`), Python's module code with its classes where the writer places them (an empty program as its called entry
     * function; [[WritingSteps.module]]). The result reports what the writer's patterns changed or left out
-    * ([[writingPatterns]]).
-    * @throws IllegalArgumentException for a language without text modules
+    * ([[writingPatterns]]); a language without text modules fails.
     */
   def writtenModule(program: ProgrammingStateBeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English)
       : PipelineResult[String] = WritingSteps.module(language, humanLanguage)(program)

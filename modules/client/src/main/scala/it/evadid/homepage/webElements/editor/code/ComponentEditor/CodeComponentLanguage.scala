@@ -49,7 +49,7 @@ trait CodeComponentLanguage {
 
 object CodeComponentLanguage {
   /** The program `state` shows, for the structure dialogs: what they write becomes the shown owners (drafts). */
-  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateTextBased] =
+  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateTextBased.SingleModule] =
     state.zoomLazy(_.program)((current, shown) => current.withProgram(shown))
 
   /** A button of the class diagram. */

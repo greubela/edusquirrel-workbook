@@ -35,7 +35,7 @@ class UncommittedChangesSpec extends FunSuite {
 
   /** The changes of `committed` once its owners are `edit`ed, as an editor shows them. */
   private def changes(committed: String)(edit: String => String) = {
-    val program = ProgrammingStateTextBased.fromRaw(committed, Java)
+    val program = ProgrammingStateTextBased.readModule(committed, Java)
     val shown = program.owners.map((owner, source) => owner -> edit(source))
     UncommittedChanges.of(Java, committed, shown, ProgramOwners.written(program.parsed, committed, shown, program.holdsModuleCode))
   }

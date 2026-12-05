@@ -20,7 +20,7 @@ class PythonDefinitionOrderWritingSpec extends FunSuite {
 
   private def written(text: String, from: ProgrammingLanguage, to: ProgrammingLanguage): String =
     ProgrammingStateTextBased.of(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.fromRaw(text, from)).orThrow,
-      to).text
+      to).moduleTexts.head
 
   /** `text` written as Python, which reads back to the same program and is written again as it is. */
   private def python(text: String, from: ProgrammingLanguage = Python): String = {

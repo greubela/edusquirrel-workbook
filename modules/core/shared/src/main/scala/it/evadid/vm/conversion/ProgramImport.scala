@@ -53,7 +53,7 @@ object ProgramImport {
       case _ => false
     }
     def unparsable(language: ProgrammingLanguage): Int = ProgrammingStateConverter.readState(text, language).toOption match {
-      case Some(state: ProgrammingStateTextBased) => ProgrammingStateConverter.source(state.text, language).unreadable.size
+      case Some(state: ProgrammingStateTextBased) => state.moduleTexts.map(ProgrammingStateConverter.source(_, language).unreadable.size).sum
       case _ => Int.MaxValue
     }
     if snap then SnapLanguage

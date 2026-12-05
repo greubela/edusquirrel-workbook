@@ -86,8 +86,8 @@ private[conversion] object StateConversion {
     case AppLanguage.SnapLanguage =>
       snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
     case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
-    case other => Pipeline.syncFromFunction(treeInfo)(_ =>
-      throw UnsupportedOperationException(s"Programming language '$other' cannot be converted."))
+    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(PipelineMessage(
+      s"Programming language '$other' cannot be converted.", s"Die Programmiersprache '$other' kann nicht umgewandelt werden."))))
   }
 
   /** The first part of `read` without a form in `target`: unfinished or unsupported source keeps its text within its

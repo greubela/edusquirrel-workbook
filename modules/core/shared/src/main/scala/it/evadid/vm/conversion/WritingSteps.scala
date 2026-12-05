@@ -18,16 +18,17 @@ private[conversion] object WritingSteps {
   /** A program as one module of `language` (Java or Python), names spelled in `humanLanguage`: the language's writer
     * ([[LanguageWriter.written]], its patterns first) and its parts as one module ([[LanguageWriter.whole]]): Java's
     * classes (global code as `Main`), Python's module code with its classes where the writer places them; the empty
-    * program in Python as its called entry function.
+    * program in Python as its called entry function. Another language fails: it has no text module.
     */
-  def module(language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): SyncPipeline[ProgrammingStateBeExpression, String] = {
-    val writer = LanguageWriter.forLanguage(language).filter(_ => Pipelines.textLanguages.contains(language))
-      .getOrElse(throw IllegalArgumentException(s"$language has no text module."))
-    writer.written(humanLanguage).map(writer.whole(_) match {
-      case "" if language == AppLanguage.Python => emptyPythonModule
-      case text => text
-    })
-  }
+  def module(language: ProgrammingLanguage, humanLanguage: HumanLanguage = English): SyncPipeline[ProgrammingStateBeExpression, String] =
+    LanguageWriter.forLanguage(language).filter(_ => Pipelines.textLanguages.contains(language)) match {
+      case Some(writer) => writer.written(humanLanguage).map(writer.whole(_) match {
+        case "" if language == AppLanguage.Python => emptyPythonModule
+        case text => text
+      })
+      case None => Pipeline.syncFromFunction(PipelineStepInfo("text-module", PipelineLayer.Writing, "Write a text module", "Ein Textmodul schreiben"))(_ =>
+        StepResult.Failed(PipelineDiagnostic(PipelineMessage(s"$language has no text module.", s"$language hat kein Textmodul."))))
+    }
 
   /** The empty program written as a Python module: an explicit entry function, called at the end. */
   private lazy val emptyPythonModule: String = LanguageWriter.forLanguage(AppLanguage.Python).get

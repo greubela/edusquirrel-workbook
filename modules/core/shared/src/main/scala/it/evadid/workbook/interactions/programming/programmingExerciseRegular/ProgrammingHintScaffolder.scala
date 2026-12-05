@@ -121,9 +121,11 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
     Context(sourceLanguage, source, sourceLines, checks, latest, hiddenChecksPassed)
   }
 
-  /** The source language's name and the code it is discussed in. */
+  /** The source language's name and the code it is discussed in: a text-based program's module texts, separated by a
+    * blank line.
+    */
   private def sourceOf(state: ProgrammingState): (String, String) = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
-    case value: ProgrammingStateTextBased => value.associatedLanguage.name -> value.text
+    case value: ProgrammingStateTextBased => value.associatedLanguage.name -> value.moduleTexts.mkString("\n\n")
     // Blocks and Snap projects are discussed as the Python they correspond to.
     case other => Python.name -> other.toPythonCode
   }
