@@ -213,13 +213,14 @@ same-type rewrites. A new language is one frontend, one writer and their registr
 
 ### B.3 Assembly: one place, fixed order, per-layer caches
 
-`Pipelines` (`private[conversion]`) assembles the frontends' steps in the fixed order (`afterParsing`,
+`Pipelines` (`private[conversion]`) assembles the frontends' steps in the fixed order (`snapFromParsed`,
 `TextReading`, `rawToNeutral`, `rawToBe`, `snapToBe`); frontends supply steps but do not assemble them, and
 out-of-order chains do not compile. `Step[I, O]` is `SyncPipeline` / `AsyncPipeline` (`PipelineStepInfo`, diagnostics,
 caching).
 
-Deviations: a language's modules are read together up to the neutral layer (lowerings use program-wide facts within a
-language, e.g. a class's static members), cached by their texts; `adjust` takes no environment (see Decisions). The
+Deviations: a text language's modules are read one by one as long as possible; what needs other modules' facts (a
+class's static members, the starts' numbering) runs in the language's whole-program stage, per module with the
+modules' summarized facts (GOALS.md, per-module reading); `adjust` takes no environment (see Decisions). The
 merged program keeps each language's part, as binding keeps per-language semantics. `.jsh` modules are read like
 compilation units: loose static fields and methods are module code, other loose statements the entry function's body.
 

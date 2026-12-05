@@ -60,8 +60,8 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
       case Seq(receiver) => Some(locals.get(receiver).fold(receiver)(_.javaType.spelling))
       case _ => None
     }
-    val returns = facts.methods.filter((cls, method) => method.name == path.last && method.parameters.size == values.size &&
-      (receiverClass.contains(cls) || (path.size == 1 && cls.isEmpty))).flatMap(_._2.returnType).map(width).distinct
+    val returns = facts.methods.filter((cls, name, arity, _) => name == path.last && arity == values.size &&
+      (receiverClass.contains(cls) || (path.size == 1 && cls.isEmpty))).flatMap(_._4).map(width).distinct
     if returns.nonEmpty then returns match {
       case Seq(only) => only
       case _ => Unknown
