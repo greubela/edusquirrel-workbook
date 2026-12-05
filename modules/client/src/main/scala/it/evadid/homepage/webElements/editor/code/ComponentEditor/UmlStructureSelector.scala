@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
+import com.raquo.laminar.codecs.StringAsIsCodec
 import org.scalajs.dom
 import scala.scalajs.js
 import java.util.UUID
@@ -182,7 +183,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         aria.pressed <-- selected.map(_.toString),
         child.text <-- label,
         // The note describes the entry without renaming it: the sign is hidden from its accessible name.
-        htmlAttr("aria-description", com.raquo.laminar.codecs.StringAsIsCodec) <-- entryNotes.combineWith(entryInformation)
+        htmlAttr("aria-description", StringAsIsCodec) <-- entryNotes.combineWith(entryInformation)
           .map(_ ++ _).map(_.mkString("\n")),
         child.maybe <-- entryNotes.map(found => Option.when(found.nonEmpty)(span(cls := "uml-entry__note", aria.hidden := true,
           title := found.mkString("\n"), "⚠"))),

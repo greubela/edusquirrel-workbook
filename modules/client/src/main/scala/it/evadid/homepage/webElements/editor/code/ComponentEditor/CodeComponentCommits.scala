@@ -127,10 +127,6 @@ final class CodeComponentCommits(
       found.temporary.foreach(_.set(PseudoProgrammingState.of(current)))
   }
 
-  /** The editor's state when it is opened again on the answer. */
-  private def reopened(): CodeComponentEditorState =
-    central.fold(CodeComponentEditorState.of(answer.now()))(found => CodeComponentEditorState.opened(found.answer.now(), answer.now()))
-
   /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
   private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
     drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
@@ -178,12 +174,18 @@ final class CodeComponentCommits(
       mounted.set(false)
       forceCommitSoon().foreach { _ =>
         keepDrafts()
-        if !mounted.now() then state.set(reopened())
+        if !mounted.now() then state.set(opened(answer, central))
       }
     })
 }
 
 object CodeComponentCommits {
+  /** The editor's state when it is opened on `answer`: on the drafts a pseudo answer of its own state in `central`
+    * holds ([[CodeComponentEditorState.opened]]), else nothing drafted.
+    */
+  def opened(answer: Var[ProgrammingStateTextBased], central: Option[CodeComponentEditor.Central]): CodeComponentEditorState =
+    central.fold(CodeComponentEditorState.of(answer.now()))(found => CodeComponentEditorState.opened(found.answer.now(), answer.now()))
+
   /** The committed program, the focused module and its drafts, which commits are computed from. */
   private final case class Drafted(program: ProgrammingStateTextBased, focus: ModuleId, drafts: ProgramCommits.Drafts)
   private object Drafted {

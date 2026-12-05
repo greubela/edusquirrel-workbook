@@ -5,10 +5,12 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
+import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, PseudoProgrammingState}
 
 import scala.concurrent.Future
 
@@ -22,7 +24,7 @@ import scala.concurrent.Future
   * another one is [[EvaConversionController]]'s conversion, after the editor's drafts are committed. An answer whose
   * modules are written in several languages shows its first module's language, or the one chosen for it
   * ([[showLanguage]], a tab click or an editor's «Show in original language»), without converting. A pseudo answer
-  * ([[it.evadid.workbook.interactions.programming.state.PseudoProgrammingState]]) is converted only when the student
+  * ([[PseudoProgrammingState]]) is converted only when the student
   * asks: [[EvaPseudoDialog]] above the editor, a save, or a tab click; the workbook's language does not convert it. The other tabs
   * are disabled, ignoring clicks, while `analyzer` analyses what converting the answer (as that commit writes it)
   * does, at first and on every change, then follow that analysis: a blocked
@@ -60,7 +62,7 @@ final case class EvaEditor(
   private def committing: Signal[Option[EvaCommitControls]] =
     Val(()).flatMapSwitch(_ => editor.map(_.collect { case controls: EvaCommitControls => controls }))
   /** What committing the selected editor's drafts rewrites. */
-  private val rewrites: Signal[Seq[it.evadid.vm.conversion.ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
+  private val rewrites: Signal[Seq[ConversionChange]] = committing.flatMapSwitch(_.fold(Val(Seq.empty))(_.forcedRewrites))
   /** The answer as committing the selected editor's drafts writes it: what switching languages converts and what
     * running executes.
     */
@@ -81,7 +83,7 @@ final case class EvaEditor(
   /** The language chosen to show an answer of several languages in, with the definition to select there
     * ([[showLanguage]]); it applies while the answer has modules of that language.
     */
-  private val shown = Var(Option.empty[(ProgrammingLanguage, StructurePath)])
+  private val shown = Var(Option.empty[ShownIn])
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests),
     runMain = environment.trace.map(_ => mainRequests.writer.onNext),
@@ -89,7 +91,7 @@ final case class EvaEditor(
     languageSwitches = () => tabs.map(tab => tab.language -> ((target: StructurePath) => showLanguage(tab.language, target))).toMap,
     target = shown.signal)
   private val selected = underlyingVar.signal.combineWith(tabsSignal, shown.signal).map((source, current, view) =>
-    view.map(_._1).filter(source.associatedLanguages).flatMap(chosen => current.find(_.language == chosen))
+    view.map(_.language).filter(source.associatedLanguages).flatMap(chosen => current.find(_.language == chosen))
       .orElse(current.find(_.language == source.associatedLanguage))).distinct
 
   /** Asks before a pseudo answer is converted. */
@@ -108,7 +110,7 @@ final case class EvaEditor(
 
   def selectedLanguage: Option[ProgrammingLanguage] = {
     val answer = underlyingVar.now()
-    val language = shown.now().map(_._1).filter(answer.associatedLanguages).getOrElse(answer.associatedLanguage)
+    val language = shown.now().map(_.language).filter(answer.associatedLanguages).getOrElse(answer.associatedLanguage)
     tabs.find(_.language == language).map(_.language)
   }
 
@@ -117,7 +119,7 @@ final case class EvaEditor(
     */
   def showLanguage(language: ProgrammingLanguage, target: StructurePath): Unit =
     tabs.find(_.language == language).foreach { tab =>
-      shown.set(Some(language -> target))
+      shown.set(Some(ShownIn(language, target)))
       if !underlyingVar.now().associatedLanguages(language) then conversion.switchTo(tab)
     }
 
@@ -139,7 +141,7 @@ final case class EvaEditor(
 
   /** The workbook's language `chosen`: shown where the answer has modules of it; a pseudo answer is not converted. */
   private def follow(chosen: ProgrammingLanguage): Unit = underlyingVar.now() match {
-    case _: it.evadid.workbook.interactions.programming.state.PseudoProgrammingState => ()
+    case _: PseudoProgrammingState => ()
     case answer if answer.associatedLanguages.size > 1 && answer.associatedLanguages(chosen) => showLanguage(chosen, StructurePath.program)
     case _ => tabs.find(_.language == chosen).foreach(conversion.switchTo)
   }

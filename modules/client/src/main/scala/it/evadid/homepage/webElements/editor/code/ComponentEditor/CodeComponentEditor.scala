@@ -86,8 +86,7 @@ final class CodeComponentEditor(
   /** The editor's own state: the committed answer, what it shows and its drafts. Released (its drafts dropped) once the
     * editor is unmounted.
     */
-  val state: Var[CodeComponentEditorState] = Var(central.fold(CodeComponentEditorState.of(answer.now()))(found =>
-    CodeComponentEditorState.opened(found.answer.now(), answer.now())))
+  val state: Var[CodeComponentEditorState] = Var(CodeComponentCommits.opened(answer, central))
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay, central)
   override def forcedAnswer: Signal[ProgrammingState] = commits.forcedAnswer
