@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
+import it.evadid.vm.editing.text.ProgramOwners.Owners
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
@@ -14,7 +15,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBas
   *
   * A draft is the text of a whole method (`[class Main, function draw(int)]`), of a whole owner (a class with the text
   * before it, `[class Main]`, or Python's module code, [[StructurePath.moduleCode]]) or of the whole program
-  * ([[StructurePath.program]], when owners are added, removed or reordered, or a full source typed where its owners
+  * ([[StructurePath.program]], when owners are added, removed or reordered, or a text typed whole where its owners
   * would be written elsewhere, [[typed]]). Drafts are disjoint: no draft's path lies within another's. Owner and method
   * drafts keep the text as the editor wrote it ([[shown]]), so committing never changes what an editor shows, and a
   * commit puts each owner back where it was read from ([[ProgramOwners.written]]), so the rest of the program stays as
@@ -26,7 +27,6 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBas
   */
 object ProgramCommits {
   type Sources = Seq[(BeEntityName, String)]
-  type Owners = Vector[(BeEntityName, String)]
   type Drafts = Map[StructurePath, String]
 
   /** A commit's outcome: the committed program, the drafts left (keyed in it) and the drafts whose reading rewrites
@@ -79,7 +79,7 @@ object ProgramCommits {
     }
   }
 
-  /** The drafts with which `program` shows the program text `text` typed as a whole (the full source), read like raw
+  /** The drafts with which `program` shows the program text `text` typed as a whole, read like raw
     * text (`ProgrammingStateTextBased.withText`: trimmed, Python's open blocks with `pass`): those of its
     * owners ([[drafts]]) where [[written]] writes them as read, up to the whitespace around owners while no owner is
     * added or removed (owners joined anew are separated by a blank line); else a program draft of the text read, e.g. for

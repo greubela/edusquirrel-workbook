@@ -3,7 +3,7 @@ package it.evadid.vm.editing.commits
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.editing.text.PythonMethodEditing
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
@@ -125,7 +125,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   /** Asserts that `program` showing `shown` is one draft at `path` that commits after the pause as shown. */
-  private def commitsAfterPause(program: ProgrammingStateTextBased, shown: ProgramCommits.Owners, path: StructurePath,
+  private def commitsAfterPause(program: ProgrammingStateTextBased, shown: ProgramOwners.Owners, path: StructurePath,
       clue: String): Unit = {
     val found = ProgramCommits.drafts(program, shown)
     assertEquals(found.keySet, Set(path), clue)
@@ -286,7 +286,7 @@ class ProgramCommitsSpec extends FunSuite {
     val written = "import turtle\n\nSIZE = 50\n\n\nclass Box:\n    size = SIZE\n\n    def draw(self):\n        turtle.forward(self.size)\n\n\nBox().draw()"
     val state = python(written)
     assertEquals(state.owners.map(_._1), Vector(box, module))
-    def commit(owners: ProgramCommits.Owners) = ProgramCommits.forced(state, ProgramCommits.drafts(state, owners)).program.text
+    def commit(owners: ProgramOwners.Owners) = ProgramCommits.forced(state, ProgramCommits.drafts(state, owners)).program.text
     val method = state.owners.map((owner, text) => owner -> (if owner == box then text.replace("forward", "backward") else text))
     assertEquals(commit(method), written.replace("forward", "backward"), "a method draft")
     val constant = state.owners.map((owner, text) => owner -> (if owner == module then text.replace("SIZE = 50", "SIZE = 60") else text))

@@ -2,7 +2,7 @@ package it.evadid.vm.editing.commits
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.{AtomarModules, ProgrammingStateConverter}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
@@ -16,7 +16,7 @@ import scala.collection.immutable.VectorMap
 
 /** What a code component editor holds locally while it is shown: the committed answer (`fullProgram`, the editor's
   * modules), the module it edits (`focus`), the definition its editor shows (`currentlyShowing`, the whole program in
-  * Program Mode) and the drafts not yet committed, keyed by the paths of the definitions they replace in the focused
+  * UML Mode) and the drafts not yet committed, keyed by the paths of the definitions they replace in the focused
   * module ([[ProgramCommits.Drafts]]). Keystrokes change only the drafts; commits ([[ProgramCommits.automatic]],
   * [[ProgramCommits.forced]]) move them into `fullProgram` and the central answer.
   *
@@ -48,7 +48,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** The owners as the editors show them: the focused module's, committed, with the drafts in place
     * ([[ProgramCommits.shown]]).
     */
-  lazy val owners: ProgramCommits.Owners =
+  lazy val owners: ProgramOwners.Owners =
     if uncommittedChanges.isEmpty then focused.owners else ProgramCommits.shown(focused, uncommittedChanges)
 
   /** The shown classes: Java's owners; Python's owners without the module. */
@@ -60,7 +60,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** Whether the focused module holds module code ([[ProgrammingStateTextBased.holdsModuleCode]]). */
   def holdsModuleCode: Boolean = focused.holdsModuleCode
 
-  /** The focused module as shown, drafts included: what the code editors and the full source show. */
+  /** The focused module as shown, drafts included: what the code editors show. */
   lazy val program: ProgrammingStateTextBased = ProgramCommits.showing(focused, uncommittedChanges)
 
   /** All modules as shown: the focused module with its drafts in place. */
@@ -98,18 +98,26 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** Whether drafts change the committed text ([[ProgramCommits.pending]]): a commit leaving them is MINOR. */
   lazy val pending: Boolean = ProgramCommits.pending(focused, uncommittedChanges)
 
+  /** Whether `shown`, an earlier state, held nothing to commit, or the committed program or its focus changed since (a
+    * commit, whole or in parts): an editor follows its fragment's commit only then.
+    */
+  def committedSince(shown: CodeComponentEditorState): Boolean =
+    shown.fullProgram != fullProgram || shown.focus != focus || !shown.pending
+
   /** This state showing `shown` as its owners: the drafts with which the committed program shows them. */
-  def withOwners(shown: ProgramCommits.Owners): CodeComponentEditorState =
+  def withOwners(shown: ProgramOwners.Owners): CodeComponentEditorState =
     copy(uncommittedChanges = ProgramCommits.drafts(focused, shown))
 
   /** This state showing the classes `classes` (Python's module code stays). */
   def withClasses(classes: Iterable[(BeEntityName, String)]): CodeComponentEditorState =
     withOwners(classes.toVector ++ owners.filter(_._1 == PythonMethodEditing.module))
 
-  /** This state showing the focused module `shown` (the full source's text, or a structure dialog's result). */
+  /** This state showing the focused module `shown` (a structure dialog's result). */
   def withProgram(shown: ProgrammingStateTextBased): CodeComponentEditorState = withOwners(shown.owners)
 
-  /** This state showing the program text `edited` as typed in the full source ([[ProgramCommits.typed]]). */
+  /** This state showing the program text `edited` as typed ([[ProgramCommits.typed]]: the whole text of a module holding
+    * only module code, as its class editor writes it).
+    */
   def withText(edited: String): CodeComponentEditorState = copy(uncommittedChanges = ProgramCommits.typed(focused, edited))
 
   /** A forced commit of the drafts ([[ProgramCommits.forced]]); nothing without drafts. */
@@ -135,7 +143,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   }
 
   /** `commit` of the focused Java module without the classes it gains, and those classes, each split off as written
-    * with the module's package and imports ([[it.evadid.vm.conversion.AtomarModules.split]]) to a module of its own, as
+    * with the module's package and imports ([[AtomarModules.split]]) to a module of its own, as
     * a class added in the diagram is ([[withModule]]): the module keeps the classes it had and as many gained ones as
     * it lost (renames), else the first class it holds (which a rename then names). A gained class with drafts left stays
     * until they are committed with it.
@@ -153,7 +161,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
         .filterNot(name => commit.drafts.keys.exists(_.startsWith(ProgramCommits.ownerPath(name))))
       if moving.isEmpty then (commit, Vector.empty)
       else {
-        val texts = it.evadid.vm.conversion.AtomarModules.split(written, keepPackage = true).toVector.flatMap(_.classes)
+        val texts = AtomarModules.split(written, keepPackage = true).toVector.flatMap(_.classes)
         val split = moving.map(name => name.spelling() -> texts.find(_.name == name.spelling()).fold(owners.find(_._1 == name).get._2.trim + "\n")(_.text))
         val remaining = commit.program.withOwners(owners.filterNot((name, _) => moving.contains(name)))
         (commit.copy(program = remaining, drafts = ProgramCommits.rebased(commit.program, remaining, commit.drafts)), split)
