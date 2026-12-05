@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.Program
 
@@ -11,7 +10,7 @@ import it.evadid.vm.conversion.layer.Program
 private[javacode] final class JavaProgramFacts(val texts: Map[ModuleId, String], val program: Program[JavaCompilationUnit[?]]) {
   def text(node: JavaAstElement[?]): String = node.span.text(texts(node.origin.module))
 
-  def isLibrary(definition: JavaClassDef[?]): Boolean = KnownDependencies.isJavaDefinition(text(definition))
+  def isLibrary(definition: JavaClassDef[?]): Boolean = JavaLibraryClasses.isLibrary(texts)(definition)
 
   /** Every class the program defines itself, nested ones included. */
   lazy val classes: Vector[JavaClassDef[?]] = {

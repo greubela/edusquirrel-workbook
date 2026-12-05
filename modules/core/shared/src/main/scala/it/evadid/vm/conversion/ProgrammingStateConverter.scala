@@ -34,7 +34,7 @@ object ProgrammingStateConverter {
 
   /** `text` as the one module of `kind`, a program depending on `dependencies`. */
   def readText(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty): RawProgram =
-    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)), dependencies)
+    RawProgram.single(text, kind, dependencies)
 
   /** `raw` as the bytes of `format`, an archive's entries modified at `modified`.
     * @throws ProjectError when `format` cannot store `raw`
@@ -89,11 +89,8 @@ object ProgrammingStateConverter {
       val read = ProgrammingStateInternalRepresentation.single(language, text, dependencies, meta)
       Pipeline.continue(parse(read.raw)) {
         case ParsedProgram.Java(parsed) =>
-          val libraries = parsed.program.classDefinitions.flatMap(_.statements).collect { case owner: javacode.JavaClassDef[?] => owner.span }
-            .flatMap(span => it.evadid.vm.conversion.dependencies.KnownDependencies.ofJavaDefinition(text.substring(span.start, span.end)).map(span -> _))
-          PipelineResult.Succeeded(if libraries.isEmpty then state(text, Set.empty)
-            else state(it.evadid.vm.conversion.layer.SourceText.remove(text, libraries.map((span, _) => span.start -> span.end)).trim,
-              libraries.map(_._2).toSet))
+          val (program, libraries) = javacode.JavaLibraryClasses.removed(parsed)
+          PipelineResult.Succeeded(state(program, libraries))
         case ParsedProgram.Python(_) => PipelineResult.Succeeded(state(text, Set.empty))
       }
     case AppLanguage.SnapLanguage => SnapFrontend.readXml(dependencies)(typed)

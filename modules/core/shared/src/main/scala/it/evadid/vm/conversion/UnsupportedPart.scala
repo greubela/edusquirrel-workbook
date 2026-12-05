@@ -21,17 +21,9 @@ object UnsupportedPart {
 
   private def firstLine(source: String): String = source.trim.linesIterator.nextOption().getOrElse("")
 
-  private def in(program: NeutralProgram): Vector[UnsupportedPart] = {
-    def visit(value: Any): Vector[UnsupportedPart] = value match {
-      case problem: NeutralStatement.Unsupported =>
-        problem.origin.toVector.map(UnsupportedPart(_, firstLine(problem.source), problem.unparsable))
-      case problem: NeutralExpression.Unsupported => problem.origin.toVector.map(UnsupportedPart(_, problem.source, unreadable = false))
-      case Some(value) => visit(value)
-      case values: Iterable[?] => values.toVector.flatMap(visit)
-      case _: SourceSpan => Vector.empty
-      case product: Product => product.productIterator.toVector.flatMap(visit)
-      case _ => Vector.empty
-    }
-    visit(program).distinct
-  }
+  private def in(program: NeutralProgram): Vector[UnsupportedPart] = program.subtree.toVector.flatMap {
+    case problem: NeutralStatement.Unsupported => problem.origin.map(UnsupportedPart(_, firstLine(problem.source), problem.unparsable))
+    case problem: NeutralExpression.Unsupported => problem.origin.map(UnsupportedPart(_, problem.source, unreadable = false))
+    case _ => None
+  }.distinct
 }

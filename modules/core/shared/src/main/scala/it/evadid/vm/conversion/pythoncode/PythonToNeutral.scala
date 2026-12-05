@@ -1,6 +1,8 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{Origin, Program}
@@ -378,42 +380,44 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       case PythonKeywordArgument(_, name, value) => Left(name -> value)
       case value => Right(value)
     }
-    val unsupported = Option.unless(ownCallables(path.head))(it.evadid.vm.conversion.intrinsics.IntrinsicSpellings.unsupportedCall(
-      it.evadid.core.datastructures.language.AppLanguage.Python, path, arguments.size)).flatten
+    val unsupported = Option.unless(ownCallables(path.head))(IntrinsicSpellings.unsupportedCall(Python, path)).flatten
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = "Only two numeric arguments have a shared form.")
-    else if !ownCallables(path.head) && it.evadid.vm.conversion.intrinsics.IntrinsicSpellings.of(
-        it.evadid.core.datastructures.language.AppLanguage.Python, path).nonEmpty &&
-        it.evadid.vm.conversion.intrinsics.IntrinsicSpellings.meaning(it.evadid.core.datastructures.language.AppLanguage.Python,
-          path, positional.map(expression), ownCallables).isEmpty then E.Unsupported(path.mkString("."), reason = "These arguments have no shared form.")
+    else if !ownCallables(path.head) && IntrinsicSpellings.of(Python, path).nonEmpty &&
+        IntrinsicSpellings.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
+      E.Unsupported(path.mkString("."), reason = "These arguments have no shared form.")
     else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
       case Seq() => E.Call(path, positional.map(expression))
-      case Seq(("end", ending)) if printed.contains(path) && !ownCallables(path.head) => printEnding(path, positional, ending)
+      case Seq(("end", ending)) if !ownCallables(path.head) && inlined(path).nonEmpty => printEnding(path, inlined(path).get, positional, ending)
       case _ => E.Unsupported(s"${path.mkString(".")}(${keywords.map((name, _) => s"$name=...").mkString(", ")})")
     }
   }
 
-  /** Console output and the shared function that prints the same without ending the line; `print_to_err` is
-    * [[PrintToErrorStream]]'s `print(…, file=sys.stderr)`.
+  /** The shared function that prints as the console output `path` does without ending the line (`print_inline` for
+    * `print`; `print_to_err` is [[PrintToErrorStream]]'s `print(…, file=sys.stderr)`).
     */
-  private val printed: Map[Seq[String], String] = Map(Seq("print") -> "print_inline", Seq("print_to_err") -> "print_inline_to_err")
+  private def inlined(path: Seq[String]): Option[String] = path match {
+    case Seq(name) => SystemIntrinsics.inlined(name)
+    case _ => None
+  }
 
   /** `print(…, end=…)` with a text literal: a line break ends the line as `print` does; another text is printed inline
-    * after the last value, as the text `+` of both (`print(i, end=" ")` is `print_inline(i + " ")`, `print(end="")`
-    * prints nothing inline). Other endings have no shared form.
+    * (by `inline`) after the last value, as the text `+` of both (`print(i, end=" ")` is `print_inline(i + " ")`,
+    * `print(end="")` prints nothing inline). Other endings have no shared form.
     */
-  private def printEnding(path: Seq[String], values: Seq[PythonExpression[Adjusted]], ending: PythonExpression[Adjusted]): NeutralExpression =
+  private def printEnding(path: Seq[String], inline: String, values: Seq[PythonExpression[Adjusted]], ending: PythonExpression[Adjusted])
+      : NeutralExpression =
     ending match {
       case literal @ PythonLiteral(_, PythonLiteralKind.Text, raw) =>
         val text = it.evadid.vm.types.StringLiteral.content(raw)
         val shown = values.map(expression)
         if text == "\n" then E.Call(path, shown)
-        else E.Call(Seq(printed(path)), if text.isEmpty then shown else shown.lastOption.fold(Seq(expression(literal)))(last =>
+        else E.Call(Seq(inline), if text.isEmpty then shown else shown.lastOption.fold(Seq(expression(literal)))(last =>
           shown.init :+ E.Binary(NeutralOperator.Plus, last, expression(literal))))
       case _ => E.Unsupported("print(end=...)", reason = "Only a text literal as print's end has a shared form.")
     }

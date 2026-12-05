@@ -15,8 +15,6 @@ case class BeIfElse(
                      elseBody: BeSequence
                    ) extends BeControlStructure{
 
-  private val myRef: BeIfElse = this
-
   def allPossibleBodies: Seq[BeExpression] = List(thenBody, elseBody)
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {

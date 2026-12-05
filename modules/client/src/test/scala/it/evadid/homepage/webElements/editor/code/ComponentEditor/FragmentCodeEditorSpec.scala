@@ -173,12 +173,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
       }
   }
 
-  test("cursor offsets map between a dedented draft and its stored form, and to the printed program") {
-    val stored = "    def f(self):\n        return 1\n"
-    val shown = "def f(self):\n    return 1"
-    assertEquals(FragmentCodeEditor.mapOffset(shown, stored, shown.indexOf("return")), stored.indexOf("return"))
-    assertEquals(FragmentCodeEditor.mapOffset(stored, shown, stored.indexOf("1")), shown.indexOf("1"))
-    assertEquals(FragmentCodeEditor.mapOffset(mainClass, mainClass, 17), 17, "identical texts keep the offset")
+  test("cursor offsets map from a fragment to the printed program") {
     val answer = state()
     val range = FragmentRange(main, mainClass.indexOf("static void main"), mainClass.length - 2)
     val printed = range.printedOffset(answer.now(), 3).getOrElse(fail("the fragment is written"))

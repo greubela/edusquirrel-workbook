@@ -1,27 +1,22 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
-
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
-import com.raquo.laminar.nodes.ReactiveSvgElement
-import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.facades.CodeMirror
+import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorLabels, EvaEditorTab}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
-import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
+import it.evadid.vm.analysis.SourceWarning
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.vm.conversion.layer.StructurePath
-import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.vm.editing.commits.SourceDiff
 import org.scalajs.dom
-import org.scalajs.dom.SVGSVGElement
 import scala.scalajs.js
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
@@ -54,14 +49,13 @@ case class CodeMirrorEditor(
       * [[definitionClicks]] when clicked so.
       */
     definitions: Signal[String => Boolean] = Val(_ => false)
-) extends SimpleWebEditor[String, CodeMirrorEditorConfig] {
+) extends SimpleWebEditor[String, CodeMirrorEditorConfig] with CodeEditorClicks {
   import CodeMirrorEditor.*
 
   private val handle = Var(Option.empty[CodeMirrorHandle])
 
   private val flagClicks = new EventBus[StructurePath]
-  /** The main methods whose green flag was clicked. */
-  val mainRuns: EventStream[StructurePath] = flagClicks.events
+  override val mainRuns: EventStream[StructurePath] = flagClicks.events
 
   /** The line of the run gutter's flag that `event` clicked, if it clicked one. */
   private def flagLine(event: dom.MouseEvent): Option[Int] = event.target match {
@@ -71,7 +65,7 @@ case class CodeMirrorEditor(
 
   private val linkClicks = new EventBus[String]
   /** The names leading to a definition ([[definitions]]) clicked with Ctrl or Cmd held. */
-  val definitionClicks: EventStream[String] = linkClicks.events
+  override val definitionClicks: EventStream[String] = linkClicks.events
   private val pointedLinks = new EventBus[Option[Link]]
 
   /** The name leading to a definition under the pointer of `event` while Ctrl or Cmd is held. */
@@ -163,9 +157,7 @@ case class CodeMirrorEditor(
                   handle.signal.map(_.contains(native)).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
                   diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
-                  lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(note =>
-                    js.Dynamic.literal(line = note.line, message = note.message, severity = note.severity,
-                      icon = if note.severity == Diagnostic.info then UiIcon.Info.url else "").asInstanceOf[js.Object])*)))(using ctx.owner)
+                  lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote)*)))(using ctx.owner)
                   runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
                   lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
                   caret.signal.foreach(_.foreach { offset =>
@@ -195,7 +187,7 @@ object CodeMirrorEditor {
     CodeMirrorEditor(logger, state, language, Var(CodeMirrorEditorConfig.Default), loadingLabel)
 
   /** A located warning of the program analysis, with `message` as its explanation. */
-  def mark(warning: it.evadid.vm.analysis.SourceWarning, message: String): Diagnostic =
+  def mark(warning: SourceWarning, message: String): Diagnostic =
     Diagnostic(warning.startLine, Some(warning.endLine), Some(warning.startColumn - 1), Some(warning.endColumn - 1), message, "warning")
 
   /** The error's line and column (if known), with `message` as its explanation. */
@@ -206,11 +198,11 @@ object CodeMirrorEditor {
   private final case class Link(from: Int, to: Int, name: String)
 
   /** An uncommitted change `[from, to)` of the document; a removal is empty. */
-  final case class ChangeMark(from: Int, to: Int, kind: it.evadid.vm.editing.commits.SourceDiff.Kind) {
+  final case class ChangeMark(from: Int, to: Int, kind: SourceDiff.Kind) {
     def toJs: js.Object = js.Dynamic.literal(from = from, to = to, kind = kind match {
-      case it.evadid.vm.editing.commits.SourceDiff.Kind.Added => "added"
-      case it.evadid.vm.editing.commits.SourceDiff.Kind.Removed => "removed"
-      case it.evadid.vm.editing.commits.SourceDiff.Kind.Changed => "changed"
+      case SourceDiff.Kind.Added => "added"
+      case SourceDiff.Kind.Removed => "removed"
+      case SourceDiff.Kind.Changed => "changed"
     }).asInstanceOf[js.Object]
   }
 
@@ -230,23 +222,15 @@ object CodeMirrorEditor {
     val info: String = "info"
   }
 
-  final case class Diagnostic(
-                               line: Int,
-                               endLine: Option[Int] = None,
-                               fromCh: Option[Int] = None,
-                               toCh: Option[Int] = None,
-                               message: String = "",
-                               severity: String = "warning"
-                             ) {
-    def toJs: js.Object =
-      js.Dynamic.literal(
-        line = line,
-        endLine = endLine.getOrElse(line),
-        fromCh = fromCh.fold[js.Any](js.undefined)(identity),
-        toCh = toCh.fold[js.Any](js.undefined)(identity),
-        message = message,
-        severity = severity
-      ).asInstanceOf[js.Object]
+  final case class Diagnostic(line: Int, endLine: Option[Int] = None, fromCh: Option[Int] = None, toCh: Option[Int] = None,
+      message: String = "", severity: String = "warning") {
+    def toJs: js.Object = js.Dynamic.literal(line = line, endLine = endLine.getOrElse(line),
+      fromCh = fromCh.fold[js.Any](js.undefined)(identity), toCh = toCh.fold[js.Any](js.undefined)(identity),
+      message = message, severity = severity).asInstanceOf[js.Object]
+
+    /** As a line gutter note: its line, message and severity, and the information sign's icon for [[Diagnostic.info]]. */
+    def toJsNote: js.Object = js.Dynamic.literal(line = line, message = message, severity = severity,
+      icon = if severity == Diagnostic.info then UiIcon.Info.url else "").asInstanceOf[js.Object]
   }
 
 }

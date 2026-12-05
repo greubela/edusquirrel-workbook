@@ -7,12 +7,9 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram}
 import it.evadid.vm.conversion.dependencies.LibraryStub
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.binding.JavaToExpression
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
-import it.evadid.vm.conversion.binding.PythonToExpression
 import it.evadid.vm.conversion.project.{ModuleId, RawModule, RawProgram}
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.JavaFrontend
@@ -149,7 +146,7 @@ private[conversion] object Pipelines {
   /** A program at the language-independent layer: each language's part, in the order the languages first appear, and
     * the program's dependencies. The parts share one node family; binding keeps each part's language.
     */
-  final case class NeutralRead(parts: Vector[(ProgrammingLanguage, NeutralProgram)], dependencies: Set[it.evadid.vm.code.defining.BeDependency]) {
+  final case class NeutralRead(parts: Vector[(ProgrammingLanguage, NeutralProgram)], dependencies: Set[BeDependency]) {
     def languages: Vector[ProgrammingLanguage] = parts.map(_._1)
 
     /** The merged program. */
@@ -158,25 +155,17 @@ private[conversion] object Pipelines {
 
   /** Layer 5's one binding, of a program's modules ([[rawToBe]]) and of a Snap project ([[snapToBe]]): the parts of a
     * program after the language-independent reading bound with the program's dependencies, which its library calls bind
-    * to: a program of one language by its language's binder, one of several languages part by part in one context
-    * ([[ParsedProgramBuilder.bindParts]]). The result has where the bound parts come from, the source functions and the
+    * to, part by part in one context, each by its language's builder ([[ParsedProgramBuilder.bindParts]]). The result has where the bound parts come from, the source functions and the
     * libraries the program calls ([[ReadProgram.calledLibraries]]).
     */
   private val bind: SyncPipeline[NeutralRead, ReadProgram] = Pipeline.syncFromFunction(bindInfo)((read: NeutralRead) => read.parts match {
     case Vector() => StepResult.Failed(PipelineDiagnostic(PipelineMessage("The program has no modules.", "Das Programm hat keine Module.")))
-    case Vector((language, program)) =>
-      val (expression, origins, functions, missing) = bound(language, read.dependencies, program)
-      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(expression, read.dependencies), Vector.empty, origins, functions,
-        calledLibraries(expression, missing)))
     case parts =>
-      val built = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
-        read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage))
-      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(BeStartProgram(built.expression), read.dependencies), Vector.empty,
-        built.sourceOrigins, built.sourceFunctions, calledLibraries(built.expression, built.missingLibraries)))
+      val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
+        read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
+      StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
+        program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries))
   })
-
-  private def calledLibraries(expression: it.evadid.vm.code.abstractions.BeExpression, missing: Set[BeDependency]): Set[BeDependency] =
-    KnownDependencies.calledIn(expression).toSet ++ missing
 
   /** Snap's reading from its Parsed layer to the neutral program ([[afterParsing]]), as [[TextReading.fromParsed]] is
     * Java's and Python's: a program's Snap module ([[readings]]) and a Snap project ([[snapToBe]]) are read by it.
@@ -307,22 +296,5 @@ private[conversion] object Pipelines {
     */
   val definitionPaths: SyncPipeline[RawProgram, ModuleDefinitions] = byTextReading(_.definitionPaths)
 
-  /** `program`, depending on `dependencies`, bound by `language`'s binder, with where its bound parts come from, its
-    * source functions and the libraries it calls without depending on them.
-    */
-  private def bound(language: ProgrammingLanguage, dependencies: Set[BeDependency], program: NeutralProgram)
-      : (it.evadid.vm.code.abstractions.BeExpression, Map[it.evadid.vm.conversion.layer.SourceIdentity[it.evadid.vm.code.abstractions.BeExpression], it.evadid.vm.conversion.layer.SourceSpan],
-        Map[it.evadid.vm.conversion.layer.SourceSpan, it.evadid.vm.code.defining.BeDefineFunction], Set[BeDependency]) =
-    language match {
-      case AppLanguage.Java =>
-        val (state, result) = JavaToExpression.convert(program, dependencies)
-        (state.expression, result.sourceOrigins, result.sourceFunctions, result.missingLibraries)
-      case AppLanguage.Python =>
-        val (bound, details) = PythonToExpression.convert(program, dependencies)
-        (bound.fullProgram, details.sourceOrigins, details.sourceFunctions, details.missingLibraries)
-      case _ =>
-        val built = ParsedProgramBuilder(language).build(program, dependencies)
-        (BeStartProgram(built.expression), built.sourceOrigins, built.sourceFunctions, built.missingLibraries)
-    }
 
 }

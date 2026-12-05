@@ -96,12 +96,12 @@ trait BeExpression {
 
   lazy val structureInfo: BeExpressionStructureInfo[?]
 
+  /** The direct child expressions, in source order (extension points left out). */
+  def children: Vector[BeExpression] =
+    structureInfo.getChildren(false, GlobalScope()).toVector.collect { case BeExpressionReference(_, child) => child }
+
   /** This expression and its descendants, depth first in source order. */
-  def subtree: Vector[BeExpression] =
-    this +: structureInfo.getChildren(false, GlobalScope()).toVector.flatMap {
-      case BeExpressionReference(_, child) => child.subtree
-      case _ => Vector.empty
-    }
+  def subtree: Vector[BeExpression] = this +: children.flatMap(_.subtree)
 
   /** The calls of `module`'s functions in this subtree, in source order. */
   def moduleCalls(module: it.evadid.vm.modules.BeModule[?]): Vector[BeFunctionCall] =

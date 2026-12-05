@@ -17,7 +17,7 @@ object JavaMethodEditing {
 
     def replace(source: String, draft: String): Option[(String, MethodRange)] =
       Option.when(isWithin(source))(
-        (source.substring(0, start) + draft + source.substring(end), MethodRange(start, start + draft.length))
+        (SourceText.replaced(source, start, end, draft), MethodRange(start, start + draft.length))
       )
   }
 
@@ -37,7 +37,7 @@ object JavaMethodEditing {
       }))
 
   def replaceMethod(source: String, function: FunctionDeclaration, draft: String): String =
-    source.substring(0, function.span.start) + draft + source.substring(function.span.end)
+    SourceText.replaced(source, function.span.start, function.span.end, draft)
 
   /** The method an edited `range` now holds: the only one (or the last of several) with only trivia around it. */
   def findEditedMethod(

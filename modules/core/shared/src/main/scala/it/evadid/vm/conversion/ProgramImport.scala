@@ -6,8 +6,7 @@ import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo}
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, RawProgram, SourceKind}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateInternalRepresentation,
-  ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateInternalRepresentation, ProgrammingStateSnapScalaModel}
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -34,12 +33,8 @@ object ProgramImport {
   /** The languages pasted text can be read in, in the order the import offers them. */
   val textLanguages: Vector[ProgrammingLanguage] = Vector(Java, Python, SnapLanguage)
 
-  private def kind(language: ProgrammingLanguage): SourceKind = language match {
-    case Java => SourceKind.JavaCompilationUnit
-    case Python => SourceKind.PythonModule
-    case SnapLanguage => SourceKind.SnapProject
-    case other => throw IllegalArgumentException(s"Text in $other cannot be imported.")
-  }
+  private def kind(language: ProgrammingLanguage): SourceKind = SourceKind.ofText(language).filter(_ => textLanguages.contains(language))
+    .getOrElse(throw IllegalArgumentException(s"Text in $language cannot be imported."))
 
   /** `text` as a program of one module in `language` (one of [[textLanguages]]). */
   def text(text: String, language: ProgrammingLanguage): RawProgram = ProgrammingStateConverter.readText(text, kind(language))
@@ -118,7 +113,7 @@ object ProgramImport {
     val text = read.collect { case state: ProgrammingStateInternalRepresentation => state.raw }
     val called = ProgrammingStateConverter.calledLibraries(text.getOrElse(program))
     val notAllowed = (held ++ called ++ read.fold(Set.empty)(_.availableDependencies)) -- allowed
-    val limited = reading.map(limitedTo(_, allowed))
+    val limited = reading.map(_.dependingOn(allowed))
     val converted = limited.toOption.fold(limited)(ProgrammingStateConverter.convertToLanguage(_, target))
     val (conversion, changes) = limited.toOption match {
       case Some(state) =>
@@ -128,12 +123,5 @@ object ProgramImport {
     }
     Plan(language, limited, text.fold(Vector.empty)(ProgrammingStateConverter.unsupportedParts), notAllowed, target, converted,
       conversion, changes)
-  }
-
-  /** `state` depending on exactly `allowed`. */
-  private def limitedTo(state: ProgrammingState, allowed: Set[BeDependency]): ProgrammingState = state match {
-    case program: ProgrammingStateBeExpression => program.copy(availableDependencies = allowed)
-    case snap: ProgrammingStateSnapScalaModel => snap.copy(metaInformation = snap.metaInformation.copy(availableDependencies = allowed))
-    case text: ProgrammingStateInternalRepresentation => text.copy(raw = text.raw.copy(dependencies = allowed))
   }
 }

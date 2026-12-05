@@ -60,7 +60,7 @@ private[vm] object CoreLibrary {
     val output = returnType.map(dataType =>
       BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), dataType)
     )
-    val functionInfo = BeDefineFunction.functionInfo(SystemIntrinsics.named(name).map(_.name)
+    val functionInfo = BeDefineFunction.functionInfo(intrinsic.filter(SystemIntrinsics.sharedName.contains).map(SystemIntrinsics.nameOf)
       .getOrElse(BeEntityName.fromUniversalNameInParts(name)))
     val function = BeDefineFunction(inputs, output, BeExpression.pass, functionInfo, intrinsic)
     name -> function
@@ -139,12 +139,9 @@ private[vm] object CoreLibrary {
     builtinFunctionDefinition("min", List("first" -> NumericType, "second" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Minimum)),
     builtinFunctionDefinition("sqrt", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.SquareRoot)),
     builtinFunctionDefinition("random", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Random)),
-    builtinFunctionDefinition("print_to_err", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintErr)),
-    builtinFunctionDefinition("print", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.Print)),
-    builtinFunctionDefinition("print_inline", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintInline)),
-    builtinFunctionDefinition("print_inline_to_err", List("value" -> AnyType), Some(BeDataType.Unit), Some(it.evadid.vm.code.defining.BeIntrinsic.PrintInlineErr)),
     builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))
-  )
+  ) ++ SystemIntrinsics.sharedName.toList.map((intrinsic, name) =>
+    builtinFunctionDefinition(name, List("value" -> AnyType), Some(BeDataType.Unit), Some(intrinsic)))
 
   lazy val builtinFunctionDefinitions: List[NamedFunction] = standardFunctions ++ IntrinsicSpellings.themes.flatMap(_.definitions).toList
 

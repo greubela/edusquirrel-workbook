@@ -31,6 +31,4 @@ object JavaEditorLabels {
       case _ => InteractionEditorLabel.JavaEditor(toString)
     }
   }
-
-  def fromContent(text: LanguageMapContentId => Signal[String]): JavaEditorLabels = JavaEditorLabels(text)
 }

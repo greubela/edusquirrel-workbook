@@ -1,13 +1,14 @@
 # Layered pipeline with typed layers — proposal
 
-Status: **implemented** (see the per-section status lines). It refines the layers of [DESIGN.md](DESIGN.md) and the
-writers of [WRITE_PIPELINES.md](WRITE_PIPELINES.md); where they differ, this file applies. Open work: [GOALS.md](GOALS.md).
+Implemented, with the deviations noted per section; status in [GOALS.md](GOALS.md). It refines the layers of
+[DESIGN.md](DESIGN.md) and the writers of [WRITE_PIPELINES.md](WRITE_PIPELINES.md); where they differ, this file
+applies. The maintained description is [programming conversions](../../docs/programming-conversions.md).
 
 Two decisions shape everything else:
 
 1. **What a layer depends on decides its cache key and the point where modules merge.** Parsed and Normalized
-   depend on one module's text only; Adjusted also on the environment (libraries, intrinsics); Language Independent
-   and BeExpression on the whole program (names and calls cross modules). Modules are therefore processed one by one
+   (and Adjusted) depend on module texts only; Language Independent and BeExpression on the whole program (names and
+   calls cross modules), BeExpression also on the program's dependencies. Modules are therefore processed one by one
    up to the language-independent layer and merged there — the first layer whose node type all languages share, which
    is what mixed-language projects need.
 2. **Raw knows modules, not roles.** A `.py` file holds classes and global code, so the split into class definitions,
@@ -115,46 +116,15 @@ See [project formats](../../docs/programming-project-formats.md).
 
 ### A.3 Public API: the only external entry point
 
-```scala
-package it.evadid.vm.conversion
-
-object ProgrammingStateConverter {
-  // Layer 0 I/O
-  def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]]
-  def readText(text: String, kind: SourceKind): RawProgram
-  def writeProject(raw: RawProgram, format: ProgrammingProjectFormat): Array[Byte]
-
-  // Reading: Raw → BeExpression (cached, merges mixed languages)
-  def toBeExpression(raw: RawProgram, env: ProgrammingEnvironment): PipelineResult[BeProgram]
-  def toBeExpressionAsync(raw: RawProgram, env: ProgrammingEnvironment): Future[PipelineResult[BeProgram]]
-
-  // Writing: BeExpression → Raw → bytes
-  def toRaw(program: BeProgram, format: ProgrammingProjectFormat, human: HumanLanguage): PipelineResult[RawProgram]
-  def toBytes(program: BeProgram, format: ProgrammingProjectFormat, human: HumanLanguage): PipelineResult[Array[Byte]]
-
-  // Read-only views of fixed layers; no tree types are exposed
-  def declarations(raw: RawProgram, env: ProgrammingEnvironment): PipelineResult[ProgramDeclarations] // Adjusted
-  def comparable(raw: RawProgram): PipelineResult[LayoutFreeProgram]                                   // Normalized
-  def diagnostics(raw: RawProgram, env: ProgrammingEnvironment): Vector[StepDiagnostics]
-}
-```
-
-- Public: this object, `project/` (formats, `RawProgram`), result and view types. Layers, steps, patterns and node
-  families are `private[conversion]`, so callers cannot reach uncached steps, skip layers or duplicate dispatch.
-- Results are `PipelineResult`; diagnostics are located by `(ModuleId, SourceSpan)` (`PipelineLocation.module`
-  becomes a `ModuleId`).
-- Caching lives behind the API: one `AsyncDataCache` per layer with the keys of B.3, so editing one class re-reads
-  only that module.
-
-Status: reading and views done in `ProgrammingStateConverter`: `toBeExpression` / `toBeExpressionAsync` (kept per
-program and environment), `comparable`, `declarations` (as written, from Parsed; programs of Java or of Python modules)
-and `diagnostics`; `fragment`, `written`, `toSnapDocument` and `readSnap` for the states, renderers and the client.
-Callers outside `vm` use only this object; `Pipelines` (formerly `ControllerPipelines`) and the layers are
-`private[conversion]` (B.6, S5c).
+`ProgrammingStateConverter` is the one public object; its members are listed in
+[programming conversions](../../docs/programming-conversions.md#hard-rule-three-converters-one-implementation-each).
+Public besides it: `project/` (formats, `RawProgram`), result and view types. Layers, steps, patterns and node
+families are `private[conversion]`, so callers cannot reach uncached steps, skip layers or duplicate dispatch. Results
+are `PipelineResult`s located by `(ModuleId, SourceSpan)`; caching lives behind the API, per layer.
 
 The hard conversion rule becomes: bytes ↔ Raw — one language-independent codec; Raw → Be — one frontend per
 language, merged at the language-independent layer; Be → Raw — one writer per language. States hold a `RawProgram`
-plus derivations. `Program.associatedLanguage` goes away: modules carry their language, nodes their language family.
+plus derivations; modules carry their language.
 
 ## Part B — Pipeline with typed layers
 
@@ -164,12 +134,12 @@ plus derivations. `Program.associatedLanguage` goes away: modules carry their la
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Raw | `RawProgram` | I/O, storage, edits, cache identity | lossless; nothing parsed | — | states, editors, I/O |
 | 1 | Parsed | `Program[L.Node[Parsed]]` | the language's full grammar; exact spans; comments; unreadable text kept as `Unparsable`; split into classes / global / unused code | every character belongs to a node; nothing dropped | module text | highlighting, error markers |
-| 2 | Normalized | `Program[L.Node[Normalized]]` | canonical form with unchanged behavior: `x += 1` → `x = x + 1`, `i++`, Java `main` → global code (Java keeps `equals` for text) | sugar nodes cannot occur (types); no environment input | module text | layout-free comparison, writers' target form |
-| 3 | Adjusted | `Program[L.Node[Adjusted]]` | intrinsics and library calls resolved; library definitions recognized; dependencies detected; anything `BeExpression` cannot represent → `Unsupported(reason)` | only representable nodes plus `Unsupported` and `Intrinsic` | module text + environment | UML, class/method/type lookups (`Declarations`) |
-| 4 | Language Independent | `NeutralProgram` | one node family for all languages; **modules merged**; names canonicalized via `BeEntity` (`UnifyNames`); consistent definitions | no language syntax; one program | all modules + environment | binding |
-| 5 | BeExpression | `BeProgram` | fully typed and bound; the single source of truth | survives every writer's round trip | whole program + environment | interpreter, execution, graders, writers |
+| 2 | Normalized | `Program[L.Node[Normalized]]` | canonical form with unchanged behavior: `x += 1` → `x = x + 1`, `i++`, Java `main` → global code (Java keeps `equals` for text) | sugar nodes cannot occur (types) | module text | layout-free comparison, writers' target form |
+| 3 | Adjusted | `Program[L.Node[Adjusted]]` | anything `BeExpression` cannot represent → `Unsupported(reason)` | only representable nodes plus `Unsupported` | module texts | lowering |
+| 4 | Language Independent | `NeutralProgram` | one node family for all languages; built-in spellings read (`ReadIntrinsicCalls`, end of `lower`); **modules merged**; neutral patterns | no language syntax; one program | all modules | binding |
+| 5 | BeExpression | `BeProgram` | fully typed and bound to the program's dependencies; the single source of truth | survives every writer's round trip | whole program + dependencies | interpreter, execution, graders, writers |
 
-Not at a layer: no rewrites at Parsed; no environment lookups or removal of unsupported nodes at Normalized; no
+Not at a layer: no rewrites at Parsed; no removal of unsupported nodes at Normalized; no
 cross-module renaming at Adjusted; no language syntax at Language Independent; writers go from `BeExpression` to Raw
 only, never through intermediate layers.
 
@@ -226,8 +196,7 @@ private[conversion] trait LanguageFrontend {
 
   def parse:     Step[RawModule,                       Program[Node[Phase.Parsed]]]
   def normalize: Step[Program[Node[Phase.Parsed]],     Program[Node[Phase.Normalized]]]
-  def adjust(env: ProgrammingEnvironment):
-                 Step[Program[Node[Phase.Normalized]], Program[Node[Phase.Adjusted]]]
+  def adjust:    Step[Program[Node[Phase.Normalized]], Program[Node[Phase.Adjusted]]]
   def lower:     Step[Program[Node[Phase.Adjusted]],   NeutralProgram]
 
   given declarations: Declarations[Node[Phase.Adjusted]]
@@ -244,34 +213,15 @@ same-type rewrites. A new language is one frontend, one writer and their registr
 
 ### B.3 Assembly: one place, fixed order, per-layer caches
 
-```scala
-private[conversion] object Pipelines {
-  private val frontends: Map[SourceKind, LanguageFrontend]
-  private val writers:   Map[SourceKind, LanguageWriter]
+`Pipelines` (`private[conversion]`) assembles the frontends' steps in the fixed order (`afterParsing`,
+`TextReading`, `rawToNeutral`, `rawToBe`, `snapToBe`); frontends supply steps but do not assemble them, and
+out-of-order chains do not compile. `Step[I, O]` is `SyncPipeline` / `AsyncPipeline` (`PipelineStepInfo`, diagnostics,
+caching).
 
-  /** Per module up to the language-independent layer. Cache key: (text, kind) up to Normalized; plus env from Adjusted. */
-  private def moduleToNeutral(module: RawModule, env: ProgrammingEnvironment): PipelineResult[NeutralProgram] = {
-    val f = frontends(module.format.kind)
-    (f.parse andThen f.normalize andThen f.adjust(env) andThen f.lower)(module)
-  }
-
-  /** Whole program: merge → UnifyNames → neutral patterns → binding. Cache key: (merged NeutralProgram, env). */
-  val toBe: Step[(RawProgram, ProgrammingEnvironment), BeProgram]
-}
-```
-
-`Step[I, O]` is the existing `SyncPipeline` / `AsyncPipeline` (same `PipelineStepInfo`, diagnostics and caching).
-The order is fixed once here; frontends supply steps but do not assemble them, and out-of-order chains do not compile.
-
-Status: done in `Pipelines` (`afterParsing`, `TextReading`, `rawToNeutral`, `rawToBe`); frontends declare
-their `kinds` and read modules (`Vector[RawModule]`), and lowerings look a node's text up by its `Origin` module.
-Deviations: a language's modules are read together up to the neutral layer (the lowerings use program-wide facts
-within a language, e.g. a class's static members), cached by their texts; `adjust` takes no environment
-(intrinsics are read at the end of `lower`, see Decisions). The merged program keeps each language's part (`NeutralRead.parts`):
-binding keeps per-language semantics (unsupported parts' spelling, method names resolved by the receiver's type), so a
-program of several languages is bound part by part in one context (`ParsedProgramBuilder.bindParts`), all parts'
-classes and functions known to every part. `.jsh` (`JavaStatements`) modules are read like compilation units: loose
-static fields and methods are module code, the other loose statements the entry function's body. `Program` has no language, and the part-based `ast/RawProgram` route is gone.
+Deviations: a language's modules are read together up to the neutral layer (lowerings use program-wide facts within a
+language, e.g. a class's static members), cached by their texts; `adjust` takes no environment (see Decisions). The
+merged program keeps each language's part, as binding keeps per-language semantics. `.jsh` modules are read like
+compilation units: loose static fields and methods are module code, other loose statements the entry function's body.
 
 ### B.4 Writing (BeExpression → Raw)
 
@@ -283,14 +233,9 @@ static fields and methods are module code, the other loose statements the entry 
 Round-trip law per language pair: reading a writer's output up to Normalized gives that output again (compared via
 `comparable`, which replaces today's `ast/NormalizedTree`; that name now belongs to the layer).
 
-Status: done. `LanguageWriter` (`pipeline/writing`) with `JavaWriter`, `PythonWriter`, `SnapWriter`; `ProjectLayout`
-selects their parts as modules; `ProgrammingStateConverter.toRaw` / `toBytes`. Writers report parts keyed by the
-class's canonical `BeEntityName`. `WritingRoundTripLawSpec` checks the law: no normalizing pattern rewrites a writer's
-output (per part and whole), and writing what was read gives the same Normalized program. `.jsh` done:
-`JavaStatementsWriter` (`BeToJava` as loose code) writes global code and unused code as JShell text, which reads back
-as `.java` does; `ArchiveLayout.default` round-trips. `ArchiveLayout.unusedCode` is done: archive writers write the `unused_code` functions apart
-(`writeWithUnusedCodeApart`) as `UnusedCode.java` / `unused_code.py`; the frontends read a module of that reserved name
-(`ModuleId.holdsUnusedCode`) into `Program.unusedCode`, lowered as module functions before the start.
+Implemented by `LanguageWriter` (`conversion/writing`; `JavaWriter`, `JavaStatementsWriter`, `PythonWriter`,
+`SnapWriter`) and `ProjectLayout`; `WritingRoundTripLawSpec` checks the law
+([writing a project](../../docs/programming-project-formats.md#writing-a-project)).
 
 ### B.5 Patterns
 
@@ -318,40 +263,16 @@ vm/conversion/
   java/      JavaNode[P], parse, normalize, adjust, lower, writer
   python/    the same
   snap/      the same
-  neutral/   NeutralProgram, merge, UnifyNames, neutral patterns  Layer 4
+  neutral/   NeutralProgram, merge, neutral patterns              Layer 4
   binding/   Neutral → BeProgram                                  Layer 5
   views/     Declarations instances, UML, layout-free comparison
   Pipelines.scala                   registry and assembly (B.3)
 ```
 
-Status: done, with two deviations. The language packages keep their names `javacode`, `pythoncode`, `snapcode`: a
-package `java` inside `vm.conversion` would shadow the root `java` package for every `java.util…` reference below it.
-Built-in spellings are `intrinsics/`, and project writing is `writing/` (`LanguageWriter`, `ProjectLayout`). Visibility (S5c):
-`Pipelines`, the node families and the Java/Python layer steps are `private[conversion]`; editing, analysis, feedback
-and the flowchart gutters read plain results through `ProgrammingStateConverter` (`controlFlow`, `uses`,
-`unsupportedParts`, `source`, `mainEntries`). `private[vm]` remains where `vm` code outside `conversion` reads a step
-(`PythonSourceFactsReading`, `PythonModuleText`); the Snap packages and built-in spellings are unchanged.
-
-Everything except the API object and `project/` is `private[conversion]`. `docs/programming-conversions.md` keeps
-the B.1 table, the "not at a layer" list, the conversion rule (A.3) and links to the sources; each language package's
-scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per layer.
-
-## Current → target
-
-| Today (`vm/pipeline`, `vm/conversion`) | Target |
-| --- | --- |
-| `ast/RawProgram` (texts per `ProgramPart`, one language), `RawModuleId(part, index)` | `project/RawProgram` (modules with `ModuleFormat`, mixed languages), `ModuleId(path)` |
-| `ast/Program[T]` with `associatedLanguage`, `GenericAstElement` downcasts | `layer/Program[T]` without a language; `Declarations` / `Children` type classes |
-| `JavaRead` / `PythonRead` after `javaSyntax` / `pythonSyntax` | `Program[JavaNode[Parsed]]`, `Program[PythonNode[Parsed]]` |
-| `javaPatterns`, `pythonPatterns` (same-type on Parsed), `javaGlobalCode` | `normalize`: `PhaseRewrite` + Normalized patterns |
-| `ast/NormalizedTree`, `javaNormalized`, `pythonNormalized` | `views/LayoutFreeProgram`, `comparable` |
-| `ReadIntrinsicCalls`, `pythonLibraryCode` masking, unsupported nodes in the lowering | `adjust(env)` |
-| `javaLowering`, `pythonLowering`, `snapLowering` | `lower` |
-| `neutralReading` (`UnifyNames`, `NeutralPatterns`), `*Binding` | `Pipelines.toBe` after the merge |
-| `javaUmlDiagram` from Parsed | `declarations` from Adjusted |
-| `BeToJava`, `BeToPython`, `BeToSnap`, `conversion.printing` layout | `LanguageWriter` + layout (B.4) |
-| `Pipelines` (public routes) | `Pipelines` (private) behind `ProgrammingStateConverter` |
-| `PipelineLocation(module: String)` | `PipelineLocation(module: ModuleId)`, `Origin` on nodes |
+Deviations: the language packages are `javacode`, `pythoncode`, `snapcode` (a package `java` inside `vm.conversion`
+would shadow the root `java` package); built-in spellings are `intrinsics/`, project writing `writing/`. Everything
+except the API object, `project/` and the types its signatures name is `private[conversion]`; `private[vm]` remains
+only where `vm` code outside `conversion` reads a step (`PythonSourceFactsReading`).
 
 ## Decisions
 
@@ -360,23 +281,17 @@ scaladoc lists its Parsed-only and Adjusted-only nodes and its patterns per laye
 - Editors focus on one language for now. Mixed-language programs are supported by the formats and the pipeline
   (reading, merging, writing), not by editor states.
 - `ArchiveLayout.classOverrides` is keyed by the canonical `BeEntityName`, so an override matches its class whichever
-  human-language spelling is written (`Turtle` / `Schildkröte`); names without a dictionary entry are their own
-  `BeEntityName`.
+  human-language spelling of a library class is written (`Turtle` / `Schildkröte`).
 - Java's Normalized form keeps `.equals` / `.isEmpty` for text (Java's `==` compares references); the adjusting step
   makes them the shared operators. Java's writer writes counting loops as `i = i + 1` / `i = i - 1`, the Normalized form.
 
-Decisions taken while implementing (proposed; they record where the implementation differs from the sketches above):
+Decisions taken while implementing (they record where the implementation differs from the sketches above):
 
 - Built-in spellings have one implementation on the neutral node family (`ReadIntrinsicCalls`), applied as the last
   part of each frontend's `lower`, so the language-independent layer holds no language spelling. Method spellings
   depend on the receiver's type, which only binding knows, so the binder resolves them. There is therefore no
   `Intrinsic` node at Adjusted, and `adjust` takes no environment, as no adjusting decision depends on one.
-- Declarations (`ProgrammingStateConverter.declarations`, editors, UML) are read from Parsed, as written. Normalizing
+- Declarations (`SourceView`, editors, UML) are read from Parsed, as written. Normalizing
   moves `main` out of its class, and adjusting wraps unsupported declarations, so Adjusted no longer shows what an
   editor edits.
-- Visibility: callers outside `vm` use `ProgrammingStateConverter`, and `Pipelines` is `private[vm]`. Two exceptions
-  keep the language packages public. The state converters (`ProgrammingStateJavaStructured.of`, …, placed in the
-  state classes by the conversion rule) use the writers. The renderers' flowchart gutters read Parsed trees.
-- The language packages are `javacode`, `pythoncode` and `snapcode`. A package `java` inside `vm.conversion` would
-  shadow the root `java` package.
 

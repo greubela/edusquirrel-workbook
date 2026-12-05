@@ -63,6 +63,12 @@ final case class RawProgram(modules: Vector[RawModule], dependencies: Set[BeDepe
     }
 }
 
+object RawProgram {
+  /** `text` as a program's only module, a source of `kind` with `meta`, depending on `dependencies`; nothing is read. */
+  def single(text: String, kind: SourceKind, dependencies: Set[BeDependency] = Set.empty, meta: ModuleMeta = ModuleMeta.empty): RawProgram =
+    RawProgram(Vector(RawModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text, meta)), dependencies)
+}
+
 /** A storage-boundary error; the optional module identifies the offending archive entry. */
 final case class ProjectError(message: String, module: Option[ModuleId] = None, underlying: Option[Throwable] = None)
     extends IllegalArgumentException(message, underlying.orNull)

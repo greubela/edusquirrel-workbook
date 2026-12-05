@@ -2,7 +2,10 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
+import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.conversion.intrinsics.{IntrinsicMeanings, IntrinsicUse}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
 import upickle.default.ReadWriter
@@ -31,7 +34,7 @@ enum TargetConversion derives ReadWriter {
   * each once, in source order: `location` is the first statement starting on the line (`span.startLine` is the line),
   * `path` the innermost definition holding it.
   */
-final case class IntrinsicLine(location: PipelineLocation, path: Option[StructurePath], uses: Vector[intrinsics.IntrinsicUse])
+final case class IntrinsicLine(location: PipelineLocation, path: Option[StructurePath], uses: Vector[IntrinsicUse])
     derives ReadWriter
 
 /** What converting a program changes ([[ProgrammingStateConverter.conversionAnalysis]]): what reading it into the shared
@@ -81,20 +84,13 @@ object ConversionAnalysis {
     */
   private[conversion] def intrinsicLines(read: ReadProgram, definitions: Definitions): Vector[IntrinsicLine] =
     Option.when(definitions.size == 1)(definitions.head).toVector.flatMap { case (module, (language, defined)) =>
-      import it.evadid.vm.code.abstractions.BeExpression
-      import it.evadid.vm.code.tree.BeExpressionReference
-      import it.evadid.vm.code.usage.BeFunctionCall
       val roots = read.sourceOrigins
-      def uses(value: BeExpression, root: Boolean): Vector[intrinsics.IntrinsicUse] =
-        if !root && roots.contains(SourceIdentity(value)) then Vector.empty
-        else (value match {
-          case call: BeFunctionCall => intrinsics.IntrinsicMeanings.use(call, language).toVector
-          case _ => Vector.empty
-        }) ++ value.structureInfo.getChildren(false, it.evadid.vm.types.BeScope.GlobalScope()).toVector.flatMap {
-          case BeExpressionReference(_, child) => uses(child, root = false)
-          case _ => Vector.empty
-        }
-      roots.toVector.map((identity, span) => span -> uses(identity.value, root = true)).filter(_._2.nonEmpty)
+      /** The built-ins called in `value` outside the recorded statements nested in it. */
+      def uses(value: BeExpression): Vector[IntrinsicUse] = (value match {
+        case call: BeFunctionCall => IntrinsicMeanings.use(call, language).toVector
+        case _ => Vector.empty
+      }) ++ value.children.filterNot(child => roots.contains(SourceIdentity(child))).flatMap(uses)
+      roots.toVector.map((identity, span) => span -> uses(identity.value)).filter(_._2.nonEmpty)
         .groupBy(_._1.startLine).toVector.sortBy(_._1).map { (_, found) =>
           val ordered = found.sortBy(_._1.start)
           val first = ordered.head._1

@@ -33,11 +33,13 @@ sealed trait ProgrammingState {
   def availableDependencies: Set[BeDependency]
 
   /** This program, also using `added`. */
-  def withDependencies(added: Set[BeDependency]): ProgrammingState = this match {
-    case state: ProgrammingStateBeExpression => state.copy(availableDependencies = state.availableDependencies ++ added)
-    case state: ProgrammingStateSnapScalaModel => state.copy(metaInformation = state.metaInformation.copy(
-      availableDependencies = state.availableDependencies ++ added))
-    case state: ProgrammingStateInternalRepresentation => state.copy(raw = state.raw.copy(dependencies = state.availableDependencies ++ added))
+  def withDependencies(added: Set[BeDependency]): ProgrammingState = dependingOn(availableDependencies ++ added)
+
+  /** This program, using exactly `dependencies`. */
+  def dependingOn(dependencies: Set[BeDependency]): ProgrammingState = this match {
+    case state: ProgrammingStateBeExpression => state.copy(availableDependencies = dependencies)
+    case state: ProgrammingStateSnapScalaModel => state.copy(metaInformation = state.metaInformation.copy(availableDependencies = dependencies))
+    case state: ProgrammingStateInternalRepresentation => state.copy(raw = state.raw.copy(dependencies = dependencies))
   }
 
   /** This program as the shared tree ([[it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression]], read once
@@ -434,19 +436,14 @@ object ProgrammingStateInternalRepresentation {
   type Owners = Vector[(BeEntityName, String)]
 
   /** The kind a text of `language` is read as. */
-  def kind(language: ProgrammingLanguage): it.evadid.vm.conversion.project.SourceKind = language match {
-    case Java => it.evadid.vm.conversion.project.SourceKind.JavaCompilationUnit
-    case Python => it.evadid.vm.conversion.project.SourceKind.PythonModule
-    case other => throw IllegalArgumentException(s"$other source has no internal representation.")
-  }
+  def kind(language: ProgrammingLanguage): it.evadid.vm.conversion.project.SourceKind =
+    it.evadid.vm.conversion.project.SourceKind.ofText(language).filter(_ => language == Java || language == Python)
+      .getOrElse(throw IllegalArgumentException(s"$language source has no internal representation."))
 
   /** `text` in `language` as its program's only module, with `meta` and `dependencies`; nothing is read. */
   def single(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency],
-      meta: it.evadid.vm.conversion.project.ModuleMeta = it.evadid.vm.conversion.project.ModuleMeta.empty): ProgrammingStateInternalRepresentation = {
-    import it.evadid.vm.conversion.project.*
-    ProgrammingStateInternalRepresentation(RawProgram(Vector(RawModule(ModuleId.forKind(kind(language)),
-      ModuleFormat(kind(language), ModuleEncoding.Source), text, meta)), dependencies))
-  }
+      meta: it.evadid.vm.conversion.project.ModuleMeta = it.evadid.vm.conversion.project.ModuleMeta.empty): ProgrammingStateInternalRepresentation =
+    ProgrammingStateInternalRepresentation(it.evadid.vm.conversion.project.RawProgram.single(text, kind(language), dependencies, meta))
 
   /** The empty program of `language`. */
   def empty(language: ProgrammingLanguage): ProgrammingStateInternalRepresentation = single(language, "", Set.empty)

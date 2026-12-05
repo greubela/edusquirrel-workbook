@@ -5,10 +5,9 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.vm.conversion.snapxml.SnapXmlText
-import it.evadid.vm.types.{BeDataType, BeScope}
+import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
@@ -96,16 +95,14 @@ object SnapMetaHeader {
     * whose variables have different types (`int step` in one branch, `double step` in another) has no single type.
     */
   def variableTypes(statements: Seq[BeExpression]): Seq[(String, BeDataType)] = {
-    def children(node: BeExpression): Seq[BeExpression] = node.structureInfo.getChildren(false, BeScope.GlobalScope())
-      .collect { case BeExpressionReference(_, child) => child }
     def variables(node: BeExpression): Seq[BeDefineVariable] = node match {
       case definition: BeDefineFunction if BeProgram.isUnusedCode(definition) => definition.body.body.flatMap(variables)
       case _: BeDefineFunction | _: BeDefineClass => Nil
       case variable: BeDefineVariable => variable +: variable.initValue.toSeq.flatMap(variables)
       case BeAssignVariable(target, value) => target +: variables(value)
-      case loop: BeFor => loop.variable +: children(loop).flatMap(variables)
-      case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable +: children(loop).flatMap(variables)
-      case other => children(other).flatMap(variables)
+      case loop: BeFor => loop.variable +: loop.children.flatMap(variables)
+      case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable +: loop.children.flatMap(variables)
+      case other => other.children.flatMap(variables)
     }
     val typed = statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable) -> variable.variableType)
     val types = typed.groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap

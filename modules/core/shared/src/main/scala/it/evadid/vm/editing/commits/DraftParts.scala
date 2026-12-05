@@ -2,7 +2,7 @@ package it.evadid.vm.editing.commits
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.layer.{SourceSpan, StructureDefinition, StructurePath}
+import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructureDefinition, StructurePath}
 import it.evadid.vm.editing.commits.ProgramCommits.{Drafts, outline, ownerPath, shown, showing, withMethods}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
@@ -87,7 +87,7 @@ private[commits] object DraftParts {
     program.owners.find((owner, _) => path.definitions.size == ownerPath(owner).definitions.size + 1 && path.startsWith(ownerPath(owner)))
       .flatMap { (owner, before) =>
         outline(language, ownerPath(owner), before).flatMap(_.methods.find(_._1 == path.definitions.last)).flatMap { (_, span) =>
-          val edited = before.substring(0, span.start) + draft + before.substring(span.end)
+          val edited = SourceText.replaced(before, span.start, span.end, draft)
           val end = span.start + draft.length
           statements(language, before, span.start, span.end).zip(statements(language, edited, span.start, end)).filter { (old, now) =>
             before.substring(span.start, old.head.start) == edited.substring(span.start, now.head.start) &&
@@ -97,13 +97,13 @@ private[commits] object DraftParts {
             /** `[start, end)` of the statements `[from, to)` of `spans` with the text up to the statements around them. */
             def region(spans: Vector[SourceSpan], from: Int, to: Int) =
               (if from > 0 then spans(from - 1).end else spans.head.start, if to < spans.size then spans(to).start else spans.last.end)
-            /** The committed method with the `chosen` runs applied, from the last one, so earlier offsets stay. */
-            def applied(chosen: Vector[((Int, Int), (Int, Int))]) = chosen.sortBy(-_._1._1).foldLeft(before) {
-              case (done, ((from, to), (shownFrom, shownTo))) =>
+            /** The committed method with the `chosen` runs applied. */
+            def applied(chosen: Vector[((Int, Int), (Int, Int))]) = SourceText.replaced(before, chosen.map {
+              case ((from, to), (shownFrom, shownTo)) =>
                 val (start, stop) = region(old, from, to)
                 val (shownStart, shownStop) = region(now, shownFrom, shownTo)
-                done.substring(0, start) + edited.substring(shownStart, shownStop) + done.substring(stop)
-            }.pipe(text => text.substring(span.start, text.length - (before.length - span.end)))
+                (start, stop, edited.substring(shownStart, shownStop))
+            }).pipe(text => text.substring(span.start, text.length - (before.length - span.end)))
             def commits(text: String) = clean(program, Map(path -> text))
             Option.when(hunks.size > 1)(hunks.filter(hunk => commits(applied(Vector(hunk))))).filter(_.nonEmpty).map(applied).filter(commits)
           }

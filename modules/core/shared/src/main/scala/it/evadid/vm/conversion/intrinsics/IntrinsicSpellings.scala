@@ -23,15 +23,16 @@ private[vm] object IntrinsicSpellings {
 
   private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 
+  private val unsupportedPython = Set("round", "chr", "ord", "isinstance", "type", "input", "sum", "sorted", "enumerate")
+  private val unsupportedPythonModules = Set("math", "random")
+  private val unsupportedJava = Set("System.out.printf", "System.err.printf", "String.format", "String.join",
+    "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")
+
   /** Standard calls known to have no shared semantics. User declarations take precedence in the front ends. */
-  def unsupportedCall(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[String] = {
-    val python = Set("round", "chr", "ord", "isinstance", "type", "input", "sum", "sorted", "enumerate")
-    val java = Set("System.out.printf", "System.err.printf", "String.format", "String.join",
-      "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")
-    Option.when(language == AppLanguage.Python && (path.size == 1 && python(path.head) ||
-      path.headOption.exists(Set("math", "random")) && of(language, path).isEmpty) ||
-      language == AppLanguage.Java && java(path.mkString(".")))(s"${path.mkString(".")} has no shared form.")
-  }
+  def unsupportedCall(language: ProgrammingLanguage, path: Seq[String]): Option[String] =
+    Option.when(language == AppLanguage.Python && (path.size == 1 && unsupportedPython(path.head) ||
+      path.headOption.exists(unsupportedPythonModules) && of(language, path).isEmpty) ||
+      language == AppLanguage.Java && unsupportedJava(path.mkString(".")))(s"${path.mkString(".")} has no shared form.")
 
   /** The spellings of `language` for a call of `path`. */
   def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)

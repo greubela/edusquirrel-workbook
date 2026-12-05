@@ -134,7 +134,13 @@ private[conversion] object JavaType {
 
 // Statements
 
-private[conversion] sealed trait JavaStatement[P] extends JavaAstElement[P]
+private[conversion] sealed trait JavaStatement[P] extends JavaAstElement[P] {
+  /** Whether this is a comment or an empty statement, which nothing runs. */
+  def isTrivia: Boolean = this match {
+    case _: JavaComment[P] | _: JavaEmptyStatement[P] => true
+    case _ => false
+  }
+}
 
 /** A `//` comment; `text` is trimmed and excludes the slashes. */
 private[conversion] final case class JavaComment[P](origin: Origin, text: String) extends JavaStatement[P] {

@@ -35,10 +35,11 @@ reported, not added ([libraries and built-ins](programming-conversions.md#librar
 | Python | its dependencies only: module variables, `def main()` + `main()` and classes show themselves. |
 | Snap | the scene header entry `metaInformation` (`SnapMetaHeader`, dependencies included), else none: every project variable is the program's, typed by the values the program assigns it (only numbers: `float`, only truth values: `bool`, mixed: untyped). |
 
-- Converter 2 reads a state with its meta information: `ProgrammingStateConverter.read` (a raw program), `ProgrammingStateConverter.readSnap` (model and meta).
+- Converter 2 reads a state with its meta information: `ProgrammingStateConverter.read` (a raw program),
+  `readSnap` (model and meta).
 - Converter 3 records what the expression's structure implies: `ProgrammingStateInternalRepresentation.of` (Java's
   global code written as `Main`; Python's visibilities and the names it writes overloads under as its module's `ModuleMeta`,
-  see [overloads](programming-conversions.md#overloads)), `ProgrammingStateSnapScalaModel.of`
+  see [overloads](programming-conversions.md#functions)), `ProgrammingStateSnapScalaModel.of`
   (`BeToSnap.metaInformation`).
 
 Java's and Python's `ProgrammingStateInternalRepresentation` holds a `RawProgram` of one module: its text, its
@@ -78,10 +79,9 @@ keeps it and is self-contained: reading XML adds the header's dependencies to th
 
 ## Deployed GdP states
 
-The only earlier schema read is that of answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
-(`usesDependencies`): Java and Python from their program text with their libraries, a Snap project's type headers
-(`name: type` lines, `def f(a: int) -> t:` block signatures) as its meta information. States are always written in the
-current schema.
+Only answers [written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version)
+are read in an earlier schema; Snap's type headers there (`name: type` lines, `def f(a: int) -> t:` block signatures)
+become the meta information. States are always written in the current schema.
 
 ## Edits
 

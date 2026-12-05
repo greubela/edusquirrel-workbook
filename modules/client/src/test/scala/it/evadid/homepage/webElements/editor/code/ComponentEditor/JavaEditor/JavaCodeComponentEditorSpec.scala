@@ -43,7 +43,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
     .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
-  private lazy val labels = JavaEditorLabels.fromContent(id => Val(english.getOrElse(id.entryKey, id.fullId)))
+  private lazy val labels = JavaEditorLabels(id => Val(english.getOrElse(id.entryKey, id.fullId)))
 
   /** `source` as an answer depending on `dependencies`; the samples draw with the turtle. */
   private def read(source: String, dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set(KnownDependencies.turtle)) =
@@ -259,7 +259,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(withText(root, ".uml-class__actions button", english("javaeditor-addfunction")).size, 1)
       }.flatMap { _ =>
         val owner = com.raquo.airstream.ownership.ManualOwner()
-        val warnings = component.warnings.observe(using owner)
+        val warnings = component.analysis.warnings.observe(using owner)
         eventually(warnings.now().nonEmpty, "the analysis locates the unknown use").map { _ =>
           assertEquals(warnings.now().map(mark => (mark.line, mark.fromCh, mark.toCh, mark.severity, mark.message)),
             Seq((4, Some(4), Some(20), "warning", english("sourcewarning-unknownuse").replace("{name}", "Score.board.show"))))
@@ -941,7 +941,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
-    val marks = UncommittedMarks(shown.signal, () => shown.now(), language.diagram, Val(Some(analysed)), Val(English), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val notes = marks.notes.observe(using owner)
@@ -957,7 +957,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val analysed = EvaConversionController.Analysed(state, ProgrammingStateConverter.conversionAnalysis(state, Seq(Python)))
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state))
-    val marks = UncommittedMarks(shown.signal, () => shown.now(), language.diagram, Val(Some(analysed)), Val(German), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(German), Val("unreadable"),
       Val("{description}"), Val("{meanings}"))(using language.sources)
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val notes = marks.notes.observe(using owner)
@@ -976,7 +976,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer("// primes\n" + analysedText)
     val language = JavaComponentLanguage(labels)
     val shown = Var(CodeComponentEditorState.of(state.now()))
-    val marks = UncommittedMarks(shown.signal, () => shown.now(), language.diagram, Val(Some(analysed)), Val(English), Val("unreadable"),
+    val marks = UncommittedMarks(shown.signal, Val(Some(analysed)), Val(English), Val("unreadable"),
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)

@@ -22,7 +22,7 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 | `target/` | Generated Scala build output and reports; ignored by Git |
 | `node_modules/` | Installed Node development dependencies; generated and ignored by Git |
 | `_site/`, `dist/` | Generated site/export output; ignored by Git |
-| `tmp/` | Workbook migration references (`bitcoin/`, `evacuation/`, `image-recognition/`, `phishing/`) and ignored local scratch files (`work/`) |
+| `tmp/` | Workbook migration references (`bitcoin/`, `evacuation/`, `image-recognition/`, `phishing/`), the active refactors' requirements and plans (`interaction-refactor/`, `pipeline-refactor/`, linked from AGENTS.md) and ignored local scratch files (`work/`) |
 
 Keep migration references in subject directories under `tmp/`. Put disposable
 extracts, logs and captures in ignored `tmp/work/<subject>/`; use `integration/`
@@ -202,10 +202,10 @@ avoid exhaustive class/method lists and historical test-run logs.
 - [SQL editor](docs/sql-editor.md): SQL exercises, their database references and execution.
 - [QR interaction](docs/qr-code-interaction.md): encoding model, requirements, region colors and reference tests.
 - [Plant workshop](docs/plant-workshop-workbook.md): sections, code tasks and the retired standalone page.
-- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) and [block editor](docs/block-editor.md): representations and editor lifecycle.
+- [Eva programming state](docs/eva-editor-programming-state.md), [Snap editor](docs/snap-editor.md) and [block editor](docs/block-editor.md): representations and editor lifecycle; the structure editors' [drafts and commits](docs/code-component-editor-commits.md).
 - [Program analysis and execution](docs/program-analysis-and-execution.md): static BeExpression analysis (drawings, dependencies) and dynamic Pyodide runs (console).
 - [Core extraction proposals](docs/core-extraction-proposals.md): reviewed dependency boundaries and proposed follow-up tasks.
-- [Programming conversions](docs/programming-conversions.md): shared VM transformation packages, their state conversion API and how text is read as written.
+- [Programming conversions](docs/programming-conversions.md): the three converters, the reading pipeline and its patterns, and how text is read as written; [state meta information](docs/programming-state-meta-information.md) and [project formats](docs/programming-project-formats.md) (Layer 0, downloads and imports).
 - [Core test guide](docs/core-package-unit-tests.md): test locations, behavioral expectations and verification commands.
 - [Serialization boundaries](docs/serialization-boundaries.md): which types need codecs, codec contracts and behavioral verification.
 

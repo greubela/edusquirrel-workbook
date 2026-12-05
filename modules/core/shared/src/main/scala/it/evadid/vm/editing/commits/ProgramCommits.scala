@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateInternalRepresentation
 
 /** A structure editor's drafts of a Java or Python program and their commits: pure functions over the committed
@@ -209,8 +209,9 @@ object ProgramCommits {
   /** The `text` of the owner at `owner` with the methods of `drafts` replaced, from the last one, so earlier offsets stay. */
   private[commits] def withMethods(language: ProgrammingLanguage, owner: StructurePath, text: String, drafts: Map[StructureDefinition, String]): String =
     if drafts.isEmpty then text
-    else outline(language, owner, text).fold(text)(found => found.methods.filter((definition, _) => drafts.contains(definition))
-      .sortBy(-_._2.start).foldLeft(text)((done, method) => done.substring(0, method._2.start) + drafts(method._1) + done.substring(method._2.end)))
+    else outline(language, owner, text).fold(text)(found => SourceText.replaced(text, found.methods.collect {
+      case (definition, span) if drafts.contains(definition) => (span.start, span.end, drafts(definition))
+    }))
 
   /** The methods whose text changed from `before` to `after`, both texts of the owner at `owner`: each changed method
     * where the owner keeps its text besides its methods and their definitions, else the one method holding every change
@@ -261,7 +262,7 @@ object ProgramCommits {
     */
   private def methodSize(language: ProgrammingLanguage, owner: StructurePath, before: String, old: Outline, span: SourceSpan,
       edited: String): CommitSize = {
-    val candidate = before.substring(0, span.start) + edited + before.substring(span.end)
+    val candidate = SourceText.replaced(before, span.start, span.end, edited)
     outline(language, owner, candidate) match {
       case Some(read) if read.skeleton == old.skeleton && read.methods.map(_._1) == old.methods.map(_._1) =>
         if readable(language, edited, within = read.methods.find(_._2.start == span.start).map(_._2), whole = candidate)

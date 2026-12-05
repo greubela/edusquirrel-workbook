@@ -41,7 +41,6 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     unknown: Signal[UmlStructureSelector.Unknown] = Val(UmlStructureSelector.Unknown.none),
     editable: Signal[Boolean] = Val(true),
     mainFlags: Option[UmlStructureSelector.MainFlags] = None) extends HtmlAppElement {
-  import it.evadid.core.datastructures.uml.UmlSelectedEntity
   import UmlRelationLayout.*
   private val root = Var(Option.empty[dom.Element])
   private val boxes = Var(Map.empty[String, Box])
@@ -97,10 +96,6 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
             relation.role.getOrElse("") + (if relation.many then " *" else ""))))
       }}
     }))
-
-  /** The selected entry with its current source, or `None` when nothing or a removed entry is selected. */
-  val selectedEntitySignal: Signal[Option[UmlSelectedEntity]] =
-    diagram.combineWith(selection).map((classes, key) => key.flatMap(classes.entity)).distinct
 
   override def getDomElement(): Element = div(
     cls := "uml-structure-selector",
