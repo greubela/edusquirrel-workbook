@@ -2,14 +2,22 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{Origin, PatternInfo, PipelineLocation, Program, SameTypePattern}
+import it.evadid.vm.conversion.layer.{GenericAstElement, Origin, PatternInfo, PipelineLocation, Program, SameTypePattern}
 
 /** Module 4: Java has no methods inside methods, but students write them (`static void main() { static void koch() {…} }`).
-  * A method declared among the statements of a method's body is lifted to a method of its own next to it, named
+  * Every method declared as a statement of a method, in its body or in any block inside it (`if`/`else`, loops,
+  * `try`/`catch`/`finally`, switch cases, `{…}`, lambda bodies), is lifted to a method of its own, named
   * `<outer>_<inner>` (deeper nesting `a_b_c`; a number is appended where the name is taken), before the outer method.
-  * It keeps its modifiers and is static where the outer method is. As the nested method shadows a same-named method of
-  * the class, the calls of it without a receiver within the outer method, the lifted method itself (recursion) and its
-  * siblings call the lifted method; calls elsewhere, and in classes declared inside, are left alone.
+  * It goes to the class, enum constant or anonymous class whose member the outermost enclosing method is: a method nested
+  * in a method of a local or anonymous class stays in that class, where methods are allowed. It keeps its modifiers and is
+  * static where its enclosing method is.
+  *
+  * Calls follow block scoping: a nested method is visible in its whole block (also before its declaration) and in the
+  * blocks inside it, where a nested method of the same name shadows it, so the calls of it without a receiver there, its
+  * recursion and its siblings' calls call the lifted method; calls outside that block keep their target, and calls in
+  * classes declared inside are left alone. Uses of the enclosing method's variables are lifted as they are: they become
+  * unresolved, which reading reports, as capturing them as parameters would need their types, the callers' arguments
+  * and their assignments.
   */
 private[conversion] final case class LiftNestedMethods[P]() extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id: String = LiftNestedMethods.info.id.value
@@ -22,11 +30,11 @@ private[conversion] final case class LiftNestedMethods[P]() extends SameTypePatt
 
   /** The nested methods, at any depth. */
   override def replacedLocations(ast: Program[JavaCompilationUnit[P]]): Seq[PipelineLocation] =
-    ast.subtree.collect { case method: JavaMethodDef[P] @unchecked => method }.flatMap(LiftNestedMethods.nested(_))
+    ast.subtree.collect { case method: JavaMethodDef[P] @unchecked => method }.flatMap(method => LiftNestedMethods.declaredIn[P](method.body.toSeq))
       .map(method => PipelineLocation.of(method.origin)).toSeq
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] =
-    in.map(unit => unit.copy(statements = LiftNestedMethods.members(unit.statements)))
+    in.map(LiftNestedMethods.inUnit)
 }
 
 private[conversion] object LiftNestedMethods {
@@ -37,20 +45,35 @@ private[conversion] object LiftNestedMethods {
 
   private def origin(of: Origin): Origin = of.replacedBy(info.id)
 
-  /** The methods declared among the statements of `method`'s body. */
-  private def nested[P](method: JavaMethodDef[P]): Vector[JavaMethodDef[P]] =
-    method.statements.collect { case inner: JavaMethodDef[P] => inner }
+  /** The methods declared as statements within `nodes`, not inside them and not in classes declared there. */
+  private def declaredIn[P](nodes: Seq[GenericAstElement]): Vector[JavaMethodDef[P]] = nodes.toVector.flatMap {
+    case method: JavaMethodDef[P] @unchecked => Vector(method)
+    case _: JavaClassDef[?] => Vector.empty
+    case JavaNew(_, _, arguments, Some(_)) => declaredIn[P](arguments)
+    case other => declaredIn[P](other.children)
+  }
 
-  /** Class members or a compilation unit's statements, each method preceded by the methods lifted out of it, and
-    * classes inside with theirs.
+  /** `unit` with the nested methods lifted in each class, enum constant and anonymous class (inner ones first) and in its
+    * loose code.
     */
+  private def inUnit[P](unit: JavaCompilationUnit[P]): JavaCompilationUnit[P] = {
+    val inner = JavaAstRewrite[P, JavaCompilationUnit[P]](unit) {
+      case owner: JavaClassDef[P] @unchecked => owner.copy(body = owner.body.copy(statements = members(owner.members)))
+      case created: JavaNew[P] @unchecked if created.body.nonEmpty =>
+        created.copy(body = created.body.map(body => body.copy(statements = members(body.statements))))
+      case constant: JavaEnumConstant[P] @unchecked if constant.body.nonEmpty =>
+        constant.copy(body = constant.body.map(body => body.copy(statements = members(body.statements))))
+    }
+    inner.copy(statements = members(inner.statements))
+  }
+
+  /** Members or a compilation unit's statements, each method preceded by the methods lifted out of it. */
   private def members[P](statements: Vector[JavaStatement[P]]): Vector[JavaStatement[P]] = {
     val names = statements.collect { case method: JavaMethodDef[P] => key(method.name) }.toSet
     statements.foldLeft((Vector.empty[JavaStatement[P]], names)) { case ((done, taken), statement) => statement match {
-      case method: JavaMethodDef[P] if nested(method).nonEmpty =>
-        val (lifted, outer, occupied) = lift(method, method.name, taken)
+      case method: JavaMethodDef[P] if declaredIn[P](method.body.toSeq).nonEmpty =>
+        val (lifted, outer, occupied) = lift(method, taken)
         (done ++ lifted :+ outer, occupied)
-      case owner: JavaClassDef[P] => (done :+ owner.copy(body = owner.body.copy(statements = members(owner.members))), taken)
       case other => (done :+ other, taken)
     }}._1
   }
@@ -60,44 +83,63 @@ private[conversion] object LiftNestedMethods {
     */
   private def key(name: String): List[String] = it.evadid.vm.naming.NamingStyle.fromAnyNotationToParts(name).map(_.toLowerCase)
 
-  /** `method`, named `name`, without its nested methods, and those lifted (deepest first) under names not `taken`
-    * ([[key]]), with the names taken then.
+  /** What lifting a method's nested methods changes: each nested method's new name and whether it is made static, the
+    * calls of nested methods with the name they call, and the names taken then ([[key]]).
     */
-  private def lift[P](method: JavaMethodDef[P], name: String, taken: Set[List[String]])
-      : (Vector[JavaMethodDef[P]], JavaMethodDef[P], Set[List[String]]) = {
-    val inner = nested(method)
-    // Each nested method with its free name, lifted with the methods nested in it.
-    val (liftedInner, renames, occupied) = inner.foldLeft((Vector.empty[JavaMethodDef[P]], Map.empty[String, String], taken)) {
-      case ((done, renamed, names), found) =>
-        val free = Iterator.from(1).map(index => if index == 1 then s"${name}_${found.name}" else s"${name}_${found.name}$index")
-          .find(candidate => !names(key(candidate))).get
-        val staticFound = if method.isStatic && !found.isStatic then found.copy(modifiers = found.modifiers :+ JavaModifier.Static) else found
-        val (deeper, lifted, after) = lift(staticFound, free, names + key(free))
-        (done ++ deeper :+ lifted, renamed + (found.name -> free), after)
+  private final case class Plan(names: Map[Origin, String], madeStatic: Set[Origin], calls: Map[Origin, String], taken: Set[List[String]])
+
+  /** `plan` with what lifting changes in `node`, where `scope` maps the names of the visible nested methods to their new
+    * names and `outer` names the enclosing method (new name), static or not.
+    */
+  private def planned(node: GenericAstElement, scope: Map[String, String], outer: String, static: Boolean, plan: Plan): Plan = {
+    def within(nodes: Seq[GenericAstElement], inScope: Map[String, String], enclosing: String, isStatic: Boolean, start: Plan): Plan =
+      nodes.foldLeft(start)((done, child) => planned(child, inScope, enclosing, isStatic, done))
+    node match {
+      case _: JavaClassDef[?] => plan
+      case JavaNew(_, _, arguments, Some(_)) => within(arguments, scope, outer, static, plan)
+      case block: JavaBlock[?] =>
+        val declared = block.statements.collect { case method: JavaMethodDef[?] => method }
+        val named = declared.foldLeft(plan) { (done, method) =>
+          val free = Iterator.from(1).map(index => if index == 1 then s"${outer}_${method.name}" else s"${outer}_${method.name}$index")
+            .find(candidate => !done.taken(key(candidate))).get
+          done.copy(names = done.names + (method.origin -> free), taken = done.taken + key(free),
+            madeStatic = if static && !method.isStatic then done.madeStatic + method.origin else done.madeStatic)
+        }
+        val inScope = scope ++ declared.map(method => method.name -> named.names(method.origin))
+        block.statements.foldLeft(named) {
+          case (done, method: JavaMethodDef[?]) => within(method.children, inScope, done.names(method.origin), static || method.isStatic, done)
+          case (done, statement) => planned(statement, inScope, outer, static, done)
+        }
+      case call: JavaMethodCall[?] =>
+        val calling = if call.receiver.isEmpty && scope.contains(call.name) then plan.copy(calls = plan.calls + (call.origin -> scope(call.name))) else plan
+        within(call.children, scope, outer, static, calling)
+      case other => within(other.children, scope, outer, static, plan)
     }
-    val body = method.body.map(block => block.copy(statements = block.statements.filterNot {
-      case found: JavaMethodDef[P] => inner.contains(found)
-      case _ => false
-    }))
-    val outer = method.copy(origin = if name != method.name then origin(method.origin) else method.origin,
-      name = name, body = body)
-    (liftedInner.map(calling(renames)), calling(renames)(outer), occupied)
   }
 
-  /** `method` with its calls without a receiver of a renamed method calling it by its new name, except in classes
-    * declared inside it.
+  /** `method` without its nested methods, and those lifted (deepest first, siblings in order) under names not `taken`,
+    * with the names taken then.
     */
-  private def calling[P](renames: Map[String, String])(method: JavaMethodDef[P]): JavaMethodDef[P] =
-    if renames.isEmpty then method
-    else {
-      val inClasses = method.subtree.flatMap {
-        case owner: JavaClassDef[?] => owner.body.subtree
-        case JavaNew(_, _, _, Some(body)) => body.subtree
-        case _ => Iterator.empty
-      }.collect { case call: JavaMethodCall[?] => call.origin }.toSet
-      JavaAstRewrite.expressions[P, JavaMethodDef[P]](method) {
-        case call @ JavaMethodCall(callOrigin, None, called, _, _, _) if renames.contains(called) && !inClasses(callOrigin) =>
-          call.copy(origin = origin(callOrigin), name = renames(called))
-      }
+  private def lift[P](method: JavaMethodDef[P], taken: Set[List[String]]): (Vector[JavaMethodDef[P]], JavaMethodDef[P], Set[List[String]]) = {
+    val plan = method.body.toSeq.foldLeft(Plan(Map.empty, Set.empty, Map.empty, taken))((start, body) =>
+      planned(body, Map.empty, method.name, method.isStatic, start))
+    val renamed = JavaAstRewrite[P, JavaMethodDef[P]](method) {
+      case call: JavaMethodCall[P] @unchecked if call.receiver.isEmpty && plan.calls.contains(call.origin) =>
+        call.copy(origin = origin(call.origin), name = plan.calls(call.origin))
+      case inner: JavaMethodDef[P] @unchecked if plan.names.contains(inner.origin) =>
+        inner.copy(origin = origin(inner.origin), name = plan.names(inner.origin),
+          modifiers = if plan.madeStatic(inner.origin) then inner.modifiers :+ JavaModifier.Static else inner.modifiers)
     }
+    val liftedOrigins = plan.names.keySet.map(origin)
+    def isLifted(statement: JavaStatement[P]): Boolean = statement match {
+      case found: JavaMethodDef[P] => liftedOrigins(found.origin)
+      case _ => false
+    }
+    def stripped(of: JavaMethodDef[P]): JavaMethodDef[P] = JavaAstRewrite[P, JavaMethodDef[P]](of) {
+      case block: JavaBlock[P] @unchecked if block.statements.exists(isLifted) => block.copy(statements = block.statements.filterNot(isLifted))
+    }
+    def liftedOut(of: JavaMethodDef[P]): Vector[JavaMethodDef[P]] =
+      declaredIn[P](of.body.toSeq).flatMap(found => liftedOut(found) :+ stripped(found))
+    (liftedOut(renamed), stripped(renamed), plan.taken)
+  }
 }
