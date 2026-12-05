@@ -1,44 +1,44 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.vm.editing.commits.UncommittedChanges
+import it.evadid.vm.editing.commits.{CodeComponentEditorState, UncommittedChanges}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.SourceLines
 
 /** Characters `[start, end)` of the source stored under `owner` in a structured answer ([[FragmentSource]]). It lies in
-  * the printed program where its owner is written ([[FragmentSource.written]]), which places its lines, diagnostics,
+  * the printed program where its owner is written ([[CodeComponentEditorState.written]]), which places its lines, diagnostics,
   * change marks and flags.
   */
 final case class FragmentRange(owner: BeEntityName, start: Int, end: Int) {
   private def within(source: String): Boolean = start >= 0 && start <= end && end <= source.length
 
-  def text[S](state: S)(using sources: FragmentSource[S]): Option[String] =
+  def text(state: CodeComponentEditorState)(using sources: FragmentSource): Option[String] =
     sources.source(state, owner).filter(within).map(_.substring(start, end))
 
   /** `state` with this range replaced by `draft`, and the range the draft then occupies. */
-  def replace[S](state: S, draft: String)(using sources: FragmentSource[S]): Option[(S, FragmentRange)] =
+  def replace(state: CodeComponentEditorState, draft: String)(using sources: FragmentSource): Option[(CodeComponentEditorState, FragmentRange)] =
     sources.source(state, owner).filter(within).map { source =>
       val (next, key) = sources.updated(state, owner, source.substring(0, start) + draft + source.substring(end))
       (next, FragmentRange(key, start, start + draft.length))
     }
 
   /** The printed-program offset of `offset` within this fragment; `None` while its owner is written nowhere (empty). */
-  def printedOffset[S](state: S, offset: Int)(using sources: FragmentSource[S]): Option[Int] =
-    sources.written(state).at(owner, start + offset)
+  def printedOffset(state: CodeComponentEditorState, offset: Int): Option[Int] =
+    state.written.at(owner, start + offset)
 
   /** The offset within this fragment of the printed-program offset `printed`, if it lies in the fragment. */
-  def fragmentOffset[S](state: S, printed: Int)(using sources: FragmentSource[S]): Option[Int] =
-    sources.written(state).offsetIn(owner, printed).map(_ - start).filter(offset => offset >= 0 && offset <= end - start)
+  def fragmentOffset(state: CodeComponentEditorState, printed: Int): Option[Int] =
+    state.written.offsetIn(owner, printed).map(_ - start).filter(offset => offset >= 0 && offset <= end - start)
 
   /** The line of the printed program on which this fragment starts. */
-  def firstLineNumber[S](state: S)(using sources: FragmentSource[S]): Int =
-    printedOffset(state, 0).fold(1)(SourceLines(sources.written(state).text).line(_))
+  def firstLineNumber(state: CodeComponentEditorState): Int =
+    printedOffset(state, 0).fold(1)(SourceLines(state.written.text).line(_))
 
   /** A diagnostic of the printed program in this fragment's own lines and columns, if it lies within the fragment.
     * A diagnostic without columns marks whole lines.
     */
-  def localize[S](state: S, diagnostic: CodeMirrorEditor.Diagnostic)(using sources: FragmentSource[S]): Option[CodeMirrorEditor.Diagnostic] = {
-    val printed = sources.written(state).text
+  def localize(state: CodeComponentEditorState, diagnostic: CodeMirrorEditor.Diagnostic)(using sources: FragmentSource): Option[CodeMirrorEditor.Diagnostic] = {
+    val printed = state.written.text
     val lines = SourceLines(printed)
     def lineStart(line: Int) = Option.when(line >= 1 && line <= lines.lineCount)(lines.offset(line, 1))
     def lineEnd(line: Int) = lineStart(line + 1).fold(printed.length)(_ - 1)
@@ -65,7 +65,7 @@ final case class FragmentRange(owner: BeEntityName, start: Int, end: Int) {
   }
 
   /** The marks of `changes` (of the printed program) within this fragment, in its own offsets. */
-  def changeMarks[S](state: S, changes: UncommittedChanges)(using sources: FragmentSource[S]): Seq[CodeMirrorEditor.ChangeMark] =
+  def changeMarks(state: CodeComponentEditorState, changes: UncommittedChanges): Seq[CodeMirrorEditor.ChangeMark] =
     printedOffset(state, 0).zip(printedOffset(state, end - start)).toSeq.flatMap { (first, last) =>
       changes.spans.flatMap { span =>
         val (from, to) = (span.shown.start.offset.max(first), span.shown.end.offset.min(last))

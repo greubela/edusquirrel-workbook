@@ -8,12 +8,12 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDepe
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
-  PipelineStepInfo, SourceSpan, StepResult, StructurePath}
+  PipelineStepInfo, SourceSpan, StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter}
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.ExternalUmlClasses
-import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout, WrittenProgram}
+import it.evadid.vm.conversion.writing.ProjectLayout
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
@@ -48,19 +48,12 @@ object ProgrammingStateConverter {
   def toRaw(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English): PipelineResult[RawProgram] =
     ProjectLayout.writing(format, humanLanguage)(program)
 
-  /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]]; a [[ProjectError]] fails the packing step,
-    * its reason (English, as storage states it) in a localized message.
+  /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]] ([[ProjectLayout.packing]]); a
+    * [[ProjectError]] fails the packing step, its reason (English, as storage states it) in a localized message.
     */
   def toBytes(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English,
       modified: Instant = ProjectCodec.fixedTime): PipelineResult[Array[Byte]] =
-    ProjectLayout.writing(format, humanLanguage).andThen(Pipeline.syncFromFunction(PipelineStepInfo("write-project-bytes", PipelineLayer.Writing,
-      "Pack the project", "Das Projekt packen")) { (raw: RawProgram) =>
-      try StepResult.Succeeded(writeProject(raw, format, modified))
-      catch {
-        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = PipelineMessage(
-          s"The project cannot be packed: ${error.message}", s"Das Projekt lässt sich nicht packen: ${error.message}")))
-      }
-    })(program)
+    ProjectLayout.writing(format, humanLanguage).andThen(ProjectLayout.packing(format, modified))(program)
 
   /** Layer 1: a state of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateTextBased]] holds besides its text.
@@ -114,7 +107,7 @@ object ProgrammingStateConverter {
     * modules stay. Used where a module is shown in another language than its own.
     */
   def convertModule(state: ProgrammingStateTextBased, module: ModuleId, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
-    ConvertibleReading.convertingModule((state, module, language))
+    ModuleConversion.converting((state, module, language))
 
   /** All modules of `state`, of one or several languages, as one module of `language` (Java or Python): read as one
     * program and written once by the language's writer (step `modules-merge`), with a notice naming the merge and the
@@ -122,7 +115,7 @@ object ProgrammingStateConverter {
     * of the whole program as one text.
     */
   def mergeModules(state: ProgrammingStateTextBased, language: ProgrammingLanguage): PipelineResult[ConvertedState] =
-    ConvertibleReading.mergingModules((state, language))
+    ModuleConversion.merging((state, language))
 
   /** `state` read to the shared tree, with the patterns reading applied, where the bound parts come from and the
     * libraries it calls: each language's modules read by its frontend, merged at the language-independent layer and
@@ -165,24 +158,13 @@ object ProgrammingStateConverter {
     */
   def mainEntries(state: ProgrammingStateTextBased): PipelineResult[Vector[MainEntry]] = MainEntry.step(state.raw)
 
-  private val entryInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression, "Start at the chosen main method",
-    "Bei der gewählten main-Methode starten")
-
   /** `state` as the shared tree ([[toBeExpression]]), started at its main method `main` ([[mainEntries]])
     * instead of its first one: startup runs that main, the others are not run (Java's later global scripts' starts are
     * uncalled functions, [[it.evadid.vm.conversion.printing.EntryFunction.startingAt]]). Runs of a chosen main, by the
     * interpreter and as Python to execute, start from this program. Fails for a main the program does not have.
     */
   def withEntry(state: ProgrammingStateTextBased, main: StructurePath): PipelineResult[ProgrammingStateBeExpression] =
-    Pipeline.continue(mainEntries(state))(mains => Pipeline.continue(PipelineResult.of(entryInfo,
-      Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(PipelineMessage(
-        s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
-      toBeExpression(state).map(program => program.expression match {
-        case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start,
-          it.evadid.vm.naming.BeEntityName.fromCodeString(javacode.JavaToNeutral.startName(index)),
-          javacode.JavaToNeutral.firstStartNames.map(it.evadid.vm.naming.BeEntityName.fromCodeString)))
-        case _ => program
-      })))
+    MainEntry.starting((state, main))
 
   /** What converting `state` to each of `targets` does ([[convertToLanguage]]): blocked, lossless or with its changes
     * located by definition, and what reading a Java or Python state changes: the relevant patterns its reading steps
@@ -225,30 +207,13 @@ object ProgrammingStateConverter {
     case other => throw ProgrammingConversionException.unsupported(s"$other has no fragments.")
   }
 
-  /** `program` as the parts the writer of `kind` writes, its classes apart from its global code, names spelled in
-    * `humanLanguage`: what the language's structured state holds.
-    */
-  private def written(program: ProgrammingStateBeExpression, kind: SourceKind, humanLanguage: HumanLanguage = English): PipelineResult[WrittenProgram] =
-    LanguageWriter.forKind(kind).fold[PipelineResult[WrittenProgram]](PipelineResult.Failed(ProjectLayout.writeInfo,
-      PipelineDiagnostic(PipelineMessage(s"No writer writes ${kind.persistedName}.", s"Kein Schreiber schreibt ${kind.persistedName}."))))(
-      writer => writer.written(humanLanguage)(program))
-
   /** `program` written as one Java or Python module, names spelled in `humanLanguage`: Java's classes (global code as
     * `Main`), Python's module code with its classes where the writer places them (an empty program as its called entry
-    * function). The result reports what the writer's patterns changed or left out ([[writingPatterns]]).
+    * function; [[WritingSteps.module]]). The result reports what the writer's patterns changed or left out
+    * ([[writingPatterns]]); a language without text modules fails.
     */
   def writtenModule(program: ProgrammingStateBeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English)
-      : PipelineResult[String] =
-    if language == AppLanguage.Java then written(program, SourceKind.JavaCompilationUnit, humanLanguage)
-      .map(code => javacode.JavaWriter.classTexts(code).values.mkString("\n\n"))
-    else written(program, SourceKind.PythonModule, humanLanguage).map { code =>
-      val module = pythoncode.PythonWriter.whole(code)
-      if module.isEmpty then emptyPythonModule else module
-    }
-
-  /** The empty program written as a Python module: an explicit entry function, called at the end. */
-  private lazy val emptyPythonModule: String =
-    written(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), SourceKind.PythonModule).orThrow.globalCode.fold("")(_.text).trim
+      : PipelineResult[String] = WritingSteps.module(language, humanLanguage)(program)
 
   /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`:
     * the Snap writer's document step ([[SnapWriter.document]]).

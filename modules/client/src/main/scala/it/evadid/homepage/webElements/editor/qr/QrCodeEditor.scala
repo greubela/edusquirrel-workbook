@@ -72,6 +72,21 @@ object QrCodeView {
   def regionClass(region: QrCodeRegion): String =
     "qr-region--" + region.toString.replaceAll("([a-z])([A-Z])", "$1-$2").toLowerCase
 
+  /** The legend entry naming `region`. */
+  def regionLabel(region: QrCodeRegion): LanguageMapContentId = region match {
+    case QrCodeRegion.Finder => InteractionEditorLabel.QrEditor("RegionFinder")
+    case QrCodeRegion.Separator => InteractionEditorLabel.QrEditor("RegionSeparator")
+    case QrCodeRegion.Timing => InteractionEditorLabel.QrEditor("RegionTiming")
+    case QrCodeRegion.Alignment => InteractionEditorLabel.QrEditor("RegionAlignment")
+    case QrCodeRegion.Format => InteractionEditorLabel.QrEditor("RegionFormat")
+    case QrCodeRegion.Version => InteractionEditorLabel.QrEditor("RegionVersion")
+    case QrCodeRegion.FixedDark => InteractionEditorLabel.QrEditor("RegionFixedDark")
+    case QrCodeRegion.Encoding => InteractionEditorLabel.QrEditor("RegionEncoding")
+    case QrCodeRegion.Data => InteractionEditorLabel.QrEditor("RegionData")
+    case QrCodeRegion.ErrorCorrection => InteractionEditorLabel.QrEditor("RegionErrorCorrection")
+    case QrCodeRegion.Remainder => InteractionEditorLabel.QrEditor("RegionRemainder")
+  }
+
   def pathData(code: QrCode, region: Option[QrCodeRegion] = None): String = (for {
     y <- 0 until code.size
     x <- 0 until code.size if code.isDark(x, y) && region.forall(_ == code.regionAt(x, y))
@@ -90,7 +105,7 @@ object QrCodeView {
       child <-- code.map(symbol),
       ul(cls := "qr-legend",
         children <-- code.map(q => QrCodeRegion.values.toList.filter(region => region != QrCodeRegion.Separator && q.regions.flatten.contains(region)).map(region =>
-          li(cls := regionClass(region), text <-- fullInfo.signals.textSignal(InteractionEditorLabel.QrEditor(s"Region${region.toString}")))
+          li(cls := regionClass(region), text <-- fullInfo.signals.textSignal(regionLabel(region)))
         ))
       ),
       p(text <-- code.map(q => s"${q.byteCount} bytes · v${q.config.version} · ${q.config.errorCorrection} · mask ${q.config.mask}")),

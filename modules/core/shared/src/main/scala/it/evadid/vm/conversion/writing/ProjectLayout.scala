@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
 import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
-  ProgrammingProjectFormat, TextBasedProgramModule, RawProgram, SourceKind}
+  ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, SourceText,
   StepResult, SyncPipeline}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
@@ -29,7 +29,7 @@ private[conversion] object ProjectLayout {
   /** The writers' output for one program, by source kind, in the order the format names the kinds. */
   private final case class Written(program: ProgrammingStateBeExpression, byKind: VectorMap[SourceKind, WrittenProgram])
 
-  private[conversion] val writeInfo = PipelineStepInfo("write-parts", PipelineLayer.Writing, "Write the program's parts", "Die Teile des Programms schreiben")
+  private val writeInfo = PipelineStepInfo("write-parts", PipelineLayer.Writing, "Write the program's parts", "Die Teile des Programms schreiben")
   private val layoutInfo = PipelineStepInfo("project-layout", PipelineLayer.Writing, "Lay the parts out as modules", "Die Teile als Module anordnen")
   private val sourceInfo = PipelineStepInfo("project-source", PipelineLayer.Writing, "Take the program as written, else its shared tree",
     "Das Programm wie geschrieben nehmen, sonst seinen gemeinsamen Baum")
@@ -51,13 +51,27 @@ private[conversion] object ProjectLayout {
       }
   }
 
+  private val packInfo = PipelineStepInfo("write-project-bytes", PipelineLayer.Writing, "Pack the project", "Das Projekt packen")
+
+  /** Laid out modules packed as the bytes of `format` ([[ProjectCodec.writeProject]]), an archive's entries modified at
+    * `modified`; a [[ProjectError]] fails the step, its reason (English, as storage states it) in a localized message.
+    */
+  def packing(format: ProgrammingProjectFormat, modified: java.time.Instant): SyncPipeline[RawProgram, Array[Byte]] =
+    Pipeline.syncFromFunction(packInfo) { (raw: RawProgram) =>
+      try StepResult.Succeeded(ProjectCodec.writeProject(raw, format, modified))
+      catch {
+        case error: ProjectError => StepResult.Failed(PipelineDiagnostic.fromException(error).copy(message = PipelineMessage(
+          s"The project cannot be packed: ${error.message}", s"Das Projekt lässt sich nicht packen: ${error.message}")))
+      }
+    }
+
   /** Converter 2 of `program`: the shared tree the writers write. */
   private def shared(program: ProgrammingState): ProgrammingStateBeExpression = program match {
     case expression: ProgrammingStateBeExpression => expression
     case other => other.toBeExpression
   }
 
-  /** `program` as the one module of a single file of its own kind, as written: a Java or Python state's text (trimmed,
+  /** `program` as the one module of a single file of its own kind, as written: a Java or Python module's text (trimmed,
     * ending in a line break), a Snap state's project; Eva's text is the shared tree's state
     * ([[ProgrammingState.serializer]]) of any program.
     */
@@ -65,13 +79,18 @@ private[conversion] object ProjectLayout {
     case ProgrammingProjectFormat.SingleFile(module) =>
       def single(text: String) =
         RawProgram(Vector(TextBasedProgramModule(ModuleId.forKind(module.kind), module, text)), program.availableDependencies)
-      (program, module.kind) match {
-        case (state: ProgrammingStateTextBased, kind) if state.raw.modules.head.format.kind == kind =>
-          Some(single(state.text.trim + "\n"))
+      val ownText = program match {
+        case state: ProgrammingStateTextBased => state.singleModules match {
+          case Vector(only) if only.module.format.kind == module.kind => Some(only.text)
+          case _ => None
+        }
+        case _ => None
+      }
+      ownText.map(text => single(text.trim + "\n")).orElse((program, module.kind) match {
         case (state: ProgrammingStateSnapStructured, SourceKind.SnapProject) => Some(single(state.projectXml))
         case (_, SourceKind.EvaExpression) => Some(single(ProgrammingState.serializer.serialize(shared(program))))
         case _ => None
-      }
+      })
     case _ => None
   }
 

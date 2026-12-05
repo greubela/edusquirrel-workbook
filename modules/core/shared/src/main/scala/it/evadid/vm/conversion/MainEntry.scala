@@ -1,6 +1,10 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.javacode.{JavaMethodDef, MoveMainMethodsToGlobalCode}
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.javacode.{JavaMethodDef, JavaToNeutral, MoveMainMethodsToGlobalCode}
+import it.evadid.vm.conversion.printing.EntryFunction
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.Phase.{Normalized, Parsed}
 import it.evadid.vm.conversion.project.{ModuleId, RawProgram}
@@ -59,6 +63,29 @@ object MainEntry {
           })))
       }
   }.cached(Some(32))
+
+  private val startInfo = PipelineStepInfo("start-at-main", PipelineLayer.BeExpression, "Start at the chosen main method",
+    "Bei der gewählten main-Methode starten")
+
+  /** A state of Java or Python modules as the shared tree ([[StateConversion.reading]]) started at its main method
+    * `main` ([[step]]) instead of its first one ([[EntryFunction.startingAt]]); fails for a main the program does not
+    * have.
+    */
+  private[conversion] val starting: SyncPipeline[(ProgrammingStateTextBased, StructurePath), ProgrammingStateBeExpression] =
+    new SyncPipeline[(ProgrammingStateTextBased, StructurePath), ProgrammingStateBeExpression] {
+      override val steps: Vector[PipelineStepInfo] = ((step.steps :+ startInfo) ++ StateConversion.reading.steps).distinct
+      override def apply(input: (ProgrammingStateTextBased, StructurePath)): PipelineResult[ProgrammingStateBeExpression] = {
+        val (state, main) = input
+        Pipeline.continue(step(state.raw))(mains => Pipeline.continue(PipelineResult.of(startInfo,
+          Option(mains.indexWhere(_.path == main)).filter(_ >= 0).fold[StepResult[Int]](StepResult.Failed(PipelineDiagnostic(PipelineMessage(
+            s"The program has no main method ${main.label}.", s"Das Programm hat keine main-Methode ${main.label}."))))(StepResult.Succeeded(_))))(index =>
+          StateConversion.reading(state).map(_.program).map(program => program.expression match {
+            case start: BeStartProgram => program.copy(expression = EntryFunction.startingAt(start, BeEntityName.fromCodeString(JavaToNeutral.startName(index)),
+              JavaToNeutral.firstStartNames.map(BeEntityName.fromCodeString)))
+            case _ => program
+          })))
+      }
+    }
 
   /** The function Python's module code starts, if it starts one (see [[step]]). */
   private def pythonStart(program: Program[PythonModule[Normalized]]): Option[PythonFunctionDef[Normalized]] = {

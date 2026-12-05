@@ -53,7 +53,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       assertEquals(dialog, None, "importing closes the dialog")
       val imported = answer.now().asInstanceOf[ProgrammingStateTextBased]
       assertEquals((imported.associatedLanguage, imported.availableDependencies), (Java, Set(KnownDependencies.turtle)))
-      assert(imported.text.contains("forward(100)"), imported.text)
+      assert(imported.moduleTexts.head.contains("forward(100)"), imported.moduleTexts.head)
     }.andThen(_ => close())
   }
 
@@ -97,7 +97,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     }.map { _ =>
       confirm.click()
       assertEquals(answer.now().associatedLanguage, Python, "the import is converted to the answer's language")
-      assert(answer.now().asInstanceOf[ProgrammingStateTextBased].text.contains("print(2)"), answer.now())
+      assert(answer.now().asInstanceOf[ProgrammingStateTextBased].moduleTexts.head.contains("print(2)"), answer.now())
     }.andThen(_ => close())
   }
 }

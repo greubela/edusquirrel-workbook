@@ -227,12 +227,12 @@ class GdpDeployedDataSpec extends FunSuite {
       val state = ProgrammingState.readable(event.newState).asInstanceOf[ProgrammingStateTextBased]
       assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
       // A Turtle class saved among the classes is the library.
-      if answer.name != "java-library-class" then assertEquals(state.text, text, answer.name)
+      if answer.name != "java-library-class" then assertEquals(state.moduleTexts, Vector(text), answer.name)
     }
     val java = saved("java")._1.newState
     assertEquals(drawing(java).size, 8)
     val library = ProgrammingState.readable(saved("java-library-class")._1.newState).asInstanceOf[ProgrammingStateTextBased]
-    assertEquals(library.text.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
+    assertEquals(library.moduleTexts.head.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
     assert(library.availableDependencies.contains(KnownDependencies.turtle))
   }
 

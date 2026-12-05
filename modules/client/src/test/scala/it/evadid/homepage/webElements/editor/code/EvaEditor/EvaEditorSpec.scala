@@ -396,7 +396,7 @@ class EvaEditorSpec extends EditorDomSuite {
       click(tab("Python"))
       eventually(f.state.now().associatedLanguage == Python, "the click converts the committed answer", attempts = 1000)
     }.map { _ =>
-      assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased].text
+      assert(f.state.now().asInstanceOf[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased].moduleTexts.head
         .contains("forward(2)"), "the switch converts the answer committed before it")
     }.andThen { case _ => f.close() }
   }

@@ -79,7 +79,7 @@ class ConversionAnalysisSpec extends FunSuite {
     val compound = changes.filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("java-compound-assignment"), relevant = true))
     assertEquals(compound.map(_.path), Vector(Some(path(cls("Main"), function("draw", "int")))))
     assertEquals(compound.map(_.layer), Vector(PipelineLayer.Normalized))
-    assertEquals(compound.flatMap(_.location).map(location => java.text.substring(location.span.start, location.span.end)), Vector("size += 2;"))
+    assertEquals(compound.flatMap(_.location).map(location => java.moduleTexts.head.substring(location.span.start, location.span.end)), Vector("size += 2;"))
     val pythonPaths = ProgrammingStateConverter.conversionAnalysis(python, Nil).reading
       .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-augmented-assignment"), relevant = true)).flatMap(_.path)
     assertEquals(pythonPaths.toSet, Set(path(cls("Walker"), pythonFunction("step")), StructurePath.moduleCode / pythonFunction("turn"),
@@ -99,7 +99,7 @@ class ConversionAnalysisSpec extends FunSuite {
       case TargetConversion.WithChanges(changes) => assert(!changes.exists(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), changes)
       case other => assertEquals(other, TargetConversion.Lossless)
     }
-    val relevant = ProgrammingStateConverter.conversionAnalysis(state(mains.text.replace("count = count + 1;", "count++;"), Java), Nil).reading
+    val relevant = ProgrammingStateConverter.conversionAnalysis(state(mains.moduleTexts.head.replace("count = count + 1;", "count++;"), Java), Nil).reading
     assertEquals(relevant.map(_.kind), Vector(PipelineDiagnosticKind.AppliedPattern(PatternId("java-increment"), relevant = true)))
     assertEquals(relevant.flatMap(_.path), Vector(path(cls("Main"), function("step"))))
   }

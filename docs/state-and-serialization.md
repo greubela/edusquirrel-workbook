@@ -81,8 +81,8 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
-def pythonView(program: Var[ProgrammingStateTextBased], libraries: Set[BeDependency]): Var[String] =
-  program.bimap(_.text)(code => ProgrammingStateTextBased.fromRaw(code, Python, libraries))
+def pythonView(program: Var[ProgrammingStateTextBased.SingleModule], libraries: Set[BeDependency]): Var[String] =
+  program.bimap(_.text)(code => ProgrammingStateTextBased.readModule(code, Python, libraries))
 ```
 
 This pattern is suitable when the selected editor is bound to its native

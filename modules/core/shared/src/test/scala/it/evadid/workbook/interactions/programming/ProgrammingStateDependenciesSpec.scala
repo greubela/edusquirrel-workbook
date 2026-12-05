@@ -38,7 +38,7 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
   }
 
   test("an edit that stops compiling keeps the dependencies the program had") {
-    val state = ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { System.out.println(1); } }", Java, Set(system))
+    val state = ProgrammingStateTextBased.readModule("class Main { static void main(String[] a) { System.out.println(1); } }", Java, Set(system))
     val broken = state.withClasses(state.definedClasses.view.mapValues(_ => "class Main { static void main(String[] a) {").toMap)
     assertEquals(broken.availableDependencies, Set(system))
   }

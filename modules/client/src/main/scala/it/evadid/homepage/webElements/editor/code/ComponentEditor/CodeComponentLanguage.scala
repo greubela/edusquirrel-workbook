@@ -17,7 +17,7 @@ trait CodeComponentLanguage {
   /** Identifies a function for the function editor. */
   type Function
 
-  def sources: FragmentSource[CodeComponentEditorState]
+  def sources: FragmentSource
   def labels: CodeComponentLabels
   /** The editor's CSS modifier class. */
   def css: String
@@ -30,9 +30,9 @@ trait CodeComponentLanguage {
   def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String
 
   def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, Function]
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function]
   def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, BeEntityName]
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName]
 
   /** The function of the diagram entry `key` in `state`. */
   def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function]
@@ -49,7 +49,7 @@ trait CodeComponentLanguage {
 
 object CodeComponentLanguage {
   /** The program `state` shows, for the structure dialogs: what they write becomes the shown owners (drafts). */
-  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateTextBased] =
+  def shownProgram(state: Var[CodeComponentEditorState]): Var[ProgrammingStateTextBased.SingleModule] =
     state.zoomLazy(_.program)((current, shown) => current.withProgram(shown))
 
   /** A button of the class diagram. */

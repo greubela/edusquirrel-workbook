@@ -26,7 +26,8 @@ anything else that is no state yet through the convert pipeline
 
 Eva converts a pseudo answer (a deployed GdP answer, or the editor state it was opened with) only when the student asks:
 `EvaPseudoDialog` above the editor (`role="alertdialog"`, `EvaStateDialogs`) lists what converting changes and the
-dependencies it yields (computed in a Future; `EvaStateDialogs.report`, which the project import shows as well) and writes the conversion on «Convert»; a save or a tab click converts as
+dependencies it yields (computed in a Future, `EvaStateDialogs.asking`, as the structure editors' module dialog does;
+`EvaStateDialogs.report`, which the project import shows as well) and writes the conversion on «Convert»; a save or a tab click converts as
 well, the workbook's language does not. An answer whose modules mix languages is shown in its first module's
 language, or the one chosen for it (`EvaEditor.showLanguage`: a tab click on one of its languages, or an editor's «Show
 in original language»), without converting; the editors' foreign-module dialog is described in
@@ -91,17 +92,23 @@ the whole program text. It wires parts with one concern each:
 
 | Part | Concern |
 | --- | --- |
-| `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](code-component-editor-commits.md) |
+| `CodeComponentEditor` | Composes the parts below: the workspace (heading, the shown panel), opening the shown selection in the fragment editors and following their commits |
+| `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](code-component-editor-commits.md); the commit button's status and the state an editor opens with (`opened`) |
+| `CodeComponentNavigation` | Mode and selection over the committed diagram, changed together through `Position` transitions |
+| `CodeComponentSelection` | The focused module following the selection, what the editors show (`shown`), choices and mode switches that commit first, `currentlyShowing`, renames, the owner's `target` |
+| `CodeComponentDiagram` | UML Mode's diagram: `UmlStructureSelector` with library and unknown boxes, notes, flags and the structure buttons acting on their module |
+| `CodeComponentControls` | Mode tabs and commit button (Eva's toolbar) and the settings |
+| `ForeignModuleDialog` | The question about each module of another language (`EvaStateDialogs.moduleDialog`) |
+| `CodeComponentEvaTab` | Eva's Java and Python tabs: the view of the answer's modules of the tab's language |
 | `CodeComponentAnalysis` | The worker's analysis of the shown program (all modules): located warnings, «unknown» classes, main methods of the edited module |
-| `ProgramOverlays` | Diagnostics, draft marks, gutter notes, flags and definition links in the shown text's positions |
-| `CodeComponentNavigation` | Mode and selection, changed together through `Position` transitions |
-| `CodeComponentLanguage` | What differs per language: entry point, headings, fragment editors, dialogs (`JavaComponentLanguage` with `JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`) |
-| `FragmentCodeEditor` (`MemberCodeEditor`, `OwnerCodeEditor`) | Class and function views over a `FragmentRange` of the program, placed where the owner is written (`ProgramOwners.Written`) |
+| `ProgramOverlays`, `UncommittedMarks` | Diagnostics, draft marks, gutter notes, flags and definition links in the shown text's positions |
+| `CodeComponentLanguage` | What differs per language: entry point, headings, fragment editors, dialogs (`JavaComponentLanguage` with `JavaStructureDialog`, `PythonComponentLanguage` with `PythonStructureDialog`; both shown by `ModalDialog`) |
+| `FragmentCodeEditor` (`MemberCodeEditor`, `OwnerCodeEditor`), `FragmentSource` | Class and function views over a `FragmentRange` of the program, placed where the owner is written (`ProgramOwners.Written`); `FragmentSource` holds what reading owners differs per language |
 | `codemirror` (`CodeMirrorEditor`, `CodeEditorClicks`) | Native editor; reports flag clicks (`mainRuns`) and Ctrl/Cmd+clicks on names (`definitionClicks`) |
 
 Navigation reads the committed program's diagram; the diagram highlights what the mode shows (`highlighted`), keeping
 the selection for the next switch. Ctrl/Cmd+click on a class or function name commits, then chooses its definition like
-a diagram click (`CodeComponentNavigation.goTo`, `Position.definition`: the class of that name, else the function in
+a diagram click (`CodeComponentSelection.goTo`, `Position.definition`: the class of that name, else the function in
 the selected class or in exactly one class; variables lead nowhere); while the key is held, such a name is underlined
 (`CodeMirrorLinkMark`). A committed rename keeps mode and selection on the renamed entry (`Position.renamed`).
 
@@ -111,7 +118,7 @@ loose statements, `Main`; a `.java` module's loose code, `Main`), which opens in
 module. A class or box chosen there focuses its module and opens at once; classes added in the diagram or typed beside
 a Java class get modules of their own, a class rename renames its module
 ([several modules](code-component-editor-commits.md#state)). What the editors show (`shown`) derives from the
-selection filtered to the focused module, which a binder sets to the selection's module, so one click opens an entry
+selection filtered to the focused module, which `CodeComponentSelection` sets to the selection's module, so one click opens an entry
 of another module. The analysis reads the whole program; the diagram flags every module's main methods,
 the gutter the focused module's, its located warnings only for a program of one module (warnings carry no module yet).
 

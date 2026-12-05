@@ -73,7 +73,7 @@ class MainEntrySpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.withEntry(program, javaMain("First")).orThrow, ProgrammingStateConverter.toBeExpression(program).orThrow)
     val second = ProgrammingStateConverter.withEntry(program, javaMain("Second")).orThrow
     assertEquals(drawing(second), List(TurtleCommand.Forward(2.0)))
-    val python = ProgrammingStateTextBased.of(second, Python).text
+    val python = ProgrammingStateTextBased.of(second, Python).moduleTexts.head
     assert(python.trim.endsWith("main2()") && !python.linesIterator.contains("main()"), python)
     val missing = ProgrammingStateConverter.withEntry(program, javaMain("Third"))
     assertEquals(missing.failure.map(_.text), Some("The program has no main method Third.main(String[])."))
@@ -93,7 +93,7 @@ class MainEntrySpec extends FunSuite {
     assertEquals(drawing(ProgrammingStateConverter.withEntry(program, javaMain("Second")).orThrow), List(TurtleCommand.Forward(2.0)))
     val single = "class Main {\n    static void main(int n) {\n        Turtle.forward(n);\n    }\n\n" +
       "    public static void main(String[] args) {\n        main(3);\n    }\n}"
-    val python = ProgrammingStateTextBased.of(ProgrammingStateConverter.toBeExpression(textState(single, Java)).orThrow, Python).text
+    val python = ProgrammingStateTextBased.of(ProgrammingStateConverter.toBeExpression(textState(single, Java)).orThrow, Python).moduleTexts.head
     assert(python.trim.endsWith("main(3)") && !python.contains("main1"), s"a single class keeps its start as startup code: $python")
   }
 
@@ -107,7 +107,7 @@ class MainEntrySpec extends FunSuite {
     assert(ProgramAnalysis.of(state, main = Some(javaMain("Third"))).python.isLeft)
     val python = ProgrammingStateTextBased.fromRaw("def main():\n    print(1)\n\nmain()\n", Python, KnownDependencies.libraries)
     assertEquals(ProgramAnalysis.of(python, main = Some(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None)))).python,
-      Right(python.text))
+      Right(python.moduleTexts.head))
     assert(ProgramAnalysis.of(python, main = Some(javaMain("Main"))).python.isLeft)
     assertEquals(ProgramAnalysis.of(python).mains.map(_.path), Vector(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None))))
     assertEquals(ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class {", Java)).mains, Vector.empty, "text that does not parse has none")

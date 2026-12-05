@@ -59,7 +59,8 @@ it rejects encrypted entries, symlinks, split archives and unsupported compressi
 ## Writing a project
 
 `ProgrammingStateConverter.toRaw(program, format, humanLanguage)` writes a `ProgrammingState` as Layer 0;
-`toBytes` then packs it with `writeProject` (a `ProjectError` fails that step with a localized message). A single file
+`toBytes` then packs it with `writeProject` (step `write-project-bytes`, `ProjectLayout.packing`: a `ProjectError`
+fails it with a localized message). A single file
 of the state's own kind holds it as written (Java or Python text trimmed, Snap's project XML); Eva's holds the shared
 tree's state. Otherwise [`ProjectLayout`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/ProjectLayout.scala)
 runs one [`LanguageWriter`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/LanguageWriter.scala) per kind the

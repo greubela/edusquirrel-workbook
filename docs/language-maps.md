@@ -37,7 +37,10 @@ editors, step panels, QR, sorting, matching, mail, …) are entries
 `interactionEditor/MailEditor-Send`. Code names them only through
 [InteractionEditorLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionEditorLabel.scala)
 (`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
-`Editor-…`. Workbook content stays in the workbook's group.
+`Editor-…`. Each label is such an id with a literal key, written where it is
+defined (a label object's `val`, an enum case's parameter, a labels holder's
+field) and passed on as a `LanguageMapContentId`, never as a key string; keys
+are not computed from case names. Workbook content stays in the workbook's group.
 
 Group directories and workbook keys are camelCase (`monksWorkbook/cardStoryOrderItem0`); lookup ignores case,
 so this is for readability. Keys say what they hold (`sec2Ex1Instr3`, `towerTallyColumn0`) and, where a
@@ -49,9 +52,9 @@ The workbook chrome (navigation, jump rail, user menu, the shared feedback panel
 and status icons) has its labels in `basic`, grouped the same way by component:
 `basic/JumpRail-ToNextOpen`, named through
 [WorkbookLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookLabel.scala).
-[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks for both maps
-that every named label exists in German, English and Danish and that every entry
-is named.
+[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks for both maps,
+by these `<Enum>.<Part>("<Key>")` constructions, that every named label exists in
+German, English and Danish and that every entry is named.
 
 ## Model
 

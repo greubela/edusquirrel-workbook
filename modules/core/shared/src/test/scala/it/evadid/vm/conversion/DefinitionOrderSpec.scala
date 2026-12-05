@@ -11,7 +11,7 @@ class DefinitionOrderSpec extends FunSuite {
   /** The first line of each top-level statement of `text`, in the definition order. */
   private def order(text: String): Vector[String] = {
     val program = ProgrammingStateTextBased.fromRaw(text, Python)
-    program.parsed.definitionOrder.getOrElse(fail("no order")).all.map(span => program.text.substring(span.start, span.end).linesIterator.next())
+    program.parsed.definitionOrder.getOrElse(fail("no order")).all.map(span => program.moduleTexts.head.substring(span.start, span.end).linesIterator.next())
   }
 
   test("definitions keep their source order, so a class follows the constant it uses") {

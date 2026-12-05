@@ -103,7 +103,7 @@ class OverloadedMethodsSpec extends FunSuite {
       val python = converted(java.toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
       val back = converted(python.toBeExpression, Java)
       // The Python text is the state: its functions are named apart, and Java writes them so.
-      assertEquals(python.withText(python.text).toBeExpression.expression, python.toBeExpression.expression)
+      assertEquals(ProgrammingStateTextBased.fromRaw(python.moduleTexts.head, Python, python.availableDependencies).toBeExpression.expression, python.toBeExpression.expression)
       assertEquals(back.toString, converted(python.toBeExpression, Java).toString)
       // A second trip changes nothing more.
       val again = converted(converted(back.toBeExpression, Python).toBeExpression, Java)
@@ -111,14 +111,14 @@ class OverloadedMethodsSpec extends FunSuite {
       assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
     }
     val python = converted(state(drawing).toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
-    assert(python.text.contains("def draw_1(size: int):\n    turtle.forward(size)\ndef draw():\n    draw_1(5)\ndef area_2(a: int, b: int) -> int:"), python.text)
+    assert(python.moduleTexts.head.contains("def draw_1(size: int):\n    turtle.forward(size)\ndef draw():\n    draw_1(5)\ndef area_2(a: int, b: int) -> int:"), python.moduleTexts.head)
     assertEquals(defined(python).filter((name, _) => name.startsWith("draw") || name.startsWith("area")).sorted,
       Vector("area" -> 1, "area_2" -> 2, "draw" -> 0, "draw_1" -> 1))
     val back = converted(python.toBeExpression, Java).toString
     assert(back.contains("static void draw1(int size)") || back.contains("static void draw_1(int size)"), back)
     val methods = converted(state(shapes).toBeExpression, Python).asInstanceOf[ProgrammingStateTextBased]
-    assert(methods.text.contains("    def area_1(self, factor: int) -> int:\n        return self.area() * factor") &&
-      methods.text.contains("print(shape.area_1(2) + shape.area())"), methods.text)
+    assert(methods.moduleTexts.head.contains("    def area_1(self, factor: int) -> int:\n        return self.area() * factor") &&
+      methods.moduleTexts.head.contains("print(shape.area_1(2) + shape.area())"), methods.moduleTexts.head)
   }
 
   test("converting to Python notes each overload it names apart, in each language") {
@@ -161,7 +161,7 @@ class OverloadedMethodsSpec extends FunSuite {
     val read = ProgrammingStateTextBased.fromRaw(text, Java)
     ProgrammingStateConverter.read(read).stepDiagnostics.filter(_.step.layer == PipelineLayer.Adjusted).flatMap(_.diagnostics)
       .filter(diagnostic => diagnostic.kind == unsupportedStatement && diagnostic.text.contains("overload"))
-      .map(diagnostic => (diagnostic.location.get.span.text(read.text), diagnostic.message.getInLanguage(English), diagnostic.message.getInLanguage(German)))
+      .map(diagnostic => (diagnostic.location.get.span.text(read.moduleTexts.head), diagnostic.message.getInLanguage(English), diagnostic.message.getInLanguage(German)))
   }
 
   private val sameArity =

@@ -130,7 +130,7 @@ object RoundTripChecks {
         val otherText = converted.toString
         // The text read again as an editor reads it.
         def reread: ProgrammingState = converted match {
-          case text: ProgrammingStateTextBased => text.withText(otherText)
+          case text: ProgrammingStateTextBased => ProgrammingStateTextBased.fromRaw(otherText, text.associatedLanguage, text.availableDependencies)
           case state => throw IllegalStateException(s"No text state: $state")
         }
         Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {

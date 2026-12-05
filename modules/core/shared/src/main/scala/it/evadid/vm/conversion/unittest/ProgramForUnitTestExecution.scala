@@ -69,10 +69,13 @@ private[evadid] object ProgramForUnitTestExecution {
 
   private def convertedFromState(state: ProgrammingState): Either[String, ProgramForUnitTestExecution] =
     try state match {
-      case value: ProgrammingStateTextBased if value.associatedLanguage == it.evadid.core.datastructures.language.AppLanguage.Python =>
-        Right(ProgramForUnitTestExecution(value.text))
-      // Java runs as the Python printed from its BeExpression, the shared semantics of every language.
-      case value: ProgrammingStateTextBased => fromSharedExpression(value).left.map(_.message)
+      case value: ProgrammingStateTextBased => value.singleModules match {
+        case Vector(only) if only.associatedLanguage == it.evadid.core.datastructures.language.AppLanguage.Python =>
+          Right(ProgramForUnitTestExecution(only.text))
+        // Java and programs of several modules run as the Python printed from their BeExpression, the shared semantics
+        // of every language.
+        case _ => fromSharedExpression(value).left.map(_.message)
+      }
       // Snap runs as the Python printed from its BeExpression, read by the one Snap reading (converter 2).
       case value: ProgrammingStateSnapStructured => it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression(value).toEither
         .left.map(_.getMessage).flatMap(program => fromExpression(program.expression))

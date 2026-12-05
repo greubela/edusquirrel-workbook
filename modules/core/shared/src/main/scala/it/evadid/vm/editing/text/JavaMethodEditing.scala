@@ -3,8 +3,8 @@ package it.evadid.vm.editing.text
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
-
-
+import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.naming.BeEntityName
 
 /** Editing one method of a Java class source at a time, on the declarations of its syntax tree
   * ([[it.evadid.vm.conversion.layer.ProgramDeclarations]]). Offsets are relative to the class source; library classes such
@@ -40,14 +40,14 @@ object JavaMethodEditing {
     * ([[PythonMethodEditing.module]]) as one unnamed owner of its methods outside classes that have a body, else its
     * classes ([[discover]]).
     */
-  def discover(source: String, owner: it.evadid.vm.naming.BeEntityName): Vector[ClassDeclaration] =
+  def discover(source: String, owner: BeEntityName): Vector[ClassDeclaration] =
     if owner != PythonMethodEditing.module then discover(source)
     else {
       val lines = SourceLines(source)
       val whole = lines.span(0, source.length)
       Vector(ClassDeclaration("", whole, whole, None,
         ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.functions.filter(_.hasBody), DeclarationModifiers(
-          it.evadid.vm.code.defining.BeVisibility.Package)))
+          BeVisibility.Package)))
     }
 
   def replaceMethod(source: String, function: FunctionDeclaration, draft: String): String =

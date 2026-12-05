@@ -22,11 +22,11 @@ final class PythonFunctionEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none
-) extends MemberCodeEditor[CodeComponentEditorState, PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.python) {
+) extends MemberCodeEditor[PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.python) {
   import PythonFunctionEditor.Function
 
   private def functions(source: CodeComponentEditorState, owner: BeEntityName) =
-    FragmentSource.python.source(source, owner).toVector.flatMap(PythonMethodEditing.functions(_, owner == PythonMethodEditing.module))
+    sourceOf(source, owner).toVector.flatMap(PythonMethodEditing.functions(_, owner == PythonMethodEditing.module))
 
   override protected def locate(source: CodeComponentEditorState, function: Function): Option[FragmentRange] =
     functions(source, function.owner).filter(_.name == function.name).lift(function.occurrence)
@@ -60,7 +60,7 @@ final class PythonClassEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none
-) extends OwnerCodeEditor[CodeComponentEditorState](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.python) {
+) extends OwnerCodeEditor(logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.python) {
   /** A class; the module is the whole program's own source and never widens. */
   override protected def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] =
     if owner == PythonMethodEditing.module then Nil

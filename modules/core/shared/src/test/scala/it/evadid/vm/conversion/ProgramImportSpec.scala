@@ -46,7 +46,7 @@ class ProgramImportSpec extends FunSuite {
     assertEquals((plan.languages, plan.unsupported, plan.notAllowed), (Vector(Python), Vector.empty, Set.empty))
     val answer = plan.answer.getOrElse(fail(s"imports: ${plan.conversion.failure}"))
     assertEquals((answer.associatedLanguage, answer.availableDependencies), (Java, Set(KnownDependencies.turtle)))
-    assert(answer.asInstanceOf[ProgrammingStateTextBased].text.contains("forward(100)"), answer)
+    assert(answer.asInstanceOf[ProgrammingStateTextBased].moduleTexts.head.contains("forward(100)"), answer)
     val converted = plan.conversion.orThrow
     assertEquals((converted.added, converted.missing), (Set.empty, Set.empty), "the answer depends on the exercise's libraries")
   }

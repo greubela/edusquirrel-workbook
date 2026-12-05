@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.{CodeComponentEditor, CodeComponentEvaTab, CodeComponentLabels, CodeComponentLanguage, CodeComponentNavigation}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.{FragmentCodeEditor, FragmentSource, ProgramOverlays}
 import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.util.logging.Logger
@@ -18,7 +18,7 @@ import it.evadid.vm.naming.BeEntityName
   */
 final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeComponentLanguage {
   override type Function = JavaFunctionEditor.Function
-  override def sources: FragmentSource[CodeComponentEditorState] = FragmentSource.java
+  override def sources: FragmentSource = FragmentSource.java
   override def labels: CodeComponentLabels = dialogLabels.component
   override def css: String = "java-component-editor"
 
@@ -34,9 +34,9 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
     val state = shown.program
     def at(mode: Mode, key: Option[UmlEntityKey]) =
       key.fold(CodeComponentNavigation.Position(Mode.Uml, None))(found => CodeComponentNavigation.Position(mode, Some(found)))
-    ProgramEntryPoint.java(state) match {
+    ProgramEntryPoint.java(state.state) match {
       case ProgramEntryPoint.Java.Method(className, function) => at(Mode.Function,
-        shown.diagram.key(className, Some(state.definedClasses(className).substring(function.span.start, function.span.end))))
+        shown.diagram.key(className, state.definedClasses.get(className).map(_.substring(function.span.start, function.span.end))))
       case ProgramEntryPoint.Java.Class(className) => at(Mode.Class, shown.diagram.key(className))
       case ProgramEntryPoint.Java.Whole => at(Mode.Class,
         (if state.holdsModuleCode then Some(PythonMethodEditing.module) else state.definedClasses.keys.headOption).flatMap(shown.boxOf).map(_.key))
@@ -44,10 +44,10 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   }
 
   override def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, Function] =
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function] =
     JavaFunctionEditor(logger, state, loading, config, overlays)
   override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
-      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[CodeComponentEditorState, BeEntityName] =
+      config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName] =
     JavaClassEditor(logger, state, loading, config, overlays)
 
   override def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function] = {
@@ -67,6 +67,6 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
 }
 
 object JavaComponentLanguage {
-  val forEvaTab: EvaEditorTab = CodeComponentEditor.evaTab(Java, " eva-editor--java",
+  val forEvaTab: EvaEditorTab = CodeComponentEvaTab(Java, " eva-editor--java",
     context => JavaComponentLanguage(context.labels.java))
 }

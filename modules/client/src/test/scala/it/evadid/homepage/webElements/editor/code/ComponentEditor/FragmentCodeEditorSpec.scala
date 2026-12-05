@@ -22,7 +22,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 class FragmentCodeEditorSpec extends EditorDomSuite {
   /** The ranges of these tests are in Java answers. */
-  private given FragmentSource[CodeComponentEditorState] = FragmentSource.java
+  private given FragmentSource = FragmentSource.java
   private val logger = Logger.withNameAndPrefixes(Some("fragment-editor-test"), PrintToStdLogger.printNothing)
   private val helperClass = "class Helper {\n  void other() {}\n}"
   private val mainClass = "class Main {\n  static void helper() {}\n  static void main(String[] args) { forward(10); }\n}"
@@ -33,7 +33,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
   private def state() = Var(shownOf(helperClass + "\n\n" + mainClass, Java))
   private def classes(state: Var[CodeComponentEditorState]) = state.now().definedClasses
 
-  private def withMounted[E <: FragmentCodeEditor[?, ?]](editor: E)(body: E => Future[Unit]): Future[Unit] = {
+  private def withMounted[E <: FragmentCodeEditor[?]](editor: E)(body: E => Future[Unit]): Future[Unit] = {
     val close = mount(editor.getDomElement())
     Future.unit.flatMap(_ => body(editor)).andThen { case _ => close() }
   }
@@ -117,7 +117,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
   }
 
   /** The scope `editor` reports once `draft` replaced its fragment `identity` in the answer. */
-  private def widenedBy[S, I](editor: FragmentCodeEditor[S, I], identity: I, draft: String => String): Future[Option[FragmentCodeEditor.Scope]] = {
+  private def widenedBy[I](editor: FragmentCodeEditor[I], identity: I, draft: String => String): Future[Option[FragmentCodeEditor.Scope]] = {
     val close = mount(editor.getDomElement())
     val owner = ManualOwner()
     val widened = editor.widened.observe(using owner)
@@ -223,7 +223,7 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     val samples = Seq("\n", "\n\n\n\n").map(gap => Sample(helperClass + gap + mainClass, Java, main, method, "10", "20", "2")) :+
       Sample(python, Python, PythonMethodEditing.module, "def main():\n    forward(Box.size)", "Box.size", "Box.size + 1", " + 1")
     samples.foreach { sample =>
-      given sources: FragmentSource[CodeComponentEditorState] = if sample.language == Java then FragmentSource.java else FragmentSource.python
+      given sources: FragmentSource = if sample.language == Java then FragmentSource.java else FragmentSource.python
       val state = shownOf(sample.text, sample.language)
       val stored = sources.source(state, sample.owner).getOrElse(fail(s"no owner ${sample.owner}"))
       val range = FragmentRange(sample.owner, stored.indexOf(sample.fragment), stored.indexOf(sample.fragment) + sample.fragment.length)
@@ -242,13 +242,13 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
         Some((lineOf(sample.fragment, local), Some(columnOf(sample.fragment, local)))), sample.text)
       assertEquals(range.localize(state, diagnostic.copy(line = 1, endLine = Some(1))), None, "another owner's line")
 
-      val main = ProgrammingStateConverter.mainEntries(state.program).orThrow.map(_.span.startLine)
+      val main = ProgrammingStateConverter.mainEntries(state.program.state).orThrow.map(_.span.startLine)
       assertEquals(main, Vector(line), "the full source flags the main's first line")
       assertEquals(main.flatMap(flagged => range.localize(state, Diagnostic(flagged)).map(_.line)), Vector(1), "so does the fragment")
 
       val draft = sample.fragment.replace(sample.before, sample.after)
       val (next, drafted) = range.replace(state, draft).getOrElse(fail("the draft is written"))
-      val changes = UncommittedChanges.of(sample.language, next.fullProgram.text, sources.sources(next), next.written)
+      val changes = UncommittedChanges.of(sample.language, next.focused.text, sources.sources(next), next.written)
       assertEquals(changes.spans.map(_.shown.start.line), Vector(lineOf(sample.text, at)), "the full source marks the draft's line")
       assertEquals(drafted.changeMarks(next, changes).map(mark => draft.substring(mark.from, mark.to)), Seq(sample.marked), sample.text)
       assertEquals(drafted.firstLineNumber(next), line)

@@ -107,7 +107,7 @@ object ProgramEntryPoint {
       val code = state.definedClasses(name)
       SourceText.dedent(code.substring(SourceText.indentationStart(code, function.span.start), function.span.end))
     case Java.Class(name) => state.definedClasses(name)
-    case Java.Whole => state.toString
+    case Java.Whole => state.moduleTexts.mkString("\n\n")
   }
 
   def pythonSource(state: ProgrammingStateTextBased): String = python(state) match {

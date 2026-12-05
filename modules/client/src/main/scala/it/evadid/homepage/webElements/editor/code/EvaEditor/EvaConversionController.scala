@@ -123,10 +123,17 @@ object EvaConversionController {
 
   /** An analysed answer (as a switch converts it, after the forced commit) and its [[ConversionAnalysis]]. */
   final case class Analysed(state: ProgrammingState, analysis: ConversionAnalysis) {
-    /** The program text the analysis's locations refer to: the text of a Java or Python answer. */
-    def text: Option[String] = state match {
-      case value: ProgrammingStateTextBased => Some(value.modules.head.text)
-      case _ => None
-    }
+    /** The module of a Java or Python answer that the editor's module `module` was analysed as, with its text, which the
+      * analysis's locations in that module refer to: the module of that id, else the answer's only module (the forced
+      * commit renamed it); `None` for another answer.
+      */
+    def analysedModule(module: it.evadid.vm.conversion.project.ModuleId): Option[it.evadid.vm.conversion.project.TextBasedProgramModule] =
+      state match {
+        case value: ProgrammingStateTextBased => value.modules.find(_.id == module).orElse(value.modules match {
+          case Vector(only) => Some(only)
+          case _ => None
+        })
+        case _ => None
+      }
   }
 }

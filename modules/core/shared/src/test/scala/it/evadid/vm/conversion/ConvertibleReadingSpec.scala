@@ -124,7 +124,7 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(upickle.default.read[ProgrammingState](written), pseudo)
     assertEquals(PseudoProgrammingState.of(editor.copy()).hash, pseudo.hash)
     assertEquals(CodeComponentEditorState.opened(pseudo, committed), editor)
-    assertEquals(CodeComponentEditorState.opened(pseudo, committed.withText(javaMain.replace("10", "30"))).uncommittedChanges, Map.empty)
+    assertEquals(CodeComponentEditorState.opened(pseudo, ProgrammingStateTextBased.fromRaw(javaMain.replace("10", "30"), Java, committed.availableDependencies)).uncommittedChanges, Map.empty)
     // Raw text is no persisted pseudo state: it becomes a state first.
     intercept[IllegalArgumentException](upickle.default.write[ProgrammingState](PseudoProgrammingState(committed.raw, "x")))
   }
@@ -154,7 +154,7 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(converted.modules.head, mixed.modules.head)
     assert(converted.modules(1).text.contains("helper"), converted.modules(1).text)
     // An editor of Java writes its modules back where they were; the Python module stays.
-    val edited = mixed.modulesIn(Java).get.withText(javaMain.replace("10", "40"))
+    val edited = ProgrammingStateTextBased.fromRaw(javaMain.replace("10", "40"), Java, mixed.availableDependencies)
     assertEquals(mixed.withModulesIn(Java, edited).modules.map(_.id.name), Vector("main.java", "helper.py"))
     assert(ProgrammingStateConverter.convertModule(mixed, ModuleIdPathBased("none.py"), Java).toOption.isEmpty)
   }
@@ -174,8 +174,8 @@ class ConvertibleReadingSpec extends FunSuite {
     val java = textBased(result.orThrow.state)
     assertEquals(java.modules.map(_.id.name), Vector("main.java"), "the path of the language's module")
     assertEquals(java.availableDependencies, turtle)
-    assert(java.text.indexOf("void helper()") < java.text.indexOf("main(String[]"), java.text)
-    assert(java.text.contains("Turtle.forward(5);") && java.text.contains("Turtle.forward(10);"), java.text)
+    assert(java.moduleTexts.head.indexOf("void helper()") < java.moduleTexts.head.indexOf("main(String[]"), java.moduleTexts.head)
+    assert(java.moduleTexts.head.contains("Turtle.forward(5);") && java.moduleTexts.head.contains("Turtle.forward(10);"), java.moduleTexts.head)
     assertEquals(commands(java), commands(mixed))
     assertEquals(result.notices.map(_.text), Vector("helper.py is merged into main.java by the Java writer."))
     val python = merged(mixed, Python)
@@ -191,7 +191,7 @@ class ConvertibleReadingSpec extends FunSuite {
       module("helper.java", SourceKind.JavaCompilationUnit, "class Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}\n")), turtle)
     val intoPython = textBased(merged(classes, Python).orThrow.state)
     assertEquals(intoPython.modules.map(_.id.name), Vector("main.py"))
-    assert(intoPython.text.indexOf("class Helper") < intoPython.text.indexOf("def main"), intoPython.text)
+    assert(intoPython.moduleTexts.head.indexOf("class Helper") < intoPython.moduleTexts.head.indexOf("def main"), intoPython.moduleTexts.head)
     // One module of the language stays as it is.
     val single = ProgrammingStateTextBased.fromRaw(javaMain, Java, turtle)
     assertEquals(merged(single, Java).orThrow.state, single)
@@ -203,7 +203,7 @@ class ConvertibleReadingSpec extends FunSuite {
     val java = textBased(merged(mixed, Java).orThrow.state)
     assertEquals(java.modules.map(_.id.name), Vector("main.java"))
     assertEquals(commands(java), commands(mixed))
-    assert(java.text.indexOf("forward(10)") < java.text.indexOf("forward(5)"), java.text)
+    assert(java.moduleTexts.head.indexOf("forward(10)") < java.moduleTexts.head.indexOf("forward(5)"), java.moduleTexts.head)
   }
 
   test("a class or function several modules define refuses the merge, naming them and their modules") {

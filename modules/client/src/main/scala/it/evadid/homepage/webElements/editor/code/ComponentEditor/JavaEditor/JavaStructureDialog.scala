@@ -7,13 +7,12 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.editing.text.JavaMethodEditing
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
-import it.evadid.homepage.webElements.basic.PageScrollLock
+import it.evadid.homepage.webElements.basic.ModalDialog
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLanguage.{Action, Structure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
-import org.scalajs.dom
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 
 import scala.collection.immutable.VectorMap
 
@@ -24,7 +23,7 @@ import scala.collection.immutable.VectorMap
   * new entry to `show`.
   */
 final class JavaStructureDialog(
-    state: Var[ProgrammingStateTextBased],
+    state: Var[SingleModule],
     labels: JavaEditorLabels,
     show: Observer[UmlEntityKey],
     removingShown: Signal[Boolean],
@@ -36,7 +35,7 @@ final class JavaStructureDialog(
 
   /** Shows the class stored under `className` or, when `functionCode` names one, its function. */
   private def reveal(className: BeEntityName, functionCode: Option[String]): Unit =
-    ProgrammingStateConverter.umlDiagram(state.now()).editable.key(className, functionCode).foreach(show.onNext)
+    ProgrammingStateConverter.umlDiagram(state.now().state).editable.key(className, functionCode).foreach(show.onNext)
 
   override def addClass: Action = Action(labels(Key.AddClass), () => addClassDialog())
 
@@ -59,7 +58,7 @@ final class JavaStructureDialog(
     }
 
   private def deleteFunction(className: BeEntityName, key: UmlEntityKey): Unit =
-    for code <- state.now().definedClasses.get(className); entity <- ProgrammingStateConverter.umlDiagram(state.now()).entity(key);
+    for code <- state.now().definedClasses.get(className); entity <- ProgrammingStateConverter.umlDiagram(state.now().state).entity(key);
       owner <- ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.programClasses.headOption;
       method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
       state.update(current => current.withClasses(current.definedClasses.updated(className,
@@ -162,7 +161,7 @@ final class JavaStructureDialog(
     } {
       val edited = insertMethod(text, target, methodDeclaration(fields.returnType.trim, name, fields.parameters.trim, fields.isStatic))
       val next = current.withClasses(current.definedClasses.updated(className, edited))
-      if parses(next.toString) then {
+      if parses(next.text) then {
         state.set(next)
         close()
         reveal(className, discover(edited).flatMap(_.functions)
@@ -210,14 +209,7 @@ final class JavaStructureDialog(
           case _ => None
     }
     dialogTag(role := "dialog", aria.label <-- labels(caption), cls := "java-function-editor__dialog",
-      new EventProp[dom.Event]("cancel") --> { event =>
-        event.preventDefault()
-        event.stopPropagation()
-        close()
-      },
-      onMountCallback(ctx => ctx.thisNode.ref.asInstanceOf[dom.html.Dialog].showModal()),
-      onUnmountCallback(node => node.ref.asInstanceOf[dom.html.Dialog].close()),
-      PageScrollLock.whileMounted,
+      ModalDialog.whileMounted(() => close()),
       h2(cls := "java-function-editor__dialog-title", child.text <-- labels(caption)),
       fields,
       p(cls := "java-function-editor__dialog-error", role := "alert",

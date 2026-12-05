@@ -8,7 +8,8 @@ import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange}
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.layer.{PipelineLocation, StructurePath}
+import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.editing.commits.{SourceDiff, UncommittedChanges}
 
 import scala.concurrent.Future
@@ -29,7 +30,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conversion: Signal[Option[EvaConversionController.Analysed]],
     humanLanguage: Signal[HumanLanguage], unreadableText: Signal[String], transformationText: Signal[String],
     intrinsicsText: Signal[String])
-    (using sources: FragmentSource[CodeComponentEditorState]) {
+    (using sources: FragmentSource) {
   import UncommittedMarks.*
 
   private val settled: Signal[Settled] = state.changes.throttle(intervalMillis, leading = false)
@@ -37,8 +38,8 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     .startWith(settledOf(state.now()))
 
   private def settledOf(value: CodeComponentEditorState): Settled = {
-    val written = sources.written(value)
-    Settled(UncommittedChanges.of(sources.language, value.focused.text, sources.sources(value), written), written.text)
+    val written = value.written
+    Settled(UncommittedChanges.of(sources.language, value.focused.text, sources.sources(value), written), written.text, value.focus)
   }
 
   /** The uncommitted changes. */
@@ -55,11 +56,13 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
     conversion.combineWith(settled, humanLanguage, transformationText, intrinsicsText).map { (found, value, human, text, information) =>
-      found.flatMap(analysed => analysed.text.map(_ -> analysed.analysis)).toSeq.flatMap { (analysedText, analysis) =>
-        val line = shownLine(analysedText, value.shown)
-        val changes = analysis.reading.flatMap(change => change.location.map(at => line(at.span.startLine) -> described(change, human, text))).distinct
+      found.flatMap(analysed => analysed.analysedModule(value.focus).map(_ -> analysed.analysis)).toSeq.flatMap { (module, analysis) =>
+        val line = shownLine(module.text, value.shown)
+        // Only locations in the shown (focused) module.
+        def shown(at: PipelineLocation) = at.module.forall(_ == module.id)
+        val changes = analysis.reading.flatMap(change => change.location.filter(shown).map(at => line(at.span.startLine) -> described(change, human, text))).distinct
           .map((at, message) => CodeMirrorEditor.Diagnostic(at, message = message))
-        changes ++ analysis.intrinsics.map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
+        changes ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
           message = meaningsText(information, found.uses.map(_.meaning.getInLanguage(human))),
           severity = CodeMirrorEditor.Diagnostic.info))
       }
@@ -98,7 +101,7 @@ object UncommittedMarks {
   val intervalMillis: Int = 1000
 
   /** The uncommitted changes and the shown text they are in. */
-  private final case class Settled(changes: UncommittedChanges, shown: String)
+  private final case class Settled(changes: UncommittedChanges, shown: String, focus: ModuleId)
 
   private def described(change: ConversionChange, human: HumanLanguage, text: String): String =
     text.replace("{description}", change.message.getInLanguage(human))

@@ -6,7 +6,6 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.conversion.layer.*
-import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
   ProgrammingStateSnapStructured, PseudoProgrammingState}
 
@@ -63,7 +62,7 @@ private[conversion] object StateConversion {
     * out ([[it.evadid.vm.conversion.writing.WritingPattern]]). A part kept as written in another language has no form in
     * `language` and fails the writing step ([[withoutForm]]).
     */
-  private[conversion] def writing(language: ProgrammingLanguage): SyncPipeline[Read, ProgrammingState] = {
+  private def writing(language: ProgrammingLanguage): SyncPipeline[Read, ProgrammingState] = {
     val write = written(language)
     val info = write.steps.last
     new SyncPipeline[Read, ProgrammingState] {
@@ -73,22 +72,22 @@ private[conversion] object StateConversion {
     }
   }
 
-  /** The steps writing a state of `language`: Java's and Python's writer, its patterns first
-    * ([[ProgrammingStateConverter.writtenModule]], as [[ProgrammingStateTextBased.of]] writes), Snap's
+  /** The steps writing a state of `language`: Java's and Python's module, its writer's patterns first
+    * ([[WritingSteps.module]], as [[ProgrammingStateTextBased.of]] writes), Snap's
     * patterns and document ([[snapcode.SnapWriter.document]]; a Snap state holds it, not its XML), the shared tree itself.
     */
   private def written(language: ProgrammingLanguage): SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = language match {
     case AppLanguage.Python | AppLanguage.Java => new SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] {
-      override val steps: Vector[PipelineStepInfo] = LanguageWriter.forLanguage(language).get.written(English).steps
+      private val module = WritingSteps.module(language)
+      override val steps: Vector[PipelineStepInfo] = module.steps
       override def apply(program: ProgrammingStateBeExpression): PipelineResult[ProgrammingState] =
-        ProgrammingStateConverter.writtenModule(program, language).map(text =>
-          ProgrammingStateTextBased.single(language, text, program.availableDependencies))
+        module(program).map(text => ProgrammingStateTextBased.single(language, text, program.availableDependencies))
     }
     case AppLanguage.SnapLanguage =>
       snapcode.SnapWriter.document(English).map((document, meta) => ProgrammingStateSnapStructured(document, meta).persistent)
     case AppLanguage.EvaLanguage => Pipeline.syncFromFunction(treeInfo)(program => StepResult.Succeeded(program))
-    case other => Pipeline.syncFromFunction(treeInfo)(_ =>
-      throw UnsupportedOperationException(s"Programming language '$other' cannot be converted."))
+    case other => Pipeline.syncFromFunction(treeInfo)(_ => StepResult.Failed(PipelineDiagnostic(PipelineMessage(
+      s"Programming language '$other' cannot be converted.", s"Die Programmiersprache '$other' kann nicht umgewandelt werden."))))
   }
 
   /** The first part of `read` without a form in `target`: unfinished or unsupported source keeps its text within its
@@ -123,18 +122,22 @@ private[conversion] object StateConversion {
     case value => PipelineResult.Succeeded(value)
   }
 
-  /** A state in a language, kept per state and language: itself in its own language ([[own]]), otherwise [[reading]]
-    * with what it applied and reported, then the target language's [[writing]] step. A block answer's lookup hashes its
-    * tree once ([[ProgrammingStateBeExpression.hashCode]]).
+  /** Any state read ([[reading]], with what it applied and reported) and written by `language`'s [[writing]] step,
+    * whatever its own language: converter 2, then converter 3.
+    */
+  def rewritten(language: ProgrammingLanguage): SyncPipeline[ProgrammingState, ProgrammingState] = reading.andThen(writing(language))
+
+  /** A state in a language, kept per state and language: itself in its own language ([[own]]), otherwise
+    * [[rewritten]]. A block answer's lookup hashes its tree once ([[ProgrammingStateBeExpression.hashCode]]).
     */
   val converting: SyncPipeline[(ProgrammingState, ProgrammingLanguage), ProgrammingState] =
     new SyncPipeline[(ProgrammingState, ProgrammingLanguage), ProgrammingState] {
-      override val steps: Vector[PipelineStepInfo] = reading.steps ++ AppLanguage.programmingLanguages.flatMap(writing(_).steps).distinct
+      override val steps: Vector[PipelineStepInfo] = AppLanguage.programmingLanguages.toVector.flatMap(rewritten(_).steps).distinct
       override def apply(input: (ProgrammingState, ProgrammingLanguage)): PipelineResult[ProgrammingState] = {
         val (state, language) = input
         state match {
           case pseudo: PseudoProgrammingState => ConvertibleReading.converting((pseudo.convertible, language, pseudo.availableDependencies)).map(_.state)
-          case _ => if language == state.associatedLanguage then own(state) else Pipeline.continue(reading(state))(writing(language).apply)
+          case _ => if language == state.associatedLanguage then own(state) else rewritten(language)(state)
         }
       }
     }.cached(Some(32))

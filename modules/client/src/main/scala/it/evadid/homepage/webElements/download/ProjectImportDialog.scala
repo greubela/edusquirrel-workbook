@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.homepage.webElements.basic.{PageScrollLock, UiIcon}
+import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaStateDialogTexts, EvaStateDialogs}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.conversion.ProgramImport
@@ -91,13 +91,7 @@ object ProjectImportDialog {
     }
 
     dialogTag(cls := "project-import", aria.labelledBy := titleId,
-      new EventProp[dom.Event]("cancel") --> { event =>
-        event.preventDefault()
-        close()
-      },
-      onMountCallback(context => context.thisNode.ref.asInstanceOf[dom.html.Dialog].showModal()),
-      onUnmountCallback(node => node.ref.asInstanceOf[dom.html.Dialog].close()),
-      PageScrollLock.whileMounted,
+      ModalDialog.whileMounted(close),
       h2(idAttr := titleId, cls := "project-import__title", child.text <-- labels.title),
       fieldSet(cls := "project-import__area",
         legend(child.text <-- labels.fileHeading),

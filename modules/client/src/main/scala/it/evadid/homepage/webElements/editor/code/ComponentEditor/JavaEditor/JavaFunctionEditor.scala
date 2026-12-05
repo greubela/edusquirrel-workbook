@@ -20,16 +20,16 @@ final class JavaFunctionEditor(
     loadingLabel: Signal[String],
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none
-) extends MemberCodeEditor[CodeComponentEditorState, JavaFunctionEditor.Function](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.java) {
+) extends MemberCodeEditor[JavaFunctionEditor.Function](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.java) {
   import JavaFunctionEditor.Function
   import JavaMethodEditing.*
 
   override protected def locate(source: CodeComponentEditorState, function: Function): Option[FragmentRange] =
-    FragmentSource.java.source(source, function.className)
+    sourceOf(source, function.className)
       .flatMap(text => findSelection(discover(text, function.className), function.method)
         .map(method => FragmentRange(function.className, SourceText.indentationStart(text, method.span.start), method.span.end)))
   override protected def identify(source: CodeComponentEditorState, range: FragmentRange, previous: Function) =
-    FragmentSource.java.source(source, range.owner)
+    sourceOf(source, range.owner)
       .flatMap(text => findEditedMethod(text, discover(text, range.owner), previous.method, MethodRange(range.start, range.end)))
       .map(Function(range.owner, _))
 
@@ -37,7 +37,7 @@ final class JavaFunctionEditor(
     * method's modifiers) belongs to the method after it.
     */
   override protected def members(source: CodeComponentEditorState, range: FragmentRange): Seq[SourceSpan] = {
-    val inside = FragmentSource.java.source(source, range.owner).toVector.flatMap(text =>
+    val inside = sourceOf(source, range.owner).toVector.flatMap(text =>
       ProgrammingStateConverter.source(text, AppLanguage.Java).declarations.allFunctions.filter(method => range.start <= method.span.start && method.span.end <= range.end))
     inside.filterNot(method => inside.exists(outer => outer != method && outer.span.contains(method.span))).map(_.span)
   }

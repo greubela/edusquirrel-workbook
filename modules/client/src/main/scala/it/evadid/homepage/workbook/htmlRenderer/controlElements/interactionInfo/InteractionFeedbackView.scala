@@ -71,11 +71,13 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       case (grader: MatchingGrader, Some(correct: Int)) => Some(fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderCount"))
         .map(_.replace("{correct}", correct.toString).replace("{total}", grader.expected.size.toString)))
       case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
-        Some(fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor(if sorting.completed then "SortingGraderCount" else "SortingGraderIncomplete"))
+        Some(fullInfo.signals.textSignal(
+          if sorting.completed then InteractionEditorLabel.MailEditor("SortingGraderCount") else InteractionEditorLabel.MailEditor("SortingGraderIncomplete"))
           .map(_.replace("{correct}", sorting.correct.toString).replace("{sorted}", sorting.sorted.toString)
             .replace("{total}", sorting.total.toString)))
       case (_: MailLinkCheckGrader, Some(MailboxGradingInfo(_, unchecked))) =>
-        Some(fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor(if unchecked == 0 then "LinkCheckGraderPassed" else "LinkCheckGraderFailed"))
+        Some(fullInfo.signals.textSignal(
+          if unchecked == 0 then InteractionEditorLabel.MailEditor("LinkCheckGraderPassed") else InteractionEditorLabel.MailEditor("LinkCheckGraderFailed"))
           .map(_.replace("{count}", unchecked.toString)))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }

@@ -3,16 +3,16 @@ package it.evadid.vm.editing.commits
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
-import it.evadid.vm.editing.text.PythonMethodEditing
+import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 import munit.FunSuite
 
 class ProgramCommitsSpec extends FunSuite {
   private val main = BeEntityName.fromCodeString("Main")
-  private def java(source: String) = ProgrammingStateTextBased.single(Java, source, Set.empty)
-  private def python(source: String) = ProgrammingStateTextBased.single(Python, source, Set.empty)
-  private def drafts(program: ProgrammingStateTextBased, source: String) =
+  private def java(source: String) = SingleModule.of(Java, source, Set.empty)
+  private def python(source: String) = SingleModule.of(Python, source, Set.empty)
+  private def drafts(program: SingleModule, source: String) =
     ProgramCommits.drafts(program, Vector(main -> source))
 
   private val mainClass = ProgramCommits.ownerPath(main)
@@ -104,7 +104,7 @@ class ProgramCommitsSpec extends FunSuite {
     val start = java("class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n}")
     val edited = "class Main {\n  public static void main(String[] args) {\n    int x = 1;\n  }\n\n  static int count = 0;\n\n" +
       "  static void step() {\n    count = count + 1;\n  }\n}"
-    def moved(program: ProgrammingStateTextBased) = ProgrammingStateConverter.read(program).orThrow.appliedPatterns
+    def moved(program: SingleModule) = ProgrammingStateConverter.read(program.state).orThrow.appliedPatterns
       .count(_.patternId.value == "java-move-main-methods-to-global-code")
     val found = drafts(start, edited)
     assertEquals(found.keySet, Set(mainClass))
@@ -125,7 +125,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   /** Asserts that `program` showing `shown` is one draft at `path` that commits after the pause as shown. */
-  private def commitsAfterPause(program: ProgrammingStateTextBased, shown: ProgramCommits.Owners, path: StructurePath,
+  private def commitsAfterPause(program: SingleModule, shown: ProgramOwners.Owners, path: StructurePath,
       clue: String): Unit = {
     val found = ProgramCommits.drafts(program, shown)
     assertEquals(found.keySet, Set(path), clue)
@@ -136,7 +136,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   /** Asserts that `owner`'s text in `program` edited to `edited` is a draft of the owner that commits after the pause. */
-  private def addsToOwner(program: ProgrammingStateTextBased, owner: BeEntityName, edited: String, clue: String): Unit =
+  private def addsToOwner(program: SingleModule, owner: BeEntityName, edited: String, clue: String): Unit =
     commitsAfterPause(program, program.owners.map((key, text) => key -> (if key == owner then edited else text)), ProgramCommits.ownerPath(owner), clue)
 
   test("a Java member inserted between members, also right before a method or its annotation, is an addition to its class") {
@@ -205,7 +205,7 @@ class ProgramCommitsSpec extends FunSuite {
   }
 
   test("a full source typed before a method or class is shown and committed as typed, after the pause") {
-    def typedAs(program: ProgrammingStateTextBased, text: String, path: StructurePath, clue: String): Unit = {
+    def typedAs(program: SingleModule, text: String, path: StructurePath, clue: String): Unit = {
       val found = ProgramCommits.typed(program, text)
       assertEquals(found.keySet, Set(path), clue)
       assertEquals(ProgramCommits.showing(program, found).text, text, clue)
@@ -286,7 +286,7 @@ class ProgramCommitsSpec extends FunSuite {
     val written = "import turtle\n\nSIZE = 50\n\n\nclass Box:\n    size = SIZE\n\n    def draw(self):\n        turtle.forward(self.size)\n\n\nBox().draw()"
     val state = python(written)
     assertEquals(state.owners.map(_._1), Vector(box, module))
-    def commit(owners: ProgramCommits.Owners) = ProgramCommits.forced(state, ProgramCommits.drafts(state, owners)).program.text
+    def commit(owners: ProgramOwners.Owners) = ProgramCommits.forced(state, ProgramCommits.drafts(state, owners)).program.text
     val method = state.owners.map((owner, text) => owner -> (if owner == box then text.replace("forward", "backward") else text))
     assertEquals(commit(method), written.replace("forward", "backward"), "a method draft")
     val constant = state.owners.map((owner, text) => owner -> (if owner == module then text.replace("SIZE = 50", "SIZE = 60") else text))

@@ -1,8 +1,8 @@
 package it.evadid.vm.editing.text
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.conversion.ParsedProgram
-import it.evadid.vm.conversion.DefinitionOrder
+import it.evadid.vm.conversion.{DefinitionOrder, ParsedProgram, ProgrammingStateConverter}
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
 
@@ -127,7 +127,7 @@ object ProgramOwners {
     val text = joined.map(_._3).mkString("\n\n")
     val starts = joined.scanLeft(0)((offset, part) => offset + part._3.length + 2)
     def partOf(offset: Int) = starts.lastIndexWhere(_ <= offset).min(joined.size - 1)
-    val parsed = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(Python, text, Set.empty).parsed
+    val parsed = ProgrammingStateTextBased.single(Python, text, Set.empty).parsed
     parsed.definitionStatements.map(statements => DefinitionOrder.of(statements.map(statement =>
       if unplaced(joined(partOf(statement.value.end - 1))._1) then statement.copy(binds = Set.empty) else statement))).flatMap { order =>
       val block = order.definitions.toSet
@@ -189,7 +189,7 @@ object ProgramOwners {
   def keyAfter(language: ProgrammingLanguage, owner: BeEntityName, code: String, others: Seq[BeEntityName]): BeEntityName =
     if owner == PythonMethodEditing.module then owner
     else if language == Python then PythonMethodEditing.ownerAfter(owner, code)
-    else it.evadid.vm.conversion.ProgrammingStateConverter.source(code, Java).declarations.classes.headOption
+    else ProgrammingStateConverter.source(code, Java).declarations.classes.headOption
       .map(declared => BeEntityName.fromCodeString(declared.name))
       .filterNot(name => (owner +: others).exists(sameName(_, name))).getOrElse(owner)
 

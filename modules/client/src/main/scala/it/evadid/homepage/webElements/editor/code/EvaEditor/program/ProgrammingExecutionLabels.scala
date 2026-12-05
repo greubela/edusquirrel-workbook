@@ -21,10 +21,14 @@ final case class ProgrammingExecutionLabels(
 )
 
 object ProgrammingExecutionLabels {
-  def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = {
-    def label(key: String) = text(InteractionEditorLabel.ProgramExecution(key))
-    ProgrammingExecutionLabels(label("Console"), label("Run"), label("Stop"), label("Running"),
-      label("Stopped"), label("Unavailable"), label("DownloadProject"), label("StartedAt"),
-      label("DraftsLeft"))
-  }
+  def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = ProgrammingExecutionLabels(
+    console = text(InteractionEditorLabel.ProgramExecution("Console")),
+    run = text(InteractionEditorLabel.ProgramExecution("Run")),
+    stop = text(InteractionEditorLabel.ProgramExecution("Stop")),
+    running = text(InteractionEditorLabel.ProgramExecution("Running")),
+    stopped = text(InteractionEditorLabel.ProgramExecution("Stopped")),
+    unavailable = text(InteractionEditorLabel.ProgramExecution("Unavailable")),
+    download = text(InteractionEditorLabel.ProgramExecution("DownloadProject")),
+    startedAt = text(InteractionEditorLabel.ProgramExecution("StartedAt")),
+    draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")))
 }

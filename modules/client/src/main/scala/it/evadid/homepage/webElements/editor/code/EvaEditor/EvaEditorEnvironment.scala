@@ -2,7 +2,10 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.homepage.webElements.editor.code.EditorMode
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
 import it.evadid.util.logging.Logger
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** What the surrounding page supplies to Eva and, through [[EvaEditorContext]], to every language editor: logging,
   * labels and the display language; the answer carries its libraries itself. `mode` says whether Eva edits the answer
@@ -16,10 +19,10 @@ import it.evadid.util.logging.Logger
   * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; without one it is not reordered).
   */
 final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, humanLanguage: Signal[HumanLanguage],
-    mode: it.evadid.homepage.webElements.editor.code.EditorMode = it.evadid.homepage.webElements.editor.code.EditorMode.Standalone(),
-    trace: Option[it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource] = None,
+    mode: EditorMode = EditorMode.Standalone(),
+    trace: Option[ProgramTraceSource] = None,
     resetToDefault: Option[() => Unit] = None,
-    startingAnswer: Option[it.evadid.workbook.interactions.programming.state.ProgrammingState] = None,
-    partialAnswer: Option[Var[it.evadid.workbook.interactions.programming.state.ProgrammingState]] = None,
-    temporaryAnswer: Option[Var[it.evadid.workbook.interactions.programming.state.ProgrammingState]] = None,
+    startingAnswer: Option[ProgrammingState] = None,
+    partialAnswer: Option[Var[ProgrammingState]] = None,
+    temporaryAnswer: Option[Var[ProgrammingState]] = None,
     commitRequests: EventStream[Unit] = EventStream.empty)

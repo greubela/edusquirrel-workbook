@@ -118,10 +118,10 @@ sealed trait ProgrammingState {
     * depend on are its unknown dependency.
     */
   def toBeExpression: ProgrammingStateBeExpression = it.evadid.vm.conversion.ProgrammingStateConverter.toBeExpression(this).orThrow
-  /** Java source text of this state ([[toJavaState]]). */
-  def toJavaCode: String = toJavaState.text
-  /** Python source text of this state ([[toPythonState]]). */
-  def toPythonCode: String = toPythonState.text
+  /** Java source text of this state ([[toJavaState]]): its module texts, separated by a blank line. */
+  def toJavaCode: String = toJavaState.toString
+  /** Python source text of this state ([[toPythonState]]): its module texts, separated by a blank line. */
+  def toPythonCode: String = toPythonState.toString
   /** Snap project XML of this state ([[toSnapStructured]]). */
   def toSnapXml: String = toSnapStructured.projectXml
   /** The Snap project of this state: a Snap state itself, otherwise its conversion. */
@@ -426,15 +426,17 @@ object ProgrammingStateSnapStructured {
   * route ([[it.evadid.vm.conversion.ProgrammingStateConverter.read]]), and `BeExpression` to state the language's writer
   * followed by the parse step ([[ProgrammingStateTextBased.of]]).
   *
-  * The structure editors edit one module at a time ([[singleModules]], its [[text]]) as owners
-  * ([[it.evadid.vm.editing.text.ProgramOwners]]: classes, Python's module); their drafts stay in the editor until
-  * committed ([[it.evadid.vm.editing.commits.CodeComponentEditorState]]).
+  * The structure editors edit one module at a time ([[singleModules]]: each a
+  * [[ProgrammingStateTextBased.SingleModule]] with its one text, read as owners,
+  * [[it.evadid.vm.editing.text.ProgramOwners]]: classes, Python's module); their drafts stay in the editor until
+  * committed ([[it.evadid.vm.editing.commits.CodeComponentEditorState]]). The program as a whole has a text per module
+  * ([[moduleTexts]]).
   */
 final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversion.project.TextBasedProgramModule],
     availableDependencies: Set[BeDependency]) extends ProgrammingState {
   require(modules.nonEmpty && modules.forall(module => Set(Java, Python)(module.format.kind.language) &&
     module.format.encoding == it.evadid.vm.conversion.project.ModuleEncoding.Source), "A text-based state is Java or Python source modules.")
-  import ProgrammingStateTextBased.Owners
+  import ProgrammingStateTextBased.SingleModule
 
   /** The program as the pipeline's Layer 0 (checks that module ids are unique); its hash is computed once. */
   lazy val raw: it.evadid.vm.conversion.project.RawProgram = it.evadid.vm.conversion.project.RawProgram(modules, availableDependencies)
@@ -442,24 +444,21 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
   /** The case class hash, computed once: histories and caches hash answers whenever they look one up. */
   override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
 
-  /** The program text of a program of one module, as the structure editors edit it.
-    * @throws IllegalArgumentException for a program of several modules
-    */
-  def text: String = {
-    require(modules.size == 1, "Only a program of one module has one text.")
-    modules.head.text
-  }
+  /** Each module's text, in module order. */
+  def moduleTexts: Vector[String] = modules.map(_.text)
 
   /** Each module as a program of its own, with the libraries: the structure editors edit and draw one module at a
     * time.
     */
-  lazy val singleModules: Vector[ProgrammingStateTextBased] = modules.map(module => copy(modules = Vector(module)))
+  lazy val singleModules: Vector[SingleModule] = modules.map(SingleModule(_, availableDependencies))
 
-  /** The module whose module code a Python program's module box shows and edits: the first one holding module code, else
-    * the first module.
+  /** The module a Python program's module box shows and edits as its module code: the first one holding module code,
+    * else the first module (a state has one by construction).
     */
-  lazy val scriptModule: it.evadid.vm.conversion.project.ModuleId =
-    singleModules.find(_.mainScript.trim.nonEmpty).getOrElse(singleModules.head).modules.head.id
+  private lazy val scriptSingleModule: SingleModule = singleModules.find(_.mainScript.trim.nonEmpty).getOrElse(singleModules.head)
+
+  /** The id of the module whose module code a Python program's module box shows and edits ([[scriptSingleModule]]). */
+  lazy val scriptModule: it.evadid.vm.conversion.project.ModuleId = scriptSingleModule.module.id
 
   /** Its modules written in `language`, with its libraries: what an editor of `language` shows of a program whose
     * modules are written in several languages; `None` without one.
@@ -481,62 +480,48 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     ProgrammingStateTextBased(others.take(position) ++ edited.modules ++ others.drop(position), edited.availableDependencies)
   }
 
-  /** This program with its one module's text replaced by `edited`, nothing read. */
-  private def withModuleText(edited: String): ProgrammingStateTextBased = copy(modules = Vector(modules.head.copy(text = edited)))
+  /** This program with `edited` in the place of its module of the same id (a module of another id added after the
+    * others), and `edited`'s libraries.
+    */
+  def withModule(edited: SingleModule): ProgrammingStateTextBased = ProgrammingStateTextBased(
+    if modules.exists(_.id == edited.module.id) then modules.map(module => if module.id == edited.module.id then edited.module else module)
+    else modules :+ edited.module, edited.availableDependencies)
 
-  /** The Parsed layer of [[text]], read by the language's parse step (cached per text). */
+  /** The Parsed layer of its modules, read by the languages' parse steps (cached per program). */
   lazy val parsed: it.evadid.vm.conversion.ParsedProgram = it.evadid.vm.conversion.ProgrammingStateConverter.parse(this).orThrow
 
-  /** Whether its one module holds module code beside its classes (Python's, Java's loose statements `.jsh`), which
-    * the structure editors edit as an owner of its own.
+  /** The classes of all modules ([[SingleModule.definedClasses]]) in module order; of a class several modules define,
+    * the first module's.
     */
-  def holdsModuleCode: Boolean = modules.head.format.kind.holdsModuleCode
+  lazy val definedClasses: scala.collection.immutable.VectorMap[BeEntityName, String] =
+    singleModules.flatMap(_.definedClasses).foldLeft(scala.collection.immutable.VectorMap.empty[BeEntityName, String]) { (found, owner) =>
+      if found.contains(owner._1) then found else found + owner
+    }
 
-  /** The text as the owners the structure editors edit, in program order. */
-  lazy val owners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text, holdsModuleCode)
-
-  /** The classes: the owners without the module code. */
-  def definedClasses: scala.collection.immutable.VectorMap[BeEntityName, String] =
-    scala.collection.immutable.VectorMap.from(owners.filterNot(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))
-
-  /** The module code: the text besides its classes (Python's, a `.jsh` module's loose statements); empty for a Java
-    * compilation unit.
+  /** The module code of its [[scriptModule]] (Python's module code, a `.jsh` module's loose statements); empty without
+    * module code.
     */
-  def mainScript: String = owners.find(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module).fold("")(_._2)
-
-  /** This program with its text replaced by `edited`, read as raw text keeping the libraries; a `.jsh` module's loose
-    * statements stay its text, trimmed.
-    */
-  def withText(edited: String): ProgrammingStateTextBased =
-    if modules.head.format.kind == it.evadid.vm.conversion.project.SourceKind.JavaStatements then withModuleText(edited.trim)
-    else ProgrammingStateTextBased.fromRaw(edited, associatedLanguage, availableDependencies)
-
-  /** This program with its owners replaced by `edited`, each where it was read from, the rest of the text as written
-    * ([[it.evadid.vm.editing.text.ProgramOwners.written]]): the libraries stay.
-    */
-  def withOwners(edited: Owners): ProgrammingStateTextBased =
-    withModuleText(it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited, holdsModuleCode).text)
+  def mainScript: String = scriptSingleModule.mainScript
 
   /** This Python program with its module code's definitions moved above its script statements where its module code
-    * sits on both sides of a class and that changes the text ([[it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder]]),
-    * as an editor saves it once on opening; `None` otherwise, and for a program of several modules.
+    * sits on both sides of a class and that changes the text ([[SingleModule.inDefinitionOrder]]), as an editor saves
+    * it once on opening; `None` otherwise. Only a program of one module is reordered so.
     */
-  def inDefinitionOrder: Option[ProgrammingStateTextBased] =
-    if modules.size != 1 then None
-    else it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder(parsed, text).map(ordered => withModuleText(ordered))
-
-  /** This program with the classes `classes` (Python's module code stays). */
-  def withClasses(classes: Iterable[(BeEntityName, String)]): ProgrammingStateTextBased =
-    withOwners(classes.toVector ++ owners.filter(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))
+  def inDefinitionOrder: Option[ProgrammingStateTextBased] = singleModules match {
+    case Vector(only) => only.inDefinitionOrder.map(withModule)
+    case _ => None
+  }
 
   /** This program with `fullFunctionDefinition`, a function's whole source, as the function `functionName` of its start:
     * Java's method of the class holding the program's start ([[it.evadid.vm.editing.text.ProgramEntryPoint]], `Main`
-    * without one), replacing the method of that name and parameter list, or the only one of that name (other than
-    * `main`), else added at the class's end; Python's module function, replacing the function of that name, else added
-    * before the module code's statement that starts the program's main (`main()`, `Main.main()` or the main guard
-    * holding it, [[it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries]]), or at its end. The meta
-    * information stays.
-    * @throws IllegalArgumentException when `fullFunctionDefinition` is no function named `functionName`
+    * without one) in the module defining that class (else the first), replacing the method of that name and parameter
+    * list, or the only one of that name (other than `main`), else added at the class's end; Python's module function in
+    * its [[scriptModule]], replacing the function of that name, else added before the module code's statement that
+    * starts the program's main (`main()`, `Main.main()` or the main guard holding it,
+    * [[it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries]]), or at its end. The other modules and the
+    * libraries stay.
+    * @throws IllegalArgumentException when `fullFunctionDefinition` is no function named `functionName`, or the Java
+    *   class to hold it is unfinished
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased =
     if associatedLanguage == Java then mergeIntoJava(functionName, fullFunctionDefinition)
@@ -555,7 +540,9 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
       case it.evadid.vm.editing.text.ProgramEntryPoint.Java.Class(name) => name
       case it.evadid.vm.editing.text.ProgramEntryPoint.Java.Whole => main
     }
-    val source = definedClasses.getOrElse(ownerName, "public class Main {\n}")
+    // A state has a module by construction; a new class goes to the first.
+    val target = singleModules.find(_.definedClasses.contains(ownerName)).getOrElse(singleModules.head)
+    val source = target.definedClasses.getOrElse(ownerName, "public class Main {\n}")
     val owner = it.evadid.vm.editing.text.JavaMethodEditing.discover(source).headOption
       .getOrElse(throw IllegalArgumentException(s"The class ${ownerName.spelling(it.evadid.core.datastructures.language.AppLanguage.English)} is unfinished."))
     val named = owner.functions.filter(_.name == functionName)
@@ -577,9 +564,9 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
         val separator = if owner.members.isEmpty then "\n" else "\n\n"
         before + separator + SourceText.indent(draft) + "\n" + source.substring(brace)
     }
-    val classes = definedClasses
-    withClasses(if classes.contains(ownerName) then classes.toVector.map((name, code) => name -> (if name == ownerName then merged else code))
-      else classes.toVector :+ (ownerName -> merged))
+    val classes = target.definedClasses
+    withModule(target.withClasses(if classes.contains(ownerName) then classes.toVector.map((name, code) => name -> (if name == ownerName then merged else code))
+      else classes.toVector :+ (ownerName -> merged)))
   }
 
   private def mergeIntoPython(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased = {
@@ -587,6 +574,8 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     val draft = SourceText.dedent(fullFunctionDefinition)
     require(it.evadid.vm.editing.text.PythonMethodEditing.functions(draft, moduleScope = true).map(_.name) == Vector(functionName),
       s"The definition is not one function $functionName.")
+    val target = scriptSingleModule
+    val mainScript = target.mainScript
     val script = it.evadid.vm.editing.text.PythonMethodEditing.functions(mainScript, moduleScope = true).find(_.name == functionName) match {
       case Some(function) =>
         // The function's span ends with its last line's break, which stays.
@@ -600,37 +589,114 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
         start.fold((mainScript.stripTrailing + "\n\n" + draft).trim + "\n")(offset =>
           (mainScript.substring(0, offset).stripTrailing + "\n\n" + draft + "\n\n" + mainScript.substring(offset)).trim + "\n")
     }
-    withOwners(definedClasses.toVector :+ (it.evadid.vm.editing.text.PythonMethodEditing.module -> script))
+    withModule(target.withOwners(target.definedClasses.toVector :+ (it.evadid.vm.editing.text.PythonMethodEditing.module -> script)))
   }
 
-  /** Execute this Python program on the supplied worker client, preserving stdout/stderr on the console.
-    * Turtle operations print their calls; they do not create a drawing window.
+  /** Execute this Python program of one module on the supplied worker client, preserving stdout/stderr on the console;
+    * another program fails, as the worker runs one Python text. Turtle operations print their calls; they do not create
+    * a drawing window.
     */
-  def startExecution()(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] = {
-    require(associatedLanguage == Python, "Only Python programs run directly.")
-    val request = WorkerCommands.RunPythonRequest(text, turtleCalls = it.evadid.vm.simulation.python.PythonTurtleCalls.Logged)
-    val command = ExecutionCommand(WorkerCommands.runPython.name, upickle.default.writeJs(request))
-    val logger = BasicLogger()
-    client.executeResponse(logger, command).map { response =>
-      response.result match {
-        case Right(encoded) =>
-          val result = encoded.getAs[RunPythonResult]
-          print(result.stdout)
-          Console.err.print(result.stderr)
-          result
-        case Left(error) =>
-          print(response.additionalOutput.loggerOut)
-          Console.err.print(response.additionalOutput.loggerError)
-          throw error
+  def startExecution()(using client: ExecutionClient, ec: ExecutionContext): Future[RunPythonResult] = singleModules match {
+    case Vector(only) if only.associatedLanguage == Python =>
+      val request = WorkerCommands.RunPythonRequest(only.text, turtleCalls = it.evadid.vm.simulation.python.PythonTurtleCalls.Logged)
+      val command = ExecutionCommand(WorkerCommands.runPython.name, upickle.default.writeJs(request))
+      val logger = BasicLogger()
+      client.executeResponse(logger, command).map { response =>
+        response.result match {
+          case Right(encoded) =>
+            val result = encoded.getAs[RunPythonResult]
+            print(result.stdout)
+            Console.err.print(result.stderr)
+            result
+          case Left(error) =>
+            print(response.additionalOutput.loggerOut)
+            Console.err.print(response.additionalOutput.loggerError)
+            throw error
+        }
       }
-    }
+    case _ => Future.failed(UnsupportedOperationException("Only a Python program of one module runs directly."))
   }
 
-  override def toString: String = text
+  /** Its module texts, separated by a blank line. */
+  override def toString: String = moduleTexts.mkString("\n\n")
 }
 
 object ProgrammingStateTextBased {
   type Owners = Vector[(BeEntityName, String)]
+
+  /** One module of a text-based program as a program of its own, with the program's libraries: what the structure
+    * editors edit and draw, read as its text's owners ([[it.evadid.vm.editing.text.ProgramOwners]]: classes, Python's
+    * module code). It has exactly one text, so its owners are always defined.
+    */
+  final case class SingleModule(module: it.evadid.vm.conversion.project.TextBasedProgramModule, availableDependencies: Set[BeDependency]) {
+    /** The module as a text-based state of its own (what the pipeline reads). */
+    lazy val state: ProgrammingStateTextBased = ProgrammingStateTextBased(Vector(module), availableDependencies)
+
+    /** Its text, as the structure editors edit it. */
+    def text: String = module.text
+
+    def associatedLanguage: ProgrammingLanguage = module.format.kind.language
+
+    /** The Parsed layer of its text, read by the language's parse step (cached per text). */
+    def parsed: it.evadid.vm.conversion.ParsedProgram = state.parsed
+
+    /** Whether it holds module code beside its classes (Python's, Java's loose statements `.jsh`), which the structure
+      * editors edit as an owner of its own.
+      */
+    def holdsModuleCode: Boolean = module.format.kind.holdsModuleCode
+
+    /** The text as the owners the structure editors edit, in program order. */
+    lazy val owners: Owners = it.evadid.vm.editing.text.ProgramOwners.of(parsed, text, holdsModuleCode)
+
+    /** The classes: the owners without the module code. */
+    def definedClasses: scala.collection.immutable.VectorMap[BeEntityName, String] =
+      scala.collection.immutable.VectorMap.from(owners.filterNot(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))
+
+    /** The module code: the text besides its classes (Python's, a `.jsh` module's loose statements); empty for a Java
+      * compilation unit.
+      */
+    def mainScript: String = owners.find(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module).fold("")(_._2)
+
+    /** This module with its text replaced by `edited`, nothing read. */
+    def withModuleText(edited: String): SingleModule = copy(module = module.copy(text = edited))
+
+    /** This module with its text replaced by `edited`, read as raw text keeping the libraries ([[readModule]]); a `.jsh`
+      * module's loose statements stay its text, trimmed.
+      */
+    def withText(edited: String): SingleModule =
+      if module.format.kind == it.evadid.vm.conversion.project.SourceKind.JavaStatements then withModuleText(edited.trim)
+      else {
+        val read = readModule(edited, associatedLanguage, availableDependencies)
+        SingleModule(module.copy(text = read.text), read.availableDependencies)
+      }
+
+    /** This module with its owners replaced by `edited`, each where it was read from, the rest of the text as written
+      * ([[it.evadid.vm.editing.text.ProgramOwners.written]]): the libraries stay.
+      */
+    def withOwners(edited: Owners): SingleModule =
+      withModuleText(it.evadid.vm.editing.text.ProgramOwners.written(parsed, text, edited, holdsModuleCode).text)
+
+    /** This module with the classes `classes` (Python's module code stays). */
+    def withClasses(classes: Iterable[(BeEntityName, String)]): SingleModule =
+      withOwners(classes.toVector ++ owners.filter(_._1 == it.evadid.vm.editing.text.PythonMethodEditing.module))
+
+    /** This Python module with its module code's definitions moved above its script statements where its module code
+      * sits on both sides of a class and that changes the text
+      * ([[it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder]]); `None` otherwise.
+      */
+    def inDefinitionOrder: Option[SingleModule] =
+      it.evadid.vm.editing.text.ProgramOwners.inDefinitionOrder(parsed, text).map(withModuleText)
+
+    /** Its text, as a state's is its module texts. */
+    override def toString: String = text
+  }
+
+  object SingleModule {
+    /** `text` in `language` as a module of its own, with `dependencies`; nothing is read. */
+    def of(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency]): SingleModule =
+      SingleModule(it.evadid.vm.conversion.project.TextBasedProgramModule(it.evadid.vm.conversion.project.ModuleId.forKind(kind(language)),
+        it.evadid.vm.conversion.project.ModuleFormat(kind(language), it.evadid.vm.conversion.project.ModuleEncoding.Source), text), dependencies)
+  }
 
   /** The kind a text of `language` is read as. */
   def kind(language: ProgrammingLanguage): it.evadid.vm.conversion.project.SourceKind =
@@ -639,7 +705,7 @@ object ProgrammingStateTextBased {
 
   /** `text` in `language` as its program's only module, with `dependencies`; nothing is read. */
   def single(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency]): ProgrammingStateTextBased =
-    ProgrammingStateTextBased(it.evadid.vm.conversion.project.RawProgram.single(text, kind(language)).modules, dependencies)
+    SingleModule.of(language, text, dependencies).state
 
   /** The empty program of `language`. */
   def empty(language: ProgrammingLanguage): ProgrammingStateTextBased = single(language, "", Set.empty)
@@ -654,8 +720,15 @@ object ProgrammingStateTextBased {
       case _ => throw IllegalArgumentException(s"$language source has no text-based state.")
     }
 
+  /** Raw text read as by [[fromRaw]], as the one module it reads (with the libraries reading keeps). */
+  def readModule(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): SingleModule =
+    // The parse step reads raw text as its program's only module.
+    fromRaw(text, language, dependencies).singleModules.head
+
   private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python).map(language =>
-    language -> of(ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), language).text).toMap
+    language -> it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule(
+      ProgrammingStateBeExpression.of(it.evadid.vm.BeProgram.empty.fullProgram), language,
+      it.evadid.core.datastructures.language.AppLanguage.English).orThrow).toMap
 
   /** The text of the empty program written in `language`, which a blank text reads as: Java's `Main` class with an
     * empty entry point, Python's entry function, called at the end.

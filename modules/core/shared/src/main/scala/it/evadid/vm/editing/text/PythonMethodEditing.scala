@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.SingleModule
 
 /** Source ranges for Python's module, classes and functions, on the declarations of its syntax tree
   * ([[ProgramDeclarations]]).
@@ -13,10 +13,10 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBas
 object PythonMethodEditing {
   val module: BeEntityName = BeEntityName.fromCodeString("__main__")
 
-  def source(state: ProgrammingStateTextBased, owner: BeEntityName): Option[String] =
+  def source(state: SingleModule, owner: BeEntityName): Option[String] =
     if owner == module then Some(state.mainScript) else state.definedClasses.get(owner)
 
-  def updated(state: ProgrammingStateTextBased, owner: BeEntityName, code: String): ProgrammingStateTextBased =
+  def updated(state: SingleModule, owner: BeEntityName, code: String): SingleModule =
     state.withOwners(state.owners.map((existing, value) => if existing == owner then ownerAfter(owner, code) -> code else existing -> value))
 
   /** The key of `owner`'s source once it is `code`: a class is stored under the name it declares. */
