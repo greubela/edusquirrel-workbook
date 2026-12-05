@@ -44,7 +44,7 @@ private[conversion] object JavaUmlDiagram {
   /** The file's stem (`scripts/draw.jsh` gives `draw`), else, when a box has that name, the module's id. */
   private def moduleName(id: ModuleId, taken: Set[String]): String = {
     val stem = id match {
-      case path: ModuleIdPathBased => path.stem.substring(path.stem.lastIndexOf('/') + 1)
+      case path: ModuleIdPathBased => path.fileStem
       case other => other.name
     }
     if stem.isEmpty || taken(stem) then id.name else stem

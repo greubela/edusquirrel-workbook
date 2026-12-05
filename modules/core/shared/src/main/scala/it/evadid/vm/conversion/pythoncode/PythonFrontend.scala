@@ -43,12 +43,8 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * masked ones.
     */
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[PythonModule[Parsed]]] =
-    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen") { (masked: Vector[TextBasedProgramModule]) =>
-      val (unused, global) = masked.partition(_.id.holdsUnusedCode)
-      def parsed(modules: Vector[TextBasedProgramModule]) = modules.map(module =>
-        PythonProgramParser.parseModuleStep((module.id, module.text)).toOption.getOrElse(throw IllegalStateException("Reading Python failed.")))
-      SourceProgram(masked.map(module => module.id -> module.text).toMap, Program(globalCode = parsed(global), unusedCode = parsed(unused)))
-    })
+    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen")((masked: Vector[TextBasedProgramModule]) =>
+      PythonProgramParser.program(masked)(global => Program(globalCode = global))))
 
   /** The Normalized layer, in order. Negative indices count from the end of lists only, which the binder decides from
     * the receiver's type ([[it.evadid.vm.conversion.neutral.NeutralExpression.Index]]).

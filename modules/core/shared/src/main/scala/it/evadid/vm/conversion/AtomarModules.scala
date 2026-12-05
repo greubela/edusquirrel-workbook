@@ -43,10 +43,7 @@ private[vm] object AtomarModules {
   def of(module: TextBasedProgramModule): Vector[TextBasedProgramModule] = split(module, keepPackage = true) match {
     case Some(Split(classes, globalCode)) if classes.size + globalCode.size > 1 =>
       val directory = module.id match {
-        case path: ModuleIdPathBased => path.path.lastIndexOf('/') match {
-            case -1 => ""
-            case slash => path.path.substring(0, slash + 1)
-          }
+        case path: ModuleIdPathBased => path.directory
         case _: ModuleIdUuidBased => ""
       }
       val extension = module.format.kind.extension

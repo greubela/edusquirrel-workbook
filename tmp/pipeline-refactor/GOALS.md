@@ -109,8 +109,20 @@ Remaining: loose Java code (`.jsh`) of several modules is lowered per module (a 
 known to the next one's lowering); `Owner.name` reads that decide a Python class attribute's staticness and the built-in
 hiding of `intrinsics-read-*` look at the language's own modules only, not at other languages'; the interpreter runs
 no object operations, so object programs across languages are checked as Python only. Done: a `.jsh` module stays a
-text module (`ConvertibleReading.textKinds`, not read alone by converter 1); the structure editors own its loose
+text module (`Pipelines.textKinds`, not read alone by converter 1); the structure editors own its loose
 statements as module code (`SourceKind.holdsModuleCode`, the box `Main`).
+
+## Step consolidation (2026-12-05, user: "consolidate different pipeline steps (re-use atomic steps wherever possible)")
+
+One composition per job: `ProgramParser.program` (Java's and Python's parse steps), `Pipelines.bound` (shared
+patterns and `bind` after the merge and after Snap's lowering), `StateConversion.rewritten` (reading, then writing),
+`WritingSteps.module` (a program as one Java or Python module), `ModuleConversion` (convert and merge modules, one
+placing helper), `ProjectLayout.packing`, `MainEntry.starting`, `ModuleIdPathBased.directory`/`fileStem`. Step and
+pattern ids are unchanged (none is persisted; specs and the overview name them). Left as they are: the two frontends'
+`inProgram` (same shape, different facts and stages; a shared combinator would not be clearer), the merge's
+definitions-only order on `BeExpression` beside the language parts' on the neutral layer (different granularity),
+`AtomarModules` reading a module unmasked through the parser's module step (the frontend's Python parse masks library
+code), the binder's own Java/Python fragment choice for messages.
 
 ## Open (2026-12-05, multi-module work)
 

@@ -139,6 +139,12 @@ private[conversion] object Pipelines {
   /** The readings of the text frontends, one each: the one table texts and programs of a text language are read by. */
   val textReadings: Vector[TextReading[?, ?]] = Vector(java, python)
 
+  /** The languages of the text frontends, in [[textReadings]]' order: those a text-based state's modules are written in. */
+  val textLanguages: Vector[ProgrammingLanguage] = textReadings.map(_.frontend.language)
+
+  /** The kinds the text frontends read: those a text-based state's modules have. */
+  val textKinds: Set[SourceKind] = textReadings.flatMap(_.frontend.kinds).toSet
+
   /** The reading of texts in `language`, if it is a text language. */
   def textReading(language: ProgrammingLanguage): Option[TextReading[?, ?]] = textReadings.find(_.frontend.language == language)
 
@@ -170,21 +176,42 @@ private[conversion] object Pipelines {
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries))
   })
 
+  /** Layer 5 of a program at the language-independent layer, the one route after the merge ([[rawToBe]]) and after
+    * Snap's lowering ([[snapToBe]]): each part through the language-independent reading ([[neutralReading]], part by
+    * part, as it rewrites node by node), then [[bind]].
+    */
+  private val bound: SyncPipeline[NeutralRead, ReadProgram] = new SyncPipeline[NeutralRead, NeutralRead] {
+    override val steps: Vector[PipelineStepInfo] = neutralReading.steps
+    override def apply(read: NeutralRead): PipelineResult[NeutralRead] =
+      read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (language, part)) =>
+        Pipeline.continue(done)(sofar => Pipeline.continue(neutralReading(part))(program =>
+          PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (language -> program)))))
+      }
+  }.andThen(bind)
+
+  /** `reading` with the patterns its steps applied recorded in its result ([[ReadProgram.appliedPatterns]]). */
+  private def recordingPatterns[I](reading: SyncPipeline[I, ReadProgram]): SyncPipeline[I, ReadProgram] = new SyncPipeline[I, ReadProgram] {
+    override val steps: Vector[PipelineStepInfo] = reading.steps
+    override def apply(input: I): PipelineResult[ReadProgram] = reading(input) match {
+      case PipelineResult.Succeeded(read, warnings) => PipelineResult.Succeeded(read.copy(appliedPatterns = AppliedPattern.from(warnings)), warnings)
+      case failed: PipelineResult.Failed => failed
+    }
+  }
+
   /** Snap's reading from its Parsed layer to the neutral program, one document at once (Normalized, Adjusted, lowered),
     * as [[TextReading.toNeutral]] is Java's and Python's: a program's Snap module ([[readings]]) and a Snap project
     * ([[snapToBe]]) are read by it.
     */
   val snapFromParsed: SyncPipeline[SnapProgram[Parsed], NeutralProgram] = SnapFrontend.normalize.andThen(SnapFrontend.adjust).andThen(SnapFrontend.lower)
 
-  /** A read Snap program bound to the shared tree: Snap's reading ([[snapFromParsed]]), the language-independent
-    * reading and [[bind]] with the dependencies of its meta information, as [[rawToBe]] reads a program's Snap module.
+  /** A read Snap program bound to the shared tree: Snap's reading ([[snapFromParsed]]) as the program's one part, then
+    * [[bound]] with the dependencies of its meta information, as [[rawToBe]] reads a program's Snap module.
     */
-  val snapToBe: SyncPipeline[SnapProgram[Parsed], ReadProgram] = new SyncPipeline[SnapProgram[Parsed], ReadProgram] {
-    private val reading = snapFromParsed.andThen(neutralReading)
-    override val steps: Vector[PipelineStepInfo] = reading.steps ++ bind.steps
-    override def apply(program: SnapProgram[Parsed]): PipelineResult[ReadProgram] = Pipeline.continue(reading(program))(neutral =>
-      bind(NeutralRead(Vector(AppLanguage.SnapLanguage -> neutral), program.meta.availableDependencies)))
-  }
+  val snapToBe: SyncPipeline[SnapProgram[Parsed], ReadProgram] = recordingPatterns(new SyncPipeline[SnapProgram[Parsed], ReadProgram] {
+    override val steps: Vector[PipelineStepInfo] = snapFromParsed.steps ++ bound.steps
+    override def apply(program: SnapProgram[Parsed]): PipelineResult[ReadProgram] = Pipeline.continue(snapFromParsed(program))(neutral =>
+      bound(NeutralRead(Vector(AppLanguage.SnapLanguage -> neutral), program.meta.availableDependencies)))
+  })
 
   /** A Snap document with its meta information read to the shared tree: Snap's parse step, then [[snapToBe]]; kept per
     * document and meta information, so per Snap state.
@@ -211,14 +238,14 @@ private[conversion] object Pipelines {
     override val steps: Vector[PipelineStepInfo] = readings.flatMap(_._2.steps) :+ mergeInfo
 
     override def apply(raw: RawProgram): PipelineResult[NeutralRead] = {
-      val groups = raw.modules.groupBy(module => readings.indexWhere(_._1.kinds(module.format.kind)))
+      val reader = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind)))
+      val groups = raw.modules.zip(reader).groupMap(_._2)(_._1)
       groups.get(-1) match {
         case Some(unread) => PipelineResult.Failed(mergeInfo, PipelineDiagnostic(PipelineMessage(
           s"No reader reads ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")} modules.",
           s"Kein Leser liest Module der Art ${unread.map(_.format.kind.persistedName).distinct.mkString(", ")}.")))
         case None =>
-          val ordered = raw.modules.map(module => readings.indexWhere(_._1.kinds(module.format.kind))).distinct
-          ordered.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
+          reader.distinct.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(NeutralRead(Vector.empty, raw.dependencies))) { (done, index) =>
             Pipeline.continue(done)(read => Pipeline.continue(readings(index)._2(groups(index)))(program =>
               PipelineResult.Succeeded(read.copy(parts = read.parts :+ (readings(index)._1.language -> program)))))
           }.map(read => read.copy(parts = read.parts.sortBy((_, part) => !definitionsOnly(part))))
@@ -235,30 +262,11 @@ private[conversion] object Pipelines {
     case _ => false
   }
 
-  /** Layer 5: a program read and merged ([[rawToNeutral]]), passed through the language-independent reading
-    * ([[neutralReading]], each part, as it rewrites node by node) and bound with the program's dependencies ([[bind]]).
-    * The result lists the patterns reading applied and the libraries the program calls
-    * ([[ReadProgram.calledLibraries]]); kept per program.
+  /** Layer 5: a program read and merged ([[rawToNeutral]]), then [[bound]] with the program's dependencies. The result
+    * lists the patterns reading applied and the libraries the program calls ([[ReadProgram.calledLibraries]]); kept per
+    * program.
     */
-  val rawToBe: SyncPipeline[RawProgram, ReadProgram] = {
-    val reading = neutralReading
-    val independent = new SyncPipeline[NeutralRead, NeutralRead] {
-      override val steps: Vector[PipelineStepInfo] = reading.steps
-      override def apply(read: NeutralRead): PipelineResult[NeutralRead] =
-        read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (language, part)) =>
-          Pipeline.continue(done)(sofar => Pipeline.continue(reading(part))(program =>
-            PipelineResult.Succeeded(sofar.copy(parts = sofar.parts :+ (language -> program)))))
-        }
-    }
-    val binding = rawToNeutral.andThen(independent).andThen(bind)
-    new SyncPipeline[RawProgram, ReadProgram] {
-      override val steps: Vector[PipelineStepInfo] = binding.steps
-      override def apply(raw: RawProgram): PipelineResult[ReadProgram] = binding(raw) match {
-        case PipelineResult.Succeeded(read, warnings) => PipelineResult.Succeeded(read.copy(appliedPatterns = AppliedPattern.from(warnings)), warnings)
-        case failed: PipelineResult.Failed => failed
-      }
-    }.cached(Some(32))
-  }
+  val rawToBe: SyncPipeline[RawProgram, ReadProgram] = recordingPatterns(rawToNeutral.andThen(bound)).cached(Some(32))
 
   private val textInfo = PipelineStepInfo("text-modules", PipelineLayer.Raw, "Take the text modules", "Die Textmodule nehmen")
 
