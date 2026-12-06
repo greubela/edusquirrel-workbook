@@ -240,7 +240,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       val replay = storeVia(StoreToDbRequest(sync, encoded(restored), config, storage), logger)
       assertEquals((replay.elementsAdded, replay.elementsUnchanged), (Set.empty[EventId], original.events.ids))
       assertEquals(read[History](fetch(storage)(sync)), original)
-      val answer = original.answerEvents.head
+      val answer = original.answerEvents.collectFirst { case event: AnswerChangedEvent[format.type] => event }.get
       val revised = answer.copy[format.type](newState = "revised", timestamp = answer.timestamp.plusNanos(1))
       val delta = InteractionHistory(format, InteractionEvents(Set[InteractionEvent[format.type]](revised)))
       val rowId = if storage == RelationalFormat then Some(scalar("SELECT id FROM answer_event")) else None

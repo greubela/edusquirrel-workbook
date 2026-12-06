@@ -319,7 +319,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val unavailable = english("programexecution-unavailable")
     val unread = english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
     Future.unit.flatMap { _ =>
-      tab("Program output")
+      tab("Output")
       assert(valueOf(field).startsWith("def main():"), "main's editor is open")
       eventually(!isDisabled(run), "the starting answer runs", attempts = 1000)
     }.flatMap { _ =>
@@ -343,7 +343,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       .map { _ =>
         click(flag)
         assertEquals(requests.now().size, 1)
-        tab("Program output")
+        tab("Output")
         assert(!isDisabled(run))
         assertEquals(status, "")
       }.andThen { case _ => close() }

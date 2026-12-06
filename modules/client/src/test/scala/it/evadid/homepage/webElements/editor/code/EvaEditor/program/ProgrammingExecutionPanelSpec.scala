@@ -39,8 +39,8 @@ import scala.scalajs.js
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
-    Val("started at {main}"), Val("drafts left:"))
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
+    Val("executed:"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
@@ -79,9 +79,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       * drafts would write (here the answer), the drafts it leaves and what it rewrites (`runWarning`).
       */
     def panel(runWarning: Signal[Option[String]] = Val(None), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
-        forced: Signal[ProgrammingState] = answer): Element =
+        forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.of(forced, left, runWarning, ProgramAnalyzer(SharedWorker(() => analysisWorkers())), evaLabels),
-        labels, ProgramTraceSource.of(interactions, interaction, BasicLogger())).getDomElement()
+        labels, ProgramTraceSource.of(interactions, interaction, BasicLogger()), reveal = reveal).getDomElement()
   }
   /** The English `interactionEditor` map, for the located warnings a reason lists. */
   private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
@@ -139,14 +139,15 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "tick\nTurtle -> forward(5)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(text(panel.ref, "[role=status]"), "running")
-      assert(run(panel.ref).disabled && !stop(panel.ref).disabled)
+      assert(run(panel.ref).hasAttribute("hidden") && !stop(panel.ref).hasAttribute("hidden"), "Stop takes Run's place while the program runs")
+      assert(button(panel.ref, "debug").disabled, "debugging has no function yet")
       assertEquals(panel.ref.querySelector(".program-console__call").textContent, "Turtle -> forward(5)\n")
       stop(panel.ref).click()
       eventually(text(panel.ref, "[role=status]") == "stopped", panel.ref.textContent)
     }.map { _ =>
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
-      assert(!run(panel.ref).disabled && stop(panel.ref).disabled)
+      assert(!run(panel.ref).hasAttribute("hidden") && !run(panel.ref).disabled && stop(panel.ref).hasAttribute("hidden"))
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, fixture.interactions.currentValue(fixture.interaction)).map(_.status),
         Some(AnnotationStatus.Stopped))
     }.andThen(_ => close())
@@ -227,20 +228,25 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }
   }
 
-  test("a main method's flag runs that main alone, after the commit, and its trace records which one ran") {
+  test("a main method's flag runs that main alone, after the commit, and its trace records which one ran, its class and method links") {
     val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
       "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
     val program = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program).orThrow(1).path
     val fixture = Fixture(program)
-    val panel = fixture.panel()
+    val revealed = Var(Vector.empty[StructurePath])
+    val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
     val close = mount(panel)
     ProgramTraceSource.of(fixture.interactions, fixture.interaction, BasicLogger()).run(AnnotationRequest.RunMain(second))
     eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
-      assertEquals(panel.ref.querySelector(".programming-execution__main").textContent, "started at Second.main(String[])")
+      val main = panel.ref.querySelector(".programming-execution__main")
+      assertEquals(main.textContent, "executed: Second.main()")
+      // Its class and method are links selecting them in the editor.
+      main.querySelectorAll("button").toSeq.foreach(_.asInstanceOf[dom.HTMLElement].click())
+      assertEquals(revealed.now(), Vector(StructurePath(second.definitions.take(1)), second))
     }.andThen(_ => close())
   }
 

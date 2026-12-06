@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
+import it.evadid.workbook.history.AnswerNavigation
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
@@ -27,7 +28,10 @@ object WorkbookEvaEditor {
       fullInfo.signals.currentLanguage,
       it.evadid.homepage.webElements.editor.code.EditorMode.InExercise(exercise),
       Some(ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger)),
-      Some(() => fullInfo.interactions.setStateFromUserInteraction(exercise, exercise.defaultValue, UpdateImportance.MAJOR)),
+      Some(EvaEditorEnvironment.AnswerHistory(
+        programs.substituteCo[[S] =>> Signal[AnswerNavigation[S]]](fullInfo.interactions.navigationSignal(exercise)),
+        choose => fullInfo.interactions.navigate(exercise, navigation =>
+          choose(programs.substituteCo[AnswerNavigation](navigation)).map(programs.flip.substituteCo[AnswerNavigation.Target])))),
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
       temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),

@@ -4,10 +4,12 @@
 
 /* --- Fullscreen Overlay --- */
 
+/* The close button sits in the margin beside the dialog's top right corner, which the content leaves for it
+   (workbook-structure.css), so it covers no control; on phones it moves inside (below). */
 .fullscreen-overlay-dialog > .fullscreen-close-button {
   position: absolute;
-  top: var(--space-md);
-  right: var(--space-md);
+  top: 0;
+  right: calc(-1 * (var(--space-2xl) + var(--space-sm)));
   z-index: 10;
   width: var(--space-2xl);
   height: var(--space-2xl);
@@ -32,20 +34,20 @@
   outline-offset: var(--space-xs);
 }
 
-/* The side panel's tabs leave room for the dialog's close button. */
-.fullscreen-overlay-dialog .editor-side-panel > .html-tabs__header {
-  padding-inline-end: calc(var(--space-2xl) + var(--space-lg));
-}
-
-/* On phones the side panel moves below the editor. */
+/* On phones the side panel moves below the editor, and the close button into the dialog's corner, where Eva's
+   toolbar leaves room for it. */
 @media (max-width: 600px) {
+  .fullscreen-overlay-dialog > .fullscreen-close-button {
+    top: var(--space-md);
+    right: var(--space-md);
+  }
+  .fullscreen-overlay-dialog .eva-editor__toolbar {
+    padding-inline-end: calc(var(--space-2xl) + var(--space-md));
+  }
   .fullscreen-overlay-dialog .editor-with-side-panel {
     grid-template: minmax(0, 1fr) fit-content(38%) / minmax(0, 1fr);
   }
   .fullscreen-overlay-dialog .editor-side-panel {
     grid-area: 2 / 1;
-  }
-  .fullscreen-overlay-dialog .editor-side-panel > .html-tabs__header {
-    padding-inline-end: 0;
   }
 }
