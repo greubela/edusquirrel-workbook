@@ -53,13 +53,21 @@ handles malformed records.
 
 What reaches the answers from outside is ignored piece by piece: nothing throws, everything else stays, and the logger in
 charge reports it with `logExceptionWarn` (the connection's `SyncLogger`, or the `Logger` given to `restoreHistory`).
-The pieces are a restored or read history per key (`InteractionEntry.validate` also rejects an answer missing its value or
-a field), a read event whose ID names other content (`RemoteHistoryCache`), one key of a write
+The pieces are a restored or read history per key (`InteractionEntry.validate` rejects answers the exercise does not
+accept), a read event that is incomplete or whose ID names other content (`RemoteHistoryCache`), one key of a write
 (`SyncDestinationHistoryHandler.storeHistories`, buffered merges; a stored record that conflicts with the sent events is
 kept and nothing counts as stored), a destination's flush, a grader's result (recorded as its `TestError`), an annotation
 part or missing result (`Failed`) and a reaction to a change. Received values are checked with
 `InteractionEntry.isMissing` before they are read: a development Scala.js build makes reading through `null`/`undefined`
-a fatal error that no `Try` catches. See
+a fatal error that no `Try` catches.
+
+`InteractionEvents` is the one guard of events: it holds only complete ones (`InteractionEvents.missingField`: the event,
+its fields and those of its answer or record are neither `null` nor `undefined`), checked at construction and in
+`updated` before any set compares an event. The decoder rejects an incomplete event (its record is discarded), a read
+drops it per event, and a transition that would add one is ignored, each with a warning; so cleanup, answers, navigation
+and storing never read a missing field. Views read answers, navigation and sync reports through `InteractionInfo`, which
+shows an exercise whose history still cannot be read (a value nested deeper in an answer) with its default and a
+warning, so the rest of the page renders. See
 [`MalformedDataSpec`](../modules/core/shared/src/test/scala/it/evadid/workbook/control/MalformedDataSpec.scala).
 
 ## Event contract
