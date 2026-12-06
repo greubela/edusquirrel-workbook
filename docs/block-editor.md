@@ -54,6 +54,9 @@ CodeMirror's measured lines:
 - A `return` (`FlowShape.Return`) ends the method; the path after it is `FlowStroke.Hidden`.
 - `else if` chains keep three columns (`FlowLine.Regroup`) via `ElseIfSplit`, `ElseIfResplit` and `ElseIfUnion`.
   Green paths follow a true condition, red a false one, yellow ones are inactive until a union.
+- CodeMirror line heights are whole pixels (`round()` in `editors.css` and `JavaFunctionEditor.css`), with or without
+  the gutter: text is drawn at whole pixels, so fractional heights (1.65 × 14 px = 23.1 px) left equal lines 23 or 24 px
+  apart.
 
 ## Interaction
 

@@ -126,7 +126,9 @@ values and credentials.
 ## Resetting answers
 
 The user menu's "reset all answers" (menu opened with Shift) calls `InteractionController.resetAllToDefaults`: each
-exercise's default becomes a new MAJOR answer, stored like any other; nothing is deleted. The backend still offers
+exercise's default becomes a new MAJOR answer, stored like any other; nothing is deleted. Each exercise's info strip has
+a reset button (`InteractionInfoPanel`, reload icon) that calls `InteractionController.resetToDefault`: that exercise's
+default becomes a new MINOR answer with the current timestamp, unless it already is the latest one. The backend still offers
 `reset-user-histories-in-db-request`, but the client does not send it.
 
 ## Verification

@@ -90,13 +90,13 @@ async function write(page, program) {
   * `count` flags can run it. */
 async function written(page, program, count) {
   await write(page, program);
-  await page.waitForFunction(() => !document.querySelector('dialog[open] .eva-editor__commit').textContent.includes('No unsaved changes'));
+  await page.waitForFunction(() => !document.querySelector('dialog[open] .eva-editor__commit').textContent.includes('Saved'));
   await committed(page, count);
 }
 
 /** Waits until the editor's drafts are committed and the gutter's `count` flags can run what the answer then is. */
 async function committed(page, count) {
-  await page.locator('dialog[open] .eva-editor__commit', {hasText: 'No unsaved changes'}).waitFor();
+  await page.locator('dialog[open] .eva-editor__commit', {hasText: 'Saved'}).waitFor();
   await flagsUntil(page, count, false);
 }
 

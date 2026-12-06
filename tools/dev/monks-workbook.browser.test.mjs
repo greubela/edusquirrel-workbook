@@ -105,6 +105,18 @@ test('the jump rail lists the section\'s exercises and finds the next unfinished
   assert.deepEqual(errors, []);
 });
 
+test('the reset button of an exercise\'s info strip writes its default answer', async () => {
+  await section('sec1Title').click();
+  const table = page.locator('.interaction-element:has(.answer-table)').first();
+  const cell = table.locator('input[type=text]').first();
+  await cell.fill('7');
+  await cell.blur();
+  const reset = table.locator('.interaction-element-info .reset-info');
+  assert.equal(await reset.getAttribute('data-tooltip'), basic['InteractionInfo-ResetTooltip']);
+  await reset.click();
+  await page.waitForFunction(element => element.value === '', await cell.elementHandle());
+});
+
 test('monk tasks mark partial answers, connect matchings and keep editor drafts across languages', async () => {
   await section('sec1Title').click();
   // Overview results stay collapsed until expanded manually.

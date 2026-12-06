@@ -32,7 +32,7 @@ Answer kinds and what converts to them: [states](programming-conversions.md#stat
   CodeMirror to the structure editors' [drafts](code-component-editor-commits.md), Snap to the answer.
 
 **Language tabs.** `EvaConversionController` has the page's analysis worker analyse the answer as a forced commit
-writes it (`EvaCommitControls.forcedAnswer`, `ProgramAnalyzer.conversionStatusOf`,
+writes it (`CommitPreview.written`, `ProgramAnalyzer.conversionStatusOf`,
 [conversion analysis](programming-conversions.md#conversion-analysis)); a newer answer supersedes a pending analysis.
 While analysing, the other tabs are disabled (`aria-disabled`). A blocked language stays disabled with its reason; one
 converting with changes shows a warning icon listing each change with definition, line and quoted code
@@ -53,7 +53,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 | `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config, `FractionalCodeEditorConfig` |
 | `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
 | `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
-| `EvaToolbarControls`, `EvaConfigControls` | The selected editor's modes (one toolbar line) and settings |
+| `EvaToolbarControls`, `EvaConfigControls` | The selected editor's mode tabs and commit button (one toolbar line, beside the language tabs) and settings |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel`, `EvaSideTab` | Fullscreen Eva with `EditorGradingSideTab`, `EditorConfigSideTab`, `EditorProgramOutputSideTab` |

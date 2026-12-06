@@ -213,8 +213,8 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
       view.dispatch({changes: {from: view.state.doc.toString().indexOf('{') + 1, insert: '\n    Turtle.forward(3);'}});
     });
-    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'No unsaved changes');
-    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === 'No unsaved changes');
+    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'Saved');
+    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === 'Saved');
     await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     await page.waitForFunction(() => {
       const node = document.querySelector('dialog[open] .cm-editor');
@@ -240,14 +240,14 @@ test('Java method editing, diagram navigation and theme changes preserve source 
         const view = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor'));
         view.dispatch({changes: {from: view.state.doc.toString().indexOf('static void square(int side)'), insert: members}});
       }, members);
-      await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'No unsaved changes');
+      await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'Saved');
     }
     const members = 'static int count = 0;\n\n  static void triangle(int side) {\n  }\n\n  ';
     await insertBeforeSquare(members);
-    await commitShows('No unsaved changes');
+    await commitShows('Saved');
     const rewritten = 'static void step(int side) {\n    side += 2;\n  }\n\n  ';
     await insertBeforeSquare(rewritten);
-    await commitShows('No unsaved changes');
+    await commitShows('Saved');
     // Marks follow the drafts at most once a second (UncommittedMarks), so they leave shortly after the commit.
     await page.waitForFunction(() => !document.querySelector('dialog[open] .cm-edusquirrel-uncommitted'));
     await editor.getByRole('tab', {name: 'Class', exact: true}).click();
@@ -281,7 +281,7 @@ test('Java method editing, diagram navigation and theme changes preserve source 
       view.dispatch({changes: [{from: text.indexOf('{') + 1, insert: '\n    int broken = ;'},
         {from: text.length, insert: '\n\nstatic int extra = ;'}]});
     });
-    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'No unsaved changes');
+    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent !== 'Saved');
     await page.waitForTimeout(2500);
     assert.equal(await selectedMode(), 'Function', 'drafts that do not compile keep the mode');
     assert.equal(await editor.locator('.java-function-editor__workspace-heading h3').textContent(), 'Drawing.instanceMethod');

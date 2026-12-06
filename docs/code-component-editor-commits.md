@@ -69,11 +69,18 @@ final case class CodeComponentEditorState(
   (`EvaEditorEnvironment.temporaryAnswer`) only if that changes it and it is still the opened answer. TEMPORARY answers
   are kept only while latest (`cleanedHistory`), not graded automatically and not sent by `SYNC_MAJOR`; the next
   commit or `InteractionController.commitCurrentState` saves it. Without a bound TEMPORARY Var nothing is reordered.
+- **Preview:** one structure says how committing behaves: `CommitPreview` (`EvaCommitControls.commitPreview`)
+  holds whether drafts are pending, the forced commit's answer and drafts left (analysed for the current drafts or
+  not), and whether committing switches the view. Automatic commits (`CommitPreview.automatic`), the commit button
+  (`Status.of`) and Eva (tab warnings, Run) read it.
 - **Writing:** the automatic commit is computed in a Future (`debounce` + `flatMapSwitch`) and written only if state
   and answer are unchanged (compare-and-set). `MAJOR` when no draft remains, `MINOR` otherwise
   (`EvaEditorEnvironment.partialAnswer`).
-- **Commit button** (`CodeComponentCommits.status`): from the forced commit computed in a Future, it shows «Keine
-  ungespeicherten Änderungen» (disabled, check mark), «(Änderungen werden analysiert)» or «Übernehmen»; it never warns.
+- **Commit button** (`CodeComponentCommits.status`), at the right end of Eva's tab row: from the forced commit
+  computed in a Future, it shows «Gespeichert» (disabled, check mark), «Analysiere…» (hourglass), «Übernehmen →
+  Klasse» (warning icon) when committing switches the view (below), else «Übernehmen» (save icon); it warns of nothing
+  else. Each status has an icon, which alone shows where the toolbar is too narrow (`editors.css`, container query);
+  the caption then remains the accessible name and leads the tooltip.
 - **Requests:** `InteractionController.requestCommit` (grading, `ProgramTraceSource.run`) and Eva's language switch
   (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`.
 
@@ -88,6 +95,10 @@ drafts never change them.
   (`FragmentCodeEditor.committed`, `CodeComponentEditorState.committedSince`): the selection follows a rename
   (`Position.renamed`: `main1` → `main2` stays in Function mode) and the mode widens to a fragment holding several
   declarations (`int y = ;` typed after a method stays in Function mode until Ctrl+S opens the class).
+- A commit that would switch the view is never automatic: while a function's draft in Function mode holds another
+  declaration (or none), no automatic commit is written (`CodeComponentEditor.switchesView`, `Status.SwitchesView`);
+  the button's tooltip and description and a note in the workspace say why. Ctrl+S or the button commits and opens
+  the class, e.g. a new method typed beside `main`.
 - Ctrl/Cmd+click on a name commits, then navigates ([structure editors](eva-editor-programming-state.md#structure-editors)).
 
 ## Marks
@@ -95,10 +106,10 @@ drafts never change them.
 - Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text a red wavy
   underline (`UncommittedMarks`, `SourceDiff`, `CodeMirrorChangeMarks`). Positions are of the shown program text,
   placed in fragments through where the owner is written (`CodeComponentEditorState.written`, `FragmentRange`).
-- Eva analyses the answer as a forced commit writes it (`EvaCommitControls.forcedAnswer`), so gutter notes
+- Eva analyses the answer as a forced commit writes it (`CommitPreview.written`), so gutter notes
   («Switching languages: …»), diagram notes and language tabs cover drafts. Run and the green flags warn only when
   running converts code (`EvaConversionController.Analysed.running`), listing each change with definition, line and
-  quoted code (`Analysed.code`, `EvaConversionTexts`); drafts the forced commit leaves (`EvaCommitControls.forcedLeft`)
+  quoted code (`Analysed.code`, `EvaConversionTexts`); drafts the forced commit leaves (`CommitPreview.leftOnceAnalysed`)
   disable them ([run state](program-analysis-and-execution.md#run-state)).
 - Built-ins (`ConversionAnalysis.intrinsics`) are an `info` gutter note («Intrinsic: …», `UiIcon.Info`), no warning;
   the diagram carries the same text in its accessible description (`UncommittedMarks.diagramInformation`).

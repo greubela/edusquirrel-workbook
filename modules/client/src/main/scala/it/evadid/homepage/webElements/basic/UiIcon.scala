@@ -43,6 +43,10 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Reset extends UiIcon("reset")
   /** A check mark: a structure editor has nothing left to commit. */
   case Commit extends UiIcon("commit")
+  /** An arrow into a tray: a structure editor's drafts are ready to commit. */
+  case Save extends UiIcon("save")
+  /** An hourglass: what committing writes is still being analysed. */
+  case Analysing extends UiIcon("analysing")
   // Notes
   /** Something changes, such as the program when switching to a language tab. */
   case Warning extends UiIcon("warning")

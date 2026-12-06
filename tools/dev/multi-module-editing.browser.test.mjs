@@ -66,7 +66,7 @@ test('a class added in UML Mode is a module of its own; one click opens a class,
       view.dispatch({changes: {from: 0, to: view.state.doc.length,
         insert: 'class Helper {\n    int size = 3;\n\n    static int twice(int x) {\n        return 2 * x;\n    }\n}'}});
     });
-    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === 'No unsaved changes');
+    await page.waitForFunction(() => document.querySelector('dialog[open] button.eva-editor__commit')?.textContent === 'Saved');
 
     // The diagram shows both modules' classes; one click on an entry of the other module opens it.
     const member = (box, label) => uml.locator(`.uml-class[data-uml-class="${box}"] .uml-entry`).filter({hasText: label}).first();

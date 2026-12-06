@@ -6,8 +6,8 @@ import {resolve, extname, sep} from 'node:path';
 import {test} from 'node:test';
 import {chromium} from 'playwright';
 
-// Exercise Scala.js integration with pinned native modules served by the runner.
-test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', async t => {
+// Serves the repository on an ephemeral port, with a browser for the test.
+async function serve() {
   const root = resolve(import.meta.dirname, '../..');
   const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
     '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
@@ -21,11 +21,17 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
     } catch { response.writeHead(404).end(); }
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
-  const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({
     ...(process.env.CHROMIUM_PATH ? {executablePath: process.env.CHROMIUM_PATH} : {}),
     headless: true, chromiumSandbox: true
   });
+  return {browser, base: `http://127.0.0.1:${server.address().port}`,
+    close: async () => { await browser.close(); await new Promise(done => server.close(done)); }};
+}
+
+// Exercise Scala.js integration with pinned native modules served by the runner.
+test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', async t => {
+  const {browser, base, close} = await serve();
   try {
     const page = await browser.newPage({viewport: {width: 900, height: 600}});
     const errors = [];
@@ -196,7 +202,45 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
     });
     assert.deepEqual(errors, []);
   } finally {
-    await browser.close();
-    await new Promise(done => server.close(done));
+    await close();
+  }
+});
+
+
+// Without the flowchart every line is equally high. Text is drawn at whole pixels, so lines of a fractional height
+// (the structure editors' 1.65 × 14px = 23.1px) stood 23 or 24 pixels apart; line heights are whole pixels.
+test('lines without the flowchart are whole pixels high and evenly spaced', async () => {
+  const {browser, base, close} = await serve();
+  try {
+    const page = await browser.newPage({viewport: {width: 900, height: 600}});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await routeCodeMirrorBundle(page);
+    await page.goto(base + '/homepage/workbookDesign/');
+    await page.waitForFunction(() => typeof globalThis.EduSquirrelCodeMirror?.createEditor === 'function');
+    await page.evaluate(() => {
+      document.body.replaceChildren();
+      document.body.insertAdjacentHTML('beforeend',
+        '<div id="plain" style="--code-font-size:15px"></div><div class="java-function-based-editor"><div id="structure"></div></div>');
+      const doc = Array.from({length: 12}, (_, index) => index % 3 ? `  int x${index} = ${index};` : `if (x > ${index}) {`).join('\n');
+      window.editors = ['#plain', '#structure'].map(host =>
+        EduSquirrelCodeMirror.createEditor({parent: document.querySelector(host), language: 'java', doc}));
+    });
+    // An editor's lines, and the line numbers beside them, are equally high: `height` whole pixels.
+    const even = (host, height) => page.waitForFunction(({host, height}) => {
+      const heights = selector => [...document.querySelectorAll(`${host} ${selector}`)]
+        .map(node => node.getBoundingClientRect().height).filter(value => value > 0);
+      const lines = heights('.cm-line'), numbers = heights('.cm-lineNumbers .cm-gutterElement');
+      return lines.length === 12 && numbers.length === 12 && [...lines, ...numbers].every(value => Math.abs(value - height) < 0.02);
+    }, {host, height}, {timeout: 5000});
+    await even('#plain', 23);
+    await even('#structure', 23);
+    // A font size set later rounds again: 1.5 × 17px = 25.5px.
+    await page.evaluate(() => document.querySelector('#plain').style.setProperty('--code-font-size', '17px'));
+    await even('#plain', 26);
+    await page.evaluate(() => editors.forEach(editor => editor.destroy()));
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
   }
 });

@@ -88,6 +88,17 @@ is fine.
 
 Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).
 
+Before starting or continuing work on a branch, check that your local copy is up to date: fetch the branch and its base
+(`git fetch origin <branch> <base>`) and merge any commits you lack (the remote branch's and, before opening or
+updating a pull request, the base branch's) before building on it, so you neither redo nor conflict with work already
+pushed.
+
+Once the branch is up to date, you may assume its tests pass: start working without running the full suites first,
+and run locally only the tests dedicated to your change. Open (or update) the pull request into the base branch and let
+GitHub CI run the full suites. Wait for CI at the end, not the beginning: before finishing, push your final state, set up
+a notification for when the PR's CI completes (in cloud sessions `subscribe_pr_activity`; elsewhere a scheduled
+check-in), read the results and keep fixing what fails until CI is green on the head.
+
 ## Browser tests in agent containers
 
 `npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:
