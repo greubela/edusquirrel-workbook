@@ -42,7 +42,7 @@ answers hold committed text only; `CodeComponentEditor` keeps, marks and commits
 ([drafts and commits](code-component-editor-commits.md)).
 
 The page's analysis worker analyses what a language switch converts (the answer as a forced commit writes it,
-`EvaCommitControls.forcedAnswer`; [conversion analysis](programming-conversions.md#conversion-analysis)), requested by
+`CommitPreview.written`; [conversion analysis](programming-conversions.md#conversion-analysis)), requested by
 `EvaConversionController` through `ProgramAnalyzer.conversionStatusOf`; a newer answer supersedes a pending analysis.
 While the answer is analysed, the other language tabs are disabled (`aria-disabled`, clicks ignored); a blocked
 language stays disabled with its reason, one converting with changes shows a warning icon listing them

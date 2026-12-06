@@ -110,11 +110,16 @@ final case class CodeComponentEditorState(
   it is written only if the editor state and the answer are still those it was computed from (compare-and-set).
 - Each commit writes the central answer: `MAJOR` when no draft remains (the renderers' bound Var), `MINOR` when drafts
   remain (`EvaEditorEnvironment.partialAnswer`).
+- One structure says how committing behaves: `CommitPreview` (`EvaCommitControls.commitPreview`) holds whether drafts
+  are pending, the forced commit's answer, rewrites and drafts left (analysed for the current drafts or not), and whether
+  committing switches the view. Automatic commits (`CommitPreview.automatic`), the commit button (`Status.of`) and Eva
+  (tab warnings, Run) read it.
 - Commit button (`CodeComponentCommits.status`): what a forced commit writes is computed in a Future and kept
   with the drafts it was computed from (`forced`); compared with the current drafts, the button shows «Keine
   ungespeicherten Änderungen» (check mark, disabled) while no draft changes the program, «(Änderungen werden
   analysiert)» while the result is of earlier drafts, «Mit Änderungen übernehmen» (warning icon; tooltip and
-  description list the rewrites) when the commit makes relevant rewrites, else «Übernehmen»; only the first shows the
+  description list the rewrites) when the commit makes relevant rewrites, «Übernehmen und Klasse anzeigen» when it
+  switches the view (below), else «Übernehmen»; only the first shows the
   check mark. Enabled, a click commits as Ctrl+S.
 - Commit requests: `InteractionController.requestCommit` (grading on request, `ProgramTraceSource.run`) and Eva's
   language switch (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`; a
@@ -131,6 +136,10 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
   (`FragmentCodeEditor.committed`, `CodeComponentEditorState.committedSince`): the selection follows a renamed function and the
   mode widens to a fragment holding several declarations (`CodeComponentEditor.onCommit`). For example, `int y = ;`
   typed after a method stays in the Function mode until Ctrl+S, which opens the class.
+- A commit that would switch the view is never automatic: while a function's draft in Function mode holds another
+  declaration (or none), no automatic commit is written (`CodeComponentEditor.switchesView`). The commit button shows
+  «Übernehmen und Klasse anzeigen» (warning icon, `Status.SwitchesView`), and its tooltip and a note in the workspace
+  say why. Ctrl+S or the button commits and opens the class. A new method typed beside `main` is an example.
 - A committed rename keeps mode and selection (`Position.renamed`, `CodeComponentNavigation.rename`): with as many
   classes, and in the selected entry's class as many members, as before and exactly one of the selected kind named
   anew, the selection moves to it (`main1` → `main2` stays in Function mode on `main2`).
@@ -148,12 +157,12 @@ explicit switch or choice, or when the committed program changes; drafts alone, 
 - Placement: marks, notes, diagnostics and flags are positions of the shown program text; a fragment editor shows those
   within its fragment, placed through where its owner is written (`CodeComponentEditorState.written`,
   `ProgramOwners.Written.at`/`offsetIn`, `FragmentRange`), also for line numbers.
-- Rewrites: Eva analyses the answer as a forced commit would write it (`EvaCommitControls.forcedAnswer`), so the gutter
+- Rewrites: Eva analyses the answer as a forced commit would write it (`CommitPreview.written`), so the gutter
   notes and class diagram notes cover drafts too. Language tabs (`Availability.Warned`), Run and the main methods' green
   flags (`EvaEditorContext.run`) warn with the list of what the forced commit rewrites
-  (`EvaCommitControls.forcedRewrites`, `EvaConversionTexts.committing`): a warning icon beside the control's own icon
+  (`CommitPreview.rewrites`, `EvaConversionTexts.committing`): a warning icon beside the control's own icon
   (Run: `ProgrammingExecutionPanel`), the list as its tooltip and description. Drafts the forced commit leaves
-  (`EvaCommitControls.forcedLeft`) disable Run and the flags, naming their definitions
+  (`CommitPreview.leftOnceAnalysed`) disable Run and the flags, naming their definitions
   ([run state](program-analysis-and-execution.md#run-state)).
 - Built-ins: from the same analysis, a line's shared built-ins (`ConversionAnalysis.intrinsics`) are a gutter note of
   severity `info` (`UncommittedMarks.notes`): a neutral information sign (`UiIcon.Info`) after the flag and the warning

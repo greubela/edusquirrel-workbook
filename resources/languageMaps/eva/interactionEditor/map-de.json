@@ -167,6 +167,8 @@
   "CodeComponentEditor-Committed": "Keine ungespeicherten Änderungen",
   "CodeComponentEditor-CommitAnalysing": "(Änderungen werden analysiert)",
   "CodeComponentEditor-CommitWithChanges": "Mit Änderungen übernehmen",
+  "CodeComponentEditor-CommitSwitchesView": "Übernehmen und Klasse anzeigen",
+  "CodeComponentEditor-CommitSwitchesViewHint": "Deine Funktion enthält jetzt mehr als eine Deklaration. Beim Übernehmen wird ihre ganze Klasse im Klassenmodus angezeigt, deshalb wird sie nicht von selbst übernommen: Übernimm sie mit Strg+S oder dem Übernehmen-Knopf.",
   "JavaEditor-ClassName": "Klassenname",
   "JavaEditor-FunctionName": "Funktionsname",
   "JavaEditor-ReturnType": "Rückgabetyp",

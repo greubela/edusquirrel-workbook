@@ -63,12 +63,12 @@ Specs replace `worker.js` with `LocalWorker`, which answers the same protocol th
 Run, the main methods' green flags and `EvaEditorContext.runMain` follow one
 [`ProgramRunState`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramRunState.scala)
 of what a run executes: the answer as a forced commit of the editor's drafts writes it
-(`EvaCommitControls.forcedAnswer`, computed in a Future), analysed by `ProgramAnalyzer`.
+(`CommitPreview.written`, computed in a Future), analysed by `ProgramAnalyzer`.
 
 | State | When | Run and flags |
 | --- | --- | --- |
 | `Pending` | the forced commit is computed or its answer analysed | disabled, no reason |
-| `Blocked` | the forced commit leaves drafts (`EvaCommitControls.forcedLeft`), or its answer has no Python form or holds text that cannot be read (Python, which runs as written, has a form even then) | disabled, greyed out; the reason (the definitions left, or the located unreadable/unsupported source by line) as console status, tooltip and description |
+| `Blocked` | the forced commit leaves drafts (`CommitPreview.leftOnceAnalysed`), or its answer has no Python form or holds text that cannot be read (Python, which runs as written, has a form even then) | disabled, greyed out; the reason (the definitions left, or the located unreadable/unsupported source by line) as console status, tooltip and description |
 | `Runnable` | otherwise | enabled; a warning icon, tooltip and description list what the forced commit rewrites |
 
 `ProgramRunState.entry` binds the state to Run and the class diagram's flags (disabled, tooltip `title`, a hidden

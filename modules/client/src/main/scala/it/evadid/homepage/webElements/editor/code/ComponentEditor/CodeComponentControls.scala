@@ -19,11 +19,16 @@ final class CodeComponentControls(labels: CodeComponentLabels, humanLanguage: Si
     config: Var[FractionalCodeEditorConfig]) {
   import CodeComponentControls.*
 
-  /** What committing rewrites, which the commit button's tooltip and description list as Run and the tabs do. */
-  private val commitWarning: Signal[Option[String]] = commits.status.combineWith(labels.conversion, humanLanguage).map {
-    case (CodeComponentCommits.Status.Rewriting(found), texts, human) => texts.committing(found, human)
-    case _ => None
-  }.distinct
+  /** What committing does beyond writing the drafts, which the commit button's tooltip and description say: switching
+    * what the editor shows, and what it rewrites, listed as Run and the tabs do.
+    */
+  private val commitWarning: Signal[Option[String]] =
+    commits.status.combineWith(labels.conversion, humanLanguage, labels(Key.CommitSwitchesViewHint)).map {
+      case (CodeComponentCommits.Status.Rewriting(found), texts, human, _) => texts.committing(found, human)
+      case (CodeComponentCommits.Status.SwitchesView(found), texts, human, switching) =>
+        Some((switching +: texts.committing(found, human).toSeq).mkString("\n\n"))
+      case _ => None
+    }.distinct
   private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
 
   /** The mode tabs and the commit button, which says what committing does and is enabled while drafts change the

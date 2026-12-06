@@ -64,6 +64,8 @@ object CodeComponentLabels {
     case Committed extends Key(InteractionEditorLabel.CodeComponentEditor("Committed"))
     case CommitAnalysing extends Key(InteractionEditorLabel.CodeComponentEditor("CommitAnalysing"))
     case CommitWithChanges extends Key(InteractionEditorLabel.CodeComponentEditor("CommitWithChanges"))
+    case CommitSwitchesView extends Key(InteractionEditorLabel.CodeComponentEditor("CommitSwitchesView"))
+    case CommitSwitchesViewHint extends Key(InteractionEditorLabel.CodeComponentEditor("CommitSwitchesViewHint"))
     case ModuleClash extends Key(InteractionEditorLabel.CodeComponentEditor("ModuleClash"))
   }
 }
