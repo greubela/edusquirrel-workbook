@@ -17,8 +17,9 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * the status) while it cannot run, and with a warning icon beside its own while running changes code (converting it to
   * Python); the reason or the changes are its tooltip and description. The status names the main method the
   * shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are links that
-  * select them in the editor. The action bar holds two per row: the `transfers` (project download
-  * and import), then Run (or Stop) and Debug, which has no function yet, then further `actions` (such as a reset).
+  * select them in the editor. The action bar starts with further `actions` (such as the answer history's reset),
+  * then holds two per row: the `transfers` (project download and import), then Run (or Stop) and Debug, which has no
+  * function yet.
   */
 final class ProgrammingExecutionPanel(
     run: Signal[ProgramRunState],
@@ -54,10 +55,9 @@ final class ProgrammingExecutionPanel(
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
       div(cls := "eva-editor__segments", role := "toolbar", aria.label <-- labels.console,
-        transfers, runButton, stopButton, runEntry.description,
+        actions, transfers, runButton, stopButton, runEntry.description,
         button(typ := "button", disabled := true, UiIcon.Debug.element, span(child.text <-- labels.debug),
-          title <-- labels.debugUnavailable),
-        actions),
+          title <-- labels.debugUnavailable)),
       // The button taking the other's place keeps the keyboard focus.
       pending.changes.delay(0) --> { now =>
         val (from, to) = if now then (runButton, stopButton) else (stopButton, runButton)
