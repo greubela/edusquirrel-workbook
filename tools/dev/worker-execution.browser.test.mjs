@@ -46,7 +46,7 @@ const whileCounting = job => page.evaluate(async job => {
 }, job.toString());
 
 before(async () => {
-  browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox']});
+  browser = await chromium.launch({chromiumSandbox: true, executablePath: process.env.CHROMIUM_PATH || chromium.executablePath()});
   const context = await browser.newContext();
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());

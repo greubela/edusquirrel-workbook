@@ -7,6 +7,8 @@ import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
+import scala.concurrent.{Await, ExecutionContext, Future}
+import scala.concurrent.duration.DurationInt
 import scala.util.Try
 
 /** Programs written as `.jsh` run in JShell with the output of the shared runtime; skipped without `jshell`. */
@@ -66,24 +68,36 @@ class JShellExecutionSpec extends FunSuite {
   private def jsh(program: ProgrammingState): String = ProgrammingStateConverter.toRaw(program.toBeExpression,
     ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source))).toOption.get.modules.head.text
 
+  /** A JShell run of a program's `.jsh`: its exit code, output, reported errors and the script. */
+  private final case class Run(exit: Int, output: String, errors: String, script: String)
+
+  private def run(program: ProgrammingState): Run = {
+    val script = Files.createTempFile("program", ".jsh")
+    val errors = Files.createTempFile("jshell-errors", ".txt")
+    try {
+      val text = jsh(program)
+      Files.writeString(script, text + "\n/exit\n")
+      val process = new ProcessBuilder("jshell", "--feedback", "silent", script.toString).redirectError(errors.toFile).start()
+      process.getOutputStream.close()
+      val output = new String(process.getInputStream.readAllBytes(), UTF_8)
+      val reported = Files.readAllLines(errors, UTF_8).toArray.map(_.toString).filterNot(_.startsWith("Picked up ")).mkString("\n")
+      Run(process.waitFor(), output, reported, text)
+    } finally {
+      Files.deleteIfExists(script)
+      Files.deleteIfExists(errors)
+    }
+  }
+
+  /** JShell starts slowly, so every program's run starts at once, when the first test needs one. */
+  private lazy val runs: Map[String, Future[Run]] =
+    programs.map((name, program) => name -> Future(run(program))(using ExecutionContext.global)).toMap
+
   for (name, program) <- programs do
     test(s"$name: the .jsh runs in JShell with the shared runtime's output") {
       assume(available, "jshell is not installed")
-      val script = Files.createTempFile("program", ".jsh")
-      val errors = Files.createTempFile("jshell-errors", ".txt")
-      try {
-        val text = jsh(program)
-        Files.writeString(script, text + "\n/exit\n")
-        val process = new ProcessBuilder("jshell", "--feedback", "silent", script.toString).redirectError(errors.toFile).start()
-        process.getOutputStream.close()
-        val output = new String(process.getInputStream.readAllBytes(), UTF_8)
-        assertEquals(process.waitFor(), 0, output)
-        val reported = Files.readAllLines(errors, UTF_8).toArray.map(_.toString).filterNot(_.startsWith("Picked up ")).mkString("\n")
-        assertEquals(reported, "", text)
-        assertEquals(output, program.toBeExpression.programExecution.stdout, text)
-      } finally {
-        Files.deleteIfExists(script)
-        Files.deleteIfExists(errors)
-      }
+      val result = Await.result(runs(name), 2.minutes)
+      assertEquals(result.exit, 0, result.output)
+      assertEquals(result.errors, "", result.script)
+      assertEquals(result.output, program.toBeExpression.programExecution.stdout, result.script)
     }
 }

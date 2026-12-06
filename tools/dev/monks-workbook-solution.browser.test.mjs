@@ -21,10 +21,8 @@ const koch = `
   }
 `;
 const program = (body, main) => `public class Zeichnung {\n${body}\n  public static void main(String[] args) {\n    ${main}\n  }\n}\n`;
-// Every sample solution is graded in MonksWorkbookSpec; the browser solves one plain editor task and the snowflake.
+// Every sample solution is graded in MonksWorkbookSpec; the browser solves one editor task, the snowflake.
 const editorSolutions = {
-  e1: program('', 'Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90); ' +
-    'Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20);'),
   k4: program(koch, 'for (int i = 0; i < 3; i++) { koch(270, 2); Turtle.turnRight(120); }')
 };
 
@@ -153,9 +151,9 @@ const sections = [
     'monks-a8b': cells('6'), 'monks-a8c': choice(2),
     'monks-a7': choice(1, 3, 5),
     'monks-a6': choice(1, 3, 5)}},
-  // Section 1 already solves each of these interaction types through the UI.
+  // Section 1 already solves each of these interaction types through the UI, section 4 an editor task.
   {title: 'sec2Title', partial: true, tasks: {}},
-  {title: 'sec3Title', partial: true, tasks: {'monks-e1': editorTask('e1')}},
+  {title: 'sec3Title', partial: true, tasks: {}},
   {title: 'sec4Title', tasks: {
     'monks-k1': cells('1', '270', '4', '90', '16', '30', '64', '10'),
     'monks-k4': editorTask('k4')}},
@@ -164,7 +162,7 @@ const sections = [
 
 for (const [index, {title, tasks, partial}] of sections.entries()) {
   const what = Object.keys(tasks).length ? 'its interactions are solved through the UI and stay green' :
-    partial ? 'its interaction types are solved in section 1' : 'it has no gradable interaction';
+    partial ? 'its interaction types are solved in other sections' : 'it has no gradable interaction';
   test(`section ${title}: ${what}`, async () => {
     if (index === 0) assert.equal(await page.locator('.section-block').count(), sections.length, 'every section is listed here');
     await page.locator('.section-block.active .section-block-description').getByText(labels[title], {exact: true}).waitFor();

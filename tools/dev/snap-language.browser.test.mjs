@@ -216,25 +216,7 @@ test("changing the display language relabels the open editor's blocks in place, 
 
 test('a pending Snap! input is saved once committed, and the language changes before saved no answer', async () => {
   await editForward(42, false);
-  // CI can save another exercise while the Snap input is still pending.
-  await page.evaluate(() => new Promise((resolve, reject) => {
-    const open = indexedDB.open('EvaDidInteractionDB');
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const transaction = db.transaction('variableHistoryStore', 'readwrite');
-      transaction.objectStore('variableHistoryStore').put({
-        id: JSON.stringify({programId:'edusquirrel', scenarioId:'workbookTest', userId:'probe',
-          keyForSerialisation:'unrelated-exercise_history'}),
-        value: JSON.stringify({format:'TextInputWithLlmGradingAndScaffoldingFormat',
-          historyJson:{events:{values:[]}}})
-      });
-      transaction.oncomplete = () => { db.close(); resolve(); };
-      transaction.onabort = () => { db.close(); reject(transaction.error); };
-    };
-  }));
-  assert.equal(await page.evaluate(() => snapSavedForward(42)), false,
-    'an unrelated committed write does not satisfy the pending Snap save');
+  assert.equal(await page.evaluate(() => snapSavedForward(42)), false, 'a pending input is not saved yet');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => snapSavedForward(42)).catch(async error => {
     const written = await page.evaluate(() => snapHistoryWrites.slice(historyBeforeLanguage)

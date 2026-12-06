@@ -94,7 +94,8 @@ removal, and do not add artificial assertions just to raise a count.
 Keep checks for domain behavior, saved-data compatibility, persistence,
 authentication and execution. Browser checks should exercise integration that
 unit tests cannot prove. The [runner](../tools/dev/run-workbook-browser-tests.mjs) runs three
-isolated suites at a time, longest first (`WORKBOOK_TEST_CONCURRENCY`), with Playwright's Chromium
+isolated suites at a time, longest first by their CI durations, which also balance the shards
+(`WORKBOOK_TEST_CONCURRENCY`), with Playwright's Chromium
 or `CHROMIUM_PATH`, and serves the vendored CodeMirror bundle as the site does. Filter by file name
 (`npm run test:workbooks -- codemirror`); single files also run with `node --test`. Launch Chromium
 once per file and give each scenario its own context, as `account-session` does.

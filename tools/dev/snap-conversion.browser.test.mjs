@@ -43,8 +43,8 @@ function result(reply) {
 }
 
 // Plain TurtleStitch as tools/dev/generate-native-snap-fixtures.mjs loads it: the original editor, not our
-// exercise-configured one. Each fixture loads the page afresh, since one editor reused across loads alters later
-// custom definitions.
+// exercise-configured one. Each fixture loads it afresh in the host page's frame, since one editor reused across loads
+// alters later custom definitions; the host page keeps one worker for all fixtures.
 const base = '/resources/programs/20260212TurtleStitch/';
 const snapScripts = ['adjusted/adjustedMorphic.js', 'turtlestitchsrc/symbols.js', 'turtlestitchsrc/widgets.js',
   'turtlestitchsrc/blocks.js', 'turtlestitchsrc/threads.js', 'adjusted/adjustedObjects.js',
@@ -60,7 +60,7 @@ ${snapScripts.map(script => `<script src="${base}${script}"></script>`).join('\n
 
 // Native Snap! is the oracle: each fixture runs in plain TurtleStitch, and its export, read by our shared parsing and
 // converted to Python, must draw the same. One test per fixture, sharing one browser page.
-let browser, page;
+let browser, page, corpus;
 before(async () => {
   browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   page = await browser.newPage();
@@ -69,20 +69,15 @@ before(async () => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname === '/corpus.html') return route.fulfill({contentType:'text/html; charset=utf-8', body:corpusPage});
+    if (url.pathname === '/host.html') return route.fulfill({contentType:'text/html; charset=utf-8', body:'<!doctype html><iframe id="snap" width="1200" height="800"></iframe>'});
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(root + path.sep)) return route.abort();
     try {
       await route.fulfill({body:await readFile(file),contentType:mime[path.extname(file)] || 'application/octet-stream'});
     } catch {await route.fulfill({status:404,body:'Not found'});}
   });
-});
-after(async () => {
-  await browser?.close();
-});
-
-for (const fixture of cases) test(`native Snap! and its Python conversion draw the same: ${fixture.name}`, async () => {
-  await page.goto(origin + '/corpus.html');
-  await page.waitForFunction(() => typeof IDE_Morph === 'function' && typeof SnapSerializer === 'function');
+  await page.goto(origin + '/host.html');
+  corpus = await (await page.$('#snap')).contentFrame();
   await page.evaluate(() => {
     const worker = new Worker('/artifacts/newest/worker.js');
     const pending = new Map();
@@ -113,7 +108,19 @@ for (const fixture of cases) test(`native Snap! and its Python conversion draw t
     window.pythonState = code => ({$type:'TextBased',value:{modules:[{id:{$type:'PathBased',path:'main.py'},kind:'python-module',text:code}],
       dependencies:libraries}});
   });
-  const native = await page.evaluate(async ({name, xml}) => {
+});
+after(async () => {
+  await browser?.close();
+});
+
+for (const fixture of cases) test(`native Snap! and its Python conversion draw the same: ${fixture.name}`, async () => {
+  await page.evaluate(() => new Promise(resolve => {
+    const frame = document.getElementById('snap');
+    frame.onload = resolve;
+    frame.src = '/corpus.html?' + Date.now();
+  }));
+  await corpus.waitForFunction(() => typeof IDE_Morph === 'function' && typeof SnapSerializer === 'function');
+  const native = await corpus.evaluate(async ({name, xml}) => {
     const world = new WorldMorph(document.getElementById('world'), false);
     const ide = new IDE_Morph({noAutoFill: true, noUserSettings: true, noSprites: false});
     ide.openIn(world);

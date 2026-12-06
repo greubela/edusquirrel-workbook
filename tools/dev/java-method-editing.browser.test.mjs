@@ -46,7 +46,8 @@ const pointAt = async (text, offset) => {
     view.dispatch({effects: EduSquirrelCodeMirrorLibraries.EditorView.scrollIntoView(at, {y: 'center'})});
     return at;
   }, [text, offset]);
-  await page.waitForTimeout(200);
+  // The scrolled view is measured after its next frame.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   return page.evaluate(at => {
     const box = EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(document.querySelector('dialog[open] .cm-editor')).coordsAtPos(at);
     return {x: box.left + 1, y: (box.top + box.bottom) / 2};
