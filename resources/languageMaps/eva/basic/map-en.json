@@ -59,7 +59,5 @@
   "SyncIcon-TooltipWarning": {"template": "Synced to none of the _ sources"},
   "InteractionInfo-Attempt": "attempt",
   "InteractionInfo-Attempts": "attempts",
-  "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}",
-  "InteractionInfo-Reset": "Reset",
-  "InteractionInfo-ResetTooltip": "Reset: replace your answer with the exercise's starting answer. Your earlier answers stay in the history."
+  "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}"
 }
