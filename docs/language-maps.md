@@ -110,8 +110,9 @@ a selection field, a key type and its `LanguageKey`.
   main class; Python's `main` function, else the module code; Snap!'s
   green-flag scripts. Previews show that part, and the Java and Python editors
   open there; no other code chooses it.
-- Tests pinning such choices (defaults, fallback orders) carry the munit tag
-  `DesignDecision`; change them deliberately with the decision.
+- Tests pinning such rules (where an editor opens, fallback orders) carry the munit tag
+  `DesignDecision`; change them deliberately with the rule (see
+  [where tests belong](../AGENTS.md#where-tests-belong)).
 
 The test workbook's “Code in several programming languages” section shows a
 Caesar cipher in each language.
