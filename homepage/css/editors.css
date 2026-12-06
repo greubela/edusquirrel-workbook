@@ -56,9 +56,12 @@
     outline-offset: -2px;
 }
 
-/* Eva's tab header: one line of segmented groups, the languages, then the selected editor's modes. */
+/* Eva's tab header: one line of the language tabs, the selected editor's mode tabs and, at its right end, the commit
+   button. Where the line is too narrow, the commit button and the mode tabs show only their icons (below);
+   the language tabs compact themselves (HtmlTabbedElement). */
 .eva-editor__toolbar {
     grid-column: 1 / -1;
+    container: eva-toolbar / inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -70,6 +73,13 @@
 .eva-editor__controls { display: contents; }
 .eva-editor__toolbar > .eva-editor__segments,
 .eva-editor__controls > .eva-editor__segments { margin-bottom: var(--space-xs); }
+.eva-editor__segments:has(> .eva-editor__commit) { margin-inline-start: auto; }
+/* Captions hidden for lack of room stay the controls' accessible names (their tooltips show them too). */
+@container eva-toolbar (max-width: 900px) {
+    :is(.eva-editor__commit, .eva-editor__controls [role="tab"]) > span:not(.ui-icon) {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+}
 /* A structure editor's commit button stands out while drafts wait to be committed. */
 .eva-editor__segments[role] .eva-editor__commit--pending:not(:disabled) {
     border-color: var(--control-accent);

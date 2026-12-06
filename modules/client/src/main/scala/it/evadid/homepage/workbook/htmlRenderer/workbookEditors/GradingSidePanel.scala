@@ -13,9 +13,9 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.editorSidePanel.InteractionInfoSidebar
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookDisplayElement, WorkbookInteractionElement}
 
-/** The grading-related side panel of a fullscreen editor ([[EditorGradingSideTab]]): the task on top (collapsible,
-  * as it may be long), then the task's modules (previews, replays; several share one card as tabs, so only the chosen
-  * one takes room), then the interaction's hints and, below them, its grading, each in a card of its own.
+/** The grading-related side panel of a fullscreen editor ([[EditorGradingSideTab]]): the task on top, then the task's
+  * modules (previews, replays; several share one card as tabs, so only the chosen one takes room), then the
+  * interaction's hints and, below them, its grading, each in a card of its own; task, hints and grading collapse.
   */
 final case class GradingSidePanel[F <: InteractionFormat](
     fullInfo: FullInfo,
@@ -51,11 +51,9 @@ final case class GradingSidePanel[F <: InteractionFormat](
 
   override def getDomElement(): Element =
     div(cls := "grading-side-panel",
-      instructionCard.map(card => div(cls := "side-panel-instruction", card)),
-      modules.map(element => div(cls := "side-panel-modules", element)),
-      // Hints first; the grading, with all its checks, below them.
-      feedback.hints.map(part => div(cls := "side-panel-feedback",
-        ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("ScaffoldingTitle"), part).getDomElement())),
-      feedback.grading.map(part => div(cls := "side-panel-feedback",
-        ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("GradingTitle"), part).getDomElement())))
+      instructionCard,
+      modules,
+      // Hints first; the grading, with all its checks, below them. Both collapse like the task.
+      feedback.hints.map(part => ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("ScaffoldingTitle"), part, collapsible = true).getDomElement()),
+      feedback.grading.map(part => ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("GradingTitle"), part, collapsible = true).getDomElement()))
 }

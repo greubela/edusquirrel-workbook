@@ -12,9 +12,16 @@
 
 .editor-appearance[data-editor-theme="dark"] { color-scheme: dark; }
 
-/* Beside each other, the editor and its side panel are shells with the same corners. */
+/* Beside each other, the editor and its side panel are touching shells with the same corners. Their tab panes fill
+   them below the tabs: the shell's border is the pane's, with no gap beside or below it. */
 .editor-with-side-panel > * > .editor-appearance[data-editor-theme],
-.editor-with-side-panel > .editor-appearance[data-editor-theme] { border-radius: var(--radius-md); }
+.editor-with-side-panel > .editor-appearance[data-editor-theme] {
+    padding: var(--space-sm) 0 0;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+}
+.editor-with-side-panel .editor-appearance > .html-tabs__header { padding-inline-start: var(--space-md); }
+.editor-with-side-panel .editor-appearance > .html-tabs__panel { border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
 
 .fullscreen-content-container:has(> .editor-appearance) {
     border-radius: var(--radius-editor-shell);

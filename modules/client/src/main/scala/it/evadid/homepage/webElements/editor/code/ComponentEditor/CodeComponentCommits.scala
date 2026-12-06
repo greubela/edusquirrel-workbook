@@ -216,17 +216,18 @@ object CodeComponentCommits {
   /** What committing the drafts does, as the commit button shows it with `label` and `icon`: the check mark only
     * while everything is committed.
     */
-  enum Status(val label: Key, val icon: Option[UiIcon]) {
+  /** Each status has an icon, which alone stands for it where the toolbar has no room for its label. */
+  enum Status(val label: Key, val icon: UiIcon) {
     /** No draft changes the program: the button is disabled. */
-    case Committed extends Status(Key.Committed, Some(UiIcon.Commit))
+    case Committed extends Status(Key.Committed, UiIcon.Commit)
     /** What the forced commit writes is still computed for the current drafts. */
-    case Analysing extends Status(Key.CommitAnalysing, None)
+    case Analysing extends Status(Key.CommitAnalysing, UiIcon.Analysing)
     /** Committing switches what the editor shows, so only an explicit commit does: the one change committing makes. */
-    case SwitchesView extends Status(Key.CommitSwitchesView, Some(UiIcon.Warning))
+    case SwitchesView extends Status(Key.CommitSwitchesView, UiIcon.Warning)
     /** The forced commit writes the drafts as typed, until the automatic commit does; it changes nothing, so it never
       * warns.
       */
-    case Ready extends Status(Key.Commit, None)
+    case Ready extends Status(Key.Commit, UiIcon.Save)
   }
   object Status {
     /** What committing does as `preview` says: nothing without drafts changing the program; switching what the editor

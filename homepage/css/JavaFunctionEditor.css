@@ -23,9 +23,10 @@
 .java-function-based-editor :is(h2, h3, p, figure) { margin: 0; }
 .eva-editor__content:has(> .java-function-based-editor) { overflow: hidden; }
 
+/* In Eva the editor begins right below the tabs: its heading line, then the source, with no card or gap around them. */
 .eva-editor__content > .java-function-based-editor.editor-appearance {
     min-height: 0;
-    padding: 12px;
+    padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -34,13 +35,10 @@
 .java-function-editor__section-hint { margin-top: 4px !important; color: var(--editor-muted); font-size: 13px; }
 .java-function-editor__workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .java-function-editor__workspace { grid-area: workspace; }
-/* The source is a card under its heading. */
+/* The source under its heading. */
 .java-function-editor__workspace {
     overflow: hidden;
-    border: 1px solid var(--editor-border);
-    border-radius: var(--radius-md);
     background: var(--editor-code-surface);
-    box-shadow: 0 9px 25px -18px var(--editor-shadow);
 }
 
 .java-function-editor__workspace-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
@@ -154,8 +152,6 @@
 }
 @media (max-width: 520px) {
     .java-function-based-editor { gap: 10px; padding: 8px; }
-    .eva-editor__content > .java-function-based-editor.editor-appearance { padding: 8px; }
-    .java-function-editor__workspace { border-radius: var(--radius-md); }
     .java-function-editor__reference { padding: 12px; border-radius: var(--radius-md); }
 }
 @media (max-width: 390px) {
