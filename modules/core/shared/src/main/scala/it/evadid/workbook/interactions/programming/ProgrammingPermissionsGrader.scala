@@ -115,11 +115,26 @@ object ProgrammingPermissionsGrader {
 
     /** Its label, or the name it is shown by as written in code. */
     def label: Either[LanguageMapContentId, String] = this match {
-      case Structure(kind) => Left(InteractionEditorLabel.ProgrammingEditor(s"PermissionStructure$kind"))
+      case Structure(kind) => Left(structureLabel(kind))
       case Unfinished => Left(InteractionEditorLabel.ProgrammingEditor("PermissionUnfinished"))
       case Command(name) => Right(name)
       case UnknownDependency(path) => Right(path)
     }
+  }
+
+  /** The label of a kind of structure, named literally so that the label check finds each. */
+  private def structureLabel(kind: ProgramStructure): LanguageMapContentId = kind match {
+    case ProgramStructure.Conditional => InteractionEditorLabel.ProgrammingEditor("PermissionStructureConditional")
+    case ProgramStructure.Repeat => InteractionEditorLabel.ProgrammingEditor("PermissionStructureRepeat")
+    case ProgramStructure.WhileLoop => InteractionEditorLabel.ProgrammingEditor("PermissionStructureWhileLoop")
+    case ProgramStructure.ForLoop => InteractionEditorLabel.ProgrammingEditor("PermissionStructureForLoop")
+    case ProgramStructure.ForEachLoop => InteractionEditorLabel.ProgrammingEditor("PermissionStructureForEachLoop")
+    case ProgramStructure.Variables => InteractionEditorLabel.ProgrammingEditor("PermissionStructureVariables")
+    case ProgramStructure.Functions => InteractionEditorLabel.ProgrammingEditor("PermissionStructureFunctions")
+    case ProgramStructure.Classes => InteractionEditorLabel.ProgrammingEditor("PermissionStructureClasses")
+    case ProgramStructure.Return => InteractionEditorLabel.ProgrammingEditor("PermissionStructureReturn")
+    case ProgramStructure.Operators => InteractionEditorLabel.ProgrammingEditor("PermissionStructureOperators")
+    case ProgramStructure.Collections => InteractionEditorLabel.ProgrammingEditor("PermissionStructureCollections")
   }
 
   /** The grader's title. */
