@@ -171,7 +171,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
     def hexagon(side: Double) = Seq.fill(6)(Seq(TurtleCommand.Forward(side), TurtleCommand.Left(60.0))).flatten
     // Round numbers for 7th graders: 10 % along the side, 5 degrees and 5 % smaller keep each new hexagon's corners
     // within about 0.1 % of a side from the previous hexagon's sides, so they look as if they touch.
-    val sides = Iterator.iterate(200.0)(_ * 0.95).take(70).toSeq
+    val sides = Iterator.iterate(200.0)(_ * 0.95).take(40).toSeq
     val target = TurtleGraphic(sides.flatMap(side =>
       hexagon(side) ++ Seq(TurtleCommand.Forward(side / 10), TurtleCommand.Left(5.0))))
     ProgrammingExercise.recreateTurtleShape("embroidery-hexagon-spiral", start, target,
@@ -234,12 +234,12 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
 
   private val squareOf80 = "def square() -> None:\n    for _ in range(4):\n        forward(80)\n        left(90)\n"
   private val squareWithLength =
-    "def square(length: float) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
+    "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
   private val ring =
-    "def ring(radius: float) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n    pendown()\n" +
+    "def ring(radius: int) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n    pendown()\n" +
       "    circle(radius)\n    penup()\n    left(90)\n    forward(radius)\n    right(90)\n    pendown()\n"
-  private val polygon =
-    "def polygon(corners: int, length: float) -> None:\n    for _ in range(corners):\n        forward(length)\n" +
+  private def polygon(lengthType: String) =
+    s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n        forward(length)\n" +
       "        left(360 / corners)\n"
   /** Moves without stitching, as lines of a function body nested `depth` levels deep. */
   private def skip(distance: Int, depth: Int = 2): String =
@@ -253,7 +253,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       Seq(25, 50, 75, 100).map(length => s"        square($length)\n").mkString + skip(100)
     val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(80) + "        ring(10)\n" + skip(40) +
       "        left(60)\n"
-    val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(190, 1)).mkString
+    val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(70, 1)).mkString
     section(
       "Section2",
       "embroideryWorkbook/sec2Title",
@@ -264,7 +264,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
           program(squareOf80)(squareRosette), functionStructures, moves)),
         taskContainer("squareParameterTitle", "parametersIntro", "squareParameterTask", recreateFromSolution(
           "embroidery-square-parameter", "squareParameterTask",
-          program("def square(length: float) -> None:\n    forward(length)\n    left(90)\n    forward(length)\n")(
+          program("def square(length: int) -> None:\n    forward(length)\n    left(90)\n    forward(length)\n")(
             diagonalSquares),
           program(squareWithLength)(diagonalSquares), functionStructures, moves)),
         taskContainer("squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
@@ -273,30 +273,31 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
           program(squareWithLength, ring)(squaresAndDots), functionStructures, moves + "circle")),
         taskContainer("polygonsTitle", "yourTurnIntro", "polygonsTask", recreateFromSolution(
           "embroidery-polygons", "polygonsTask",
-          program("def polygon(corners: int, length: float) -> None:\n    pass\n")(
+          program("def polygon(corners: int, length: int) -> None:\n    pass\n")(
             Seq(3, 4).map(corners => s"    polygon($corners, 30)\n" + skip(50, 1)).mkString),
-          program(polygon)(fourPolygons), functionStructures, moves))
+          program(polygon("int"))(fourPolygons), functionStructures, moves))
       )
     )
   }
 
   private lazy val thirdSection: WorkbookSection = {
     def countedPolygons(until: Int) =
-      s"    for n in range(2, $until):\n        polygon(n + 1, 30)\n" + skip(190)
+      s"    for n in range(2, $until):\n        polygon(n + 1, 30)\n" + skip(100)
     def magicPolygons(start: Int, count: Int, step: String) =
-      s"    magic: int = $start\n    for _ in range($count):\n        polygon(magic, 600 / magic)\n" +
-        s"        magic = $step\n" + skip(190)
+      s"    magic: int = $start\n    for _ in range($count):\n        polygon(magic, 300 / magic)\n" +
+        s"        magic = $step\n" + skip(130)
     section(
       "Section3",
       "embroideryWorkbook/sec3Title",
       List(
         taskContainer("countedPolygonsTitle", "patternsIntro", "countedPolygonsTask", recreateFromSolution(
           "embroidery-counted-polygons", "countedPolygonsTask",
-          program(polygon)(countedPolygons(4)), program(polygon)(countedPolygons(20)), variableStructures, moves)),
+          program(polygon("int"))(countedPolygons(4)), program(polygon("int"))(countedPolygons(10)), variableStructures, moves)),
         container("embroideryWorkbook/magicTitle", List(
           contentDisplay("embroideryWorkbook/magicTask"),
           recreateFromSolution("embroidery-magic-polygons", "magicTask",
-            program(polygon)(magicPolygons(4, 7, "magic + 2")), program(polygon)(magicPolygons(3, 8, "magic + magic")),
+            program(polygon("float"))(magicPolygons(4, 4, "magic + 2")),
+            program(polygon("float"))(magicPolygons(3, 5, "magic + magic")),
             variableStructures, moves))),
         container("embroideryWorkbook/hexagonSpiralTitle", List(
           contentDisplay("embroideryWorkbook/hexagonSpiralInstruction"), hexagonSpiralExercise))

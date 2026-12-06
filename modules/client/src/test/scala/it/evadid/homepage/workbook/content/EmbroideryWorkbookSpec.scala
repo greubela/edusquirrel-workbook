@@ -262,8 +262,8 @@ class EmbroideryWorkbookSpec extends FunSuite {
     case task: ProgrammingExercise if task.elementId == id => task
   }.get
 
-  private val squareBlock = "def square(length: float) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
-  private val polygon = "def polygon(corners: int, length: float) -> None:\n    for _ in range(corners):\n" +
+  private val squareBlock = "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
+  private def polygon(lengthType: String) = s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n" +
     "        forward(length)\n        left(360 / corners)\n"
   private def jump(distance: Int, indent: String) = s"${indent}penup()\n${indent}forward($distance)\n${indent}pendown()\n"
 
@@ -277,19 +277,19 @@ class EmbroideryWorkbookSpec extends FunSuite {
         "        square(25)\n        square(50)\n        square(75)\n        square(100)\n" + jump(100, "        ") +
         "\nmain()\n"),
     "embroidery-squares-and-dots" ->
-      (squareBlock + "\ndef ring(radius: float) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n" +
+      (squareBlock + "\ndef ring(radius: int) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n" +
         "    pendown()\n    circle(radius)\n    penup()\n    left(90)\n    forward(radius)\n    right(90)\n    pendown()\n" +
         "\ndef main() -> None:\n    for _ in range(6):\n        square(40)\n" + jump(80, "        ") +
         "        ring(10)\n" + jump(40, "        ") + "        left(60)\n\nmain()\n"),
     "embroidery-polygons" ->
-      (polygon + "\ndef main() -> None:\n" +
-        Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(190, "    ")).mkString + "\nmain()\n"),
+      (polygon("int") + "\ndef main() -> None:\n" +
+        Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(70, "    ")).mkString + "\nmain()\n"),
     "embroidery-counted-polygons" ->
-      (polygon + "\ndef main() -> None:\n    for n in range(3, 21):\n        polygon(n, 30)\n" + jump(190, "        ") +
+      (polygon("int") + "\ndef main() -> None:\n    for n in range(3, 11):\n        polygon(n, 30)\n" + jump(100, "        ") +
         "\nmain()\n"),
     "embroidery-magic-polygons" ->
-      (polygon + "\ndef main() -> None:\n    magic: int = 3\n    for _ in range(8):\n        polygon(magic, 600 / magic)\n" +
-        "        magic = magic * 2\n" + jump(190, "        ") + "\nmain()\n")
+      (polygon("float") + "\ndef main() -> None:\n    magic: int = 3\n    for _ in range(5):\n        polygon(magic, 300 / magic)\n" +
+        "        magic = magic * 2\n" + jump(130, "        ") + "\nmain()\n")
   )
 
   test("the functions and variables sections consist of their tasks, the spiral closing the variables section") {
@@ -317,7 +317,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
   }
 
-  test("the variables section ends with a spiral of 70 shrinking, turning hexagons") {
+  test("the variables section ends with a spiral of 40 shrinking, turning hexagons") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
     val task = workbook.allChildrenFullSubtree.collectFirst {
       case task: ProgrammingExercise if task.elementId == "embroidery-hexagon-spiral" => task
@@ -326,7 +326,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     assertEquals(finalContainer.containerContent.last, task)
     val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
     val hexagons = target.renderLines.grouped(7).toSeq
-    assertEquals(hexagons.size, 70)
+    assertEquals(hexagons.size, 40)
     hexagons.zipWithIndex.foreach { (lines, index) =>
       val side = 200 * math.pow(0.95, index)
       lines.take(6).foreach(line =>
@@ -334,7 +334,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
       assertEqualsDouble(math.hypot(lines(6).end.x - lines(6).start.x, lines(6).end.y - lines(6).start.y), side / 10, 1e-6)
     }
     val solution = "def hexagon(side: float) -> None:\n    for _ in range(6):\n        forward(side)\n        left(60)\n\n" +
-      "side: float = 200\nfor i in range(70):\n    hexagon(side)\n    forward(side / 10)\n    left(5)\n    side = side * 0.95\n"
+      "side: float = 200\nfor i in range(40):\n    hexagon(side)\n    forward(side / 10)\n    left(5)\n    side = side * 0.95\n"
     val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
     for {
       correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
