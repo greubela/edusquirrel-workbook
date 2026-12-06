@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.InteractionState.{DesignatedInteractionState, InteractionStateChange}
-import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
 import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
@@ -30,13 +30,34 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
 
   def contains(interaction: WorkbookInteractionElement[? <: InteractionFormat]): Boolean = entryOption(interaction).nonEmpty
 
-  /** The history of `interaction`; an interaction that is not part of this state has its default history. */
+  /** The history of `interaction`; an interaction that is not part of this state, or whose history cannot be read, has
+    * its default history.
+    */
   def historyOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] =
-    entryOption(interaction).fold(InteractionEntry.defaultHistory(interaction))(_.history)
+    entryOption(interaction).fold(InteractionEntry.defaultHistory(interaction))(entry =>
+      readable(interaction, "history")(entry.history)(InteractionEntry.defaultHistory(interaction)))
 
-  /** The current answer of `interaction`, with its importance and time. */
+  /** `read`, or `fallback` where it fails: an exercise whose history a view cannot read (its events are complete,
+    * [[it.evadid.workbook.history.events.InteractionEvents]], but not every value nested in an answer is checked) shows
+    * its default with a warning, and the other exercises render as usual.
+    */
+  private def readable[A](interaction: WorkbookInteractionElement[? <: InteractionFormat], what: String)(read: => A)(fallback: => A): A =
+    Try(read).fold(error => {
+      connection.logger.logExceptionWarn(s"Showed the default $what of ${interaction.keyForSerialization}: its history cannot be read", error)
+      fallback
+    }, identity)
+
+  /** The current answer of `interaction`, with its importance and time; its default where none can be read. */
   def currentStateOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionState[InteractionFormat.State[F]] =
-    historyOf(interaction).latestAnswer.get
+    readable(interaction, "answer")(historyOf(interaction).latestAnswer.get)(
+      InteractionState[InteractionFormat.State[F]](interaction.defaultValue, UpdateImportance.DEFAULT, Instant.MIN))
+
+  /** Where `interaction`'s answer stands in its history and where the history buttons lead ([[AnswerNavigation]]); that of
+    * its default where its history cannot be read.
+    */
+  def navigationOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerNavigation[InteractionFormat.State[F]] =
+    readable(interaction, "history navigation")(AnswerNavigation.of(historyOf(interaction), interaction.defaultValue))(
+      AnswerNavigation.of(InteractionEntry.defaultHistory(interaction), interaction.defaultValue))
 
   def currentValueOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionFormat.State[F] =
     currentStateOf(interaction).value
@@ -76,7 +97,8 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
 
   /** All destinations and those known to hold the latest answer of `interaction` with all its feedback events. */
   def reportOf(interaction: WorkbookInteractionElement[? <: InteractionFormat]): InteractionSyncReport[SyncInformationWithContext] =
-    entryOption(interaction).fold(InteractionSyncReport(Set.empty[SyncInformationWithContext], Set.empty))(_.report(connection))
+    entryOption(interaction).fold(InteractionSyncReport(Set.empty[SyncInformationWithContext], Set.empty))(entry =>
+      readable(interaction, "sync report")(entry.report(connection))(InteractionSyncReport(connection.destinations, Set.empty)))
 
   def withEntry[F <: InteractionFormat](entry: InteractionEntry[F]): InteractionInfo =
     copy(entries = entries.updated(entry.interaction.keyForSerialization, entry))

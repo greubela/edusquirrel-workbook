@@ -103,10 +103,16 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
       current
     }, identity)
 
-  /** Records a user's answer; an answer the exercise rejects fails at once and changes nothing. */
+  /** Rejects a missing answer before the exercise reads it, and an answer the exercise rejects. */
+  private def validated[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F]): Unit = {
+    require(!InteractionEntry.isMissing(value), s"The answer of ${interaction.keyForSerialization} is missing")
+    interaction.validateState(value)
+  }
+
+  /** Records a user's answer; a missing answer or one the exercise rejects fails at once and changes nothing. */
   def setStateFromUserInteraction[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F],
       importance: UpdateImportance, timestamp: Instant = Instant.now()): Unit = {
-    interaction.validateState(value)
+    validated(interaction, value)
     store.update(current => orUnchanged(current, interaction, current.withAnswer(interaction, value, importance, timestamp)))
   }
 
@@ -130,7 +136,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   /** Where `interaction`'s answer stands in its history and where the history buttons lead ([[AnswerNavigation]]). */
   def navigation[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerNavigation[InteractionFormat.State[F]] =
-    AnswerNavigation.of(currentHistory(interaction), interaction.defaultValue)
+    info.navigationOf(interaction)
 
   /** Returns `interaction`'s answer to where `choose` leads in its history (reset, back, forward, latest), after its
     * editors committed what they hold ([[requestCommit]]). The restored answer's feedback is found by its reference;
@@ -147,7 +153,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   /** Records a user's change of the answer whose importance `relevance` decides; an unchanged answer is ignored. */
   def applyUserChange[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F],
       relevance: InteractionStateChange[InteractionFormat.State[F]] => UpdateImportance): Unit = {
-    interaction.validateState(value)
+    validated(interaction, value)
     store.update(current => orUnchanged(current, interaction, current.withUserChange(interaction, value, relevance)))
   }
 

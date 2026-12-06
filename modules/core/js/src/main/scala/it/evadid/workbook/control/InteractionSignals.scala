@@ -32,7 +32,7 @@ object InteractionSignals {
 
     /** Where the answer stands in its history and where the history buttons lead. */
     def navigationSignal[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): StrictSignal[AnswerNavigation[InteractionFormat.State[F]]] =
-      projection(info => AnswerNavigation.of(info.historyOf(interaction), interaction.defaultValue))
+      projection(_.navigationOf(interaction))
 
     def answerSignal[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): StrictSignal[InteractionFormat.State[F]] =
       projection(_.currentValueOf(interaction))

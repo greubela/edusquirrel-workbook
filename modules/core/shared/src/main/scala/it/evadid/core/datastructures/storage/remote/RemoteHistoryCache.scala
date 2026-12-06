@@ -48,6 +48,17 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
   private def missing(local: History, known: Set[EventId], strategy: EventSyncStrategy): History =
     InteractionHistory(format, InteractionEvents(local.cleanWithStrategy(strategy).events.values.filterNot(event => known(event.eventId))))
 
+  /** The complete events of `received` ([[InteractionEvents.missingField]]); the others are reported and left out
+    * before anything compares or reads them.
+    */
+  private def complete(cache: RW, key: K, received: Seq[InteractionEvent[F]]): Seq[InteractionEvent[F]] = {
+    val checked = received.map(event => event -> InteractionEvents.missingField(event))
+    val missing = checked.flatMap(_._2)
+    if missing.nonEmpty then syncLogger.logExceptionWarn(s"Discarded ${missing.size} incomplete events of $key received from $cache",
+      IllegalArgumentException(s"They miss ${missing.distinct.mkString(", ")}"))
+    checked.collect { case (event, None) => event }
+  }
+
   /** Events are immutable; a received event whose ID names different local or received content is corrupt and left
     * out.
     */
@@ -137,8 +148,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
         // Each key is read on its own: a malformed history (e.g. a missing event) is discarded without hiding the others.
         val received = keys.flatMap { key =>
           Try {
-            val events = Some(response.getOrElse(key, Nil)).filterNot(InteractionEntry.isMissing).getOrElse(Nil)
-            require(!events.exists(InteractionEntry.isMissing), "One of its events is missing")
+            val events = complete(cache, key, Some(response.getOrElse(key, Nil)).filterNot(InteractionEntry.isMissing).getOrElse(Nil))
             val bounded = events.filter(event =>
               starting.forall(from => !event.timestamp.isBefore(from)) && !event.timestamp.isAfter(until))
             val history = InteractionHistory(format, InteractionEvents(withoutConflicts(cache, key, bounded)))

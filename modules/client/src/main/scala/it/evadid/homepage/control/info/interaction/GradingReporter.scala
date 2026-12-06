@@ -10,6 +10,10 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.sync.UpdateImportance.DEFAULT
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, ScaffoldingReport}
+import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.model.InteractionEntry
+
+import scala.util.Try
 
 /** One shared snapshot per history update, independent of the number of mounted views. */
 final class GradingReporter private (
@@ -31,8 +35,8 @@ object GradingReporter {
 
   /** Capture F here; views receive format-independent summaries without casts. */
   def apply[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], interactions: InteractionController): GradingReporter = {
-    val report = interactions.historySignal(interaction).map { history =>
-      val state = history.latestAnswer.get.value
+    def reportOf(history: InteractionHistory[F]): Report = {
+      val state = history.latestAnswer.fold(interaction.defaultValue)(_.value)
       val feedback = interactions.feedback(interaction)
       Report(
         GradingSummary(interaction.gradingElements, feedback.getCurrentStateOfGrading(state)),
@@ -40,6 +44,11 @@ object GradingReporter {
         history.latestAnswer.exists(_.updateImportance != DEFAULT),
         CheckReport(interaction, history))
     }
+    // A history whose answer cannot be read reports its default answer, so that the page still renders.
+    val report = interactions.historySignal(interaction).map(history => Try(reportOf(history)).fold(error => {
+      interactions.logger.logExceptionWarn(s"Reported the default answer of ${interaction.keyForSerialization}: its history cannot be read", error)
+      reportOf(InteractionEntry.defaultHistory(interaction))
+    }, identity))
     new GradingReporter(interaction.gradingElements.nonEmpty, interaction.scaffoldingElement.nonEmpty,
       report, interaction.isDisabledState.observable.toSignal(interaction.isDisabledState.now()))
   }
