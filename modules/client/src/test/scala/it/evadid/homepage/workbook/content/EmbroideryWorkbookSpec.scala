@@ -210,4 +210,44 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
   }
 
+  test("the flower follows the second matching and matches the pictured Snap directions and dimensions") {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
+    val task = workbook.allChildrenFullSubtree.collectFirst {
+      case task: ProgrammingExercise if task.elementId == "embroidery-square-flower" => task
+    }.get
+    val containers = workbook.sections(1).groupElements.collect { case container: ExerciseContainer => container }
+    assert(containers(4).containerContent.contains(task), "the flower immediately follows the rotation matching")
+    val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
+    val lines = target.renderLines
+    assertEquals(lines.size, 25)
+    lines.take(24).grouped(4).zipWithIndex.foreach { (square, index) =>
+      assertEqualsDouble(square.head.start.x, 0, 1e-7)
+      assertEqualsDouble(square.head.start.y, 0, 1e-7)
+      val radians = math.toRadians(-45 - 60.0 * index)
+      assertEqualsDouble(square.head.end.x, 100 * math.cos(radians), 1e-7)
+      assertEqualsDouble(square.head.end.y, -100 * math.sin(radians), 1e-7)
+      square.foreach(line => assertEqualsDouble(math.hypot(line.end.x - line.start.x, line.end.y - line.start.y), 100, 1e-7))
+      assertEqualsDouble(square.last.end.x, 0, 1e-7)
+      assertEqualsDouble(square.last.end.y, 0, 1e-7)
+    }
+    assertEqualsDouble(lines.last.start.x, 0, 1e-7)
+    assertEqualsDouble(lines.last.start.y, 0, 1e-7)
+    assertEqualsDouble(lines.last.end.x, 0, 1e-7)
+    assertEqualsDouble(lines.last.end.y, 250, 1e-7, "the stem points down, as in Snap's heading 180")
+    val solution = "setheading(-45)\nfor _ in range(6):\n    for _ in range(4):\n        forward(100)\n        right(90)\n    right(60)\nsetheading(-90)\nforward(250)\n"
+    val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
+    for {
+      correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
+        Future.traverse(task.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
+          ExecutionContextInformation.default)))
+      noStem <- grades(task, solution.replace("forward(250)", "forward(0)"))
+      initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
+        UpdateImportance.MAJOR, ExecutionContextInformation.default))
+    } yield {
+      correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
+      assert(noStem.exists(!_.isCorrect))
+      assert(initial.exists(!_.gradingStatus.isCorrect))
+    }
+  }
+
 }

@@ -119,6 +119,24 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/diagonalTowerInstruction")))
   }
 
+  private def squareFlowerExercise: ProgrammingExercise = {
+    val rules = ProgrammingEditorConfig(
+      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
+      allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
+        .map(BeCallableReference.turtle)))
+    val start = ProgrammingState.fromRaw(
+      "setheading(-45)\nfor _ in range(4):\n    forward(100)\n    right(90)\n",
+      Python, Set(KnownDependencies.turtle)).toSnapStructured
+    val square = Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Right(90.0))).flatten
+    // Snap's directions 135 and 180 mean -45 and -90 in the shared mathematical heading convention.
+    val petals = Seq.fill(6)(square :+ TurtleCommand.Right(60.0)).flatten
+    val target = TurtleGraphic(Seq(TurtleCommand.SetHeading(-45.0)) ++ petals ++
+      Seq(TurtleCommand.SetHeading(-90.0), TurtleCommand.Forward(250.0)))
+    ProgrammingExercise.recreateTurtleShape("embroidery-square-flower", start, target,
+      editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/squareFlowerInstruction")))
+  }
+
   private lazy val firstSection: WorkbookSection = {
     section(
       "Section1",
@@ -138,6 +156,8 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
         container("embroideryWorkbook/diagonalTowerTitle", List(
           contentDisplay("embroideryWorkbook/diagonalTowerInstruction"), diagonalTowerExercise)),
         container("embroideryWorkbook/towerRotationTitle", List(towerMatchings(1))),
+        container("embroideryWorkbook/squareFlowerTitle", List(
+          contentDisplay("embroideryWorkbook/squareFlowerInstruction"), squareFlowerExercise)),
         container("embroideryWorkbook/sec1Ex3Title", List(
           contentDisplay("embroideryWorkbook/sec1Ex3Instr1"),
           createExploreExerciseDownloadInteraction("updown_forward"),

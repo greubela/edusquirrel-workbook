@@ -1,4 +1,6 @@
 {
+  "squareFlowerTitle": "A flower made of squares",
+  "squareFlowerInstruction": "Recreate the figure using six squares (side length 100) and a stem of length 250.",
   "diagonalTowerTitle": "Move diagonally",
   "diagonalTowerInstruction": "Draw five squares with side length 25. Each new square starts at the centre of the previous one, diagonally up and right.",
   "towerRotationTitle": "Compare rotations",

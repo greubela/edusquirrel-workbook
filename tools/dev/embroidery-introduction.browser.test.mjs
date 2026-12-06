@@ -93,20 +93,28 @@ test('embroidery introduction supports Snap palettes, recreate tasks, loop benef
     for (const index of [0, 1, 3]) await options.nth(index).check();
     await benefits.locator('button.feedback-action--primary').click();
     await benefits.locator('.interaction-element-info.status-correct').waitFor();
-    const diagonal = interaction('embroidery-diagonal-tower');
-    await diagonal.getByRole('button', {name:editor['Editor-OpenEditor'], exact:true}).click();
-    const diagonalDialog = page.locator('dialog[open]');
-    await diagonalDialog.getByRole('tab', {name:'Java', exact:true}).click();
-    await diagonalDialog.getByRole('tab', {name:editor['CodeComponentEditor-ModeClass'], exact:true}).click();
-    await diagonalDialog.locator('.editor-side-panel [role=tab]').first().click();
-    await diagonalDialog.locator('.java-function-editor__class .cm-content:visible').fill(java(
-      'for (int i = 0; i < 5; i++) { for (int j = 0; j < 4; j++) { Turtle.forward(25); Turtle.turnLeft(90); } ' +
-      'Turtle.penUp(); Turtle.forward(12.5); Turtle.turnLeft(90); Turtle.forward(12.5); Turtle.turnRight(90); Turtle.penDown(); }'));
-    await diagonalDialog.locator('.java-function-editor__class .cm-content:visible').blur();
-    await diagonalDialog.locator('button.feedback-action--primary').first().click();
-    await diagonalDialog.locator('.feedback-score-chip.feedback-status--correct').waitFor();
-    await page.locator('.fullscreen-close-button').click();
-    await diagonal.locator('.interaction-element-info.status-correct').waitFor();
+    const recreateSolutions = [
+      ['embroidery-diagonal-tower', java(
+        'for (int i = 0; i < 5; i++) { for (int j = 0; j < 4; j++) { Turtle.forward(25); Turtle.turnLeft(90); } ' +
+        'Turtle.penUp(); Turtle.forward(12.5); Turtle.turnLeft(90); Turtle.forward(12.5); Turtle.turnRight(90); Turtle.penDown(); }')],
+      ['embroidery-square-flower', java(
+        'Turtle.setheading(-45); for (int i = 0; i < 6; i++) { for (int j = 0; j < 4; j++) { ' +
+        'Turtle.forward(100); Turtle.turnRight(90); } Turtle.turnRight(60); } Turtle.setheading(-90); Turtle.forward(250);')]
+    ];
+    for (const [id, solution] of recreateSolutions) {
+      const task = interaction(id);
+      await task.getByRole('button', {name:editor['Editor-OpenEditor'], exact:true}).click();
+      const dialog = page.locator('dialog[open]');
+      await dialog.getByRole('tab', {name:'Java', exact:true}).click();
+      await dialog.getByRole('tab', {name:editor['CodeComponentEditor-ModeClass'], exact:true}).click();
+      await dialog.locator('.editor-side-panel [role=tab]').first().click();
+      await dialog.locator('.java-function-editor__class .cm-content:visible').fill(solution);
+      await dialog.locator('.java-function-editor__class .cm-content:visible').blur();
+      await dialog.locator('button.feedback-action--primary').first().click();
+      await dialog.locator('.feedback-score-chip.feedback-status--correct').waitFor();
+      await page.locator('.fullscreen-close-button').click();
+      await task.locator('.interaction-element-info.status-correct').waitFor();
+    }
 
     for (const [id, expected] of [
       ['embroidery-tower-spacing', [0, 0, 1]], ['embroidery-tower-rotation', [2, 0, 1]]

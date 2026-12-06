@@ -1,4 +1,6 @@
 {
+  "squareFlowerTitle": "Une fleur de carrés",
+  "squareFlowerInstruction": "Reproduis la figure avec six carrés (côté 100) et une tige de longueur 250.",
   "diagonalTowerTitle": "Décale en diagonale",
   "diagonalTowerInstruction": "Dessine cinq carrés de côté 25. Chaque nouveau carré commence au centre du précédent, en diagonale vers le haut et la droite.",
   "towerRotationTitle": "Compare les rotations",

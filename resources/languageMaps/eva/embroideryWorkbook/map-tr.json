@@ -1,4 +1,6 @@
 {
+  "squareFlowerTitle": "Karelerden bir çiçek",
+  "squareFlowerInstruction": "Altı kare (kenar uzunluğu 100) ve 250 uzunluğunda bir sap kullanarak şekli yeniden çiz.",
   "diagonalTowerTitle": "Çapraz kaydır",
   "diagonalTowerInstruction": "Kenar uzunluğu 25 olan beş kare çiz. Her yeni kare bir öncekinin merkezinden başlasın, çapraz olarak sağ üste ilerlesin.",
   "towerRotationTitle": "Dönüşleri karşılaştır",

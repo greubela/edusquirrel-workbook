@@ -1,4 +1,6 @@
 {
+  "squareFlowerTitle": "Una flor de cuadrados",
+  "squareFlowerInstruction": "Reproduce la figura con seis cuadrados (lado 100) y un tallo de longitud 250.",
   "diagonalTowerTitle": "Desplaza en diagonal",
   "diagonalTowerInstruction": "Dibuja cinco cuadrados de lado 25. Cada nuevo cuadrado empieza en el centro del anterior, en diagonal hacia arriba y a la derecha.",
   "towerRotationTitle": "Compara los giros",

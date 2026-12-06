@@ -1,4 +1,6 @@
 {
+  "squareFlowerTitle": "Eine Blume aus Quadraten",
+  "squareFlowerInstruction": "Zeichne die Figur aus sechs Quadraten (Seite 100) und einem Stiel der Länge 250 nach.",
   "diagonalTowerTitle": "Diagonal versetzen",
   "diagonalTowerInstruction": "Zeichne fünf Quadrate mit Seitenlänge 25. Jedes neue Quadrat beginnt in der Mitte des vorherigen – diagonal nach rechts oben.",
   "towerRotationTitle": "Drehungen vergleichen",

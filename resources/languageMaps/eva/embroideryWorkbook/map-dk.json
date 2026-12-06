@@ -1,4 +1,6 @@
 {
+  "squareFlowerTitle": "En blomst af kvadrater",
+  "squareFlowerInstruction": "Genskab figuren med seks kvadrater (sidelængde 100) og en stilk med længden 250.",
   "diagonalTowerTitle": "Flyt diagonalt",
   "diagonalTowerInstruction": "Tegn fem kvadrater med sidelængden 25. Hvert nyt kvadrat begynder i midten af det forrige, diagonalt op mod højre.",
   "towerRotationTitle": "Sammenlign drejninger",
