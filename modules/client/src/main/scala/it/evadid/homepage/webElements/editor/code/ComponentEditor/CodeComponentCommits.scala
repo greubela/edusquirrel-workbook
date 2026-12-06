@@ -7,7 +7,6 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CommitPreview, EvaCommitControls}
-import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId
@@ -18,8 +17,8 @@ import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The commits of a [[CodeComponentEditor]]'s drafts ([[ProgramCommits]]) into the central `answer`, independent of its
-  * views: automatically `commitDelay` after the drafts last changed, for what reads completely without rewriting code,
-  * and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S, the commit button, `commitRequests` (running,
+  * views: automatically `commitDelay` after the drafts last changed, for what reads completely (as typed: what reading it
+  * changes matters only where the program is converted or run, which warn of it), and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S, the commit button, `commitRequests` (running,
   * grading, switching languages), hiding the page and unmounting. A commit is written as `answer` (MAJOR) when no drafts
   * are left, else as `partialAnswer` (MINOR), and only while the answer is still the one the drafts were made on; an
   * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
@@ -147,7 +146,7 @@ final class CodeComponentCommits(
   override val commitPreview: Signal[CommitPreview] =
     state.signal.map(current => (Drafted.of(current), current.pending)).distinct.combineWith(forced, switchesView).map {
       case (current, pending, analysed, switching) =>
-        CommitPreview(pending, analysed.from == current, analysed.written, analysed.rewrites, analysed.left, switching)
+        CommitPreview(pending, analysed.from == current, analysed.written, analysed.left, switching)
     }.distinct
 
   /** Whether the drafts change the committed program. */
@@ -202,8 +201,6 @@ object CodeComponentCommits {
     * whole program `written`.
     */
   private final case class ForcedCommit(from: Drafted, commit: ProgramCommits.Commit, written: ProgrammingStateTextBased) {
-    /** What reading the drafts it commits rewrites. */
-    val rewrites: Seq[ConversionChange] = commit.rewritten.values.flatten.toSeq.distinct
     /** The definitions of the drafts it leaves that change the program (not only the whitespace around an owner),
       * computed with the commit.
       */
@@ -224,23 +221,21 @@ object CodeComponentCommits {
     case Committed extends Status(Key.Committed, Some(UiIcon.Commit))
     /** What the forced commit writes is still computed for the current drafts. */
     case Analysing extends Status(Key.CommitAnalysing, None)
-    /** The forced commit rewrites code: `found`. */
-    case Rewriting(found: Seq[ConversionChange]) extends Status(Key.CommitWithChanges, Some(UiIcon.Warning))
-    /** Committing switches what the editor shows, so only an explicit commit does; it also rewrites `found`. */
-    case SwitchesView(found: Seq[ConversionChange]) extends Status(Key.CommitSwitchesView, Some(UiIcon.Warning))
-    /** The forced commit writes the drafts as typed, until the automatic commit does. */
+    /** Committing switches what the editor shows, so only an explicit commit does: the one change committing makes. */
+    case SwitchesView extends Status(Key.CommitSwitchesView, Some(UiIcon.Warning))
+    /** The forced commit writes the drafts as typed, until the automatic commit does; it changes nothing, so it never
+      * warns.
+      */
     case Ready extends Status(Key.Commit, None)
   }
   object Status {
     /** What committing does as `preview` says: nothing without drafts changing the program; switching what the editor
-      * shows, with what the forced commit rewrites once that is analysed; else, once the forced commit is analysed for
-      * the current drafts, writing them with or without rewrites.
+      * shows; else, once the forced commit is analysed for the current drafts, writing them as typed.
       */
     def of(preview: CommitPreview): Status =
       if !preview.pending then Committed
-      else if preview.switchesView then SwitchesView(if preview.analysed then preview.rewrites else Nil)
+      else if preview.switchesView then SwitchesView
       else if !preview.analysed then Analysing
-      else if preview.rewrites.isEmpty then Ready
-      else Rewriting(preview.rewrites)
+      else Ready
   }
 }

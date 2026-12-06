@@ -8,12 +8,9 @@ of a same-package spec is not a coverage measurement.
 
 ## Finding tests
 
-Behavioral suites live beside their production packages in each module's
-`src/test/scala/` tree. Shared tests cover domain transitions, validation,
-serialization and supported execution on both platforms; adapter tests cover
-platform-specific transport and lifecycle behavior.
-
-Use `rg --files modules | rg '(Spec|Test)\.scala$'` for the current inventory.
+Shared tests cover domain transitions, validation, serialization and supported
+execution; adapter tests cover platform-specific transport and lifecycle. Use
+`rg --files modules | rg '(Spec|Test)\.scala$'` for the current inventory.
 
 ## Run tests
 
@@ -53,11 +50,9 @@ unit-test harness in a local `python3` via the test-only `CPythonRuntime` client
 is skipped when no `python3` is installed.
 
 [Core coverage](../.github/workflows/core-coverage.yml) instruments shared and JVM
-core code and requires branch coverage above 60%. It runs on pushes to `main` (the Pages
-deploy), not in pull requests. Run locally with
-`sbt 'project coreJVM' coverage test coverageReport`. CI uploads reports and keeps
-instrumented output out of normal build caches. Scoverage does not support Scala 3
-Scala.js instrumentation; JavaScript adapters remain covered by functional tests.
+core code and requires branch coverage above 60%; it runs on pushes to `main`, not in pull
+requests. Run locally with `sbt 'project coreJVM' coverage test coverageReport`. Scoverage
+cannot instrument Scala 3 Scala.js; JavaScript adapters remain covered by functional tests.
 
 For a narrow shared package:
 
@@ -98,30 +93,26 @@ removal, and do not add artificial assertions just to raise a count.
 
 Keep checks for domain behavior, saved-data compatibility, persistence,
 authentication and execution. Browser checks should exercise integration that
-unit tests cannot prove. The runner runs three isolated suites at a time (`WORKBOOK_TEST_CONCURRENCY`
-sets another number), the longest first, reports each
-suite's duration and uses Playwright's Chromium, or `CHROMIUM_PATH` when set. It serves
-the vendored CodeMirror bundle, as the site does. Use its
-filename filter for focused runs, for example `npm run test:workbooks -- codemirror`;
-single files also run with `node --test`. Related scenarios share one browser: launch Chromium
-once per file and give each scenario its own context, as `account-session` does, so they can run
-concurrently with isolated storage.
+unit tests cannot prove. The [runner](../tools/dev/run-workbook-browser-tests.mjs) runs three
+isolated suites at a time, longest first (`WORKBOOK_TEST_CONCURRENCY`), with Playwright's Chromium
+or `CHROMIUM_PATH`, and serves the vendored CodeMirror bundle as the site does. Filter by file name
+(`npm run test:workbooks -- codemirror`); single files also run with `node --test`. Launch Chromium
+once per file and give each scenario its own context, as `account-session` does.
 
 Do not freeze chapter counts, lesson wording, button inventories, CSS dimensions
 or source-code spelling in automated tests. Review those when editing content or
 presentation. `WorkbookDefinitionsSpec` checks the current catalogue factories
 for unique element IDs and serialization without fixing their lesson structure.
 
-CI ([tests.yml](../.github/workflows/tests.yml)) runs each test suite once: shared core tests on
+CI ([tests.yml](../.github/workflows/tests.yml)) runs each suite once: shared core tests on
 Scala.js (`scala-js`); `scala-jvm` runs the JVM-only core suites, the server, its MySQL integration
-and the assembly check. On `main`, `core-coverage` also runs the shared tests instrumented on the
-JVM. Browser bundles link in their own job and the Chromium suites run in two shards
+and the assembly check; on `main`, `core-coverage` reruns the shared tests instrumented on the JVM.
+Browser bundles link in their own job; the Chromium suites run in two shards
 (`WORKBOOK_TEST_SHARD=i/n`). The required `tests` status gates everything.
 
-About half of a clean `core` compile is macro expansion: roughly a quarter uPickle
-`derives ReadWriter` (median 45 ms per derivation, large sealed hierarchies up to seconds) and a fifth
-the fastparse grammars. `ThisBuild / usePipelining` lets downstream modules and test sources
-type-check while that expansion runs. Deleting fast assertions barely changes compile time; removing
-duplicated scenarios, generated case matrices and whole-application browser boots does.
+About half of a clean `core` compile is macro expansion (mostly uPickle `derives ReadWriter`, then
+the fastparse grammars); `ThisBuild / usePipelining` lets downstream modules type-check meanwhile.
+Deleting fast assertions barely changes compile time; removing duplicated scenarios, generated case
+matrices and whole-application browser boots does.
 Run MySQL tests only against a disposable localhost database: the suite clears its tables and
 refuses any database other than `edusquirrel_account_test` on localhost.

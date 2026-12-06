@@ -1,7 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaToolbarControls}
@@ -14,21 +13,16 @@ import java.util.UUID
   * ([[EvaToolbarControls]]), and its settings ([[EvaConfigControls]]) over `config`. Modes are switched through the
   * `selection` (drafts committed first) while `reachable`; the commit button follows the `commits`' status.
   */
-final class CodeComponentControls(labels: CodeComponentLabels, humanLanguage: Signal[HumanLanguage], mode: Signal[Mode],
+final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode],
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
     config: Var[FractionalCodeEditorConfig]) {
   import CodeComponentControls.*
 
-  /** What committing does beyond writing the drafts, which the commit button's tooltip and description say: switching
-    * what the editor shows, and what it rewrites, listed as Run and the tabs do.
+  /** What committing changes, which the commit button's tooltip and description say: only switching what the editor
+    * shows; committing stores the text as typed.
     */
-  private val commitWarning: Signal[Option[String]] =
-    commits.status.combineWith(labels.conversion, humanLanguage, labels(Key.CommitSwitchesViewHint)).map {
-      case (CodeComponentCommits.Status.Rewriting(found), texts, human, _) => texts.committing(found, human)
-      case (CodeComponentCommits.Status.SwitchesView(found), texts, human, switching) =>
-        Some((switching +: texts.committing(found, human).toSeq).mkString("\n\n"))
-      case _ => None
-    }.distinct
+  private val commitWarning: Signal[Option[String]] = commits.status.combineWith(labels(Key.CommitSwitchesViewHint))
+    .map((status, switching) => Option.when(status == CodeComponentCommits.Status.SwitchesView)(switching)).distinct
   private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
 
   /** The mode tabs and the commit button, which says what committing does and is enabled while drafts change the
@@ -42,8 +36,7 @@ final class CodeComponentControls(labels: CodeComponentLabels, humanLanguage: Si
         onClick --> (_ => selection.switchTo(choice))) }),
     EvaToolbarControls.segments(labels(Key.Commit), "toolbar", Seq(
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- commits.pending,
-        child.maybe <-- commits.status.map(_.icon).distinct.map(_.map(icon =>
-          icon.element.amend(cls("eva-editor__commit-warning") := icon == UiIcon.Warning))),
+        child.maybe <-- commits.status.map(_.icon.map(_.element)).distinct,
         span(child.text <-- labels.select(commits.status)(_.label)),
         title <-- commitWarning.combineWith(labels(Key.CommitHint)).map((warning, hint) => warning.getOrElse(hint)),
         aria.describedBy := commitWarningId,

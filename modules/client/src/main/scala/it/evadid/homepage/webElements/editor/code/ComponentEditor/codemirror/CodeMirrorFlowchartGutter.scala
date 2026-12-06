@@ -52,6 +52,7 @@ object CodeMirrorFlowchartGutter {
       val layout = FlowLayout(rows.map { row => row.kind match {
         case "start" => FlowLine.Plain(FlowShape.ProgramStarter)
         case "stop" => FlowLine.Plain(FlowShape.ProgramStopper)
+        case "return" => FlowLine.Plain(FlowShape.Return)
         case "if" => FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false))
         case "else" => FlowLine.Replace(FlowShape.IfElseCross, FlowShape.Directed(true, false))
         case "elseif" => FlowLine.Regroup(FlowShape.ElseIfSplit, 1, List.fill(2)(FlowShape.Directed(true, false)))

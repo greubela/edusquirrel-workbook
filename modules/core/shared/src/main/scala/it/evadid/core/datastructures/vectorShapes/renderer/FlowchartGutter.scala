@@ -28,6 +28,9 @@ object FlowchartGutter {
     case _ => empty
   }
 
+  /** Whether `item` is a `return` statement (Java's or Python's, with or without a value). */
+  private def returns(item: FlowStatement): Boolean = "return\\b".r.findPrefixOf(item.text).nonEmpty
+
   /** The chart of a source's `statements`; empty without them or when two share a line, as the chart would not
     * describe the source exactly.
     */
@@ -53,7 +56,7 @@ object FlowchartGutter {
         if (item.text.startsWith("#") || item.text == "pass" ||
             Set("from typing import Any", "from typing import ClassVar", "from datetime import date").contains(item.text)) continuation
         else {
-          val kind = if (item.text == "return" || item.text.startsWith("return ")) "return" else item.kind
+          val kind = if returns(item) then "return" else item.kind
           nodes += Node(item.line, kind, item.depth, item.text)
           kind match {
             case "decision" =>
@@ -101,7 +104,7 @@ object FlowchartGutter {
           val body = rows(item.body)
           FlowLine(item.line, "loop") :: body ::: List(closing(item, body.lastOption.map(_.line).getOrElse(item.line), "endloop"))
         case "function" | "class" => Nil
-        case _ => List(FlowLine(item.line, item.kind))
+        case _ => List(FlowLine(item.line, if returns(item) then "return" else item.kind))
       }
     }
     // A structure ends on its last line (Java's closing brace, Python's last statement) where it knows it, otherwise

@@ -1,11 +1,11 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.distribution.commandTypes.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
-import it.evadid.vm.conversion.{ConversionAnalysis, TargetConversion}
+import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, TargetConversion}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 
@@ -123,6 +123,27 @@ object EvaConversionController {
 
   /** An analysed answer (as a switch converts it, after the forced commit) and its [[ConversionAnalysis]]. */
   final case class Analysed(state: ProgrammingState, analysis: ConversionAnalysis) {
+    /** What running changes: a Python program runs as written, any other as its Python conversion
+      * ([[it.evadid.vm.analysis.ProgramAnalysis.python]]), so what that conversion changes, or what reading changes
+      * where Python is not analysed.
+      */
+    def running: Vector[ConversionChange] =
+      if state.associatedLanguages == Set(Python) then Vector.empty
+      else analysis.targets.get(Python) match {
+        case Some(TargetConversion.WithChanges(found)) => found
+        case Some(_) => Vector.empty
+        case None => analysis.reading
+      }
+
+    /** The code `change` changes as the analysed answer has it: its first line, trimmed and shortened to
+      * [[quotedLength]] characters; `None` where it is not located in a module of the answer.
+      */
+    def code(change: ConversionChange): Option[String] =
+      change.location.flatMap(at => at.module.fold(onlyModule)(analysedModule)
+        .filter(found => at.span.end <= found.text.length).map(found => at.span.text(found.text)))
+        .flatMap(_.linesIterator.map(_.trim).find(_.nonEmpty))
+        .map(first => if first.length <= quotedLength then first else first.take(quotedLength - 1) + "…")
+
     /** The module of a Java or Python answer that the editor's module `module` was analysed as, with its text, which the
       * analysis's locations in that module refer to: the module of that id, else the answer's only module (the forced
       * commit renamed it); `None` for another answer.
@@ -135,5 +156,14 @@ object EvaConversionController {
         })
         case _ => None
       }
+
+    /** The only module of a Java or Python answer. */
+    private def onlyModule: Option[it.evadid.vm.conversion.project.TextBasedProgramModule] = state match {
+      case ProgrammingStateTextBased(Vector(only), _) => Some(only)
+      case _ => None
+    }
   }
+
+  /** The most characters of code a listed change quotes ([[Analysed.code]]). */
+  val quotedLength: Int = 40
 }

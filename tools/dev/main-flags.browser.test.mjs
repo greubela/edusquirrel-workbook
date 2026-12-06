@@ -318,11 +318,11 @@ test('lines whose code means shared built-ins (a list, a turtle command) carry a
       return {line, info: info?.getAttribute('title') ?? null, warning: !!marker.querySelector('.cm-edusquirrel-line-note'),
         masked: info ? (getComputedStyle(info).maskImage ?? getComputedStyle(info).webkitMaskImage).includes('info.svg') : null};
     }).filter(sign => sign.info));
-    const prefix = 'Built-ins used here (the same in every language): ';
+    const prefix = 'Intrinsic: ';
     assert.deepEqual(signs.filter(sign => sign.line >= 2 && sign.line <= 4), [
-      {line: 2, info: prefix + 'new list of 3 items', warning: false, masked: true},
-      {line: 3, info: prefix + 'list item (set)', warning: false, masked: true},
-      {line: 4, info: prefix + 'turtle command forward', warning: false, masked: true}]);
+      {line: 2, info: prefix + 'New list of 3 items', warning: false, masked: true},
+      {line: 3, info: prefix + 'List item (set)', warning: false, masked: true},
+      {line: 4, info: prefix + 'Turtle command forward', warning: false, masked: true}]);
     if (process.env.SCREENSHOT_DIR) await editor.locator('.cm-editor').screenshot({path: path.join(process.env.SCREENSHOT_DIR, 'gutter-info.png')});
     assert.deepEqual(errors, []);
 }));

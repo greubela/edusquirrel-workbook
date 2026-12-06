@@ -53,13 +53,9 @@ test('a deployed Monks answer opens with the conversion dialog and converts only
     await page.waitForFunction(() => document.querySelector('dialog[open] .eva-state-dialog__convert')?.disabled === false);
     await convert.click();
     await dialog.waitFor({state:'detached'});
-    // The converted answer keeps its own language although the workbook's is Java: the Java tab stays disabled until
-    // the converted answer is analysed, then a click converts it (setting the unchanged workbook language converted nothing).
-    const java = page.locator('.eva-editor [role=tab][aria-label="Java"]');
-    assert.equal(await java.getAttribute('aria-selected'), 'false');
-    await page.waitForFunction(() => document.querySelector('.eva-editor [role=tab][aria-label="Java"]')?.getAttribute('aria-disabled') === 'false');
-    await java.click();
+    // The answer is a block program's tree, which converts to Java: the Java editor opens at its main method.
     await page.waitForFunction(() => document.querySelector('.eva-editor [role=tab][aria-label="Java"]')?.getAttribute('aria-selected') === 'true');
+    await page.waitForFunction(() => document.querySelector('.eva-editor .java-function-editor__workspace-heading h3')?.textContent === 'Main.main');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

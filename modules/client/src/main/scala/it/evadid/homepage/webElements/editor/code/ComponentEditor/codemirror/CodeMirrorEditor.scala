@@ -207,8 +207,8 @@ object CodeMirrorEditor {
   }
 
   /** A green flag on `line` that runs the main method `main`: `label` names the action (its tooltip), the flag's name adds
-    * the method. It follows `run` as Run does ([[ProgramRunState]]): marked while running rewrites code first, disabled
-    * while what running executes is analysed or cannot run, its tooltip and description listing the rewrites or the
+    * the method. It follows `run` as Run does ([[ProgramRunState]]): marked while running changes code, disabled
+    * while what running executes is analysed or cannot run, its tooltip and description listing the changes or the
     * reason.
     */
   final case class RunFlag(line: Int, main: StructurePath, label: String, run: ProgramRunState = ProgramRunState.Runnable(None)) {

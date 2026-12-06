@@ -306,7 +306,7 @@ class EvaEditorSpec extends EditorDomSuite {
       val python = tab("Python")
       assert(python.querySelector(".html-tabs__warning") != null, "a warning icon beside the language icon")
       val description = python.querySelector(".sr-only").textContent
-      assert(description.contains("Main.draw(int): "), description)
+      assert(description.contains("Main.draw(int), ") && description.contains("size += 2; – "), description)
       assertEquals(python.getAttribute("title"), description)
       assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
       click(python)

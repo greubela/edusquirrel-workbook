@@ -16,8 +16,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 enum ProgramRunState {
   /** What a run executes is still computed or analysed: disabled, without a reason. */
   case Pending
-  /** It runs; `committing` lists what committing the drafts first rewrites. */
-  case Runnable(committing: Option[String])
+  /** It runs; `changes` lists what running changes (converting to Python). */
+  case Runnable(changes: Option[String])
   /** It cannot run (disabled, greyed out): `why`. */
   case Blocked(why: String)
 
@@ -36,10 +36,10 @@ enum ProgramRunState {
     case _ => None
   }
 
-  /** A run entry's description: why it cannot run, or what running rewrites first. */
+  /** A run entry's description: why it cannot run, or what running changes. */
   def explanation: Option[String] = reason.orElse(warning)
 
-  /** A run entry's tooltip: why it cannot run, else what running rewrites first, led by the action `label` unless the
+  /** A run entry's tooltip: why it cannot run, else what running changes, led by the action `label` unless the
     * entry shows it as text (`labelShown`); an entry without either reads `label`.
     */
   def title(label: String, labelShown: Boolean): String =
@@ -56,7 +56,7 @@ object ProgramRunState {
   /** Binds `state` to a run entry, a button running what a run executes: disabled while it cannot run or while `busy`,
     * greyed out then by the shared `run-entry` class, its [[ProgramRunState.title]] as tooltip and its
     * [[ProgramRunState.explanation]] as accessible description, and the warning icon (classed `warningClass`) while
-    * running rewrites code first.
+    * running changes code.
     */
   def entry(state: Signal[ProgramRunState], label: Signal[String], labelShown: Boolean, warningClass: String,
       busy: Signal[Boolean] = Val(false)): Entry = {
@@ -71,7 +71,7 @@ object ProgramRunState {
   }
 
   /** The run state of `answer`, what a run executes, given the definitions whose drafts the forced commit writing it
-    * leaves (`None` while that commit is computed) and what it rewrites (`warning`): pending until both are known and
+    * leaves (`None` while that commit is computed) and what running it changes (`warning`): pending until both are known and
     * `answer` is analysed; blocked while drafts are left, as the run would not execute them, while `answer` has no
     * Python form or while it holds text that cannot be read (Python, which runs as written, has a form even then);
     * else runnable.

@@ -106,8 +106,9 @@ object UncommittedMarks {
   private def described(change: ConversionChange, human: HumanLanguage, text: String): String =
     text.replace("{description}", change.message.getInLanguage(human))
 
-  /** `text` naming the distinct `meanings` of shared built-ins. */
-  private def meaningsText(text: String, meanings: Seq[String]): String = text.replace("{meanings}", meanings.distinct.mkString(", "))
+  /** `text` naming the distinct `meanings` of shared built-ins, the first capitalized: `Intrinsic: New list with 3 elements`. */
+  private def meaningsText(text: String, meanings: Seq[String]): String =
+    text.replace("{meanings}", meanings.distinct.mkString(", ").capitalize)
 
   /** The shown line (in `shown`) of each line of `analysed`. */
   private def shownLine(analysed: String, shown: String): Int => Int =

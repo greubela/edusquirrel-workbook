@@ -552,29 +552,15 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a draft whose reading rewrites code is held back from automatic commits; Ctrl+S commits it") {
+  test("a draft whose reading rewrites code commits after the pause as typed: committing changes nothing") {
     val central = Central()
     val component = central.editor()
     mountedAsync(view(component)) { root =>
       typeInto(field(root), rewriting)
-      eventually(component.state.now().uncommittedChanges.nonEmpty, "the method is a draft")
-        .flatMap(_ => later(commitDelay + 300))
-        .flatMap { _ =>
-          assertEquals(central.main, mainClass, "no automatic commit rewrites code")
-          assertEquals(central.writes.now(), Vector.empty)
-          val owner = com.raquo.airstream.ownership.ManualOwner()
-          val rewrites = component.commitPreview.map(_.rewrites).observe(using owner)
-          eventually(rewrites.now().nonEmpty, "a forced commit would rewrite the draft").andThen { case _ => owner.killSubscriptions() }
-        }.flatMap { _ =>
-          val save = js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
-            js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[dom.Event]
-          field(root).dispatchEvent(save)
-          assert(save.defaultPrevented, "Ctrl+S does not save the page")
-          eventually(central.main.contains("x += 2;"), "Ctrl+S commits the draft")
-        }.map { _ =>
-          assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
-          assertEquals(component.state.now().uncommittedChanges, Map.empty)
-        }
+      eventually(central.main.contains("x += 2;"), "the pause commits the draft as typed").map { _ =>
+        assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
+        assertEquals(component.state.now().uncommittedChanges, Map.empty)
+      }
     }
   }
 
@@ -708,12 +694,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   /** The accessible description `button` points at. */
   private def described(button: dom.Element) = one(dom.document.body, s"#${button.getAttribute("aria-describedby")}").textContent
   /** The commit button's tooltip and accessible description. */
-  private def commitExplained(root: dom.Element) = {
-    val button = commitButton(root)
-    (button.getAttribute("title"), one(root, s"#${button.getAttribute("aria-describedby")}").textContent)
-  }
+  private def commitExplained(root: dom.Element) = (commitButton(root).getAttribute("title"), described(commitButton(root)))
 
-  test("the commit button says what committing does: nothing left, analysing the drafts, rewriting code, or committing") {
+  test("the commit button says what committing does: nothing left, analysing the drafts, or committing, never warning") {
     val central = Central()
     val component = central.editor()
     val hint = english("codecomponenteditor-commithint")
@@ -721,30 +704,22 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     def drafting(body: String): Unit = component.state.update(current => current.withText(current.focused.text.replace("forward(10);", body)))
     mountedAsync(view(component)) { root =>
       assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
-      assertEquals(commitExplained(root), (hint, ""))
+      assertEquals(commitButton(root).getAttribute("title"), hint)
       drafting("int x = 1;\n    x += 2;\n    forward(x);")
       // What a forced commit writes is computed in a Future: until then, the drafts are analysed; a click commits them.
       assertEquals(commitShows(root), (Nil, "(Analysing changes)", false))
-      eventually(commitButton(root).textContent == "Commit with changes", "the analysis finds the rewrite").flatMap { _ =>
-        assertEquals(commitShows(root), (List("warning"), "Commit with changes", false))
-        assert(one(commitButton(root), ".ui-icon").classList.contains("eva-editor__commit-warning"))
-        val (tooltip, description) = commitExplained(root)
-        assert(tooltip.startsWith("Committing your changes rewrites code:\n• ") && tooltip.contains("main"), tooltip)
-        assertEquals(description, tooltip, "the description lists the rewrites as the tooltip does")
-        drafting("forward(20);")
-        assertEquals(commitShows(root)._2, "(Analysing changes)")
-        eventually(commitButton(root).textContent == "Commit", "the analysis finds nothing rewritten")
-      }.flatMap { _ =>
+      eventually(commitButton(root).textContent == "Commit", "a commit stores the text as typed, so it does not warn").flatMap { _ =>
         assertEquals(commitShows(root), (Nil, "Commit", false))
-        assertEquals(commitExplained(root), (hint, ""))
+        assertEquals(commitButton(root).getAttribute("title"), hint)
         assertEquals(central.main, mainClass, "until the automatic commit")
         eventually(commitButton(root).textContent == "No unsaved changes", "the automatic commit leaves nothing")
       }.map { _ =>
-        assert(central.main.contains("forward(20);"), central.main)
+        assert(central.main.contains("x += 2;"), central.main)
         assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
       }
     }
   }
+
 
   test("an edit typed right before switching the mode reaches the next editor, though what the editor shows changed") {
     val state = answer()
@@ -883,14 +858,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       AirstreamError.unregisterUnhandledErrorCallback(collectErrors)
     }
   }
-  test("Eva's language tabs warn while a commit would rewrite a draft; a language switch commits the drafts first") {
+  test("Eva's language tabs warn of what converting a draft changes; a language switch commits the drafts first") {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw(mainClass, Java))
     val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(Val(None), _ => (), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))),
       EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
     val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
-    val heading = english("evaeditor-commitrewrites")
+    val heading = english("evaeditor-conversionchanges")
     def python = all(dom.document.body, ".eva-editor .html-tabs__list button").find(_.getAttribute("aria-label") == "Python").get
     // ProgrammingExecutionPanelSpec covers Run's warning of the same rewrite.
     Future.unit.flatMap { _ =>
@@ -898,7 +873,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(python.querySelector(".html-tabs__warning") != null, "the Python tab warns of the rewrite", attempts = 1000)
     }.flatMap { _ =>
       assert(python.getAttribute("title").startsWith(heading), python.getAttribute("title"))
-      assert(!state.now().toString.contains("x += 2"), "the draft is not committed yet")
       eva.setActiveTab(Python)
     }.map { _ =>
       assertEquals(state.now().associatedLanguage, Python)
@@ -939,12 +913,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(requests.now(), Vector.empty, "a disabled flag runs nothing")
       tab("Program output")
       mode("Function")
-      // A draft fixing main: its compound assignment holds it back from the pause, but running commits it first.
+      // A draft fixing main: running converts its compound assignment, so Run warns of it.
       typeInto(textarea, rewriting)
-      eventually(!isDisabled(run), "what running executes can run", attempts = 1000)
+      eventually(!isDisabled(run) && run.querySelector(".programming-execution__warning") != null,
+        "what running executes can run, warned of what running changes", attempts = 1000)
     }.flatMap { _ =>
-      assert(run.querySelector(".programming-execution__warning") != null, "Run warns of the rewrite")
-      assert(state.now().toString.contains("int y = = ;"), "the fix is not committed yet")
       click(run)
       assertEquals(requests.now(), Vector(it.evadid.workbook.abstractions.annotation.AnnotationRequest.OfAnswer))
       // A draft changing how the rest of its class reads stays behind: running would run the committed program.
@@ -1025,10 +998,10 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       Val("Changes: {description}"), Val("Built-ins: {meanings}"))(using language.sources)
     val owner = com.raquo.airstream.ownership.ManualOwner()
     val information = marks.notes.observe(using owner).now().filter(_.severity == CodeMirrorEditor.Diagnostic.info)
-    assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: new list of p items",
-      5 -> "Built-ins: list item (set)", 6 -> "Built-ins: turtle command forward"))
+    assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: New list of p items",
+      5 -> "Built-ins: List item (set)", 6 -> "Built-ins: Turtle command forward"))
     val entries = marks.diagramInformation.observe(using owner).now()
-    assertEquals(entries.values.toSeq, Seq(Seq("Built-ins: new list of p items, list item (set), turtle command forward")))
+    assertEquals(entries.values.toSeq, Seq(Seq("Built-ins: New list of p items, list item (set), turtle command forward")))
     owner.killSubscriptions()
   }
 }

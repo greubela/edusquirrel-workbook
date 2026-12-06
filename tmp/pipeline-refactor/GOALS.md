@@ -11,10 +11,11 @@ is in `docs/` (linked below).
   texts, dependencies) and reads it through the cached parse step.
 - D2 Converter 3 for the internal representation writes text and parses it again; the AGENTS.md hard rule is amended
   for this state.
-- D3 Automatic commits never commit a change whose reading applies a relevant replacement pattern (or makes a part
-  unsupported); it stays a draft with a gutter warning. `forceCommit` commits it: Ctrl+S, the commit button, actions
-  that need the committed program (language/mode switch, run, grading) and closing the editor (unmount, page hidden);
-  their buttons warn while a forced commit would rewrite code.
+- D3 (amended by the user, 2026-12-05) A commit stores the text as typed and changes nothing, so automatic commits take
+  `Easy` drafts whatever reading them changes, and the commit button never warns. The rule: the gutter warns where
+  something could change later; a button warns when its action changes it (a language tab converting, Run converting to
+  Python). `forceCommit` (Ctrl+S, the commit button, language/mode switch, run, grading, unmount, page hidden) commits
+  up to unreadable drafts.
 - D4 Drafts are not saved across reloads (closed, user 2026-12-04); the commit button saves them.
 - D5 The only earlier schema read is data written by the DEPLOYED_FOR_GDP_DO_NOT_CHANGE version (`GdpDeployedData`).
 - D6 A state is self-contained: it carries its dependencies, and nothing else from the exercise defines its meaning
