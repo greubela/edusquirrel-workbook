@@ -9,6 +9,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 import scala.concurrent.ExecutionContext.Implicits.global
 import munit.FunSuite
+import ProgrammingPermissionsGrader.Violation
 import upickle.default.*
 
 class ProgrammingPermissionsGraderSpec extends FunSuite {
@@ -32,7 +33,7 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     grader.gradeStateSafe(source, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
       assertEquals(result.gradingStatus, GradingStatus.Incorrect)
       assertEquals(ProgrammingState.serializer.serialize(source), before)
-      assert(grader.violations(source).contains("left"))
+      assert(grader.violations(source).contains(Violation.Command("left")))
     }
   }
 
@@ -70,13 +71,13 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     val rules = forwardOnly.copy(allowedStructures = Set.empty)
     val grader = ProgrammingPermissionsGrader(rules, "minimal")
     assertEquals(grader.violations(state("class Main { public static void main(String[] args) { Turtle.forward(5); } }", true)), Nil)
-    assert(grader.violations(state("def helper():\n    forward(5)\n\nhelper()\n")).contains("Functions"))
+    assert(grader.violations(state("def helper():\n    forward(5)\n\nhelper()\n")).contains(Violation.Structure(ProgramStructure.Functions)))
   }
 
   test("permissions are checked in untaken branches and for collection operations") {
     val grader = ProgrammingPermissionsGrader(forwardOnly.copy(allowedStructures = Set.empty), "minimal")
-    assert(grader.violations(state("if False:\n    left(90)\n")).contains("left"))
-    assert(grader.violations(state("values = [1, 2]\nvalues.append(3)\n")).contains("Collections"))
+    assert(grader.violations(state("if False:\n    left(90)\n")).contains(Violation.Command("left")))
+    assert(grader.violations(state("values = [1, 2]\nvalues.append(3)\n")).contains(Violation.Structure(ProgramStructure.Collections)))
   }
 
   test("rule identities are deterministic and ignore unrelated presentation and limit settings") {
@@ -94,7 +95,7 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
   test("typing a math built-in cannot bypass operator restrictions") {
     val source = state("forward(abs(4))\n")
     val noOperators = ProgrammingPermissionsGrader(forwardOnly.copy(allowedStructures = Set.empty), "no-math")
-    assert(noOperators.violations(source).contains("Operators"))
+    assert(noOperators.violations(source).contains(Violation.Structure(ProgramStructure.Operators)))
     assertEquals(ProgrammingPermissionsGrader(forwardOnly, "math").violations(source), Nil)
   }
 

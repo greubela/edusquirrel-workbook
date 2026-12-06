@@ -10,7 +10,9 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ProgramStructureGrader
-import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
+import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader}
 import it.evadid.homepage.control.info.interaction.GradingReporter
@@ -50,6 +52,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       val measure = if grader.measure == CommandUsageMeasure.OccurrencesInCode then InteractionEditorLabel.ProgrammingEditor("UsageInCodeGraderDescription") else InteractionEditorLabel.ProgrammingEditor("UsageInExecutionGraderDescription")
       fullInfo.signals.textSignal(measure).map(template => template.replace("{command}", grader.command.universalInterpretation())
         .replace("{maximum}", grader.maximum.toString))
+    case _: ProgrammingPermissionsGrader => label(ProgrammingPermissionsGrader.description)
     case grader: ProgrammingTestGrader => Val(grader.testId)
     // Internal LLM instructions are not public descriptions; number criteria only when there are several.
     case grader if grader.gradingEntity == FeedbackEntity.LlmEntity =>
@@ -79,6 +82,11 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
         Some(fullInfo.signals.textSignal(
           if unchecked == 0 then InteractionEditorLabel.MailEditor("LinkCheckGraderPassed") else InteractionEditorLabel.MailEditor("LinkCheckGraderFailed"))
           .map(_.replace("{count}", unchecked.toString)))
+      // The elements the graded program uses but may not, listed by their labels or as written in code.
+      case (grader: ProgrammingPermissionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
+        val found = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
+          scala.util.Try(grader.violations(state)).getOrElse(Nil) }.getOrElse(Nil)
+        Some(InteractionFeedbackView.notPermitted(found, label))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
 
@@ -105,4 +113,13 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   /** Grades what the student sees: edits an editor shows but has not committed are committed first. */
   def requestGrading(): Unit = request(fullInfo.interactions.requestGrading(interaction))
   def requestScaffolding(): Unit = request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(retryErrors = true))
+}
+
+private[homepage] object InteractionFeedbackView {
+  /** A permission check's feedback on a program using `found`: each by its label (resolved by `text`) or as written in
+    * code, filled into [[ProgrammingPermissionsGrader.failed]].
+    */
+  def notPermitted(found: Seq[ProgrammingPermissionsGrader.Violation], text: LanguageMapContentId => Signal[String]): Signal[String] =
+    Signal.combineSeq(found.map(_.label.fold(text, Val(_)))).map(_.mkString(", "))
+      .combineWith(text(ProgrammingPermissionsGrader.failed)).map((elements, template) => template.replace("{elements}", elements))
 }
