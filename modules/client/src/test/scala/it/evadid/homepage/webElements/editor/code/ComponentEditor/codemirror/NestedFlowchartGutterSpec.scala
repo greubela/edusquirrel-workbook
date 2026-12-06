@@ -22,7 +22,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
   private def python(source: String, heights: Seq[Double] = Nil) =
     CodeMirrorFlowchartGutter.render(PythonFlowchartGutter.fromPython(source), if heights.isEmpty then lines(source) else heights)
 
-  test("Python gutter draws the block editor's backgrounds and flow paths without expression text") {
+  test("Python gutter draws flow paths without expression text") {
     val rendered = python("if True:\n    print(1)\nelse:\n    print(2)")
     assertEquals(rendered.rows.keySet, Set(1, 2, 3, 4))
     // The last call shares its line with the union and the stop, yet keeps the three segments its arrow needs.
@@ -30,8 +30,6 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     val actual = svg(rendered.rows(1).slices.head.image)
     assertEquals(actual.querySelectorAll("text").length, 0)
     assert(paths(actual).nonEmpty)
-    val fills = (0 until actual.querySelectorAll("path").length).map(actual.querySelectorAll("path")(_).getAttribute("fill")).toSet
-    assert(fills.exists(fill => fill != null && fill != "none" && !fill.contains("0)")), s"connector backgrounds are filled: $fills")
   }
 
   test("a return ends its path like the method's end; the path goes on hidden, so later rows keep their shapes") {
@@ -60,7 +58,7 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     assertEqualsDouble(first.rows(2).slices.head.top, first.rows(1).slices.head.top + 70.0, 1e-9)
   }
 
-  test("a program with calls, a loop and decisions draws its rows on their lines with 2 px flow lines") {
+  test("a program with calls, a loop and decisions draws its rows on their lines") {
     val source = """void main() {
                    |    a();
                    |    while (x > 0) {
@@ -91,11 +89,6 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     // chain's union (5), loop (5), stop (3).
     assertEquals(rendered.minLineHeights, Map(1 -> 18.0, 2 -> 12.0, 3 -> 48.0, 4 -> 36.0, 5 -> 12.0, 6 -> 42.0, 7 -> 36.0,
       8 -> 12.0, 9 -> 36.0, 10 -> 12.0, 11 -> 36.0, 12 -> 12.0, 13 -> 24.0, 14 -> 12.0, 15 -> 30.0, 16 -> 30.0, 17 -> 18.0))
-    val drawn = svg(rendered.rows(1).slices.head.image)
-    val nodes = drawn.querySelectorAll("path")
-    val strokes = (0 until nodes.length).map(nodes(_)).filter(node => Option(node.getAttribute("fill")).exists(_.contains("0)")))
-      .flatMap(node => Option(node.getAttribute("stroke-width")).map(_.toDouble))
-    assert(strokes.nonEmpty && strokes.forall(_ == 2.0), strokes)
   }
 
   test("closing rows move onto the closing-brace lines that follow them") {

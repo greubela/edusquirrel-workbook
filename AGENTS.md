@@ -105,6 +105,23 @@ Write a test as a unit test in the sbt project wherever it can be (core first, t
 only through GitHub CI: sbt tests run much faster. Use browser tests (`tools/dev/`) only for what needs a real browser,
 such as layout, focus or a full page flow.
 
+What a test checks:
+
+- **Behaviour, not design.** Test what the program does (what is saved, run, graded, converted, shown as the answer),
+  not how it looks or is worded: no assertions on styling, colours, icons, hover looks, CSS classes as such, label
+  texts, the order or presence of controls, or collapsed/expanded defaults. Such choices are documented (e.g. the hover
+  rule above), not tested. Find elements by role and accessible structure; when a label is the only handle, take it
+  from the language map rather than writing it out.
+- **The contract, not the regression.** A bug fix gets a test of the general rule it broke, not of the exact steps or
+  timings that once exposed it. Don't pin incidental details (intermediate states, exact counts of internal calls,
+  log texts) unless they are the contract.
+- **One behaviour per test**, named after it. Split long scenarios into focused tests; browser tests may share a page
+  (`before`/`after`, `describe` with `concurrency: false`) when each test leaves it as it found it.
+- **No duplicates.** Before adding a browser test, check the sbt specs; a behaviour tested in sbt is not tested again
+  in the browser.
+- Product rules that decide behaviour (where an editor opens, which language wins) are behaviour; their tests carry
+  the munit tag `DesignDecision`, so that they change deliberately with the rule.
+
 ## Browser tests in agent containers
 
 `npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:

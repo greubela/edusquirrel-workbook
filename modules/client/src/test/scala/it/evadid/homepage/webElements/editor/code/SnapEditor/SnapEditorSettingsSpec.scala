@@ -12,7 +12,7 @@ class SnapEditorSettingsSpec extends UiDomSuite {
     val config = Var(SnapCodeEditorConfig.Testing.copy(parts = SnapEditorParts(stage = false)))
     mounted(SnapEditorSettings(config, labels).controls) { root =>
       val settings = all(root, "fieldset.choice-interaction")
-      assertEquals(settings.map(one(_, "legend").textContent), SnapEditorSettings.Part.values.toList.map(_.toString))
+      assertEquals(settings.map(one(_, "legend").textContent).toSet, SnapEditorSettings.Part.values.toSet.map(_.toString), "every part is configurable")
       def radio(part: String, caption: String) = settings.find(one(_, "legend").textContent == part).toList
         .flatMap(all(_, "label")).find(_.textContent == caption).map(one(_, "input").asInstanceOf[dom.html.Input]).get
       assert(radio("Stage", "Hidden").checked && radio("Headline", "Shown").checked)

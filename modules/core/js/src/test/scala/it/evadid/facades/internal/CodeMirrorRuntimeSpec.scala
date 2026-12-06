@@ -48,7 +48,6 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       val view = viewIn(libs, parent)
       assertEquals(handle.getDoc(), "if x:\n    pass")
       assertEquals(topNode(libs, view), "Script")
-      assert(parent.querySelector(".cm-editor").classList.contains("edusquirrel-code-mirror"))
       edit(view, 0, 0, "#")
       assertEquals(changes.toList, List("#if x:\n    pass"))
       handle.setDoc("a\tb")
@@ -164,7 +163,29 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         assertEquals(signs(".cm-edusquirrel-line-info").map(_.getAttribute("title")), List("new list", "list item (get)\n\nprint"))
         assertEquals(signs(".cm-edusquirrel-line-note").map(_.getAttribute("title")), List("rewritten"),
           "information alone shows no warning sign")
-        assert(signs(".cm-edusquirrel-line-info").forall(_.getAttribute("style").contains("info.svg")))
+        handle.destroy()
+      }
+    }
+  }
+
+  test("run flags are buttons on their line: disabled while they cannot run, a warned one marked, its warning in the line's sign") {
+    withLibraries { _ =>
+      val parent = host()
+      val handle = editor(parent, "a\nb\nc")
+      def flags = parent.querySelectorAll(".cm-edusquirrel-run-flag").toList
+      def flag(line: Int, title: String, warning: String = "", disabled: Boolean = false) = js.Dynamic.literal(line = line,
+        title = title, label = s"run $line", icon = "flag.svg", description = warning, warning = warning, disabled = disabled)
+      handle.setRunFlags(js.Array[js.Object](flag(1, "run"), flag(3, "cannot run", disabled = true)))
+      tick().flatMap { _ =>
+        assertEquals(flags.map(flag => (flag.getAttribute("data-line"), flag.getAttribute("title"), flag.hasAttribute("disabled"))),
+          List(("1", "run", false), ("3", "cannot run", true)))
+        assertEquals(parent.querySelectorAll(".cm-edusquirrel-line-note").length, 0, "no flag warns")
+        handle.setRunFlags(js.Array[js.Object](flag(2, "run", warning = "commits x op= y")))
+        tick()
+      }.map { _ =>
+        assertEquals(flags.map(flag => (flag.getAttribute("data-line"), flag.classList.contains("cm-edusquirrel-run-flag--warning"),
+          flag.getAttribute("aria-description"))), List(("2", true, "commits x op= y")), "the latest flags replace the earlier ones")
+        assertEquals(parent.querySelectorAll(".cm-edusquirrel-line-note").toList.map(_.getAttribute("title")), List("commits x op= y"))
         handle.destroy()
       }
     }
@@ -190,35 +211,6 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       assertEquals(count(".cm-edusquirrel-diagnostic"), 0, "a replaced document drops stale diagnostics")
       handle.destroy()
       Future.unit
-    }
-  }
-
-  test("editor themes follow their container or the page and update when the theme changes") {
-    withLibraries { libs =>
-      def dark(view: js.Dynamic) = view.state.facet(libs.EditorView.darkTheme).asInstanceOf[Boolean]
-      val container = host()
-      container.setAttribute("data-editor-theme", "light")
-      val themed = dom.document.createElement("div")
-      container.appendChild(themed)
-      val page = host()
-      page.setAttribute("class", "fd-page")
-      val paged = dom.document.createElement("div")
-      page.appendChild(paged)
-      val root = dom.document.documentElement
-      root.setAttribute("data-theme", "light")
-      val plain = host()
-      val handles = List(editor(themed, "# note"), editor(paged), editor(plain, "# note"))
-      val List(themedView, pagedView, plainView) = List(themed, paged, plain).map(viewIn(libs, _)): @unchecked
-      assertEquals(List(themedView, pagedView, plainView).map(dark), List(false, false, true))
-      assertEquals(themed.querySelectorAll(".cm-comment").length, 1, "theme containers style comments")
-      assertEquals(plain.querySelectorAll(".cm-comment").length, 0)
-      container.setAttribute("data-editor-theme", "dark")
-      root.setAttribute("data-theme", "dark")
-      tick().map { _ =>
-        assertEquals(List(themedView, pagedView).map(dark), List(true, true))
-        handles.foreach(_.destroy())
-        root.removeAttribute("data-theme")
-      }
     }
   }
 

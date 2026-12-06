@@ -67,7 +67,6 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assert(sidebar.ref.textContent.contains("Öffentliche Rückmeldung"))
         val time = sidebar.ref.querySelector(".feedback-entry .feedback-date")
         assertEquals(time.textContent, "12:30")
-        assertEquals(time.getAttribute("title"), "2026-11-15 12:30:00")
         assert(!sidebar.ref.outerHTML.contains("SECRET-HIDDEN"))
         assert(!sidebar.ref.outerHTML.contains("1999-01-01"))
         val rows = sidebar.ref.querySelectorAll(".feedback-entry")
@@ -99,23 +98,12 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       try {
         assertEquals(rows(overview.ref).size, 3)
         assert(rows(overview.ref).forall(_._1.contains("feedback-status--neutral")))
-        val details = overview.ref.querySelector(".feedback-details")
-        val toggle = overview.ref.querySelector("button.feedback-details-toggle").asInstanceOf[org.scalajs.dom.HTMLButtonElement]
-        assert(details.hasAttribute("hidden"), "unchecked results start collapsed")
-        assertEquals(toggle.getAttribute("aria-expanded"), "false")
         val statuses = List(GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect)
         fullInfo.interactions.updateHistory(exercise)(_.addGradings(tests.zip(statuses).map((test, status) =>
           GradingResult(test, fullInfo.interactions.currentValue(exercise), status, Some(WorkbookContent(feedback)), None, date))))
         assertEquals(rows(overview.ref), rows(sidebar.ref))
         assertEquals(rows(overview.ref).map(_._1.split(' ').last), Seq("feedback-status--correct", "feedback-status--partial", "feedback-status--incorrect"))
         assertEquals(overview.ref.querySelector(".feedback-score-chip").textContent, sidebar.ref.querySelector(".feedback-score-chip").textContent)
-        assertEquals(overview.ref.querySelectorAll(".feedback-group-chips .feedback-chip").length, 3, "correct, partial and incorrect are counted separately")
-        assert(details.hasAttribute("hidden"), "arriving results do not expand the overview")
-        toggle.click()
-        assert(!details.hasAttribute("hidden"), "the reader expands the results manually")
-        assertEquals(toggle.getAttribute("aria-expanded"), "true")
-        toggle.click()
-        assert(details.hasAttribute("hidden"))
         assert(sidebar.ref.querySelector(".side-panel-grading .feedback-entry") != null, "the sidebar always shows the results")
       } finally close()
     }

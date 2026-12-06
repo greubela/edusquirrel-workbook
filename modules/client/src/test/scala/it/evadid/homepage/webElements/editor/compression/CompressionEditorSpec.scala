@@ -28,7 +28,6 @@ class CompressionEditorSpec extends UiDomSuite {
       typeInto(bitrate, "2.5")
       typeInto(copies, "3")
       assertEquals(answer.now(), VideoBudget(2.5, 300, 3, 2000))
-      assert(one(root, ".compression-summary").textContent.contains(text("videoSummary")))
       typeInto(duration, "1.5")
       assertEquals(duration.getAttribute("aria-invalid"), "true", "durations are whole seconds")
       assert(root.textContent.contains(text("invalidNumber")))
@@ -56,7 +55,6 @@ class CompressionEditorSpec extends UiDomSuite {
     mounted(archiveElement) { root =>
       List("20", "2048", "0", "5", "4096").zip(numbers(root)).foreach((value, field) => typeInto(field, value))
       assertEquals(archive.now(), ArchiveBudget(20, 2048, 0, 5, 4096))
-      assert(root.textContent.contains(text("archiveCostNote")))
     }
     val (_, lockedElement) = editor(ArchiveBudget(), Val(true))
     mounted(lockedElement)(root => assert(numbers(root).forall(isDisabled) && isDisabled(buttonNamed(root, text("resetExperiment")))))
@@ -71,11 +69,10 @@ class CompressionEditorSpec extends UiDomSuite {
       assertEquals(outputs, List("(A,12)", "AAAAAAAAAAAA"))
       val achieved = answer.now().asInstanceOf[RunLengthText].achieved
       assertEquals(achieved, Seq(0, 2), "halving the size and a run of ten are achieved")
-      assertEquals(all(root, "li").map(_.textContent.take(2)), List("✓ ", "○ ", "✓ "))
     }
   }
 
-  test("dictionary coding steps word by word, repeats become references and the table can expand") {
+  test("dictionary coding steps word by word and repeats become references") {
     val source = "a b a c d e f g h"
     val (answer, element) = editor(DictionaryText(source))
     def step = answer.now().asInstanceOf[DictionaryText].step
@@ -95,14 +92,6 @@ class CompressionEditorSpec extends UiDomSuite {
       assertEquals(all(root, ".compression-table-wrap tbody tr").size, 1, "after the last word only referenced entries stay")
       typeInto(one(root, "textarea"), "one two three four five six seven eight")
       assertEquals(step, 0, "new text starts over")
-      click(buttonNamed(root, text("allSteps")))
-      click(buttonNamed(root, text("nextStep")))
-      answer.update(_ => DictionaryText("one two three four five six seven eight", 7))
-      assertEquals(all(root, ".compression-table-wrap tbody tr").map(_.firstChild.textContent), List("W1", "W2", "W3", "W6", "W7"),
-        "long tables show their start and end")
-      assert(root.textContent.contains(text("moreDictionaryEntries")))
-      click(buttonNamed(root, text("tableExpand")))
-      assertEquals(all(root, ".compression-table-wrap tbody tr").size, 7)
     }
   }
 
@@ -112,8 +101,7 @@ class CompressionEditorSpec extends UiDomSuite {
       typeInto(one(root, "input[type=range]"), "200")
       val play = buttonNamed(root, text("play"))
       click(play)
-      assert(play.textContent.contains(text("pause")))
-      eventually(answer.now().asInstanceOf[DictionaryText].step == 3 && play.textContent.contains(text("play")),
+      eventually(answer.now().asInstanceOf[DictionaryText].step == 3,
         attempts = 1000, clue = "playback to the end").map(_ => assertEquals(answer.now(), DictionaryText("x y z", 3)))
     }
   }
@@ -143,11 +131,9 @@ class CompressionEditorSpec extends UiDomSuite {
     val (answer, element) = editor(initial)
     def rgb(cBlock: Int, yBlock: Int) = CompressionAlgorithms.imageBlocks(pixels.toVector, 4, 2, yBlock, cBlock)
     mountedAsync(element) { root =>
-      assert(one(root, "[role=status]").textContent.contains(text("imageLoading")))
       (for {
         _ <- eventually(canvas.lastRaster.nonEmpty, clue = "first preview")
         _ = assertEquals(canvas.lastRaster, rgb(1, 1), "1×1 blocks reproduce the image")
-        _ = assertEquals(one(root, "canvas").asInstanceOf[dom.html.Canvas].style.width, "150%")
         _ = assert(one(root, "img.compression-original-image").getAttribute("src").endsWith("sample.png"))
         List(brightness, colour) = all(root, "select"): @unchecked
         _ = choose(colour, "2")
@@ -155,9 +141,7 @@ class CompressionEditorSpec extends UiDomSuite {
         _ = choose(brightness, "4")
         _ = assertEquals((answer.now().asInstanceOf[ImageBlocks].luminanceBlock, answer.now().asInstanceOf[ImageBlocks].chromaBlock), (4, 2))
         _ = assertEquals(canvas.lastRaster, rgb(2, 4))
-        items = all(root, "li").map(_.textContent)
-        _ = assertEquals(items.map(_.take(2)).init, List("○ ", "✓ ", "✓ "), "challenges")
-        _ = assert(items.last.endsWith(text("estimatedSize")), items.last)
+        _ = assertEquals(answer.now().asInstanceOf[ImageBlocks].challenges, List(false, true, true), "challenges")
       } yield ()).transform { outcome => canvas.uninstall(); outcome }
     }
   }
