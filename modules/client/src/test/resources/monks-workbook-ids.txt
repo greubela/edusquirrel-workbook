@@ -1,0 +1,44 @@
+monks-theater_history
+  ElementRef(ExerciseGroup/monks-panel-comp-scene1)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene2)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene3)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene4)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene5)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene6)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene7)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene8)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene9)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene10)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene11)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene12)
+  ElementRef(ExerciseGroup/monks-panel-comp-scene13)
+monks-a1_history
+monks-a3_history
+monks-a4-match_history
+monks-a2_history
+monks-an_history
+monks-a8b_history
+monks-a8c_history
+monks-a7_history
+monks-a6_history
+monks-counting-story_history
+  ElementRef(ExerciseGroup/monks-panel-count-scene1)
+  ElementRef(ExerciseGroup/monks-panel-count-scene2)
+  ElementRef(ExerciseGroup/monks-panel-count-scene3)
+  ElementRef(ExerciseGroup/monks-panel-count-scene4)
+monks-c1-match_history
+monks-c2_history
+monks-c2b_history
+monks-towerCode_history
+monks-strichliste_history
+monks-e1_history
+monks-e3_history
+monks-e4_history
+monks-e5_history
+monks-e6b_history
+monks-k1_history
+monks-k4_history
+monks-survey-consent_history
+monks-survey_history
+monks-survey-flowchart_history
+free-feedback_history

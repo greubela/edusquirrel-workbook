@@ -12,6 +12,8 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Tu
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.model.InteractionEntry
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -48,6 +50,22 @@ class MonksWorkbookSpec extends FunSuite {
       assertEquals(translated.diff(keys), Nil, s"$language: missing keys")
       assertEquals(keys, translated, s"$language: key order")
     }
+  }
+
+  /** The Monks workbook has real answers behind it: they are stored under its exercises' keys and refer to the elements
+    * their defaults name (the slideshows' panels). A difference means saved answers no longer reach their exercise;
+    * rewrite the file only for a deliberate change with `UPDATE_MONKS_IDS=1 sbt client/testOnly *MonksWorkbookSpec`.
+    */
+  test("exercise keys and the element IDs answers refer to stay as deployed") {
+    val path = "modules/client/src/test/resources/monks-workbook-ids.txt"
+    val fs = js.Dynamic.global.require("fs")
+    val references = "ElementRef\\([^)]*\\)".r
+    val ids = workbook.allInteractionsInThisInstance.flatMap { interaction =>
+      val default = InteractionHistoryJson.fromHistory(interaction.interactionFormat, InteractionEntry.defaultHistory(interaction)).serialized
+      interaction.keyForSerialization +: references.findAllIn(default).toSeq.map("  " + _)
+    }.mkString("", "\n", "\n")
+    if js.Dynamic.global.process.env.UPDATE_MONKS_IDS.asInstanceOf[js.UndefOr[String]].contains("1") then fs.writeFileSync(path, ids)
+    assertEquals(ids, fs.readFileSync(path, "utf8").asInstanceOf[String])
   }
 
   test("Monk choices, tables, slideshows and reorder tasks all expose shared graders") {

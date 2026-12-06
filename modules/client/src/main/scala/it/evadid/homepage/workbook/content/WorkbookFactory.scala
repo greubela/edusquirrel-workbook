@@ -41,9 +41,13 @@ trait WorkbookFactory {
 
   private var id = 0
 
+  /** A generated element ID, prefixed with [[workbookId]]: answers are stored by element ID, so two workbooks must never
+    * generate the same ID for different exercises.
+    */
   protected def nextId(prefix: String = "auto-id"): String = {
+    require(workbookId != null, "workbookId must be initialized before elements are created")
     id = id + 1
-    prefix + "-" + id
+    s"$workbookId-$prefix-$id"
   }
 
   def fullInfo: FullInfo
