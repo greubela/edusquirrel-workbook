@@ -333,6 +333,10 @@
     color: var(--editor-console-warning, #c58a00);
     cursor: help;
 }
+.uml-structure-selector .uml-entry__note > .ui-icon {
+    width: 100%;
+    height: 100%;
+}
 
 /* A main method's row ends in a green flag (after the return type) that runs it, as Snap's green flag starts a
    program; the flag keeps its own colours. */

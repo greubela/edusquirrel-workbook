@@ -7,7 +7,7 @@ import scala.scalajs.js
 /** One gutter of line markers: a line's green flag first, then a single warning sign summarising its warnings, then a
   * single information sign summarising its information.
   *
-  * Flags are `{line, title, label, icon, description, warning, disabled}` (lines from 1; the first flag of a line
+  * Flags are `{line, title, label, icon, description, warning, warningIcon, disabled}` (lines from 1; the first flag of a line
   * wins): a button that runs a main method from its first line, holding the icon at `icon`, with `title` as its tooltip,
   * `label` as its name and `description` as its accessible description, disabled while `disabled` (what running
   * executes is analysed or cannot run; the shared `run-entry` class greys it out). A nonempty `warning` (running
@@ -16,9 +16,10 @@ import scala.scalajs.js
   * diagram's flags are the accessible ones.
   *
   * Notes are `{line, message, severity, icon}`, e.g. what switching editors or languages changes in the element starting
-  * on that line. A line's flag warning and notes share one sign, whose title lists them separated by blank lines. Notes
-  * of `severity` "info" (e.g. the shared built-ins the line's code means) share a neutral sign instead, drawn as the
-  * single-colour icon at `icon`: they are no warning and do not make the warning sign appear.
+  * on that line. A line's flag warning and notes share one sign, drawn as the single-colour icon at their `icon` (the
+  * flag's `warningIcon`), whose title lists them separated by blank lines. Notes of `severity` "info" (e.g. the shared
+  * built-ins the line's code means) share a neutral sign instead, drawn alike: they are no warning and do not make the
+  * warning sign appear. Every sign has the flag's box.
   */
 private[evadid] final class CodeMirrorLineMarkers {
   import CodeMirrorApi.*
@@ -52,12 +53,14 @@ private[evadid] final class CodeMirrorLineMarkers {
       val flag = view.state.field(flags).get(number).flatMap(_.headOption)
       val (information, warningNotes) = view.state.field(notes).get(number).toSeq.flatMap(_.toSeq).filter(text(_, "message").nonEmpty)
         .partition(text(_, "severity") == "info")
-      val messages = flag.map(text(_, "warning")).filter(_.nonEmpty).toSeq ++ warningNotes.map(text(_, "message"))
+      val warned = flag.filter(text(_, "warning").nonEmpty)
+      val messages = warned.map(text(_, "warning")).toSeq ++ warningNotes.map(text(_, "message"))
+      val warningIcon = (warningNotes.map(text(_, "icon")) ++ warned.map(text(_, "warningIcon"))).find(_.nonEmpty).getOrElse("")
       if flag.isEmpty && messages.isEmpty && information.isEmpty then null
       else new Marker(number, flag.fold("")(text(_, "title")), flag.fold("")(text(_, "label")), flag.fold("")(text(_, "icon")),
         flag.fold("")(text(_, "description")), flag.exists(value => text(value, "warning").nonEmpty),
         flag.exists(_.disabled.asInstanceOf[js.UndefOr[Boolean]].getOrElse(false)), flag.nonEmpty, messages.mkString("\n\n"),
-        information.map(text(_, "message")).mkString("\n\n"), information.headOption.fold("")(text(_, "icon")))
+        warningIcon, information.map(text(_, "message")).mkString("\n\n"), information.headOption.fold("")(text(_, "icon")))
     }): js.Function2[View, js.Dynamic, GutterMarker],
     lineMarkerChange = ((event: ViewUpdate) =>
       event.transactions.exists(_.effects.exists(effect => effect.is(flagsEffect) || effect.is(notesEffect)))
@@ -72,13 +75,13 @@ private object CodeMirrorLineMarkers {
     * ("Mismatched size for class captures").
     */
   private class Marker(val line: String, val title: String, val label: String, val icon: String, val description: String,
-      val warned: Boolean, val disabled: Boolean, val flagged: Boolean, val warnings: String, val information: String,
-      val informationIcon: String) extends GutterMarker {
+      val warned: Boolean, val disabled: Boolean, val flagged: Boolean, val warnings: String, val warningIcon: String,
+      val information: String, val informationIcon: String) extends GutterMarker {
     // Compared by property: a type test on this class can fail before CodeMirror's base class is available.
     override def eq(other: GutterMarker): Boolean = {
       val that = other.asInstanceOf[js.Dynamic]
       Seq[(String, Any)]("line" -> line, "title" -> title, "label" -> label, "icon" -> icon, "description" -> description,
-        "warned" -> warned, "disabled" -> disabled, "flagged" -> flagged, "warnings" -> warnings, "information" -> information,
+        "warned" -> warned, "disabled" -> disabled, "flagged" -> flagged, "warnings" -> warnings, "warningIcon" -> warningIcon, "information" -> information,
         "informationIcon" -> informationIcon)
         .forall((name, value) => (that.selectDynamic(name): Any) == value)
     }
@@ -86,22 +89,17 @@ private object CodeMirrorLineMarkers {
       val markers = dom.document.createElement("span")
       markers.setAttribute("class", "cm-edusquirrel-line-marker")
       if flagged then markers.appendChild(flag())
-      if warnings.nonEmpty then {
-        val warning = dom.document.createElement("span")
-        warning.textContent = "⚠"
-        markers.appendChild(sign("cm-edusquirrel-line-note", warnings, warning))
-      }
-      if information.nonEmpty then {
-        // As UiIcon renders a single-colour icon: a mask in the sign's (neutral) text colour.
-        val info = dom.document.createElement("span")
-        info.setAttribute("class", "ui-icon")
-        info.setAttribute("style", s"--icon: url(\"$informationIcon\")")
-        markers.appendChild(sign("cm-edusquirrel-line-info", information, info))
-      }
+      if warnings.nonEmpty then markers.appendChild(sign("cm-edusquirrel-line-note", warnings, warningIcon))
+      if information.nonEmpty then markers.appendChild(sign("cm-edusquirrel-line-info", information, informationIcon))
       markers
     }
-    /** A sign of class `classes` showing `icon` in the flag's box, whose tooltip and accessible name are `text`. */
-    private def sign(classes: String, text: String, icon: dom.Element): dom.Element = {
+    /** A sign of class `classes` in the flag's box, showing the single-colour icon at `iconUrl` (as UiIcon renders one: a
+      * mask in the sign's text colour), whose tooltip and accessible name are `text`.
+      */
+    private def sign(classes: String, text: String, iconUrl: String): dom.Element = {
+      val icon = dom.document.createElement("span")
+      icon.setAttribute("class", "ui-icon")
+      icon.setAttribute("style", s"--icon: url(\"$iconUrl\")")
       val element = dom.document.createElement("span")
       element.setAttribute("class", s"cm-edusquirrel-line-sign $classes")
       element.setAttribute("title", text)

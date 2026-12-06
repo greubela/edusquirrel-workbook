@@ -186,7 +186,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         htmlAttr("aria-description", StringAsIsCodec) <-- entryNotes.combineWith(entryInformation)
           .map(_ ++ _).map(_.mkString("\n")),
         child.maybe <-- entryNotes.map(found => Option.when(found.nonEmpty)(span(cls := "uml-entry__note", aria.hidden := true,
-          title := found.mkString("\n"), "⚠"))),
+          title := found.mkString("\n"), UiIcon.Warning.element))),
         modifiers,
         onClick.compose(_.sample(key)) --> choose)
     }
