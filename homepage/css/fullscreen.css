@@ -4,6 +4,11 @@
 
 /* --- Fullscreen Overlay --- */
 
+/* The dialog starts one gap from the screen's left edge, so that the margin on its right holds the close button. */
+.fullscreen-overlay-dialog {
+  margin: auto auto auto var(--space-md);
+}
+
 /* The close button sits in the margin beside the dialog's top right corner, which the content leaves for it
    (workbook-structure.css), so it covers no control; on phones it moves inside (below). */
 .fullscreen-overlay-dialog > .fullscreen-close-button {
@@ -37,6 +42,9 @@
 /* On phones the side panel moves below the editor, and the close button into the dialog's corner, where Eva's
    toolbar leaves room for it. */
 @media (max-width: 600px) {
+  .fullscreen-overlay-dialog {
+    margin: auto;
+  }
   .fullscreen-overlay-dialog > .fullscreen-close-button {
     top: var(--space-md);
     right: var(--space-md);
