@@ -104,14 +104,15 @@ check-in), read the results and keep fixing what fails until CI is green on the 
 ## Where tests belong
 
 Write a test as a unit test in the sbt project wherever it can be (core first, then client), not as a browser test or
-only through GitHub CI: sbt tests run much faster. Use browser tests (`tools/dev/`) only for what needs a real browser,
-such as layout, focus or a full page flow.
+only through GitHub CI: sbt tests run much faster. Use browser tests (`tools/dev/`) only for behaviour that needs a real
+browser, such as focus, pointer input or a full page flow.
 
 What a test checks:
 
 - **Behaviour, not design.** Test what the program does (what is saved, run, graded, converted, shown as the answer),
-  not how it looks or is worded: no assertions on styling, colours, icons, hover looks, CSS classes as such, label
-  texts, the order or presence of controls, or collapsed/expanded defaults. Such choices are documented (e.g. the hover
+  not how it looks or is worded: no assertions on styling, colours, icons, hover looks, sizes, positions, alignment or
+  overlap of elements, CSS classes as such, label texts, the order or presence of controls, or collapsed/expanded
+  defaults; no layout audits. Such choices are documented (e.g. the hover
   rule above), not tested. Find elements by role and accessible structure; when a label is the only handle, take it
   from the language map rather than writing it out.
 - **The contract, not the regression.** A bug fix gets a test of the general rule it broke, not of the exact steps or

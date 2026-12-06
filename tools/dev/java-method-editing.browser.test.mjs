@@ -6,7 +6,7 @@ import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 
 // What the Java structure editors need a real browser for: the native CodeMirror view (theme, undo, gutter, Ctrl/Cmd+
-// click at screen positions) and the diagram's layout. Their editing logic (fragments, commits, modes, adding
+// click at screen positions). Their editing logic (fragments, commits, modes, adding
 // functions) is tested in sbt: JavaCodeComponentEditorSpec, FragmentCodeEditorSpec, CodeMirrorEditorMountSpec.
 // The tests share one page and run in order; each starts and ends in Class Mode with the program unchanged.
 
@@ -142,17 +142,6 @@ test('Ctrl/Cmd+click on a method name in Class Mode opens it in Function Mode', 
   await page.mouse.click(point.x, point.y);
   await page.keyboard.up(modifier);
   await waitForDocumentPrefix('static void square(int side)');
-  await mode('Class');
-  await waitForDocumentPrefix(original);
-});
-
-test('UML Mode: the classes do not overlap', async () => {
-  await mode('UML');
-  await diagram().locator('.uml-class').first().waitFor();
-  const boxes = await diagram().locator('.uml-class').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-  for (const [index, box] of boxes.entries()) for (const other of boxes.slice(index + 1))
-    assert(box.right <= other.left + 1 || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1,
-      'the classes do not overlap');
   await mode('Class');
   await waitForDocumentPrefix(original);
 });

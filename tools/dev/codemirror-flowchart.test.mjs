@@ -43,7 +43,7 @@ before(async () => {
 });
 after(() => server?.close());
 
-test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', async t => {
+test('the flowchart gutter is requested for every line height and follows fonts, edits and scrolling', async t => {
   await page.evaluate(() => {
     document.body.replaceChildren();
     document.body.insertAdjacentHTML('beforeend', '<style>#flow .cm-editor, #plain .cm-editor {height:260px} #flow .cm-scroller, #plain .cm-scroller {overflow:auto} #flow {--code-font-size:14px}</style><div id="flow"></div><div id="plain"></div>');
@@ -52,7 +52,7 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
   await page.evaluate(() => {
     window.changes = [];
     // Semantic graph generation is exercised by PythonFlowchartGutterSpec;
-    // these fixtures exercise the actual editor and marker layout lifecycle.
+    // these fixtures exercise the actual editor and marker lifecycle.
     window.graphCalls = 0;
     window.graphHeights = [];
     const chart = (doc, heights) => {
@@ -77,27 +77,6 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
   assert.equal(await page.evaluate(() => empty.getDoc()), '', 'omitted document and language retain their defaults');
   await page.waitForFunction(() => document.querySelector('#flow .cm-flowchart-row[title]'));
   const initialCalls = await page.evaluate(() => window.graphCalls);
-  const aligned = async () => {
-    const result = await page.evaluate(() => {
-      const gutter = document.querySelector('#flow .cm-flowchart-gutter');
-      const numbers = document.querySelector('#flow .cm-lineNumbers');
-      const code = document.querySelector('#flow .cm-content');
-      const rows = [...gutter.querySelectorAll('.cm-gutterElement:not(.cm-flowchart-header-row)')].filter(row => row.getBoundingClientRect().height > 2);
-      const numberRows = [...numbers.querySelectorAll('.cm-gutterElement')].filter(row => row.getBoundingClientRect().height > 2);
-      const codeRows = [...code.querySelectorAll(".cm-line")];
-      const differences = rows.map((row, index) => {
-        const a = row.getBoundingClientRect(), b = numberRows[index].getBoundingClientRect();
-        const c = codeRows[index].getBoundingClientRect();
-        const svg = row.querySelector('svg').getBoundingClientRect();
-        return Math.max(Math.abs(a.top - b.top), Math.abs(a.height - b.height), Math.abs(a.top - c.top), Math.abs(a.height - c.height), Math.abs(svg.height - a.height));
-      });
-      return {differences, order: gutter.getBoundingClientRect().right <= numbers.getBoundingClientRect().left && numbers.getBoundingClientRect().right <= code.getBoundingClientRect().left};
-    });
-    assert(result.order, 'flowchart precedes line numbers and code');
-    assert(result.differences.length > 5, 'visible rows have gutter markers');
-    assert(result.differences.every(value => value < 1), `SVG and number gutters share physical row bounds: ${JSON.stringify(result)}`);
-  };
-  await aligned();
   const smallLine = await page.evaluate(() => graphHeights.at(-1)[1]);
   assert.equal(await page.evaluate(() => graphHeights.at(-1).length), 101, 'the chart is requested for the header and every line height');
   assert(await page.evaluate(() => Math.abs(graphHeights.at(-1)[0] - graphHeights.at(-1)[1]) < 1), 'the header line is one line high');
@@ -105,11 +84,9 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
   await page.waitForFunction(count => window.graphCalls > count, initialCalls);
   assert(await page.evaluate(() => graphHeights.at(-1)[1]) > smallLine, 'a larger font redraws the chart for taller lines');
   await page.waitForTimeout(300);
-  await aligned();
   const fontCalls = await page.evaluate(() => window.graphCalls);
   await page.evaluate(() => { document.querySelector('#flow .cm-scroller').scrollTop = 650; });
   await page.waitForTimeout(300);
-  await aligned();
   assert.equal(await page.evaluate(() => window.graphCalls), fontCalls, "scrolling keeps the chart of unchanged line heights");
   await page.evaluate(() => editor.focus());
   await page.keyboard.press('Control+Home');
@@ -205,32 +182,5 @@ test('flowchart gutter tracks CodeMirror lines, fonts, edits and scrolling', asy
     });
     assert.equal(cancelled, 0, 'destroy cancels scheduled analysis before it starts');
   });
-  assert.deepEqual(errors, []);
-});
-
-// Without the flowchart every line is equally high. Text is drawn at whole pixels, so lines of a fractional height
-// (the structure editors' 1.65 × 14px = 23.1px) stood 23 or 24 pixels apart; line heights are whole pixels.
-test('lines without the flowchart are whole pixels high and evenly spaced', async () => {
-  await page.evaluate(() => {
-    document.body.replaceChildren();
-    document.body.insertAdjacentHTML('beforeend',
-      '<div id="plain" style="--code-font-size:15px"></div><div class="java-function-based-editor"><div id="structure"></div></div>');
-    const doc = Array.from({length: 12}, (_, index) => index % 3 ? `  int x${index} = ${index};` : `if (x > ${index}) {`).join('\n');
-    window.editors = ['#plain', '#structure'].map(host =>
-      EduSquirrelCodeMirror.createEditor({parent: document.querySelector(host), language: 'java', doc}));
-  });
-  // An editor's lines, and the line numbers beside them, are equally high: `height` whole pixels.
-  const even = (host, height) => page.waitForFunction(({host, height}) => {
-    const heights = selector => [...document.querySelectorAll(`${host} ${selector}`)]
-      .map(node => node.getBoundingClientRect().height).filter(value => value > 0);
-    const lines = heights('.cm-line'), numbers = heights('.cm-lineNumbers .cm-gutterElement');
-    return lines.length === 12 && numbers.length === 12 && [...lines, ...numbers].every(value => Math.abs(value - height) < 0.02);
-  }, {host, height}, {timeout: 5000});
-  await even('#plain', 23);
-  await even('#structure', 23);
-  // A font size set later rounds again: 1.5 × 17px = 25.5px.
-  await page.evaluate(() => document.querySelector('#plain').style.setProperty('--code-font-size', '17px'));
-  await even('#plain', 26);
-  await page.evaluate(() => editors.forEach(editor => editor.destroy()));
   assert.deepEqual(errors, []);
 });

@@ -112,13 +112,11 @@ describe('CodeMirror loading', {concurrency:true}, () => {
       assert.equal(await dialog().locator('.cm-editor').count(), 0, 'resolved load cannot mount a stale Python tab');
     });
 
-    test('once loaded, every tab reuses the module, and the class diagram leaves the editor usable space', async () => {
+    test('once loaded, every tab reuses the module', async () => {
       await pythonClassMode();
       await dialog().locator('.cm-content[contenteditable=true]').waitFor();
       await dialog().getByRole('tab', {name:'Java',exact:true}).click();
       await dialog().locator('.cm-editor').waitFor();
-      const bounds = await dialog().locator('.cm-editor').boundingBox();
-      assert(bounds.height >= 80, 'the class diagram leaves usable space for the editor at the default viewport');
       assert.equal(slow.requests(), 1, 'all tabs reuse the same module load');
       // Read-only code previews may use CodeMirror; the only editor is the open one.
       assert.equal(await slow.page.locator('.code-mirror-editor-host .cm-editor').count(), 1);
