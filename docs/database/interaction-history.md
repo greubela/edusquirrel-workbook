@@ -84,7 +84,7 @@ explicitly.
   unsupported. Storage only grows; there is no deletion or retention policy.
 - Rows the deployed GdP version wrote decode through `GdpDeployedData` and compare equal to their events sent back:
   relational rows keep that JSON, a blob merge rewrites the history in the current format, neither adds rows
-  (`InteractionHistoryMysqlSpec`).
+  (`HistoryStatementsSpec`).
 - Both layouts decode through the declared format; JDBC bindings accept only `String | Long`.
   `DatabaseHistoryFormat.tables` declares typed `DatabaseTable`/`DatabaseColumn`/`MySqlType`s checked against
   [setup.sql](../../deployment/database/setup.sql), which initializes empty databases only and never alters tables.
@@ -135,11 +135,15 @@ default becomes a new MINOR answer with the current timestamp, unless it already
 
 `HomepageStateSpec` covers production buffers and HTTP adaptation (switches, A → B → A, delayed results, confirmation
 isolation, reset); `InteractionGradingConcurrencySpec` grading while answers change; `RemoteHistoryCacheSpec` and
-`BufferedSyncDestinationHandlerSpec` cache and batch contracts. MySQL tests cover both layouts, mixed-format batches,
-format replacement, timestamp storage and ranges, corruption, rollback and authorization.
+`BufferedSyncDestinationHandlerSpec` cache and batch contracts. `HistoryStatementsSpec` checks, against a scripted
+JDBC connection, the statements and bound values both layouts send (mixed-format batches, format replacement, event
+deduplication, range bounds, deletes) and how they read rows back (corruption, deployed GdP rows).
+`InteractionHistoryMysqlSpec` keeps what needs MySQL itself: the HTTP commands end to end with authorization,
+rollback, the text order of timestamps, exact matching under the collations, row locks and schema inspection.
 
 ```sh
 sbt 'client/testOnly *HomepageStateSpec'
+sbt 'server/testOnly *HistoryStatementsSpec'
 sbt 'coreJVM/testOnly *InteractionControllerSpec *InteractionGradingConcurrencySpec *RemoteHistoryCacheSpec *BufferedSyncDestinationHandlerSpec'
 # Only against the disposable localhost edusquirrel_account_test database:
 sbt 'server / MysqlIntegration / test'

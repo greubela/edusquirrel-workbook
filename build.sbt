@@ -56,7 +56,7 @@ lazy val server = (project in file("./modules/server"))
       "SQL_EDITOR_DATABASES" -> database, "SQL_EDITOR_USER" -> sys.env.getOrElse("SQL_USER", ""),
       "SQL_EDITOR_PW" -> sys.env.getOrElse("SQL_PW", ""))).toMap,
     // Histories the deployed GdP version wrote (core's `gdp-deployed` fixtures), stored as that version stored them.
-    MysqlIntegration / unmanagedResourceDirectories +=
+    Test / unmanagedResourceDirectories +=
       (LocalRootProject / baseDirectory).value / "modules" / "core" / "shared" / "src" / "test" / "resources",
     // Package only the schema script; the deployment scripts beside it stay out of the server JAR.
     Compile / unmanagedResources += (LocalRootProject / baseDirectory).value / "deployment" / "database" / "setup.sql",
