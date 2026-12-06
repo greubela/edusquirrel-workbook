@@ -97,7 +97,10 @@ class BackendCommandHttpSpec extends FunSuite {
   }
 
   test("oversized commands return a JSON failure and the server keeps serving requests") {
-    val response = post("x" * (HttpApi.maxCommandBodyBytes.toInt + 1))
+    // The server answers before reading the body and then closes the connection. A client that is still sending can
+    // lose that answer to the closed connection's reset, so this one first asks whether to send (Expect: 100-continue).
+    val response = send(commandRequest.expectContinue(true)
+      .POST(HttpRequest.BodyPublishers.ofString("x" * (HttpApi.maxCommandBodyBytes.toInt + 1))))
     assertEquals(response.statusCode(), 413)
     assert(response.headers().firstValue("Content-Type").get().startsWith("application/json"))
     assert(failureMessage(response).contains("byte request limit"))
