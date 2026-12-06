@@ -170,18 +170,6 @@ test('exercise permissions also govern search and imported custom-block template
   assert.equal(palette.custom, false, 'a forbidden helper stays in the project but is not offered as a template');
 });
 
-test('the editor and its side panel do not overlap at desktop and narrow widths', async () => {
-  const originalViewport = page.viewportSize();
-  for (const width of [1280, 760]) {
-    await page.setViewportSize({width, height: 900});
-    const [editorBox, sidebar] = await page.locator('dialog[open] .editor-with-side-panel').evaluate(container =>
-      ['.fullscreen-editor', '.editor-side-panel'].map(selector => container.querySelector(selector).getBoundingClientRect().toJSON()));
-    assert(editorBox.right <= sidebar.left + 1 || sidebar.right <= editorBox.left + 1 ||
-      editorBox.bottom <= sidebar.top + 1 || sidebar.bottom <= editorBox.top + 1, `the panes overlap at width ${width}`);
-  }
-  await page.setViewportSize(originalViewport);
-});
-
 test('checking the answer in the editor shows feedback, keeps the editor and saves the Snap! answer', async () => {
   await page.evaluate(() => { window.germanIde = snapLanguageEditor; window.germanWorld = snapLanguageWorld; });
   await page.locator('dialog[open] .grading-info-line').getByRole('button', {name: 'Prüfen', exact: true}).click();

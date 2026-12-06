@@ -91,13 +91,12 @@ body {
   background-color: var(--color-surface-base);
   overflow: hidden;
   box-shadow: var(--shadow-raised);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: background-color 0.3s ease;
 }
 
 .workbook-card a:hover,
 .workbook-card a:focus-visible {
-  transform: translateY(-6px);
-  box-shadow: var(--shadow-raised-hover);
+  background-color: var(--color-background-colored);
 }
 
 .workbook-card img {
