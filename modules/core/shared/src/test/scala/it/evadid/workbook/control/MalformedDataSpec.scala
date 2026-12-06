@@ -5,11 +5,11 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.State
 import it.evadid.util.logging.{BasicLogger, Logger}
 import it.evadid.util.logging.derived.SyncLogger
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, GraderReference, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, ChoiceInteractionFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId, GradingCompletedEvent, GradingStartedEvent, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.pixel.{BinaryPixelImage, BinaryPixelInteraction}
@@ -65,7 +65,10 @@ class MalformedDataSpec extends FunSuite {
     "a missing answer" -> withEvent(without("newState")),
     "a null answer" -> withEvent(replaced("newState", ujson.Null)),
     "an answer of another type" -> withEvent(replaced("newState", ujson.Obj("value" -> 3))),
-    "an unknown importance" -> withEvent(replaced("updateImportance", "URGENT")))
+    "an unknown importance" -> withEvent(replaced("updateImportance", "URGENT")),
+    "a null event ID" -> withEvent(replaced("eventId", ujson.Null)),
+    "a null timestamp" -> withEvent(replaced("timestamp", ujson.Null)),
+    "a null importance" -> withEvent(replaced("updateImportance", ujson.Null)))
 
   /** A pixel exercise whose image is 2x2. */
   private def pixels = BinaryPixelInteraction("pixels", LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
@@ -144,12 +147,82 @@ class MalformedDataSpec extends FunSuite {
     override val associatedFactory = TextInteraction.factory
   }
 
-  test("validation rejects answers that miss their value or one of their fields, as a decoder can leave them") {
+  /** Events that miss a field, or a field of their answer or record, as a decoder or a script can leave them. */
+  private def incompleteEvents: Seq[InteractionEvent[Text]] = {
+    val complete = AnswerChangedEvent[Text]("answer", at, MAJOR)
+    val record = GradingRecord[Unit](GraderReference("grader"), InteractionFormat.referenceOf(TextInteractionFormat, "answer"),
+      GradingStatus.Correct, None, None, at)
+    Seq(null, complete.copy[Text](newState = null), complete.copy[Text](timestamp = null), complete.copy[Text](updateImportance = null),
+      complete.copy[Text](eventId = null), complete.copy[Text](gdpDeployedReference = Some(null)),
+      AnswerRestoredEvent[Text]("answer", None, null, MINOR), GradingStartedEvent[Text](null, at, GraderReference("grader")),
+      GradingCompletedEvent[Text](record.copy(gradingTime = null)), GradingCompletedEvent[Text](record.copy(state = null)))
+  }
+
+  test("a history holds only complete events: an event missing a field, or one of its answer or record, never enters it") {
+    val kept = AnswerChangedEvent[Text]("kept", at, MAJOR)
+    val history = InteractionHistory(TextInteractionFormat, InteractionEvents(Set[InteractionEvent[Text]](kept)))
+    assertEquals(InteractionEvents.missingField(kept), None)
+    for event <- incompleteEvents do {
+      assert(InteractionEvents.missingField(event).nonEmpty, String.valueOf(event))
+      intercept[IllegalArgumentException](history.addEvent(event))
+      intercept[IllegalArgumentException](InteractionEvents(Set(event)))
+    }
+    assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(null), at, MAJOR)), Some("newState.selectionEvents"))
+    assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(Nil), at, MAJOR)), None)
+    assertEquals(history.cleanedHistory().answerEvents, Set[it.evadid.workbook.history.events.AnswerEvent[Text]](kept))
+  }
+
+  test("a change that would add an incomplete event is ignored with one warning each; the answers stay and can be read") {
     val essay = TextInteraction("essay")
-    assert(InteractionEntry.validate(essay, Seq(AnswerChangedEvent[Text](null, at, MAJOR))).isFailure)
-    assert(InteractionEntry.validate(essay, Seq(AnswerChangedEvent[Text]("", at, MAJOR))).isSuccess)
-    assert(InteractionEntry.validate(choice, Seq(AnswerChangedEvent[Choice](ChoiceState(null), at, MAJOR))).isFailure)
-    assert(InteractionEntry.validate(choice, Seq(AnswerChangedEvent[Choice](ChoiceState(Nil), at, MAJOR))).isSuccess)
+    val note = TextInteraction("note")
+    val logger = SyncLogger(BasicLogger())
+    val answers = offline(logger, essay, note)
+    answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
+    answers.setStateFromUserInteraction(note, "other", MINOR, at)
+    val before = answers.info
+    val changes: Seq[() => Unit] = Seq(
+      () => answers.setStateFromUserInteraction(essay, "changed", MAJOR, null),
+      () => answers.setStateFromUserInteraction(essay, "changed", null, later),
+      () => answers.updateHistory(essay)(_.addState(InteractionState[String](null, MAJOR, later))),
+      () => answers.navigate(essay, _ => Some(AnswerNavigation.Target(None, null)), later),
+      () => answers.navigate(essay, _.reset, null),
+      () => answers.resetToDefault(essay, null)) ++
+      incompleteEvents.map(event => () => answers.updateHistory(essay)(_.addEvent(event)))
+    changes.foreach(_())
+    assertEquals(answers.info, before)
+    assertEquals(logger.getOut().split("Recovered from exception by: Ignored a change of essay_history").length - 1, changes.size)
+    assertEquals((answers.currentValue(essay), answers.currentValue(note)), ("kept", "other"))
+    assertEquals(answers.navigation(essay).current, "kept")
+    assertEquals(answers.currentHistory(essay).cleanedHistory().answerEvents.map(_.newState), Set("kept"))
+  }
+
+  private def unreadable[F <: InteractionFormat](entry: InteractionEntry[F]): InteractionEntry[F] =
+    entry.copy(cache = entry.cache.copy(histories = Map.empty))
+
+  test("an exercise whose history cannot be read shows its default answer and navigation with a warning; the others read theirs") {
+    val essay = TextInteraction("essay")
+    val note = TextInteraction("note")
+    val logger = SyncLogger(BasicLogger())
+    val store = State(InteractionInfo.empty(context))
+    val answers = InteractionController(store)
+    answers.bind(InteractionScope(context, Seq(essay, note), SyncConnection.offline.copy(logger = logger)))
+    answers.setStateFromUserInteraction(essay, "lost", MINOR, at)
+    answers.setStateFromUserInteraction(note, "other", MINOR, at)
+    store.update(info => info.copy(entries = info.entries.updatedWith(essay.keyForSerialization)(_.map(unreadable(_)))))
+    assertEquals((answers.currentValue(essay), answers.currentValue(note)), (essay.defaultValue, "other"))
+    assertEquals(answers.navigation(essay).current, essay.defaultValue)
+    assertEquals(answers.report(essay).destinationsWithSufficientWrites, Set.empty[SyncInformationWithContext])
+    recovered(logger, "Showed the default history of essay_history")
+    assert(!logger.getOut().contains("default history of note_history"), logger.getOut())
+  }
+
+  test("a missing user answer fails at once, before the exercise reads it, and changes nothing") {
+    val image = pixels
+    val answers = offline(SyncLogger(BasicLogger()), image)
+    val before = answers.info
+    intercept[IllegalArgumentException](answers.setStateFromUserInteraction(image, null, MAJOR, at))
+    intercept[IllegalArgumentException](answers.applyUserChange(image, null, _ => MAJOR))
+    assertEquals(answers.info, before)
   }
 
   test("a stored or read answer whose field was decoded as null is discarded and reported before any view reads it") {
@@ -169,7 +242,7 @@ class MalformedDataSpec extends FunSuite {
     answers.sync.fetch(exercise, forceFlush = true).map { _ =>
       assertEquals(answers.currentValue(exercise), ChoiceState(Nil))
       assertEquals(answers.currentValue(exercise).selectionEvents, Nil)
-      recovered(store.syncLogger, s"Discarded the history of ${context.toSyncContext(exercise.keyForSerialization)} received from")
+      recovered(store.syncLogger, "Discarding malformed interaction history")
     }
   }
 

@@ -225,6 +225,25 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
+  test("received events that miss a field are discarded with one warning before any comparison; the others merge and store") {
+    val destination = new Destination
+    val out = it.evadid.util.logging.BasicLogger()
+    val control = RemoteHistoryCache(TextInteractionFormat, SyncLogger(out), Map(destination -> EventSyncStrategy.SYNC_EVERYTHING))
+    val complete = event(2, 2)
+    def answer(value: String, at: Instant, importance: UpdateImportance, id: EventId = EventId.random()): Event =
+      AnswerChangedEvent[TextInteractionFormat.type](value, at, importance, id)
+    val incomplete = List[Event](null, answer("2", null, UpdateImportance.MAJOR), answer(null, time, UpdateImportance.MAJOR),
+      answer("2", time, null), answer("2", time, UpdateImportance.MAJOR, null))
+    control.mergeLocal(Map(key -> history(event(1, 1))))
+    destination.readOperation.set(_ => Future.successful(Map(key -> (incomplete.take(3) ++ (complete :: incomplete.drop(3))))))
+    control.ensureMaxAge(Set(key)).flatMap { _ =>
+      assertEquals(local(control).events.values, Set(event(1, 1), complete))
+      assertEquals(local(control).cleanedHistory().latestAnswer.map(_.value), Some("2"))
+      assertEquals(out.getOut().split("Recovered from exception by: Discarded 5 incomplete events of").length - 1, 1)
+      control.storeAll()
+    }.map(_ => assertEquals(destination.persisted.now()(key).events.values, Set(event(1, 1)), "the local event is written; the read one is known"))
+  }
+
   test("failed and synchronously throwing reads retain their cursor and can be retried") {
     val destination = new Destination
     val control = syncingEverything(destination)
@@ -518,19 +537,19 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
-  test("a missing event list reads as empty and a list holding a missing event is discarded and reported; the other keys arrive") {
+  test("a missing event list reads as empty and a missing event is discarded and reported; the other events and keys arrive") {
     val destination = new Destination
     val (control, logged) = recording(destination)
     control.mergeLocal(Map(key -> history(event(1, 1))))
     destination.readOperation.set(_ => Future.successful(Map(key -> null, otherKey -> List(event(2, 2), null))))
     control.ensureMaxAge(Set(key, otherKey)).flatMap { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1)), "the local history stays")
-      assert(!control.histories.contains(otherKey), "a list holding a missing event is discarded as a whole")
-      assert(!logged.getOut().contains(s"history of $key"), "a missing list is an empty one, as for a missing key")
-      recovered(logged, s"Discarded the history of $otherKey received from")
-      destination.readOperation.set(_ => Future.successful(Map(otherKey -> List(event(2, 2)))))
+      assertEquals(local(control, otherKey).events.values, Set(event(2, 2)), "the other events of the list arrive")
+      assert(!logged.getOut().contains(s"of $key"), "a missing list is an empty one, as for a missing key")
+      recovered(logged, s"Discarded 1 incomplete events of $otherKey received from")
+      destination.readOperation.set(_ => Future.successful(Map(otherKey -> List(event(3, 3)))))
       control.ensureMaxAge(Set(otherKey), Instant.MAX)
-    }.map(_ => assertEquals(local(control, otherKey).events.values, Set(event(2, 2)), "a later read is merged"))
+    }.map(_ => assertEquals(local(control, otherKey).events.values, Set(event(2, 2), event(3, 3)), "a later read is merged"))
   }
 
   test("a destination that fails to flush is reported; the others flush and reads and writes complete") {

@@ -117,13 +117,17 @@ object InteractionFormat {
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
       answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
       annotationRequestedRW, annotationGeneratedRW)
-    // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. An
-    // answer written by the version deployed for the GdP course keeps the reference its feedback uses.
+    // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. A
+    // field read as null leaves the event incomplete, which fails here, before a set of events compares it
+    // ([[InteractionEvents.missingField]]). An answer written by the version deployed for the GdP course keeps the
+    // reference its feedback uses.
     private given eventRW: ReadWriter[InteractionEvent[F]] = readwriter[ujson.Value].bimap[InteractionEvent[F]](
       event => writeJs(event)(using taggedEventRW),
       json => {
         require(json.obj.contains("eventId"), "Interaction event is missing its client-generated eventId")
-        val event = read[InteractionEvent[F]](json)(using taggedEventRW) match {
+        val decoded = read[InteractionEvent[F]](json)(using taggedEventRW)
+        InteractionEvents.requireComplete(decoded)
+        val event = decoded match {
           case answer: AnswerChangedEvent[F] if answer.gdpDeployedReference.isEmpty =>
             answer.copy(gdpDeployedReference = gdpDeployedReference(json("newState"), answer.newState))
           case other => other
