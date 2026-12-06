@@ -5,6 +5,7 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingInteraction}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -71,6 +72,31 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       graders = ProgrammingGraders(checks), instructionText = Some(instructionId))
   }
 
+  private def towerMatching: MatchingInteraction = {
+    def label(key: String) = LanguageMapContentId("embroideryWorkbook/" + key)
+    val square = "for _ in range(4):\n    forward(25)\n    left(90)\n"
+    def tower(step: String): String =
+      "for _ in range(5):\n" + (square + step).linesIterator.map("    " + _).mkString("\n") + "\n"
+    def moveUp(distance: Int) = s"left(90)\npenup()\nforward($distance)\npendown()\nright(90)\n"
+    val programs = Seq(
+      tower(moveUp(25)),
+      (square + moveUp(25)) * 5,
+      tower(moveUp(25) + "left(9)\n"),
+      tower("left(9)\n"),
+      tower(moveUp(50)),
+      tower("left(99)\npenup()\nforward(25)\npendown()\nright(9)\nright(90)\n")
+    ).map(code => ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle)))
+    def drawing(program: ProgrammingState) = TurtleGraphic(program.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    // Programs 1 and 2 share their output; the distractor mirrors the last tower's travel to the right.
+    val distractor = ProgrammingState.fromRaw(
+      tower("left(81)\npenup()\nforward(25)\npendown()\nleft(9)\nright(90)\n"), Python, Set(KnownDependencies.turtle))
+    val drawings = Seq(programs(3), programs(0), distractor, programs(5), programs(4), programs(2)).map(drawing)
+    MatchingInteraction("embroidery-tower-matching", Some(label("towerMatchingInstruction")),
+      programs.zipWithIndex.map((program, index) => MatchingContent.Program(label(s"towerProgram${index + 1}"), program)),
+      drawings.zipWithIndex.map((graphic, index) => MatchingContent.Drawing(label(s"towerDrawing${('A' + index).toChar}"), graphic)),
+      Some(Seq(1, 1, 5, 0, 4, 3)))
+  }
+
   private lazy val firstSection: WorkbookSection = {
     section(
       "Section1",
@@ -86,16 +112,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
               .map(key => LanguageMapContentId("embroideryWorkbook/" + key)),
             allowMultiple = true, expected = Some(Seq(0, 1, 3)))
         )),
-        container("embroideryWorkbook/sec1Ex2Title", List(
-          contentDisplay("embroideryWorkbook/sec1Ex2Instr1"),
-          createExploreExerciseDownloadInteraction("reset_forward"),
-          contentDisplay("embroideryWorkbook/sec1Ex2Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec1Ex2Instr3"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec1Ex2Instr4"),
-          createTextInput(),
-        )),
+        container("embroideryWorkbook/towerMatchingTitle", List(towerMatching)),
         container("embroideryWorkbook/sec1Ex3Title", List(
           contentDisplay("embroideryWorkbook/sec1Ex3Instr1"),
           createExploreExerciseDownloadInteraction("updown_forward"),

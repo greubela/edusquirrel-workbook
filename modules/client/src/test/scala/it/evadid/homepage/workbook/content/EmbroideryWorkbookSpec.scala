@@ -104,4 +104,71 @@ class EmbroideryWorkbookSpec extends FunSuite {
       assertEquals(wrong, GradingStatus.Incorrect)
     }
   }
+  private lazy val towerMatching = workbook.allChildrenFullSubtree.collectFirst {
+    case matching: it.evadid.workbook.interactions.matching.MatchingInteraction
+        if matching.elementId == "embroidery-tower-matching" => matching
+  }.get
+
+  test("the next container matches six programs to five distinct outputs and one unused drawing") {
+    import it.evadid.workbook.interactions.matching.MatchingContent
+    import it.evadid.vm.code.controlStructures.BeRepeatNr
+    val task = towerMatching
+    val programs = task.left.collect { case MatchingContent.Program(_, state) => state }
+    val drawings = task.right.collect { case MatchingContent.Drawing(_, graphic) => graphic }
+    assertEquals(programs.size, 6)
+    assertEquals(drawings.size, 6)
+    assertEquals(task.expected, Some(Seq(1, 1, 5, 0, 4, 3)))
+    task.expected.get.zipWithIndex.foreach { (target, index) =>
+      assertEquals(programs(index).toBeExpression.turtleCommandExecutionInfo.completedCommands,
+        drawings(target).toTurtleProgram.toList, s"program ${index + 1}")
+    }
+    assertEquals(programs(0).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 2)
+    assertEquals(programs(1).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 5)
+    assertEquals(drawings(2).renderLines.size, 20, "the distractor also has five parallel squares")
+    drawings(2).renderLines.grouped(4).zipWithIndex.foreach { (square, index) =>
+      assertEqualsDouble(square.head.start.x, 25 * math.sin(math.toRadians(9)) * index, 1e-7)
+      assertEqualsDouble(square.head.start.y, -25 * math.cos(math.toRadians(9)) * index, 1e-7)
+      assertEqualsDouble(square.head.end.y, square.head.start.y, 1e-7)
+    }
+    assert(!task.expected.get.contains(2))
+    assertEquals(drawings.map(_.renderLines).distinct.size, 6)
+    val first = workbook.sections(1).groupElements.collect { case container: ExerciseContainer => container }
+    assert(first(1).containerContent.contains(task), "the matching immediately follows the square container")
+  }
+
+  test("tower geometry retains five squares, the fan's common origin, gaps and the parallel 99-degree offset") {
+    import it.evadid.workbook.interactions.matching.MatchingContent
+    val graphics = towerMatching.left.collect { case MatchingContent.Program(_, state) =>
+      it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
+        state.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    }
+    graphics.foreach(graphic => assertEquals(graphic.renderLines.size, 20, "pen-up travel must not draw connectors"))
+    graphics.zipWithIndex.foreach { (graphic, program) =>
+      val squares = graphic.renderLines.grouped(4).toSeq
+      squares.zipWithIndex.foreach { (square, index) =>
+        val first = square.head
+        val degrees = if program == 2 || program == 3 then 9.0 * index else 0.0
+        assertEqualsDouble(first.end.x - first.start.x, 25 * math.cos(math.toRadians(degrees)), 1e-7)
+        assertEqualsDouble(first.end.y - first.start.y, -25 * math.sin(math.toRadians(degrees)), 1e-7)
+        program match {
+          case 0 | 1 | 4 =>
+            assertEqualsDouble(first.start.x, 0, 1e-7)
+            assertEqualsDouble(first.start.y, -(if program == 4 then 50.0 else 25.0) * index, 1e-7)
+          case 2 =>
+            val previous = (0 until index).map(step => math.toRadians(9.0 * step))
+            assertEqualsDouble(first.start.x, previous.map(angle => -25 * math.sin(angle)).sum, 1e-7)
+            assertEqualsDouble(first.start.y, previous.map(angle => -25 * math.cos(angle)).sum, 1e-7)
+          case 3 =>
+            assertEqualsDouble(first.start.x, 0, 1e-7)
+            assertEqualsDouble(first.start.y, 0, 1e-7)
+          case 5 =>
+            assertEqualsDouble(first.start.x, -25 * math.sin(math.toRadians(9)) * index, 1e-7)
+            assertEqualsDouble(first.start.y, -25 * math.cos(math.toRadians(9)) * index, 1e-7)
+          case _ => ()
+        }
+      }
+    }
+    assert(graphics(5).renderLines(4).start.y > -25, "the next parallel square starts slightly below the previous top")
+  }
+
 }

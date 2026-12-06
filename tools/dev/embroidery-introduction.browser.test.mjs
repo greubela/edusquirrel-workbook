@@ -86,6 +86,34 @@ test('embroidery introduction offers restricted palettes, grades both squares an
     for (const index of [0, 1, 3]) await options.nth(index).check();
     await benefits.locator('button.feedback-action--primary').click();
     await benefits.locator('.interaction-element-info.status-correct').waitFor();
+    const matching = interaction('embroidery-tower-matching');
+    const left = matching.locator('.matching-item--left');
+    const right = matching.locator('.matching-item--right');
+    assert.equal(await left.count(), 6);
+    assert.equal(await right.count(), 6);
+    assert.equal(await matching.locator('.matching-drawing').count(), 6);
+    assert.equal(await matching.locator('button button').count(), 0, 'previews do not introduce nested buttons');
+    for (const drawing of await matching.locator('.matching-drawing').all()) {
+      assert.equal(await drawing.locator('line').count(), 20);
+      assert(!/NaN|Infinity/.test(await drawing.getAttribute('viewBox')));
+    }
+    const expected = [1, 1, 5, 0, 4, 3];
+    for (const [index, target] of expected.entries()) {
+      await left.nth(index).click();
+      await right.nth(target).click();
+    }
+    await matching.locator('button.feedback-action--primary').click();
+    await matching.locator('.interaction-element-info.status-correct').waitFor();
+    assert.equal(await matching.locator('.matching-line').count(), 6);
+    // The upper-right distractor must fail for the otherwise parallel upper-left program.
+    await left.nth(5).click();
+    await right.nth(2).click();
+    await matching.locator('button.feedback-action--primary').click();
+    await left.nth(5).locator('xpath=self::*[contains(@class,"answer-part--wrong")]').waitFor();
+    await left.nth(5).click();
+    await right.nth(3).click();
+    await matching.locator('button.feedback-action--primary').click();
+    await matching.locator('.interaction-element-info.status-correct').waitFor();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

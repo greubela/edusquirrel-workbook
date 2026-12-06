@@ -1120,3 +1120,27 @@ textarea.workbook-interaction {
 .sort-bar--read .sort-bar__fill { background: var(--feedback-partial); }
 .sort-steps--sorted .sort-bar__fill { background: var(--feedback-correct); }
 @media (prefers-reduced-motion: reduce) { .sort-bar__fill { transition: none; } }
+
+/* Rich matching items remain selectable as a whole, including their read-only previews. */
+.matching-content {
+    pointer-events: none;
+    min-width: 0;
+}
+
+.matching-content__label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: var(--space-sm);
+}
+
+.matching-content--program .code-view {
+    width: 100%;
+    overflow: hidden;
+    text-align: left;
+}
+
+.matching-drawing {
+    display: block;
+    width: 100%;
+    height: 240px;
+}

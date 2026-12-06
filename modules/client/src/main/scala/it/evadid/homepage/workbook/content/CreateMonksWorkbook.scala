@@ -19,7 +19,7 @@ import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBased
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingContent, MatchingInteraction}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
@@ -103,8 +103,8 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
    */
   private def matching(id: String, categories: List[String], answers: List[String]): MatchingInteraction = {
     require(answers.forall(categories.contains), s"Unknown category in $id")
-    MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => lm(s"${stem(id)}Row$i")).toList,
-      categories.map(c => lm("recursionRole" + c.capitalize)), Some(answers.map(categories.indexOf)))
+    MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => MatchingContent.Text(lm(s"${stem(id)}Row$i"))).toList,
+      categories.map(c => MatchingContent.Text(lm("recursionRole" + c.capitalize))), Some(answers.map(categories.indexOf)))
   }
 
   /** Free-input table. A cell lists accepted spellings separated by `|`; `columns` and `rowHeader` are full

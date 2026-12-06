@@ -17,7 +17,7 @@ import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.matching.{MatchingContent, LikertScaleInteraction, MatchingInteraction}
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingReasonInteraction, SortingReasonItem}
 import upickle.default.*
@@ -127,9 +127,9 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       WorkbookSubmissionElement("submission-1"),
       reorder,
       ReorderInteraction.ReorderMapIdInteraction("reorder-map-1", List(content("line/one"), content("line/two")), 9),
-      MatchingInteraction("matching-1", Some(content("matching/task")), List(content("left/one"), content("left/two")),
-        List(content("right/one"), content("right/two"), content("right/three")), Some(List(2, 0))),
-      MatchingInteraction("matching-ungraded", None, List(content("left/one")), List(content("right/one")), None),
+      MatchingInteraction("matching-1", Some(content("matching/task")), List(content("left/one"), content("left/two")).map(MatchingContent.Text.apply),
+        List(content("right/one"), content("right/two"), content("right/three")).map(MatchingContent.Text.apply), Some(List(2, 0))),
+      MatchingInteraction("matching-ungraded", None, List(MatchingContent.Text(content("left/one"))), List(MatchingContent.Text(content("right/one"))), None),
       LikertScaleInteraction("likert-1", Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       CodeTaskToggleInteraction("toggle-1", reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
