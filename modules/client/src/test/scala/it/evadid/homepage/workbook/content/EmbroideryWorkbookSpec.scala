@@ -218,6 +218,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }.get
     val containers = workbook.sections(1).groupElements.collect { case container: ExerciseContainer => container }
     assert(containers(4).containerContent.contains(task), "the flower immediately follows the rotation matching")
+    assertEquals(containers.last, containers(4), "the flower closes the section")
     val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
     val start = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
       task.defaultValue.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines
@@ -272,10 +273,13 @@ class EmbroideryWorkbookSpec extends FunSuite {
     "embroidery-square-function" ->
       ("def square() -> None:\n    for _ in range(4):\n        forward(80)\n        left(90)\n\n" +
         "def main() -> None:\n    for _ in range(12):\n        square()\n        left(30)\n\nmain()\n"),
-    "embroidery-square-parameter" ->
-      (squareBlock + "\ndef main() -> None:\n    left(45)\n    for _ in range(4):\n" +
-        "        square(25)\n        square(50)\n        square(75)\n        square(100)\n" + jump(100, "        ") +
-        "\nmain()\n"),
+    "embroidery-square-heart" -> {
+      val nested = "        square(25)\n        square(50)\n        square(75)\n        square(100)\n"
+      squareBlock + "\ndef main() -> None:\n    left(45)\n    for _ in range(3):\n" + nested + jump(100, "        ") +
+        "    penup()\n    left(180)\n    forward(300)\n    right(90)\n    forward(100)\n    right(90)\n    pendown()\n" +
+        "    for _ in range(2):\n" + nested +
+        "        penup()\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n\nmain()\n"
+    },
     "embroidery-squares-and-dots" ->
       (squareBlock + "\ndef ring(radius: int) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n" +
         "    pendown()\n    circle(radius)\n    penup()\n    left(90)\n    forward(radius)\n    right(90)\n    pendown()\n" +
@@ -283,20 +287,23 @@ class EmbroideryWorkbookSpec extends FunSuite {
         "        ring(10)\n" + jump(40, "        ") + "        left(60)\n\nmain()\n"),
     "embroidery-polygons" ->
       (polygon("int") + "\ndef main() -> None:\n" +
-        Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(70, "    ")).mkString + "\nmain()\n"),
+        Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(100, "    ")).mkString + "\nmain()\n"),
     "embroidery-counted-polygons" ->
       (polygon("int") + "\ndef main() -> None:\n    for n in range(3, 11):\n        polygon(n, 30)\n" + jump(100, "        ") +
         "\nmain()\n"),
     "embroidery-magic-polygons" ->
       (polygon("float") + "\ndef main() -> None:\n    magic: int = 3\n    for _ in range(5):\n        polygon(magic, 300 / magic)\n" +
-        "        magic = magic * 2\n" + jump(130, "        ") + "\nmain()\n")
+        "        magic = magic * 2\n" + jump(130, "        ") + "\nmain()\n"),
+    "embroidery-hexagon-spiral" ->
+      (polygon("float") + "\ndef main() -> None:\n    side: float = 200\n    for _ in range(20):\n" +
+        "        polygon(6, side)\n        forward(side * 0.25)\n        left(14)\n        side = side * 0.9\n\nmain()\n")
   )
 
   test("the functions and variables sections consist of their tasks, the spiral closing the variables section") {
     def tasks(section: Int) = workbook.sections(section).groupElements.collect { case container: ExerciseContainer =>
       container.containerContent.collect { case task: ProgrammingExercise => task.elementId }
     }.flatten
-    assertEquals(tasks(2) ++ tasks(3), sectionSolutions.map(_._1) :+ "embroidery-hexagon-spiral")
+    assertEquals(tasks(2) ++ tasks(3), sectionSolutions.map(_._1))
   }
 
   sectionSolutions.foreach { (id, solution) =>
@@ -314,79 +321,6 @@ class EmbroideryWorkbookSpec extends FunSuite {
         correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
         assert(initial.exists(!_.gradingStatus.isCorrect))
       }
-    }
-  }
-
-  test("the variables section ends with a spiral of 40 shrinking, turning hexagons") {
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
-    val task = workbook.allChildrenFullSubtree.collectFirst {
-      case task: ProgrammingExercise if task.elementId == "embroidery-hexagon-spiral" => task
-    }.get
-    val finalContainer = workbook.sections(3).groupElements.last.asInstanceOf[ExerciseContainer]
-    assertEquals(finalContainer.containerContent.last, task)
-    val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
-    val hexagons = target.renderLines.grouped(7).toSeq
-    assertEquals(hexagons.size, 40)
-    hexagons.zipWithIndex.foreach { (lines, index) =>
-      val side = 200 * math.pow(0.95, index)
-      lines.take(6).foreach(line =>
-        assertEqualsDouble(math.hypot(line.end.x - line.start.x, line.end.y - line.start.y), side, 1e-6))
-      assertEqualsDouble(math.hypot(lines(6).end.x - lines(6).start.x, lines(6).end.y - lines(6).start.y), side / 10, 1e-6)
-    }
-    val solution = "def hexagon(side: float) -> None:\n    for _ in range(6):\n        forward(side)\n        left(60)\n\n" +
-      "side: float = 200\nfor i in range(40):\n    hexagon(side)\n    forward(side / 10)\n    left(5)\n    side = side * 0.95\n"
-    val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
-    for {
-      correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
-        Future.traverse(task.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
-          ExecutionContextInformation.default)))
-      turned <- grades(task, solution.replace("left(5)", "left(10)"))
-      initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
-        UpdateImportance.MAJOR, ExecutionContextInformation.default))
-    } yield {
-      correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
-      assert(turned.exists(!_.isCorrect))
-      assert(initial.exists(!_.gradingStatus.isCorrect))
-    }
-  }
-
-  test("the section ends with three point-up hexagons touching only at their tips") {
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
-    val task = workbook.allChildrenFullSubtree.collectFirst {
-      case task: ProgrammingExercise if task.elementId == "embroidery-hexagon-tower" => task
-    }.get
-    val finalContainer = workbook.sections(1).groupElements.last.asInstanceOf[ExerciseContainer]
-    assertEquals(finalContainer.containerContent.last, task)
-    val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
-    assertEquals(target.renderLines.size, 18, "only the hexagon outlines are stitched")
-    target.renderLines.grouped(6).zipWithIndex.foreach { (hexagon, index) =>
-      val points = hexagon.flatMap(line => Seq(line.start, line.end))
-      assertEqualsDouble(hexagon.head.start.x, 0, 1e-7)
-      assertEqualsDouble(hexagon.head.start.y, -100.0 * index, 1e-7)
-      assertEqualsDouble(hexagon.last.end.x, 0, 1e-7)
-      assertEqualsDouble(hexagon.last.end.y, -100.0 * index, 1e-7)
-      assertEqualsDouble(points.map(_.y).min, -100.0 * (index + 1), 1e-7)
-      assertEqualsDouble(points.map(_.y).max, -100.0 * index, 1e-7)
-      assertEqualsDouble(points.map(_.x).min, -25 * math.sqrt(3), 1e-7)
-      assertEqualsDouble(points.map(_.x).max, 25 * math.sqrt(3), 1e-7)
-      hexagon.foreach(line => assertEqualsDouble(math.hypot(line.end.x - line.start.x, line.end.y - line.start.y), 50, 1e-7))
-    }
-    val solution = "setheading(30)\nfor _ in range(3):\n    for _ in range(6):\n        forward(50)\n        left(60)\n" +
-      "    penup()\n    left(60)\n    forward(100)\n    right(60)\n    pendown()\n"
-    val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
-    for {
-      correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
-        Future.traverse(task.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
-          ExecutionContextInformation.default)))
-      two <- grades(task, solution.replace("range(3)", "range(2)"))
-      gaps <- grades(task, solution.replace("forward(100)", "forward(150)"))
-      initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
-        UpdateImportance.MAJOR, ExecutionContextInformation.default))
-    } yield {
-      correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
-      assert(two.exists(!_.isCorrect))
-      assert(gaps.exists(!_.isCorrect))
-      assert(initial.exists(!_.gradingStatus.isCorrect))
     }
   }
 

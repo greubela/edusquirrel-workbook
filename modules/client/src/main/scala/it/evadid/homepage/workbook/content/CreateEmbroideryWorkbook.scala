@@ -139,45 +139,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/squareFlowerInstruction")))
   }
 
-  private def hexagonTowerExercise: ProgrammingExercise = {
-    val rules = ProgrammingEditorConfig(
-      allowedDependencies = Seq(KnownDependencies.turtle),
-      allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
-      allowedCommands = Some(Set("forward", "left", "right", "setheading", "penup", "pendown", "goto", "clear")
-        .map(BeCallableReference.turtle)))
-    val start = ProgrammingState.fromRaw(
-      "setheading(30)\nfor _ in range(6):\n    forward(50)\n    left(60)\n",
-      Python, Set(KnownDependencies.turtle)).toSnapStructured
-    val hexagon = Seq.fill(6)(Seq(TurtleCommand.Forward(50.0), TurtleCommand.Left(60.0))).flatten
-    // A point-up regular hexagon is two side lengths high; its next bottom tip touches the preceding top tip.
-    val nextTip = Seq(TurtleCommand.PenUp, TurtleCommand.Left(60.0), TurtleCommand.Forward(100.0),
-      TurtleCommand.Right(60.0), TurtleCommand.PenDown)
-    val target = TurtleGraphic(Seq(TurtleCommand.SetHeading(30.0)) ++
-      Seq.fill(3)(hexagon ++ nextTip).flatten)
-    ProgrammingExercise.recreateTurtleShape("embroidery-hexagon-tower", start, target,
-      editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/hexagonTowerInstruction")))
-  }
-
-  private def hexagonSpiralExercise: ProgrammingExercise = {
-    val rules = ProgrammingEditorConfig(
-      allowedDependencies = Seq(KnownDependencies.turtle),
-      allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Functions, ProgramStructure.Variables,
-        ProgramStructure.Operators),
-      allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown", "clear").map(BeCallableReference.turtle)))
-    val start = ProgrammingState.fromRaw(
-      "def hexagon(side: float) -> None:\n    for _ in range(6):\n        forward(side)\n        left(60)\n\n\n" +
-        "def main() -> None:\n    hexagon(200)\n\n\nmain()\n",
-      Python, Set(KnownDependencies.turtle)).toSnapStructured
-    def hexagon(side: Double) = Seq.fill(6)(Seq(TurtleCommand.Forward(side), TurtleCommand.Left(60.0))).flatten
-    // Round numbers for 7th graders: 10 % along the side, 5 degrees and 5 % smaller keep each new hexagon's corners
-    // within about 0.1 % of a side from the previous hexagon's sides, so they look as if they touch.
-    val sides = Iterator.iterate(200.0)(_ * 0.95).take(40).toSeq
-    val target = TurtleGraphic(sides.flatMap(side =>
-      hexagon(side) ++ Seq(TurtleCommand.Forward(side / 10), TurtleCommand.Left(5.0))))
-    ProgrammingExercise.recreateTurtleShape("embroidery-hexagon-spiral", start, target,
-      editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/hexagonSpiralInstruction")))
-  }
-
   private lazy val firstSection: WorkbookSection = {
     section(
       "Section1",
@@ -199,8 +160,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
         container("embroideryWorkbook/towerRotationTitle", List(towerMatchings(1))),
         container("embroideryWorkbook/squareFlowerTitle", List(
           contentDisplay("embroideryWorkbook/squareFlowerInstruction"), squareFlowerExercise)),
-        container("embroideryWorkbook/hexagonTowerTitle", List(
-          contentDisplay("embroideryWorkbook/hexagonTowerInstruction"), hexagonTowerExercise)),
       )
     )
   }
@@ -249,11 +208,15 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
 
   private lazy val secondSection: WorkbookSection = {
     val squareRosette = "    for _ in range(12):\n        square()\n        left(30)\n"
-    val diagonalSquares = "    left(45)\n    for _ in range(4):\n" +
-      Seq(25, 50, 75, 100).map(length => s"        square($length)\n").mkString + skip(100)
+    // Nested squares at the bottom tip and two more up to each side, like a heart.
+    val nested = Seq(25, 50, 75, 100).map(length => s"        square($length)\n").mkString
+    val heart = "    left(45)\n    for _ in range(3):\n" + nested + skip(100) +
+      "    penup()\n    left(180)\n    forward(300)\n    right(90)\n    forward(100)\n    right(90)\n    pendown()\n" +
+      "    for _ in range(2):\n" + nested +
+      "        penup()\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n"
     val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(80) + "        ring(10)\n" + skip(40) +
       "        left(60)\n"
-    val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(70, 1)).mkString
+    val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(100, 1)).mkString
     section(
       "Section2",
       "embroideryWorkbook/sec2Title",
@@ -263,10 +226,10 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
           program("def square() -> None:\n    forward(80)\n    left(90)\n    forward(80)\n")(squareRosette),
           program(squareOf80)(squareRosette), functionStructures, moves)),
         taskContainer("squareParameterTitle", "parametersIntro", "squareParameterTask", recreateFromSolution(
-          "embroidery-square-parameter", "squareParameterTask",
+          "embroidery-square-heart", "squareParameterTask",
           program("def square(length: int) -> None:\n    forward(length)\n    left(90)\n    forward(length)\n")(
-            diagonalSquares),
-          program(squareWithLength)(diagonalSquares), functionStructures, moves)),
+            heart),
+          program(squareWithLength)(heart), functionStructures, moves)),
         taskContainer("squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
           "embroidery-squares-and-dots", "squaresAndDotsTask",
           program(squareWithLength, ring)("    square(40)\n"),
@@ -300,7 +263,14 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
             program(polygon("float"))(magicPolygons(3, 5, "magic + magic")),
             variableStructures, moves))),
         container("embroideryWorkbook/hexagonSpiralTitle", List(
-          contentDisplay("embroideryWorkbook/hexagonSpiralInstruction"), hexagonSpiralExercise))
+          contentDisplay("embroideryWorkbook/hexagonSpiralInstruction"),
+          // A quarter along the side, 14 degrees and 90 % keep each hexagon's corners within about 0.5 % of a side
+          // from the previous hexagon's sides (exactly: 13.9 degrees, 90.1 %).
+          recreateFromSolution("embroidery-hexagon-spiral", "hexagonSpiralInstruction",
+            program(polygon("float"))("    polygon(6, 200)\n"),
+            program(polygon("float"))("    side: float = 200\n    for _ in range(20):\n        polygon(6, side)\n" +
+              "        forward(side / 4)\n        left(14)\n        side = side * 0.9\n"),
+            variableStructures, moves)))
       )
     )
   }
