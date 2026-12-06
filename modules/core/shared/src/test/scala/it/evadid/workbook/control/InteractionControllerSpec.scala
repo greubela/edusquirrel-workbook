@@ -63,7 +63,7 @@ class InteractionControllerSpec extends FunSuite {
       Set(("draft", MAJOR, at.plusSeconds(2))), "the MINOR entry of the same answer is replaced")
   }
 
-  test("of answers recorded at the same time, the one with the greater event ID is the latest, in any order") {
+  test("of equally important answers recorded at the same time, the one with the greater event ID is the latest, in any order") {
     // A coarse clock (Scala.js's counts milliseconds) gives quick successive changes the same time.
     val first = AnswerChangedEvent[Text]("first", at, MINOR, EventId("00000000-0000-4000-8000-000000000001"))
     val second = AnswerChangedEvent[Text]("second", at, MINOR, EventId("00000000-0000-4000-8000-000000000002"))

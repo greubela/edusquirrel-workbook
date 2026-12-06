@@ -257,20 +257,17 @@ object InteractionHistory {
   private def recency(record: AnnotationRecord[?]): (Instant, Boolean) = (record.time, record.status == AnnotationStatus.Completed)
 
   /** The answers a cleanup keeps: DEFAULT answers only while no other answer exists, TEMPORARY answers only while
-    * they are the latest, and no answer that the next one upgrades (the same answer with a higher importance, e.g. MINOR
-    * committed as MAJOR, also at the same time). The latest answer always remains.
+    * they are the latest ([[order]]), and no answer that the next one upgrades (the same answer with a higher
+    * importance, e.g. MINOR committed as MAJOR, also at the same time). The latest answer always remains.
     */
   private def retained[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] = {
     val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
     val candidates = if nonDefault.nonEmpty then nonDefault else latest(answers).toSet
     val last = latest(candidates)
     val kept = candidates.filter(answer => answer.updateImportance != UpdateImportance.TEMPORARY || last.contains(answer))
-    // An upgrade follows the answer it upgrades, or shares its time with it in either order.
     val ordered = kept.toSeq.sortBy(order)
     val upgraded = ordered.zip(ordered.drop(1)).collect {
       case (earlier, later) if later.newState == earlier.newState && later.updateImportance.ordinal > earlier.updateImportance.ordinal => earlier
-      case (earlier, later) if later.newState == earlier.newState && later.timestamp == earlier.timestamp &&
-          earlier.updateImportance.ordinal > later.updateImportance.ordinal => later
     }.toSet
     kept -- upgraded
   }
@@ -278,13 +275,15 @@ object InteractionHistory {
   given [F <: InteractionFormat](using format: ValueOf[F]): ReadWriter[InteractionHistory[F]] =
     InteractionFormat.codecsFor(format.value).historyReadWriter
 
-  /** Events in time order. Events may share a time (a coarse clock, as Scala.js's, gives quick successive changes the
-    * same one); their IDs then order them, so that every device agrees which is the latest.
+  /** Answers in time order. Answers may share a time (a coarse clock, as Scala.js's, gives a draft and the answer
+    * recorded right after it, or an answer and its commit, the same one): the more important one is then the later,
+    * and among equally important ones their IDs decide, so that every device agrees which is the latest.
     */
-  def order(event: InteractionEvent[?]): (Instant, String) = (event.timestamp, event.eventId.value)
+  def order(answer: AnswerEvent[?]): (Instant, Int, String) =
+    (answer.timestamp, answer.updateImportance.ordinal, answer.eventId.value)
 
-  /** The latest of `events` by [[order]]: the one place that decides which answer is the latest. */
-  def latest[E <: InteractionEvent[?]](events: Iterable[E]): Option[E] = events.maxByOption(order)
+  /** The latest of `answers` by [[order]]: the one place that decides which answer is the latest. */
+  def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = answers.maxByOption(order)
 
   def empty[F <: InteractionFormat](format: F): InteractionHistory[F] = InteractionHistory[F](format, InteractionEvents.empty)
 
