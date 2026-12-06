@@ -129,7 +129,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   /** The importance the answer was recorded with (its latest event); an answer without an event has DEFAULT importance. */
   private def importanceOf(forState: InteractionStateType): UpdateImportance =
-    history.answerEvents.filter(_.newState == forState).maxByOption(_.timestamp).map(_.updateImportance).getOrElse(UpdateImportance.DEFAULT)
+    InteractionHistory.latest(history.answerEvents.filter(_.newState == forState)).map(_.updateImportance).getOrElse(UpdateImportance.DEFAULT)
 
   // SCAFFOLDING
 
