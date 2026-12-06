@@ -76,7 +76,8 @@ tab has a `UiIcon` (an SVG file in `resources/icons/`, drawn as a CSS mask in th
 color; logos keep their colors) and a caption; where the captions do not fit, only the selected tab
 shows its caption, the others their icon. A structure editor's modes are a second tab list beside Eva's
 language tabs (`EvaToolbarControls.tabs`), with its commit button at the row's right end. The editor and the
-side panel touch; each pads its content by `--space-lg` and spaces its cards by `--space-md`. Everything that expands and collapses (cards, instructions,
+side panel touch; their tab panes fill them below the tabs, the structure editors begin right below the tabs with
+their heading line (no inner card), and the side panel spaces its cards by `--space-md`. Everything that expands and collapses (cards, instructions,
 feedback details, the navigation, the classes of Eva's class diagram) uses
 [`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
 a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. The side
