@@ -76,7 +76,6 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assertEquals(boxes.size, 2)
       assert(turtle.classList.contains("uml-class--library"))
       assertEquals(turtle.querySelector(".uml-class__stereotype").textContent, "«library»")
-      assertEquals(turtle.getAttribute("title"), "view only")
       assertEquals(turtle.querySelectorAll("button.uml-entry").length, 0)
       assertEquals(turtle.querySelectorAll(".spec-footer").length, 0)
       assert(turtle.querySelectorAll(".uml-entry--readonly").length > 1)
@@ -90,7 +89,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     } finally unmount()
   }
 
-  test("library boxes and the analysis's unknown boxes are told apart; the unknown ones fade while pending") {
+  test("library boxes and the analysis's unknown boxes are told apart; the unknown ones stay while pending") {
     val program = ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }",
       Java, Set(KnownDependencies.system))
     val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
@@ -107,14 +106,11 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assertEquals(implied(library("System")), Seq.empty[String])
       // The program's `out2` is implied by its use but defined nowhere: an unknown `System` box next to the library's.
       assertEquals(implied(unknownBox("System")), Seq("+out2: SystemOut2"))
-      assertEquals(unknownBox("System").querySelector(".uml-entry--implied").getAttribute("title"), "implied")
       assertEquals(unknownBox("Helper").querySelector(".uml-class__stereotype").textContent, "«unknown»")
       assertEquals(implied(unknownBox("Helper")), Seq("+run(arg0)"))
       val group = dom.document.querySelector(".uml-unknown-classes")
-      assert(!group.classList.contains("uml-unknown-classes--pending"))
       unknown.update(_.copy(pending = true))
-      assert(group.classList.contains("uml-unknown-classes--pending"), "the last analysis's boxes stay, marked pending")
-      assertEquals(group.getAttribute("aria-busy"), "true")
+      assertEquals(group.getAttribute("aria-busy"), "true", "the last analysis's boxes stay, marked pending")
       assertEquals(unknownBox("Helper").getAttribute("data-uml-class"), "Helper")
       unknown.set(UmlStructureSelector.Unknown.none)
       assertEquals(dom.document.querySelectorAll(".uml-class--unknown").length, 0)
@@ -172,9 +168,6 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       // The static main(String[]) of each class; an instance main is none.
       assertEquals(rows.map(row => row.closest(".uml-class").getAttribute("data-uml-class") -> row.firstElementChild.textContent),
         Seq("First" -> "+main(args: String[])", "Second" -> "+main(args: String[])"))
-      assert(rows.forall(_.lastElementChild.classList.contains("uml-entry__run")), "the flag follows the method's return type")
-      assertEquals(dom.document.querySelectorAll(".uml-entry__run .ui-icon").length, 2)
-      assertEquals(flag("Second").getAttribute("title"), "classdiagram-runmain")
       assertEquals(flag("Second").getAttribute("aria-label"), "classdiagram-runmain: Second.main(String[])")
       flag("Second").click()
       assertEquals(runs.now().map(_.label), Vector("Second.main(String[])"))

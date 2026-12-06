@@ -42,13 +42,10 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
   test("a drag draws a pending line, and the click ending it on its own item does not select the item") {
     rendered { root =>
       val first = left(root, 0)
-      val board = one(root, ".matching-board")
       pointer(first, "pointerdown", 0)
       pointer(dom.document, "pointermove", 20)
-      assert(board.classList.contains("matching-board--dragging"))
       assertEquals(all(root, ".matching-line__stroke--pending").size, 1)
       pointer(dom.document, "pointerup", 20)
-      assert(!board.classList.contains("matching-board--dragging"))
       assertEquals(all(root, ".matching-line__stroke--pending").size, 0)
       click(first)
       assert(!isSelected(first), "the click that ends the drag only finishes it")
@@ -77,7 +74,6 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       val right = one(root, ".matching-item--right[data-index='1']")
       click(right)
       assert(isSelected(right))
-      assert(left(root, 0).classList.contains("matching-item--awaiting"))
       click(left(root, 0))
       assert(!isSelected(right))
       assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(1), None))

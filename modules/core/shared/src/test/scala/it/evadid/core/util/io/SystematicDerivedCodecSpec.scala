@@ -66,7 +66,7 @@ class SystematicDerivedCodecSpec extends FunSuite {
     intercept[Exception](read[ExtraBlockSpec]("""{"spec":"invalid","category":"motion","defaults":[{}]}"""))
   }
 
-  test("previously private interaction-state codecs are public and retain legacy JSON") {
+  test("derived interaction-state codecs write the same JSON as their formats' serializers") {
     import it.evadid.workbook.interactions.todo.*
     import it.evadid.workbook.interactions.matching.MatchingInteractionState
     import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState

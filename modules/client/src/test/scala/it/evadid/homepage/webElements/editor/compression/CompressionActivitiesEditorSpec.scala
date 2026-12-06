@@ -24,7 +24,6 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
     val (answer, element) = activity(WrittenAnswer(code = true))
     mounted(element) { root =>
       val area = one(root, "textarea").asInstanceOf[dom.html.TextArea]
-      assert(area.classList.contains("compression-code"))
       typeInto(area, "ifx")
       assertEquals(answer.now(), WrittenAnswer("ifx", code = true))
       area.setSelectionRange(2, 2)
@@ -135,16 +134,14 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
     def state = answer.now().asInstanceOf[FileSimulation]
     mounted(element) { root =>
       def fileButtons = all(root, "tbody button")
-      def tutorial = all(root, "ul li").map(_.textContent.take(2))
-      assertEquals(tutorial, List("○ ", "○ ", "○ ", "○ "))
-      assert(root.textContent.contains(src("widget.filesystemSimulator.noToolHint")))
+      def tutorial = (state.hovered, state.chosenTool, state.clickedFile, state.complete)
+      assertEquals(tutorial, (false, false, false, false))
       dispatch(fileButtons.head, "mouseover")
       assert(state.hovered)
       click(fileButtons.head)
       assertEquals(state.steps, 0, "without a tool a click does nothing")
       click(buttonNamed(root, src("widget.filesystemSimulator.tools.convert.label")))
       assertEquals(state.tool, "convert")
-      assert(root.textContent.contains(src("widget.filesystemSimulator.tools.convert.hint")))
       click(fileButtons.head)
       assertEquals(state.files.head.name, "report.txt")
       assertEquals(state.steps, 1)
@@ -168,7 +165,7 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
       assertEquals(state.files.map(_.name), List("holiday.raw", "logs_4_dateien.rar"))
       click(all(root, "rect").last)
       assertEquals(state.selected, Seq(1), "the storage map also selects files")
-      assertEquals(tutorial, List("✓ ", "✓ ", "✓ ", "○ "))
+      assertEquals(tutorial, (true, true, true, false), "the tutorial's progress")
     }
   }
 

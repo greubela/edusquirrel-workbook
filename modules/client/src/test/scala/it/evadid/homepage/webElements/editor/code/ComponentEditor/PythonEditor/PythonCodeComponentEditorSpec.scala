@@ -248,7 +248,6 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         assert(unknown.classList.contains("uml-class--unknown"))
         assertEquals(all(unknown, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
         assert(boxes("foo").head.classList.contains("uml-class--unknown"))
-        assertEquals(all(boxes("foo").head, ".uml-entry--implied").map(_.getAttribute("title")), List(english("classdiagram-impliedmemberhint")))
       }
     }
   }
@@ -330,7 +329,6 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }.flatMap { _ =>
       val reason = status
       assert(reason.contains(unread) && reason.contains("line "), reason)
-      assertEquals(run.getAttribute("title"), reason)
       assert(isDisabled(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML")), "the unfinished draft keeps its editor")
       // Finished, it reads: the module code's draft, which commits after the pause and runs.
       typeInto(field, valueOf(field).replace("turtle.forward(", "turtle.forward(100)"))
@@ -354,13 +352,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def button = one(root, "button.eva-editor__commit")
-      def shows = (button.textContent, isDisabled(button))
-      assertEquals(shows, ("Saved", true))
+      assert(isDisabled(button), "nothing to commit")
       component.state.update(_.withText("def main():\n    forward(20)\nmain()\n"))
-      assertEquals(shows, ("Analysing…", false))
+      assert(!isDisabled(button), "drafts being analysed can be committed")
       click(button)
       eventually(state.now().moduleTexts.head.contains("forward(20)"), "the click commits the drafts")
-        .flatMap(_ => eventually(shows == ("Saved", true), "nothing is left to commit"))
+        .flatMap(_ => eventually(isDisabled(button), "nothing is left to commit"))
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }
   }

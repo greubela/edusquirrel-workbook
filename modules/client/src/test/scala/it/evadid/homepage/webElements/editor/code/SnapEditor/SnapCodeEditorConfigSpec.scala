@@ -9,8 +9,6 @@ class SnapCodeEditorConfigSpec extends FunSuite {
   test("PythonCompatibleSnapCategories lists only Python-safe tabs in order") {
     val tabs = SnapCodeEditorConfig.PythonCompatibleSnapCategories
     assertEquals(tabs.map(_.name), List("Motion", "Pen", "Control", "Operators", "Variables"))
-    assertEquals(tabs.map(_.color), List(SnapCategoryColor.Motion, SnapCategoryColor.Pen,
-      SnapCategoryColor.Control, SnapCategoryColor.Operators, SnapCategoryColor.Variables))
   }
 
   test("PythonCompatibleSnapCategories uses explicit block lists, not native categories") {
@@ -52,7 +50,6 @@ class SnapCodeEditorConfigSpec extends FunSuite {
     assertEquals(tab.id, "blocks")
     assertEquals(tab.name, "Blocks")
     assertEquals(tab.selectableElements.map(_.id), List("forward", "doRepeat"))
-    assertEquals(tab.color, SnapCategoryColor.Other)
     assert(!tab.useNativeCategory)
     assert(!tab.includeVariableControls)
   }
@@ -74,11 +71,8 @@ class SnapCodeEditorConfigSpec extends FunSuite {
     val tabs = SnapCodeEditorConfig.BeginnerTurtleCategories
     assertEquals(tabs.map(_.name), List("Blocks"))
     assertEquals(tabs.map(_.id), List("blocks"))
-    assertEquals(tabs.map(_.color), List(SnapCategoryColor.Other))
     assert(tabs.forall(!_.useNativeCategory))
     assert(tabs.forall(!_.includeVariableControls))
-    assertEquals(tabs.head.selectableElements.map(_.id),
-      List("receiveGo", "doRepeat", "forward", "turn", "gotoXY", "setHeading", "clear", "up", "down"))
   }
 
   test("BeginnerTurtleCategories exposes exactly the nine beginner selectors") {

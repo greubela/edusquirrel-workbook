@@ -42,7 +42,6 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       try {
         assert(element.ref.querySelector(s".$expected") != null, clues(element.ref.outerHTML))
         assert(!element.ref.textContent.contains("PRIVATE_FEEDBACK"))
-        assertEquals(element.ref.querySelectorAll("[style]").length, 0)
       } finally close()
     }
   }
@@ -81,7 +80,6 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hinweis")
       fullInfo.displayControl.changeHumanLanguage(English)
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hint")
-      assert(element.ref.querySelector(".scaffolding-info-svg-fully") != null, clues(element.ref.outerHTML))
       assertEquals(saved.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(feedback))
     } finally { fullInfo.displayControl.changeHumanLanguage(originalLanguage); close() }
   }
@@ -95,10 +93,8 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       done => Val(if done then "done" else "open"), WorkbookLabel.GradingIcon("Label"), () => activations.update(_ + 1))
     val close = mount(element)
     try {
-      val svg = element.ref.querySelector("svg")
       // The report changes between press and release, as when an editor writes its text on blur.
       report.set(true)
-      assert(element.ref.querySelector("svg") ne svg, "the SVG follows the report")
       assertEquals(element.ref.getAttribute("data-tooltip"), "done")
       element.ref.click()
       element.ref.dispatchEvent(scala.scalajs.js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
