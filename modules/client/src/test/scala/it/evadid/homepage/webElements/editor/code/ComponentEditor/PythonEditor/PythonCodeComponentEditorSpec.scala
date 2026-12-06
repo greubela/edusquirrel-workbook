@@ -355,12 +355,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     mountedAsync(view(component)) { root =>
       def button = one(root, "button.eva-editor__commit")
       def shows = (button.textContent, isDisabled(button))
-      assertEquals(shows, ("No unsaved changes", true))
+      assertEquals(shows, ("Saved", true))
       component.state.update(_.withText("def main():\n    forward(20)\nmain()\n"))
-      assertEquals(shows, ("(Analysing changes)", false))
+      assertEquals(shows, ("Analysing…", false))
       click(button)
       eventually(state.now().moduleTexts.head.contains("forward(20)"), "the click commits the drafts")
-        .flatMap(_ => eventually(shows == ("No unsaved changes", true), "nothing is left to commit"))
+        .flatMap(_ => eventually(shows == ("Saved", true), "nothing is left to commit"))
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }
   }

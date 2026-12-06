@@ -76,9 +76,11 @@ final case class CodeComponentEditorState(
 - **Writing:** the automatic commit is computed in a Future (`debounce` + `flatMapSwitch`) and written only if state
   and answer are unchanged (compare-and-set). `MAJOR` when no draft remains, `MINOR` otherwise
   (`EvaEditorEnvironment.partialAnswer`).
-- **Commit button** (`CodeComponentCommits.status`): from the forced commit computed in a Future, it shows «Keine
-  ungespeicherten Änderungen» (disabled, check mark), «(Änderungen werden analysiert)», «Übernehmen und Klasse anzeigen» (warning icon) when committing switches the view
-  (below), else «Übernehmen»; it warns of nothing else.
+- **Commit button** (`CodeComponentCommits.status`), at the right end of Eva's tab row: from the forced commit
+  computed in a Future, it shows «Gespeichert» (disabled, check mark), «Analysiere…» (hourglass), «Übernehmen →
+  Klasse» (warning icon) when committing switches the view (below), else «Übernehmen» (save icon); it warns of nothing
+  else. Each status has an icon, which alone shows where the toolbar is too narrow (`editors.css`, container query);
+  the caption then remains the accessible name and leads the tooltip.
 - **Requests:** `InteractionController.requestCommit` (grading, `ProgramTraceSource.run`) and Eva's language switch
   (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`.
 

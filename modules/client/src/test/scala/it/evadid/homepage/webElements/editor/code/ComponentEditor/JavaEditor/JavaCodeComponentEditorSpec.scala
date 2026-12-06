@@ -600,14 +600,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(status(root), "Function view")
       assertEquals(note(root), Nil)
       typeInto(field(root), valueOf(field(root)) + "\n\nstatic void step() {\n  forward(1);\n}")
-      eventually(commitButton(root).textContent == "Commit and show the class", "the commit button warns")
+      eventually(commitButton(root).textContent == "Commit → class", "the commit button warns")
         .flatMap(_ => later(commitDelay + 300))
         .flatMap { _ =>
           assertEquals(central.main, mainClass, "no automatic commit switches the view")
           assertEquals(central.writes.now(), Vector.empty)
           assertEquals(status(root), "Function view", "the function stays shown with the new declaration")
-          assertEquals(commitShows(root), (List("warning"), "Commit and show the class", false))
-          assertEquals(commitExplained(root), (hint, hint))
+          assertEquals(commitShows(root), (List("warning"), "Commit → class", false))
+          assertEquals(commitExplained(root), (s"Commit → class – $hint", hint))
           assertEquals(note(root), List(hint), "the workspace says why it waits")
           save(root)
           eventually(status(root) == "Class view", "the explicit commit shows the class")
@@ -615,7 +615,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
           assert(central.main.contains("static void step() {"), central.main)
           assertEquals(central.writes.now(), Vector(UpdateImportance.MAJOR))
           assertEquals(component.state.now().uncommittedChanges, Map.empty)
-          assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
+          assertEquals(commitShows(root), (List("commit"), "Saved", true))
           assertEquals(note(root), Nil)
         }
     }
@@ -703,19 +703,19 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     /** Main's method `main` as `body` in the program the editor shows. */
     def drafting(body: String): Unit = component.state.update(current => current.withText(current.focused.text.replace("forward(10);", body)))
     mountedAsync(view(component)) { root =>
-      assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
-      assertEquals(commitButton(root).getAttribute("title"), hint)
+      assertEquals(commitShows(root), (List("commit"), "Saved", true))
+      assertEquals(commitButton(root).getAttribute("title"), s"Saved – $hint", "the caption leads the tooltip, as only the icon may show")
       drafting("int x = 1;\n    x += 2;\n    forward(x);")
       // What a forced commit writes is computed in a Future: until then, the drafts are analysed; a click commits them.
-      assertEquals(commitShows(root), (Nil, "(Analysing changes)", false))
+      assertEquals(commitShows(root), (List("analysing"), "Analysing…", false))
       eventually(commitButton(root).textContent == "Commit", "a commit stores the text as typed, so it does not warn").flatMap { _ =>
-        assertEquals(commitShows(root), (Nil, "Commit", false))
-        assertEquals(commitButton(root).getAttribute("title"), hint)
+        assertEquals(commitShows(root), (List("save"), "Commit", false))
+        assertEquals(commitButton(root).getAttribute("title"), s"Commit – $hint")
         assertEquals(central.main, mainClass, "until the automatic commit")
-        eventually(commitButton(root).textContent == "No unsaved changes", "the automatic commit leaves nothing")
+        eventually(commitButton(root).textContent == "Saved", "the automatic commit leaves nothing")
       }.map { _ =>
         assert(central.main.contains("x += 2;"), central.main)
-        assertEquals(commitShows(root), (List("commit"), "No unsaved changes", true))
+        assertEquals(commitShows(root), (List("commit"), "Saved", true))
       }
     }
   }
