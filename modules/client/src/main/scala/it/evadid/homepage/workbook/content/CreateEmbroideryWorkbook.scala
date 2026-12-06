@@ -166,7 +166,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
         ProgramStructure.Operators),
       allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown", "clear").map(BeCallableReference.turtle)))
     val start = ProgrammingState.fromRaw(
-      "def hexagon(side):\n    for _ in range(6):\n        forward(side)\n        left(60)\n\nhexagon(200)\n",
+      "def hexagon(side: float) -> None:\n    for _ in range(6):\n        forward(side)\n        left(60)\n\nhexagon(200)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
     def hexagon(side: Double) = Seq.fill(6)(Seq(TurtleCommand.Forward(side), TurtleCommand.Left(60.0))).flatten
     // Round numbers for 7th graders: 10 % along the side, 5 degrees and 5 % smaller keep each new hexagon's corners

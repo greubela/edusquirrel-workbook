@@ -33,6 +33,12 @@ val task = ProgrammingExercise.recreateTurtleShape(
 )
 ```
 
+Write initial programs and sample solutions strongly typed, also in Python: annotate variables,
+parameters and return types (`side: float = 200`, `def hexagon(side: float) -> None:`). Without
+hints a variable's type comes from its first value, so converting `side = 200` followed by
+`side = side * 0.95` to Java declares `int side` and casts each product back to `int`, which
+changes the drawing.
+
 The shape factory adds its independent `RecreateShapeGrader` and, when there is public
 task text, the optional hint task. Additional checks go in `ProgrammingGraders`, rather
 than subtype-specific test-suite or structure-test constructor fields:

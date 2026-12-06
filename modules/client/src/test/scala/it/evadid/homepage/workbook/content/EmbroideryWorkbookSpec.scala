@@ -274,8 +274,8 @@ class EmbroideryWorkbookSpec extends FunSuite {
         assertEqualsDouble(math.hypot(line.end.x - line.start.x, line.end.y - line.start.y), side, 1e-6))
       assertEqualsDouble(math.hypot(lines(6).end.x - lines(6).start.x, lines(6).end.y - lines(6).start.y), side / 10, 1e-6)
     }
-    val solution = "def hexagon(side):\n    for _ in range(6):\n        forward(side)\n        left(60)\n\n" +
-      "side = 200.0\nfor i in range(70):\n    hexagon(side)\n    forward(side / 10)\n    left(5)\n    side = side * 0.95\n"
+    val solution = "def hexagon(side: float) -> None:\n    for _ in range(6):\n        forward(side)\n        left(60)\n\n" +
+      "side: float = 200\nfor i in range(70):\n    hexagon(side)\n    forward(side / 10)\n    left(5)\n    side = side * 0.95\n"
     val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
     for {
       correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
