@@ -111,6 +111,14 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   def resetAllToDefaults(timestamp: Instant = Instant.now()): Unit =
     store.update(current => current.entries.values.foldLeft(current)((state, entry) => withDefault(state, entry, timestamp)))
 
+  /** Starts `interaction`'s answer over: its exercise's default becomes a new MINOR answer at `timestamp` (the reset
+    * button of its info panel). The history keeps the earlier answers; a latest answer that already is the default as
+    * MINOR is not recorded again.
+    */
+  def resetToDefault[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], timestamp: Instant = Instant.now()): Unit =
+    store.update(current => orUnchanged(current, interaction,
+      current.withAnswer(interaction, interaction.defaultValue, UpdateImportance.MINOR, timestamp)))
+
   private def withDefault[F <: InteractionFormat](state: InteractionInfo, entry: InteractionEntry[F], timestamp: Instant): InteractionInfo =
     orUnchanged(state, entry.interaction, state.withAnswer(entry.interaction, entry.interaction.defaultValue, UpdateImportance.MAJOR, timestamp))
 
