@@ -85,6 +85,19 @@ class PythonFlowchartGutterSpec extends FunSuite {
     assertEquals(chart("print(1)\nbreak"), FlowchartGutter.empty)
     assertEquals(chart("continue"), FlowchartGutter.empty)
   }
+  test("Python generated from Java with typed cells is unsupported and clears the chart") {
+    val shapes = (0 until 8).map(index =>
+      s"def shape$index(edges: int, size: float, zigzag: bool) -> None:\n" +
+        "    edges = java_turtle.cell(edges)\n    size = java_turtle.cell(size)\n    zigzag = java_turtle.cell(zigzag)\n" +
+        "    if java_turtle.compare(\"le\", edges[0], 0, False):\n        return\n" +
+        "    i = java_turtle.cell(0)\n    while java_turtle.compare(\"lt\", i[0], edges[0], False):\n" +
+        "        step = java_turtle.cell(java_turtle.double_op(\"add\", size[0], float(i[0])))\n" +
+        "        if (zigzag[0] and java_turtle.compare(\"eq\", java_turtle.int_op(\"rem\", i[0], 2), 0, False)):\n" +
+        "            step[0] = java_turtle.double_op(\"add\", step[0], 1.0)\n" +
+        "        turtle.forward(step[0])\n        turtle.right(java_turtle.double_op(\"div\", 360.0, float(edges[0])))\n" +
+        "        java_turtle.update(i, 1, False, False)\n")
+    assertEquals(chart("import turtle\nimport java_turtle\n\n" + shapes.mkString("\n") + "\nshape0(4, 10.0, True)\n"), FlowchartGutter.empty)
+  }
   test("nested overlay rows retain else locations and close blocks on existing source lines") {
     val result = chart("while True:\n    if True:\n        print(1)\n    else:\n        print(2)\nprint(3)")
     assertEquals(result.flow.head.map(row => row.line -> row.kind), List(
