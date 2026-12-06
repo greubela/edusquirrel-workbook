@@ -21,7 +21,10 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 
 case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends WorkbookFactory {
 
-  override val languages: LanguageConfig = LanguageConfig(List(German, English, Spanish, French, Ukrainian, Danish, Turkish))
+  override val languages: LanguageConfig = LanguageConfig(
+    availableHumanLanguages = Seq(German, English, Spanish, French, Ukrainian, Danish, Turkish),
+    availableProgrammingLanguages = Seq(SnapLanguage, Python, Java),
+    defaultProgrammingLanguage = Some(SnapLanguage))
 
   override val workbookId: String = "EmbroideryWorkbook" // todo: Lang map should automatically prefix this
 

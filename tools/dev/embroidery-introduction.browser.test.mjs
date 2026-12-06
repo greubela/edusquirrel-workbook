@@ -51,6 +51,13 @@ test('embroidery introduction offers restricted palettes, grades both squares an
     await body.getByText(labels.introRepeatInstruction, {exact:true}).waitFor();
     const interaction = id => body.locator(`.interaction-element[data-element-id="${id}"]`);
 
+    const initialPreview = interaction('embroidery-square-commands').locator('.code-view');
+    // No preview tab was clicked: startup selects Snap for the editor and matching previews.
+    await initialPreview.getByRole('tab', {name:'Snap!', exact:true, selected:true}).waitFor();
+    for (const language of ['Python', 'Java']) await initialPreview.getByRole('tab', {name:language, exact:true}).waitFor();
+    await page.waitForFunction(() => document.querySelectorAll(
+      '[data-element-id="embroidery-tower-matching"] .be-program-snap-renderer__canvas').length === 6);
+
     for (const [index, id] of ['embroidery-square-commands', 'embroidery-square-repeat'].entries()) {
       await page.evaluate(() => { window.embroideryIde = null; });
       await interaction(id).getByRole('button', {name:editor['Editor-OpenEditor'], exact:true}).click();
