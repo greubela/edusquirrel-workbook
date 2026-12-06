@@ -46,16 +46,26 @@ async function run(file) {
     failures.push(`${file} (${reason})`);
   }
 }
-// The longest suites start first, so that none of them is left running alone at the end.
-const longest = ['main-flags', 'monks-workbook-solution', 'snap-language', 'codemirror-loading'];
-const rank = file => {
-  const index = longest.findIndex(name => path.basename(file).startsWith(name));
-  return index < 0 ? longest.length : index;
+// The seconds a suite takes in CI, three at a time on a 4-vCPU runner; a suite not listed counts as 30 s. Update them
+// when a suite's duration changes much. Longest first, each suite goes to the shard with the least time so far, and a
+// shard runs its suites longest first, so that the shards end together and no long suite is left running alone.
+const seconds = {
+  'snap-language': 60, 'account-session': 42, 'program-errors': 40, 'monks-workbook-solution': 33,
+  'block-editor': 33, 'codemirror-loading': 32, 'monks-workbook': 32, 'main-flags': 28, 'code-display': 28,
+  'multi-module-editing': 23, 'gdp-deployed-answer': 23, 'java-method-editing': 20, 'startup-loading': 18,
+  'project-import': 13, 'snap-conversion': 12, 'text-input-feedback': 12, 'java-editor-appearance': 12,
+  'codemirror-flowchart': 11, 'worker-execution': 11
 };
-// WORKBOOK_TEST_SHARD=i/n runs every n-th suite of the longest-first order, so CI shards stay balanced.
+const estimate = file => seconds[path.basename(file).replace(/(\.browser)?\.test\.mjs$/, '')] ?? 30;
+// WORKBOOK_TEST_SHARD=i/n runs the i-th of n shards.
 const [shard, shards] = (process.env.WORKBOOK_TEST_SHARD ?? '1/1').split('/').map(Number);
 if (!(shards >= 1 && shard >= 1 && shard <= shards)) throw new Error('WORKBOOK_TEST_SHARD must be i/n with 1 <= i <= n');
-const queue = [...files].sort((a, b) => rank(a) - rank(b)).filter((_, index) => index % shards === shard - 1);
+const loads = Array(shards).fill(0);
+const queue = [...files].sort((a, b) => estimate(b) - estimate(a) || a.localeCompare(b)).filter(file => {
+  const lightest = loads.indexOf(Math.min(...loads));
+  loads[lightest] += estimate(file);
+  return lightest === shard - 1;
+});
 const scheduled = queue.length;
 async function consume() {
   while (queue.length) await run(queue.shift());
