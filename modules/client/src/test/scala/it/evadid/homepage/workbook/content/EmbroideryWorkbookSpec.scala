@@ -258,7 +258,66 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
   }
 
-  test("the custom blocks section ends with a spiral of 70 shrinking, turning hexagons") {
+  private def task(id: String) = workbook.allChildrenFullSubtree.collectFirst {
+    case task: ProgrammingExercise if task.elementId == id => task
+  }.get
+
+  private val squareBlock = "def square(length: float) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
+  private val polygon = "def polygon(corners: int, length: float) -> None:\n    for _ in range(corners):\n" +
+    "        forward(length)\n        left(360 / corners)\n"
+  private def jump(distance: Int, indent: String) = s"${indent}penup()\n${indent}forward($distance)\n${indent}pendown()\n"
+
+  /** A solution for each task of the functions and variables sections, as a student could write it. */
+  private val sectionSolutions = Seq(
+    "embroidery-square-function" ->
+      ("def square() -> None:\n    for _ in range(4):\n        forward(80)\n        left(90)\n\n" +
+        "def main() -> None:\n    for _ in range(12):\n        square()\n        left(30)\n\nmain()\n"),
+    "embroidery-square-parameter" ->
+      (squareBlock + "\ndef main() -> None:\n    left(45)\n    for _ in range(4):\n" +
+        "        square(25)\n        square(50)\n        square(75)\n        square(100)\n" + jump(100, "        ") +
+        "\nmain()\n"),
+    "embroidery-squares-and-dots" ->
+      (squareBlock + "\ndef ring(radius: float) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n" +
+        "    pendown()\n    circle(radius)\n    penup()\n    left(90)\n    forward(radius)\n    right(90)\n    pendown()\n" +
+        "\ndef main() -> None:\n    for _ in range(6):\n        square(40)\n" + jump(80, "        ") +
+        "        ring(10)\n" + jump(40, "        ") + "        left(60)\n\nmain()\n"),
+    "embroidery-polygons" ->
+      (polygon + "\ndef main() -> None:\n" +
+        Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(190, "    ")).mkString + "\nmain()\n"),
+    "embroidery-counted-polygons" ->
+      (polygon + "\ndef main() -> None:\n    for n in range(3, 21):\n        polygon(n, 30)\n" + jump(190, "        ") +
+        "\nmain()\n"),
+    "embroidery-magic-polygons" ->
+      (polygon + "\ndef main() -> None:\n    magic: int = 3\n    for _ in range(8):\n        polygon(magic, 600 / magic)\n" +
+        "        magic = magic * 2\n" + jump(190, "        ") + "\nmain()\n")
+  )
+
+  test("the functions and variables sections consist of their tasks, the spiral closing the variables section") {
+    def tasks(section: Int) = workbook.sections(section).groupElements.collect { case container: ExerciseContainer =>
+      container.containerContent.collect { case task: ProgrammingExercise => task.elementId }
+    }.flatten
+    assertEquals(tasks(2) ++ tasks(3), sectionSolutions.map(_._1) :+ "embroidery-hexagon-spiral")
+  }
+
+  sectionSolutions.foreach { (id, solution) =>
+    test(s"$id accepts a solution in Python, Snap and Java and rejects its starting program") {
+      val exercise = task(id)
+      val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
+      assert(it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(source.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines.nonEmpty)
+      for {
+        correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
+          Future.traverse(exercise.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
+            ExecutionContextInformation.default)))
+        initial <- Future.traverse(exercise.gradingElements)(_.gradeStateSafe(exercise.defaultValue, true,
+          UpdateImportance.MAJOR, ExecutionContextInformation.default))
+      } yield {
+        correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
+        assert(initial.exists(!_.gradingStatus.isCorrect))
+      }
+    }
+  }
+
+  test("the variables section ends with a spiral of 70 shrinking, turning hexagons") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
     val task = workbook.allChildrenFullSubtree.collectFirst {
       case task: ProgrammingExercise if task.elementId == "embroidery-hexagon-spiral" => task

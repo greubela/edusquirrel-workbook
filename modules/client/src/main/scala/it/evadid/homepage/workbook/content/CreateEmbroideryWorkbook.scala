@@ -15,7 +15,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.interactions.gpt.GptInteractionElement
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleStitchRecreateShapeInteractionLegacy}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 
@@ -166,7 +165,8 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
         ProgramStructure.Operators),
       allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown", "clear").map(BeCallableReference.turtle)))
     val start = ProgrammingState.fromRaw(
-      "def hexagon(side: float) -> None:\n    for _ in range(6):\n        forward(side)\n        left(60)\n\nhexagon(200)\n",
+      "def hexagon(side: float) -> None:\n    for _ in range(6):\n        forward(side)\n        left(60)\n\n\n" +
+        "def main() -> None:\n    hexagon(200)\n\n\nmain()\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
     def hexagon(side: Double) = Seq.fill(6)(Seq(TurtleCommand.Forward(side), TurtleCommand.Left(60.0))).flatten
     // Round numbers for 7th graders: 10 % along the side, 5 degrees and 5 % smaller keep each new hexagon's corners
@@ -205,115 +205,104 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
     )
   }
 
+  private def key(name: String) = LanguageMapContentId("embroideryWorkbook/" + name)
+
+  private def pythonTurtle(code: String): ProgrammingState =
+    ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
+
+  /** A recreation task whose target is the drawing of `solution`; both programs are typed Python. */
+  private def recreateFromSolution(id: String, task: String, start: String, solution: String,
+      structures: Set[ProgramStructure], commands: Set[String]): ProgrammingExercise = {
+    val rules = ProgrammingEditorConfig(
+      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedStructures = structures,
+      allowedCommands = Some(commands.map(BeCallableReference.turtle)))
+    val target = TurtleGraphic(pythonTurtle(solution).toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    ProgrammingExercise.recreateTurtleShape(id, pythonTurtle(start).toSnapStructured, target,
+      editorConfig = rules, instructionText = Some(key(task)))
+  }
+
+  private def taskContainer(title: String, introduction: String, task: String, exercise: ProgrammingExercise) =
+    container("embroideryWorkbook/" + title, List(
+      contentDisplay("embroideryWorkbook/" + introduction),
+      contentDisplay("embroideryWorkbook/" + task),
+      exercise))
+
+  private val moves = Set("forward", "left", "right", "penup", "pendown")
+  private val functionStructures = Set(ProgramStructure.Repeat, ProgramStructure.Functions, ProgramStructure.Operators)
+  private val variableStructures = functionStructures ++ Set(ProgramStructure.ForLoop, ProgramStructure.Variables)
+
+  private val squareOf80 = "def square() -> None:\n    for _ in range(4):\n        forward(80)\n        left(90)\n"
+  private val squareWithLength =
+    "def square(length: float) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
+  private val ring =
+    "def ring(radius: float) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n    pendown()\n" +
+      "    circle(radius)\n    penup()\n    left(90)\n    forward(radius)\n    right(90)\n    pendown()\n"
+  private val polygon =
+    "def polygon(corners: int, length: float) -> None:\n    for _ in range(corners):\n        forward(length)\n" +
+      "        left(360 / corners)\n"
+  /** Moves without stitching, as lines of a function body nested `depth` levels deep. */
+  private def skip(distance: Int, depth: Int = 2): String =
+    Seq("penup()", s"forward($distance)", "pendown()").map("    " * depth + _ + "\n").mkString
+  private def program(functions: String*)(main: String): String =
+    functions.mkString("\n\n") + "\n\ndef main() -> None:\n" + main + "\n\nmain()\n"
+
   private lazy val secondSection: WorkbookSection = {
-
-    val gptText1 = createTextInput("gpt-ex-1")
-
+    val squareRosette = "    for _ in range(12):\n        square()\n        left(30)\n"
+    val diagonalSquares = "    left(45)\n    for _ in range(4):\n" +
+      Seq(25, 50, 75, 100).map(length => s"        square($length)\n").mkString + skip(100)
+    val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(80) + "        ring(10)\n" + skip(40) +
+      "        left(60)\n"
+    val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(190, 1)).mkString
     section(
       "Section2",
       "embroideryWorkbook/sec2Title",
       List(
-        container("embroideryWorkbook/sec2Ex1Title", List(
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("square"),
-
-          contentDisplay("embroideryWorkbook/sec2Ex1Instr0"),
-          gptText1,
-          GptInteractionElement("gpt-s2i1", gptText1, LanguageMapContentId("embroideryWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryWorkbook/sec2Ex1Instr0Scaffolding")), List()),
-
-          contentDisplay("embroideryWorkbook/analyzeProgramTask"),
-          createExploreExerciseDownloadInteraction("simple_repeat"),
-
-          contentDisplay("embroideryWorkbook/sec2Ex1Instr1"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec2Ex1Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec2Ex1Instr3"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec2Ex1Instr4"),
-          createTextInput(),
-        )),
-        container("embroideryWorkbook/sec2Ex2Title", List(
-          contentDisplay("embroideryWorkbook/analyzeProgramTask"),
-          createExploreExerciseDownloadInteraction("complex_repeat"),
-
-          contentDisplay("embroideryWorkbook/sec2Ex2Instr1"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec2Ex2Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec2Ex2Instr3"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec2Ex2Instr4"),
-          createTextInput(),
-        )),
-        container("embroideryWorkbook/sec2Ex3Title", List(
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("two_squares"),
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("four_squares"),
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("five_triangles"),
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("pinwheel"),
-        )),
-        container("embroideryWorkbook/sec2Ex4Title", List(
-          contentDisplay("embroideryWorkbook/sec2Ex4Instr1"),
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("squarewheel"),
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("blocky_eight"),
-          contentDisplay("embroideryWorkbook/recreateShapeTask"),
-          createRecreateShapeUploadInteraction("repeat_large"),
-        )),
+        taskContainer("squareFunctionTitle", "functionsIntro", "squareFunctionTask", recreateFromSolution(
+          "embroidery-square-function", "squareFunctionTask",
+          program("def square() -> None:\n    forward(80)\n    left(90)\n    forward(80)\n")(squareRosette),
+          program(squareOf80)(squareRosette), functionStructures, moves)),
+        taskContainer("squareParameterTitle", "parametersIntro", "squareParameterTask", recreateFromSolution(
+          "embroidery-square-parameter", "squareParameterTask",
+          program("def square(length: float) -> None:\n    forward(length)\n    left(90)\n    forward(length)\n")(
+            diagonalSquares),
+          program(squareWithLength)(diagonalSquares), functionStructures, moves)),
+        taskContainer("squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
+          "embroidery-squares-and-dots", "squaresAndDotsTask",
+          program(squareWithLength, ring)("    square(40)\n"),
+          program(squareWithLength, ring)(squaresAndDots), functionStructures, moves + "circle")),
+        taskContainer("polygonsTitle", "yourTurnIntro", "polygonsTask", recreateFromSolution(
+          "embroidery-polygons", "polygonsTask",
+          program("def polygon(corners: int, length: float) -> None:\n    pass\n")(
+            Seq(3, 4).map(corners => s"    polygon($corners, 30)\n" + skip(50, 1)).mkString),
+          program(polygon)(fourPolygons), functionStructures, moves))
       )
     )
   }
 
-  private lazy val thirdSection: WorkbookSection = section(
-    "Section3",
-    "embroideryWorkbook/sec3Title",
-    List(
-      container("embroideryWorkbook/sec3Ex1Title", List(
-        contentDisplay("embroideryWorkbook/sec3Ex1Instr1"),
-        checklist("embroideryWorkbook/confirmTaskDone"),
-
-        contentDisplay("embroideryWorkbook/sec3Ex1Instr2"),
-        imageResources(LanguageMapContentId("embroideryWorkbook/fileBlockSquare")),
-        checklist("embroideryWorkbook/confirmTaskDone"),
-
-        contentDisplay("embroideryWorkbook/sec3Ex1Instr3"),
-        imageResources(LanguageMapContentId("embroideryWorkbook/fileBlockUseSquare")),
-        checklist("embroideryWorkbook/confirmTaskDone"),
-
-        contentDisplay("embroideryWorkbook/sec3Ex1Instr4"),
-        createTextInput(),
-      )),
-      container("embroideryWorkbook/sec3Ex2Title", List(
-
-        contentDisplay("embroideryWorkbook/recreateShapeWithBlocksTask"),
-        createRecreateShapeUploadInteraction("five_triangles"),
-        contentDisplay("embroideryWorkbook/recreateShapeWithBlocksTask"),
-        createRecreateShapeUploadInteraction("repeat_large"),
-        contentDisplay("embroideryWorkbook/sec3Ex2Instr1"),
-        createTextInput()
-      )),
-      container("embroideryWorkbook/sec3Ex3Title", List(
-
-        contentDisplay("embroideryWorkbook/sec3Ex3Instr1"),
-        imageResources(LanguageMapContentId("embroideryWorkbook/fileParameterCreate")),
-
-        contentDisplay("embroideryWorkbook/sec3Ex3Instr2"),
-        imageResources(LanguageMapContentId("embroideryWorkbook/fileParameterName")),
-
-        contentDisplay("embroideryWorkbook/sec3Ex3Instr3"),
-        createTextInput(),
-
-        contentDisplay("embroideryWorkbook/recreateShapeWithBlocksTask"),
-        createRecreateShapeUploadInteraction("houses_larger"),
-      )),
-      container("embroideryWorkbook/hexagonSpiralTitle", List(
-        contentDisplay("embroideryWorkbook/hexagonSpiralInstruction"), hexagonSpiralExercise))
-    ))
+  private lazy val thirdSection: WorkbookSection = {
+    def countedPolygons(until: Int) =
+      s"    for n in range(2, $until):\n        polygon(n + 1, 30)\n" + skip(190)
+    def magicPolygons(start: Int, count: Int, step: String) =
+      s"    magic: int = $start\n    for _ in range($count):\n        polygon(magic, 600 / magic)\n" +
+        s"        magic = $step\n" + skip(190)
+    section(
+      "Section3",
+      "embroideryWorkbook/sec3Title",
+      List(
+        taskContainer("countedPolygonsTitle", "patternsIntro", "countedPolygonsTask", recreateFromSolution(
+          "embroidery-counted-polygons", "countedPolygonsTask",
+          program(polygon)(countedPolygons(4)), program(polygon)(countedPolygons(20)), variableStructures, moves)),
+        container("embroideryWorkbook/magicTitle", List(
+          contentDisplay("embroideryWorkbook/magicTask"),
+          recreateFromSolution("embroidery-magic-polygons", "magicTask",
+            program(polygon)(magicPolygons(4, 7, "magic + 2")), program(polygon)(magicPolygons(3, 8, "magic + magic")),
+            variableStructures, moves))),
+        container("embroideryWorkbook/hexagonSpiralTitle", List(
+          contentDisplay("embroideryWorkbook/hexagonSpiralInstruction"), hexagonSpiralExercise))
+      )
+    )
+  }
 
   private lazy val fourthSection: WorkbookSection =
     section(
