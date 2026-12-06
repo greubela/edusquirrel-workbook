@@ -166,7 +166,6 @@ textarea.workbook-interaction {
     padding: 14px 18px;
     cursor: grab;
     user-select: none;
-    transition: transform 0.1s;
 }
 
 .reorder-item--code pre:active {
@@ -183,7 +182,7 @@ textarea.workbook-interaction {
 }
 
 .reorder-item--code:hover pre {
-    transform: translateY(-1px);
+    background: var(--color-gray-13);
 }
 
 .reorder-item-content {
@@ -543,7 +542,7 @@ textarea.workbook-interaction {
 }
 
 .matching-line:hover .matching-line__stroke {
-    stroke-width: 4;
+    stroke: var(--color-accent-strong);
 }
 
 .matching-board--dragging .matching-line__hit {
@@ -851,12 +850,11 @@ textarea.workbook-interaction {
 
 .sorting-item--active:hover {
     border-color: var(--color-accent-strong);
-    transform: translateY(-1px);
+    background: var(--color-button-hover);
 }
 
 .sorting-item--active:active {
     cursor: grabbing;
-    transform: translateY(0);
 }
 
 .sorting-item--upcoming {
