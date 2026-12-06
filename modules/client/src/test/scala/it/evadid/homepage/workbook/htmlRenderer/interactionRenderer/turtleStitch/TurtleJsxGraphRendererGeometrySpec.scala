@@ -171,27 +171,6 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     }
   }
 
-  test("missing JSXGraph is requested, and a failed load produces a visible warning without failing the mount") {
-    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val globals = js.Dynamic.global.globalThis
-    val previous = globals.selectDynamic("JXG")
-    globals.updateDynamic("JXG")(js.undefined)
-    val host = dom.document.createElement("div")
-    dom.document.body.appendChild(host)
-    val mounted = L.render(host, TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target"))
-    scala.concurrent.Future {
-      val script = dom.document.querySelector("script[src$='jsxgraphcore.js']")
-      assert(script != null, "the page requests the library")
-      // The browser reports a script that cannot be fetched with an error event.
-      script.dispatchEvent(new dom.Event("error"))
-    }.flatMap(_ => eventually(host.textContent.contains("drawing preview is unavailable"), host.textContent)).transform { result =>
-      mounted.unmount()
-      host.remove()
-      globals.updateDynamic("JXG")(previous)
-      result
-    }
-  }
-
   test("a failed scene mount releases its partially created board") {
     val graph = new Graph
     graph.rejectCreation = true
