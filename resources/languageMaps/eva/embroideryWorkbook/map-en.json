@@ -1,4 +1,6 @@
 {
+  "hexagonSpiralTitle": "Final task: A hexagon spiral",
+  "hexagonSpiralInstruction": "Recreate the spiral. Your block “hexagon” draws a hexagon with the given side length. Start with side length 200 and draw 70 hexagons. After each hexagon, move forward by 10 % of the side, turn 5° to the left and make the side 5 % smaller.",
   "hexagonTowerTitle": "Final task: A tower of hexagons",
   "hexagonTowerInstruction": "Draw three hexagons (side length 50) above one another. Their tips should touch.",
   "squareFlowerTitle": "A flower made of squares",

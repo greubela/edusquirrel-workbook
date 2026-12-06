@@ -1,4 +1,6 @@
 {
+  "hexagonSpiralTitle": "Tarea final: Una espiral de hexágonos",
+  "hexagonSpiralInstruction": "Reproduce la espiral. Tu bloque “hexagon” dibuja un hexágono con la longitud de lado indicada. Empieza con lado 200 y dibuja 70 hexágonos. Después de cada hexágono, avanza un 10 % del lado, gira 5° a la izquierda y haz el lado un 5 % más corto.",
   "hexagonTowerTitle": "Tarea final: Una torre de hexágonos",
   "hexagonTowerInstruction": "Dibuja tres hexágonos (lado 50), uno encima de otro. Sus vértices deben tocarse.",
   "squareFlowerTitle": "Una flor de cuadrados",

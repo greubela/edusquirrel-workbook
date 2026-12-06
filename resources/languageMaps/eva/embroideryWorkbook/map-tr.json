@@ -1,4 +1,6 @@
 {
+  "hexagonSpiralTitle": "Son görev: Altıgen sarmalı",
+  "hexagonSpiralInstruction": "Sarmalı yeniden oluştur. “hexagon” bloğun, verilen kenar uzunluğunda bir altıgen çizer. Kenar uzunluğu 200 ile başla ve 70 altıgen çiz. Her altıgenden sonra kenarın %10’u kadar ileri git, 5° sola dön ve kenarı %5 kısalt.",
   "hexagonTowerTitle": "Son görev: Altıgen kulesi",
   "hexagonTowerInstruction": "Üst üste üç altıgen çiz (kenar uzunluğu 50). Köşeleri birbirine değsin.",
   "squareFlowerTitle": "Karelerden bir çiçek",

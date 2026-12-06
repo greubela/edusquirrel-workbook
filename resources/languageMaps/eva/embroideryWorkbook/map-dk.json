@@ -1,4 +1,6 @@
 {
+  "hexagonSpiralTitle": "Afsluttende opgave: En sekskantspiral",
+  "hexagonSpiralInstruction": "Genskab spiralen. Din blok “hexagon” tegner en sekskant med den angivne sidelængde. Start med sidelængden 200, og tegn 70 sekskanter. Efter hver sekskant går du 10 % af siden frem, drejer 5° til venstre og gør siden 5 % kortere.",
   "hexagonTowerTitle": "Afslutning: Et tårn af sekskanter",
   "hexagonTowerInstruction": "Tegn tre sekskanter (sidelængde 50) oven på hinanden. Deres spidser skal røre hinanden.",
   "squareFlowerTitle": "En blomst af kvadrater",

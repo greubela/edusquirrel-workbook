@@ -1,4 +1,6 @@
 {
+  "hexagonSpiralTitle": "Tâche finale : Une spirale d’hexagones",
+  "hexagonSpiralInstruction": "Reproduis la spirale. Ton bloc « hexagon » dessine un hexagone de la longueur de côté donnée. Commence avec un côté de 200 et dessine 70 hexagones. Après chaque hexagone, avance de 10 % du côté, tourne de 5° vers la gauche et rends le côté 5 % plus court.",
   "hexagonTowerTitle": "Pour finir : une tour d’hexagones",
   "hexagonTowerInstruction": "Dessine trois hexagones (côté 50) les uns au-dessus des autres. Leurs pointes doivent se toucher.",
   "squareFlowerTitle": "Une fleur de carrés",

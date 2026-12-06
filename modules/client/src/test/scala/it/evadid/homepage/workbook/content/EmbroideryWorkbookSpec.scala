@@ -258,6 +258,39 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
   }
 
+  test("the custom blocks section ends with a spiral of 70 shrinking, turning hexagons") {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
+    val task = workbook.allChildrenFullSubtree.collectFirst {
+      case task: ProgrammingExercise if task.elementId == "embroidery-hexagon-spiral" => task
+    }.get
+    val finalContainer = workbook.sections(3).groupElements.last.asInstanceOf[ExerciseContainer]
+    assertEquals(finalContainer.containerContent.last, task)
+    val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
+    val hexagons = target.renderLines.grouped(7).toSeq
+    assertEquals(hexagons.size, 70)
+    hexagons.zipWithIndex.foreach { (lines, index) =>
+      val side = 200 * math.pow(0.95, index)
+      lines.take(6).foreach(line =>
+        assertEqualsDouble(math.hypot(line.end.x - line.start.x, line.end.y - line.start.y), side, 1e-6))
+      assertEqualsDouble(math.hypot(lines(6).end.x - lines(6).start.x, lines(6).end.y - lines(6).start.y), side / 10, 1e-6)
+    }
+    val solution = "def hexagon(side):\n    for _ in range(6):\n        forward(side)\n        left(60)\n\n" +
+      "side = 200.0\nfor i in range(70):\n    hexagon(side)\n    forward(side / 10)\n    left(5)\n    side = side * 0.95\n"
+    val source = ProgrammingState.fromRaw(solution, Python, task.defaultValue.availableDependencies)
+    for {
+      correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>
+        Future.traverse(task.gradingElements)(_.gradeStateSafe(state, true, UpdateImportance.MAJOR,
+          ExecutionContextInformation.default)))
+      turned <- grades(task, solution.replace("left(5)", "left(10)"))
+      initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
+        UpdateImportance.MAJOR, ExecutionContextInformation.default))
+    } yield {
+      correct.foreach(results => assert(results.forall(_.gradingStatus.isCorrect), clues(results.map(_.gradingStatus))))
+      assert(turned.exists(!_.isCorrect))
+      assert(initial.exists(!_.gradingStatus.isCorrect))
+    }
+  }
+
   test("the section ends with three point-up hexagons touching only at their tips") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
     val task = workbook.allChildrenFullSubtree.collectFirst {

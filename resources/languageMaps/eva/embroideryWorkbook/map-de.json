@@ -1,4 +1,6 @@
 {
+  "hexagonSpiralTitle": "Abschlussaufgabe: Eine Sechseck-Spirale",
+  "hexagonSpiralInstruction": "Programmiere die Spirale nach. Dein Block „hexagon“ zeichnet ein Sechseck mit der angegebenen Seitenlänge. Beginne mit Seitenlänge 200 und zeichne 70 Sechsecke. Gehe nach jedem Sechseck 10 % der Seitenlänge vorwärts, drehe dich um 5° nach links und mache die Seite 5 % kürzer.",
   "hexagonTowerTitle": "Abschluss: Ein Turm aus Sechsecken",
   "hexagonTowerInstruction": "Zeichne drei Sechsecke (Seite 50) übereinander. Ihre Spitzen sollen sich berühren.",
   "squareFlowerTitle": "Eine Blume aus Quadraten",

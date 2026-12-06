@@ -159,6 +159,25 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/hexagonTowerInstruction")))
   }
 
+  private def hexagonSpiralExercise: ProgrammingExercise = {
+    val rules = ProgrammingEditorConfig(
+      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Functions, ProgramStructure.Variables,
+        ProgramStructure.Operators),
+      allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown", "clear").map(BeCallableReference.turtle)))
+    val start = ProgrammingState.fromRaw(
+      "def hexagon(side):\n    for _ in range(6):\n        forward(side)\n        left(60)\n\nhexagon(200)\n",
+      Python, Set(KnownDependencies.turtle)).toSnapStructured
+    def hexagon(side: Double) = Seq.fill(6)(Seq(TurtleCommand.Forward(side), TurtleCommand.Left(60.0))).flatten
+    // Round numbers for 7th graders: 10 % along the side, 5 degrees and 5 % smaller keep each new hexagon's corners
+    // within about 0.1 % of a side from the previous hexagon's sides, so they look as if they touch.
+    val sides = Iterator.iterate(200.0)(_ * 0.95).take(70).toSeq
+    val target = TurtleGraphic(sides.flatMap(side =>
+      hexagon(side) ++ Seq(TurtleCommand.Forward(side / 10), TurtleCommand.Left(5.0))))
+    ProgrammingExercise.recreateTurtleShape("embroidery-hexagon-spiral", start, target,
+      editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/hexagonSpiralInstruction")))
+  }
+
   private lazy val firstSection: WorkbookSection = {
     section(
       "Section1",
@@ -291,7 +310,9 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
 
         contentDisplay("embroideryWorkbook/recreateShapeWithBlocksTask"),
         createRecreateShapeUploadInteraction("houses_larger"),
-      ))
+      )),
+      container("embroideryWorkbook/hexagonSpiralTitle", List(
+        contentDisplay("embroideryWorkbook/hexagonSpiralInstruction"), hexagonSpiralExercise))
     ))
 
   private lazy val fourthSection: WorkbookSection =
