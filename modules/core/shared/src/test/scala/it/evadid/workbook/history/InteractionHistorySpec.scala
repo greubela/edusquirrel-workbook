@@ -68,7 +68,7 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(history().cleanedHistory(), history())
   }
 
-  test("of answers given at the same time, the one with the greater event ID is the latest, with exactly its feedback") {
+  test("of equally important answers given at the same time, the one with the greater event ID is the latest, with exactly its feedback") {
     val tieA = answer("tieA", 5)
     val tieB = answer("tieB", 5)
     val (later, earlier) = if tieA.eventId.value > tieB.eventId.value then ("tieA", "tieB") else ("tieB", "tieA")
@@ -195,6 +195,15 @@ class InteractionHistorySpec extends FunSuite {
       hintStarted("a", 5), answer("b", 6, MAJOR)).cleanedHistory()
     assertEquals(committed.answerEvents.map(_.newState), Set("a", "b"))
     assertEquals(values(committed.events.values), refs("a", "b"), "in-flight feedback of retained answers stays")
+  }
+
+  test("of answers recorded at the same time, the more important one is the latest") {
+    // Scala.js's millisecond clock gives a draft and the answer recorded right after it the same time.
+    val committed = history(answer("typing", 1, TEMPORARY), answer("wrong", 1))
+    assertEquals(committed.latestAnswer, Some(InteractionState("wrong", MINOR, t(1))))
+    assertEquals(committed.cleanedHistory().answerStates, Set(InteractionState("wrong", MINOR, t(1))), "the draft is superseded")
+    assertEquals(history(answer("typing", 1, TEMPORARY), answer("wrong", 1), answer("wrong", 1, MAJOR)).cleanedHistory().answerStates,
+      Set(InteractionState("wrong", MAJOR, t(1))))
   }
 
   test("cleaning drops an answer's entry that the same answer with a higher importance supersedes") {
