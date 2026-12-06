@@ -104,13 +104,15 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     val grader = GatedGrader(FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
     val exercise = textExercise(grader)
     val answers = offline(exercise)
-    answers.setStateFromUserInteraction(exercise, "typing", UpdateImportance.TEMPORARY)
+    // All at the same time, as Scala.js's millisecond clock may record them: the more important answer is the latest.
+    val at = Instant.now()
+    answers.setStateFromUserInteraction(exercise, "typing", UpdateImportance.TEMPORARY, at)
     assertEquals(grader.graded.now(), Vector.empty, "a temporary answer is not graded automatically")
-    answers.setStateFromUserInteraction(exercise, "wrong", UpdateImportance.MINOR)
+    answers.setStateFromUserInteraction(exercise, "wrong", UpdateImportance.MINOR, at)
     grader.gate("wrong").success(())
     answers.feedback(exercise).getOrCalculateGrading().map { _ =>
       answers.updateHistory(exercise)(identity)
-      answers.setStateFromUserInteraction(exercise, "wrong", UpdateImportance.MAJOR)
+      answers.setStateFromUserInteraction(exercise, "wrong", UpdateImportance.MAJOR, at)
       assertEquals(grader.graded.now(), Vector("wrong"), "grading events and a new importance of the same answer start nothing")
       assert(answers.currentHistory(exercise).answerEvents.forall(_.newState != "typing"), "the superseded temporary answer is gone")
       assert(answers.currentHistory(exercise).gradingEvents.forall(about(_, "wrong")))
