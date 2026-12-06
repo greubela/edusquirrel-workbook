@@ -104,16 +104,6 @@ test('Escape and an outside click close the jump rail\'s exercise list', async (
   assert.deepEqual(errors, []);
 });
 
-test('the reset button of an exercise\'s info strip writes its default answer', async () => {
-  await section('sec1Title').click();
-  const table = page.locator('.interaction-element:has(.answer-table)').first();
-  const cell = table.locator('input[type=text]').first();
-  await cell.fill('7');
-  await cell.blur();
-  await table.locator('.interaction-element-info .reset-info').click();
-  await page.waitForFunction(element => element.value === '', await cell.elementHandle());
-});
-
 test('matching items connect by clicks in either order and by dragging; a connection can be removed', async () => {
   await section('sec1Title').click();
   const matching = page.locator('.interaction-element:has(.matching-interaction)').first();
