@@ -1,11 +1,14 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+
+import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.elements.display.ResourceLocation
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.MaxCommandUsage
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
@@ -14,7 +17,7 @@ import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.matching.{MatchingContent, LikertScaleInteraction, MatchingInteraction}
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingReasonInteraction, SortingReasonItem}
 import upickle.default.*
@@ -27,7 +30,7 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava, ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader, SortListExercise, SortingMethod}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
@@ -37,6 +40,11 @@ import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
 
 class WorkbookElementSerializableRoundTripSpec extends FunSuite {
+  private def shapeGrader(exercise: ProgrammingExercise): it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =
+    exercise.gradingElements.collectFirst {
+      case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader => grader
+    }.get
+
   import it.evadid.workbook.elements.display.{WorkbookImageElement, LabeledWorkbookElement}
   import LabeledWorkbookElement.{WorkbookLabel, HintLabel}
   import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection, ExerciseContainer}
@@ -51,8 +59,8 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   private def content(id: String) = LanguageMapContentId(id)
   private val lineGraphic = TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")
-  private val twoForwards = MaxCommandUsage(occurrencesInCode = Map("forward" -> 2))
-  private val turtleConfig = RecreateTurtleDidacticConfig.defaultDidacticConfig.copy(maxCommandUsage = twoForwards)
+  private val twoForwards = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
+  private val turtleConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = twoForwards)
 
   private val elements: List[WorkbookElement] = {
     val reorder = ReorderInteraction.ReorderCodeInteraction(
@@ -97,13 +105,11 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       it.evadid.workbook.elements.structure.ExerciseGroup("group", List(image, input)),
       image, Slideshow("slideshow", List(image)),
       GptInteractionElement("gpt", input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
-      TurtleStitchExploreProjectElement("turtle-explore", special),
+      ProgrammingExercise.exploreProject("turtle-explore", special),
       TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy", special),
-      TurtleRecreateShapeInteraction("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, customExerciseConfig = Some(RecreateTurtleDidacticConfig.defaultForPalette(ProgrammingEditorPalette.Embroidery).copy(maxCommandUsage = twoForwards)),
-        dependencies = Set(KnownDependencies.turtle)),
-      ProgrammingExercise("programming", Some(SampleBeTest("assert True")), ProgrammingEditorPalette.Embroidery, Some(special),
-        dependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText)),
-      ProgrammingExerciseFullJava("java", Some(SampleBeTest("assert False")), dependencies = Set(KnownDependencies.fetchText)),
+      ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards) .copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
+      ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(SampleBeTest("assert True").graders)),
+      ProgrammingExercise.java("java", graders = ProgrammingGraders(SampleBeTest("assert False").graders, None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
       SortListExercise("sort", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), Set(KnownDependencies.fetchText)),
@@ -121,9 +127,9 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       WorkbookSubmissionElement("submission-1"),
       reorder,
       ReorderInteraction.ReorderMapIdInteraction("reorder-map-1", List(content("line/one"), content("line/two")), 9),
-      MatchingInteraction("matching-1", Some(content("matching/task")), List(content("left/one"), content("left/two")),
-        List(content("right/one"), content("right/two"), content("right/three")), Some(List(2, 0))),
-      MatchingInteraction("matching-ungraded", None, List(content("left/one")), List(content("right/one")), None),
+      MatchingInteraction("matching-1", Some(content("matching/task")), List(content("left/one"), content("left/two")).map(MatchingContent.Text.apply),
+        List(content("right/one"), content("right/two"), content("right/three")).map(MatchingContent.Text.apply), Some(List(2, 0))),
+      MatchingInteraction("matching-ungraded", None, List(MatchingContent.Text(content("left/one"))), List(MatchingContent.Text(content("right/one"))), None),
       LikertScaleInteraction("likert-1", Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       CodeTaskToggleInteraction("toggle-1", reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
@@ -174,16 +180,16 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
 
   test("turtle definitions default to stroke grading without changing their saved source") {
     val source = ProgrammingState.fromRaw(" \r\nforward(10)\n\t ", Python)
-    val original = TurtleRecreateShapeInteraction("turtle-default-policy", source, lineGraphic, customExerciseConfig = Some(turtleConfig))
+    val original = ProgrammingExercise.recreateTurtleShape("turtle-default-policy", source, lineGraphic, editorConfig = turtleConfig)
     val serialized = original.toSerialized
     val legacy = serialized.copy(allConstructorFields = serialized.allConstructorFields - "comparisonPolicy")
     assert(!legacy.allConstructorFields.contains("comparisonPolicy"))
-    val restored = WorkbookElementFactory.parse(legacy).asInstanceOf[TurtleRecreateShapeInteraction]
-    assertEquals(restored.comparisonPolicy, TurtleDrawingPolicy.Strokes)
+    val restored = WorkbookElementFactory.parse(legacy).asInstanceOf[ProgrammingExercise]
+    assertEquals(shapeGrader(restored).comparisonPolicy, TurtleDrawingPolicy.Strokes)
     assertEquals(restored.elementId, original.elementId)
-    assertEquals(restored.initProgram, source)
-    assertEquals(restored.desiredResult, original.desiredResult)
-    assertEquals(restored.exerciseConfig.maxCommandUsage, original.exerciseConfig.maxCommandUsage)
+    assertEquals(restored.initProgram, original.initProgram)
+    assertEquals(shapeGrader(restored).desiredResult, shapeGrader(original).desiredResult)
+    assertEquals(restored.editorConfig.maxCommandUsage, original.editorConfig.maxCommandUsage)
     assertEquals(restored.interactionFormat.stateSerializer.serialize(source), original.interactionFormat.stateSerializer.serialize(source))
   }
 
@@ -201,20 +207,19 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       policy <- TurtleDrawingPolicy.values
       source <- sources
     } do {
-      val original = TurtleRecreateShapeInteraction(s"turtle-policy-$policy", source, lineGraphic,
-        customExerciseConfig = Some(turtleConfig), comparisonPolicy = policy)
-      val explicit = original.toSerialized.withElementAddedAs("comparisonPolicy", policy)
+      val original = ProgrammingExercise.recreateTurtleShape(s"turtle-policy-$policy", source, lineGraphic, comparisonPolicy = policy, editorConfig = turtleConfig)
+      val explicit = original.toSerialized
       val restoredDefinitions = List(
         WorkbookElementFactory.parse(explicit),
         WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(original)),
         WorkbookElementFactory.serializerConstructorLike.deserialize(original.toStringConstructorLike))
       restoredDefinitions.foreach { element =>
-        val restored = element.asInstanceOf[TurtleRecreateShapeInteraction]
+        val restored = element.asInstanceOf[ProgrammingExercise]
         assertEquals(restored, original)
         assertEquals(restored.elementId, original.elementId)
-        assertEquals(restored.comparisonPolicy, policy)
-        assertEquals(restored.initProgram, source)
-        assertEquals(restored.defaultValue, source.updateDependencies(_ ++ original.dependencies), "the draft gains only the dependencies")
+        assertEquals(shapeGrader(restored).comparisonPolicy, policy)
+        assertEquals(restored.initProgram, original.initProgram)
+        assertEquals(restored.defaultValue, source.updateDependencies(_ ++ original.defaultValue.availableDependencies), "the draft gains only the dependencies")
         val saved = original.interactionFormat.stateSerializer.serialize(source)
         assertEquals(restored.interactionFormat.stateSerializer.serialize(source), saved)
         assertEquals(restored.interactionFormat.stateSerializer.deserialize(saved), source)
@@ -230,22 +235,22 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
         |    static void linie(double length) { Turtle.forward(length); }
         |    public static void main(String[] args) { linie(10); }
         |}""".stripMargin, Java)
-    val stock = TurtleRecreateShapeInteraction("turtle-suite", source, lineGraphic)
+    val stock = ProgrammingExercise.recreateTurtleShape("turtle-suite", source, lineGraphic)
     val grader = ProgrammingUnitTestGrader("draw-line", """assert run_function("linie", [10])["commands"] == [["forward", 10]]""",
       importance = OPTIONAL_TEST, publicDescription = Some(content("turtle/draw-line")),
       publishProgramObservation = true, publishInvocationArguments = true, publishCommandComparison = true,
       sharedProgram = true)
-    val withSuite = stock.copy(testSuite = Some(ProgrammingTestSuite(List(grader))))
+    val withSuite = stock.copy(graders = stock.graders.copy(availableGraders = stock.graders.availableGraders :+ grader))
 
     assert(!stock.toSerialized.allConstructorFields.contains("testSuite"))
-    assertEquals(withSuite.gradingElements, stock.gradingElements :+ grader)
+    assertEquals(withSuite.graders.availableGraders, stock.graders.availableGraders :+ grader)
     List(stock, withSuite).foreach { exercise =>
       val json = WorkbookElementFactory.serializerRefBasedJson
       val restored = List(
         json.deserialize(json.serialize(exercise)),
         WorkbookElementFactory.serializerConstructorLike.deserialize(exercise.toStringConstructorLike))
       restored.foreach { definition =>
-        val turtle = definition.asInstanceOf[TurtleRecreateShapeInteraction]
+        val turtle = definition.asInstanceOf[ProgrammingExercise]
         assertEquals(turtle, exercise)
         assertEquals(turtle.gradingElements, exercise.gradingElements)
       }
@@ -253,12 +258,16 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   }
 
   test("invalid turtle definition comparison policies do not fall back to stroke grading") {
-    val original = TurtleRecreateShapeInteraction("turtle-invalid-policy", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)
+    val original = ProgrammingExercise.recreateTurtleShape("turtle-invalid-policy", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic)
     List[ujson.Value](ujson.Str("Other"), ujson.Null, ujson.Num(1), ujson.Bool(true), ujson.Obj()).foreach { policy =>
-      val invalid = original.toSerialized.withMapAdded(Map("comparisonPolicy" -> policy))
+      val group = upickle.default.writeJs(original.graders)
+      val checks = group("availableGraders").arr.toVector
+      val invalidShape = ujson.Obj.from(checks.head.obj.toMap.updated("comparisonPolicy", policy))
+      val fields = ujson.Obj.from(group.obj.toMap.updated("availableGraders", ujson.Arr.from(invalidShape +: checks.tail)))
+      val invalid = original.toSerialized.withMapAdded(Map("graders" -> fields))
       val error = intercept[SerializedException](WorkbookElementFactory.parse(invalid))
       assert(error.msg.contains("turtle-invalid-policy"))
-      assert(error.msg.contains("comparisonPolicy"))
+      assert(error.msg.contains("graders"))
       assert(error.msg.contains("because:"))
       assert(error.cause.nonEmpty)
     }

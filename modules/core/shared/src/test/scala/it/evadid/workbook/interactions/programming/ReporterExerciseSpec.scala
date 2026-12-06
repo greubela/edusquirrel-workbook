@@ -8,7 +8,7 @@ import it.evadid.workbook.support.OfflineController
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.BlockDefinition
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockType
@@ -47,7 +47,7 @@ class ReporterExerciseSpec extends FunSuite {
   }
 
   test("the exercise interaction grades a student's reporter answer from its history") {
-    val interaction = TurtleRecreateShapeInteraction("reporter-square", ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), square)
+    val interaction = ProgrammingExercise.recreateTurtleShape("reporter-square", ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), square)
     val answers = OfflineController.of(interaction)
     answers.setStateFromUserInteraction(interaction, answer.toSnapStructured, MAJOR)
     // The edit's automatic grading skips the shape grader; the requested one after it runs it.
@@ -56,6 +56,5 @@ class ReporterExerciseSpec extends FunSuite {
       assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Correct)
     }
   }
-
 
 }

@@ -1,5 +1,7 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
@@ -34,7 +36,7 @@ import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
 import it.evadid.workbook.interactions.blockchain.Sha256Interaction
 import it.evadid.workbook.interactions.blockchain.BlockchainInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleRecreateShapeInteraction, TurtleStitchExploreProjectElement, TurtleStitchRecreateShapeInteractionLegacy}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleStitchRecreateShapeInteractionLegacy}
 import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
@@ -158,12 +160,9 @@ object WorkbookElementFactory {
     "WorkbookSection" -> WorkbookSection.factory,
     "ExerciseContainer" -> ExerciseContainer.factory,
     "Slideshow" -> Slideshow.factory,
-    "TurtleRecreateShapeInteraction" -> TurtleRecreateShapeInteraction.factory,
-    "TurtleStitchExploreProjectElement" -> TurtleStitchExploreProjectElement.factory,
     "TurtleStitchRecreateShapeInteractionLegacy" -> TurtleStitchRecreateShapeInteractionLegacy.factory,
     "SqlCommandExercise" -> SqlCommandExercise.factory,
     "ProgrammingExercise" -> ProgrammingExercise.factory,
-    "ProgrammingExerciseFullJava" -> ProgrammingExerciseFullJava.factory,
     "SortListExercise" -> SortListExercise.factory,
     //  "FileBasedImageElement" -> ImageElement.FileBasedImageElement.factory,
     "LanguageMapBasedWorkbookImageElement" -> LanguageMapBasedWorkbookImageElement.factory

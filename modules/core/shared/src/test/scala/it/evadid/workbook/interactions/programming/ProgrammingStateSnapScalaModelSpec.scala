@@ -8,7 +8,6 @@ import upickle.default.*
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
 
 class ProgrammingStateSnapStructuredSpec extends FunSuite {
   // Snap 11 / TurtleStitch serializer vocabulary, including fields the legacy client mapper drops.

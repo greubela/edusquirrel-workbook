@@ -1,4 +1,6 @@
 {
+  "ProgrammingEditor-ProjectLoading": "Loading project …",
+  "ProgrammingEditor-ProjectLoadError": "The provided project could not be loaded.",
   "ProgrammingEditor-HintNoChange": "I don’t have another hint for this version.",
   "CodeTaskToggle-BeginnerMode": "Beginner",
   "CodeTaskToggle-AdvancedMode": "Advanced",
@@ -22,7 +24,6 @@
   "Editor-OpenEditor": "Open Editor",
   "ProgrammingEditor-Canvas": "Your program",
   "ProgrammingEditor-TurtleOutput": "Turtle output",
-  "ProgrammingEditor-StaticPreview": "Static preview",
   "TextEditor-Placeholder": "Insert Text here",
   "ChatEditor-SendButton": "Send",
   "ChatEditor-InputPlaceholder": "Type Question here",

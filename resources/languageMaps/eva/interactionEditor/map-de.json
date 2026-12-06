@@ -1,4 +1,6 @@
 {
+  "ProgrammingEditor-ProjectLoading": "Projekt wird geladen …",
+  "ProgrammingEditor-ProjectLoadError": "Das bereitgestellte Projekt konnte nicht geladen werden.",
   "ProgrammingEditor-HintNoChange": "Zu diesem Stand habe ich keinen weiteren Hinweis.",
   "CodeTaskToggle-BeginnerMode": "Anfänger",
   "CodeTaskToggle-AdvancedMode": "Fortgeschritten",
@@ -21,7 +23,6 @@
   "SortingReasonEditor-Confirm": "Begründung bestätigen",
   "ProgrammingEditor-Canvas": "Dein Programm",
   "ProgrammingEditor-TurtleOutput": "Turtle-Ausgabe",
-  "ProgrammingEditor-StaticPreview": "Statische Vorschau",
   "Editor-OpenEditor": "Editor öffnen",
   "TextEditor-Placeholder": "Text hier eingeben",
   "ChatEditor-SendButton": "Absenden",

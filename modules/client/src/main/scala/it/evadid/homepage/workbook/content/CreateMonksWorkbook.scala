@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.workbook.elements.display.ResourceLocation
 
@@ -17,16 +19,14 @@ import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBased
 import it.evadid.workbook.elements.display.WorkbookSubmissionElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
-import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingContent, MatchingInteraction}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
-import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell}
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
-
 
 /** Recursion workbook "Die Mönche von Mons Komputarius".
  *
@@ -103,8 +103,8 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
    */
   private def matching(id: String, categories: List[String], answers: List[String]): MatchingInteraction = {
     require(answers.forall(categories.contains), s"Unknown category in $id")
-    MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => lm(s"${stem(id)}Row$i")).toList,
-      categories.map(c => lm("recursionRole" + c.capitalize)), Some(answers.map(categories.indexOf)))
+    MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => MatchingContent.Text(lm(s"${stem(id)}Row$i"))).toList,
+      categories.map(c => MatchingContent.Text(lm("recursionRole" + c.capitalize))), Some(answers.map(categories.indexOf)))
   }
 
   /** Free-input table. A cell lists accepted spellings separated by `|`; `columns` and `rowHeader` are full
@@ -126,8 +126,10 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
    * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String, tests: Option[ProgrammingTestSuite] = None,
                          policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
-    List(text(lead), TurtleRecreateShapeInteraction("monks-" + id, ProgrammingStateTextBased.fromRaw(EditorCode(id), Java),
-      editorTarget(id), comparisonPolicy = policy, customExerciseConfig = Some(EditorConfig), instructionText = Some(lm(lead)), testSuite = tests))
+    List(text(lead), ProgrammingExercise.recreateTurtleShape(
+      "monks-" + id, ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), editorTarget(id),
+      comparisonPolicy = policy, editorConfig = EditorConfig,
+      graders = ProgrammingGraders(tests.toSeq.flatMap(_.graders)), instructionText = Some(lm(lead))))
 
   private def snowflakeTests: ProgrammingTestSuite = {
     import ProgrammingUnitTestGrader.DrawingTest
@@ -241,8 +243,8 @@ object CreateMonksWorkbook {
   /** Learners work in Snap!, Python or Java. */
   val EditorLanguages: List[AppLanguage.ProgrammingLanguage] = List(AppLanguage.SnapLanguage, AppLanguage.Python, AppLanguage.Java)
 
-  val EditorConfig: RecreateTurtleDidacticConfig = RecreateTurtleDidacticConfig.defaultForPalette(ProgrammingEditorPalette.PythonCompatibleSnap)
-    .copy(restrictEditorToLanguages = EditorLanguages)
+  val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig()
+    .copy(allowedLanguages = EditorLanguages)
 
   /** One slide: a key image plus the lines shown below it (dialogue prefixed with the speaker in the text, or a
    * short narration). Several beats of the story are aggregated into one slide so the stories stay short.
@@ -324,7 +326,6 @@ object CreateMonksWorkbook {
         |        zeichnePyramide(3);
         |    }
         |"""
-
 
     private val byTask: Map[String, String] = Map(
       "e1" -> program(

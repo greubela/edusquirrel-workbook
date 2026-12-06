@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import com.raquo.laminar.api.L.*
@@ -23,10 +25,10 @@ class EvaEditorSpec extends EditorDomSuite {
     import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
     import it.evadid.workbook.control.InteractionSignals.*
     import it.evadid.workbook.history.events.AnswerRestoredEvent
-    import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
     import it.evadid.workbook.sync.UpdateImportance
 
-    val exercise = ProgrammingExercise("reset-program")
+    val exercise = ProgrammingExercise.free("reset-program")
     inOpenWorkbook(exercise) {
       val start = java.time.Instant.now().minusSeconds(60)
       val written = Seq("print(1)", "print(2)").map(ProgrammingStateTextBased.fromRaw(_, Python))

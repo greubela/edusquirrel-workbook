@@ -144,6 +144,32 @@ test('the Snap! editor opens with its blocks in the display language', async () 
   });
 });
 
+test('exercise permissions also govern search and imported custom-block templates', async () => {
+  const palette = await page.evaluate(() => {
+    const ide = snapLanguageEditor;
+    const sprite = ide.currentSprite;
+    const items = sprite.blockTemplates('Blocks');
+    const definition = new CustomBlockDefinition('forbiddenPaletteHelper');
+    definition.category = ide.currentCategory;
+    definition.isGlobal = true;
+    ide.stage.globalBlocks.push(definition);
+    try {
+      return {
+        selectors: items.filter(item => item?.selector).map(item => item.selector),
+        makeBlock: items.some(item => item?.gdpMakeBlock),
+        search: sprite.blocksMatching('', false, undefined, ['forbiddenPaletteVariable'])
+          .map(block => block.selector).filter(Boolean),
+        custom: sprite.freshPalette(ide.currentCategory).contents.children
+          .some(block => block.isCustomBlock && block.definition === definition)
+      };
+    } finally { ide.stage.globalBlocks.splice(ide.stage.globalBlocks.indexOf(definition), 1); }
+  });
+  assert(palette.selectors.includes('forward') && palette.selectors.includes('doRepeat'));
+  assert.equal(palette.makeBlock, false);
+  assert(palette.search.every(selector => palette.selectors.includes(selector)), JSON.stringify(palette.search));
+  assert.equal(palette.custom, false, 'a forbidden helper stays in the project but is not offered as a template');
+});
+
 test('the editor and its side panel do not overlap at desktop and narrow widths', async () => {
   const originalViewport = page.viewportSize();
   for (const width of [1280, 760]) {

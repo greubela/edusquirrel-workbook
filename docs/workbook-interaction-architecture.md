@@ -61,8 +61,8 @@ the button opening the editor below (`AtomarLineRendering.editorCard`, or `edito
 line holding only that card). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
-beside the grading side panel with the task and the exercise's side cards. Renderers supply only Eva's
-configuration, the task text and their cards.
+beside the grading side panel with the task and the exercise's side cards. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
+configuration from shared rules and composes task-specific cards.
 
 Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
@@ -88,6 +88,13 @@ Decide explicitly which incomplete drafts are saved: QR keeps invalid text local
 answer tables save entered strings, and the programming structure editors save only
 [committed drafts](code-component-editor-commits.md).
 
+`MatchingInteraction` accepts `MatchingContent.Text`, `.Program` and `.Drawing` items on
+either side. Programs carry a `ProgrammingState` and use the shared read-only `CodeView`;
+drawings carry a `TurtleGraphic` and use the shared `TurtleJsxGraphRenderer` panel. Both have translated
+labels. The surrounding item owns selection and dragging. Several programs can match the
+same drawing, and unused right-hand items act as distractors. Histories still store only
+connection indices; adding graphical content changes no answer format.
+
 ## Grading and scaffolding
 
 An interaction attaches independent `WorkbookInteractionGrader[T, GA]` checks and
@@ -102,6 +109,12 @@ grading was requested (the check button) or when its `runningBehavior` (`RUN_ALW
 Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
 automatically. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. Programming exercises share `ProgrammingHintScaffolder`.
+Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
+and optional public task ID for hints. The runtime scaffolder is derived from
+that value and the exercise's initial answer; it is not persisted in the
+configuration. The unified model adds usage-limit checks and a permission grader after
+the supplied task checks. Existing drawing and turtle-limit grader identities remain stable.
+Permission diagnostics alone do not establish task completion and are excluded from LLM hint evidence.
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without
@@ -145,7 +158,7 @@ Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected 
 | Example | Architectural pattern |
 | --- | --- |
 | [QR](qr-code-interaction.md) | Shared requirements, bound preview and standalone fullscreen editor |
-| [Turtle recreation](embroidery-preview-workbook.md) | `TurtleRecreateShapeInteraction` owns a program and target drawing; the renderer composes the programming editor and comparison preview |
+| [Turtle recreation](embroidery-preview-workbook.md) | `ProgrammingExercise.recreateTurtleShape` supplies a shape grader to the shared programming model and renderer; see [programming exercises](programming-exercises.md) |
 | Text feedback | Inline text editor and standard hint controls; see [the model](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala) and [renderer](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala) |
 
 The text-feedback example is in the test workbook's “Text answers with hints and AI

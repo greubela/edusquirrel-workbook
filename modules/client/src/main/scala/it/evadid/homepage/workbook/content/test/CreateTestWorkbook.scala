@@ -1,12 +1,15 @@
 package it.evadid.homepage.workbook.content.test
 
+import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+
+import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.elements.display.ContentDisplay
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{MaxCommandUsage, RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy}
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
@@ -17,10 +20,9 @@ import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingExercise, ProgrammingExerciseFullJava}
+
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic.*
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequirements}
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -105,45 +107,24 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
       // 1
       ContentDisplay("instr-test-01",
         LanguageMapContentId("testWorkbook/sec1Instr1")),
-      TurtleRecreateShapeInteraction(
-        "turtle-recreate-1",
-        ProgrammingStateSnapStructured.mini.toBeExpression,
-        exp1,
-        TurtleDrawingPolicy.Strokes,
-        Some(RecreateTurtleDidacticConfig(
-          List(SnapLanguage, Python, Java, EvaLanguage),
-          ProgrammingEditorPalette.BeginnerTurtle,
-          MaxCommandUsage(occurrencesInCode = Map("forward" -> 5))
-        ))
-      ),
+      ProgrammingExercise.recreateTurtleShape("turtle-recreate-1", ProgrammingStateSnapStructured.mini.toBeExpression, exp1, comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 5)))),
       // 2
       ContentDisplay("instr-test-02",
         LanguageMapContentId("testWorkbook/sec1Instr2")),
-      TurtleRecreateShapeInteraction(
-        "Turtle-Recreate-2",
-        ProgrammingStateSnapStructured.mini.toBeExpression,
-        exp2,
-        TurtleDrawingPolicy.Strokes,
-        Some(RecreateTurtleDidacticConfig(
-          List(SnapLanguage, Python, Java, EvaLanguage),
-          ProgrammingEditorPalette.BeginnerTurtle,
-          MaxCommandUsage(occurrencesInCode = Map("forward" -> 2))
-        ))
-      )
+      ProgrammingExercise.recreateTurtleShape("Turtle-Recreate-2", ProgrammingStateSnapStructured.mini.toBeExpression, exp2, comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))))
     ))
     val cont2 = container("testWorkbook/Sec1Cont1", List(
       // 3
       ContentDisplay("instr-test-03",
         LanguageMapContentId("testWorkbook/sec1Instr3")),
-      ProgrammingExercise("prog-1", editorPalette = ProgrammingEditorPalette.BeginnerTurtle),
+      ProgrammingExercise.free("prog-1", editorConfig = ProgrammingEditorConfig.beginnerTurtle),
 
       // 4
       ContentDisplay("instr-test-04",
         LanguageMapContentId("testWorkbook/sec1Instr4")),
 
       ContentDisplay("java-square-pilot-instructions", javaSquareInstructions),
-      ProgrammingExerciseFullJava("java-square-pilot", startingProgram =
-        ProgrammingState.fromRaw(startingProgramJava, Java), hintTask = Some(javaSquareInstructions))
+      ProgrammingExercise.java("java-square-pilot", initProgram = ProgrammingState.fromRaw(startingProgramJava, Java), graders = ProgrammingGraders(Seq.empty, Some(javaSquareInstructions)))
     ))
 
     section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](

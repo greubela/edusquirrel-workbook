@@ -179,17 +179,12 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val host = dom.document.createElement("div")
     dom.document.body.appendChild(host)
     val mounted = L.render(host, TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target"))
-    def settled(remaining: Int): scala.concurrent.Future[Unit] =
-      if host.textContent.contains("unavailable") || remaining == 0 then scala.concurrent.Future.unit
-      else scala.concurrent.Future(()).flatMap(_ => settled(remaining - 1))
     scala.concurrent.Future {
       val script = dom.document.querySelector("script[src$='jsxgraphcore.js']")
       assert(script != null, "the page requests the library")
       // The browser reports a script that cannot be fetched with an error event.
       script.dispatchEvent(new dom.Event("error"))
-    }.flatMap(_ => settled(20)).map { _ =>
-      assert(host.textContent.contains("drawing preview is unavailable"), host.textContent)
-    }.transform { result =>
+    }.flatMap(_ => eventually(host.textContent.contains("drawing preview is unavailable"), host.textContent)).transform { result =>
       mounted.unmount()
       host.remove()
       globals.updateDynamic("JXG")(previous)

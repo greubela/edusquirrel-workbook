@@ -13,7 +13,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
  * @param expected the index of the correct category for every left item; `None` leaves the task ungraded
  */
 case class MatchingInteraction(override val elementId: String, instruction: Option[LanguageMapContentId],
-                               left: Seq[LanguageMapContentId], right: Seq[LanguageMapContentId],
+                               left: Seq[MatchingContent], right: Seq[MatchingContent],
                                expected: Option[Seq[Int]])
   extends WorkbookInteractionElement[MatchingInteractionFormat.type] {
 
@@ -50,8 +50,8 @@ object MatchingInteraction {
     override def finishDeserialization(e: WorkbookElementSerializable): MatchingInteraction =
       MatchingInteraction(e.elementId,
         e.getElementAs[Option[LanguageMapContentId]]("instruction"),
-        e.getElementAs[Seq[LanguageMapContentId]]("left"),
-        e.getElementAs[Seq[LanguageMapContentId]]("right"),
+        e.getElementAs[Seq[MatchingContent]]("left"),
+        e.getElementAs[Seq[MatchingContent]]("right"),
         e.getElementAs[Option[Seq[Int]]]("expected"))
   }
 }
