@@ -30,7 +30,7 @@ test('provided embroidery projects open read-only, calculate their output and re
     await page.locator('.section-register .login-area').nth(1).locator('button').click();
     await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
     await page.locator('.section-block').nth(1).click();
-    const project = page.locator('.workbook-body .interaction-element[data-element-id^="exploreProject"]').first();
+    const project = page.locator('.workbook-body .interaction-element[data-element-id*="-exploreProject-"]').first();
     await project.getByRole('button', {name:/Open editor/i}).click();
     const viewer = page.locator('dialog[open] [data-read-only="true"]');
     await viewer.waitFor();
