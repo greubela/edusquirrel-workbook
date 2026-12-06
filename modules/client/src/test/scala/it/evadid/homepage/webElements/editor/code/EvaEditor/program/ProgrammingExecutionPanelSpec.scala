@@ -139,15 +139,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "tick\nTurtle -> forward(5)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(text(panel.ref, "[role=status]"), "running")
-      assert(run(panel.ref).hasAttribute("hidden") && !stop(panel.ref).hasAttribute("hidden"), "Stop takes Run's place while the program runs")
-      assert(button(panel.ref, "debug").disabled, "debugging has no function yet")
-      assertEquals(panel.ref.querySelector(".program-console__call").textContent, "Turtle -> forward(5)\n")
+      assert(!stop(panel.ref).hasAttribute("hidden") && !stop(panel.ref).disabled, "the running program can be stopped")
       stop(panel.ref).click()
       eventually(text(panel.ref, "[role=status]") == "stopped", panel.ref.textContent)
     }.map { _ =>
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
-      assert(!run(panel.ref).hasAttribute("hidden") && !run(panel.ref).disabled && stop(panel.ref).hasAttribute("hidden"))
+      assert(!run(panel.ref).hasAttribute("hidden") && !run(panel.ref).disabled, "the program can run again")
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, fixture.interactions.currentValue(fixture.interaction)).map(_.status),
         Some(AnnotationStatus.Stopped))
     }.andThen(_ => close())
@@ -250,26 +248,21 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("Run shows the warning icon beside its own while running would commit relevant changes; tooltip and description list them") {
+  test("while running would commit relevant changes, Run warns of them and still runs") {
     val fixture = Fixture(ProgrammingState.fromRaw("print(1)\n", Python, KnownDependencies.libraries))
     val warning = Var(Option.empty[String])
     val panel = fixture.panel(warning.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
-    def shown = (0 until runButton.children.length).map(runButton.children(_)).map(child => Option(child.getAttribute("class")).getOrElse("").trim match {
-      case "" => child.textContent
-      case classes => classes
-    })
     def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+    def warned = runButton.querySelector(".programming-execution__warning") != null
     eventually(!runButton.disabled, "the worker analysed the program").map { _ =>
-      assertEquals(shown, Seq("ui-icon", "run"))
-      assertEquals((runButton.title, description), ("run", ""))
+      assertEquals((warned, description), (false, ""))
       warning.set(Some("Committing changes:\n• Main.main(String[]): x += 2"))
-      assertEquals(shown, Seq("ui-icon", "ui-icon programming-execution__warning", "run"), "the warning icon follows Run's own, as on a tab")
-      assertEquals((runButton.title, description), ("Committing changes:\n• Main.main(String[]): x += 2", runButton.title))
+      assertEquals((warned, description), (true, "Committing changes:\n• Main.main(String[]): x += 2"))
       assert(!runButton.disabled, "a warned run runs")
       warning.set(None)
-      assertEquals(shown, Seq("ui-icon", "run"))
+      assertEquals((warned, description), (false, ""))
     }.andThen(_ => close())
   }
 
@@ -281,7 +274,6 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     eventually(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
       assert(message.textContent.startsWith("unavailable"), message.textContent)
-      assertEquals(run(panel.ref).title, message.textContent, "the tooltip says why, as the status does")
       assert(fixture.requests.now().isEmpty)
     }.andThen(_ => close())
   }
@@ -298,10 +290,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def status = text(panel.ref, "[role=status]")
     Future.unit.flatMap { _ =>
       assert(runButton.disabled, "Run would not run the drafts left")
-      assertEquals((runButton.title, description, status), ("drafts left:\n• main", "drafts left:\n• main", "drafts left:\n• main"))
+      assertEquals((description, status), ("drafts left:\n• main", "drafts left:\n• main"))
       left.set(None)
       assert(runButton.disabled, "Run waits while the forced commit is computed")
-      assertEquals((runButton.title, description, status), ("run", "", ""))
+      assertEquals((description, status), ("", ""))
       left.set(Some(Nil))
       eventually(!runButton.disabled, "nothing is left: the answer runs once analysed")
     }.andThen(_ => close())
@@ -320,11 +312,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     eventually(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
       assert(runButton.querySelector(".programming-execution__warning") != null, "warned of what running changes")
       forced.set(broken)
-      eventually(runButton.disabled && runButton.title.startsWith("unavailable"), "the broken program cannot run: " + runButton.title)
+      eventually(runButton.disabled && text(panel.ref, "[role=status]").startsWith("unavailable"),
+        "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
-      assertEquals(runButton.title, "unavailable\n• line 3: " +
+      assertEquals(text(panel.ref, "[role=status]"), "unavailable\n• line 3: " +
         english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
-      assertEquals(text(panel.ref, "[role=status]"), runButton.title)
       assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }

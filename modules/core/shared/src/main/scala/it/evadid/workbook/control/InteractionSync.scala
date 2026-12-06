@@ -3,14 +3,12 @@ package it.evadid.workbook.control
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache
 import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.{CacheState, CacheStore}
-import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo}
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext}
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.Try
 
 /** Synchronization of the answers in `store` with the destinations of their connection, owned by an
   * [[InteractionController]] (its `sync`).
@@ -23,7 +21,6 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
   private type AnyInteraction = WorkbookInteractionElement[? <: InteractionFormat]
 
   private def info: InteractionInfo = store.now()
-  private def logger: SyncLogger = info.connection.logger
 
   // PENDING STORES
 
@@ -56,7 +53,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
     */
   def sendPending(): Unit = {
     runPendingStores(pendingStores.now())
-    Try(flush()).failed.foreach(error => logger.logExceptionWarn("Could not send buffered histories", error))
+    flush()
   }
 
   // SYNCHRONIZATION
@@ -80,7 +77,9 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
       SyncPhases.settled(entry.destinations(state.connection).toSeq.map(destination => SyncPhases.attempt(
         cache.refreshFrom(destination, Set(entry.syncContext), Instant.now().minus(java.time.Duration.ofMinutes(5)), forceFlush)).map(_ => ()))))
 
-  /** Sends the buffered requests of every destination of the current connection. */
+  /** Sends the buffered requests of every destination of the current connection; a destination that fails to send
+    * them is reported ([[it.evadid.workbook.sync.SyncConnection.flush]]).
+    */
   def flush(): Unit = info.connection.flush()
 
   // PHASES

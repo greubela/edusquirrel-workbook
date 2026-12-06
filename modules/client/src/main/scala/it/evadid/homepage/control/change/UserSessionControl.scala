@@ -81,14 +81,24 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     * its workbook ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.session]]).
     */
   def tryContinueWithSessionFile(loadedFile: LoadedFile): Future[Unit] =
-    Future(scala.util.Try(read[SessionData](loadedFile.fileDataAsUtf8String)).fold(failure =>
+    Future(complete(scala.util.Try(read[SessionData](loadedFile.fileDataAsUtf8String)).map(complete).fold(failure =>
       it.evadid.workbook.interactions.programming.state.GdpDeployedData.session(loadedFile.fileDataAsUtf8String, workbookOf)
-        .getOrElse(throw failure), identity)).transformWith {
+        .getOrElse(throw failure), identity))).transformWith {
       case Success(session) => continueWithSession(session)
       case Failure(error) =>
         logger.logExceptionWarn("The selected file is not a readable session file", error)
         Future.failed(error)
     }
+
+  /** upickle reads a JSON `null` as a null reference: a session file with one where a part is expected is not
+    * readable, so that no null reaches the page.
+    */
+  private def complete(session: SessionData): SessionData = {
+    require(session != null && session.userInfo != null && session.knownUsageData != null && session.workbookInfo != null &&
+      session.userConfig != null && !session.knownUsageData.exists((key, history) => key == null || history == null),
+      "The session file has missing parts")
+    session
+  }
 
   /** The current definition of the workbook `id`: the open one, else the catalog's. */
   private def workbookOf(id: String): Option[AllWorkbookInfo] =

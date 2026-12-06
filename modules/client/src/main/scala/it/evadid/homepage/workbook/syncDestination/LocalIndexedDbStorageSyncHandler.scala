@@ -39,7 +39,12 @@ case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefini
     inTransaction(IDBTransactionMode.readwrite, s"IndexedDB update aborted for $key") { (transaction, store) =>
       val request = store.get(key)
       onResult(request) { result =>
-        val (value, outcome) = try update(if js.isUndefined(result) then None else Some(storedValue(result)))
+        // A record this handler did not write is replaced like an absent one.
+        val previous = if js.isUndefined(result) then None else readRecord(result).fold(error => {
+          logger.logExceptionWarn(s"Replaced the unreadable IndexedDB record of $key", error)
+          None
+        }, (_, value) => Some(value))
+        val (value, outcome) = try update(previous)
         catch case scala.util.control.NonFatal(error) =>
           transaction.abort()
           throw error
@@ -53,7 +58,7 @@ case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefini
       val request = store.get(key)
       onResult(request) { result =>
         if js.isUndefined(result) then throw new NoSuchElementException(s"No IndexedDB value for $key")
-        storedValue(result)
+        readRecord(result).get._2
       }
     }
 
@@ -66,15 +71,20 @@ case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefini
       val request = store.openCursor()
       def collect(entries: Map[String, String]): Unit =
         request.onsuccess = (_: dom.Event) => {
-          val cursor = request.result.asInstanceOf[dom.IDBCursorWithValue[js.Any]]
-          if (cursor != null) {
-            val stored = cursor.value.asInstanceOf[js.Dynamic]
-            collect(entries.updated(stored.id.asInstanceOf[String], stored.value.asInstanceOf[String]))
-            cursor.continue()
-          }
-          else {
-            promise.trySuccess(entries)
-          }
+          Try {
+            val cursor = request.result.asInstanceOf[dom.IDBCursorWithValue[js.Any]]
+            if (cursor != null) {
+              // A record this handler did not write is left out, so that it cannot hide the others.
+              collect(readRecord(cursor.value).fold(error => {
+                logger.logExceptionWarn("Ignored an unreadable IndexedDB record", error)
+                entries
+              }, entries + _))
+              cursor.continue()
+            }
+            else {
+              promise.trySuccess(entries)
+            }
+          }.failed.foreach(promise.tryFailure)
         }
       collect(Map.empty)
 
@@ -87,7 +97,19 @@ case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefini
   /** Our store layout: 'id' (string key) -> 'value' (stringified data). */
   private def record(key: String, value: String): js.Dynamic = js.Dynamic.literal(id = key, value = value)
 
-  private def storedValue(result: Any): String = result.asInstanceOf[js.Dynamic].value.asInstanceOf[String]
+  /** The key and value of a stored record; JS values are checked before they become Scala strings, so a record of
+    * another layout (no `value`, a value that is no string, no object at all) fails here instead of reaching readers
+    * as `undefined`.
+    */
+  private def readRecord(stored: Any): Try[(String, String)] = Try {
+    def text(value: js.Any, name: String): String =
+      if js.typeOf(value) == "string" then value.asInstanceOf[String]
+      else throw new IllegalArgumentException(s"IndexedDB record field '$name' is ${js.typeOf(value)}, not a string")
+    if js.typeOf(stored) != "object" || stored == null then
+      throw new IllegalArgumentException(s"IndexedDB record is ${if stored == null then "null" else js.typeOf(stored)}, not an object")
+    val record = stored.asInstanceOf[js.Dynamic]
+    text(record.id, "id") -> text(record.value, "value")
+  }
 
   /** Completes with `handle(result)` inside the request's success callback, while the transaction is still active. */
   private def onResult[T, A](request: dom.IDBRequest[?, T])(handle: T => A): Future[A] = {

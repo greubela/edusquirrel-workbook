@@ -9,7 +9,10 @@ import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.EvaDirectorySource
 import it.evadid.core.datastructures.state.StateHelper.*
-import it.evadid.homepage.control.FakeStaticSite
+import it.evadid.homepage.control.{FakeStaticSite, RecordingLoggers}
+import it.evadid.homepage.control.RecordingLoggers.recovered
+import it.evadid.homepage.workbook.syncDestination.{InMemoryIndexedDb, LocalIndexedDbStorageSyncHandler}
+import scala.scalajs.js
 import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
@@ -21,7 +24,8 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
   private val site = FakeStaticSite()
   override def beforeEach(context: BeforeEach): Unit = site.install()
   override def afterEach(context: AfterEach): Unit = site.uninstall()
-  private def page() = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty))
+  private def page(loggers: RecordingLoggers = RecordingLoggers()) =
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
   private def text(info: FullInfo, id: String): String =
     info.signals.textSignal(LanguageMapContentId(id)).observe(using com.raquo.airstream.ownership.ManualOwner()).now()
 
@@ -58,5 +62,28 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
       assert(site.requested.now().last.contains("noSuchWorkbook"))
       assert(info.homepageInfoNow().languageMapStore.languageMaps.keys.exists(_.fullId.startsWith("login/")))
     }
+  }
+
+  test("a malformed language cache is ignored with a warning: the maps load from the site and other cached data stays") {
+    val cache = LocalIndexedDbStorageSyncHandler.instanceForCaching
+    // The cache's key, as its typed destination writes it.
+    val key = upickle.default.write("tripleCache")
+    val malformed: Seq[js.Any] = Seq(js.Dynamic.literal(id = key, value = "{broken"),
+      js.Dynamic.literal(id = key, value = "null"), js.Dynamic.literal(id = key), js.Dynamic.literal(id = key, value = 3))
+    malformed.foldLeft(Future.unit) { (before, record) => before.flatMap(_ => InMemoryIndexedDb.installedDuring { db =>
+      db.put(cache.dbName, cache.storeName, key, record)
+      db.put(cache.dbName, cache.storeName, "edusquirrel-session", js.Dynamic.literal(id = "edusquirrel-session", value = "unrelated"))
+      val loggers = RecordingLoggers()
+      val info = page(loggers)
+      info.contentControl.languageStorage.ensureStartup(STARTUP_STRATEGY.CONTINUE_AFTER_LOCAL_CACHE_SUCCESS).flatMap { _ =>
+        val clue = js.JSON.stringify(record)
+        assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail Simulator", clue)
+        assert(recovered(loggers.sync, "Language cache/startup refresh unavailable"), s"$clue: ${loggers.sync.getOut()}")
+        assertEquals(db.records(cache.dbName, cache.storeName)("edusquirrel-session").asInstanceOf[js.Dynamic].value.asInstanceOf[String], "unrelated", clue)
+        // The loaded maps replace the malformed cache.
+        eventually(js.typeOf(db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value) == "string" &&
+          db.records(cache.dbName, cache.storeName)(key).asInstanceOf[js.Dynamic].value.asInstanceOf[String].length > 100, clue)
+      }
+    }) }
   }
 }

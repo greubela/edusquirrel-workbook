@@ -352,4 +352,25 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     }
   }
 
+
+  test("queued histories of a key whose events conflict are left out and reported; the other keys are stored") {
+    val destination = new Destination
+    val buffered = destination.toBuffered
+    val format = InteractionFormat.TextInteractionFormat
+    val conflicting = InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format).addEvent(AnswerChangedEvent[format.type](
+      "changed", java.time.LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC), UpdateImportance.MAJOR, eventId("first"))))
+    val other = context.toSyncContext("other")
+    val first = buffered.storeHistory(key, saved("first"))
+    val second = buffered.storeHistories(Map(key -> conflicting, other -> saved("other")))
+    buffered.flush(true)
+    for {
+      firstStored <- first
+      secondStored <- second
+    } yield {
+      assertEquals(destination.writes.now(), List(Map(other -> saved("other"))))
+      assertEquals(firstStored.elementsStored, Set.empty[EventId], "the conflicting events stay unconfirmed")
+      val out = destination.syncLogger.getOut()
+      assert(out.contains("Recovered from exception by: Left out the conflicting histories of answer from a batched store"), out)
+    }
+  }
 }

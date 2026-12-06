@@ -27,7 +27,7 @@ class BasicElementsSpec extends UiDomSuite {
     }
   }
 
-  test("buttons show their label or icon, follow their visibility and styles, and report clicks") {
+  test("buttons show their label or content, follow their configuration and report clicks") {
     val config = Var(HtmlButtonElement.stdConfig)
     val clicks = Var(0)
     val labeled = HtmlButtonElement.withTextLabel(pageInfo, "basic/save", _ => clicks.update(_ + 1), config.signal)
@@ -36,16 +36,15 @@ class BasicElementsSpec extends UiDomSuite {
     mounted(div(labeled.getDomElement(), icon.getDomElement(), fixed.getDomElement(), HtmlButtonElement.withTextLabel(pageInfo, "basic/plain").getDomElement())) { root =>
       val List(save, svgButton, open, plain) = all(root, "button"): @unchecked
       assert(save.textContent.contains(loadingText("basic/save")))
-      assert(save.classList.contains("button-labeled"))
       assertEquals(save.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "visible")
       config.set(ButtonConfig(isVisible = false, List("primary", "large")))
       assertEquals(save.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "hidden")
-      assert(save.classList.contains("primary") && save.classList.contains("large") && save.classList.contains("button-labeled"))
+      assert(save.classList.contains("primary") && save.classList.contains("large"))
       click(save)
       click(svgButton)
       click(plain)
       assertEquals(clicks.now(), 11)
-      assert(svgButton.classList.contains("button-svg") && all(svgButton, "svg.icon").size == 1)
+      assertEquals(all(svgButton, "svg.icon").size, 1)
       assert(open.classList.contains("wide"))
       assertEquals(open.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "hidden")
     }

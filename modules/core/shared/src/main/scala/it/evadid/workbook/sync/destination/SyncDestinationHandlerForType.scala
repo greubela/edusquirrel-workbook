@@ -3,7 +3,6 @@ package it.evadid.workbook.sync.destination
 import it.evadid.core.util.io.{Serializer, TypeConverter}
 import it.evadid.distribution.command.SerializedException
 import it.evadid.util.MapUtils
-import it.evadid.util.logging.LoggingLevel.WARN
 import it.evadid.workbook.sync.SyncSuccess
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -64,17 +63,18 @@ object SyncDestinationHandlerForType {
       }
     }
 
+    // The warnings name neither the rejected keys nor their contents, which may be private.
     private def deserializeAndWarn(input: Map[String, String]): Map[K, V] = {
       val (converted, rejected) = MapUtils.convertMap(input)(keySerializer.reversed, valueSerializer.reversed)
-      if (rejected.nonEmpty) basic.syncLogger.log(
-        s"${basic.underlyingDefinition}: Ignoring ${rejected.size} unreadable records out of ${input.size}; saved data must match the current schema.", WARN, Some(false))
+      if (rejected.nonEmpty) basic.syncLogger.logExceptionWarn(s"${basic.underlyingDefinition}: Ignoring ${rejected.size} unreadable records out of ${input.size}",
+        SerializedException("Saved data must match the current schema"))
       converted
     }
 
     private def serializeAndWarn(input: Map[K, V]): Map[String, String] = {
       val (converted, rejected) = MapUtils.convertMap(input)(keySerializer, valueSerializer)
-      if (rejected.nonEmpty) basic.syncLogger.log(
-        s"${basic.underlyingDefinition}: Could not serialize ${rejected.size} records out of ${input.size}; excluding them from this store request.", WARN, Some(true))
+      if (rejected.nonEmpty) basic.syncLogger.logExceptionWarn(s"${basic.underlyingDefinition}: Could not serialize ${rejected.size} records out of ${input.size}",
+        SerializedException("Excluded them from this store request"))
       converted
     }
 

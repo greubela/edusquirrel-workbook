@@ -127,12 +127,16 @@ object BufferedSyncDestinationHandler {
   private def handleStores(stores: Seq[CachedStoreRequest], underlying: SyncDestinationHistoryHandler): Future[Unit] = {
     if stores.isEmpty then Future.unit else {
       // Merge queued deltas per key so that idempotent events are not lost when multiple
-      // stores for the same key arrive before the buffer flushes.
+      // stores for the same key arrive before the buffer flushes. Deltas of a key that do not merge (events whose IDs
+      // name different contents) are reported and left out; their callers' events stay unconfirmed.
       val storing = attempt {
         val merged = stores.foldLeft(Map.empty[SyncContext, Vector[InteractionHistoryJson]]) { (acc, request) =>
           acc ++ request.toStore.map((key, history) => key -> (acc.getOrElse(key, Vector.empty) :+ history))
-        }.view.mapValues(_.reduce(_.merge(_))).toMap
-        execute(underlying)(underlying.storeHistories(merged))
+        }.flatMap((key, histories) => Try(histories.reduce(_.merge(_))).fold(error => {
+          underlying.syncLogger.logExceptionWarn(s"Left out the conflicting histories of ${key.keyForSerialisation} from a batched store", error)
+          None
+        }, history => Some(key -> history)))
+        if merged.isEmpty then Future.successful(SyncSuccess.emptyNow[EventId]()) else execute(underlying)(underlying.storeHistories(merged))
       }
       storing.transform { outcome =>
         stores.foreach(request => request.promise.tryComplete(outcome.map(_.restrictedTo(request.sentEvents))))

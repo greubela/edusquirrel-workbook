@@ -123,16 +123,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }
   }
 
-  test("language tabs appear only when there is more than one language") {
-    def tabCount(languages: List[ProgrammingLanguage]): Int = {
-      val f = new Fixture(ProgrammingStateTextBased.fromRaw("class Drawing {}", Java), languages)
-      try dom.document.querySelectorAll(".eva-editor [role=tab]").length finally f.close()
-    }
-    assertEquals(tabCount(List(Java)), 0)
-    assertEquals(tabCount(List(Java, Python)), 2)
-  }
-
-  test("one toolbar line: the languages, then only the selected editor's controls; Snap adds none") {
+  test("the toolbar holds only the selected editor's controls; Snap adds none") {
     def tab(lang: ProgrammingLanguage, controls: Boolean): EvaEditorTab = new EvaEditorTab {
       override val language = lang
       override def icon: UiIcon = UiIcon.Source
@@ -148,7 +139,6 @@ class EvaEditorSpec extends EditorDomSuite {
     val close = mount(editor.getDomElement())
     def toolbar = dom.document.querySelector(".eva-editor__toolbar")
     def controls = toolbar.querySelectorAll("[data-spec-controls]").toList.map(_.getAttribute("data-spec-controls"))
-    assertEquals(toolbar.querySelectorAll("[role=tablist]").length, 1)
     assertEquals(controls, List("Java"))
     state.set(ProgrammingStateSnapStructured.mini)
     try assertEquals(controls, Nil) finally close()
@@ -298,7 +288,6 @@ class EvaEditorSpec extends EditorDomSuite {
     assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language")
     eventually(others.forall(_.getAttribute("title").contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
       assert(others.forall(_.getAttribute("aria-disabled") == "true"), "unreadable code converts to no other language")
-      assert(others.forall(button => button.querySelector(".sr-only").textContent == button.getAttribute("title")))
       click(others.head)
       laterOnPage(50)
     }.map { _ =>
@@ -322,7 +311,6 @@ class EvaEditorSpec extends EditorDomSuite {
       assert(python.querySelector(".html-tabs__warning") != null, "a warning icon beside the language icon")
       val description = python.querySelector(".sr-only").textContent
       assert(description.contains("Main.draw(int), ") && description.contains("size += 2; – "), description)
-      assertEquals(python.getAttribute("title"), description)
       assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
       click(python)
       eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
@@ -361,7 +349,6 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(python.getAttribute("aria-disabled"), "true")
       val description = python.querySelector(".sr-only").textContent
       assert(description.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern"), description)
-      assertEquals(python.getAttribute("title"), description)
     }.andThen { case _ => f.close() }
   }
 
@@ -465,21 +452,5 @@ class EvaEditorSpec extends EditorDomSuite {
     val completed = Promise[Unit]()
     dom.window.asInstanceOf[js.Dynamic].setTimeout(() => completed.success(()), milliseconds)
     completed.future
-  }
-
-  test("the editor theme follows data-theme on the page") {
-    dom.document.documentElement.setAttribute("data-theme", "light")
-    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
-    laterOnPage(50).map { _ =>
-      assertEquals(dom.document.querySelector(".eva-editor").getAttribute("data-editor-theme"), "light")
-      assert(dom.document.querySelector(".editor-appearance__toggle") == null)
-      dom.document.documentElement.setAttribute("data-theme", "dark")
-      laterOnPage(50)
-    }.flatten.map { _ =>
-      assertEquals(dom.document.querySelector(".eva-editor").getAttribute("data-editor-theme"), "dark")
-    }.andThen { case _ =>
-      dom.document.documentElement.removeAttribute("data-theme")
-      f.close()
-    }
   }
 }

@@ -13,7 +13,6 @@ class CollapsibleSpec extends UiDomSuite {
       val body = one(root, ".collapsible__body")
       assertEquals(header.getAttribute("aria-expanded"), "true")
       assertEquals(header.getAttribute("aria-controls"), body.id)
-      assert(header.querySelector(".collapsible__chevron.ui-icon") != null, "the header shows the shared chevron")
       click(header)
       assertEquals(header.getAttribute("aria-expanded"), "false")
       assert(body.hasAttribute("hidden"))

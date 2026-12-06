@@ -67,7 +67,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
           createExploreExerciseDownloadInteraction("simple_forward"),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr2"),
           textInputGpt1,
-          GptInteractionElement("gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
+          GptInteractionElement("preview-gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr3"),
           checklist("embroideryPreviewWorkbook/confirmTaskDone"),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr4"),
@@ -99,7 +99,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
 
   private lazy val secondSection: WorkbookSection = {
 
-    val gptText1 = createTextInput("gpt-ex-1")
+    val gptText1 = createTextInput("preview-gpt-ex-1")
 
     section(
       "Section2",
@@ -111,7 +111,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
 
           contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr0"),
           gptText1,
-          GptInteractionElement("gpt-s2i1", gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
+          GptInteractionElement("preview-gpt-s2i1", gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
 
           contentDisplay("embroideryPreviewWorkbook/analyzeProgramTask"),
           createExploreExerciseDownloadInteraction("simple_repeat"),

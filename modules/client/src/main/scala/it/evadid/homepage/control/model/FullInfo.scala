@@ -27,9 +27,10 @@ import scala.concurrent.{ExecutionContext, Future}
 
 
 /** Page state and the controls derived from it. Each member only uses those declared above it, so the controls are
-  * built in one order without lazy cycles. Long-lived observers belong to `owner`; `release()` ends them.
+  * built in one order without lazy cycles. Long-lived observers belong to `owner`; `release()` ends them. The controls
+  * log to `loggerSystemInfo`, the page's loggers unless a test records them.
   */
-final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
+final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerSystemInfo: HomepageLoggerInfo = HomepageLoggerInfo.singleton) {
 
   private[homepage] val owner: ManualOwner = new ManualOwner
 
@@ -37,8 +38,6 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo) {
   def release(): Unit = owner.killSubscriptions()
 
   val defaults: HomepageDefaults = HomepageDefaults()
-
-  val loggerSystemInfo: HomepageLoggerInfo = HomepageLoggerInfo.singleton
 
   /** Every change of the page state goes through this control. */
   val homepage: HomepageControl = HomepageControl(Var(defaultInfo), loggerSystemInfo.contentControlLogger)

@@ -120,6 +120,41 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     root.querySelector(selector).dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
       js.Dynamic.literal(key = key, bubbles = true)).asInstanceOf[dom.Event])
 
+  test("the value popup applies only a draft of the value's type, explaining a rejection; Escape changes nothing") {
+    // With the turtle library, the distance is a number.
+    val turtle = BeProgram(ProgrammingStateConverter.toBeExpression(it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(
+      Python, "forward(100)\nfor _ in range(4):\n    right(90)\n", it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).orThrow.expression)
+    val state = Var(turtle)
+    val values = BlockValueEditor(state, labels, BlockWorkspace())
+    val unmount = mount(div(cls := "block-program-editor-spec", values.popup))
+    def input = root.querySelector(".block-editor__popup-input")
+    def applyDisabled = root.querySelector(".block-editor__popup-apply").asInstanceOf[dom.html.Button].disabled
+    def open(path: BeNodePath): Unit = values.open.onNext(path -> it.evadid.core.datastructures.geometry.Bounds(Point(0.0, 0.0),
+      it.evadid.core.datastructures.geometry.Dimension(10.0, 10.0)))
+    try {
+      val distance = main / ExpressionInSequence(0) / FunctionParameter(0)
+      open(distance)
+      typeInto(".block-editor__popup-input", "abc")
+      assertEquals(input.getAttribute("aria-invalid"), "true")
+      assert(applyDisabled, "invalid values cannot be applied")
+      assert(root.querySelector(".block-editor__popup [role=alert]").textContent.nonEmpty, "the rejection is explained")
+      typeInto(".block-editor__popup-input", "40+2")
+      assertEquals(input.getAttribute("aria-invalid"), "false")
+      assert(!applyDisabled)
+      keyDown(".block-editor__popup-input", "Enter")
+      assertEquals(root.querySelector(".block-editor__popup"), null, "applying closes the popup")
+      assertEquals(it.evadid.vm.editing.tree.BeValueInput.textAt(state.now(), distance), Some("42"))
+
+      val count = main / ExpressionInSequence(1) / ExpressionInSequence(0)
+      open(count)
+      typeInto(".block-editor__popup-input", "2.5")
+      assert(applyDisabled, "repeat counts are whole numbers")
+      keyDown(".block-editor__popup-input", "Escape")
+      assertEquals(root.querySelector(".block-editor__popup"), null)
+      assertEquals(it.evadid.vm.editing.tree.BeValueInput.textAt(state.now(), count), Some("4"))
+    } finally unmount()
+  }
+
   test("the body chooser opens a function's body, where a new variable starts with its default") {
     val (state, _, unmount) = editor(python("def spin(n: int):\n    print(n)\nspin(1)\n"))
     try {

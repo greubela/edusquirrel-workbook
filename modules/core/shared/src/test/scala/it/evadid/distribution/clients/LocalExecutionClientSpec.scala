@@ -56,4 +56,14 @@ class LocalExecutionClientSpec extends FunSuite {
       response.map(result => assertEquals(result.successOrThrow[Int](BasicLogger(), command, result.timestamps.timestampReceived).result, 9))
     }
   }
+
+  test("a missing response fails the request instead of reading through null") {
+    val silent = new ExecutionClient {
+      override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = true
+      override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
+          progress: it.evadid.distribution.command.ExecutionProgress): Future[it.evadid.distribution.formats.ExecutionClientResponse] =
+        Future.successful(null)
+    }
+    silent.handleCommand[Int](BasicLogger(), command).failed.map(error => assert(error.getMessage.contains("calculate"), error.getMessage))
+  }
 }
