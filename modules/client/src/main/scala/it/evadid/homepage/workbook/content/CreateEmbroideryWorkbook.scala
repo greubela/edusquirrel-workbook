@@ -254,7 +254,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       List(
         taskContainer("countedPolygonsTitle", "patternsIntro", "countedPolygonsTask", recreateFromSolution(
           "embroidery-counted-polygons", "countedPolygonsTask",
-          program(polygon("int"))(countedPolygons(4, "i")), program(polygon("int"))(countedPolygons(9, "i + 2")), variableStructures, moves)),
+          program(polygon("int"))(countedPolygons(4, "i + 1")), program(polygon("int"))(countedPolygons(9, "i + 2")), variableStructures, moves)),
         container("embroideryWorkbook/magicTitle", List(
           contentDisplay("embroideryWorkbook/magicTask"),
           recreateFromSolution("embroidery-magic-polygons", "magicTask",
