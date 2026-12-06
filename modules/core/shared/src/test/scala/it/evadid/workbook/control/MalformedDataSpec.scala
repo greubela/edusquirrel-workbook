@@ -185,8 +185,7 @@ class MalformedDataSpec extends FunSuite {
       () => answers.setStateFromUserInteraction(essay, "changed", null, later),
       () => answers.updateHistory(essay)(_.addState(InteractionState[String](null, MAJOR, later))),
       () => answers.navigate(essay, _ => Some(AnswerNavigation.Target(None, null)), later),
-      () => answers.navigate(essay, _.reset, null),
-      () => answers.resetToDefault(essay, null)) ++
+      () => answers.navigate(essay, _.reset, null)) ++
       incompleteEvents.map(event => () => answers.updateHistory(essay)(_.addEvent(event)))
     changes.foreach(_())
     assertEquals(answers.info, before)

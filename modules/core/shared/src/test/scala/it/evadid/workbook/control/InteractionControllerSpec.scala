@@ -77,7 +77,7 @@ class InteractionControllerSpec extends FunSuite {
     val answers = controllerFor(essay, other)
     answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
     answers.setStateFromUserInteraction(other, "kept", MAJOR, at)
-    answers.resetToDefault(essay, at.plusSeconds(5))
+    answers.navigate(essay, _.reset, at.plusSeconds(5))
     assertEquals((answers.currentValue(essay), answers.currentState(essay).updateImportance, answers.currentState(essay).timestamp),
       ("", MINOR, at.plusSeconds(5)))
     assert(answers.currentHistory(essay).answerEvents.exists {
@@ -86,7 +86,7 @@ class InteractionControllerSpec extends FunSuite {
     }, "a reset is a restoration of the default")
     assert(answers.currentHistory(essay).answerEvents.exists(event => event.newState == "draft" && event.updateImportance == MAJOR))
     assertEquals(answers.currentValue(other), "kept", "other answers stay")
-    answers.resetToDefault(essay, at.plusSeconds(6))
+    answers.navigate(essay, _.reset, at.plusSeconds(6))
     assertEquals(answers.currentState(essay).timestamp, at.plusSeconds(5), "an answer already reset is not recorded again")
   }
 
