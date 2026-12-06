@@ -941,6 +941,43 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }.andThen { case _ => close() }
   }
 
+  test("a main's flag runs it and asks for the program output; the executed method's links open its class and its method") {
+    import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, AnnotationState, AnnotationStatus}
+    val state = Var[ProgrammingState](read(mainClass))
+    val main = ProgrammingStateConverter.mainEntries(read(mainClass)).orThrow.head.path
+    val annotation = Var(Option.empty[AnnotationState[it.evadid.vm.simulation.python.ProgramTrace]])
+    val requests = Var(Vector.empty[AnnotationRequest])
+    val trace = it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource(annotation.signal,
+      request => requests.update(_ :+ request), () => ())
+    val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java))),
+      EvaTestContext.environment(evaLabels).copy(trace = Some(trace)), analyzer = LocalWorker.analyzer())
+    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val sideTabs = Var(Vector.empty[String])
+    eva.sideTabRequests.foreach(key => sideTabs.update(_ :+ key))(using owner)
+    val side = HtmlTabbedElement.selectable(eva.sideTabs, (), Val("Side panel"))
+    val close = mount(div(eva.getDomElement(), side.getDomElement()))
+    def shown = one(dom.document.body, ".java-function-editor__workspace-heading h3").textContent
+    def flag = one(dom.document.body, ".java-function-editor__uml .uml-entry__run")
+    Future.unit.flatMap { _ =>
+      click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML"))
+      eventually(dom.document.querySelector(".java-function-editor__uml .uml-entry__run") != null && !isDisabled(flag),
+        "the flag runs once analysed", attempts = 1000)
+    }.map { _ =>
+      click(flag)
+      assertEquals(requests.now(), Vector(AnnotationRequest.RunMain(main)))
+      assertEquals(sideTabs.now(), Vector(it.evadid.homepage.webElements.editor.code.EvaEditor.EditorProgramOutputSideTab.key),
+        "running a main shows the program output")
+      annotation.set(Some(AnnotationState.Generated(AnnotationStatus.Completed,
+        it.evadid.vm.simulation.python.ProgramTrace(Vector.empty, 0, Some(main)), java.time.Instant.EPOCH)))
+      click(one(dom.document.body, "[role=tab][aria-label='Output']"))
+      val Seq(classLink, methodLink) = all(dom.document.body, ".programming-execution__main button"): @unchecked
+      click(classLink)
+      assertEquals(shown, "class Main", "the class link opens the class")
+      click(methodLink)
+      assertEquals(shown, "Main.main", "the method link opens the method")
+    }.andThen { case _ => owner.killSubscriptions(); close() }
+  }
+
   test("what reading the program changes is noted on the diagram entry of its definition and in the gutter of its shown line") {
     val analysedText = "public class Main {\n  static void draw(int size) {\n    size += 2;\n    forward(size);\n  }\n}"
     val analysedState = ProgrammingStateTextBased.fromRaw(analysedText, Java)

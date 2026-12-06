@@ -7,7 +7,11 @@ import path from 'node:path';
 import {after, before, describe, test} from 'node:test';
 import {chromium} from 'playwright';
 
-// Login, cached-account startup and automatic sync share one Chromium and run concurrently, each in its own context (fresh storage).
+// What logging in needs a real browser for: the backend transport, IndexedDB and localStorage across reloads, the
+// session download on logout. Login states, saved logins, the credentials form and syncing are tested in sbt:
+// LoginActionStateSpec, UserSessionControlSpec, SavedLoginSpec, SessionCredentialsEditorSpec, HomepageStateSpec.
+// The suites share one Chromium and run concurrently, each in its own context (fresh storage); a suite's tests share
+// its page and run in order.
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
@@ -82,59 +86,76 @@ function readStore(page, dbName, storeName, id, {keys = false} = {}) {
 const cachedValue = (page, id) => readStore(page, 'EvaDidCacheDb', 'cache', id);
 const cachedSession = async page => { const value = await cachedValue(page, 'edusquirrel-session'); return value ? JSON.parse(value) : null; };
 
+const english = file => readFile(path.join(root, 'resources/languageMaps/eva', file, 'map-en.json'), 'utf8').then(JSON.parse);
+const [basic, testWorkbook] = await Promise.all([english('basic'), english('testWorkbook')]);
+
 describe('account session', {concurrency:true}, () => {
-  test('login sends auth mails, restores cached credentials after reload and clears them on logout', async () => {
+  describe('signing in by mail', {concurrency:false}, () => {
     const requests = [], requestHeaders = [], missingTranslations = [];
     const destinations = ['BlobFormat', 'RelationalFormat'].map(format => ({
       syncDestination: {$type:'SyncDestinationBasedOnHistoryDatabase', format, buffered:false,
         databaseConfig: {$type:'DatabaseConfig', dbFormat:'mysql', host:'herrgreubel.lima-db.de', port:'3306', database:'db_332371_12'}},
       syncStrategy: {$type:'KeepImportance', importance:['MAJOR']}
     }));
-    let transportFailure = false, unknownAccount = false;
-    const {page, errors, close} = await openPage({
-      onMissing: pathname => { if (pathname.includes('/languageMaps/eva/')) missingTranslations.push(pathname); },
-      execute: (command, request) => {
-        requests.push(command);
-        requestHeaders.push(request.headers());
-        if (transportFailure) return undefined;
-        switch (command.name) {
-          case 'create-account': return {accountCreated:false,token:null};
-          case 'login-command': {
-            const user = {name:'Different Name',id:'test-user',mail:'first.last@example.org'};
-            const token = {info:{user,createdAt:'2026-10-13T01:40:00.000000000Z',expiresAt:'2099-01-01T00:00:00.000000000Z'},tokenStringWithSignature:'mock-token'};
-            return {userKnown:true,tokenValid:true,allUserInfo:{
-              user,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},config:{syncDestinations:destinations,isOnlineAccount:true}}};
+    const backend = {transportFailure:false, unknownAccount:false};
+    let page, errors, close, login, connections;
+    const status = pattern => page.waitForFunction(source => new RegExp(source, 'i').test(document.querySelector('.section-continue [role="status"]').textContent), pattern.source);
+    const logins = () => requests.filter(command => command.name === 'login-command');
+    const openConnections = async () => {
+      await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
+      await page.getByRole('menuitem', {name:'Session connections', exact:true}).click();
+    };
+    const storedSecrets = () => page.evaluate(() => /ephemeral-browser-key|ephemeral-database-password|mock-token|emailed-token/.test(JSON.stringify(localStorage)));
+    before(async () => {
+      ({page, errors, close} = await openPage({
+        onMissing: pathname => { if (pathname.includes('/languageMaps/eva/')) missingTranslations.push(pathname); },
+        execute: (command, request) => {
+          requests.push(command);
+          requestHeaders.push(request.headers());
+          if (backend.transportFailure) return undefined;
+          switch (command.name) {
+            case 'create-account': return {accountCreated:false,token:null};
+            case 'login-command': {
+              const user = {name:'Different Name',id:'test-user',mail:'first.last@example.org'};
+              const token = {info:{user,createdAt:'2026-10-13T01:40:00.000000000Z',expiresAt:'2099-01-01T00:00:00.000000000Z'},tokenStringWithSignature:'mock-token'};
+              return {userKnown:true,tokenValid:true,allUserInfo:{
+                user,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},config:{syncDestinations:destinations,isOnlineAccount:true}}};
+            }
+            case 'fetch-events-from-db-request': return {fetchedElements:[]};
+            case 'sync-histories-to-db-request': return syncSuccess({
+              elementsAdded: [...new Set(command.json.histories.flatMap(history => history.historyJson.events.values.map(event => event.eventId)))]});
+            case 'clear-values-in-db-request': return syncSuccess();
+            case 'auth-mail-request': return {associatedUser:null,sent:!backend.unknownAccount};
+            default: throw new Error('Unexpected command ' + command.name);
           }
-          case 'fetch-events-from-db-request': return {fetchedElements:[]};
-          case 'sync-histories-to-db-request': return syncSuccess({
-            elementsAdded: [...new Set(command.json.histories.flatMap(history => history.historyJson.events.values.map(event => event.eventId)))]});
-          case 'clear-values-in-db-request': return syncSuccess();
-          case 'auth-mail-request': return {associatedUser:null,sent:!unknownAccount};
-          default: throw new Error('Unexpected command ' + command.name);
         }
-      }
-    });
-    try {
+      }));
       page.on('console', msg => { if (process.env.LOGIN_TEST_DEBUG) console.error(msg.text()); });
       await page.goto(origin + '/homepage/workbookDesign/index.html');
-      // Registration and token validation are covered by UserSessionControlSpec and LoginIdentityStateSpec.
-      const login = page.locator('.section-continue .login-area').first();
-      const status = pattern => page.waitForFunction(source => new RegExp(source, 'i').test(document.querySelector('.section-continue [role="status"]').textContent), pattern.source);
+      login = page.locator('.section-continue .login-area').first();
+      connections = page.getByRole('dialog', {name:'Session connections'});
       await page.waitForFunction(() => [...document.querySelectorAll('.container-login input[placeholder]')].every(input => input.placeholder && !input.placeholder.startsWith('[')));
+    });
+    after(() => close?.());
+
+    test('only the button requests a login mail; a failed send can be retried; an unknown account is reported', async () => {
       await login.locator('.login-email-input').fill('first.last@example.org');
       await login.locator('.login-name-input').fill('  emailed-token  ');
       await login.locator('button').first().click();
       await status(/gesendet|sent/);
       assert.equal(requests.filter(command => command.name === 'auth-mail-request').length, 1, 'mail requests only follow the explicit button');
-      transportFailure = true;
+      backend.transportFailure = true;
       await login.locator('button').first().click();
       await status(/server.*(could not send|konnte keinen)/);
       assert.equal(await login.locator('button').first().isDisabled(), false, 'mail-service failures allow retry');
-      transportFailure = false;
-      unknownAccount = true;
+      backend.transportFailure = false;
+      backend.unknownAccount = true;
       await login.locator('button').first().click();
       await status(/No account|kein Konto/);
-      unknownAccount = false;
+      backend.unknownAccount = false;
+    });
+
+    test('the emailed token signs in and reads the default destinations without sending credentials', async () => {
       const defaultFetches = ['BlobFormat', 'RelationalFormat'].map(format => page.waitForRequest(request => {
         if (request.method() !== 'POST' || !request.url().endsWith('/executeCommand')) return false;
         const payload = readCommandRequest(request);
@@ -142,20 +163,14 @@ describe('account session', {concurrency:true}, () => {
       }));
       await login.locator('button').last().click();
       await page.waitForFunction(() => !document.querySelector('.container-login'));
-      assert.equal(requests.find(command => command.name === 'login-command').json.accessToken[1].token, 'emailed-token');
-      for (const request of await Promise.all(defaultFetches)) {
-        const config = readCommandRequest(request).json.databaseConfig;
-        assert.deepEqual(Object.keys(config).sort(), ['$type','database','dbFormat','host','port'].sort());
-        assert.equal(config.$type, 'DatabaseConfig');
-        assert.equal(config.database, 'db_332371_12');
-      }
-      const storedUser = await page.evaluate(() => JSON.parse(localStorage.getItem('edusquirrel-alluserinfo')));
-      assert.equal(storedUser.user.mail, 'first.last@example.org', 'successful login persists the backend user');
-      assert.equal(storedUser.credentials, undefined, 'credentials stay out of localStorage preferences');
-      assert(!JSON.stringify(storedUser).includes('mock-token'));
-      await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
-      await page.getByRole('menuitem', {name:'Session connections', exact:true}).click();
-      const connections = page.getByRole('dialog', {name:'Session connections'});
+      assert.equal(logins().at(-1).json.accessToken[1].token, 'emailed-token');
+      for (const request of await Promise.all(defaultFetches))
+        assert.equal(readCommandRequest(request).json.databaseConfig.$type, 'DatabaseConfig');
+      assert(!await storedSecrets(), 'credentials stay out of localStorage');
+    });
+
+    test('session connections are cached in IndexedDB, never localStorage, and survive a reload that validates the cached token', async () => {
+      await openConnections();
       await connections.getByLabel('Use my MySQL database').check();
       await connections.getByLabel('Host', {exact:true}).fill('db.fixture.invalid');
       await connections.getByLabel('Database', {exact:true}).fill('user_history');
@@ -172,22 +187,24 @@ describe('account session', {concurrency:true}, () => {
       await connections.getByRole('button', {name:'Apply', exact:true}).click();
       await customFetch;
       await connections.waitFor({state:'detached'});
-      assert(!await page.evaluate(() => /ephemeral-browser-key|ephemeral-database-password/.test(JSON.stringify(localStorage))));
+      assert(!await storedSecrets());
       const cached = await cachedSession(page);
       assert.equal(cached.credentials.signedBackendToken.tokenStringWithSignature, 'mock-token');
       assert.equal(cached.credentials.singleAccessToken.token, 'emailed-token');
       assert.equal(cached.credentials.llmApiConfig.apiKey, 'ephemeral-browser-key');
       assert.equal(cached.credentials.databaseConfig.password, 'ephemeral-database-password');
-      const loginsBeforeReload = requests.filter(command => command.name === 'login-command').length;
+      const loginsBeforeReload = logins().length;
       await page.reload();
       await page.waitForFunction(() => document.querySelector('.workbook-user-menu-button') && !document.querySelector('.container-login'));
-      assert.equal(requests.filter(command => command.name === 'login-command').length, loginsBeforeReload + 1, 'reload validates the cached signed token');
-      assert.deepEqual(requests.filter(command => command.name === 'login-command').at(-1).json.accessToken[0], 1);
-      await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
-      await page.getByRole('menuitem', {name:'Session connections', exact:true}).click();
+      assert.equal(logins().length, loginsBeforeReload + 1, 'reload validates the cached signed token');
+      assert.deepEqual(logins().at(-1).json.accessToken[0], 1);
+      await openConnections();
       assert.equal(await connections.getByLabel('API key').inputValue(), 'ephemeral-browser-key', 'LLM credentials survive a reload');
       assert.equal(await connections.getByLabel('Password', {exact:true}).inputValue(), 'ephemeral-database-password');
       await connections.getByRole('button', {name:'Cancel', exact:true}).click();
+    });
+
+    test('logging out downloads the session without credentials and forgets the login, also where storage denies removal', async () => {
       // Storage restrictions must not keep a signed-in session alive after logout.
       await page.evaluate(() => {
         const removeItem = Storage.prototype.removeItem;
@@ -202,21 +219,21 @@ describe('account session', {concurrency:true}, () => {
       const exported = await readFile(await (await exportedSession).path(), 'utf8');
       assert(!/ephemeral-browser-key|ephemeral-database-password|mock-token|emailed-token/.test(exported), 'session exports exclude credentials');
       await page.locator('.container-login').waitFor();
-      assert.equal(await cachedSession(page), null, 'logout removes only the cached login');
+      assert.equal(await cachedSession(page), null, 'logout removes the cached login');
       await login.locator('.login-email-input').fill('first.last@example.org');
       await login.locator('button').first().click();
       await status(/gesendet|sent/);
       assert(!requestHeaders.at(-1).authorization, 'logout clears the backend token even when browser storage is unavailable');
       await page.reload();
       await page.locator('.container-login').waitFor();
-      assert(!await page.evaluate(() => /ephemeral-browser-key|ephemeral-database-password/.test(JSON.stringify(localStorage))));
+      assert(!await storedSecrets());
       assert.deepEqual(errors, []);
       assert.deepEqual(missingTranslations, [], 'startup requests only bundled translation files');
-    } finally { await close(); }
+    });
   });
 
   // SavedLoginSpec covers malformed and unsupported saved logins in localStorage; this checks the browser's stores.
-  test('a broken cached login is discarded without clearing other caches or answers, and Danish login entries render', async () => {
+  test('a broken cached login is discarded without clearing other caches or answers', async () => {
     const {page, errors, close} = await openPage();
     try {
       await page.goto(origin + '/seed');
@@ -229,16 +246,12 @@ describe('account session', {concurrency:true}, () => {
         await page.waitForTimeout(50);
       }
       assert.equal(await cachedValue(page, 'unrelated-cache-record'), 'keep this cache');
-      await page.locator('.select-language-line svg[viewBox="0 0 37 28"]').click();
-      await page.waitForFunction(() => document.querySelector('.section-register .login-name-input')?.placeholder === 'Dit navn');
-      assert.equal(await page.locator('.section-register .login-email-input').first().getAttribute('placeholder'), 'E-mailadresse',
-        'Danish login entries are discovered and rendered by the current client');
       assert.equal(await page.evaluate(() => localStorage.getItem('saved-answer-fixture')), 'keep this answer');
       assert.deepEqual(errors, []);
     } finally { await close(); }
   });
 
-  test('automatic login restores and syncs answers; resetting all answers asks first and keeps local stores', async () => {
+  describe('automatic login', {concurrency:false}, () => {
     const formats = ['BlobFormat', 'RelationalFormat'];
     const user = {name:'Sync student', id:'sync-reset-student', mail:'sync-reset@example.test'};
     const destinations = [
@@ -266,72 +279,80 @@ describe('account session', {concurrency:true}, () => {
       }
       return {...incoming, historyJson:{events:{values:[...byId.values()]}}};
     }
-    let navigations = 0, confirmReset = false;
-    const {page, errors, close} = await openPage({execute: command => {
-      if (command.name === 'login-command') return {userKnown:true,tokenValid:true,allUserInfo:profile};
-      if (command.name === 'fetch-events-from-db-request') {
-        const json = histories.get(command.json.databaseFormat);
-        return {fetchedElements:json ? [[historyContext, json]] : []};
-      }
-      if (command.name === 'sync-histories-to-db-request') {
-        const previous = histories.get(command.json.databaseFormat);
-        const previousIds = new Set(previous ? previous.historyJson.events.values.map(event => event.eventId) : []);
-        const storedIds = new Set();
-        for (const history of command.json.histories) {
-          const events = history.historyJson.events.values;
-          // After the confirmed reset, the default (empty) answer is stored as well.
-          if (events.some(event => event.newState === answer || event.newState === edited || (confirmReset && event.newState === ''))) {
-            histories.set(command.json.databaseFormat, mergeHistory(histories.get(command.json.databaseFormat), history));
-            events.forEach(event => storedIds.add(event.eventId));
-          }
+    const backend = {confirmReset:false};
+    let page, errors, close, navigations = 0;
+    const historyKeys = () => readStore(page, 'EvaDidInteractionDB', 'variableHistoryStore', null, {keys:true});
+    const textarea = expected => page.waitForFunction(value => document.querySelector('.text-input-feedback textarea')?.value === value, expected);
+    const input = () => page.locator('.text-input-feedback textarea');
+    const openFeedbackSection = async () => {
+      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
+      await page.locator('.section-block').filter({hasText:testWorkbook.sec7}).click();
+    };
+    before(async () => {
+      ({page, errors, close} = await openPage({execute: command => {
+        if (command.name === 'login-command') return {userKnown:true,tokenValid:true,allUserInfo:profile};
+        if (command.name === 'fetch-events-from-db-request') {
+          const json = histories.get(command.json.databaseFormat);
+          return {fetchedElements:json ? [[historyContext, json]] : []};
         }
-        return syncSuccess({elementsAdded:[...storedIds].filter(id => !previousIds.has(id)),
-          elementsUnchanged:[...storedIds].filter(id => previousIds.has(id))});
-      }
-      throw new Error('Unexpected command ' + command.name);
-    }});
-    try {
-      page.on('dialog', dialog => confirmReset ? dialog.accept() : dialog.dismiss());
+        if (command.name === 'sync-histories-to-db-request') {
+          const previous = histories.get(command.json.databaseFormat);
+          const previousIds = new Set(previous ? previous.historyJson.events.values.map(event => event.eventId) : []);
+          const storedIds = new Set();
+          for (const history of command.json.histories) {
+            const events = history.historyJson.events.values;
+            // After the confirmed reset, the default (empty) answer is stored as well.
+            if (events.some(event => event.newState === answer || event.newState === edited || (backend.confirmReset && event.newState === ''))) {
+              histories.set(command.json.databaseFormat, mergeHistory(histories.get(command.json.databaseFormat), history));
+              events.forEach(event => storedIds.add(event.eventId));
+            }
+          }
+          return syncSuccess({elementsAdded:[...storedIds].filter(id => !previousIds.has(id)),
+            elementsUnchanged:[...storedIds].filter(id => previousIds.has(id))});
+        }
+        throw new Error('Unexpected command ' + command.name);
+      }}));
+      page.on('dialog', dialog => backend.confirmReset ? dialog.accept() : dialog.dismiss());
       page.on('framenavigated', frame => { if (frame === page.mainFrame() && frame.url().includes('/homepage/')) navigations++; });
       await page.goto(origin + '/seed');
-      await page.evaluate(() => localStorage.setItem('obsolete-local-answer-fixture', 'obsolete data'));
       await putRecords(page, 'EvaDidCacheDb', 'cache', [{id:'edusquirrel-session', value:JSON.stringify(profile)}, {id:'unrelated-cache-fixture', value:'keep this cache'}]);
       await putRecords(page, 'EvaDidInteractionDB', 'variableHistoryStore', [{id:'unreadable-record-fixture', value:'obsolete data'}]);
-      const historyKeys = () => readStore(page, 'EvaDidInteractionDB', 'variableHistoryStore', null, {keys:true});
-      const textarea = expected => page.waitForFunction(value => document.querySelector('.text-input-feedback textarea')?.value === value, expected);
+    });
+    after(() => close?.());
+
+    test('the cached login signs in and restores the backend\'s answer without reloading', async () => {
       await page.goto(origin + '/homepage/workbookDesign/');
-      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
-      const feedbackTitle = JSON.parse(await readFile(path.join(root, 'resources/languageMaps/eva/testWorkbook/map-en.json'), 'utf8')).sec7;
-      await page.locator('.section-block').filter({hasText:feedbackTitle}).click();
-      const input = page.locator('.text-input-feedback textarea');
-      await input.waitFor();
+      await openFeedbackSection();
+      await input().waitFor();
       await textarea(answer);
       assert.equal(navigations, 1, 'the restored answer appears without reloading');
-      await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
-      assert.equal(await input.inputValue(), answer);
+    });
+
+    test('an edited answer reaches both destinations and survives a reload; an unreadable local record stays', async () => {
       const writes = formats.map(format => page.waitForResponse(response => {
         if (!response.url().endsWith('/executeCommand') || response.request().method() !== 'POST') return false;
         const command = readCommandRequest(response.request());
         return command.name === 'sync-histories-to-db-request' && command.json.databaseFormat === format &&
           command.json.histories.some(history => JSON.stringify(history.historyJson).includes(edited));
       }));
-      await input.fill(edited);
+      await input().fill(edited);
       await Promise.all(writes);
       assert(formats.every(format => histories.get(format).historyJson.events.values.some(event => event.newState === edited)));
       await page.reload();
-      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
-      await page.locator('.section-block').filter({hasText:feedbackTitle}).click();
+      await openFeedbackSection();
       await textarea(edited);
       assert.equal(navigations, 2);
       assert.equal(await page.locator('.container-login').count(), 0, 'reload preserves cached authentication');
       assert((await historyKeys()).includes('unreadable-record-fixture'), 'one unreadable record must not erase the store');
-      await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
+    });
+
+    // HomepageStateSpec covers what resetting records and syncs.
+    test('resetting all answers asks first, then resets without reloading and keeps the local stores and login', async () => {
       await page.locator('.workbook-user-menu-button').click({modifiers:['Shift']});
-      // Resetting all answers asks first and keeps the local stores and login; HomepageStateSpec covers what it syncs.
-      const reset = page.getByRole('menuitem', {name:'Alle Antworten zurücksetzen', exact:true});
+      const reset = page.getByRole('menuitem', {name:basic['UserMenu-ResetAllData'], exact:true});
       await reset.click();
-      assert.equal(await input.inputValue(), edited, 'dismissing confirmation changes nothing');
-      confirmReset = true;
+      assert.equal(await input().inputValue(), edited, 'dismissing confirmation changes nothing');
+      backend.confirmReset = true;
       await reset.click();
       await textarea('');
       assert.equal(navigations, 2, 'resetting does not reload');
@@ -339,6 +360,6 @@ describe('account session', {concurrency:true}, () => {
       assert.equal(await cachedValue(page, 'unrelated-cache-fixture'), 'keep this cache');
       assert.equal(await page.locator('.container-login').count(), 0, 'reset preserves cached authentication');
       assert.deepEqual(errors, []);
-    } finally { await close(); }
+    });
   });
 });

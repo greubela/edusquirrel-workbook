@@ -170,6 +170,29 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
+  test("run flags are buttons on their line: disabled while they cannot run, a warned one marked, its warning in the line's sign") {
+    withLibraries { _ =>
+      val parent = host()
+      val handle = editor(parent, "a\nb\nc")
+      def flags = parent.querySelectorAll(".cm-edusquirrel-run-flag").toList
+      def flag(line: Int, title: String, warning: String = "", disabled: Boolean = false) = js.Dynamic.literal(line = line,
+        title = title, label = s"run $line", icon = "flag.svg", description = warning, warning = warning, disabled = disabled)
+      handle.setRunFlags(js.Array[js.Object](flag(1, "run"), flag(3, "cannot run", disabled = true)))
+      tick().flatMap { _ =>
+        assertEquals(flags.map(flag => (flag.getAttribute("data-line"), flag.getAttribute("title"), flag.hasAttribute("disabled"))),
+          List(("1", "run", false), ("3", "cannot run", true)))
+        assertEquals(parent.querySelectorAll(".cm-edusquirrel-line-note").length, 0, "no flag warns")
+        handle.setRunFlags(js.Array[js.Object](flag(2, "run", warning = "commits x op= y")))
+        tick()
+      }.map { _ =>
+        assertEquals(flags.map(flag => (flag.getAttribute("data-line"), flag.classList.contains("cm-edusquirrel-run-flag--warning"),
+          flag.getAttribute("aria-description"))), List(("2", true, "commits x op= y")), "the latest flags replace the earlier ones")
+        assertEquals(parent.querySelectorAll(".cm-edusquirrel-line-note").toList.map(_.getAttribute("title")), List("commits x op= y"))
+        handle.destroy()
+      }
+    }
+  }
+
   test("diagnostics decorate the document until replaced, cleared or a new document is set") {
     withLibraries { libs =>
       val parent = host()
