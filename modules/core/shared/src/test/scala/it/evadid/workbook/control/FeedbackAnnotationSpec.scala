@@ -14,6 +14,9 @@ import it.evadid.workbook.model.InteractionScope
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.util.logging.BasicLogger
+import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.workbook.model.InteractionInfo
 import munit.FunSuite
 
 import java.time.Instant
@@ -57,7 +60,14 @@ class FeedbackAnnotationSpec extends FunSuite {
       override val associatedFactory = TextInteraction.factory
       override val annotationElements = annotators
     }
-    val controller: InteractionController = OfflineController.of(TestExecutionContext(), interaction)
+    /** Where the answers report what they ignored. */
+    val logger: SyncLogger = SyncLogger(BasicLogger())
+    val controller: InteractionController = {
+      val created = InteractionController(State(InteractionInfo.empty(OfflineController.context)))
+      created.bind(InteractionScope(OfflineController.context, Seq(interaction),
+        SyncConnection.offline.copy(execution = TestExecutionContext(), logger = logger)))
+      created
+    }
     def control: FeedbackControl[F] = controller.feedback(interaction)
     def history = controller.currentHistory(interaction)
     def state(of: ProgrammingState = first) = control.getCurrentStateOfAnnotation(ProgramTraceFormat, of)
@@ -378,5 +388,36 @@ class FeedbackAnnotationSpec extends FunSuite {
     value.answer(first)
     assertEquals(annotator.runs.now().size, 3, "the stopped run's record is reused for its answer")
     assertEquals(value.history.completedAnnotation(ProgramTraceFormat, second).map(_.status), Some(AnnotationStatus.Completed))
+  }
+
+  // MALFORMED RESULTS
+
+  test("a run that completes without a result is recorded as failed and reported") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    annotator.last.result.success(null)
+    pending.map { record =>
+      assertEquals(record.status, AnnotationStatus.Failed("The annotator completed without a result"))
+      assertEquals(value.history.completedAnnotation(ProgramTraceFormat, first).map(_.status), Some(record.status))
+      assert(value.logger.getOut().contains("Recovered from exception by: Recorded the missing ProgramTrace annotation of program_history as failed"),
+        value.logger.getOut())
+    }
+  }
+
+  test("a part that cannot be added is reported and ignored; the run goes on and its result is recorded") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
+    annotator.last.partial(trace("a"))
+    annotator.last.partial(null)
+    value.state() match {
+      case Some(AnnotationState.Running(partial, _)) => assertEquals(partial.entries, trace("a").entries)
+      case other => fail(s"expected the running parts, got $other")
+    }
+    assert(value.logger.getOut().contains("Recovered from exception by: Ignored a malformed part of the ProgramTrace annotation of program_history"),
+      value.logger.getOut())
+    annotator.last.result.success(trace("a", "b"))
+    pending.map(record => assertEquals((record.status, record.value), (AnnotationStatus.Completed, trace("a", "b"))))
   }
 }

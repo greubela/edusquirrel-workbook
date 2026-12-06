@@ -31,7 +31,11 @@ trait ExecutionClient {
       progress: ExecutionProgress = ExecutionProgress.ignored): Future[ExecutionInfo[T]] = {
     val timestampRequested: Instant = Instant.now()
     handleCommandExecution(logger, executionCommand, progress)
-      .map(_.parse[T](logger, executionCommand, timestampRequested))
+      .map { response =>
+        // A backend body `null` is read as a null reference; reading through it is fatal in development Scala.js builds.
+        require(response != null, s"${executionCommand.name} received no response")
+        response.parse[T](logger, executionCommand, timestampRequested)
+      }
   }
 
   def handleCommand[T: ReadWriter](executionCommand: ExecutionCommand): Future[ExecutionInfo[T]] = {

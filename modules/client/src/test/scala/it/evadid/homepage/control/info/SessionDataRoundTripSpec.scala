@@ -20,6 +20,8 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
+import it.evadid.homepage.control.RecordingLoggers
+import it.evadid.homepage.control.RecordingLoggers.recovered
 
 /** A downloaded session file brings the learner back to the same workbook with the same answers. */
 class SessionDataRoundTripSpec extends EditorDomSuite {
@@ -32,8 +34,8 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
     val book = Workbook(id, WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("spec/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     AllWorkbookInfo(book, WorkbookConfig(Some(section)), Map.empty)
   }
-  private def client(open: Option[AllWorkbookInfo]): FullInfo =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty))
+  private def client(open: Option[AllWorkbookInfo], loggers: RecordingLoggers = RecordingLoggers()): FullInfo =
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
   /** The answers of the page's open workbook. */
   private def answers(page: FullInfo): Map[String, String] =
     page.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById.map((id, interaction) =>
@@ -84,8 +86,10 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
     val broken = session.copy(knownUsageData = session.knownUsageData.updated(firstKey,
       InteractionHistoryJson(session.knownUsageData(firstKey).format, "{\"not\": \"a history\"}")))
     val target = client(Some(workbook("workbook/part-1", "first", "second")))
-    target.interactions.restoreHistories(it.evadid.util.logging.BasicLogger(), broken.knownUsageData)
+    val logger = it.evadid.util.logging.BasicLogger()
+    target.interactions.restoreHistories(logger, broken.knownUsageData)
     assertEquals(answers(target), Map("first" -> "", "second" -> "my second answer"))
+    assert(recovered(logger, "Discarded the stored history of first_history"), logger.getOut())
     val elsewhere = client(Some(workbook("workbook/part-2", "first", "second")))
     elsewhere.interactions.restoreHistories(it.evadid.util.logging.BasicLogger(), session.knownUsageData)
     assertEquals(answers(elsewhere), Map("first" -> "", "second" -> ""))
@@ -101,5 +105,32 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
       override def toString = "spec file"
     }
     client(None).userSessionControl.tryContinueWithSessionFile(file).failed.map(error => assert(error != null))
+  }
+
+  test("a malformed session file is ignored with a warning and leaves the page, its user and its answers unchanged") {
+    val file = downloaded()
+    val json = ujson.read(file).obj
+    def replaced(field: String, value: ujson.Value) = ujson.write(ujson.Obj.from(json.map((key, old) => key -> (if key == field then value else old))))
+    val malformed = Seq("", "{not json", "null", "[]", "{}", file.take(file.length / 2), replaced("userInfo", ujson.Null),
+      replaced("workbookInfo", ujson.Null), replaced("knownUsageData", ujson.Str("histories")), replaced("timestampStorage", ujson.Num(1)),
+      replaced("workbookInfo", ujson.Obj("unknown" -> "workbook")))
+    malformed.foldLeft(Future.unit) { (before, text) => before.flatMap { _ =>
+      val loggers = RecordingLoggers()
+      val page = client(Some(workbook("workbook/part-1", "first", "second")), loggers)
+      answer(page, "first", "kept")
+      val session = page.interactions.info.session
+      val upload = new LoadedFile {
+        def description = null
+        def data = text.getBytes("UTF-8")
+        override def toString = "malformed session file"
+      }
+      page.userSessionControl.tryContinueWithSessionFile(upload).failed.map { _ =>
+        assert(recovered(loggers.content, "The selected file is not a readable session file"), s"$text: ${loggers.content.getOut()}")
+        assertEquals(page.current.userInfo, Some(user), text)
+        assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some("workbook/part-1"), text)
+        assertEquals(page.interactions.info.session, session, s"$text: the answers are not replaced")
+        assertEquals(answers(page), Map("first" -> "kept", "second" -> ""), text)
+      }
+    } }
   }
 }

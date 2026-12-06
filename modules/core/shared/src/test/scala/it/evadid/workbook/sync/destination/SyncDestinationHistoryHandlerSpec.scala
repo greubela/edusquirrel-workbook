@@ -135,4 +135,27 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }.map(removed => assertEquals(removed.elementsRemoved, Set(other)))
   }
 
+  test("a history that cannot be stored is reported and left unconfirmed without failing the others; failing all fails") {
+    val failing = context.toSyncContext("failing")
+    val logger = BasicLogger()
+    val handler = new SyncDestinationHistoryHandler {
+      val syncLogger = SyncLogger(logger)
+      val definition = SyncDestinationDefinition.defaultBrowserHistory
+      def clearValue(context: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
+      def clearValues(context: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
+      def clearAllHistories(context: UsageContext)(using ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
+      def storeHistory(syncContext: SyncContext, history: InteractionHistoryJson)(using ExecutionContext) =
+        if syncContext == failing then throw IllegalStateException("quota exceeded")
+        else Future.successful(SyncSuccess.immutable(history.eventIds, Set.empty, history.eventIds))
+      def readHistories(usageContext: UsageContext)(using ExecutionContext) =
+        Future.successful(it.evadid.workbook.sync.model.FetchResponse.fromMap(Instant.now(), Map.empty[SyncContext, InteractionHistoryJson]))
+    }
+    val saved = InteractionHistoryJson.deserialize(history)
+    handler.storeHistories(Map(key -> saved, failing -> saved)).flatMap { stored =>
+      assertEquals(stored.elementsStored, saved.eventIds)
+      assert(logger.getOut().contains("Recovered from exception by: Could not store the history of failing; the others were stored"), logger.getOut())
+      handler.storeHistories(Map(failing -> saved)).failed
+    }.map(error => assertEquals(error.getMessage, "quota exceeded"))
+  }
+
 }

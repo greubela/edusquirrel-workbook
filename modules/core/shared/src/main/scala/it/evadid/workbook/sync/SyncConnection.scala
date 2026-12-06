@@ -9,8 +9,11 @@ import it.evadid.workbook.abstractions.ExecutionContextInformation
   */
 final case class SyncConnection(destinations: Set[SyncInformationWithContext], execution: ExecutionContextInformation,
     logger: SyncLogger) {
-  /** Sends the buffered requests of every destination. */
-  def flush(): Unit = destinations.foreach(_.handler.flush(true))
+  /** Sends the buffered requests of every destination; one that fails to send them is reported and does not keep the
+    * others from sending theirs.
+    */
+  def flush(): Unit = destinations.foreach(destination => scala.util.Try(destination.handler.flush(true)).failed.foreach(error =>
+    logger.logExceptionWarn(s"Could not send the buffered requests to ${destination.syncInformation.syncDestination}", error)))
 }
 
 object SyncConnection {

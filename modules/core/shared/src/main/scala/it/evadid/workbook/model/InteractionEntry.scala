@@ -54,7 +54,24 @@ object InteractionEntry {
     InteractionHistory.empty(interaction.interactionFormat).addState(
       InteractionState[InteractionFormat.State[F]](interaction.defaultValue, UpdateImportance.DEFAULT, Instant.now()))
 
-  /** Exercise-specific constraints of the answers among `events`; feedback events only refer to answers. */
+  /** Exercise-specific constraints of the answers among `events`; feedback events only refer to answers. An answer that
+    * is missing, or misses one of its fields (`null`, or `undefined` in the browser, as a decoder may leave a field it
+    * did not find), is rejected before any view reads it.
+    */
   def validate[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], events: Iterable[InteractionEvent[F]]): Try[Unit] =
-    Try(events.foreach { case answer: AnswerEvent[F] => interaction.validateState(answer.newState); case _ => () })
+    Try(events.foreach {
+      case answer: AnswerEvent[F] =>
+        require(isComplete(answer.newState), s"An answer of ${interaction.keyForSerialization} misses its value or one of its fields")
+        interaction.validateState(answer.newState)
+      case _ => ()
+    })
+
+  /** Whether a received value is missing: `null`, or `undefined` in the browser. Boundaries check this before reading
+    * a value, as a development build of the browser code fails fatally on reading through a missing one.
+    */
+  private[evadid] def isMissing(value: Any): Boolean = value == null || value == ()
+  private def isComplete(value: Any): Boolean = !isMissing(value) && (value match {
+    case product: Product => product.productIterator.forall(!isMissing(_))
+    case _ => true
+  })
 }

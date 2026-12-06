@@ -37,6 +37,11 @@ final class FakeBackend {
     answers.update(_.updated(factory.name, handle))
   }
 
+  /** Answers `factory` commands with `text` and HTTP `status` as is, e.g. a malformed or unexpected response. */
+  def answerRaw(factory: ExecutionCommandFactory[?, ?], text: String, status: Int = 200): Unit =
+    raw.update(_.updated(factory.name, text -> status))
+  private val raw = Var(Map.empty[String, (String, Int)])
+
   def requests(name: String): Vector[String] = received.now().filter(_._1 == name).map(_._2)
 
   private def body(init: js.Dynamic): Future[String] = {
@@ -54,15 +59,17 @@ final class FakeBackend {
   private val fetch: js.Function2[String, js.Dynamic, js.Promise[js.Dynamic]] = (_, init) => body(init).flatMap { text =>
     val command = read[ExecutionCommand](text)
     received.update(_ :+ (command.name -> init.headers.asInstanceOf[js.Dictionary[String]].getOrElse("Authorization", "")))
-    answers.now().get(command.name) match {
-      case Some(handler) => handler(command).map(response => respond(write(response), 200))
-      case None => Future.successful(respond(ujson.write(ujson.Obj("error" -> s"no fake answer for ${command.name}")), 503))
+    (raw.now().get(command.name), answers.now().get(command.name)) match {
+      case (Some((text, status)), _) => Future.successful(respond(text, status))
+      case (_, Some(handler)) => handler(command).map(response => respond(write(response), 200))
+      case (_, None) => Future.successful(respond(ujson.write(ujson.Obj("error" -> s"no fake answer for ${command.name}")), 503))
     }
   }.toJSPromise
 
   /** Starts answering requests, with no registered answers or recorded requests yet. */
   def install(): Unit = {
     answers.set(Map.empty)
+    raw.set(Map.empty)
     received.set(Vector.empty)
     global.updateDynamic("fetch")(fetch)
   }

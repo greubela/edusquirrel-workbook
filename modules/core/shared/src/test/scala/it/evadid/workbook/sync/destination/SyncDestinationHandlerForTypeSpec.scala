@@ -44,7 +44,8 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
     destination.forSpecificType(integer, integer).readFullStore.map { values =>
       assertEquals(values, Map.empty[Int, Int])
       val warning = destination.logger.getOut()
-      assert(warning.contains("Ignoring 1 unreadable records out of 1"))
+      assert(warning.contains("Ignoring 1 unreadable records out of 1"), warning)
+      assert(warning.contains("Recovered from exception by:"), warning)
       assert(!warning.contains("private"))
     }
   }
@@ -55,7 +56,7 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
       assertEquals(values, Map(1 -> 10))
       val warning = destination.logger.getOut()
       assert(warning.contains("Ignoring 2 unreadable records out of 3"))
-      assert(warning.length < 400)
+      assert(warning.length < 5000, "the warning does not grow with the rejected payload")
       assert(!warning.contains("private"))
     }
   }
@@ -74,6 +75,7 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
         assertEquals(values, Map("1" -> "10"))
         val warning = destination.logger.getOut()
         assert(warning.contains("Could not serialize 1 records out of 2"))
+        assert(warning.contains("Recovered from exception by:"), warning)
         assert(!warning.contains("private"))
         assert(!warning.contains("-987654321"))
       }

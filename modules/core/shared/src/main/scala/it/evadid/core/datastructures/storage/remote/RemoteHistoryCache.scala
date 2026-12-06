@@ -7,6 +7,7 @@ import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncSuccess}
 import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.model.InteractionEntry
 import it.evadid.workbook.history.events.{EventId, InteractionEvent, InteractionEvents}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
@@ -47,14 +48,21 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
   private def missing(local: History, known: Set[EventId], strategy: EventSyncStrategy): History =
     InteractionHistory(format, InteractionEvents(local.cleanWithStrategy(strategy).events.values.filterNot(event => known(event.eventId))))
 
-  /** Events are immutable; a received event whose ID names different local content is corrupt and left out. */
+  /** Events are immutable; a received event whose ID names different local or received content is corrupt and left
+    * out.
+    */
   private def withoutConflicts(cache: RW, key: K, received: Seq[InteractionEvent[F]]): Set[InteractionEvent[F]] = {
     val local = state.now().histories.get(key).fold(Map.empty[EventId, InteractionEvent[F]])(_.events.values.map(event => event.eventId -> event).toMap)
-    val (conflicting, accepted) = received.toSet.partition(event => local.get(event.eventId).exists(_ != event))
-    if conflicting.nonEmpty then syncLogger.logWarn(
-      s"Discarded ${conflicting.size} events from $cache whose IDs name different local events: ${conflicting.map(_.eventId).mkString(", ")}")
+    val ambiguous = received.toSet.groupBy(_.eventId).collect { case (id, events) if events.size > 1 => id }.toSet
+    val (conflicting, accepted) = received.toSet.partition(event => ambiguous(event.eventId) || local.get(event.eventId).exists(_ != event))
+    if conflicting.nonEmpty then syncLogger.logExceptionWarn(s"Discarded ${conflicting.size} events of $key received from $cache",
+      IllegalStateException(s"Their IDs name different events: ${conflicting.map(_.eventId).mkString(", ")}"))
     accepted
   }
+
+  /** Flushes `cache`'s reader or writer; a failing flush is reported and leaves the requests registered with it. */
+  private def flushing(cache: RW, operation: => Unit): Unit =
+    Try(operation).failed.foreach(error => syncLogger.logExceptionWarn(s"Could not flush the requests to $cache", error))
 
 
   def mergeLocal(histories: Map[K, History]): Unit = state.update(_.withLocalHistories(histories))
@@ -122,17 +130,25 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
         case None => cache.reader.fetchAll(syncLogger, keys, strategy)
         case Some(from) => cache.reader.fetchEventsBetween(syncLogger, keys.toSeq, from, until, strategy)
       }
-      cache.reader.flush(syncLogger, forceFlush)
+      flushing(cache, cache.reader.flush(syncLogger, forceFlush))
       pending.map { response =>
+        if InteractionEntry.isMissing(response) then throw IllegalStateException(s"$cache answered no histories")
         val completed = Instant.now()
-        val received = keys.map { key =>
-          val bounded = response.getOrElse(key, Nil).filter(event =>
-            starting.forall(from => !event.timestamp.isBefore(from)) && !event.timestamp.isAfter(until))
-          key -> InteractionHistory(format, InteractionEvents(withoutConflicts(cache, key, bounded)))
-        }.filter((key, history) => validate(history).fold(error => {
-          syncLogger.logExceptionWarn(s"Discarded the history of $key received from $cache: the exercise rejects one of its answers", error)
-          false
-        }, _ => true)).toMap
+        // Each key is read on its own: a malformed history (e.g. a missing event) is discarded without hiding the others.
+        val received = keys.flatMap { key =>
+          Try {
+            val events = Some(response.getOrElse(key, Nil)).filterNot(InteractionEntry.isMissing).getOrElse(Nil)
+            require(!events.exists(InteractionEntry.isMissing), "One of its events is missing")
+            val bounded = events.filter(event =>
+              starting.forall(from => !event.timestamp.isBefore(from)) && !event.timestamp.isAfter(until))
+            val history = InteractionHistory(format, InteractionEvents(withoutConflicts(cache, key, bounded)))
+            validate(history).get
+            key -> history
+          }.fold(error => {
+            syncLogger.logExceptionWarn(s"Discarded the history of $key received from $cache: it is malformed or the exercise rejects one of its answers", error)
+            None
+          }, Some(_))
+        }.toMap
         state.update(withFetched(_, cache, received, completed, trackProgress, fullRead = starting.isEmpty))
         received
       }
@@ -188,14 +204,18 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
     }.toMap
     if deltas.isEmpty then Future.unit else {
       val written = cache.writer.writeAll(syncLogger, deltas)
-      cache.writer.flush(syncLogger, forceFlush)
-      written.map(success => state.update(_.withStored(cache, deltas.map((key, delta) => key -> delta.events.ids), success.elementsStored)))
+      flushing(cache, cache.writer.flush(syncLogger, forceFlush))
+      written.map { success =>
+        if InteractionEntry.isMissing(success) then throw IllegalStateException(s"$cache acknowledged no write")
+        state.update(_.withStored(cache, deltas.map((key, delta) => key -> delta.events.ids), success.elementsStored))
+      }
     }
   }.andThen { case Failure(error) => syncLogger.logExceptionWarn(s"Could not store event histories for ${histories.size} keys", error) }
 
+  /** Flushes every destination; one that fails to flush is reported and does not keep the others from flushing. */
   def flush(forceFlush: Boolean = true): Unit = cacheStrategies.keys.foreach { cache =>
-    cache.writer.flush(syncLogger, forceFlush)
-    cache.reader.flush(syncLogger, forceFlush)
+    flushing(cache, cache.writer.flush(syncLogger, forceFlush))
+    flushing(cache, cache.reader.flush(syncLogger, forceFlush))
   }
 }
 
