@@ -163,12 +163,12 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           itemControls(End(Side.Left, index)),
           cls("matching-item--connected") <-- connectionOf(index).map(_.nonEmpty),
           cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
-          InlineMarkdown.element(fullInfo.signals.textSignal(content)),
+          MatchingContentView(fullInfo, content),
           // Screen readers hear the current connection; sighted users see the line.
           child.maybe <-- connectionOf(index).map(_.map { rightIndex =>
             span(cls := "sr-only",
               text <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("ConnectedTo")))
-                .combineWith(fullInfo.signals.textSignal(e.right(rightIndex)))
+                .combineWith(fullInfo.signals.textSignal(e.right(rightIndex).label))
                 .map((prefix, category) => s" ($prefix: $category)"))
           }),
           span(cls := "matching-dot", aria.hidden := true)))
@@ -178,7 +178,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
       button(typ := "button", cls := "matching-item matching-item--right",
         itemControls(End(Side.Right, index)),
         span(cls := "matching-dot", aria.hidden := true),
-        InlineMarkdown.element(fullInfo.signals.textSignal(content)))
+        MatchingContentView(fullInfo, content))
     }
 
     val lines = svg.svg(svg.cls := "matching-lines",

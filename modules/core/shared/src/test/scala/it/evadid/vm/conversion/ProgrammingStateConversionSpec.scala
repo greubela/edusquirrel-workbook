@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
@@ -426,7 +428,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
   }
 
   test("the full Java exercise default runs without replacing its source or id") {
-    val exercise = ProgrammingExerciseFullJava("kept-java-exercise")
+    val exercise = ProgrammingExercise.java("kept-java-exercise")
     val source = exercise.defaultValue.toJavaState
     val stored = exercise.interactionFormat.stateSerializer.serialize(source)
     val result = executed(source)

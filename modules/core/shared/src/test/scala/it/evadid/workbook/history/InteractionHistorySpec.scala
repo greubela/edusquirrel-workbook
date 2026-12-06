@@ -68,12 +68,15 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(history().cleanedHistory(), history())
   }
 
-  test("the latest answer includes timestamp ties and exactly the feedback for those answers") {
-    val events = Seq(answer("first", 1), gradingDone("first", 2), answer("tieA", 5), answer("tieB", 5),
-      gradingDone("tieA", 6), hintDone("tieB", 7), hintStarted("first", 8))
+  test("of equally important answers given at the same time, the one with the greater event ID is the latest, with exactly its feedback") {
+    val tieA = answer("tieA", 5)
+    val tieB = answer("tieB", 5)
+    val (later, earlier) = if tieA.eventId.value > tieB.eventId.value then ("tieA", "tieB") else ("tieB", "tieA")
+    val events = Seq(answer("first", 1), gradingDone("first", 2), tieA, tieB,
+      gradingDone(later, 6), hintDone(later, 7), gradingDone(earlier, 6), hintStarted("first", 8))
     val latest = history(events*).latestAnswerEvents
-    assertEquals(values(latest), refs("tieA", "tieB"))
-    assertEquals(latest.size, 4)
+    assertEquals(values(latest), refs(later))
+    assertEquals(latest.size, 3)
     assertEquals(history().latestAnswerEvents, Set.empty[Event])
     assertEquals(history(answer("start", 0, DEFAULT), answer("mine", 1)).latestAnswerEvents.map(history().stateOf), refs("mine"))
   }

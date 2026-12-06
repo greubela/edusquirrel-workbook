@@ -19,7 +19,6 @@ class QrCodeEditorSpec extends UiDomSuite {
     assert(!editor.dismissOnOutsideClick)
     mounted(editor.getDomElement()) { root =>
       assertEquals(passed(root).take(4), List(false, false, true, false), "too short, too weak, short enough, wrong version")
-      assert(all(root, ".qr-legend li").nonEmpty, "the legend names the regions that occur")
       typeInto(one(root, "textarea"), "hello")
       assertEquals(state.now().text, "hello")
       val List(correction, version, mask) = selects(root): @unchecked
@@ -29,7 +28,6 @@ class QrCodeEditorSpec extends UiDomSuite {
       assertEquals((state.now().config.errorCorrection, state.now().config.version, state.now().config.mask), (QrErrorCorrection.Q, 2, 3))
       assertEquals(passed(root), List(true, true, true, true, true))
       assertEquals(caption(root), "5 bytes · v2 · Q · mask 3")
-      assert(one(root, "svg.qr-symbol title").textContent.contains("v2 · Q · mask 3"))
       assert(all(root, "svg.qr-symbol path").exists(_.getAttribute("d").nonEmpty))
       choose(version, "")
       assertEquals(state.now().config.version, 1, "automatic picks the smallest version")

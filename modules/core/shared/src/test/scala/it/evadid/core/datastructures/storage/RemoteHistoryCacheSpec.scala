@@ -57,6 +57,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
         reads.update(_ :+ request)
         readOperation.now()(request)
       }
+      override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
     val writer = new RemoteHistoryDataWriter[SyncContext, TextInteractionFormat.type] {
       def writeForKey(logger: SyncLogger, key: SyncContext, dataValue: History): Future[SyncSuccess[EventId]] = writeAll(logger, Map(key -> dataValue))
@@ -64,8 +65,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
         writes.update(_ :+ values)
         writeOperation.now()(values)
       }
-      override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = ()
+      override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
+    val flushOperation = State[() => Unit](() => ())
   }
   private def cache(destinations: (Destination, EventSyncStrategy)*): Cache = RemoteHistoryCache(TextInteractionFormat, logger, destinations.toMap)
   private def local(cache: Cache, historyKey: SyncContext = key): History = cache.histories(historyKey)
@@ -221,6 +223,25 @@ class RemoteHistoryCacheSpec extends FunSuite {
       assertEquals(local(control).events.values, Set(mine, event(2, 2)))
       assertEquals(reportOf(control).lastKnownValues(destination).knownEventIds, ids(event(2, 2)))
     }
+  }
+
+  test("received events that miss a field are discarded with one warning before any comparison; the others merge and store") {
+    val destination = new Destination
+    val out = it.evadid.util.logging.BasicLogger()
+    val control = RemoteHistoryCache(TextInteractionFormat, SyncLogger(out), Map(destination -> EventSyncStrategy.SYNC_EVERYTHING))
+    val complete = event(2, 2)
+    def answer(value: String, at: Instant, importance: UpdateImportance, id: EventId = EventId.random()): Event =
+      AnswerChangedEvent[TextInteractionFormat.type](value, at, importance, id)
+    val incomplete = List[Event](null, answer("2", null, UpdateImportance.MAJOR), answer(null, time, UpdateImportance.MAJOR),
+      answer("2", time, null), answer("2", time, UpdateImportance.MAJOR, null))
+    control.mergeLocal(Map(key -> history(event(1, 1))))
+    destination.readOperation.set(_ => Future.successful(Map(key -> (incomplete.take(3) ++ (complete :: incomplete.drop(3))))))
+    control.ensureMaxAge(Set(key)).flatMap { _ =>
+      assertEquals(local(control).events.values, Set(event(1, 1), complete))
+      assertEquals(local(control).cleanedHistory().latestAnswer.map(_.value), Some("2"))
+      assertEquals(out.getOut().split("Recovered from exception by: Discarded 5 incomplete events of").length - 1, 1)
+      control.storeAll()
+    }.map(_ => assertEquals(destination.persisted.now()(key).events.values, Set(event(1, 1)), "the local event is written; the read one is known"))
   }
 
   test("failed and synchronously throwing reads retain their cursor and can be retried") {
@@ -492,4 +513,59 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
+
+  // MALFORMED RESPONSES
+
+  /** A cache of `destinations` that records what it reports. */
+  private def recording(destinations: Destination*): (Cache, it.evadid.util.logging.BasicLogger) = {
+    val recorded = it.evadid.util.logging.BasicLogger()
+    (RemoteHistoryCache(TextInteractionFormat, SyncLogger(recorded), destinations.map(_ -> EventSyncStrategy.SYNC_EVERYTHING).toMap), recorded)
+  }
+  private def recovered(logger: it.evadid.util.logging.BasicLogger, by: String): Unit =
+    assert(logger.getOut().contains(s"Recovered from exception by: $by"), logger.getOut())
+
+  test("received events that share an ID with different contents are discarded and reported; the others are merged") {
+    val destination = new Destination
+    val (control, logged) = recording(destination)
+    val first = event(1, 1)
+    val twin = AnswerChangedEvent[TextInteractionFormat.type]("twin", first.timestamp, UpdateImportance.MAJOR, first.eventId)
+    destination.readOperation.set(_ => Future.successful(Map(key -> List(first, twin, event(2, 2)))))
+    control.ensureMaxAge(Set(key)).map { _ =>
+      assertEquals(local(control).events.values, Set(event(2, 2)))
+      assertEquals(reportOf(control).lastKnownValues(destination).knownEventIds, ids(event(2, 2)))
+      recovered(logged, s"Discarded 2 events of $key received from")
+    }
+  }
+
+  test("a missing event list reads as empty and a missing event is discarded and reported; the other events and keys arrive") {
+    val destination = new Destination
+    val (control, logged) = recording(destination)
+    control.mergeLocal(Map(key -> history(event(1, 1))))
+    destination.readOperation.set(_ => Future.successful(Map(key -> null, otherKey -> List(event(2, 2), null))))
+    control.ensureMaxAge(Set(key, otherKey)).flatMap { _ =>
+      assertEquals(local(control).events.values, Set(event(1, 1)), "the local history stays")
+      assertEquals(local(control, otherKey).events.values, Set(event(2, 2)), "the other events of the list arrive")
+      assert(!logged.getOut().contains(s"of $key"), "a missing list is an empty one, as for a missing key")
+      recovered(logged, s"Discarded 1 incomplete events of $otherKey received from")
+      destination.readOperation.set(_ => Future.successful(Map(otherKey -> List(event(3, 3)))))
+      control.ensureMaxAge(Set(otherKey), Instant.MAX)
+    }.map(_ => assertEquals(local(control, otherKey).events.values, Set(event(2, 2), event(3, 3)), "a later read is merged"))
+  }
+
+  test("a destination that fails to flush is reported; the others flush and reads and writes complete") {
+    val failing = new Destination
+    val healthy = new Destination
+    val flushed = State(0)
+    val (control, logged) = recording(failing, healthy)
+    failing.flushOperation.set(() => throw IllegalStateException("no network"))
+    healthy.flushOperation.set(() => flushed.update(_ + 1))
+    healthy.persisted.set(Map(key -> history(event(1, 1))))
+    control.flush()
+    assertEquals(flushed.now(), 2, "the healthy writer and reader were flushed")
+    recovered(logged, "Could not flush the requests to")
+    control.ensureMaxAge(Set(key), forceFlush = true).flatMap(_ => control.requestStoreToAll(Map(key -> history(event(2, 2))), forceFlush = true)).map { _ =>
+      assertEquals(local(control).events.values, Set(event(1, 1), event(2, 2)))
+      assertEquals(failing.persisted.now()(key).events.values, Set(event(1, 1), event(2, 2)))
+    }
+  }
 }

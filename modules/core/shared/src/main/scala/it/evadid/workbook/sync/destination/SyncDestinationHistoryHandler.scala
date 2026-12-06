@@ -31,8 +31,18 @@ trait SyncDestinationHistoryHandler {
   /** The result names the sent events that are stored once the write has committed. */
   def storeHistory(syncContext: SyncContext, history: InteractionHistoryJson)(using ExecutionContext): Future[SyncSuccess[EventId]]
 
+  /** Stores each history on its own: one that cannot be stored is reported and left unconfirmed without failing the
+    * others; the result fails only when none could be stored.
+    */
   def storeHistories(histories: Map[SyncContext, InteractionHistoryJson])(using ExecutionContext): Future[SyncSuccess[EventId]] =
-    Future.traverse(histories.toList)(storeHistory).map(_.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
+    Future.traverse(histories.toList)((key, history) => scala.util.Try(storeHistory(key, history)).fold(Future.failed, identity)
+      .transform(outcome => scala.util.Success(key -> outcome))).flatMap { outcomes =>
+      val failed = outcomes.collect { case (key, scala.util.Failure(error)) => key -> error }
+      if failed.nonEmpty && failed.size == outcomes.size then Future.failed(failed.head._2) else {
+        failed.foreach((key, error) => syncLogger.logExceptionWarn(s"Could not store the history of ${key.keyForSerialisation}; the others were stored", error))
+        Future.successful(outcomes.collect { case (_, scala.util.Success(stored)) => stored }.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
+      }
+    }
 
   def flush(forceFlush: Boolean): Unit = {}
 
@@ -103,10 +113,16 @@ object SyncDestinationHistoryHandler {
         basic.updateElement(SyncContext.serializer.serialize(context), previous => {
           // The exercise changed its type: its earlier answers belong to another exercise and are replaced.
           val saved = previous.flatMap(decoded(_, syncLogger)).filter(_.format == incoming.format)
-          val merged = saved.fold(incoming)(_.merge(incoming))
-          val text = merged.serialized
-          records.informAboutResult(text, scala.util.Success(merged))
-          text -> SyncSuccess.immutable(incoming.eventIds, saved.fold(Set.empty)(_.eventIds), merged.eventIds)
+          scala.util.Try(saved.fold(incoming)(_.merge(incoming))).fold(error => {
+            // Events are immutable: a stored record whose events conflict with the sent ones is kept as it is, and none
+            // of the sent events counts as stored, since an ID it holds may name another event.
+            syncLogger.logExceptionWarn(s"Kept the stored history of ${context.keyForSerialisation}: it conflicts with the events to store", error)
+            previous.getOrElse(incoming.serialized) -> SyncSuccess.emptyNow[EventId]()
+          }, merged => {
+            val text = merged.serialized
+            records.informAboutResult(text, scala.util.Success(merged))
+            text -> SyncSuccess.immutable(incoming.eventIds, saved.fold(Set.empty)(_.eventIds), merged.eventIds)
+          })
         })
 
       override def readHistories(usageContext: UsageContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] =

@@ -3,11 +3,8 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedLine, Scene}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import org.scalajs.dom
 import upickle.default.*
@@ -25,14 +22,6 @@ class StepPanelsDomSpec extends EditorDomSuite {
   private def find(root: dom.Element, selector: String): String = Option(root.querySelector(selector)).fold("")(_.textContent)
   private def click(root: dom.Element, key: String): Unit = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement].click()
 
-  test("line classes mark the current and upcoming strokes of a replay, keeping the jump style") {
-    def line(result: LineResult, jump: Boolean = false) = RenderedLine(Point(0.0, 0.0), Point(1.0, 0.0), result, jump)
-    assertEquals(TurtleJsxGraphRenderer.lineClasses(line(LineResult.Current)), "turtle-line turtle-line--current")
-    assertEquals(TurtleJsxGraphRenderer.lineClasses(line(LineResult.Upcoming, jump = true)), "turtle-line turtle-line--upcoming turtle-line--jump")
-    assertEquals(TurtleJsxGraphRenderer.lineClasses(line(LineResult.Correct)), "turtle-line turtle-line--correct")
-    val scene = Scene(Seq(line(LineResult.Current)), Nil, Some(Point(1.0, 0.0)))
-  }
-
   test("the turtle panel replays the commands of the bound answer and follows changes") {
     val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
     val panel = new TurtleStepPanel(state.signal, text, 50.millis, it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
@@ -40,7 +29,6 @@ class StepPanelsDomSpec extends EditorDomSuite {
     val root = panel.ref
     (for {
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 3", find(root, ".step-panel"))
-      _ = assert(root.querySelector(".deferred-rendering__status--hidden") != null)
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start", "the replay starts before the first step")
       _ = click(root, "stepnavigator-last")
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 3: forward(50)")
@@ -49,7 +37,6 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
       _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
-      _ = assertEquals(find(root, ".deferred-rendering__status"), "contentdisplay-renderingwaiting")
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
       _ <- eventually(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))

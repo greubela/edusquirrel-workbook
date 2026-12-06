@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EditorMode
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EditorAppearance, EvaCommitControls, EvaConfigControls, EvaConversionController, EvaEditorContext, EvaStateDialogTexts, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EditorAppearance, CommitPreview, EvaCommitControls, EvaConfigControls, EvaConversionController, EvaEditorContext, EvaStateDialogTexts, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeEditorClicks, CodeMirrorEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
@@ -88,10 +88,6 @@ final class CodeComponentEditor(
     */
   val state: Var[CodeComponentEditorState] = Var(CodeComponentCommits.opened(answer, central))
 
-  private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay, central)
-  override def forcedAnswer: Signal[ProgrammingState] = commits.forcedAnswer
-  override def forcedLeft: Signal[Option[Seq[StructurePath]]] = commits.forcedLeft
-
   private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.warnings.all)
   private val structureReady = analysis.structureReady
   private val marking = UncommittedMarks(state.signal, conversion, humanLanguage,
@@ -105,6 +101,24 @@ final class CodeComponentEditor(
   /** The class diagram of the committed program, which the mode, the selection and what the editor shows follow. */
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
+  /** What every code editor shows over the shown program text. */
+  private val overlays = ProgramOverlays(
+    diagnostics = diagnostics.combineWith(analysis.warnings, marking.unreadable).map(_ ++ _ ++ _),
+    changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions)
+  private val editorConfig = config.codeMirrorConfigVar
+  private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, overlays)
+  private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, overlays)
+
+  /** Whether committing the drafts switches what the editor shows: in Function Mode, a function's draft that holds
+    * another declaration widens to its class ([[widen]]). Automatic commits wait for an explicit one meanwhile.
+    */
+  private val switchesView: Signal[Boolean] = navigation.mode.combineWith(functionEditor.widened)
+    .map((current, scope) => current == Mode.Function && scope.contains(Scope.Owner)).distinct
+
+  private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
+    switchesView, central)
+  override def commitPreview: Signal[CommitPreview] = commits.commitPreview
+
   private val selection = CodeComponentSelection(state, navigation, commits, committedDiagram, target)
   private val umlConfig = config.signal.map(_.umlConfig).distinct
   /** The structure dialogs reveal what they add as an entry of the module they change, which is the diagram's. */
@@ -115,13 +129,6 @@ final class CodeComponentEditor(
     structure, focusOn = _.module.foreach(commits.focusOn), structureReady, umlConfig, marking, analysis,
     runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)))
 
-  /** What every code editor shows over the shown program text. */
-  private val overlays = ProgramOverlays(
-    diagnostics = diagnostics.combineWith(analysis.warnings, marking.unreadable).map(_ ++ _ ++ _),
-    changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions)
-  private val editorConfig = config.codeMirrorConfigVar
-  private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, overlays)
-  private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, overlays)
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */
   private val codeEditors: Seq[CodeEditorClicks] = Seq(functionEditor, classEditor)
 
@@ -202,7 +209,11 @@ final class CodeComponentEditor(
         },
         span(cls <-- structureReady.map(if _ then "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"
             else "java-function-editor__draft-warning"),
-          child.text <-- labels(Key.DraftWarning))))
+          child.text <-- labels(Key.DraftWarning)),
+        // A draft whose commit would switch the view waits for an explicit commit, which this says.
+        span(cls <-- switchesView.map(if _ then "java-function-editor__draft-warning"
+            else "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"),
+          role := "status", child.text <-- labels(Key.CommitSwitchesViewHint))))
 
   override lazy val toolbarControls: Element = controls.toolbar
 

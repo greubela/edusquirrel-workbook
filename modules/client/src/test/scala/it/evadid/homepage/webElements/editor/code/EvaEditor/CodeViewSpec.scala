@@ -60,4 +60,19 @@ class CodeViewSpec extends EditorDomSuite {
       assertEquals(choice.now(), Java)
     }.andThen(_ => close())
   }
+  test("read-only project views retain helper definitions and detached scripts") {
+    val project = ProgrammingState.fromRaw("def helper(n):\n    print(n)\n\ndef main():\n    helper(3)\n\nmain()\n", Python)
+    CodeView.project(project, Python) match {
+      case Shown.Source(Python, code) =>
+        assert(code.contains("def helper(n)"), code)
+        assert(code.contains("def main()"), code)
+      case other => fail(s"expected complete Python source, got $other")
+    }
+    val detached = ProgrammingState.fromRaw("def unused_code():\n    print(99)\n\nprint(1)\n", Python).toSnapStructured
+    CodeView.project(detached, SnapLanguage) match {
+      case Shown.Blocks(blocks) => assertEquals(blocks.toSnapXml, detached.projectXml)
+      case other => fail(s"expected complete Snap project, got $other")
+    }
+  }
+
 }

@@ -155,6 +155,9 @@ mirror as a fallback, as listed in [project/repositories](project/repositories);
 Maven Central rate-limits bursts from shared runners. Dependency and compiler cache keys
 include that configuration. Only `scala-js`, which also resolves the JVM-only modules,
 saves the dependency cache, so a JVM-only job cannot publish an incomplete one.
+Compiled builds are restored from the closest cache, possibly another branch's; jobs compile through
+[compile-restored-build.sh](tools/dev/compile-restored-build.sh), which cleans once and recompiles when classes of
+sources deleted since break the restored build.
 
 If an agent reports Maven Central HTTP 429/403 errors, check its launcher: a managed
 wrapper may override `.sbtopts`, `sbt.repository.config`, or `COURSIER_REPOSITORIES`.

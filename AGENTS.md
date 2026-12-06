@@ -16,6 +16,8 @@ Read the repository layout and content-placement guide in [README.md](README.md)
 - Retained workbook migration references belong in subject directories inside `tmp/`. Published materials, including classic PDF/ZIP downloads, belong in `resources/`; do not move public assets into `tmp/`.
 - Keep application code and its tests in the corresponding `modules/` source tree, browser/asset checks in `tools/dev/`, maintained documentation in `docs/`, and presentation styles in dedicated `homepage/css/` files rather than in Laminar.
 
+- Implement each rule or (partial) piece of functionality in exactly one place and call it from everywhere it is needed (e.g. which answer is the latest: `InteractionHistory.latest`). Do not repeat it elsewhere, even in part, without an extremely good reason, which is then stated at both places.
+
 - Use canonical definitions and API names. Update callers when moving or renaming code; do not add compatibility aliases, re-exports or forwarding methods merely to retain old source names.
 
 - Keep documentation concise: focus on architectural decisions, contracts, key code locations and a few useful examples. Link to source or focused guides for implementation details; avoid method-by-method explanations, extensive prose and repetition.
@@ -87,6 +89,41 @@ is fine.
 ## Pull requests
 
 Never update a pull request that is already merged. Before pushing follow-up work, check whether the branch's pull request has merged; if it has, open a new pull request for the new commits (for example from a new branch based on the current base branch).
+
+Before starting or continuing work on a branch, check that your local copy is up to date: fetch the branch and its base
+(`git fetch origin <branch> <base>`) and merge any commits you lack (the remote branch's and, before opening or
+updating a pull request, the base branch's) before building on it, so you neither redo nor conflict with work already
+pushed.
+
+Once the branch is up to date, you may assume its tests pass: start working without running the full suites first,
+and run locally only the tests dedicated to your change. Open (or update) the pull request into the base branch and let
+GitHub CI run the full suites. Wait for CI at the end, not the beginning: before finishing, push your final state, set up
+a notification for when the PR's CI completes (in cloud sessions `subscribe_pr_activity`; elsewhere a scheduled
+check-in), read the results and keep fixing what fails until CI is green on the head.
+
+## Where tests belong
+
+Write a test as a unit test in the sbt project wherever it can be (core first, then client), not as a browser test or
+only through GitHub CI: sbt tests run much faster. Use browser tests (`tools/dev/`) only for behaviour that needs a real
+browser, such as focus, pointer input or a full page flow.
+
+What a test checks:
+
+- **Behaviour, not design.** Test what the program does (what is saved, run, graded, converted, shown as the answer),
+  not how it looks or is worded: no assertions on styling, colours, icons, hover looks, sizes, positions, alignment or
+  overlap of elements, CSS classes as such, label texts, the order or presence of controls, or collapsed/expanded
+  defaults; no layout audits. Such choices are documented (e.g. the hover
+  rule above), not tested. Find elements by role and accessible structure; when a label is the only handle, take it
+  from the language map rather than writing it out.
+- **The contract, not the regression.** A bug fix gets a test of the general rule it broke, not of the exact steps or
+  timings that once exposed it. Don't pin incidental details (intermediate states, exact counts of internal calls,
+  log texts) unless they are the contract.
+- **One behaviour per test**, named after it. Split long scenarios into focused tests; browser tests may share a page
+  (`before`/`after`, `describe` with `concurrency: false`) when each test leaves it as it found it.
+- **No duplicates.** Before adding a browser test, check the sbt specs; a behaviour tested in sbt is not tested again
+  in the browser.
+- Product rules that decide behaviour (where an editor opens, which language wins) are behaviour; their tests carry
+  the munit tag `DesignDecision`, so that they change deliberately with the rule.
 
 ## Browser tests in agent containers
 

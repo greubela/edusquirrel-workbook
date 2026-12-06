@@ -9,7 +9,8 @@ import it.evadid.workbook.sync.{SyncConnection, SyncContext, SyncInformationWith
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.InteractionState.InteractionStateChange
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo, InteractionScope}
-import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
+import it.evadid.workbook.history.events.AnswerRestoredEvent
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.reports.InteractionSyncReport
 
@@ -45,17 +46,21 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     */
   private def afterChange(previous: InteractionInfo, next: InteractionInfo): Unit =
     if previous.session == next.session then next.entries.foreach { (key, entry) =>
-      previous.entries.get(key).filter(_ ne entry).foreach { before =>
-        if before.history != entry.history then sync.requestStore(key)
-        val current = entry.currentState
-        if before.currentValue != current.value && entry.interaction.gradingElements.exists(_.shouldRunGrader(false, current.updateImportance)) then
-          feedback(entry.interaction).getOrCalculateGrading()
-        // Also when only the importance changed, as when typed text is committed; a known annotation is reused.
-        // Runs of earlier answers continue: their annotation is recorded for when that answer returns.
-        if before.currentState != current && entry.interaction.annotationElements.nonEmpty then
-          feedback(entry.interaction).annotateAutomatically(current.updateImportance)
-      }
+      // A reaction that fails is reported; it neither reaches the writer of the change nor stops the other reactions.
+      previous.entries.get(key).filter(_ ne entry).foreach(before => Try(react(key, before, entry)).failed.foreach(error =>
+        logger.logExceptionWarn(s"Skipped the reactions to the change of $key", error)))
     }
+
+  private def react(key: String, before: InteractionEntry[? <: InteractionFormat], entry: InteractionEntry[? <: InteractionFormat]): Unit = {
+    if before.history != entry.history then sync.requestStore(key)
+    val current = entry.currentState
+    if before.currentValue != current.value && entry.interaction.gradingElements.exists(_.shouldRunGrader(false, current.updateImportance)) then
+      feedback(entry.interaction).gradeAutomatically()
+    // Also when only the importance changed, as when typed text is committed; a known annotation is reused.
+    // Runs of earlier answers continue: their annotation is recorded for when that answer returns.
+    if before.currentState != current && entry.interaction.annotationElements.nonEmpty then
+      feedback(entry.interaction).annotateAutomatically(current.updateImportance)
+  }
 
   // READS
 
@@ -98,26 +103,51 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
       current
     }, identity)
 
-  /** Records a user's answer; an answer the exercise rejects fails at once and changes nothing. */
+  /** Rejects a missing answer before the exercise reads it, and an answer the exercise rejects. */
+  private def validated[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F]): Unit = {
+    require(!InteractionEntry.isMissing(value), s"The answer of ${interaction.keyForSerialization} is missing")
+    interaction.validateState(value)
+  }
+
+  /** Records a user's answer; a missing answer or one the exercise rejects fails at once and changes nothing. */
   def setStateFromUserInteraction[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F],
       importance: UpdateImportance, timestamp: Instant = Instant.now()): Unit = {
-    interaction.validateState(value)
+    validated(interaction, value)
     store.update(current => orUnchanged(current, interaction, current.withAnswer(interaction, value, importance, timestamp)))
   }
 
-  /** Starts every answer of the current scope over: each gets its exercise's default as a new MAJOR answer, recorded
-    * in one change and stored like any other answer. Histories keep everything before it; nothing is deleted.
+  /** Starts every answer of the current scope over: each returns to its exercise's default as a MAJOR reset
+    * ([[AnswerRestoredEvent]] without an origin), recorded in one change and stored like any other answer. Histories
+    * keep everything before it; nothing is deleted.
     */
   def resetAllToDefaults(timestamp: Instant = Instant.now()): Unit =
     store.update(current => current.entries.values.foldLeft(current)((state, entry) => withDefault(state, entry, timestamp)))
 
   private def withDefault[F <: InteractionFormat](state: InteractionInfo, entry: InteractionEntry[F], timestamp: Instant): InteractionInfo =
-    orUnchanged(state, entry.interaction, state.withAnswer(entry.interaction, entry.interaction.defaultValue, UpdateImportance.MAJOR, timestamp))
+    orUnchanged(state, entry.interaction, state.withHistory(entry.interaction)(history =>
+      if history.latestAnswer.exists(last => last.value == entry.interaction.defaultValue && last.updateImportance == UpdateImportance.MAJOR) then history
+      else history.addEvent(AnswerRestoredEvent(entry.interaction.defaultValue, None, timestamp, UpdateImportance.MAJOR))))
+
+  /** Where `interaction`'s answer stands in its history and where the history buttons lead ([[AnswerNavigation]]). */
+  def navigation[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerNavigation[InteractionFormat.State[F]] =
+    info.navigationOf(interaction)
+
+  /** Returns `interaction`'s answer to where `choose` leads in its history (reset, back, forward, latest), after its
+    * editors committed what they hold ([[requestCommit]]). The restored answer's feedback is found by its reference;
+    * graders and annotations that already ran for it are not run again.
+    */
+  def navigate[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
+      choose: AnswerNavigation[InteractionFormat.State[F]] => Option[AnswerNavigation.Target[InteractionFormat.State[F]]],
+      timestamp: Instant = Instant.now()): Unit = {
+    requestCommit(interaction)
+    store.update(current => orUnchanged(current, interaction, current.withHistory(interaction)(history =>
+      AnswerNavigation.restoring(history, interaction.defaultValue, choose, timestamp))))
+  }
 
   /** Records a user's change of the answer whose importance `relevance` decides; an unchanged answer is ignored. */
   def applyUserChange[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F],
       relevance: InteractionStateChange[InteractionFormat.State[F]] => UpdateImportance): Unit = {
-    interaction.validateState(value)
+    validated(interaction, value)
     store.update(current => orUnchanged(current, interaction, current.withUserChange(interaction, value, relevance)))
   }
 
@@ -192,7 +222,10 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   private def restored[F <: InteractionFormat](logger: Logger, state: InteractionInfo, interaction: WorkbookInteractionElement[F],
       received: InteractionHistoryJson): InteractionInfo =
-    Try(received.typedAs(interaction.interactionFormat)).flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
+    Try {
+      require(!InteractionEntry.isMissing(received), "The record is missing")
+      received.typedAs(interaction.interactionFormat)
+    }.flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
       logger.logExceptionWarn(s"Discarded the stored history of ${interaction.keyForSerialization}", error)
       state
     }, identity)
@@ -221,6 +254,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
       def currentHistory: InteractionHistory[F] =
         if isCurrent then info.historyOf(interaction) else InteractionEntry.defaultHistory(interaction)
       def execution: ExecutionContextInformation = info.connection.execution
+      def logger: Logger = info.connection.logger
       def publish(transition: InteractionHistory[F] => InteractionHistory[F]): Unit =
         store.update(current => if current.session != session then current else orUnchanged(current, interaction, current.withHistory(interaction)(transition)))
     }

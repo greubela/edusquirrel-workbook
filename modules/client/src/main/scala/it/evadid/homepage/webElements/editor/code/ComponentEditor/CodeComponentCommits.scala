@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaCommitControls
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{CommitPreview, EvaCommitControls}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId
@@ -24,8 +24,12 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
   * `temporaryAnswer` where that changes it ([[definitionOrder]]), only with one.
   *
-  * What a forced commit would write is computed ahead for Eva ([[EvaCommitControls]]) and the commit button
-  * ([[status]]). Its [[binders]] bind the commits to the editor's element.
+  * While committing would switch what the editor shows (`switchesView`, e.g. a function's draft that now holds another
+  * declaration widens Function Mode to Class Mode), no automatic commit is written: the user commits explicitly, and the
+  * commit button warns ([[Status.SwitchesView]]), as the preview says ([[CommitPreview.switchesView]]).
+  *
+  * How committing behaves is one [[CommitPreview]] ([[commitPreview]]): the automatic commits, the commit button
+  * ([[status]]) and Eva ([[EvaCommitControls]]) read it. Its [[binders]] bind the commits to the editor's element.
   *
   * With a `central` answer, drafts a forced commit leaves on hiding the page or unmounting are kept as a TEMPORARY
   * pseudo answer of the editor's state ([[PseudoProgrammingState.of]]), from which the editor opens again; an explicit
@@ -38,6 +42,7 @@ final class CodeComponentCommits(
     temporaryAnswer: Option[Var[ProgrammingStateTextBased]],
     commitRequests: EventStream[Unit],
     commitDelay: Int,
+    switchesView: Signal[Boolean],
     central: Option[CodeComponentEditor.Central] = None
 ) extends EvaCommitControls {
   import CodeComponentCommits.*
@@ -126,13 +131,6 @@ final class CodeComponentCommits(
       found.temporary.foreach(_.set(PseudoProgrammingState.of(current)))
   }
 
-  /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it. */
-  private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
-    drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
-      val from = state.now()
-      EventStream.fromFuture(Future(from -> from.automaticCommit))
-    }
-
   /** What a forced commit would write, computed in a Future, with the drafts it was computed from: the last result
     * stays while the next one is computed.
     */
@@ -141,21 +139,30 @@ final class CodeComponentCommits(
       val from = state.now()
       EventStream.fromFuture(Future(ForcedCommit.of(from)))
     }.startWith(ForcedCommit.of(state.now()))
-  override def forcedAnswer: Signal[ProgrammingState] = forced.map(_.written).distinct
-  override def forcedLeft: Signal[Option[Seq[StructurePath]]] =
-    drafted.combineWith(forced).map((current, analysed) => Option.when(analysed.from == current)(analysed.left)).distinct
+
+  /** How committing the current drafts behaves: whether they change the program, the last forced commit computed
+    * (analysed once it is of the current drafts) and whether committing switches the view.
+    */
+  override val commitPreview: Signal[CommitPreview] =
+    state.signal.map(current => (Drafted.of(current), current.pending)).distinct.combineWith(forced, switchesView).map {
+      case (current, pending, analysed, switching) =>
+        CommitPreview(pending, analysed.from == current, analysed.written, analysed.left, switching)
+    }.distinct
 
   /** Whether the drafts change the committed program. */
-  val pending: Signal[Boolean] = state.signal.map(_.pending).distinct
+  val pending: Signal[Boolean] = commitPreview.map(_.pending).distinct
 
-  /** What committing does: nothing without drafts changing the program, else what the forced commit of the current
-    * drafts writes, once it is computed; until then (it is of earlier drafts) they are analysed.
+  /** What the commit button says committing does ([[Status.of]]). */
+  val status: Signal[Status] = commitPreview.map(Status.of).distinct
+
+  /** The automatic commits: a second after the drafts last changed, computed in a Future; a newer change drops it.
+    * None is written while the preview forbids one ([[CommitPreview.automatic]]).
     */
-  val status: Signal[Status] = pending.combineWith(drafted, forced).map {
-    case (false, _, _) => Status.Committed
-    case (_, current, analysed) if analysed.from != current => Status.Analysing
-    case _ => Status.Ready
-  }.distinct
+  private val automaticCommits: EventStream[(CodeComponentEditorState, ProgramCommits.Commit)] =
+    drafted.changes.filter(_.drafts.nonEmpty).debounce(commitDelay).flatMapSwitch { _ =>
+      val from = state.now()
+      EventStream.fromFuture(Future(from -> from.automaticCommit))
+    }.withCurrentValueOf(commitPreview).collect { case (from, commit, preview) if preview.automatic => (from, commit) }
 
   /** The commits and the drafts' sync with the answer, bound to the editor's element: unmounting commits, then releases
     * the drafts once the code editors have written what they buffer, unless the editor is mounted again.
@@ -209,14 +216,27 @@ object CodeComponentCommits {
   /** What committing the drafts does, as the commit button shows it with `label` and `icon`: the check mark only
     * while everything is committed.
     */
-  enum Status(val label: Key, val icon: Option[UiIcon]) {
+  /** Each status has an icon, which alone stands for it where the toolbar has no room for its label. */
+  enum Status(val label: Key, val icon: UiIcon) {
     /** No draft changes the program: the button is disabled. */
-    case Committed extends Status(Key.Committed, Some(UiIcon.Commit))
+    case Committed extends Status(Key.Committed, UiIcon.Commit)
     /** What the forced commit writes is still computed for the current drafts. */
-    case Analysing extends Status(Key.CommitAnalysing, None)
+    case Analysing extends Status(Key.CommitAnalysing, UiIcon.Analysing)
+    /** Committing switches what the editor shows, so only an explicit commit does: the one change committing makes. */
+    case SwitchesView extends Status(Key.CommitSwitchesView, UiIcon.Warning)
     /** The forced commit writes the drafts as typed, until the automatic commit does; it changes nothing, so it never
       * warns.
       */
-    case Ready extends Status(Key.Commit, None)
+    case Ready extends Status(Key.Commit, UiIcon.Save)
+  }
+  object Status {
+    /** What committing does as `preview` says: nothing without drafts changing the program; switching what the editor
+      * shows; else, once the forced commit is analysed for the current drafts, writing them as typed.
+      */
+    def of(preview: CommitPreview): Status =
+      if !preview.pending then Committed
+      else if preview.switchesView then SwitchesView
+      else if !preview.analysed then Analysing
+      else Ready
   }
 }

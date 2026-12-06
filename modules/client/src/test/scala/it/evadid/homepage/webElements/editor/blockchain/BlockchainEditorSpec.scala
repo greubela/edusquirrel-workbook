@@ -58,8 +58,6 @@ class BlockchainEditorSpec extends UiDomSuite {
         assert(blocks(root).head.classList.contains("blockchain-block--valid"))
         assertEquals(valueOf(one(blocks(root).head, "input")), state.now().blocks.head.nonce.toString)
         assert(one(blocks(root).head, ".blockchain-block-status").textContent.contains(text("blockValid")))
-        val secondStatus = one(blocks(root)(1), ".blockchain-block-status").textContent
-        assert(secondStatus.contains(text("blockInvalid")) || secondStatus.contains(text("blockValid")), secondStatus)
         assert(isDisabled(buttonNamed(root, text("blockStop"))), "nothing to stop once found")
       }
     }

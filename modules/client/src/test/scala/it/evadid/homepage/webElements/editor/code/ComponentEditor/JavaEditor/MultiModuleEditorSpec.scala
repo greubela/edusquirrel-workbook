@@ -102,7 +102,6 @@ class MultiModuleEditorSpec extends UiDomSuite {
       assert(valueOf(field(root)).contains("return size * 2;"), valueOf(field(root)))
     }).flatMap(_ => opened(member(_, "size")) { root =>
       val dialog = one(root, "dialog")
-      assertEquals(one(dialog, ".java-function-editor__dialog-title").textContent, "Edit attribute")
       assertEquals(valueOf(withText(dialog, "label", "Attribute name").map(one(_, "input")).head), "size")
       assertEquals(heading(root), "class Tool")
     })
@@ -183,7 +182,6 @@ class MultiModuleEditorSpec extends UiDomSuite {
   test("a class typed next to a class in the class editor commits into a module of its own; nothing asks to merge") {
     val central = Central(module("Main.java", mainText), module("Helper.java", helperText))
     mountedAsync(view(central.editor)) { root =>
-      assertEquals(all(root, "button[role=tab]").map(_.textContent.trim), List("Function", "Class", "UML"))
       click(entry(root, "Helper"))
       typeInto(field(root), helperText.trim + "\n\nclass Tool {\n  int width;\n}")
       save(root)

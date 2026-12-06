@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.workbook.interactions.programming.ExerciseDataView
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -10,7 +12,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.ProgramExecution
 import it.evadid.vm.simulation.data.SudokuGrid
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ExerciseDataView
+
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}

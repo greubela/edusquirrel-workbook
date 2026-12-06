@@ -243,7 +243,7 @@ body {
   background: linear-gradient(120deg, rgba(122, 215, 255, 0.85), rgba(155, 255, 207, 0.85));
   color: #08111f;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: background 0.2s ease;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -257,8 +257,7 @@ body {
 }
 
 .fd-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 16px 34px rgba(122, 215, 255, 0.25);
+  background: linear-gradient(120deg, rgb(122, 215, 255), rgb(155, 255, 207));
 }
 
 .fd-button-text {

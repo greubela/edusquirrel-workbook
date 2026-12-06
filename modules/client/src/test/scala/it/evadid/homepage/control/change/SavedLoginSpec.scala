@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, SavedUserPreferences, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.control.RecordingLoggers
 import it.evadid.sql.DatabaseConfigWithCredentials
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncInformation}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.defaultDatabase
@@ -16,7 +17,9 @@ import upickle.default.write
 /** The saved login in browser storage holds the user and public settings only, and is discarded when unusable. */
 class SavedLoginSpec extends EditorDomSuite {
   private val key = "edusquirrel-alluserinfo"
-  private def control = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty)).userSessionControl
+  private def control: UserSessionControl = control(RecordingLoggers())
+  private def control(loggers: RecordingLoggers): UserSessionControl =
+    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info).userSessionControl
   override def beforeEach(context: BeforeEach): Unit = dom.window.localStorage.clear()
 
   private val credentials = DatabaseConfigWithCredentials("mysql", "db.example", "3306", "school", "private-user", "private-password")
@@ -44,7 +47,9 @@ class SavedLoginSpec extends EditorDomSuite {
     List("{not json", "[]", """{"user": {}, "config": {}}""", ujson.write(withCredentials)).foreach { saved =>
       dom.window.localStorage.setItem(key, saved)
       dom.window.localStorage.setItem("unrelated", "kept")
-      assertEquals(control.loadSavedProfile(), None, saved)
+      val loggers = RecordingLoggers()
+      assertEquals(control(loggers).loadSavedProfile(), None, saved)
+      assert(RecordingLoggers.recovered(loggers.content, "Discarded an invalid saved login"), s"$saved: ${loggers.content.getOut()}")
       assertEquals(dom.window.localStorage.getItem(key), null, s"the unusable entry is removed: $saved")
       assertEquals(dom.window.localStorage.getItem("unrelated"), "kept")
     }

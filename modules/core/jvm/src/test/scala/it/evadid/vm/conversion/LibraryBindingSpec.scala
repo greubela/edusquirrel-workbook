@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
+
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
@@ -46,11 +48,11 @@ class LibraryBindingSpec extends FunSuite {
   test("exercise types give their starting answers default dependencies; content can override them") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListExercise
-    val shape = TurtleRecreateShapeInteraction("shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"))
-    assertEquals(shape.defaultValue.availableDependencies, TurtleRecreateShapeInteraction.defaultDependencies)
+    val shape = ProgrammingExercise.recreateTurtleShape("shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"))
+    assertEquals(shape.defaultValue.availableDependencies, ProgrammingExercise.defaultDependencies)
     val sort = SortListExercise("sort", ProgrammingState.fromRaw("def s():\n    pass", Python), "s")
     assertEquals(sort.defaultValue.availableDependencies, SortListExercise.defaultDependencies)
-    assertEquals(shape.copy(dependencies = Set(system)).defaultValue.availableDependencies, Set(system))
+    assertEquals(ProgrammingExercise.recreateTurtleShape("system-shape", ProgrammingState.fromRaw("forward(10)", Python), TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), editorConfig = ProgrammingEditorConfig.beginnerTurtle .copy(allowedDependencies = Set(system).toSeq)).defaultValue.availableDependencies, Set(system))
   }
 
   test("graders read the program with the state's own dependencies") {

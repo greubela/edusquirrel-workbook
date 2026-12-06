@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content.test
 
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
@@ -11,10 +13,9 @@ import it.evadid.homepage.workbook.content.WorkbookFactory
 import it.evadid.homepage.workbook.content.wip.EmbroideryPreviewTargets
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.gpt.GptInteractionElement
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateTurtleDidacticConfig, TurtleDrawingPolicy, TurtleGraphic, TurtleRecreateShapeInteraction, TurtleStitchExploreProjectElement}
+
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.state.snap.ProgrammingEditorPalette
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 
 /** Separate digital edition: preserves the original workbook and its saved responses. */
@@ -43,14 +44,12 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
 
   private def createExploreExerciseDownloadInteraction(filename: String): WorkbookElement = {
     val fileRelToResources = "workbookresources/embroidery/existingProjects/" + filename + ".xml"
-    TurtleStitchExploreProjectElement(nextId("exploreProject"), fileRelToResources)
+    ProgrammingExercise.exploreProject(nextId("exploreProject"), fileRelToResources)
   }
 
   private def recreate(id: String, target: TurtleGraphic,
-                       initialCode: String = ""): TurtleRecreateShapeInteraction =
-    TurtleRecreateShapeInteraction(id, ProgrammingState.fromRaw(initialCode, Python), target,
-      TurtleDrawingPolicy.Strokes,
-      Some(RecreateTurtleDidacticConfig.defaultForPalette(ProgrammingEditorPalette.Embroidery)))
+                       initialCode: String = ""): ProgrammingExercise =
+    ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), target, comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.embroidery)
 
   private def createRecreateShapeInteraction(shape: String): WorkbookElement =
     recreate(nextId("embroidery-preview-" + shape), EmbroideryPreviewTargets.shape(shape))
@@ -68,7 +67,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
           createExploreExerciseDownloadInteraction("simple_forward"),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr2"),
           textInputGpt1,
-          GptInteractionElement("gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
+          GptInteractionElement("preview-gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec1Ex1Instr1Scaffolding")), List()),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr3"),
           checklist("embroideryPreviewWorkbook/confirmTaskDone"),
           contentDisplay("embroideryPreviewWorkbook/sec1Ex1Instr4"),
@@ -100,7 +99,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
 
   private lazy val secondSection: WorkbookSection = {
 
-    val gptText1 = createTextInput("gpt-ex-1")
+    val gptText1 = createTextInput("preview-gpt-ex-1")
 
     section(
       "Section2",
@@ -112,7 +111,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
 
           contentDisplay("embroideryPreviewWorkbook/sec2Ex1Instr0"),
           gptText1,
-          GptInteractionElement("gpt-s2i1", gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
+          GptInteractionElement("preview-gpt-s2i1", gptText1, LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0"), List(LanguageMapContentId("embroideryPreviewWorkbook/sec2Ex1Instr0Scaffolding")), List()),
 
           contentDisplay("embroideryPreviewWorkbook/analyzeProgramTask"),
           createExploreExerciseDownloadInteraction("simple_repeat"),
@@ -311,7 +310,7 @@ case class CreateEmbroideryPreviewWorkbook(override val fullInfo: FullInfo) exte
             contentDisplay("embroideryPreviewWorkbook/sec7Ex1Instr2"),
             contentDisplay("embroideryPreviewWorkbook/sec7Ex1Instr3"),
             contentDisplay("embroideryPreviewWorkbook/sec7Ex1Instr4"),
-            ProgrammingExercise("embroidery-preview-masterpiece", editorPalette = ProgrammingEditorPalette.Embroidery),
+            ProgrammingExercise.free("embroidery-preview-masterpiece", editorConfig = ProgrammingEditorConfig.embroidery),
             prompt("sec7DesignReflection"), answer("masterpiece-reflection"),
             checklist("embroideryPreviewWorkbook/sec7Ready", "embroidery-preview-ready-to-stitch"),
           ))

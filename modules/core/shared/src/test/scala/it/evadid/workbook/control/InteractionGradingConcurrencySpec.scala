@@ -119,6 +119,30 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     }
   }
 
+  test("going back and forth in the history reuses the feedback of the restored answers instead of grading again") {
+    val grader = GatedGrader(FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
+    val exercise = textExercise(grader)
+    val answers = offline(exercise)
+    val start = Instant.now()
+    Seq("wrong", "right").foreach(grader.gate(_).success(()))
+    answers.setStateFromUserInteraction(exercise, "wrong", UpdateImportance.MINOR, start)
+    answers.feedback(exercise).getOrCalculateGrading().flatMap { _ =>
+      answers.setStateFromUserInteraction(exercise, "right", UpdateImportance.MINOR, start.plusSeconds(1))
+      answers.feedback(exercise).getOrCalculateGrading()
+    }.flatMap { _ =>
+      val started = answers.currentHistory(exercise).gradingEvents.count(_.isInstanceOf[GradingStartedEvent[?]])
+      answers.navigate(exercise, _.back, start.plusSeconds(2))
+      answers.navigate(exercise, _.latest, start.plusSeconds(3))
+      answers.navigate(exercise, _.back, start.plusSeconds(4))
+      answers.feedback(exercise).getOrCalculateGrading().map { graded =>
+        assertEquals(answers.currentValue(exercise), "wrong")
+        assertEquals(grader.graded.now(), Vector("wrong", "right"), "each answer is graded once")
+        assertEquals(answers.currentHistory(exercise).gradingEvents.count(_.isInstanceOf[GradingStartedEvent[?]]), started)
+        assertEquals(graded.testsWithResults.map(_.gradingStatus), Set[GradingStatus](GradingStatus.Incorrect), "the restored answer keeps its result")
+      }
+    }
+  }
+
   test("a superseded temporary answer takes its pending feedback events with it") {
     val grader = GatedGrader(FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val exercise = textExercise(grader)

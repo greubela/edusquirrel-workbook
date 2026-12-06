@@ -413,35 +413,37 @@ object CodeMirror {
     result.future
   }
 
-  def preload(): Future[Unit] = loadModules()
+  def preload(): Future[Unit] =
+    loadModules(js.`import`[js.Object](BrowserLoading.resource("programs/20261203CodeMirror/codemirror.mjs")).toFuture)
 
-  private def loadModules(): Future[Unit] = Future.unit.flatMap { _ =>
-    if Api.available then Future.unit
-    else pending.now().getOrElse {
-      val result = Promise[Unit]()
-      pending.set(Some(result.future))
-      val timeout = setTimeout(15000) { result.tryFailure(RuntimeException("CodeMirror modules timed out")) }
-      val importing = js.`import`[js.Object](BrowserLoading.resource("programs/20261203CodeMirror/codemirror.mjs")).toFuture
-      importing.failed.foreach(result.tryFailure)
-      importing.foreach { module =>
-        if !result.isCompleted then {
+  /** Imports the libraries with `importing` unless they are available or an import is running. The result fails
+    * after `timeoutMillis` (a later consumer then imports again), but libraries that arrive late are still published:
+    * a slow import is not wasted.
+    */
+  private[facades] def loadModules(importing: => Future[js.Object], timeoutMillis: Double = 15000): Future[Unit] =
+    Future.unit.flatMap { _ =>
+      if Api.available then Future.unit
+      else pending.now().getOrElse {
+        val result = Promise[Unit]()
+        pending.set(Some(result.future))
+        val timeout = setTimeout(timeoutMillis) { result.tryFailure(RuntimeException("CodeMirror modules timed out")) }
+        val imported = importing
+        imported.failed.foreach(result.tryFailure)
+        imported.foreach { module =>
           val libraries = js.Dynamic.literal()
           js.Object.keys(module).foreach(key => libraries.updateDynamic(key)(module.asInstanceOf[js.Dynamic].selectDynamic(key)))
           js.Dynamic.global.globalThis.updateDynamic("EduSquirrelCodeMirrorLibraries")(libraries)
           CodeMirrorRuntime.publish()
           result.trySuccess(())
         }
+        // Failures are local and a later consumer may retry; ESM itself reuses successfully imported modules.
+        result.future.onComplete { outcome =>
+          clearTimeout(timeout)
+          if outcome.isFailure && pending.now().contains(result.future) then pending.set(None)
+        }
+        result.future
       }
-      // Failures are local and a later consumer may retry.
-      // ESM itself reuses successfully imported modules.
-      // The source future must propagate import failures as well as timeouts.
-      result.future.onComplete { outcome =>
-        clearTimeout(timeout)
-        if outcome.isFailure && pending.now().contains(result.future) then pending.set(None)
-      }
-      result.future
     }
-  }
 
   def editor(config: => EditorConfig): ExternalDependency[CodeMirrorHandle] =
     new ExternalDependency(() => preload(), () => Api.available, () => CodeMirrorRuntime.createEditor(config))

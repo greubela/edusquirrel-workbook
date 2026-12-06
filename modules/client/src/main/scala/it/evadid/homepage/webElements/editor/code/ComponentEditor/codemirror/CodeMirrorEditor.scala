@@ -214,6 +214,7 @@ object CodeMirrorEditor {
   final case class RunFlag(line: Int, main: StructurePath, label: String, run: ProgramRunState = ProgramRunState.Runnable(None)) {
     def toJs: js.Object = js.Dynamic.literal(line = line, title = run.title(label, labelShown = false), label = s"$label: ${main.label}",
       icon = UiIcon.Flag.url, description = run.explanation.getOrElse(""), warning = run.warning.getOrElse(""),
+      warningIcon = UiIcon.Warning.url,
       disabled = !run.runnable).asInstanceOf[js.Object]
   }
 
@@ -228,9 +229,9 @@ object CodeMirrorEditor {
       fromCh = fromCh.fold[js.Any](js.undefined)(identity), toCh = toCh.fold[js.Any](js.undefined)(identity),
       message = message, severity = severity).asInstanceOf[js.Object]
 
-    /** As a line gutter note: its line, message and severity, and the information sign's icon for [[Diagnostic.info]]. */
+    /** As a line gutter note: its line, message and severity, and its sign's icon (information or warning). */
     def toJsNote: js.Object = js.Dynamic.literal(line = line, message = message, severity = severity,
-      icon = if severity == Diagnostic.info then UiIcon.Info.url else "").asInstanceOf[js.Object]
+      icon = if severity == Diagnostic.info then UiIcon.Info.url else UiIcon.Warning.url).asInstanceOf[js.Object]
   }
 
 }

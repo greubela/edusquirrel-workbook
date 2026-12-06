@@ -319,10 +319,23 @@
 .uml-relation text { fill: currentColor; font: var(--code-font-size, 12px) var(--code-font-family, monospace); }
 
 /* A note on an entry, e.g. what switching languages changes there; its title holds the text. */
+/* The note has the box of a main's flag: its padding and icon size. */
 .uml-structure-selector .uml-entry__note {
-    margin-left: 0.35em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: content-box;
+    width: 1.2em;
+    height: 1.2em;
+    padding: 1px var(--space-xs);
+    line-height: 1;
+    vertical-align: middle;
     color: var(--editor-console-warning, #c58a00);
     cursor: help;
+}
+.uml-structure-selector .uml-entry__note > .ui-icon {
+    width: 100%;
+    height: 100%;
 }
 
 /* A main method's row ends in a green flag (after the return type) that runs it, as Snap's green flag starts a
@@ -366,12 +379,16 @@
     height: 1.2em;
 }
 
-/* Like Run, a flag warns while committing the drafts before running would rewrite code. */
+/* Like Run, a flag warns while committing the drafts before running would rewrite code; when its row warns already,
+   the row's sign stands for both (the flag's tooltip still lists what running changes). */
 .uml-entry__run > .uml-entry__run-warning {
-    width: 0.9em;
-    height: 0.9em;
-    margin-left: -0.2em;
+    width: 1.2em;
+    height: 1.2em;
     color: var(--editor-console-warning, #c58a00);
+}
+
+.uml-entry:has(> .uml-entry__note) ~ .uml-entry__run > .uml-entry__run-warning {
+    display: none;
 }
 
 /* While the source has unfinished brackets or comments, the entries wait; the flags follow Run. */

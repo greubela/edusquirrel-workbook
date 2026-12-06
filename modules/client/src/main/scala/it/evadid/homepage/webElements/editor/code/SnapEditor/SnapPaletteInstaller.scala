@@ -61,9 +61,11 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       val selector = item.asInstanceOf[js.Dynamic].selectDynamic("selector")
       Option.when(js.typeOf(selector) == "string")(selector.toString)
     }.toSet
-    val blocksMatching = searchWithinPalette(offeredSelectors)
+    val customCategories = libraries.filter(tab => tab.includeMakeBlockButton || tab.useNativeCategory).map(_.name).toSet
+    val variablesAllowed = libraries.exists(tab => tab.includeVariableControls || tab.useNativeCategory)
+    val blocksMatching = searchWithinPalette(offeredSelectors, customCategories, variablesAllowed)
 
-    val customTemplates = SnapCustomBlocks.templatesForCategory(ide)
+    val customTemplates = SnapCustomBlocks.templatesForCategory(ide, customCategories)
     overridePalette(sprite.asInstanceOf[js.Dynamic], blockTemplates, blocksMatching, customTemplates)
     sprite.paletteCache = js.Dictionary.empty
     val stage = ide.asInstanceOf[js.Dynamic].selectDynamic("stage")
@@ -107,21 +109,22 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
     target.updateDynamic("customBlockTemplatesForCategory")(customTemplates)
     target.updateDynamic("primitivesCache")(js.Dictionary.empty[js.Any])
 
-
   /**
    * Snap's block search lists every primitive it knows, including those the exercise palette leaves out
    * and that the conversion does not support. Keep primitives the palette offers, plus custom and module
-   * blocks (they carry a definition) and variable getters.
+   * blocks (they carry a definition) and variable getters when the exercise permits them.
    */
-  private def searchWithinPalette(offeredSelectors: => Set[String])
+  private def searchWithinPalette(offeredSelectors: => Set[String], customCategories: Set[String], variablesAllowed: Boolean)
       : js.ThisFunction4[js.Dynamic, js.Any, js.Any, js.Any, js.Any, js.Array[js.Dynamic]] =
     (self: js.Dynamic, search: js.Any, strictly: js.Any, types: js.Any, varNames: js.Any) =>
       val original = spriteMorphPrototype.selectDynamic("blocksMatching")
       original.applyDynamic("call")(self, search, strictly, types, varNames).asInstanceOf[js.Array[js.Dynamic]].filter { block =>
         val definition = block.selectDynamic("definition")
         val selector = block.selectDynamic("selector")
-        !SnapJs.isAbsent(definition) ||
-          (js.typeOf(selector) == "string" && (selector.toString == "reportGetVar" || offeredSelectors.contains(selector.toString)))
+        val customAllowed = !SnapJs.isAbsent(definition) &&
+          SnapJs.present(definition.selectDynamic("category")).exists(category => customCategories(category.toString))
+        customAllowed || (js.typeOf(selector) == "string" &&
+          ((selector.toString == "reportGetVar" && variablesAllowed) || offeredSelectors.contains(selector.toString)))
       }
 
   private def needsVariablePaletteFlush(tab: LibraryTab): Boolean =
@@ -175,6 +178,10 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       val block = raw.asInstanceOf[BlockMorph]
       block.isDraggable = false
       block.isTemplate = true
+      // A function return stops this block, not all scripts (Snap's native default).
+      if data.id == "doStopThis" then
+        block.asInstanceOf[js.Dynamic].applyDynamic("inputs")().asInstanceOf[js.Array[js.Dynamic]]
+          .headOption.foreach(_.applyDynamic("setContents")(js.Array("this block")))
       if data.snap_description_line.nonEmpty then
         val spec = block.asInstanceOf[js.Dynamic].selectDynamic("blockSpec")
         val specStr = if SnapJs.isAbsent(spec) then "" else spec.toString

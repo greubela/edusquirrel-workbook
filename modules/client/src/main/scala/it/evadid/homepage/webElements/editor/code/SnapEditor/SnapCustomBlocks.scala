@@ -16,10 +16,10 @@ private[SnapEditor] object SnapCustomBlocks:
    * (e.g. when the editor reopens). Snap's own helper finds global blocks through `parentThatIsA(IDE_Morph)`,
    * which is empty while `rawOpen` reparents the sprite; this one reads them from the IDE it was installed for.
    */
-  def templatesForCategory(ide: IDEMorph): js.ThisFunction2[js.Dynamic, String, js.UndefOr[Boolean], js.Array[js.Any]] =
+  def templatesForCategory(ide: IDEMorph, allowedCategories: Set[String]): js.ThisFunction2[js.Dynamic, String, js.UndefOr[Boolean], js.Array[js.Any]] =
     (owner: js.Dynamic, category: String, includeHidden: js.UndefOr[Boolean]) =>
       def templates(definitions: List[js.Dynamic]): List[js.Any] =
-        definitions.filter(shownIn(category, includeHidden.getOrElse(false))).flatMap { definition =>
+        definitions.filter(definition => allowedCategories(category) && shownIn(category, includeHidden.getOrElse(false))(definition)).flatMap { definition =>
           val space = if isSet(definition.selectDynamic("spaceAbove")) then List[js.Any]("-") else Nil
           templateOf(definition).toList.flatMap(space :+ _)
         }

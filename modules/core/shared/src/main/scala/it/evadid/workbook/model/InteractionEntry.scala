@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext, SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent}
+import it.evadid.workbook.history.events.{AnswerEvent, InteractionEvent}
 import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
@@ -54,7 +54,17 @@ object InteractionEntry {
     InteractionHistory.empty(interaction.interactionFormat).addState(
       InteractionState[InteractionFormat.State[F]](interaction.defaultValue, UpdateImportance.DEFAULT, Instant.now()))
 
-  /** Exercise-specific constraints of the answers among `events`; feedback events only refer to answers. */
+  /** Exercise-specific constraints of the answers among `events`; feedback events only refer to answers. Events miss no
+    * field: a history holds only complete ones ([[it.evadid.workbook.history.events.InteractionEvents.missingField]]).
+    */
   def validate[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], events: Iterable[InteractionEvent[F]]): Try[Unit] =
-    Try(events.foreach { case answer: AnswerChangedEvent[F] => interaction.validateState(answer.newState); case _ => () })
+    Try(events.foreach {
+      case answer: AnswerEvent[F] => interaction.validateState(answer.newState)
+      case _ => ()
+    })
+
+  /** Whether a received value is missing: `null`, or `undefined` in the browser. Boundaries check this before reading
+    * a value, as a development build of the browser code fails fatally on reading through a missing one.
+    */
+  private[evadid] def isMissing(value: Any): Boolean = value == null || value == ()
 }

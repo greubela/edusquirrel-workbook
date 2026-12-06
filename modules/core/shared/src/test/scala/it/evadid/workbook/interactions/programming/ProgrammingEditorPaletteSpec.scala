@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPaletteCatalog}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{MaxCommandUsage, RecreateTurtleDidacticConfig, TurtleGraphic, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.PaletteTab
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -67,22 +67,16 @@ class ProgrammingEditorPaletteSpec extends FunSuite {
     }
   }
 
-  test("custom palettes roundtrip inside recreate-shape exercises through both definition formats") {
-    val layouts = List(PaletteLayout.Mixed(List("receiveGo", "forward", "turn", "doRepeat")),
-      PaletteLayout.CatalogTabs(List(PaletteTab.Control, PaletteTab.Motion)),
-      PaletteLayout.NativeSnap, PaletteLayout.Mixed(Nil))
-    layouts.foreach { layout =>
-      val original = TurtleRecreateShapeInteraction("custom-shape", ProgrammingState.fromRaw("forward(10)", Python),
-        TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"),
-        customExerciseConfig = Some(RecreateTurtleDidacticConfig(
-          List(SnapLanguage, Python, Java),
-          ProgrammingEditorPalette.Custom(layout),
-          MaxCommandUsage.noBounds)))
-      val restored = List(
+  test("semantic editor configurations roundtrip inside programming exercises through both definition formats") {
+    Seq(ProgrammingEditorConfig.beginnerTurtle, ProgrammingEditorConfig.embroidery,
+      ProgrammingEditorConfig.allLibraries, ProgrammingEditorConfig(allowedStructures = Set.empty)).foreach { config =>
+      val original = ProgrammingExercise.recreateTurtleShape("custom-shape", ProgrammingState.fromRaw("forward(10)", Python),
+        TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), editorConfig = config)
+      val restored = Seq(
         WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(original)),
         WorkbookElementFactory.serializerConstructorLike.deserialize(original.toStringConstructorLike))
       restored.foreach(element => assertEquals(element, original))
-      assertEquals(readBinary[ProgrammingEditorPalette](writeBinary(original.exerciseConfig.availablePalette)), original.exerciseConfig.availablePalette)
+      assertEquals(readBinary[ProgrammingEditorConfig](writeBinary(config)), config)
     }
   }
 

@@ -149,7 +149,7 @@ object RelationalHistoryStorage {
 
   private object EventTable {
     def of[F <: InteractionFormat](event: InteractionEvent[F]): EventTable = event match {
-      case _: AnswerChangedEvent[F] => Answer
+      case _: AnswerEvent[F] => Answer
       case _: GradingEvent[F] => Grading
       case _: ScaffoldingEvent[F] => Scaffolding
       case _: AnnotationEvent[F] => Annotation

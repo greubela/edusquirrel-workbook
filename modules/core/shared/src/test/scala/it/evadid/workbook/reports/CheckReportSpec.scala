@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionForm
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
-import it.evadid.workbook.interactions.matching.{MatchingGrader, MatchingInteraction, MatchingInteractionState}
+import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingGrader, MatchingInteraction, MatchingInteractionState}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell, TableAnswer}
 import it.evadid.workbook.sync.UpdateImportance
@@ -18,7 +18,7 @@ import java.time.Instant
 
 class CheckReportSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
-  private val matching = MatchingInteraction("check-matching", None, Seq(id("a"), id("b"), id("c")), Seq(id("x"), id("y")), Some(Seq(0, 1, 0)))
+  private val matching = MatchingInteraction("check-matching", None, Seq(id("a"), id("b"), id("c")).map(MatchingContent.Text.apply), Seq(id("x"), id("y")).map(MatchingContent.Text.apply), Some(Seq(0, 1, 0)))
   private val grader = matching.gradingElements.head.asInstanceOf[MatchingGrader]
   private def answer(rights: Option[Int]*) = MatchingInteractionState(rights)
   private def at(minute: Int) = java.time.LocalDateTime.of(2026, 1, 1, 10, minute).toInstant(java.time.ZoneOffset.UTC)

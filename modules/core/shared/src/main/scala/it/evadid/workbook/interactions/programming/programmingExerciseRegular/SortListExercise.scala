@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -32,7 +34,7 @@ enum SortingMethod derives ReadWriter {
 }
 
 /**
- * Sorting counterpart of `TurtleRecreateShapeInteraction`: the program defines `sortFunction`, which sorts the list it
+ * Sorting counterpart of `ProgrammingExercise`: the program defines `sortFunction`, which sorts the list it
  * receives ascending (in Snap: a block of that name with a list input). One test per entry of `testLists` calls it on
  * that list; the editor and overview replay its list operations step by step on `exampleList`.
  */

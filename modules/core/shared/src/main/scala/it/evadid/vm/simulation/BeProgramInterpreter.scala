@@ -1,5 +1,6 @@
 package it.evadid.vm.simulation
 
+import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
@@ -38,7 +39,8 @@ final case class ProgramExecution(
     argumentLists: Vector[Vector[Double]],
     listCommands: List[ListCommand],
     returnValue: Option[Double],
-    status: TurtleExecutionStatus) {
+    status: TurtleExecutionStatus,
+    executedCalls: Map[BeCallableReference, Int] = Map.empty) {
   def stdout: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToOut(text) => text }.mkString
   def stderr: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToErr(text) => text }.mkString
   def completed: Boolean = status == TurtleExecutionStatus.Completed
@@ -80,7 +82,7 @@ object BeProgramInterpreter {
       case _ => Vector.empty
     })
     ProgramExecution(finished.recorded.toList, argumentLists, finished.listCommands.toList,
-      finished.returned.collect { case Value.Num(number) => number }, finished.status)
+      finished.returned.collect { case Value.Num(number) => number }, finished.status, finished.executedCalls)
   }
 
   private val booleanOperators = Set("<", ">", "==", "<=", ">=", "!=", "and", "or", "not")
@@ -157,7 +159,12 @@ object BeProgramInterpreter {
       collections: Vector[Stored] = Vector.empty,
       /** The lists a called function received, by [[Value.Ref]], and the operations on the first one. */
       arguments: Vector[Int] = Vector.empty,
-      listCommands: Vector[ListCommand] = Vector.empty) {
+      listCommands: Vector[ListCommand] = Vector.empty,
+      executedCalls: Map[BeCallableReference, Int] = Map.empty) {
+    def observeCall(definition: BeDefineFunction): State = {
+      val reference = BeCallableReference.of(definition)
+      if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
+    }
     def running: Boolean = status == TurtleExecutionStatus.Completed && returned.isEmpty
     /** Binds `name`; at module level (outside calls) it becomes a module variable. */
     def bind(name: String, value: Value): State =
@@ -212,7 +219,7 @@ object BeProgramInterpreter {
             collections = state.collections :+ Stored.ListItems(items.toVector.map(item => Value.Num(item.toDouble))),
             arguments = state.arguments :+ state.collections.size))
       }
-      val (returned, after) = invoke(definition, values.toList, prepared)
+      val (returned, after) = invoke(definition, values.toList, prepared.observeCall(definition))
       after.copy(returned = Some(returned))
     }
 
@@ -337,7 +344,8 @@ object BeProgramInterpreter {
         val (resolved, evaluated) = resolveCalls(value, state)
         (Some(resolved), evaluated)
       }
-      val (resolved, evaluated) = resolveArguments(call, afterReceiver)
+      val (resolved, argumentsEvaluated) = resolveArguments(call, afterReceiver)
+      val evaluated = argumentsEvaluated.observeCall(call.funcDef)
       val arguments = resolved.arguments.map(eval(_, evaluated))
       if !evaluated.running then (Value.Num(0.0), evaluated)
       else {
@@ -477,9 +485,10 @@ object BeProgramInterpreter {
     private def functionCall(unresolved: BeFunctionCall, before: State): State = {
       if isObjectOperation(unresolved) && !BeModules.System.owns(unresolved.funcDef) then
         unsupportedObjectExecution()
-      else if unresolved.isOperator then before
+      else if unresolved.isOperator then resolveCalls(unresolved, before)._2
       else {
-        val (call, state) = resolveArguments(unresolved, before)
+        val (call, evaluated) = resolveArguments(unresolved, before)
+        val state = evaluated.observeCall(call.funcDef)
         if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
@@ -521,7 +530,7 @@ object BeProgramInterpreter {
         case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 &&
             Set("and", "or")(SnapControlFlow.operatorSymbol(call)) =>
           val isAnd = SnapControlFlow.operatorSymbol(call) == "and"
-          val (left, afterLeft) = resolveCalls(call.arguments.head, state)
+          val (left, afterLeft) = resolveCalls(call.arguments.head, state.observeCall(call.funcDef))
           val leftTrue = evalBool(left, afterLeft)
           if leftTrue != isAnd then (literal(truth(leftTrue), BeDataType.Boolean), afterLeft)
           else {
@@ -532,7 +541,8 @@ object BeProgramInterpreter {
           val (value, after) = collectionOperation(call, state)
           (literal(value, call.staticInformationExpression.staticType), after)
         case call: BeFunctionCall =>
-          val (resolved, evaluated) = resolveArguments(call, state)
+          val (resolved, argumentsEvaluated) = resolveArguments(call, state)
+          val evaluated = argumentsEvaluated.observeCall(call.funcDef)
           userDefinition(resolved, evaluated) match {
             case Some(definition) =>
               val (value, after) = invoke(definition, resolved.arguments.map(eval(_, evaluated)), evaluated)

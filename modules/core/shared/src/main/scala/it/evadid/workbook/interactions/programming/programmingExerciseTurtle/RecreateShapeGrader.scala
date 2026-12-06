@@ -1,8 +1,9 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
+
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
-
 
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.FeedbackEntity.TestEntity
@@ -13,7 +14,6 @@ import it.evadid.workbook.abstractions.grading.GradingStatus.{Correct, Incorrect
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.TurtleGraphicComparison
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.TurtleLineStatus.CORRECT
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import upickle.default.*
 
@@ -24,6 +24,7 @@ case class RecreateShapeGrader(desiredResult: TurtleGraphic, override val import
   extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = RecreateShapeGrader.codec.persistedType
 
+  require(comparisonPolicy != null, "A shape comparison needs a drawing policy.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
 
   override protected def handleGrading(

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
@@ -12,7 +13,6 @@ import it.evadid.vm.simulation.turtle.TurtleProgramAnalysis
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeScope}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
@@ -86,13 +86,4 @@ case class TurtleCommandUsageGrader(
 
 object TurtleCommandUsageGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[TurtleCommandUsageGrader] = WorkbookInteractionGrader.codec("TurtleCommandUsageGrader")
-  def forLimits(elementId: String, limits: MaxCommandUsage): Seq[TurtleCommandUsageGrader] =
-    List(CommandUsageMeasure.OccurrencesInCode -> limits.occurrencesInCode,
-      CommandUsageMeasure.CallsDuringExecution -> limits.callsDuringExecution).flatMap { (measure, entries) =>
-      entries.toList.sortBy(_._1).map { (name, maximum) =>
-        val canonical = TurtleIntrinsics.named(name).map(_.name)
-          .getOrElse(throw IllegalArgumentException(s"Unknown turtle command in usage limits: $name"))
-        TurtleCommandUsageGrader(canonical, maximum, measure, s"$elementId-command-$name-$measure")
-      }
-    }
 }

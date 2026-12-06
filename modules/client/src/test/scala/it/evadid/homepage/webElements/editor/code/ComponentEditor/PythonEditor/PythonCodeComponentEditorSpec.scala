@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
@@ -105,18 +107,27 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       }
     }
   }
-  test("code typed next to a function opens its module or class; a class typed next to a class stays in its module") {
+  test("code typed next to a function opens its module or class once committed; a class typed next to a class stays in its module") {
     val state = Var(ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
       typeInto(field, "def main():\n    forward(10)\n\ndef helper():\n    return 2")
-      eventually(selected("Class"), "Class Mode shows the module").flatMap { _ =>
+      eventually(component.state.now().pending, "the module code is a draft")
+        .flatMap(_ => later(commitDelay + 300))
+        .flatMap { _ =>
+          assert(selected("Function") && !state.now().mainScript.contains("def helper"), "a commit switching the view waits for an explicit one")
+          save(field)
+          eventually(selected("Class"), "Class Mode shows the module")
+        }.flatMap { _ =>
         assert(valueOf(field).contains("def helper():") && valueOf(field).contains("main()"), valueOf(field))
         click(entry(root, "+f()"))
         typeInto(field, "def f(self):\n    return 1\n\nsize = 3")
-        eventually(selected("Class"), "Class Mode shows the method and the attribute")
+        eventually(component.state.now().pending, "the class is a draft").flatMap { _ =>
+          save(field)
+          eventually(selected("Class"), "Class Mode shows the method and the attribute")
+        }
       }.flatMap { _ =>
         assert(component.state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
         assert(valueOf(field).startsWith("class Box:"), valueOf(field))
@@ -239,7 +250,6 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         assert(unknown.classList.contains("uml-class--unknown"))
         assertEquals(all(unknown, ".uml-entry--implied").map(_.textContent), List("+spin(arg0)"))
         assert(boxes("foo").head.classList.contains("uml-class--unknown"))
-        assertEquals(all(boxes("foo").head, ".uml-entry--implied").map(_.getAttribute("title")), List(english("classdiagram-impliedmemberhint")))
       }
     }
   }
@@ -289,12 +299,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaTestContext}
     import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
     import it.evadid.workbook.abstractions.annotation.AnnotationRequest
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleRecreateShapeInteraction
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
     import it.evadid.workbook.interactions.programming.state.ProgrammingState
     import org.scalajs.dom
     // The first task's Python answer, converted from its empty Snap project.
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()", Python,
-      TurtleRecreateShapeInteraction.defaultDependencies))
+      ProgrammingExercise.defaultDependencies))
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = ProgramTraceSource(Val(None), request => requests.update(_ :+ request), () => ())
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
@@ -310,7 +320,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val unavailable = english("programexecution-unavailable")
     val unread = english("sourcewarning-unreadable").dropWhile(_ != '}').drop(1)
     Future.unit.flatMap { _ =>
-      tab("Program output")
+      tab("Output")
       assert(valueOf(field).startsWith("def main():"), "main's editor is open")
       eventually(!isDisabled(run), "the starting answer runs", attempts = 1000)
     }.flatMap { _ =>
@@ -321,7 +331,6 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }.flatMap { _ =>
       val reason = status
       assert(reason.contains(unread) && reason.contains("line "), reason)
-      assertEquals(run.getAttribute("title"), reason)
       assert(isDisabled(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML")), "the unfinished draft keeps its editor")
       // Finished, it reads: the module code's draft, which commits after the pause and runs.
       typeInto(field, valueOf(field).replace("turtle.forward(", "turtle.forward(100)"))
@@ -334,7 +343,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       .map { _ =>
         click(flag)
         assertEquals(requests.now().size, 1)
-        tab("Program output")
+        tab("Output")
         assert(!isDisabled(run))
         assertEquals(status, "")
       }.andThen { case _ => close() }
@@ -345,13 +354,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def button = one(root, "button.eva-editor__commit")
-      def shows = (button.textContent, isDisabled(button))
-      assertEquals(shows, ("No unsaved changes", true))
+      assert(isDisabled(button), "nothing to commit")
       component.state.update(_.withText("def main():\n    forward(20)\nmain()\n"))
-      assertEquals(shows, ("(Analysing changes)", false))
+      assert(!isDisabled(button), "drafts being analysed can be committed")
       click(button)
       eventually(state.now().moduleTexts.head.contains("forward(20)"), "the click commits the drafts")
-        .flatMap(_ => eventually(shows == ("No unsaved changes", true), "nothing is left to commit"))
+        .flatMap(_ => eventually(isDisabled(button), "nothing is left to commit"))
         .map(_ => assertEquals(component.state.now().uncommittedChanges, Map.empty))
     }
   }

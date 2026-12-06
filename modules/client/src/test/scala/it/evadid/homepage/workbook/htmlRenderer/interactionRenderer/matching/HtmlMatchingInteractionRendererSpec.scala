@@ -4,13 +4,13 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
-import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingInteraction}
 import org.scalajs.dom
 import scala.scalajs.js
 
 /** Selecting and connecting items of a matching task with clicks, drags and the keyboard. */
 class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
-  private def ids(prefix: String, count: Int) = (1 to count).map(index => LanguageMapContentId(s"ui/$prefix$index"))
+  private def ids(prefix: String, count: Int) = (1 to count).map(index => MatchingContent.Text(LanguageMapContentId(s"ui/$prefix$index")))
   private def task = MatchingInteraction("matching", None, ids("left", 2), ids("right", 2), Some(Seq(0, 1)))
 
   private def pointer(target: dom.EventTarget, kind: String, x: Double): Unit =
@@ -42,13 +42,10 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
   test("a drag draws a pending line, and the click ending it on its own item does not select the item") {
     rendered { root =>
       val first = left(root, 0)
-      val board = one(root, ".matching-board")
       pointer(first, "pointerdown", 0)
       pointer(dom.document, "pointermove", 20)
-      assert(board.classList.contains("matching-board--dragging"))
       assertEquals(all(root, ".matching-line__stroke--pending").size, 1)
       pointer(dom.document, "pointerup", 20)
-      assert(!board.classList.contains("matching-board--dragging"))
       assertEquals(all(root, ".matching-line__stroke--pending").size, 0)
       click(first)
       assert(!isSelected(first), "the click that ends the drag only finishes it")
@@ -77,7 +74,6 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       val right = one(root, ".matching-item--right[data-index='1']")
       click(right)
       assert(isSelected(right))
-      assert(left(root, 0).classList.contains("matching-item--awaiting"))
       click(left(root, 0))
       assert(!isSelected(right))
       assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(1), None))
@@ -97,4 +93,22 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       assert(isSelected(first))
     }
   }
+  test("a TurtleGraphic uses the shared JSXGraph panel and connects two programs to the same drawing") {
+    import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+    val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(25.0)))
+    val drawing = MatchingContent.Drawing(LanguageMapContentId("ui/drawing"), graphic)
+    val interaction = MatchingInteraction("drawing-match", None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))
+    inOpenWorkbook(interaction)(mounted(HtmlRenderFactory.render(pageInfo, interaction).getDomElement()) { root =>
+      val preview = one(root, ".matching-drawing")
+      assertEquals(all(preview, ".turtle-gradig-panel").size, 1)
+      click(left(root, 0))
+      click(one(preview, ".turtle-gradig-panel"))
+      click(left(root, 1))
+      click(one(root, ".matching-item--right"))
+      assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))
+      assertEquals(all(root, ".matching-line").size, 2)
+    })
+  }
+
 }

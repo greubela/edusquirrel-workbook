@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.content
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -8,16 +10,23 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleRecreateShapeInteraction}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.model.InteractionEntry
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 
 class MonksWorkbookSpec extends FunSuite {
+  private def shapeGrader(exercise: ProgrammingExercise): it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader =
+    exercise.gradingElements.collectFirst {
+      case grader: it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader => grader
+    }.get
+
   private given ExecutionContext = ExecutionContext.global
   private lazy val workbook = CreateMonksWorkbook(null).createWorkbook
 
@@ -36,6 +45,17 @@ class MonksWorkbookSpec extends FunSuite {
     js.Object.keys(js.JSON.parse(json).asInstanceOf[js.Object]).toList.map(_.toLowerCase)
   }
 
+  test("programming exercise IDs, history keys and live format stay fixed") {
+    val programming = workbook.allChildrenFullSubtree.collect {
+      case task: it.evadid.workbook.abstractions.WorkbookInteractionElement[?]
+          if task.defaultValue.isInstanceOf[ProgrammingState] => task
+    }
+    val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4")
+    assertEquals(programming.map(_.elementId), ids)
+    assertEquals(programming.map(_.keyForSerialization), ids.map(_ + "_history"))
+    assertEquals(programming.map(_.interactionFormat.name), Seq.fill(ids.size)("TurtleRecreateShapeInteractionFormat"))
+  }
+
   test("each language map holds exactly the keys the workbook uses, in order of first use") {
     val used = usedKeys(workbook).distinct
     val universal = mapKeys("universal")
@@ -48,6 +68,22 @@ class MonksWorkbookSpec extends FunSuite {
       assertEquals(translated.diff(keys), Nil, s"$language: missing keys")
       assertEquals(keys, translated, s"$language: key order")
     }
+  }
+
+  /** The Monks workbook has real answers behind it: they are stored under its exercises' keys and refer to the elements
+    * their defaults name (the slideshows' panels). A difference means saved answers no longer reach their exercise;
+    * rewrite the file only for a deliberate change with `UPDATE_MONKS_IDS=1 sbt client/testOnly *MonksWorkbookSpec`.
+    */
+  test("exercise keys and the element IDs answers refer to stay as deployed") {
+    val path = "modules/client/src/test/resources/monks-workbook-ids.txt"
+    val fs = js.Dynamic.global.require("fs")
+    val references = "ElementRef\\([^)]*\\)".r
+    val ids = workbook.allInteractionsInThisInstance.flatMap { interaction =>
+      val default = InteractionHistoryJson.fromHistory(interaction.interactionFormat, InteractionEntry.defaultHistory(interaction)).serialized
+      interaction.keyForSerialization +: references.findAllIn(default).toSeq.map("  " + _)
+    }.mkString("", "\n", "\n")
+    if js.Dynamic.global.process.env.UPDATE_MONKS_IDS.asInstanceOf[js.UndefOr[String]].contains("1") then fs.writeFileSync(path, ids)
+    assertEquals(ids, fs.readFileSync(path, "utf8").asInstanceOf[String])
   }
 
   test("Monk choices, tables, slideshows and reorder tasks all expose shared graders") {
@@ -91,36 +127,36 @@ class MonksWorkbookSpec extends FunSuite {
   private val editorIds = List("e1", "e3", "e4", "e5", "e6b", "k4")
   /** `code` as the drawing tasks read it, with their libraries. */
   private def read(code: String): ProgrammingStateTextBased =
-    ProgrammingStateTextBased.fromRaw(code, Java, TurtleRecreateShapeInteraction.defaultDependencies)
+    ProgrammingStateTextBased.fromRaw(code, Java, ProgrammingExercise.defaultDependencies)
   /** The run of `code` through the one Java pipeline: its structured state's BeExpression. */
   private def checked(code: String): it.evadid.vm.simulation.ProgramExecution = read(code).toBeExpression.programExecution
 
   test("all drawing tasks retain the workbook's Snap, Python and Java editor choices") {
     val tasks = workbook.allChildrenFullSubtree.collect {
-      case task: TurtleRecreateShapeInteraction => task
+      case task: ProgrammingExercise => task
     }
     assertEquals(tasks.map(_.elementId).toList, editorIds.map("monks-" + _))
     tasks.foreach { task =>
-      assertEquals(task.exerciseConfig.allowedEditorLanguages, Seq(SnapLanguage, Python, Java), task.elementId)
-      assert(task.desiredResult.renderLines.nonEmpty, task.elementId)
+      assertEquals(task.editorConfig.allowedLanguages, Seq(SnapLanguage, Python, Java), task.elementId)
+      assert(shapeGrader(task).desiredResult.renderLines.nonEmpty, task.elementId)
       assert(task.initProgram.isInstanceOf[ProgrammingStateTextBased], task.elementId)
     }
   }
 
   test("the snowflake adds public method checks and a private drawing at a different depth") {
     import ProgrammingUnitTestGrader.DrawingTest
-    val tasks = workbook.allChildrenFullSubtree.collect { case task: TurtleRecreateShapeInteraction => task }
+    val tasks = workbook.allChildrenFullSubtree.collect { case task: ProgrammingExercise => task }
     val snowflake = tasks.find(_.elementId == "monks-k4").get
     val checks = snowflake.gradingElements.collect { case test: ProgrammingUnitTestGrader => test }
     val (hidden, visible) = checks.partition(_.importance == HIDDEN_TEST)
-    assertEquals(snowflake.comparisonPolicy, TurtleDrawingPolicy.Coverage)
+    assertEquals(shapeGrader(snowflake).comparisonPolicy, TurtleDrawingPolicy.Coverage)
     assertEquals(visible.map(_.testId).toList, List("monks-k4-base", "monks-k4-curve", "monks-k4-startup", "monks-k4-recursion"))
     assert(visible.forall(_.publicDescription.nonEmpty))
     assertEquals(visible.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, false) => target.renderLines.size }.toList, List(1, 4))
     assert(visible.flatMap(_.drawingTest).contains(DrawingTest.DrawnBy("koch")))
     assertEquals(hidden.flatMap(_.drawingTest).collect { case DrawingTest.Matches(target, true) => target.renderLines.size }.toList, List(256))
     assert(hidden.forall(_.publicDescription.isEmpty))
-    assert(tasks.filterNot(_ == snowflake).forall(task => task.testSuite.isEmpty && task.comparisonPolicy == TurtleDrawingPolicy.Strokes))
+    assert(tasks.filterNot(_ == snowflake).forall(task => !task.gradingElements.exists(_.isInstanceOf[ProgrammingUnitTestGrader]) && shapeGrader(task).comparisonPolicy == TurtleDrawingPolicy.Strokes))
   }
 
   test("the snowflake starts with a koch method drawing one straight line, called by main with 270 and depth 3") {
@@ -165,7 +201,7 @@ class MonksWorkbookSpec extends FunSuite {
     import it.evadid.workbook.elements.structure.ExerciseContainer
     val pairs = workbook.allChildrenFullSubtree.collect { case container: ExerciseContainer => container.containerContent }
       .flatMap(content => content.zip(content.drop(1)))
-      .collect { case (lead, task: TurtleRecreateShapeInteraction) => (lead, task) }
+      .collect { case (lead, task: ProgrammingExercise) => (lead, task) }
     assertEquals(pairs.map(_._2.elementId).toSet, editorIds.map("monks-" + _).toSet)
     pairs.foreach {
       case (lead: ContentDisplay, task) => assertEquals(task.instructionText, Some(lead.content), task.elementId)
@@ -311,7 +347,7 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   private def drawingTask(id: String) = workbook.allChildrenFullSubtree.collectFirst {
-    case task: TurtleRecreateShapeInteraction if task.elementId == s"monks-$id" => task
+    case task: ProgrammingExercise if task.elementId == s"monks-$id" => task
   }.get
 
   /** Requests every grader of a drawing task for the Java `source`, as the check button does, except the unit tests:
@@ -319,7 +355,7 @@ class MonksWorkbookSpec extends FunSuite {
     */
   private def grade(id: String, source: String) =
     Future.traverse(drawingTask(id).gradingElements.filterNot(_.isInstanceOf[ProgrammingUnitTestGrader]))(
-      _.gradeStateSafe(ProgrammingStateTextBased.fromRaw(source, Java, drawingTask(id).dependencies), true, UpdateImportance.MAJOR,
+      _.gradeStateSafe(ProgrammingStateTextBased.fromRaw(source, Java, drawingTask(id).defaultValue.availableDependencies), true, UpdateImportance.MAJOR,
         ExecutionContextInformation.default))
 
   test("independently authored solutions of every drawing task pass all of its drawing graders") {

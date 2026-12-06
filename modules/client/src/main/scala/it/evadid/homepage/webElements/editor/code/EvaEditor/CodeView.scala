@@ -47,6 +47,14 @@ object CodeView {
     if language == SnapLanguage then Shown.Blocks(greenFlag(state))
     else sourceIn(state, language).getOrElse(own(state))
 
+  /** A complete read-only project, including helper definitions and detached scripts rather than just its entry point. */
+  def project(state: ProgrammingState, language: ProgrammingLanguage): Shown =
+    ProgrammingStateConverter.convertToLanguage(state, language).toOption match {
+      case Some(snap: ProgrammingStateSnapStructured) => Shown.Blocks(snap)
+      case Some(source: ProgrammingStateTextBased) => Shown.Source(language, source.toString)
+      case _ => Shown.Blocks(state)
+    }
+
   private def greenFlag(state: ProgrammingState): ProgrammingState =
     ProgrammingStateConverter.convertToLanguage(state, SnapLanguage).toOption.collect { case snap: ProgrammingStateSnapStructured => snap }
       .fold(state)(snap => snap.copy(model = ProgramEntryPoint.snap(snap.model)))
@@ -71,11 +79,11 @@ object CodeView {
     */
   def selectedProgram(state: Signal[ProgrammingState], choice: Var[ProgrammingLanguage], offered: Signal[Seq[ProgrammingLanguage]],
                       label: Signal[String], humanLanguage: Signal[HumanLanguage],
-                      snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig()): Element = {
+                      snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig(), fullProject: Boolean = false): Element = {
     val languages = offered.map(_.filter(previewLanguages.contains)).distinct
     val shown = state.combineWith(choice.signal, languages).distinct.flatMapSwitch { (current, language, available) =>
       val target = if available.contains(language) then language else available.headOption.getOrElse(SnapLanguage)
-      EventStream.fromFuture(Future(program(current, target)))
+      EventStream.fromFuture(Future(if fullProject then project(current, target) else program(current, target)))
     }.map(Option(_)).toSignal(None)
     apply(shown, languages, choice, label, humanLanguage, snapConfig)
   }

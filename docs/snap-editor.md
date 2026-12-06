@@ -29,59 +29,69 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 
 ## Presentation and execution
 
-- `ProgrammingEditorPalette.layout` selects exercise libraries and blocks; regular and turtle renderers map it to
-  native tabs with `SnapCodeEditorConfig.forPalette` (so Embroidery shows Motion, Pen, Embroidery and Control). Mixed
-  layouts use one tab without category buttons.
-- Styles belong in `homepage/css/editors.css` and shared CSS. Review the bundled `gui.js` category/layout patches when
-  upgrading Snap.
-- Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md); the
-  editor owns no execution service.
+- Unified programming exercises derive their palette from `ProgrammingEditorConfig`: dependencies, permitted callables and language structures. `SnapCodeEditorConfig.forProgramming` maps these rules to supported native blocks. `forPalette` remains for standalone editors and the separate sorting interaction.
+- Presentation belongs in `homepage/css/editors.css` and shared CSS.
+- Review bundled `gui.js` category/layout patches when upgrading Snap.
+- Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.
 
-## Exercise-specific palettes
+## Exercise permissions and palette
 
-Set `ProgrammingEditorPalette.Custom` in the exercise's `availablePalette`:
+See [programming exercises](programming-exercises.md) for the shared model and authoring examples.
+Workbook authors configure language-neutral rules rather than Snap selector lists:
 
 ```scala
-TurtleRecreateShapeInteraction(
+val rules = ProgrammingEditorConfig(
+  allowedDependencies = Seq(KnownDependencies.turtle),
+  allowedStructures = Set(ProgramStructure.Repeat),
+  allowedCommands = Some(Set(
+    BeCallableReference.turtle("forward"), BeCallableReference.turtle("right")
+  ))
+)
+val exercise = ProgrammingExercise.recreateTurtleShape(
   elementId = "draw-square",
   initProgram = initialProgram,
   desiredResult = targetShape,
-  availablePalette = ProgrammingEditorPalette.Custom(
-    PaletteLayout.Mixed(List("receiveGo", "forward", "turn", "doRepeat"))
-  ),
-  maxCommandUsage = MaxCommandUsage()
+  editorConfig = rules
 )
 ```
 
-| Layout | Meaning |
-| --- | --- |
-| `Mixed(selectors)` | **Snap selectors** from `SnapPaletteCatalog` (right turn is `turn`, not `right`), including list blocks (`SnapPaletteCatalog.ListSelectors`); `Mixed(Nil)` is an explicit empty palette |
-| `CatalogTabs(List(PaletteTab.Motion, …))` | Whole shared-catalog categories; nonempty and unique (avoids Snap's fallback to its full palette) |
-| `NativeSnap` | Native categories; not Python-compatible |
+`allowedCommands = None` offers the supported blocks for every function of the selected
+libraries; `Some(Set.empty)` allows no library commands. The allow-list uses resolved
+callables, including owner and parameter types, so aliases refer to the same command.
+Function and variable capabilities control their creation buttons as well as native blocks.
+A green-flag start is always available. Existing imported code stays in the project.
 
-`ProgrammingEditorPalette.Lists` combines list blocks with control, operator and variable blocks and Make a block.
-Uncatalogued selectors are rejected on construction and deserialization; supporting a new one means adding it to the
-catalogue and reviewing its conversion support. Python compatibility is derived from the layout. Palettes control the
-offered blocks only, not acceptance of programs or grading constraints.
+`ProgrammingPermissionsGrader` independently checks the parsed program, including unused
+function bodies. Java/Python typing is unrestricted: disallowed calls and structures remain
+saved and receive a failed grade. An unsupported or unparseable program cannot pass.
+The editor never deletes or rewrites code to enforce these rules.
+
+Standalone Snap editors can still use `ProgrammingEditorPalette` and `PaletteLayout`
+with `SnapCodeEditorConfig.forPalette`; those presentation presets are not the unified
+exercise's source of permissions.
 
 ## Command usage limits
 
-Recreate-shape exercises set `maxCommandUsage` with two independent maps:
+`ProgrammingEditorConfig.maxCommandUsage` has independent maps keyed by resolved callables:
 
 ```scala
-maxCommandUsage = MaxCommandUsage(
-  occurrencesInCode = Map("forward" -> 1),
-  callsDuringExecution = Map("forward" -> 4, "right" -> 4)
+val forward = BeCallableReference.turtle("forward")
+val limits = MaxCommandUsage(
+  occurrencesInCode = Map(forward -> 1),
+  callsDuringExecution = Map(forward -> 4)
 )
 ```
 
-- A missing entry is unlimited, zero forbids, negatives are invalid; `MaxCommandUsage()` adds no limits.
-- Each entry creates its own required, always-running `TurtleCommandUsageGrader` with a stable identity; the shape
-  grader is independent.
-- Source occurrences include unused function bodies and both branches, without executing. Execution counts only calls
-  made, in the bounded turtle analysis; a failed or truncated run is a grading error, never a pass.
-- Keys are turtle commands resolved through `TurtleCommand` (`fd`, `forward`, `turn`, `gotoXY`); control blocks such
-  as `doRepeat` are rejected, not ignored.
+This permits one authored forward call reused up to four times. Missing entries are unlimited;
+zero forbids usage and negative maxima are invalid. References can also be constructed from
+`BeDefineFunction` using `BeCallableReference.of`, including user-defined functions.
+
+Static checks include unused bodies and both conditional branches, without running the program.
+Runtime checks use call counts from the existing bounded `BeProgramInterpreter`, including nested
+and recursive calls, and require a completed run. Partial or failed runs produce a grading error.
+Each limit has its own required grader and result. Turtle limits retain the deployed
+`TurtleCommandUsageGrader` identities; other callable limits use `CommandUsageGrader`.
+Control structures are checked by permissions and structure graders, not by callable usage counts.
 
 ## Verification
 

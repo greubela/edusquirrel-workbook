@@ -2,7 +2,7 @@ package it.evadid.workbook.sync
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.events.{AnswerEvent, InteractionEvent, InteractionEvents}
 
 import java.time.Instant
 import upickle.default.*
@@ -79,11 +79,11 @@ object EventSyncStrategy {
     }
   }
 
-  private def answers[F <: InteractionFormat](events: Set[InteractionEvent[F]]): Set[AnswerChangedEvent[F]] =
-    events.collect { case event: AnswerChangedEvent[F] => event }
+  private def answers[F <: InteractionFormat](events: Set[InteractionEvent[F]]): Set[AnswerEvent[F]] =
+    events.collect { case event: AnswerEvent[F] => event }
 
   /** Answers tied for the latest timestamp; a DEFAULT answer counts only if no other answer exists. */
-  private def latest[F <: InteractionFormat](answers: Set[AnswerChangedEvent[F]]): Set[AnswerChangedEvent[F]] = {
+  private def latest[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] = {
     val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
     InteractionEvents.latestTies(if nonDefault.nonEmpty then nonDefault else answers)
   }

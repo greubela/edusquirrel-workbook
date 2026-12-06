@@ -49,6 +49,27 @@ val restored = InteractionHistoryJson.deserialize(transport.serialized).typedAs(
 there are no older-schema readers, fallback formats or workbook-dependent type resolution; [storage](database/interaction-history.md)
 handles malformed records.
 
+### Malformed data at the control layer
+
+What reaches the answers from outside is ignored piece by piece: nothing throws, everything else stays, and the logger in
+charge reports it with `logExceptionWarn` (the connection's `SyncLogger`, or the `Logger` given to `restoreHistory`).
+The pieces are a restored or read history per key (`InteractionEntry.validate` rejects answers the exercise does not
+accept), a read event that is incomplete or whose ID names other content (`RemoteHistoryCache`), one key of a write
+(`SyncDestinationHistoryHandler.storeHistories`, buffered merges; a stored record that conflicts with the sent events is
+kept and nothing counts as stored), a destination's flush, a grader's result (recorded as its `TestError`), an annotation
+part or missing result (`Failed`) and a reaction to a change. Received values are checked with
+`InteractionEntry.isMissing` before they are read: a development Scala.js build makes reading through `null`/`undefined`
+a fatal error that no `Try` catches.
+
+`InteractionEvents` is the one guard of events: it holds only complete ones (`InteractionEvents.missingField`: the event,
+its fields and those of its answer or record are neither `null` nor `undefined`), checked at construction and in
+`updated` before any set compares an event. The decoder rejects an incomplete event (its record is discarded), a read
+drops it per event, and a transition that would add one is ignored, each with a warning; so cleanup, answers, navigation
+and storing never read a missing field. Views read answers, navigation and sync reports through `InteractionInfo`, which
+shows an exercise whose history still cannot be read (a value nested deeper in an answer) with its default and a
+warning, so the rest of the page renders. See
+[`MalformedDataSpec`](../modules/core/shared/src/test/scala/it/evadid/workbook/control/MalformedDataSpec.scala).
+
 ## Event contract
 
 `InteractionHistory[F]` stores one `InteractionEvents[F]` set of answer changes, grading and scaffolding
@@ -74,6 +95,12 @@ stores.
 - `cleanedHistory()` is the one cleanup: it drops DEFAULT answers once another exists, TEMPORARY answers once a later
   one exists, and an answer the next one upgrades (same value, more important), with feedback tied only to them; the
   current answer stays. Transmission: [storage](database/interaction-history.md#binding-and-event-flow).
+- Answer events (`AnswerEvent`) are changes (`AnswerChangedEvent`) or returns to an earlier answer
+  (`AnswerRestoredEvent`, `restoredFrom` the written answer's `EventId`, empty for a reset to the default). A
+  restoration holds the answer itself, so it reads without the event it names; its feedback is found by the
+  fingerprint and is not computed again. [`AnswerNavigation`](../modules/core/shared/src/main/scala/it/evadid/workbook/history/AnswerNavigation.scala)
+  derives the history buttons (reset, back, forward, latest) over the written MINOR/MAJOR answers; restorations are no
+  steps, and an uncommitted draft being left is first recorded as MINOR (`InteractionController.navigate`).
 
 ## Annotations
 

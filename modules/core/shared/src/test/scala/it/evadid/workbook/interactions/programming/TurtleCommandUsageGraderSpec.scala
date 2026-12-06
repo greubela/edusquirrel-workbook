@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.code.defining.BeCallableReference
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
@@ -28,12 +30,12 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     testGrader.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
   private val loop = ProgrammingState.fromRaw("for i in range(4):\n    forward(10)", Python, KnownDependencies.libraries)
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
-  private def exercise(limits: MaxCommandUsage): TurtleRecreateShapeInteraction =
-    TurtleRecreateShapeInteraction("limited-shape", loop, target, customExerciseConfig = Some(RecreateTurtleDidacticConfig.defaultDidacticConfig.copy(maxCommandUsage = limits)))
+  private def exercise(limits: MaxCommandUsage): ProgrammingExercise =
+    ProgrammingExercise.recreateTurtleShape("limited-shape", loop, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits))
 
   test("each map entry gets its own required grader, independently of the shape and other limits") {
-    val limits = MaxCommandUsage(occurrencesInCode = Map("forward" -> 1, "right" -> 0),
-      callsDuringExecution = Map("forward" -> 3))
+    val limits = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 1, BeCallableReference.turtle("right") -> 0),
+      callsDuringExecution = Map(BeCallableReference.turtle("forward") -> 3))
     val interaction = exercise(limits)
     val constraints = interaction.gradingElements.collect { case g: TurtleCommandUsageGrader => g }
     assertEquals(interaction.gradingElements.count(_.isInstanceOf[RecreateShapeGrader]), 1)
@@ -42,7 +44,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     assert(constraints.forall(_.importance == GradingImportance.REQUIRED_TEST))
     Future.traverse(interaction.gradingElements)(_.gradeStateSafe(loop, true, UpdateImportance.MAJOR, TestExecutionContext())).map { results =>
       assertEquals(results.head.gradingStatus, GradingStatus.Correct)
-      assertEquals(results.tail.map(_.gradingStatus), List(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.Incorrect))
+      assertEquals(results.slice(1, 4).map(_.gradingStatus), List(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.Incorrect))
     }
   }
 
@@ -82,7 +84,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
 
   test("aliases share counts while absent commands remain unlimited") {
     val state = ProgrammingState.fromRaw("fd(10)\nforward(20)\nrt(90)\nturn_right(90)\nright(90)", Python, KnownDependencies.libraries)
-    val constraints = exercise(MaxCommandUsage(callsDuringExecution = Map("forward" -> 2))).gradingElements
+    val constraints = exercise(MaxCommandUsage(callsDuringExecution = Map(BeCallableReference.turtle("forward") -> 2))).gradingElements
       .collect { case g: TurtleCommandUsageGrader => g }
     assertEquals(constraints.size, 1)
     for {
@@ -91,7 +93,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     } yield {
       assertEquals(allowed.gradingStatus, GradingStatus.Correct)
       assertEquals(rotation.gradingStatus, GradingStatus.Incorrect)
-      assertEquals(exercise(MaxCommandUsage()).gradingElements.size, 1)
+      assertEquals(exercise(MaxCommandUsage()).gradingElements.size, 2)
     }
   }
 
@@ -139,24 +141,24 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("constraint identities are deterministic and independent of map ordering or other limits") {
-    val first = exercise(MaxCommandUsage(occurrencesInCode = Map("forward" -> 1, "right" -> 2),
-      callsDuringExecution = Map("forward" -> 4)))
-    val reordered = exercise(MaxCommandUsage(occurrencesInCode = Map("right" -> 2, "forward" -> 1),
-      callsDuringExecution = Map("forward" -> 4)))
+    val first = exercise(MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 1, BeCallableReference.turtle("right") -> 2),
+      callsDuringExecution = Map(BeCallableReference.turtle("forward") -> 4)))
+    val reordered = exercise(MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("right") -> 2, BeCallableReference.turtle("forward") -> 1),
+      callsDuringExecution = Map(BeCallableReference.turtle("forward") -> 4)))
     assertEquals(first.gradingElements.map(_.key), reordered.gradingElements.map(_.key))
-    val changed = exercise(MaxCommandUsage(occurrencesInCode = Map("right" -> 2, "forward" -> 0),
-      callsDuringExecution = Map("forward" -> 4)))
+    val changed = exercise(MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("right") -> 2, BeCallableReference.turtle("forward") -> 0),
+      callsDuringExecution = Map(BeCallableReference.turtle("forward") -> 4)))
     assertEquals(first.gradingElements.map(_.key).zip(changed.gradingElements.map(_.key)).count((a, b) => a != b), 1)
   }
 
   test("limits, individual graders and their results roundtrip through the registered serializers") {
-    val original = exercise(MaxCommandUsage(occurrencesInCode = Map("fd" -> 1), callsDuringExecution = Map("forward" -> 4)))
+    val original = exercise(MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("fd") -> 1), callsDuringExecution = Map(BeCallableReference.turtle("forward") -> 4)))
     val restored = List(
       WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(original)),
       WorkbookElementFactory.serializerConstructorLike.deserialize(original.toStringConstructorLike))
     restored.foreach { element =>
       assertEquals(element, original)
-      assertEquals(element.asInstanceOf[TurtleRecreateShapeInteraction].gradingElements, original.gradingElements)
+      assertEquals(element.asInstanceOf[ProgrammingExercise].gradingElements, original.gradingElements)
     }
     val g: ProgrammingTestGrader = original.gradingElements.collectFirst { case g: TurtleCommandUsageGrader => g }.get
     assertEquals(read[ProgrammingTestGrader](write(g)), g)
@@ -168,11 +170,11 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     }
   }
 
-  test("negative maxima, invalid names and currently unsupported non-turtle elements are rejected") {
-    intercept[IllegalArgumentException](MaxCommandUsage(occurrencesInCode = Map("forward" -> -1)))
-    intercept[IllegalArgumentException](MaxCommandUsage(callsDuringExecution = Map("forward" -> -1)))
-    intercept[IllegalArgumentException](MaxCommandUsage(occurrencesInCode = Map("" -> 1)))
-    intercept[IllegalArgumentException](exercise(MaxCommandUsage(occurrencesInCode = Map("doRepeat" -> 1))))
-    intercept[IllegalArgumentException](exercise(MaxCommandUsage(callsDuringExecution = Map("misspelled" -> 1))))
+  test("negative maxima and invalid turtle reference names are rejected") {
+    intercept[IllegalArgumentException](MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> -1)))
+    intercept[IllegalArgumentException](MaxCommandUsage(callsDuringExecution = Map(BeCallableReference.turtle("forward") -> -1)))
+    intercept[IllegalArgumentException](MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("") -> 1)))
+    intercept[IllegalArgumentException](exercise(MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("doRepeat") -> 1))))
+    intercept[IllegalArgumentException](exercise(MaxCommandUsage(callsDuringExecution = Map(BeCallableReference.turtle("misspelled") -> 1))))
   }
 }

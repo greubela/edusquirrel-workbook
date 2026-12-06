@@ -37,7 +37,10 @@ else can stop it.
 - The exercise's `FeedbackControl` owns the run; Eva's
   [`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgrammingExecutionPanel.scala)
   only requests, stops and shows it through
-  [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala):
+  [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala).
+  Stop takes Run's place while a run is requested or running, since a run ends by itself only at its time limit
+  (`ProgramTraceAnnotator.defaultTimeout`, 2 minutes). Its status names the executed main method (`Main.main()`),
+  whose class and method select their definition in the editor (`EvaEditor.showLanguage`):
 
 ```scala
 val feedback = fullInfo.interactions.feedback(exercise)
@@ -51,12 +54,12 @@ val trace = fullInfo.interactions.annotationSignal(exercise, ProgramTraceFormat)
 
 Run, the green flags and `EvaEditorContext.runMain` follow one
 [`ProgramRunState`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramRunState.scala)
-of the answer as a forced commit writes it (`EvaCommitControls.forcedAnswer`), analysed by `ProgramAnalyzer`:
+of the answer as a forced commit writes it (`CommitPreview.written`), analysed by `ProgramAnalyzer`:
 
 | State | When | Run and flags |
 | --- | --- | --- |
 | `Pending` | the forced commit or its analysis is being computed | disabled, no reason |
-| `Blocked` | the forced commit leaves drafts (`EvaCommitControls.forcedLeft`), or the answer has no Python form or unreadable text (Python, run as written, always has a form) | disabled, greyed out; the reason (definitions left, or located source by line) as console status, tooltip and description |
+| `Blocked` | the forced commit leaves drafts (`CommitPreview.leftOnceAnalysed`), or the answer has no Python form or unreadable text (Python, run as written, always has a form) | disabled, greyed out; the reason (definitions left, or located source by line) as console status, tooltip and description |
 | `Runnable` | otherwise | enabled; warns only when running converts code (`EvaConversionController.Analysed.running`), listing each change with definition, line and quoted code (`EvaConversionTexts`) |
 
 `ProgramRunState.entry` binds this to Run and the diagram's flags (`title`, `aria-describedby`, warning icon), the

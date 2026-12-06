@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationState}
 import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.model.InteractionInfo
-import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory}
 import it.evadid.workbook.history.InteractionState.InteractionStateChange
 import it.evadid.workbook.reports.InteractionSyncReport
 
@@ -29,6 +29,10 @@ object InteractionSignals {
 
     def historySignal[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): StrictSignal[InteractionHistory[F]] =
       projection(_.historyOf(interaction))
+
+    /** Where the answer stands in its history and where the history buttons lead. */
+    def navigationSignal[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): StrictSignal[AnswerNavigation[InteractionFormat.State[F]]] =
+      projection(_.navigationOf(interaction))
 
     def answerSignal[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): StrictSignal[InteractionFormat.State[F]] =
       projection(_.currentValueOf(interaction))

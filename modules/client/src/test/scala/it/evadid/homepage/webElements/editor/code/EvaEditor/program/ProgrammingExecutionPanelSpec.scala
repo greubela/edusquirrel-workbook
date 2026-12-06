@@ -39,8 +39,8 @@ import scala.scalajs.js
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
-    Val("started at {main}"), Val("drafts left:"))
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
+    Val("executed:"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
@@ -79,9 +79,9 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       * drafts would write (here the answer), the drafts it leaves and what it rewrites (`runWarning`).
       */
     def panel(runWarning: Signal[Option[String]] = Val(None), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
-        forced: Signal[ProgrammingState] = answer): Element =
+        forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.of(forced, left, runWarning, ProgramAnalyzer(SharedWorker(() => analysisWorkers())), evaLabels),
-        labels, ProgramTraceSource.of(interactions, interaction, BasicLogger())).getDomElement()
+        labels, ProgramTraceSource.of(interactions, interaction, BasicLogger()), reveal = reveal).getDomElement()
   }
   /** The English `interactionEditor` map, for the located warnings a reason lists. */
   private lazy val english: Map[String, String] = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
@@ -139,14 +139,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       eventually(log(panel.ref) == "tick\nTurtle -> forward(5)\n", panel.ref.textContent)
     }.flatMap { _ =>
       assertEquals(text(panel.ref, "[role=status]"), "running")
-      assert(run(panel.ref).disabled && !stop(panel.ref).disabled)
-      assertEquals(panel.ref.querySelector(".program-console__call").textContent, "Turtle -> forward(5)\n")
+      assert(!stop(panel.ref).hasAttribute("hidden") && !stop(panel.ref).disabled, "the running program can be stopped")
       stop(panel.ref).click()
       eventually(text(panel.ref, "[role=status]") == "stopped", panel.ref.textContent)
     }.map { _ =>
       assertEquals(log(panel.ref), "tick\nTurtle -> forward(5)\n", "Stop keeps what the run logged")
       assert(fixture.runWorkers.created.head.terminated, "the endless loop's worker is terminated")
-      assert(!run(panel.ref).disabled && stop(panel.ref).disabled)
+      assert(!run(panel.ref).hasAttribute("hidden") && !run(panel.ref).disabled, "the program can run again")
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, fixture.interactions.currentValue(fixture.interaction)).map(_.status),
         Some(AnnotationStatus.Stopped))
     }.andThen(_ => close())
@@ -227,43 +226,43 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     }
   }
 
-  test("a main method's flag runs that main alone, after the commit, and its trace records which one ran") {
+  test("a main method's flag runs that main alone, after the commit, and its trace records which one ran, its class and method links") {
     val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
       "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
     val program = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program).orThrow(1).path
     val fixture = Fixture(program)
-    val panel = fixture.panel()
+    val revealed = Var(Vector.empty[StructurePath])
+    val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
     val close = mount(panel)
     ProgramTraceSource.of(fixture.interactions, fixture.interaction, BasicLogger()).run(AnnotationRequest.RunMain(second))
     eventually(log(panel.ref).endsWith("second\n"), panel.ref.textContent).map { _ =>
       assert(!log(panel.ref).contains("first\n"), log(panel.ref))
       assertEquals(fixture.requests.now().size, 1)
       assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.value.main), Some(Some(second)))
-      assertEquals(panel.ref.querySelector(".programming-execution__main").textContent, "started at Second.main(String[])")
+      val main = panel.ref.querySelector(".programming-execution__main")
+      assertEquals(main.textContent, "executed: Second.main()")
+      // Its class and method are links selecting them in the editor.
+      main.querySelectorAll("button").toSeq.foreach(_.asInstanceOf[dom.HTMLElement].click())
+      assertEquals(revealed.now(), Vector(StructurePath(second.definitions.take(1)), second))
     }.andThen(_ => close())
   }
 
-  test("Run shows the warning icon beside its own while running would commit relevant changes; tooltip and description list them") {
+  test("while running would commit relevant changes, Run warns of them and still runs") {
     val fixture = Fixture(ProgrammingState.fromRaw("print(1)\n", Python, KnownDependencies.libraries))
     val warning = Var(Option.empty[String])
     val panel = fixture.panel(warning.signal)
     val close = mount(panel)
     val runButton = run(panel.ref)
-    def shown = (0 until runButton.children.length).map(runButton.children(_)).map(child => Option(child.getAttribute("class")).getOrElse("").trim match {
-      case "" => child.textContent
-      case classes => classes
-    })
     def description = panel.ref.querySelector("#" + runButton.getAttribute("aria-describedby")).textContent
+    def warned = runButton.querySelector(".programming-execution__warning") != null
     eventually(!runButton.disabled, "the worker analysed the program").map { _ =>
-      assertEquals(shown, Seq("ui-icon", "run"))
-      assertEquals((runButton.title, description), ("run", ""))
+      assertEquals((warned, description), (false, ""))
       warning.set(Some("Committing changes:\n• Main.main(String[]): x += 2"))
-      assertEquals(shown, Seq("ui-icon", "ui-icon programming-execution__warning", "run"), "the warning icon follows Run's own, as on a tab")
-      assertEquals((runButton.title, description), ("Committing changes:\n• Main.main(String[]): x += 2", runButton.title))
+      assertEquals((warned, description), (true, "Committing changes:\n• Main.main(String[]): x += 2"))
       assert(!runButton.disabled, "a warned run runs")
       warning.set(None)
-      assertEquals(shown, Seq("ui-icon", "run"))
+      assertEquals((warned, description), (false, ""))
     }.andThen(_ => close())
   }
 
@@ -275,7 +274,6 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     eventually(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
       assert(message.textContent.startsWith("unavailable"), message.textContent)
-      assertEquals(run(panel.ref).title, message.textContent, "the tooltip says why, as the status does")
       assert(fixture.requests.now().isEmpty)
     }.andThen(_ => close())
   }
@@ -292,10 +290,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def status = text(panel.ref, "[role=status]")
     Future.unit.flatMap { _ =>
       assert(runButton.disabled, "Run would not run the drafts left")
-      assertEquals((runButton.title, description, status), ("drafts left:\n• main", "drafts left:\n• main", "drafts left:\n• main"))
+      assertEquals((description, status), ("drafts left:\n• main", "drafts left:\n• main"))
       left.set(None)
       assert(runButton.disabled, "Run waits while the forced commit is computed")
-      assertEquals((runButton.title, description, status), ("run", "", ""))
+      assertEquals((description, status), ("", ""))
       left.set(Some(Nil))
       eventually(!runButton.disabled, "nothing is left: the answer runs once analysed")
     }.andThen(_ => close())
@@ -314,11 +312,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     eventually(!runButton.disabled, "the fixed program runs, though the committed one cannot").flatMap { _ =>
       assert(runButton.querySelector(".programming-execution__warning") != null, "warned of what running changes")
       forced.set(broken)
-      eventually(runButton.disabled && runButton.title.startsWith("unavailable"), "the broken program cannot run: " + runButton.title)
+      eventually(runButton.disabled && text(panel.ref, "[role=status]").startsWith("unavailable"),
+        "the broken program cannot run: " + text(panel.ref, "[role=status]"))
     }.map { _ =>
-      assertEquals(runButton.title, "unavailable\n• line 3: " +
+      assertEquals(text(panel.ref, "[role=status]"), "unavailable\n• line 3: " +
         english("sourcewarning-unreadable").replace("{name}", "int y = = ;"), "the reason names what cannot be read, at its line")
-      assertEquals(text(panel.ref, "[role=status]"), runButton.title)
       assert(runButton.querySelector(".programming-execution__warning") == null, "a blocked run warns of nothing")
     }.andThen(_ => close())
   }

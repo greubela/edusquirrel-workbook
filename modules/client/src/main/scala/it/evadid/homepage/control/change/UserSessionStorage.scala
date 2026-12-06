@@ -32,13 +32,25 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
       case Failure(error) =>
         logger.logExceptionWarn("Could not read cached login", error)
         Future.successful(None)
-      case Success(raw) => scala.util.Try(read[AllUserInfo](raw)) match {
+      case Success(raw) => scala.util.Try(read[AllUserInfo](raw)).map { info =>
+        require(info != null && info.credentials != null, "The cached login has missing parts")
+        requireComplete(info.user, info.config)
+        info
+      } match {
         case Success(info) => Future.successful(Some(info))
-        case Failure(_) =>
-          logger.logWarn("Discarded an invalid cached login; please sign in again.")
+        case Failure(error) =>
+          logger.logExceptionWarn("Discarded an invalid cached login; please sign in again.", error)
           saveSession(None).map(_ => None)
       }
     }
+
+  /** upickle reads a JSON `null` as a null reference; a login whose user or configuration has one cannot be used.
+    * Checked here, at the storage boundary, so that no null reaches the page.
+    */
+  private def requireComplete(user: User, config: UserConfig): Unit = require(
+    user != null && Seq(user.name, user.id, user.mail).forall(_ != null) &&
+      config != null && config.syncDestinations != null && !config.syncDestinations.contains(null),
+    "The login has missing parts")
 
   def loadSavedProfile(): Option[AllUserInfo] = {
     val restored: scala.util.Try[Option[AllUserInfo]] = scala.util.Try(Option(org.scalajs.dom.window.localStorage.getItem(allUserInfoStorageKey)))
@@ -48,12 +60,13 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
           val json = ujson.read(raw)
           require(json.obj.keySet.toSet == Set("user", "config"), "Saved credentials are not supported")
           val saved = read[SavedUserPreferences](json)
+          requireComplete(saved.user, saved.config)
           Some(AllUserInfo(saved.user, UserCredentials(), saved.config))
         }
       }
-    restored.recover { case scala.util.control.NonFatal(_) =>
+    restored.recover { case scala.util.control.NonFatal(error) =>
       scala.util.Try(org.scalajs.dom.window.localStorage.removeItem(allUserInfoStorageKey))
-      logger.logWarn("Discarded an invalid saved login; please sign in again.")
+      logger.logExceptionWarn("Discarded an invalid saved login; please sign in again.", error)
       None
     }.get
   }

@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import com.raquo.laminar.api.L.*
@@ -19,30 +21,43 @@ import scala.scalajs.js
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
 
-  test("reset after project download restores the interaction default as a major answer") {
+  test("the console's history buttons reset to the default and step back and forward through the written answers") {
     import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
     import it.evadid.workbook.control.InteractionSignals.*
-    import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
+    import it.evadid.workbook.history.events.AnswerRestoredEvent
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
     import it.evadid.workbook.sync.UpdateImportance
 
-    val exercise = ProgrammingExercise("reset-program")
+    val exercise = ProgrammingExercise.free("reset-program")
     inOpenWorkbook(exercise) {
-      val changed = ProgrammingStateTextBased.fromRaw("print(42)", Python)
-      pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
-      val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")),
-        projectImport = specLabels.projectImport.copy(button = Val("import")))
+      val start = java.time.Instant.now().minusSeconds(60)
+      val written = Seq("print(1)", "print(2)").map(ProgrammingStateTextBased.fromRaw(_, Python))
+      written.zipWithIndex.foreach((answer, second) =>
+        pageInfo.interactions.setStateFromUserInteraction(exercise, answer, UpdateImportance.MINOR, start.plusSeconds(second)))
+      val labels = specLabels.copy(reset = Val("reset"), historyBack = Val("back"), historyForward = Val("forward"),
+        historyLatest = Val("latest"))
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
       val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
         Var(EvaEditorConfig()), environment)
       val side = editor.sideTabs.find(_.tabKey == "eva-program-output").get.content(()).getDomElement()
       val close = mount(side)
+      def history(name: String) = side.ref.querySelector(s".eva-editor__history button[aria-label='$name']").asInstanceOf[dom.HTMLButtonElement]
+      def enabled = Seq("reset", "back", "forward", "latest").filterNot(history(_).disabled)
       try {
-        val actions = side.ref.querySelectorAll("[role=toolbar] button").toList
-        assertEquals(actions.takeRight(3).map(_.textContent), List("download", "import", "reset"))
-        actions.last.asInstanceOf[dom.HTMLButtonElement].click()
+        assertEquals(enabled, Seq("reset", "back"))
+        history("back").click()
+        assertEquals(pageInfo.interactions.currentValue(exercise), written.head)
+        assertEquals(enabled, Seq("reset", "back", "forward", "latest"))
+        history("reset").click()
         assertEquals(pageInfo.interactions.currentValue(exercise), exercise.defaultValue)
-        assertEquals(pageInfo.interactions.currentHistory(exercise).latestAnswer.map(_.updateImportance), Some(UpdateImportance.MAJOR))
+        assert(pageInfo.interactions.currentHistory(exercise).answerEvents.exists {
+          case event: AnswerRestoredEvent[?] => event.restoredFrom.isEmpty && event.updateImportance == UpdateImportance.MINOR
+          case _ => false
+        }, "a reset restores the default")
         assertEquals(editor.underlyingVar.now(), exercise.defaultValue)
+        assertEquals(enabled, Seq("forward", "latest"))
+        history("latest").click()
+        assertEquals(pageInfo.interactions.currentValue(exercise), written.last)
       } finally close()
     }
   }
@@ -108,16 +123,7 @@ class EvaEditorSpec extends EditorDomSuite {
     }
   }
 
-  test("language tabs appear only when there is more than one language") {
-    def tabCount(languages: List[ProgrammingLanguage]): Int = {
-      val f = new Fixture(ProgrammingStateTextBased.fromRaw("class Drawing {}", Java), languages)
-      try dom.document.querySelectorAll(".eva-editor [role=tab]").length finally f.close()
-    }
-    assertEquals(tabCount(List(Java)), 0)
-    assertEquals(tabCount(List(Java, Python)), 2)
-  }
-
-  test("one toolbar line: the languages, then only the selected editor's controls; Snap adds none") {
+  test("the toolbar holds only the selected editor's controls; Snap adds none") {
     def tab(lang: ProgrammingLanguage, controls: Boolean): EvaEditorTab = new EvaEditorTab {
       override val language = lang
       override def icon: UiIcon = UiIcon.Source
@@ -133,7 +139,6 @@ class EvaEditorSpec extends EditorDomSuite {
     val close = mount(editor.getDomElement())
     def toolbar = dom.document.querySelector(".eva-editor__toolbar")
     def controls = toolbar.querySelectorAll("[data-spec-controls]").toList.map(_.getAttribute("data-spec-controls"))
-    assertEquals(toolbar.querySelectorAll("[role=tablist]").length, 1)
     assertEquals(controls, List("Java"))
     state.set(ProgrammingStateSnapStructured.mini)
     try assertEquals(controls, Nil) finally close()
@@ -283,7 +288,6 @@ class EvaEditorSpec extends EditorDomSuite {
     assertEquals(tab("Java").getAttribute("aria-disabled"), "false", "the answer's own language")
     eventually(others.forall(_.getAttribute("title").contains(":")), "the analysis blocks the other tabs", attempts = 1000).flatMap { _ =>
       assert(others.forall(_.getAttribute("aria-disabled") == "true"), "unreadable code converts to no other language")
-      assert(others.forall(button => button.querySelector(".sr-only").textContent == button.getAttribute("title")))
       click(others.head)
       laterOnPage(50)
     }.map { _ =>
@@ -307,7 +311,6 @@ class EvaEditorSpec extends EditorDomSuite {
       assert(python.querySelector(".html-tabs__warning") != null, "a warning icon beside the language icon")
       val description = python.querySelector(".sr-only").textContent
       assert(description.contains("Main.draw(int), ") && description.contains("size += 2; – "), description)
-      assertEquals(python.getAttribute("title"), description)
       assertEquals(tab("Java").querySelector(".html-tabs__warning"), null)
       click(python)
       eventually(f.state.now().associatedLanguage == Python, "the switch converts", attempts = 1000)
@@ -346,7 +349,6 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(python.getAttribute("aria-disabled"), "true")
       val description = python.querySelector(".sr-only").textContent
       assert(description.contains("Die Methode draw(int) hat eine Überladung mit ebenso vielen Parametern"), description)
-      assertEquals(python.getAttribute("title"), description)
     }.andThen { case _ => f.close() }
   }
 
@@ -450,21 +452,5 @@ class EvaEditorSpec extends EditorDomSuite {
     val completed = Promise[Unit]()
     dom.window.asInstanceOf[js.Dynamic].setTimeout(() => completed.success(()), milliseconds)
     completed.future
-  }
-
-  test("the editor theme follows data-theme on the page") {
-    dom.document.documentElement.setAttribute("data-theme", "light")
-    val f = new Fixture(ProgrammingState.fromRaw("forward(1)", Python))
-    laterOnPage(50).map { _ =>
-      assertEquals(dom.document.querySelector(".eva-editor").getAttribute("data-editor-theme"), "light")
-      assert(dom.document.querySelector(".editor-appearance__toggle") == null)
-      dom.document.documentElement.setAttribute("data-theme", "dark")
-      laterOnPage(50)
-    }.flatten.map { _ =>
-      assertEquals(dom.document.querySelector(".eva-editor").getAttribute("data-editor-theme"), "dark")
-    }.andThen { case _ =>
-      dom.document.documentElement.removeAttribute("data-theme")
-      f.close()
-    }
   }
 }

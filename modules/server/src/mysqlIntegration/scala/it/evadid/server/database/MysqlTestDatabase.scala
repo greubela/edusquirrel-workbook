@@ -19,7 +19,12 @@ object MysqlTestDatabase {
 
   def withConnection[A](run: Connection => A): A = Using.resource(Database.open(config))(run)
 
-  def clearSchema(connection: Connection): Unit = {
+  def clearSchema(connection: Connection): Unit = eachTable(connection)(name => s"DROP TABLE `$name`")
+
+  /** Empties every table but keeps the schema: much faster than [[reset]], for tests that leave the schema as it is. */
+  def clearRows(connection: Connection): Unit = eachTable(connection)(name => s"DELETE FROM `$name`")
+
+  private def eachTable(connection: Connection)(sql: String => String): Unit = {
     require(connection.getCatalog == "edusquirrel_account_test")
     Using.resource(connection.createStatement()) { statement =>
       val tables = Using.resource(connection.getMetaData.getTables(connection.getCatalog, null, "%", Array("TABLE"))) { rows =>
@@ -28,7 +33,7 @@ object MysqlTestDatabase {
       statement.execute("SET FOREIGN_KEY_CHECKS=0")
       try tables.foreach { name =>
         require(name.matches("[A-Za-z_][A-Za-z0-9_]*"))
-        statement.executeUpdate(s"DROP TABLE `$name`")
+        statement.executeUpdate(sql(name))
       } finally statement.execute("SET FOREIGN_KEY_CHECKS=1")
     }
   }
