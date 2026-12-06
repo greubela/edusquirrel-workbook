@@ -26,6 +26,13 @@ sealed trait FeedbackEvent[F <: InteractionFormat] extends InteractionEvent[F] {
   def state: StateReference
 }
 
+/** An event that sets the answer: a change ([[AnswerChangedEvent]]) or a return to an earlier answer
+  * ([[AnswerRestoredEvent]]). Both hold the answer they set, so feedback finds it by its reference alone.
+  */
+sealed trait AnswerEvent[F <: InteractionFormat] extends InteractionEvent[F] {
+  def newState: InteractionFormat.State[F]
+}
+
 /** `gdpDeployedReference` is set only for an answer written by the version deployed for the GdP course
   * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData]]): the reference that version's feedback uses for
   * it, which the history resolves to the converted answer ([[it.evadid.workbook.history.InteractionHistory.stateOf]]).
@@ -37,7 +44,21 @@ case class AnswerChangedEvent[F <: InteractionFormat](
     updateImportance: UpdateImportance,
     eventId: EventId = EventId.random(),
     gdpDeployedReference: Option[StateReference] = None
-) extends InteractionEvent[F]
+) extends AnswerEvent[F]
+
+/** A return to an earlier answer (the history navigation's back, forward and latest) or, with `restoredFrom` empty, to
+  * the exercise's default (a reset). It holds the restored answer itself, so it never depends on the event it names
+  * still being loaded or kept; the answer's feedback is found by its reference and is not computed again. Restorations
+  * are not steps of the navigation ([[it.evadid.workbook.history.AnswerNavigation]]).
+  */
+@key("AnswerRestoredEvent")
+case class AnswerRestoredEvent[F <: InteractionFormat](
+    newState: InteractionFormat.State[F],
+    restoredFrom: Option[EventId],
+    timestamp: Instant,
+    updateImportance: UpdateImportance,
+    eventId: EventId = EventId.random()
+) extends AnswerEvent[F]
 
 sealed trait GradingEvent[F <: InteractionFormat] extends FeedbackEvent[F] {
   def grader: GraderReference

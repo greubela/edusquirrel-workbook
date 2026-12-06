@@ -97,6 +97,8 @@
 .programming-execution { container: eva-console / inline-size; }
 .programming-execution > .eva-editor__segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .programming-execution > .eva-editor__segments[role] > [hidden] { display: none; }
+/* The answer's history (reset, back, forward, latest) fills a row of its own, as icons. */
+.programming-execution .eva-editor__history { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: inherit; }
 .programming-execution > .eva-editor__segments[role] :is(button, button:hover, button:focus) { padding-inline: var(--space-sm); }
 @container eva-console (max-width: 270px) {
     .programming-execution button > span:not(.ui-icon) {

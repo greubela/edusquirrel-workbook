@@ -9,7 +9,8 @@ import it.evadid.workbook.sync.{SyncConnection, SyncContext, SyncInformationWith
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.InteractionState.InteractionStateChange
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo, InteractionScope}
-import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
+import it.evadid.workbook.history.events.AnswerRestoredEvent
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.reports.InteractionSyncReport
 
@@ -105,22 +106,39 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     store.update(current => orUnchanged(current, interaction, current.withAnswer(interaction, value, importance, timestamp)))
   }
 
-  /** Starts every answer of the current scope over: each gets its exercise's default as a new MAJOR answer, recorded
-    * in one change and stored like any other answer. Histories keep everything before it; nothing is deleted.
+  /** Starts every answer of the current scope over: each returns to its exercise's default as a MAJOR reset
+    * ([[AnswerRestoredEvent]] without an origin), recorded in one change and stored like any other answer. Histories
+    * keep everything before it; nothing is deleted.
     */
   def resetAllToDefaults(timestamp: Instant = Instant.now()): Unit =
     store.update(current => current.entries.values.foldLeft(current)((state, entry) => withDefault(state, entry, timestamp)))
 
-  /** Starts `interaction`'s answer over: its exercise's default becomes a new MINOR answer at `timestamp` (the reset
-    * button of its info panel). The history keeps the earlier answers; a latest answer that already is the default as
-    * MINOR is not recorded again.
+  /** Starts `interaction`'s answer over (the reset button): it returns to its exercise's default as a MINOR reset. The
+    * history keeps the earlier answers; an answer that already is the default is not reset again.
     */
   def resetToDefault[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], timestamp: Instant = Instant.now()): Unit =
-    store.update(current => orUnchanged(current, interaction,
-      current.withAnswer(interaction, interaction.defaultValue, UpdateImportance.MINOR, timestamp)))
+    navigate(interaction, _.reset, timestamp)
 
   private def withDefault[F <: InteractionFormat](state: InteractionInfo, entry: InteractionEntry[F], timestamp: Instant): InteractionInfo =
-    orUnchanged(state, entry.interaction, state.withAnswer(entry.interaction, entry.interaction.defaultValue, UpdateImportance.MAJOR, timestamp))
+    orUnchanged(state, entry.interaction, state.withHistory(entry.interaction)(history =>
+      if history.latestAnswer.exists(last => last.value == entry.interaction.defaultValue && last.updateImportance == UpdateImportance.MAJOR) then history
+      else history.addEvent(AnswerRestoredEvent(entry.interaction.defaultValue, None, timestamp, UpdateImportance.MAJOR))))
+
+  /** Where `interaction`'s answer stands in its history and where the history buttons lead ([[AnswerNavigation]]). */
+  def navigation[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): AnswerNavigation[InteractionFormat.State[F]] =
+    AnswerNavigation.of(currentHistory(interaction), interaction.defaultValue)
+
+  /** Returns `interaction`'s answer to where `choose` leads in its history (reset, back, forward, latest), after its
+    * editors committed what they hold ([[requestCommit]]). The restored answer's feedback is found by its reference;
+    * graders and annotations that already ran for it are not run again.
+    */
+  def navigate[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
+      choose: AnswerNavigation[InteractionFormat.State[F]] => Option[AnswerNavigation.Target[InteractionFormat.State[F]]],
+      timestamp: Instant = Instant.now()): Unit = {
+    requestCommit(interaction)
+    store.update(current => orUnchanged(current, interaction, current.withHistory(interaction)(history =>
+      AnswerNavigation.restoring(history, interaction.defaultValue, choose, timestamp))))
+  }
 
   /** Records a user's change of the answer whose importance `relevance` decides; an unchanged answer is ignored. */
   def applyUserChange[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], value: InteractionFormat.State[F],

@@ -19,6 +19,10 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   /** Imports a program into the answer. */
   case Upload extends UiIcon("upload")
   case Chevron extends UiIcon("chevron")
+  // An answer's history: back to the previous written answer, forward to the next, to the latest
+  case HistoryBack extends UiIcon("history-back")
+  case HistoryForward extends UiIcon("history-forward")
+  case HistoryLatest extends UiIcon("history-latest")
   // Workbook navigation
   case Outline extends UiIcon("outline")
   case NextTask extends UiIcon("next-task")

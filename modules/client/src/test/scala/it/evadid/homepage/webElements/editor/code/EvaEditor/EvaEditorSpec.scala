@@ -19,30 +19,43 @@ import scala.scalajs.js
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
 
-  test("reset after project download restores the interaction default as a major answer") {
+  test("the console's history buttons reset to the default and step back and forward through the written answers") {
     import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
     import it.evadid.workbook.control.InteractionSignals.*
+    import it.evadid.workbook.history.events.AnswerRestoredEvent
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingExercise
     import it.evadid.workbook.sync.UpdateImportance
 
     val exercise = ProgrammingExercise("reset-program")
     inOpenWorkbook(exercise) {
-      val changed = ProgrammingStateTextBased.fromRaw("print(42)", Python)
-      pageInfo.interactions.setStateFromUserInteraction(exercise, changed, UpdateImportance.TEMPORARY)
-      val labels = specLabels.copy(reset = Val("reset"), execution = specLabels.execution.copy(download = Val("download")),
-        projectImport = specLabels.projectImport.copy(button = Val("import")))
+      val start = java.time.Instant.now().minusSeconds(60)
+      val written = Seq("print(1)", "print(2)").map(ProgrammingStateTextBased.fromRaw(_, Python))
+      written.zipWithIndex.foreach((answer, second) =>
+        pageInfo.interactions.setStateFromUserInteraction(exercise, answer, UpdateImportance.MINOR, start.plusSeconds(second)))
+      val labels = specLabels.copy(reset = Val("reset"), historyBack = Val("back"), historyForward = Val("forward"),
+        historyLatest = Val("latest"))
       val environment = WorkbookEvaEditor.environment(pageInfo, exercise).copy(labels = labels)
       val editor = EvaEditor(pageInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY),
         Var(EvaEditorConfig()), environment)
       val side = editor.sideTabs.find(_.tabKey == "eva-program-output").get.content(()).getDomElement()
       val close = mount(side)
+      def history(name: String) = side.ref.querySelector(s".eva-editor__history button[aria-label='$name']").asInstanceOf[dom.HTMLButtonElement]
+      def enabled = Seq("reset", "back", "forward", "latest").filterNot(history(_).disabled)
       try {
-        val actions = side.ref.querySelectorAll("[role=toolbar] button").toList
-        assertEquals((actions.take(2) :+ actions.last).map(_.textContent), List("download", "import", "reset"))
-        actions.last.asInstanceOf[dom.HTMLButtonElement].click()
+        assertEquals(enabled, Seq("reset", "back"))
+        history("back").click()
+        assertEquals(pageInfo.interactions.currentValue(exercise), written.head)
+        assertEquals(enabled, Seq("reset", "back", "forward", "latest"))
+        history("reset").click()
         assertEquals(pageInfo.interactions.currentValue(exercise), exercise.defaultValue)
-        assertEquals(pageInfo.interactions.currentHistory(exercise).latestAnswer.map(_.updateImportance), Some(UpdateImportance.MAJOR))
+        assert(pageInfo.interactions.currentHistory(exercise).answerEvents.exists {
+          case event: AnswerRestoredEvent[?] => event.restoredFrom.isEmpty && event.updateImportance == UpdateImportance.MINOR
+          case _ => false
+        }, "a reset restores the default")
         assertEquals(editor.underlyingVar.now(), exercise.defaultValue)
+        assertEquals(enabled, Seq("forward", "latest"))
+        history("latest").click()
+        assertEquals(pageInfo.interactions.currentValue(exercise), written.last)
       } finally close()
     }
   }

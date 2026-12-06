@@ -5,9 +5,11 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
 import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.workbook.history.AnswerNavigation
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
-/** The console beside Eva, with project download and import, Run (Stop while running), Debug and reset. It runs what was committed, never
+/** The console beside Eva, with project download and import, Run (Stop while running), Debug and the answer's
+  * history (reset, back, forward, latest). It runs what was committed, never
   * the keystrokes of an unfinished token; running commits the editor's drafts first, and Run follows `run`, whether what
   * that commit writes can run ([[ProgramRunState]]). The run belongs to the answer, so leaving the tab keeps it. An
   * import ([[ProjectImportDialog]]) replaces the answer. The executed main method's class and method select their
@@ -19,13 +21,26 @@ final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environmen
   override def caption(context: Any): Signal[String] = environment.labels.outputTab
   override def icon: UiIcon = UiIcon.Console
 
+  /** Reset, back, forward and latest in one row, icons named by their titles; each restores an earlier answer with
+    * the feedback it had ([[it.evadid.workbook.history.AnswerNavigation]]) and is disabled where it has nowhere to go.
+    */
+  private def historyButtons(history: EvaEditorEnvironment.AnswerHistory): Element = {
+    type Choice = AnswerNavigation[ProgrammingState] => Option[AnswerNavigation.Target[ProgrammingState]]
+    def entry(icon: UiIcon, label: Signal[String], choose: Choice) =
+      button(typ := "button", title <-- label, aria.label <-- label, icon.element,
+        disabled <-- history.navigation.map(choose(_).isEmpty).distinct, onClick --> (_ => history.navigate(choose)))
+    val labels = environment.labels
+    div(cls := "eva-editor__history", role := "group", aria.label <-- labels.history,
+      entry(UiIcon.Reset, labels.reset, _.reset), entry(UiIcon.HistoryBack, labels.historyBack, _.back),
+      entry(UiIcon.HistoryForward, labels.historyForward, _.forward), entry(UiIcon.HistoryLatest, labels.historyLatest, _.latest))
+  }
+
   override protected def body: Modifier[HtmlElement] =
     ProgrammingExecutionPanel(run, environment.labels.execution, trace,
       transfers = Seq(ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName),
         ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
           Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage)),
-      actions = environment.resetToDefault.toSeq.map(reset => button(typ := "button", title <-- environment.labels.reset,
-          UiIcon.Reset.element, span(child.text <-- environment.labels.reset), onClick --> (_ => reset()))),
+      actions = environment.history.toSeq.map(historyButtons),
       reveal = Some(reveal)).getDomElement()
 }
 

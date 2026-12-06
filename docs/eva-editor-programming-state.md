@@ -57,7 +57,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel`, `EvaSideTab` | Fullscreen Eva with `EditorGradingSideTab`, `EditorConfigSideTab`, `EditorProgramOutputSideTab` |
-| `ProgrammingExecutionPanel` | two per row: `ProjectDownloadButton` and [import](programming-project-formats.md#downloads-and-imports), Run (Stop while pending) and Debug (no function yet), reset; the executed main method as links into the editor; the read-only console of the committed answer's trace (`ProgramTraceSource`) |
+| `ProgrammingExecutionPanel` | two per row: `ProjectDownloadButton` and [import](programming-project-formats.md#downloads-and-imports), Run (Stop while pending) and Debug (no function yet), the answer's history (reset, back, forward, latest: `EvaEditorEnvironment.AnswerHistory`); the executed main method as links into the editor; the read-only console of the committed answer's trace (`ProgramTraceSource`) |
 
 Panels receive the central answer and task configuration directly; they never read state back from editors
 ([program analysis and execution](program-analysis-and-execution.md)). CodeMirror derives fallback visibility and

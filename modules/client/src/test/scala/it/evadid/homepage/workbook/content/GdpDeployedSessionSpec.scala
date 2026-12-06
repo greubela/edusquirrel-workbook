@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.content
 
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, FeedbackEvent}
+import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent}
 import munit.FunSuite
 
 import scala.scalajs.js
@@ -33,7 +33,7 @@ class GdpDeployedSessionSpec extends FunSuite {
       assert(history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]]) || stored.format == InteractionFormat.LabeledCheckboxInteractionFormat,
         context.toString)
       // Programs are held unconverted under that version's reference.
-      history.answerEvents.foreach((event: AnswerChangedEvent[?]) => event.newState match {
+      history.answerEvents.foreach((event: AnswerEvent[?]) => event.newState match {
         case program: ProgrammingState => assert(GdpDeployedData.isDeployed(program), context.toString)
         case _ => ()
       })
