@@ -7,7 +7,7 @@
   "squareParameterTask": "Zeichne das Herz nach, ohne „main“ zu ändern.",
   "callsIntro": "Bei Funktionen kommt es auf das richtige Zusammenspiel von Definition und Aufruf an!",
   "squaresAndDotsTitle": "Quadrate und Achtecke",
-  "squaresAndDotsTask": "Schreibe „main“ so, dass das Muster entsteht. Die Quadrate haben die Seitenlänge 40, die Achtecke die Seitenlänge 10. Ein Achteck beginnt 60 Schritte nach dem Anfang des vorherigen Quadrats, das nächste Quadrat 60 Schritte nach dem Anfang des Achtecks.",
+  "squaresAndDotsTask": "Schreibe „main“ so, dass das Muster entsteht. Die Quadrate haben die Seitenlänge 40, die Achtecke die Seitenlänge 10. Die Achtecke und Quadrate sind jeweils 60 Schritte von der vorherigen Figur entfernt.",
   "yourTurnIntro": "Jetzt bist du dran!",
   "polygonsTitle": "Vielecke",
   "polygonsTask": "Zeichne die Figur nach. Alle Vielecke haben die Seitenlänge 30, ihre Startpunkte liegen 100 Schritte auseinander.",

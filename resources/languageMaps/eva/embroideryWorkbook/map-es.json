@@ -7,7 +7,7 @@
   "squareParameterTask": "Reproduce el corazón sin cambiar “main”.",
   "callsIntro": "¡En las funciones, la definición y la llamada tienen que encajar!",
   "squaresAndDotsTitle": "Cuadrados y octógonos",
-  "squaresAndDotsTask": "Escribe “main” para que se dibuje el patrón. Los cuadrados tienen lado 40 y los octógonos lado 10. Un octógono empieza 60 pasos después del inicio del cuadrado anterior, y el siguiente cuadrado 60 pasos después del inicio del octógono.",
+  "squaresAndDotsTask": "Escribe “main” para que se dibuje el patrón. Los cuadrados tienen lado 40 y los octógonos lado 10. Los octógonos y los cuadrados están cada uno a 60 pasos de la figura anterior.",
   "yourTurnIntro": "¡Ahora te toca a ti!",
   "polygonsTitle": "Polígonos",
   "polygonsTask": "Reproduce la figura. Todos los polígonos tienen lado 30 y sus puntos de inicio están a 100 pasos de distancia.",

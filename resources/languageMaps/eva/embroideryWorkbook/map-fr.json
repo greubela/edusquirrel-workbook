@@ -7,7 +7,7 @@
   "squareParameterTask": "Reproduis le cœur sans modifier « main ».",
   "callsIntro": "Avec les fonctions, la définition et l’appel doivent bien fonctionner ensemble !",
   "squaresAndDotsTitle": "Carrés et octogones",
-  "squaresAndDotsTask": "Écris « main » pour obtenir le motif. Les carrés ont un côté de 40, les octogones un côté de 10. Un octogone commence 60 pas après le début du carré précédent, et le carré suivant 60 pas après le début de l’octogone.",
+  "squaresAndDotsTask": "Écris « main » pour obtenir le motif. Les carrés ont un côté de 40, les octogones un côté de 10. Les octogones et les carrés sont chacun à 60 pas de la figure précédente.",
   "yourTurnIntro": "À toi de jouer !",
   "polygonsTitle": "Polygones",
   "polygonsTask": "Reproduis la figure. Tous les polygones ont un côté de 30, et leurs points de départ sont espacés de 100 pas.",

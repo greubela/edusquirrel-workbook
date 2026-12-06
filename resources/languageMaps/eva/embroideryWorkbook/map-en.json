@@ -7,7 +7,7 @@
   "squareParameterTask": "Recreate the heart without changing “main”.",
   "callsIntro": "With functions, definition and call have to work together correctly!",
   "squaresAndDotsTitle": "Squares and octagons",
-  "squaresAndDotsTask": "Write “main” so that it draws the pattern. The squares have side length 40, the octagons side length 10. An octagon starts 60 steps after the start of the previous square, and the next square 60 steps after the start of the octagon.",
+  "squaresAndDotsTask": "Write “main” so that it draws the pattern. The squares have side length 40, the octagons side length 10. Each octagon and square is 60 steps away from the previous figure.",
   "yourTurnIntro": "Now it’s your turn!",
   "polygonsTitle": "Polygons",
   "polygonsTask": "Recreate the figure. All polygons have side length 30, and their starting points are 100 steps apart.",

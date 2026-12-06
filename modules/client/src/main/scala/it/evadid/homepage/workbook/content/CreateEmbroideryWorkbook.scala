@@ -208,11 +208,11 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
   private lazy val secondSection: WorkbookSection = {
     val squareRosette = "    for _ in range(12):\n        square()\n        left(30)\n"
     // Nested squares at the bottom tip and two more up to each side, like a heart.
-    val nested = Seq(25, 50, 75, 100).map(length => s"        square($length)\n").mkString
-    val heart = "    left(45)\n    for _ in range(3):\n" + nested + skip(100) +
-      "    penup()\n    left(180)\n    forward(300)\n    right(90)\n    forward(100)\n    right(90)\n    pendown()\n" +
-      "    for _ in range(2):\n" + nested +
-      "        penup()\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n"
+    val heart = "    left(45)\n    for _ in range(3):\n        fourSquares()\n" + skip(100) + "    penup()\n    goto(0, 0)\n" +
+      "    for _ in range(2):\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n" +
+      "        fourSquares()\n        penup()\n"
+    def fourSquares(lengths: Int*) =
+      "def fourSquares() -> None:\n" + lengths.map(length => s"    square($length)\n").mkString
     val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(60) + "        octagon(10)\n" + skip(60) +
       "        left(60)\n"
     val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(100, 1)).mkString
@@ -226,9 +226,9 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
           program(squareOf80)(squareRosette), functionStructures, moves)),
         taskContainer("squareParameterTitle", "parametersIntro", "squareParameterTask", recreateFromSolution(
           "embroidery-square-heart", "squareParameterTask",
-          program("def square(length: int) -> None:\n    forward(length)\n    left(90)\n    forward(length)\n")(
-            heart),
-          program(squareWithLength)(heart), functionStructures, moves)),
+          program("def square(length: int) -> None:\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
+            fourSquares(25, 100))(heart),
+          program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto")),
         taskContainer("squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
           "embroidery-squares-and-dots", "squaresAndDotsTask",
           program(squareWithLength, octagon)("    square(40)\n"),

@@ -7,7 +7,7 @@
   "squareParameterTask": "Tegn hjertet efter uden at ændre „main“.",
   "callsIntro": "Ved funktioner skal definition og kald passe sammen!",
   "squaresAndDotsTitle": "Kvadrater og ottekanter",
-  "squaresAndDotsTask": "Skriv „main“, så mønsteret opstår. Kvadraterne har sidelængden 40, ottekanterne sidelængden 10. En ottekant begynder 60 skridt efter starten af det forrige kvadrat, og det næste kvadrat 60 skridt efter starten af ottekanten.",
+  "squaresAndDotsTask": "Skriv „main“, så mønsteret opstår. Kvadraterne har sidelængden 40, ottekanterne sidelængden 10. Ottekanterne og kvadraterne ligger hver 60 skridt fra den forrige figur.",
   "yourTurnIntro": "Nu er det din tur!",
   "polygonsTitle": "Polygoner",
   "polygonsTask": "Tegn figuren efter. Alle polygoner har sidelængden 30, og deres startpunkter ligger 100 skridt fra hinanden.",

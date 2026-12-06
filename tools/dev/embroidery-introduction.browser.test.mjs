@@ -108,8 +108,13 @@ test('embroidery introduction supports Snap palettes, recreate tasks, loop benef
       await dialog.getByRole('tab', {name:'Java', exact:true}).click();
       await dialog.getByRole('tab', {name:editor['CodeComponentEditor-ModeClass'], exact:true}).click();
       await dialog.locator('.editor-side-panel [role=tab]').first().click();
-      await dialog.locator('.java-function-editor__class .cm-content:visible').fill(solution);
-      await dialog.locator('.java-function-editor__class .cm-content:visible').blur();
+      const code = dialog.locator('.java-function-editor__class .cm-content:visible');
+      await code.fill(solution);
+      await page.waitForFunction(expected => {
+        const node = document.querySelector('dialog[open] .java-function-editor__class .cm-editor');
+        return node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node)?.state.doc.toString() === expected;
+      }, solution);
+      await code.blur();
       await dialog.locator('button.feedback-action--primary').first().click();
       await dialog.locator('.feedback-score-chip.feedback-status--correct').waitFor();
       await page.locator('.fullscreen-close-button').click();

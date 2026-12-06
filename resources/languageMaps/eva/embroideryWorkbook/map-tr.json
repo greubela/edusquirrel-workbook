@@ -7,7 +7,7 @@
   "squareParameterTask": "“main”i değiştirmeden kalbi yeniden çiz.",
   "callsIntro": "Fonksiyonlarda tanım ile çağrının birbirine uyması önemlidir!",
   "squaresAndDotsTitle": "Kareler ve sekizgenler",
-  "squaresAndDotsTask": "Deseni oluşturacak şekilde “main”i yaz. Karelerin kenar uzunluğu 40, sekizgenlerin kenar uzunluğu 10. Bir sekizgen önceki karenin başlangıcından 60 adım sonra, sonraki kare ise sekizgenin başlangıcından 60 adım sonra başlar.",
+  "squaresAndDotsTask": "Deseni oluşturacak şekilde “main”i yaz. Karelerin kenar uzunluğu 40, sekizgenlerin kenar uzunluğu 10. Sekizgenler ve kareler bir önceki şekilden her biri 60 adım uzaktadır.",
   "yourTurnIntro": "Şimdi sıra sende!",
   "polygonsTitle": "Çokgenler",
   "polygonsTask": "Şekli yeniden çiz. Bütün çokgenlerin kenar uzunluğu 30, başlangıç noktaları arasında 100 adım var.",
