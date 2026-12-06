@@ -166,6 +166,8 @@
   "CodeComponentEditor-CommitHint": "Deine Änderungen jetzt übernehmen (Strg+S); lesbare Änderungen werden nach einer Pause von selbst übernommen.",
   "CodeComponentEditor-Committed": "Keine ungespeicherten Änderungen",
   "CodeComponentEditor-CommitAnalysing": "(Änderungen werden analysiert)",
+  "CodeComponentEditor-CommitSwitchesView": "Übernehmen und Klasse anzeigen",
+  "CodeComponentEditor-CommitSwitchesViewHint": "Deine Funktion enthält jetzt mehr als eine Deklaration. Beim Übernehmen wird ihre ganze Klasse im Klassenmodus angezeigt, deshalb wird sie nicht von selbst übernommen: Übernimm sie mit Strg+S oder dem Übernehmen-Knopf.",
   "JavaEditor-ClassName": "Klassenname",
   "JavaEditor-FunctionName": "Funktionsname",
   "JavaEditor-ReturnType": "Rückgabetyp",

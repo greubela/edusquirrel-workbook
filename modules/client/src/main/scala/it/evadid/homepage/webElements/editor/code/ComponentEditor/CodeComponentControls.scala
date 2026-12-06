@@ -7,6 +7,8 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, 
 import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, privateMembersShownVar, structureButtonsShownVar}
 
+import java.util.UUID
+
 /** A [[CodeComponentEditor]]'s controls in Eva: the mode tabs and the commit button on Eva's toolbar
   * ([[EvaToolbarControls]]), and its settings ([[EvaConfigControls]]) over `config`. Modes are switched through the
   * `selection` (drafts committed first) while `reachable`; the commit button follows the `commits`' status.
@@ -15,6 +17,13 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
     selection: CodeComponentSelection, reachable: Mode => Signal[Boolean], commits: CodeComponentCommits,
     config: Var[FractionalCodeEditorConfig]) {
   import CodeComponentControls.*
+
+  /** What committing changes, which the commit button's tooltip and description say: only switching what the editor
+    * shows; committing stores the text as typed.
+    */
+  private val commitWarning: Signal[Option[String]] = commits.status.combineWith(labels(Key.CommitSwitchesViewHint))
+    .map((status, switching) => Option.when(status == CodeComponentCommits.Status.SwitchesView)(switching)).distinct
+  private val commitWarningId = s"commit-warning-${UUID.randomUUID()}"
 
   /** The mode tabs and the commit button, which says what committing does and is enabled while drafts change the
     * program; a click while the drafts are analysed commits them as Ctrl+S does.
@@ -29,9 +38,11 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
       button(typ := "button", cls := "eva-editor__commit", cls("eva-editor__commit--pending") <-- commits.pending,
         child.maybe <-- commits.status.map(_.icon.map(_.element)).distinct,
         span(child.text <-- labels.select(commits.status)(_.label)),
-        title <-- labels(Key.CommitHint),
+        title <-- commitWarning.combineWith(labels(Key.CommitHint)).map((warning, hint) => warning.getOrElse(hint)),
+        aria.describedBy := commitWarningId,
         disabled <-- commits.status.map(_ == CodeComponentCommits.Status.Committed),
-        onClick --> (_ => commits.save())))))
+        onClick --> (_ => commits.save())),
+      span(idAttr := commitWarningId, cls := "sr-only", child.text <-- commitWarning.map(_.getOrElse(""))))))
 
   /** Every option of `config`: the mode (as the toolbar sets it, but without leaving the settings), the class
     * diagram's private members and adding buttons, and the fragment editors' flowchart.

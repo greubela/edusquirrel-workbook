@@ -167,6 +167,8 @@
   "CodeComponentEditor-CommitHint": "Overfør dine ændringer nu (Ctrl+S); læsbare ændringer overføres af sig selv efter en pause.",
   "CodeComponentEditor-Committed": "Ingen ugemte ændringer",
   "CodeComponentEditor-CommitAnalysing": "(Ændringer analyseres)",
+  "CodeComponentEditor-CommitSwitchesView": "Overfør og vis klassen",
+  "CodeComponentEditor-CommitSwitchesViewHint": "Din funktion indeholder nu mere end én erklæring. Når den overføres, vises hele dens klasse i klassetilstand, så den overføres ikke af sig selv: Overfør den med Ctrl+S eller overfør-knappen.",
   "JavaEditor-ClassName": "Klassenavn",
   "JavaEditor-FunctionName": "Funktionsnavn",
   "JavaEditor-ReturnType": "Returtype",

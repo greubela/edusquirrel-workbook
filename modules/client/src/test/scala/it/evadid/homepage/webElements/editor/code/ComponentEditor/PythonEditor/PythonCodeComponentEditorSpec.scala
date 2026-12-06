@@ -105,18 +105,27 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       }
     }
   }
-  test("code typed next to a function opens its module or class; a class typed next to a class stays in its module") {
+  test("code typed next to a function opens its module or class once committed; a class typed next to a class stays in its module") {
     val state = Var(ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
       def selected(mode: String) = buttonNamed(root, mode).getAttribute("aria-selected") == "true"
       typeInto(field, "def main():\n    forward(10)\n\ndef helper():\n    return 2")
-      eventually(selected("Class"), "Class Mode shows the module").flatMap { _ =>
+      eventually(component.state.now().pending, "the module code is a draft")
+        .flatMap(_ => later(commitDelay + 300))
+        .flatMap { _ =>
+          assert(selected("Function") && !state.now().mainScript.contains("def helper"), "a commit switching the view waits for an explicit one")
+          save(field)
+          eventually(selected("Class"), "Class Mode shows the module")
+        }.flatMap { _ =>
         assert(valueOf(field).contains("def helper():") && valueOf(field).contains("main()"), valueOf(field))
         click(entry(root, "+f()"))
         typeInto(field, "def f(self):\n    return 1\n\nsize = 3")
-        eventually(selected("Class"), "Class Mode shows the method and the attribute")
+        eventually(component.state.now().pending, "the class is a draft").flatMap { _ =>
+          save(field)
+          eventually(selected("Class"), "Class Mode shows the method and the attribute")
+        }
       }.flatMap { _ =>
         assert(component.state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("    size = 3"))
         assert(valueOf(field).startsWith("class Box:"), valueOf(field))

@@ -32,7 +32,7 @@ Answer kinds and what converts to them: [states](programming-conversions.md#stat
   CodeMirror to the structure editors' [drafts](code-component-editor-commits.md), Snap to the answer.
 
 **Language tabs.** `EvaConversionController` has the page's analysis worker analyse the answer as a forced commit
-writes it (`EvaCommitControls.forcedAnswer`, `ProgramAnalyzer.conversionStatusOf`,
+writes it (`CommitPreview.written`, `ProgramAnalyzer.conversionStatusOf`,
 [conversion analysis](programming-conversions.md#conversion-analysis)); a newer answer supersedes a pending analysis.
 While analysing, the other tabs are disabled (`aria-disabled`). A blocked language stays disabled with its reason; one
 converting with changes shows a warning icon listing each change with definition, line and quoted code

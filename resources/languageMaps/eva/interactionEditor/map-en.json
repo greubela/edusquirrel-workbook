@@ -167,6 +167,8 @@
   "CodeComponentEditor-CommitHint": "Commit your changes now (Ctrl+S); readable changes commit by themselves after a pause.",
   "CodeComponentEditor-Committed": "No unsaved changes",
   "CodeComponentEditor-CommitAnalysing": "(Analysing changes)",
+  "CodeComponentEditor-CommitSwitchesView": "Commit and show the class",
+  "CodeComponentEditor-CommitSwitchesViewHint": "Your function now holds more than one declaration. Committing shows its whole class in Class Mode, so it is not committed by itself: commit it with Ctrl+S or the commit button.",
   "JavaEditor-ClassName": "Class name",
   "JavaEditor-FunctionName": "Function name",
   "JavaEditor-ReturnType": "Return type",

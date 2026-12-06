@@ -61,10 +61,13 @@ final case class EvaEditor(
   /** The selected editor's drafts, once mounted: the tabs creating it need the conversion that observes it. */
   private def committing: Signal[Option[EvaCommitControls]] =
     Val(()).flatMapSwitch(_ => editor.map(_.collect { case controls: EvaCommitControls => controls }))
+  /** How committing the selected editor's drafts behaves; none for editors without drafts. */
+  private val preview: Signal[Option[CommitPreview]] = committing.flatMapSwitch(_.fold(Val(None))(_.commitPreview.map(Some(_))))
   /** The answer as committing the selected editor's drafts writes it: what switching languages converts and what
     * running executes.
     */
-  private val forcedAnswer: Signal[ProgrammingState] = committing.flatMapSwitch(_.fold(underlyingVar.signal)(_.forcedAnswer))
+  private val forcedAnswer: Signal[ProgrammingState] =
+    preview.combineWith(underlyingVar.signal).map((found, answer) => found.fold(answer)(_.written)).distinct
   private val conversion = EvaConversionController(underlyingVar, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
   /** What running changes, which Run and the green flags warn of. */
   private val runWarning: Signal[Option[String]] = conversion.analysed.combineWith(environment.labels.conversion, environment.humanLanguage)
@@ -73,7 +76,7 @@ final case class EvaEditor(
     * unless it leaves drafts.
     */
   private val run: Signal[ProgramRunState] = ProgramRunState.of(forcedAnswer,
-    committing.flatMapSwitch(_.fold(Val(Option(Seq.empty[StructurePath])))(_.forcedLeft)), runWarning, analyzer, environment.labels)
+    preview.map(_.fold(Option(Seq.empty[StructurePath]))(_.leftOnceAnalysed)).distinct, runWarning, analyzer, environment.labels)
   /** Main methods chosen in the editor (their green flags), run while what running executes can run. */
   private val mainRequests = new EventBus[StructurePath]
   /** Runs of a main method chosen in the editor, which the program output tab then shows. */
