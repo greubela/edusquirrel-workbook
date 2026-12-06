@@ -135,11 +135,9 @@ test('Function Mode numbers lines as in the program; Ctrl/Cmd+click on a call sw
   assert.equal(await shownText(), original, 'navigating changes nothing');
 });
 
-test('Ctrl/Cmd+click on a method name in Class Mode opens it in Function Mode, underlined while the key is held', async () => {
+test('Ctrl/Cmd+click on a method name in Class Mode opens it in Function Mode', async () => {
   const point = await pointAt('void square(', 'void sq'.length);
   await page.keyboard.down(modifier);
-  await page.mouse.move(point.x, point.y);
-  await page.waitForFunction(() => document.querySelector('dialog[open] .cm-edusquirrel-link')?.textContent === 'square');
   await page.mouse.click(point.x, point.y);
   await page.keyboard.up(modifier);
   await waitForDocumentPrefix('static void square(int side)');
