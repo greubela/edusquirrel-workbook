@@ -47,7 +47,7 @@ async function run(file) {
   }
 }
 // The longest suites start first, so that none of them is left running alone at the end.
-const longest = ['main-flags', 'monks-workbook-solution', 'snap-language', 'java-method-editing', 'codemirror-loading'];
+const longest = ['main-flags', 'monks-workbook-solution', 'snap-language', 'codemirror-loading'];
 const rank = file => {
   const index = longest.findIndex(name => path.basename(file).startsWith(name));
   return index < 0 ? longest.length : index;
