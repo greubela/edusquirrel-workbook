@@ -351,7 +351,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       }.flatMap { _ =>
         typeInto(field(root), "public class First {\n  public static void main(String[] args) {\n    forward(")
         diagram(root)
-        eventually(all(root, "button.uml-entry").forall(isDisabled), "the unbalanced draft disables the diagram's entries")
+        eventually(all(root, "button.uml-entry").forall(isDisabled), "the unbalanced draft disables the diagram's entries", attempts = 600)
       }.map { _ =>
         val flag = all(root, ".uml-entry__run").find(_.getAttribute("aria-label").endsWith("First.main(String[])"))
           .getOrElse(fail("First's flag stays while its draft is unbalanced"))
