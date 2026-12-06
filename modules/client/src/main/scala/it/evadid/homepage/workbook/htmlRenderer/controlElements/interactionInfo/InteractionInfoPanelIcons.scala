@@ -31,6 +31,15 @@ object InteractionInfoPanelIcons {
 
   def createCloudDisabledSvg(): ReactiveSvgElement[SVGSVGElement] = createCloudSyncSvg("sync-info-svg-fully", List(pathCloudSmall, pathDecoMissing))
 
+  /** A counter-clockwise arrow, as a reload: the reset button that writes the exercise's default answer. */
+  def createResetSvg(): ReactiveSvgElement[SVGSVGElement] = {
+    def stroked(cssClass: String, d: String) = svg.path(svg.cls := s"svg-path $cssClass", svg.fill := "none",
+      svg.stroke := "currentColor", svg.strokeWidth := "2", svg.strokeLineCap := "round", svg.strokeLineJoin := "round", svg.d := d)
+    svg.svg(svg.cls := "info-svg reset-info-svg", aria.hidden := true, svg.viewBox := "0 0 24 24",
+      stroked("reset-icon-circle", "M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4 9.4"),
+      stroked("reset-icon-arrow", "M4 4.5v4.9h4.9"))
+  }
+
   // Cloud Paths
 
   def pathCloudSmall: ReactiveSvgElement[SVGPathElement] = svg.path(

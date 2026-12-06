@@ -63,6 +63,21 @@ class InteractionControllerSpec extends FunSuite {
       Set(("draft", MAJOR, at.plusSeconds(2))), "the MINOR entry of the same answer is replaced")
   }
 
+  test("resetting one answer writes its default as a new MINOR answer and keeps the earlier ones") {
+    val essay = TextInteraction("essay")
+    val other = TextInteraction("other")
+    val answers = controllerFor(essay, other)
+    answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
+    answers.setStateFromUserInteraction(other, "kept", MAJOR, at)
+    answers.resetToDefault(essay, at.plusSeconds(5))
+    assertEquals((answers.currentValue(essay), answers.currentState(essay).updateImportance, answers.currentState(essay).timestamp),
+      ("", MINOR, at.plusSeconds(5)))
+    assert(answers.currentHistory(essay).answerEvents.exists(event => event.newState == "draft" && event.updateImportance == MAJOR))
+    assertEquals(answers.currentValue(other), "kept", "other answers stay")
+    answers.resetToDefault(essay, at.plusSeconds(6))
+    assertEquals(answers.currentState(essay).timestamp, at.plusSeconds(5), "an answer already reset is not recorded again")
+  }
+
   test("user changes select their importance and unchanged answers are ignored") {
     val essay = TextInteraction("essay")
     val answers = controllerFor(essay)
