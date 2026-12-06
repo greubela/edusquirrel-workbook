@@ -93,6 +93,11 @@ Before starting or continuing work on a branch, check that your local copy is up
 updating a pull request, the base branch's) before building on it, so you neither redo nor conflict with work already
 pushed.
 
+You may open a pull request into the base branch and let GitHub CI run the full suites instead of running them all
+locally first, so the same tests do not run twice. Run the tests dedicated to your change locally as before. When you
+rely on CI, set up a notification for when it finishes (in cloud sessions `subscribe_pr_activity`, which delivers the
+check results; elsewhere a scheduled check-in), then read the result and fix failures before reporting the work as done.
+
 ## Browser tests in agent containers
 
 `npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:
