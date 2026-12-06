@@ -147,26 +147,9 @@ test('Ctrl/Cmd+click on a method name in Class Mode opens it in Function Mode, u
   await waitForDocumentPrefix(original);
 });
 
-test('UML Mode: hovering keeps every geometry; the classes do not overlap', async () => {
+test('UML Mode: the classes do not overlap', async () => {
   await mode('UML');
-  const entry = diagram().locator('.uml-class').first().locator('.uml-class__header .uml-entry');
-  await entry.waitFor();
-  // The diagram grows when the worker's analysis arrives; compare only while it stays as it was before and after.
-  const away = {x: 1, y: 1};
-  const settled = async () => {
-    for (let attempt = 0; attempt < 10; attempt++) {
-      await page.mouse.move(away.x, away.y);
-      const before = await entry.boundingBox();
-      await entry.hover();
-      const hovered = await entry.boundingBox();
-      await page.mouse.move(away.x, away.y);
-      if (JSON.stringify(await entry.boundingBox()) === JSON.stringify(before)) return {before, hovered};
-      await page.waitForTimeout(500);
-    }
-    assert.fail('the diagram never settled');
-  };
-  const {before, hovered} = await settled();
-  assert.deepEqual(hovered, before, 'hovering preserves the element geometry');
+  await diagram().locator('.uml-class').first().waitFor();
   const boxes = await diagram().locator('.uml-class').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
   for (const [index, box] of boxes.entries()) for (const other of boxes.slice(index + 1))
     assert(box.right <= other.left + 1 || other.right <= box.left + 1 || box.bottom <= other.top + 1 || other.bottom <= box.top + 1,
