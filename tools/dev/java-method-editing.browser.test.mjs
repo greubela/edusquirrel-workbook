@@ -53,6 +53,24 @@ const pointAt = async (text, offset) => {
     return {x: box.left + 1, y: (box.top + box.bottom) / 2};
   }, at);
 };
+// Ctrl/Cmd+clicks the character `offset` of `text` once the editor underlines the name there as leading to a
+// definition, as it does under the pointer. The dialog's layout may still move after the editor mounts, so the pointer
+// aims again until the underline shows where it points.
+const followLink = async (text, offset, name) => {
+  const underlined = () => page.evaluate(name => [...document.querySelectorAll('dialog[open] .cm-edusquirrel-link')]
+    .some(link => link.textContent === name), name);
+  await page.keyboard.down(modifier);
+  for (const deadline = Date.now() + 30000; ;) {
+    const point = await pointAt(text, offset);
+    await page.mouse.move(point.x, point.y);
+    if (await underlined()) {
+      await page.mouse.click(point.x, point.y);
+      break;
+    }
+    assert(Date.now() < deadline, `${name} is underlined under the pointer while ${modifier} is held`);
+  }
+  await page.keyboard.up(modifier);
+};
 // Where a method's shown fragment (without its class indentation) starts in the program.
 const firstLineOf = fragment => {
   const start = original.indexOf(fragment.split('\n')[0]);
@@ -121,12 +139,9 @@ test('Function Mode numbers lines as in the program; Ctrl/Cmd+click on a call sw
   await waitForDocumentPrefix('public static void main(String[] args)');
   const mainLine = firstLineOf(await shownText());
   await checkFirstLine(mainLine);
-  const point = await pointAt('square(', 2);
   await page.evaluate(() => { globalThis.functionView = EduSquirrelCodeMirrorLibraries.EditorView
     .findFromDOM(document.querySelector('dialog[open] .cm-editor')); });
-  await page.keyboard.down(modifier);
-  await page.mouse.click(point.x, point.y);
-  await page.keyboard.up(modifier);
+  await followLink('square(', 2, 'square');
   await waitForDocumentPrefix('static void square(int side)');
   await checkFirstLine(firstLineOf(await shownText()));
   assert(await page.evaluate(() => functionView === EduSquirrelCodeMirrorLibraries.EditorView
@@ -137,10 +152,7 @@ test('Function Mode numbers lines as in the program; Ctrl/Cmd+click on a call sw
 });
 
 test('Ctrl/Cmd+click on a method name in Class Mode opens it in Function Mode', async () => {
-  const point = await pointAt('void square(', 'void sq'.length);
-  await page.keyboard.down(modifier);
-  await page.mouse.click(point.x, point.y);
-  await page.keyboard.up(modifier);
+  await followLink('void square(', 'void sq'.length, 'square');
   await waitForDocumentPrefix('static void square(int side)');
   await mode('Class');
   await waitForDocumentPrefix(original);
