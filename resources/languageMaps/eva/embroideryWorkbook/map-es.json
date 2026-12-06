@@ -1,4 +1,6 @@
 {
+  "hexagonTowerTitle": "Tarea final: Una torre de hexágonos",
+  "hexagonTowerInstruction": "Dibuja tres hexágonos (lado 50), uno encima de otro. Sus vértices deben tocarse.",
   "squareFlowerTitle": "Una flor de cuadrados",
   "squareFlowerInstruction": "Reproduce la figura con seis cuadrados (lado 100) y un tallo de longitud 250.",
   "diagonalTowerTitle": "Desplaza en diagonal",

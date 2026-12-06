@@ -1,4 +1,6 @@
 {
+  "hexagonTowerTitle": "Son görev: Altıgen kulesi",
+  "hexagonTowerInstruction": "Üst üste üç altıgen çiz (kenar uzunluğu 50). Köşeleri birbirine değsin.",
   "squareFlowerTitle": "Karelerden bir çiçek",
   "squareFlowerInstruction": "Altı kare (kenar uzunluğu 100) ve 250 uzunluğunda bir sap kullanarak şekli yeniden çiz.",
   "diagonalTowerTitle": "Çapraz kaydır",

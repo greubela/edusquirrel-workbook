@@ -1,4 +1,6 @@
 {
+  "hexagonTowerTitle": "Pour finir : une tour d’hexagones",
+  "hexagonTowerInstruction": "Dessine trois hexagones (côté 50) les uns au-dessus des autres. Leurs pointes doivent se toucher.",
   "squareFlowerTitle": "Une fleur de carrés",
   "squareFlowerInstruction": "Reproduis la figure avec six carrés (côté 100) et une tige de longueur 250.",
   "diagonalTowerTitle": "Décale en diagonale",

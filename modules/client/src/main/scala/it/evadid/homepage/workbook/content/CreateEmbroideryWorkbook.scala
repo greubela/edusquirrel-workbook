@@ -137,6 +137,25 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/squareFlowerInstruction")))
   }
 
+  private def hexagonTowerExercise: ProgrammingExercise = {
+    val rules = ProgrammingEditorConfig(
+      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
+      allowedCommands = Some(Set("forward", "left", "right", "setheading", "penup", "pendown", "goto", "clear")
+        .map(BeCallableReference.turtle)))
+    val start = ProgrammingState.fromRaw(
+      "setheading(30)\nfor _ in range(6):\n    forward(50)\n    left(60)\n",
+      Python, Set(KnownDependencies.turtle)).toSnapStructured
+    val hexagon = Seq.fill(6)(Seq(TurtleCommand.Forward(50.0), TurtleCommand.Left(60.0))).flatten
+    // A point-up regular hexagon is two side lengths high; its next bottom tip touches the preceding top tip.
+    val nextTip = Seq(TurtleCommand.PenUp, TurtleCommand.Left(60.0), TurtleCommand.Forward(100.0),
+      TurtleCommand.Right(60.0), TurtleCommand.PenDown)
+    val target = TurtleGraphic(Seq(TurtleCommand.SetHeading(30.0)) ++
+      Seq.fill(3)(hexagon ++ nextTip).flatten)
+    ProgrammingExercise.recreateTurtleShape("embroidery-hexagon-tower", start, target,
+      editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/hexagonTowerInstruction")))
+  }
+
   private lazy val firstSection: WorkbookSection = {
     section(
       "Section1",
@@ -166,6 +185,8 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
           contentDisplay("embroideryWorkbook/sec1Ex3Instr3"),
           createTextInput()
         )),
+        container("embroideryWorkbook/hexagonTowerTitle", List(
+          contentDisplay("embroideryWorkbook/hexagonTowerInstruction"), hexagonTowerExercise)),
       )
     )
   }

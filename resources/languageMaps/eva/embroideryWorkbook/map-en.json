@@ -1,4 +1,6 @@
 {
+  "hexagonTowerTitle": "Final task: A tower of hexagons",
+  "hexagonTowerInstruction": "Draw three hexagons (side length 50) above one another. Their tips should touch.",
   "squareFlowerTitle": "A flower made of squares",
   "squareFlowerInstruction": "Recreate the figure using six squares (side length 100) and a stem of length 250.",
   "diagonalTowerTitle": "Move diagonally",
