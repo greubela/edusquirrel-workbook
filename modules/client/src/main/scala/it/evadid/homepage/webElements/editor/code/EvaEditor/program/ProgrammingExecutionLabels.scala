@@ -10,12 +10,15 @@ final case class ProgrammingExecutionLabels(
     console: Signal[String],
     run: Signal[String],
     stop: Signal[String],
+    /** The debugging button, which has no function yet, and its tooltip saying so. */
+    debug: Signal[String],
+    debugUnavailable: Signal[String],
     running: Signal[String],
     stopped: Signal[String],
     unavailable: Signal[String],
     download: Signal[String],
-    /** Which main method a run started at, its `{main}`. */
-    startedAt: Signal[String],
+    /** Before the main method the shown run executed, which follows it as links to its class and method. */
+    executedMethod: Signal[String],
     /** Why drafts a forced commit leaves keep the program from running, above the definitions holding them. */
     draftsLeft: Signal[String]
 )
@@ -25,10 +28,12 @@ object ProgrammingExecutionLabels {
     console = text(InteractionEditorLabel.ProgramExecution("Console")),
     run = text(InteractionEditorLabel.ProgramExecution("Run")),
     stop = text(InteractionEditorLabel.ProgramExecution("Stop")),
+    debug = text(InteractionEditorLabel.ProgramExecution("Debug")),
+    debugUnavailable = text(InteractionEditorLabel.ProgramExecution("DebugUnavailable")),
     running = text(InteractionEditorLabel.ProgramExecution("Running")),
     stopped = text(InteractionEditorLabel.ProgramExecution("Stopped")),
     unavailable = text(InteractionEditorLabel.ProgramExecution("Unavailable")),
     download = text(InteractionEditorLabel.ProgramExecution("DownloadProject")),
-    startedAt = text(InteractionEditorLabel.ProgramExecution("StartedAt")),
+    executedMethod = text(InteractionEditorLabel.ProgramExecution("ExecutedMethod")),
     draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")))
 }

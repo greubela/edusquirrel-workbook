@@ -107,6 +107,7 @@ object InteractionFormat {
     private given gradingRW: ReadWriter[Grading[F]] = givenGrading
     private given scaffoldingRW: ReadWriter[Scaffolding[F]] = givenScaffolding
     private given answerRW: ReadWriter[AnswerChangedEvent[F]] = macroRW
+    private given restoredRW: ReadWriter[AnswerRestoredEvent[F]] = macroRW
     private given gradingStartedRW: ReadWriter[GradingStartedEvent[F]] = macroRW
     private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
     private given scaffoldingStartedRW: ReadWriter[ScaffoldingStartedEvent[F]] = macroRW
@@ -114,7 +115,7 @@ object InteractionFormat {
     private given annotationRequestedRW: ReadWriter[AnnotationRequestedEvent[F]] = macroRW
     private given annotationGeneratedRW: ReadWriter[AnnotationGeneratedEvent[F]] = macroRW
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
-      answerRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
+      answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
       annotationRequestedRW, annotationGeneratedRW)
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. An
     // answer written by the version deployed for the GdP course keeps the reference its feedback uses.

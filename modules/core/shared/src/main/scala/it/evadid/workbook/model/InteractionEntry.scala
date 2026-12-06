@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext, SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent}
+import it.evadid.workbook.history.events.{AnswerEvent, InteractionEvent}
 import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
@@ -56,5 +56,5 @@ object InteractionEntry {
 
   /** Exercise-specific constraints of the answers among `events`; feedback events only refer to answers. */
   def validate[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], events: Iterable[InteractionEvent[F]]): Try[Unit] =
-    Try(events.foreach { case answer: AnswerChangedEvent[F] => interaction.validateState(answer.newState); case _ => () })
+    Try(events.foreach { case answer: AnswerEvent[F] => interaction.validateState(answer.newState); case _ => () })
 }

@@ -16,8 +16,8 @@ import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHandlerBasic}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.InteractionState.{DesignatedInteractionState, InteractionStateChange}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
-import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.support.GatedHistoryStore
@@ -63,7 +63,7 @@ class InteractionControllerSpec extends FunSuite {
       Set(("draft", MAJOR, at.plusSeconds(2))), "the MINOR entry of the same answer is replaced")
   }
 
-  test("resetting one answer writes its default as a new MINOR answer and keeps the earlier ones") {
+  test("resetting one answer restores its default as a MINOR reset and keeps the earlier answers") {
     val essay = TextInteraction("essay")
     val other = TextInteraction("other")
     val answers = controllerFor(essay, other)
@@ -72,10 +72,63 @@ class InteractionControllerSpec extends FunSuite {
     answers.resetToDefault(essay, at.plusSeconds(5))
     assertEquals((answers.currentValue(essay), answers.currentState(essay).updateImportance, answers.currentState(essay).timestamp),
       ("", MINOR, at.plusSeconds(5)))
+    assert(answers.currentHistory(essay).answerEvents.exists {
+      case AnswerRestoredEvent("", None, _, MINOR, _) => true
+      case _ => false
+    }, "a reset is a restoration of the default")
     assert(answers.currentHistory(essay).answerEvents.exists(event => event.newState == "draft" && event.updateImportance == MAJOR))
     assertEquals(answers.currentValue(other), "kept", "other answers stay")
     answers.resetToDefault(essay, at.plusSeconds(6))
     assertEquals(answers.currentState(essay).timestamp, at.plusSeconds(5), "an answer already reset is not recorded again")
+  }
+
+  test("back, forward and latest step through the written answers; restorations and resets are no steps") {
+    val essay = TextInteraction("essay")
+    val answers = controllerFor(essay)
+    Seq("a", "b", "c").zipWithIndex.foreach((value, second) => answers.setStateFromUserInteraction(essay, value, MINOR, at.plusSeconds(second)))
+    def go(choose: AnswerNavigation[String] => Option[AnswerNavigation.Target[String]], second: Int): String = {
+      answers.navigate(essay, choose, at.plusSeconds(second))
+      answers.currentValue(essay)
+    }
+    assertEquals(answers.navigation(essay).forward, None, "the latest answer has nothing after it")
+    assertEquals(Seq(go(_.back, 10), go(_.back, 11), go(_.back, 12)), Seq("b", "a", ""), "back reaches the default after the first answer")
+    assertEquals(answers.navigation(essay).back, None)
+    assertEquals(Seq(go(_.forward, 13), go(_.latest, 14), go(_.reset, 15), go(_.latest, 16)), Seq("a", "c", "", "c"))
+    assertEquals(answers.navigation(essay).latest, None, "latest names the last written answer, not a restoration")
+    assertEquals(answers.navigation(essay).steps.map(_.value), Vector("a", "b", "c"))
+    val restored = answers.currentHistory(essay).answerEvents.collect { case event: AnswerRestoredEvent[?] => event }
+    assertEquals(restored.size, 7)
+    assert(restored.forall(_.updateImportance == MINOR))
+    assertEquals(go(_.back, 17), "b")
+    answers.setStateFromUserInteraction(essay, "d", MINOR, at.plusSeconds(18))
+    assertEquals(answers.navigation(essay).steps.map(_.value), Vector("a", "b", "c", "d"), "writing after a return adds the newest step")
+  }
+
+  test("leaving an uncommitted draft records it first, so that latest returns to it") {
+    val essay = TextInteraction("essay")
+    val answers = controllerFor(essay)
+    answers.setStateFromUserInteraction(essay, "a", MINOR, at)
+    answers.setStateFromUserInteraction(essay, "typed", TEMPORARY, at.plusSeconds(1))
+    assertEquals(answers.navigation(essay).draft, Some("typed"))
+    answers.navigate(essay, _.back, at.plusSeconds(2))
+    assertEquals(answers.currentValue(essay), "a")
+    assertEquals(answers.navigation(essay).steps.map(_.value), Vector("a", "typed"))
+    answers.navigate(essay, _.latest, at.plusSeconds(3))
+    assertEquals(answers.currentValue(essay), "typed")
+  }
+
+  test("a restoration names the answer it returns to and reads back after its event was cleaned or not loaded") {
+    val essay = TextInteraction("essay")
+    val answers = controllerFor(essay)
+    answers.setStateFromUserInteraction(essay, "a", MINOR, at)
+    answers.setStateFromUserInteraction(essay, "b", MINOR, at.plusSeconds(1))
+    answers.navigate(essay, _.back, at.plusSeconds(2))
+    val history = answers.currentHistory(essay)
+    val written = history.answerEvents.collectFirst { case event: AnswerChangedEvent[?] if event.newState == "a" => event.eventId }
+    assertEquals(history.answerEvents.collectFirst { case event: AnswerRestoredEvent[?] => event.restoredFrom }, Some(written))
+    val partial = history.copy(events = InteractionEvents(history.events.values.filterNot(event => written.contains(event.eventId))))
+    val navigation = AnswerNavigation.of(partial, "")
+    assertEquals((navigation.current, navigation.forward.map(_.value)), ("a", Some("b")), "found by its answer instead")
   }
 
   test("user changes select their importance and unchanged answers are ignored") {

@@ -161,7 +161,8 @@ final case class EvaEditor(
 
   override def sideTabs: Seq[HtmlTabElement[Any]] =
     Seq(EditorConfigSideTab(editor, environment.labels)) ++
-      environment.trace.map(EditorProgramOutputSideTab(underlyingVar, environment, _, run))
+      environment.trace.map(EditorProgramOutputSideTab(underlyingVar, environment, _, run,
+        Observer(path => selectedLanguage.foreach(showLanguage(_, path)))))
 
   /** The last language switch's failure or warnings, until the answer changes or the student closes it. */
   private def conversionNotice: Signal[Option[Element]] =

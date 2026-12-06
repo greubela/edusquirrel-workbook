@@ -66,8 +66,6 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-sm);
-    /* Leave room for the dialog's close button. */
-    padding-right: calc(var(--space-2xl) + var(--space-lg));
 }
 
 .eva-editor__controls { display: contents; }
@@ -94,13 +92,34 @@
     margin-left: -4px;
     color: var(--editor-warning-ink, currentColor);
 }
+/* The console's actions, two per row: download and import, then Run (or Stop, which takes its place) and Debug.
+   Where a caption does not fit its half, the buttons show only their icons (their titles name them). */
+.programming-execution { container: eva-console / inline-size; }
+.programming-execution > .eva-editor__segments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.programming-execution > .eva-editor__segments[role] > [hidden] { display: none; }
+/* The answer's history (reset, back, forward, latest) fills a row of its own, as icons. */
+.programming-execution .eva-editor__history { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: inherit; }
+.programming-execution > .eva-editor__segments[role] :is(button, button:hover, button:focus) { padding-inline: var(--space-sm); }
+@container eva-console (max-width: 270px) {
+    .programming-execution button > span:not(.ui-icon) {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+}
 /* Why the program cannot run may list where, one line each. */
 .programming-execution__status { white-space: pre-line; }
-/* The status names the main method the shown run started at, on a line of its own. */
+/* The status names the main method the shown run executed, on a line of its own; its class and method are links. */
 .programming-execution__main {
     display: block;
     color: var(--color-text-secondary);
 }
+.programming-execution__main button:is(*, :hover, :focus) {
+    all: unset;
+    color: var(--color-accent-strong);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.programming-execution__main button:hover { background: var(--color-background-colored); }
+.programming-execution__main button:focus-visible { outline: 2px solid var(--color-focus); }
 /* Conversion notices go above the tabs, which stay joined to the editor. */
 .eva-editor__toolbar > .eva-editor__error { order: -1; }
 

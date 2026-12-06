@@ -74,6 +74,12 @@ stores.
 - `cleanedHistory()` is the one cleanup: it drops DEFAULT answers once another exists, TEMPORARY answers once a later
   one exists, and an answer the next one upgrades (same value, more important), with feedback tied only to them; the
   current answer stays. Transmission: [storage](database/interaction-history.md#binding-and-event-flow).
+- Answer events (`AnswerEvent`) are changes (`AnswerChangedEvent`) or returns to an earlier answer
+  (`AnswerRestoredEvent`, `restoredFrom` the written answer's `EventId`, empty for a reset to the default). A
+  restoration holds the answer itself, so it reads without the event it names; its feedback is found by the
+  fingerprint and is not computed again. [`AnswerNavigation`](../modules/core/shared/src/main/scala/it/evadid/workbook/history/AnswerNavigation.scala)
+  derives the history buttons (reset, back, forward, latest) over the written MINOR/MAJOR answers; restorations are no
+  steps, and an uncommitted draft being left is first recorded as MINOR (`InteractionController.navigate`).
 
 ## Annotations
 
