@@ -13,6 +13,8 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
 
 import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.util.logging.Logger
+import it.evadid.workbook.model.InteractionEntry
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
@@ -22,6 +24,8 @@ trait FeedbackTarget[F <: InteractionFormat] {
   def interaction: WorkbookInteractionElement[F]
   def currentHistory: InteractionHistory[F]
   def execution: ExecutionContextInformation
+  /** Where failures of feedback that nobody waits for (automatic runs, malformed results) are reported. */
+  def logger: Logger
   /** False once the session has been replaced: requests then fail and results are dropped. */
   def isCurrent: Boolean
   def publish(transition: InteractionHistory[F] => InteractionHistory[F]): Unit
@@ -98,9 +102,25 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   /** Runs `selected` graders on `state`, each once, and collects their results. */
   private def grade(selected: Seq[Grader], state: InteractionStateType, forceGrading: Boolean, importance: UpdateImportance): Future[Graded] = {
     given ExecutionContext = target.execution.futureExecutionContext
-    Future.traverse(selected.distinctBy(_.key))(_.gradeStateSafe(state, forceGrading, importance, target.execution))
+    Future.traverse(selected.distinctBy(_.key))(grader => scala.util.Try(grader.gradeStateSafe(state, forceGrading, importance, target.execution))
+      .fold(Future.failed, identity).transform(outcome => scala.util.Success(checked(grader, state, outcome))))
       .map(results => GradedState(state, results.map(result => result.grader -> result).toMap))
   }
+
+  /** `grader`'s result for `state`; one that failed, is missing or belongs to another grader is reported and recorded
+    * as the grader's error instead.
+    */
+  private def checked(grader: Grader, state: InteractionStateType,
+      outcome: scala.util.Try[GradingResult[InteractionStateType, GradingInfoType]]): GradingResult[InteractionStateType, GradingInfoType] =
+    outcome.flatMap(result => scala.util.Try {
+      require(!InteractionEntry.isMissing(result) && Seq(result.grader, result.gradingStatus).forall(!InteractionEntry.isMissing(_)),
+        "The grader returned no result")
+      require(result.grader.key == grader.key, s"The grader returned the result of another grader (${result.grader.key})")
+      result
+    }).fold(error => {
+      target.logger.logExceptionWarn(s"Recorded an error for the malformed result of grader ${grader.key} of ${interaction.keyForSerialization}", error)
+      GradingResult(grader, state, GradingStatus.TestError(error))
+    }, identity)
 
   private def recordGradingStart(selected: Seq[Grader], state: InteractionStateType): Unit = {
     val timestamp = Instant.now()
@@ -213,11 +233,21 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
             annotationStops.update(_ - running.request)
             result.trySuccess(record)
           }
-        scala.util.Try(annotator.annotate(forState, request, target.execution, part => buffer.add(forState, running, part))) match {
+        // A part that cannot be added (the format's append rejects it) is reported and ignored; the run goes on.
+        def addPart(part: A): Unit = scala.util.Try {
+          require(!InteractionEntry.isMissing(part), "The part is missing")
+          buffer.add(forState, running, part)
+        }.failed.foreach(error =>
+          target.logger.logExceptionWarn(s"Ignored a malformed part of the ${format.name} annotation of ${interaction.keyForSerialization}", error))
+        scala.util.Try(annotator.annotate(forState, request, target.execution, addPart)) match {
           case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
           case scala.util.Success(run) =>
             annotationStops.update(_.updated(running.request, () => { finish(AnnotationStatus.Stopped, identity); run.cancel() }))
             run.result.onComplete {
+              case scala.util.Success(value) if InteractionEntry.isMissing(value) =>
+                target.logger.logExceptionWarn(s"Recorded the missing ${format.name} annotation of ${interaction.keyForSerialization} as failed",
+                  IllegalStateException("The annotator completed without a result"))
+                finish(AnnotationStatus.Failed("The annotator completed without a result"), identity)
               case scala.util.Success(value) => finish(AnnotationStatus.Completed, _ => value)
               case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
             }(using ExecutionContext.parasitic)
@@ -232,8 +262,19 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     interaction.annotationElements.filter(_.runningBehavior.runsAutomatically(importance)).foreach(annotateAutomatically)
 
   private def annotateAutomatically[A](annotator: Annotator[A]): Unit =
-    getOrCalculateAnnotation(annotator.format).failed.foreach(error =>
-      target.execution.futureExecutionContext.reportFailure(error))(using ExecutionContext.parasitic)
+    getOrCalculateAnnotation(annotator.format).failed.foreach(warnUnlessEnded(s"Could not annotate ${interaction.keyForSerialization} automatically"))(
+      using ExecutionContext.parasitic)
+
+  /** Grades the current answer with the graders that run automatically for it; a failure is reported. */
+  def gradeAutomatically(): Unit =
+    getOrCalculateGrading().failed.foreach(warnUnlessEnded(s"Could not grade ${interaction.keyForSerialization} automatically"))(
+      using ExecutionContext.parasitic)
+
+  /** Reports a failure of a run nobody waits for; one cancelled because its session ended is expected. */
+  private def warnUnlessEnded(what: String)(error: Throwable): Unit = error match {
+    case _: java.util.concurrent.CancellationException => ()
+    case _ => target.logger.logExceptionWarn(what, error)
+  }
 
   /** Stops the running annotation of `format` for the current answer, recording what it buffered as stopped. */
   def stopAnnotation(format: AnnotationFormat[InteractionStateType, ?]): Unit =

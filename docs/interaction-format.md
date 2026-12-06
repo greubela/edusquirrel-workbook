@@ -49,6 +49,19 @@ val restored = InteractionHistoryJson.deserialize(transport.serialized).typedAs(
 there are no older-schema readers, fallback formats or workbook-dependent type resolution; [storage](database/interaction-history.md)
 handles malformed records.
 
+### Malformed data at the control layer
+
+What reaches the answers from outside is ignored piece by piece: nothing throws, everything else stays, and the logger in
+charge reports it with `logExceptionWarn` (the connection's `SyncLogger`, or the `Logger` given to `restoreHistory`).
+The pieces are a restored or read history per key (`InteractionEntry.validate` also rejects an answer missing its value or
+a field), a read event whose ID names other content (`RemoteHistoryCache`), one key of a write
+(`SyncDestinationHistoryHandler.storeHistories`, buffered merges; a stored record that conflicts with the sent events is
+kept and nothing counts as stored), a destination's flush, a grader's result (recorded as its `TestError`), an annotation
+part or missing result (`Failed`) and a reaction to a change. Received values are checked with
+`InteractionEntry.isMissing` before they are read: a development Scala.js build makes reading through `null`/`undefined`
+a fatal error that no `Try` catches. See
+[`MalformedDataSpec`](../modules/core/shared/src/test/scala/it/evadid/workbook/control/MalformedDataSpec.scala).
+
 ## Event contract
 
 `InteractionHistory[F]` stores one `InteractionEvents[F]` set of answer changes, grading and scaffolding

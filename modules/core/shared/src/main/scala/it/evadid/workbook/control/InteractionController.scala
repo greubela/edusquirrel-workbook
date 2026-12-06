@@ -46,17 +46,21 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     */
   private def afterChange(previous: InteractionInfo, next: InteractionInfo): Unit =
     if previous.session == next.session then next.entries.foreach { (key, entry) =>
-      previous.entries.get(key).filter(_ ne entry).foreach { before =>
-        if before.history != entry.history then sync.requestStore(key)
-        val current = entry.currentState
-        if before.currentValue != current.value && entry.interaction.gradingElements.exists(_.shouldRunGrader(false, current.updateImportance)) then
-          feedback(entry.interaction).getOrCalculateGrading()
-        // Also when only the importance changed, as when typed text is committed; a known annotation is reused.
-        // Runs of earlier answers continue: their annotation is recorded for when that answer returns.
-        if before.currentState != current && entry.interaction.annotationElements.nonEmpty then
-          feedback(entry.interaction).annotateAutomatically(current.updateImportance)
-      }
+      // A reaction that fails is reported; it neither reaches the writer of the change nor stops the other reactions.
+      previous.entries.get(key).filter(_ ne entry).foreach(before => Try(react(key, before, entry)).failed.foreach(error =>
+        logger.logExceptionWarn(s"Skipped the reactions to the change of $key", error)))
     }
+
+  private def react(key: String, before: InteractionEntry[? <: InteractionFormat], entry: InteractionEntry[? <: InteractionFormat]): Unit = {
+    if before.history != entry.history then sync.requestStore(key)
+    val current = entry.currentState
+    if before.currentValue != current.value && entry.interaction.gradingElements.exists(_.shouldRunGrader(false, current.updateImportance)) then
+      feedback(entry.interaction).gradeAutomatically()
+    // Also when only the importance changed, as when typed text is committed; a known annotation is reused.
+    // Runs of earlier answers continue: their annotation is recorded for when that answer returns.
+    if before.currentState != current && entry.interaction.annotationElements.nonEmpty then
+      feedback(entry.interaction).annotateAutomatically(current.updateImportance)
+  }
 
   // READS
 
@@ -218,7 +222,10 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
 
   private def restored[F <: InteractionFormat](logger: Logger, state: InteractionInfo, interaction: WorkbookInteractionElement[F],
       received: InteractionHistoryJson): InteractionInfo =
-    Try(received.typedAs(interaction.interactionFormat)).flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
+    Try {
+      require(!InteractionEntry.isMissing(received), "The record is missing")
+      received.typedAs(interaction.interactionFormat)
+    }.flatMap(history => state.withHistory(interaction)(_.mergeWith(history))).fold(error => {
       logger.logExceptionWarn(s"Discarded the stored history of ${interaction.keyForSerialization}", error)
       state
     }, identity)
@@ -247,6 +254,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
       def currentHistory: InteractionHistory[F] =
         if isCurrent then info.historyOf(interaction) else InteractionEntry.defaultHistory(interaction)
       def execution: ExecutionContextInformation = info.connection.execution
+      def logger: Logger = info.connection.logger
       def publish(transition: InteractionHistory[F] => InteractionHistory[F]): Unit =
         store.update(current => if current.session != session then current else orUnchanged(current, interaction, current.withHistory(interaction)(transition)))
     }
