@@ -120,7 +120,7 @@ async function flagsUntil(page, count, disabled) {
 /** The program output tab's Run (disabled, tooltip, greyed out) and console status, once that status starts with
   * `status`, and the gutter flags' disabled states, tooltips and greying. */
 async function runEntries(page, panel, editor, status) {
-  await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+  await panel.getByRole('tab', {name: 'Output', exact: true}).click();
   // The status's own text, without the main the last run started at.
   const shown = () => page.evaluate(() => {
     const copy = document.querySelector('dialog[open] .programming-execution__status')?.cloneNode(true);
@@ -171,14 +171,14 @@ describe('main flags', {concurrency: true}, () => {
     await page.waitForFunction(() => [...document.querySelectorAll('dialog[open] .java-function-editor__uml .uml-entry__run')]
       .every(flag => !flag.disabled), undefined, {timeout: 120000});
     await flags.nth(1).click();
-    assert.equal(await panel.getByRole('tab', {name: 'Program output', exact: true}).getAttribute('aria-selected'), 'true',
+    assert.equal(await panel.getByRole('tab', {name: 'Output', exact: true}).getAttribute('aria-selected'), 'true',
       'a flag shows the program output');
     await page.waitForFunction(() => document.querySelector('dialog[open] .program-console')?.textContent.includes('second\n'),
       undefined, {timeout: 120000});
     const log = await panel.locator('.program-console').textContent();
     assert(!log.includes('first\n'), log);
     assert.match(log, /only Other\.main was run/);
-    assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Started at Other.main(String[])');
+    assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Executed method: Other.main()');
     assert.deepEqual(await uml.locator('.uml-entry[aria-pressed=true]').allTextContents(), selectedBefore,
       'running a main does not choose its row');
 
@@ -203,6 +203,14 @@ describe('main flags', {concurrency: true}, () => {
     const lineOf = code => page.evaluate(code => EduSquirrelCodeMirrorLibraries.EditorView
       .findFromDOM(document.querySelector('dialog[open] .eva-editor .cm-editor')).state.doc.toString().split('\n')
       .findIndex(line => line.includes(code)) + 1, code);
+    // The executed method's class and method are links selecting them in the editor.
+    const selectedMode = () => editor.locator('[role=tab][aria-selected=true]').allTextContents();
+    await panel.locator('.programming-execution__main').getByRole('button', {name: 'main()', exact: true}).click();
+    await page.waitForFunction(() => document.querySelector('dialog[open] .java-function-editor__sync')?.textContent === 'Function view');
+    assert((await selectedMode()).includes('Function'), String(await selectedMode()));
+    await panel.locator('.programming-execution__main').getByRole('button', {name: 'Other', exact: true}).click();
+    await page.waitForFunction(() => document.querySelector('dialog[open] .java-function-editor__sync')?.textContent === 'Class view');
+    await mode('UML');
     await header('Other').click();
     await nativeEditor(page);
     assert(await lineOf('static void helper()') > 0, 'the class keeps its other methods');
@@ -212,16 +220,16 @@ describe('main flags', {concurrency: true}, () => {
     await header('Drawing').click();
     assert.deepEqual(await gutter(2), [{line: 2, label: 'Run this main method: Drawing.main(String[])', beside: true, green: true}]);
     await gutterFlags.first().click();
-    assert.equal(await panel.getByRole('tab', {name: 'Program output', exact: true}).getAttribute('aria-selected'), 'true',
+    assert.equal(await panel.getByRole('tab', {name: 'Output', exact: true}).getAttribute('aria-selected'), 'true',
       'a gutter flag shows the program output');
     await page.waitForFunction(() => /only Drawing\.main was run/.test(document.querySelector('dialog[open] .program-console')?.textContent),
       undefined, {timeout: 120000});
     const rerun = await panel.locator('.program-console').textContent();
     assert(rerun.includes('first\n') && !rerun.includes('second\n'), rerun);
-    assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Started at Drawing.main(String[])');
+    assert.equal(await panel.locator('.programming-execution__main').textContent(), 'Executed method: Drawing.main()');
 
     // Moving the main methods to global code is no relevant change: Run and the flags do not warn, nothing is noted.
-    const run = panel.locator('.programming-execution button').first();
+    const run = panel.locator('.programming-execution button.run-entry');
     assert.equal(await run.locator('.programming-execution__warning').count(), 0, 'Run does not warn of moving the mains');
     await mode('UML');
     assert.equal(await uml.locator('.uml-entry__note, .uml-entry__run-warning').count(), 0, 'the diagram notes no change');
@@ -237,7 +245,7 @@ describe('main flags', {concurrency: true}, () => {
     await page.waitForFunction(() => document.querySelectorAll('dialog[open] .eva-editor .cm-edusquirrel-run-flag--warning').length === 1);
     assert.match(await gutterFlags.first().evaluate(flag => flag.title ||
       document.getElementById(flag.getAttribute('aria-describedby'))?.textContent), /x op= y/);
-    await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+    await panel.getByRole('tab', {name: 'Output', exact: true}).click();
     await run.locator('.programming-execution__warning').waitFor();
     const runIcons = await run.evaluate(button => {
       const [own, warning, label] = [...button.children];
@@ -269,7 +277,7 @@ describe('main flags', {concurrency: true}, () => {
 
   /** Runs the open program from the program output tab and returns the error the console shows in red. */
   async function runToError(page, panel, error) {
-    await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+    await panel.getByRole('tab', {name: 'Output', exact: true}).click();
     await panel.getByRole('button', {name: 'Run', exact: true}).click();
     await page.waitForFunction(error => [...document.querySelectorAll('dialog[open] .program-console__error')]
     .some(line => line.textContent.includes(error)), error, {timeout: 120000});

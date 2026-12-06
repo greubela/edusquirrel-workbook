@@ -38,7 +38,7 @@ class EvaEditorSpec extends EditorDomSuite {
       val close = mount(side)
       try {
         val actions = side.ref.querySelectorAll("[role=toolbar] button").toList
-        assertEquals(actions.takeRight(3).map(_.textContent), List("download", "import", "reset"))
+        assertEquals((actions.take(2) :+ actions.last).map(_.textContent), List("download", "import", "reset"))
         actions.last.asInstanceOf[dom.HTMLButtonElement].click()
         assertEquals(pageInfo.interactions.currentValue(exercise), exercise.defaultValue)
         assertEquals(pageInfo.interactions.currentHistory(exercise).latestAnswer.map(_.updateImportance), Some(UpdateImportance.MAJOR))
