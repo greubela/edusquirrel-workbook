@@ -40,6 +40,20 @@ class CodeMirrorSpec extends CodeMirrorSuite {
     }
   }
 
+  test("libraries that arrive after the import timed out are still published") {
+    restoringGlobals("EduSquirrelCodeMirrorLibraries") {
+      js.special.delete(globals, "EduSquirrelCodeMirrorLibraries")
+      val module = scala.concurrent.Promise[js.Object]()
+      CodeMirror.loadModules(module.future, timeoutMillis = 1).failed.flatMap { _ =>
+        assert(!CodeMirror.Api.available, "nothing is published before the import completes")
+        CodeMirrorSuite.loaded().flatMap { libraries =>
+          module.success(libraries.asInstanceOf[js.Object])
+          tick()
+        }
+      }.map(_ => assert(CodeMirror.Api.available))
+    }
+  }
+
   test("loaded libraries are reused without importing again and create views and editors") {
     withLibraries { libraries =>
       for {
