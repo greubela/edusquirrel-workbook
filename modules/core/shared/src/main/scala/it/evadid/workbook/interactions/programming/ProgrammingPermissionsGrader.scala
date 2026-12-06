@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
@@ -12,13 +12,16 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall}
 import it.evadid.vm.modules.{ListFunctionality, SetFunctionality, DictFunctionality}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.{KnownDependencies, UnknownDependencies}
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, InteractionEditorLabel}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 
-/** Checks committed programs without interfering with text editing or rewriting a learner's answer. */
+/** Checks committed programs without interfering with text editing or rewriting a learner's answer. Its feedback names a
+  * label ([[ProgrammingPermissionsGrader.passed]] or [[ProgrammingPermissionsGrader.failed]]); the elements it does not
+  * permit are its [[violations]], which a view lists under the latter.
+  */
 final case class ProgrammingPermissionsGrader(
     config: ProgrammingEditorConfig,
     testId: String,
@@ -41,22 +44,22 @@ final case class ProgrammingPermissionsGrader(
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
       : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
-    val problems = violations(state)
-    GradingResult(this, state, if problems.isEmpty then GradingStatus.Correct else GradingStatus.Incorrect,
-      LanguageMap.universalMap[it.evadid.core.datastructures.language.AppLanguage.HumanLanguage](
-        if problems.isEmpty then "Only permitted program elements were used."
-        else "These program elements are not permitted: " + problems.mkString(", ")), None)
+    val permitted = violations(state).isEmpty
+    GradingResult(this, state, if permitted then GradingStatus.Correct else GradingStatus.Incorrect,
+      if permitted then ProgrammingPermissionsGrader.passed else ProgrammingPermissionsGrader.failed, None)
   }(using context.futureExecutionContext)
 
-  def violations(state: ProgrammingState): Seq[String] = {
+  /** The program elements `state` uses that this exercise does not permit, each once. */
+  def violations(state: ProgrammingState): Seq[ProgrammingPermissionsGrader.Violation] = {
+    import ProgrammingPermissionsGrader.Violation
     val expression = state.toBeExpression.expression
     val nodes = expression.subtree
     val entry = expression match {
       case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start)
       case _ => None
     }
-    def forbidden(kind: ProgramStructure): Seq[String] =
-      Option.unless(config.allowedStructures(kind))(kind.toString).toSeq
+    def forbidden(kind: ProgramStructure): Seq[Violation] =
+      Option.unless(config.allowedStructures(kind))(Violation.Structure(kind)).toSeq
 
     val structures = nodes.flatMap {
       case _: BeIfElse => forbidden(ProgramStructure.Conditional)
@@ -77,7 +80,7 @@ final case class ProgrammingPermissionsGrader(
           case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
           case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
         } => forbidden(ProgramStructure.Operators)
-      case _: BeSourcePlaceholder => Seq("unsupported or unfinished code")
+      case _: BeSourcePlaceholder => Seq(Violation.Unfinished)
       case _ => Nil
     }
     val dependencies = (state.availableDependencies ++ KnownDependencies.libraries).toSeq
@@ -93,14 +96,54 @@ final case class ProgrammingPermissionsGrader(
       }.toSeq
       val disallowedProvider = providers.nonEmpty && !providers.exists(config.allowedDependencies.contains)
       val disallowedCommand = providers.nonEmpty && !config.allowedCommands.forall(_(reference))
-      Option.when(disallowedProvider || disallowedCommand)(reference.name.universalInterpretation()).toSeq
+      Option.when(disallowedProvider || disallowedCommand)(Violation.Command(reference.name.universalInterpretation())).toSeq
     }
-    (structures ++ commands ++ UnknownDependencies.calls(expression).map(_.path.mkString(".")) ++
-      UnknownDependencies.attributes(expression).map(_.path.mkString("."))).distinct
+    (structures ++ commands ++ (UnknownDependencies.calls(expression).map(_.path) ++ UnknownDependencies.attributes(expression).map(_.path))
+      .map(path => Violation.UnknownDependency(path.mkString(".")))).distinct
   }
 }
 
 object ProgrammingPermissionsGrader {
+  /** A program element an exercise does not permit: a kind of structure, code that cannot be checked, a command (by
+    * name) or a call into a library the program does not depend on (by its path).
+    */
+  enum Violation {
+    case Structure(kind: ProgramStructure)
+    case Unfinished
+    case Command(name: String)
+    case UnknownDependency(path: String)
+
+    /** Its label, or the name it is shown by as written in code. */
+    def label: Either[LanguageMapContentId, String] = this match {
+      case Structure(kind) => Left(structureLabel(kind))
+      case Unfinished => Left(InteractionEditorLabel.ProgrammingEditor("PermissionUnfinished"))
+      case Command(name) => Right(name)
+      case UnknownDependency(path) => Right(path)
+    }
+  }
+
+  /** The label of a kind of structure, named literally so that the label check finds each. */
+  private def structureLabel(kind: ProgramStructure): LanguageMapContentId = kind match {
+    case ProgramStructure.Conditional => InteractionEditorLabel.ProgrammingEditor("PermissionStructureConditional")
+    case ProgramStructure.Repeat => InteractionEditorLabel.ProgrammingEditor("PermissionStructureRepeat")
+    case ProgramStructure.WhileLoop => InteractionEditorLabel.ProgrammingEditor("PermissionStructureWhileLoop")
+    case ProgramStructure.ForLoop => InteractionEditorLabel.ProgrammingEditor("PermissionStructureForLoop")
+    case ProgramStructure.ForEachLoop => InteractionEditorLabel.ProgrammingEditor("PermissionStructureForEachLoop")
+    case ProgramStructure.Variables => InteractionEditorLabel.ProgrammingEditor("PermissionStructureVariables")
+    case ProgramStructure.Functions => InteractionEditorLabel.ProgrammingEditor("PermissionStructureFunctions")
+    case ProgramStructure.Classes => InteractionEditorLabel.ProgrammingEditor("PermissionStructureClasses")
+    case ProgramStructure.Return => InteractionEditorLabel.ProgrammingEditor("PermissionStructureReturn")
+    case ProgramStructure.Operators => InteractionEditorLabel.ProgrammingEditor("PermissionStructureOperators")
+    case ProgramStructure.Collections => InteractionEditorLabel.ProgrammingEditor("PermissionStructureCollections")
+  }
+
+  /** The grader's title. */
+  val description: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("PermissionsGraderDescription")
+  /** Feedback on a program using only permitted elements. */
+  val passed: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("PermissionsGraderPassed")
+  /** Feedback on a program using others, `{elements}` standing for their list. */
+  val failed: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("PermissionsGraderFailed")
+
   lazy val codec: WorkbookInteractionGrader.Codec[ProgrammingPermissionsGrader] =
     WorkbookInteractionGrader.codec("ProgrammingPermissionsGrader")
 }

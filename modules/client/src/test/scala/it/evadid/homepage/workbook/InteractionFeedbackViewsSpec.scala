@@ -1,6 +1,9 @@
 package it.evadid.homepage.workbook
 
-import it.evadid.workbook.interactions.programming.{ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingPermissionsGrader, ProgramStructure}
+import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.workbook.sync.UpdateImportance
+import scala.concurrent.ExecutionContext.Implicits.global
 
 import it.evadid.core.datastructures.language.WorkbookContent
 
@@ -83,6 +86,40 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assertEquals(sidebar.ref.querySelector(".feedback-score-chip").textContent, s"1/${exercise.gradingElements.size}")
       } finally { close(); fullInfo.displayControl.changeHumanLanguage(previous) }
     }
+  }
+
+  test("a permission check is titled by its label, not its test ID") {
+    val config = ProgrammingEditorConfig.allLibraries.copy(allowedCommands = Some(Set(BeCallableReference.turtle("forward"))))
+    // The answer is the starting program, so the result is the current answer's.
+    val program = ProgrammingState.fromRaw("left(90)\n", Python, config.allowedDependencies.toSet)
+    val exercise = ProgrammingExercise("feedback-permissions", program, config, ProgrammingGraders())
+    val permissions = exercise.gradingElements.collectFirst { case grader: ProgrammingPermissionsGrader => grader }.get
+    permissions.gradeStateSafe(program, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
+      inOpenWorkbook(exercise) {
+        fullInfo.interactions.updateHistory(exercise)(_.addGrading(result))
+        val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+        val close = mount(sidebar)
+        try {
+          val shown = sidebar.ref.textContent.toLowerCase
+          assert(shown.contains(ProgrammingPermissionsGrader.description.entryKey.toLowerCase), clues(shown))
+          assert(!shown.contains(permissions.testId.toLowerCase), clues(shown))
+        } finally close()
+      }
+    }
+  }
+
+  test("a permission check's feedback lists the elements the program may not use by their labels or as written in code") {
+    import ProgrammingPermissionsGrader.Violation
+    val english = ujson.read(scala.scalajs.js.Dynamic.global.selectDynamic("require")("fs")
+      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+      .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
+    def text(id: LanguageMapContentId) = com.raquo.laminar.api.L.Val(english(id.entryKey))
+    val found = Seq(Violation.Structure(ProgramStructure.WhileLoop), Violation.Command("left"), Violation.UnknownDependency("math.sqrt"))
+    val shown = it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionFeedbackView.notPermitted(found, text)
+    val listed = found.map(_.label.fold(text(_).now(), identity))
+    assertEquals(listed.drop(1), Seq("left", "math.sqrt"))
+    assertEquals(shown.observe(using com.raquo.laminar.api.L.unsafeWindowOwner).now(),
+      english(ProgrammingPermissionsGrader.failed.entryKey).replace("{elements}", listed.mkString(", ")))
   }
 
   test("overview panel and editor sidebar render the same results from the shared reporter") {
