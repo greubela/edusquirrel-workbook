@@ -16,7 +16,7 @@ import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHandlerBasic}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.history.InteractionState.{DesignatedInteractionState, InteractionStateChange}
-import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
@@ -61,6 +61,14 @@ class InteractionControllerSpec extends FunSuite {
     answers.setStateFromUserInteraction(essay, "draft", MAJOR, at.plusSeconds(2))
     assertEquals(answers.currentHistory(essay).answerEvents.map(event => (event.newState, event.updateImportance, event.timestamp)),
       Set(("draft", MAJOR, at.plusSeconds(2))), "the MINOR entry of the same answer is replaced")
+  }
+
+  test("of answers recorded at the same time, the one with the greater event ID is the latest, in any order") {
+    // A coarse clock (Scala.js's counts milliseconds) gives quick successive changes the same time.
+    val first = AnswerChangedEvent[Text]("first", at, MINOR, EventId("00000000-0000-4000-8000-000000000001"))
+    val second = AnswerChangedEvent[Text]("second", at, MINOR, EventId("00000000-0000-4000-8000-000000000002"))
+    for events <- List(List(first, second), List(second, first)) do
+      assertEquals(events.foldLeft(InteractionHistory.empty(TextInteractionFormat))(_.addEvent(_)).latestAnswer.map(_.value), Some("second"))
   }
 
   test("resetting one answer restores its default as a MINOR reset and keeps the earlier answers") {

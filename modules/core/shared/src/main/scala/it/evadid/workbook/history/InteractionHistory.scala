@@ -68,8 +68,9 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The recorded answers with their importance and time. */
   lazy val answerStates: Set[InteractionState[InteractionFormat.State[F]]] =
     answerEvents.map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
-  /** The latest recorded answer ([[InteractionHistory.answerOrder]]). */
-  def latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] = answerStates.maxByOption(InteractionHistory.answerOrder)
+  /** The latest recorded answer ([[InteractionHistory.latest]]). */
+  def latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] =
+    InteractionHistory.latest(answerEvents).map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
   lazy val gradingRecords: Map[StateReference, Map[GraderReference, GradingRecord[InteractionFormat.Grading[F]]]] =
     gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
@@ -78,9 +79,9 @@ case class InteractionHistory[F <: InteractionFormat](
   lazy val scaffoldingRecords: Map[StateReference, ScaffoldingRecord[InteractionFormat.Scaffolding[F]]] =
     scaffoldingEvents.collect { case event: ScaffoldingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
       .mapValues(_.reduce(_.merge(_))).toMap
-  /** Confirmation requires the latest answer (including ties) and every feedback event for it. */
+  /** Confirmation requires the latest answer and every feedback event for it. */
   lazy val latestAnswerEvents: Set[InteractionEvent[F]] = {
-    val answers = InteractionEvents.latestTies(cleanedHistory().answerEvents)
+    val answers = InteractionHistory.latest(cleanedHistory().answerEvents).toSet
     val states = answers.map(stateOf)
     answers.map(event => event: InteractionEvent[F]) ++
       (gradingEvents ++ scaffoldingEvents ++ annotationEvents).filter(event => states(stateOf(event)))
@@ -154,9 +155,9 @@ case class InteractionHistory[F <: InteractionFormat](
   def cleanedHistory(): InteractionHistory[F] = cleaned
 
   private lazy val cleaned: InteractionHistory[F] = {
-    val states = InteractionHistory.retained(answerStates)
-    val obsolete = answerEvents.filterNot(event => states(InteractionState(event.newState, event.updateImportance, event.timestamp)))
-    val obsoleteAnswers = obsolete.map(stateOf) -- states.map(state => referenceOf(state.value))
+    val retained = InteractionHistory.retained(answerEvents)
+    val obsolete = answerEvents -- retained
+    val obsoleteAnswers = obsolete.map(stateOf) -- retained.map(stateOf)
     val generated = annotationEvents.toSeq.collect { case event: AnnotationGeneratedEvent[F] => (event, stateOf(event), annotationRecord(event)) }
     val completed = generated.collect { case (_, answer, record) if record.status == AnnotationStatus.Completed => (answer, record) }
       .groupMap((answer, record) => (answer, record.format))(_._2)
@@ -255,29 +256,39 @@ object InteractionHistory {
   /** Orders annotation records by time, a completed one after others of the same time. */
   private def recency(record: AnnotationRecord[?]): (Instant, Boolean) = (record.time, record.status == AnnotationStatus.Completed)
 
-  /** Orders answers by time, a more important one after others of the same time: a coarse clock, as Scala.js's
-    * (milliseconds), gives a draft and the answer recorded right after it, or an answer and its commit, the same time.
-    */
-  private[workbook] def answerOrder(state: InteractionState[?]): (Instant, Int) = (state.timestamp, state.updateImportance.ordinal)
-
   /** The answers a cleanup keeps: DEFAULT answers only while no other answer exists, TEMPORARY answers only while
-    * they are the latest ([[answerOrder]]), and no answer that the next one upgrades (the same answer with a higher
-    * importance, e.g. MINOR committed as MAJOR, also at the same time). The latest answer always remains.
+    * they are the latest ([[order]]), and no answer that the next one upgrades (the same answer with a higher importance, e.g. MINOR
+    * committed as MAJOR, also at the same time). The latest answer always remains.
     */
-  private def retained[T](answers: Set[InteractionState[T]]): Set[InteractionState[T]] = {
+  private def retained[F <: InteractionFormat](answers: Set[AnswerEvent[F]]): Set[AnswerEvent[F]] = {
     val nonDefault = answers.filter(_.updateImportance != UpdateImportance.DEFAULT)
-    val candidates = if nonDefault.nonEmpty then nonDefault else answers.maxByOption(answerOrder).toSet
-    val latest = candidates.iterator.map(answerOrder).maxOption
-    val kept = candidates.filter(state => state.updateImportance != UpdateImportance.TEMPORARY || latest.contains(answerOrder(state)))
-    val ordered = kept.toSeq.sortBy(answerOrder)
+    val candidates = if nonDefault.nonEmpty then nonDefault else latest(answers).toSet
+    val last = latest(candidates)
+    val kept = candidates.filter(answer => answer.updateImportance != UpdateImportance.TEMPORARY || last.contains(answer))
+    val ordered = kept.toSeq.sortBy(order)
     val upgraded = ordered.zip(ordered.drop(1)).collect {
-      case (earlier, later) if later.value == earlier.value && later.updateImportance.ordinal > earlier.updateImportance.ordinal => earlier
+      case (earlier, later) if later.newState == earlier.newState && later.updateImportance.ordinal > earlier.updateImportance.ordinal => earlier
     }.toSet
     kept -- upgraded
   }
 
   given [F <: InteractionFormat](using format: ValueOf[F]): ReadWriter[InteractionHistory[F]] =
     InteractionFormat.codecsFor(format.value).historyReadWriter
+
+  /** Events in time order. Events may share a time (a coarse clock, as Scala.js's, gives quick successive changes the
+    * same one): a more important answer then comes later, as a draft precedes the answer recorded right after it and an
+    * answer its commit, and otherwise their IDs order them, so that every device agrees which is the latest.
+    */
+  def order(event: InteractionEvent[?]): (Instant, Int, String) = {
+    val importance = event match {
+      case answer: AnswerEvent[?] => answer.updateImportance.ordinal
+      case _ => -1
+    }
+    (event.timestamp, importance, event.eventId.value)
+  }
+
+  /** The latest of `events` by [[order]]: the one place that decides which answer is the latest. */
+  def latest[E <: InteractionEvent[?]](events: Iterable[E]): Option[E] = events.maxByOption(order)
 
   def empty[F <: InteractionFormat](format: F): InteractionHistory[F] = InteractionHistory[F](format, InteractionEvents.empty)
 

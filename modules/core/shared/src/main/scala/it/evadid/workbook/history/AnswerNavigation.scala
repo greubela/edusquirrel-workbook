@@ -58,7 +58,7 @@ object AnswerNavigation {
   }
 
   def of[F <: InteractionFormat](history: InteractionHistory[F], default: InteractionFormat.State[F]): AnswerNavigation[InteractionFormat.State[F]] = {
-    val ordered = history.answerEvents.toVector.sortBy(event => (event.timestamp, event.isInstanceOf[AnswerRestoredEvent[F]]))
+    val ordered = history.answerEvents.toVector.sortBy(InteractionHistory.order)
     val written = ordered.collect {
       case event: AnswerChangedEvent[F] if event.updateImportance == UpdateImportance.MINOR || event.updateImportance == UpdateImportance.MAJOR =>
         Step(event.eventId, event.newState)
