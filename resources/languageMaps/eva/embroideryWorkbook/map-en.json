@@ -1,4 +1,13 @@
 {
+  "repeatRequired": "Use a loop.",
+  "introSquareTitle": "One square, two ways",
+  "introSquareInstruction": "Let’s start simple: Complete the shape!",
+  "introRepeatInstruction": "In programming, there are often several ways to do the same thing. Complete the shape again – using a loop!",
+  "repeatBenefitsQuestion": "What are the benefits of loops? Select all that apply.",
+  "repeatBenefitTyping": "There is less to type.",
+  "repeatBenefitChanges": "Repeated steps only need to be changed in one place.",
+  "repeatBenefitSpeed": "The program automatically runs faster.",
+  "repeatBenefitCount": "The number of repetitions is easy to change.",
   "sec0Title": "Overview",
   "sec1Title": "Introduction: TurtleStitch",
   "sec2Title": "Repetitions with Limit",

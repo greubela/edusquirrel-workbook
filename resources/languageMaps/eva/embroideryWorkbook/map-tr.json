@@ -1,4 +1,13 @@
 {
+  "repeatRequired": "Bir döngü kullan.",
+  "introSquareTitle": "Bir kare, iki yol",
+  "introSquareInstruction": "Basit başlayalım: Şekli tamamla!",
+  "introRepeatInstruction": "Programlamada aynı şeyi yapmanın çoğu zaman birden fazla yolu vardır. Şekli bu kez bir döngü kullanarak tamamla!",
+  "repeatBenefitsQuestion": "Döngülerin avantajları nelerdir? Doğru olanların hepsini işaretle.",
+  "repeatBenefitTyping": "Daha az kod yazmak gerekir.",
+  "repeatBenefitChanges": "Tekrarlanan adımların yalnızca tek bir yerde değiştirilmesi gerekir.",
+  "repeatBenefitSpeed": "Program otomatik olarak daha hızlı çalışır.",
+  "repeatBenefitCount": "Tekrar sayısını değiştirmek kolaydır.",
   "recreateShapeTask": {"html": "<a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a>'de gösterilen deseni yeniden programlayın. Daha sonra projeyi kaydedin ve buraya yükleyin."},
   "recreateShapeWithBlocksTask": {"html": "Gösterilen deseni programlayın. Kendi bloklarınızı kullanın. Daha sonra projeyi kaydedin ve buraya yükleyin."},
   "recreateShapeWithCountingTask": {"html": "Gösterilen deseni programlayın. Kendi bloklarınızı ve sayma tekrarlarınızı kullanın. Daha sonra projeyi kaydedin ve buraya yükleyin."},

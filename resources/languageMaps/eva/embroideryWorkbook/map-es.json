@@ -1,4 +1,13 @@
 {
+  "repeatRequired": "Usa un bucle.",
+  "introSquareTitle": "Un cuadrado, dos maneras",
+  "introSquareInstruction": "Empezamos con algo sencillo: ¡Completa la figura!",
+  "introRepeatInstruction": "En programación suele haber varias maneras de hacer lo mismo. Completa la figura de nuevo, ¡usando un bucle!",
+  "repeatBenefitsQuestion": "¿Qué ventajas tienen los bucles? Marca todas las correctas.",
+  "repeatBenefitTyping": "Hay que escribir menos.",
+  "repeatBenefitChanges": "Los pasos repetidos solo deben modificarse en un lugar.",
+  "repeatBenefitSpeed": "El programa se ejecuta automáticamente más rápido.",
+  "repeatBenefitCount": "Es fácil cambiar el número de repeticiones.",
   "recreateShapeTask": {"html": "Reprograma el patrón que se muestra en <a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a>. Luego guarda el proyecto y súbelo aquí."},
   "recreateShapeWithBlocksTask": {"html": "Programa el patrón mostrado. Usa tus propios bloques. Luego guarda el proyecto y súbelo aquí."},
   "recreateShapeWithCountingTask": {"html": "Programa el patrón mostrado. Usa tus propios bloques y repeticiones con contador. Luego guarda el proyecto y súbelo aquí."},

@@ -1,4 +1,13 @@
 {
+  "repeatRequired": "Verwende eine Wiederholung.",
+  "introSquareTitle": "Ein Quadrat – zwei Wege",
+  "introSquareInstruction": "Wir beginnen einfach: Vervollständige die Figur!",
+  "introRepeatInstruction": "In der Programmierung gibt es häufig mehrere Wege, das Gleiche zu tun. Vervollständige die Figur erneut – und nutze eine Wiederholung!",
+  "repeatBenefitsQuestion": "Welche Vorteile haben Wiederholungen? Kreuze alle an.",
+  "repeatBenefitTyping": "Man muss weniger tippen.",
+  "repeatBenefitChanges": "Wiederholte Schritte müssen nur an einer Stelle geändert werden.",
+  "repeatBenefitSpeed": "Das Programm läuft automatisch schneller.",
+  "repeatBenefitCount": "Die Anzahl der Wiederholungen lässt sich leicht ändern.",
   "sec0Title": "Übersicht",
   "sec1Title": "Einführung: TurtleStitch",
   "sec2Title": "Wiederholungen mit fester Anzahl",

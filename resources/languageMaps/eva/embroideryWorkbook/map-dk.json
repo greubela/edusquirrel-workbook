@@ -1,4 +1,13 @@
 {
+  "repeatRequired": "Brug en gentagelse.",
+  "introSquareTitle": "Ét kvadrat, to måder",
+  "introSquareInstruction": "Vi starter enkelt: Gør figuren færdig!",
+  "introRepeatInstruction": "I programmering er der ofte flere måder at gøre det samme på. Gør figuren færdig igen – med en gentagelse!",
+  "repeatBenefitsQuestion": "Hvilke fordele har gentagelser? Markér alle de rigtige svar.",
+  "repeatBenefitTyping": "Man skal skrive mindre.",
+  "repeatBenefitChanges": "Gentagne trin skal kun ændres ét sted.",
+  "repeatBenefitSpeed": "Programmet kører automatisk hurtigere.",
+  "repeatBenefitCount": "Antallet af gentagelser er let at ændre.",
   "sec0Title": "Afsnit 0: Overblik",
   "sec1Title": "Afsnit 1: TurtleStitch",
   "sec2Title": "Afsnit 2: Gentagelser",

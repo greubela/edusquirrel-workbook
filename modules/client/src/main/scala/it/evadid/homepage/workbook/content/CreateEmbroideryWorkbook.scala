@@ -1,6 +1,11 @@
 package it.evadid.homepage.workbook.content
 
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -50,26 +55,36 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
     TurtleStitchRecreateShapeInteractionLegacy(nextId("recreateShape"), nameRelToResources)
   }
 
+  private def squareExercise(id: String, instruction: String, withRepeat: Boolean): ProgrammingExercise = {
+    val rules = ProgrammingEditorConfig(
+      allowedDependencies = Seq(KnownDependencies.turtle),
+      allowedStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty,
+      allowedCommands = Some(Set("forward", "turnLeft").map(BeCallableReference.turtle)))
+    val start = ProgrammingState.fromRaw(
+      "public class Main { public static void main(String[] args) { Turtle.forward(100); Turtle.turnLeft(90); Turtle.forward(100); } }",
+      Java, Set(KnownDependencies.turtle)).toSnapStructured
+    val target = TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Left(90.0))).flatten)
+    val instructionId = LanguageMapContentId("embroideryWorkbook/" + instruction)
+    val checks = Option.when(withRepeat)(ProgramStructureGrader(
+      ProgramStructureRequirement.UsesLoop, id + "-repeat", LanguageMapContentId("embroideryWorkbook/repeatRequired"))).toSeq
+    ProgrammingExercise.recreateTurtleShape(id, start, target, editorConfig = rules,
+      graders = ProgrammingGraders(checks), instructionText = Some(instructionId))
+  }
+
   private lazy val firstSection: WorkbookSection = {
-
-    val textInputGpt1 = createTextInput()
-
     section(
       "Section1",
       "embroideryWorkbook/sec1Title",
       List(
-        container("embroideryWorkbook/sec1Ex1Title", List(
-          contentDisplay("embroideryWorkbook/sec1Ex1Instr1"),
-          createExploreExerciseDownloadInteraction("simple_forward"),
-          contentDisplay("embroideryWorkbook/sec1Ex1Instr2"),
-          textInputGpt1,
-          GptInteractionElement("gpt-ex1instr2", textInputGpt1, LanguageMapContentId("embroideryWorkbook/sec1Ex1Instr1"), List(LanguageMapContentId("embroideryWorkbook/sec1Ex1Instr1Scaffolding")), List()),
-          contentDisplay("embroideryWorkbook/sec1Ex1Instr3"),
-          checklist("embroideryWorkbook/confirmTaskDone"),
-          contentDisplay("embroideryWorkbook/sec1Ex1Instr4"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec1Ex1Instr5"),
-          createTextInput(),
+        container("embroideryWorkbook/introSquareTitle", List(
+          contentDisplay("embroideryWorkbook/introSquareInstruction"),
+          squareExercise("embroidery-square-commands", "introSquareInstruction", withRepeat = false),
+          contentDisplay("embroideryWorkbook/introRepeatInstruction"),
+          squareExercise("embroidery-square-repeat", "introRepeatInstruction", withRepeat = true),
+          contentChoice("embroidery-repeat-benefits", LanguageMapContentId("embroideryWorkbook/repeatBenefitsQuestion"),
+            Seq("repeatBenefitTyping", "repeatBenefitChanges", "repeatBenefitSpeed", "repeatBenefitCount")
+              .map(key => LanguageMapContentId("embroideryWorkbook/" + key)),
+            allowMultiple = true, expected = Some(Seq(0, 1, 3)))
         )),
         container("embroideryWorkbook/sec1Ex2Title", List(
           contentDisplay("embroideryWorkbook/sec1Ex2Instr1"),

@@ -1,4 +1,13 @@
 {
+  "repeatRequired": "Utilise une boucle.",
+  "introSquareTitle": "Un carré, deux façons",
+  "introSquareInstruction": "Commençons simplement : complète la figure !",
+  "introRepeatInstruction": "En programmation, il existe souvent plusieurs façons de faire la même chose. Complète à nouveau la figure, avec une boucle !",
+  "repeatBenefitsQuestion": "Quels sont les avantages des boucles ? Coche toutes les bonnes réponses.",
+  "repeatBenefitTyping": "Il y a moins de code à saisir.",
+  "repeatBenefitChanges": "Les étapes répétées ne doivent être modifiées qu’à un seul endroit.",
+  "repeatBenefitSpeed": "Le programme s’exécute automatiquement plus vite.",
+  "repeatBenefitCount": "Le nombre de répétitions est facile à modifier.",
   "recreateShapeTask": {"html": "Reprogrammez le motif affiché dans <a target=\"_blank\" href=\"https://www.turtlestitch.org/run\"> TurtleStitch </a>. Enregistrez ensuite le projet et téléchargez-le ici."},
   "recreateShapeWithBlocksTask": {"html": "Programmez le motif affiché. Utilisez vos propres blocs. Enregistrez ensuite le projet et téléchargez-le ici."},
   "recreateShapeWithCountingTask": {"html": "Programmez le motif affiché. Utilisez vos propres blocs et comptez les répétitions. Enregistrez ensuite le projet et téléchargez-le ici."},
