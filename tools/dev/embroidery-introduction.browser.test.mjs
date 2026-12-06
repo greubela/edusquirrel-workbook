@@ -95,8 +95,8 @@ test('embroidery introduction supports Snap palettes, recreate tasks, loop benef
     await benefits.locator('.interaction-element-info.status-correct').waitFor();
     const recreateSolutions = [
       ['embroidery-diagonal-tower', java(
-        'for (int i = 0; i < 5; i++) { for (int j = 0; j < 4; j++) { Turtle.forward(25); Turtle.turnLeft(90); } ' +
-        'Turtle.penUp(); Turtle.forward(12.5); Turtle.turnLeft(90); Turtle.forward(12.5); Turtle.turnRight(90); Turtle.penDown(); }')],
+        'for (int i = 0; i < 5; i++) { for (int j = 0; j < 4; j++) { Turtle.forward(50); Turtle.turnLeft(90); } ' +
+        'Turtle.penUp(); Turtle.forward(25); Turtle.turnLeft(90); Turtle.forward(25); Turtle.turnRight(90); Turtle.penDown(); }')],
       ['embroidery-square-flower', java(
         'Turtle.setheading(-45); for (int i = 0; i < 6; i++) { for (int j = 0; j < 4; j++) { ' +
         'Turtle.forward(100); Turtle.turnRight(90); } Turtle.turnRight(60); } Turtle.setheading(-90); Turtle.forward(250);')],
@@ -140,7 +140,7 @@ test('embroidery introduction supports Snap palettes, recreate tasks, loop benef
       assert.equal(await matching.locator('.matching-line').count(), 3, `${id}: clicking each graph connects its item`);
       await matching.locator('button.feedback-action--primary').click();
       await matching.locator('.interaction-element-info.status-correct').waitFor();
-      // The half-spacing distractor is not a valid match for program 5.
+      // The half-spacing distractor is not a valid match for program 3.
       if (id === 'embroidery-tower-spacing') {
         await left.nth(2).click();
         await right.nth(2).click();

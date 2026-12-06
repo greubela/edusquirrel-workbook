@@ -91,15 +91,18 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
     ).map(code => ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle)))
     def drawing(program: ProgrammingState) = TurtleGraphic(program.toBeExpression.turtleCommandExecutionInfo.completedCommands)
     val overlap = ProgrammingState.fromRaw(tower(moveUp(12.5)), Python, Set(KnownDependencies.turtle))
-    def program(index: Int) = MatchingContent.Program(label(s"towerProgram${index + 1}"), programs(index))
-    def figure(letter: String, state: ProgrammingState) = MatchingContent.Drawing(label("towerDrawing" + letter), drawing(state))
+    // Each matching numbers its programs 1, 2, 3 and letters its drawings A, B, C in display order.
+    def matchingPrograms(indices: Seq[Int]) = indices.zipWithIndex.map { (index, position) =>
+      MatchingContent.Program(label(s"towerProgram${position + 1}"), programs(index))
+    }
+    def drawings(states: Seq[ProgrammingState]) = states.zip(Seq("A", "B", "C")).map { (state, letter) =>
+      MatchingContent.Drawing(label("towerDrawing" + letter), drawing(state))
+    }
     Seq(
       MatchingInteraction("embroidery-tower-spacing", Some(label("towerMatchingInstruction")),
-        Seq(0, 1, 4).map(program),
-        Seq(figure("B", programs(0)), figure("E", programs(4)), figure("C", overlap)), Some(Seq(0, 0, 1))),
+        matchingPrograms(Seq(0, 1, 4)), drawings(Seq(programs(0), programs(4), overlap)), Some(Seq(0, 0, 1))),
       MatchingInteraction("embroidery-tower-rotation", Some(label("towerRotationInstruction")),
-        Seq(2, 3, 5).map(program),
-        Seq(figure("A", programs(3)), figure("D", programs(5)), figure("F", programs(2))), Some(Seq(2, 0, 1))))
+        matchingPrograms(Seq(2, 3, 5)), drawings(Seq(programs(3), programs(5), programs(2))), Some(Seq(2, 0, 1))))
   }
 
   private def diagonalTowerExercise: ProgrammingExercise = {
@@ -108,12 +111,12 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators),
       allowedCommands = Some(Set("forward", "left", "right", "penup", "pendown").map(BeCallableReference.turtle)))
     val start = ProgrammingState.fromRaw(
-      "for _ in range(5):\n    for _ in range(4):\n        forward(25)\n        left(90)\n",
+      "for _ in range(5):\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
-    val square = Seq.fill(4)(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0))).flatten
+    val square = Seq.fill(4)(Seq(TurtleCommand.Forward(50.0), TurtleCommand.Left(90.0))).flatten
     // Half a side along each axis puts the next origin at the previous square's centre (45 degrees).
-    val toCentre = Seq(TurtleCommand.PenUp, TurtleCommand.Forward(12.5), TurtleCommand.Left(90.0),
-      TurtleCommand.Forward(12.5), TurtleCommand.Right(90.0), TurtleCommand.PenDown)
+    val toCentre = Seq(TurtleCommand.PenUp, TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0),
+      TurtleCommand.Forward(25.0), TurtleCommand.Right(90.0), TurtleCommand.PenDown)
     val target = TurtleGraphic(Seq.fill(5)(square ++ toCentre).flatten)
     ProgrammingExercise.recreateTurtleShape("embroidery-diagonal-tower", start, target,
       editorConfig = rules, instructionText = Some(LanguageMapContentId("embroideryWorkbook/diagonalTowerInstruction")))
@@ -126,7 +129,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
         .map(BeCallableReference.turtle)))
     val start = ProgrammingState.fromRaw(
-      "setheading(-45)\nfor _ in range(4):\n    forward(100)\n    right(90)\n",
+      "left(45)\nfor _ in range(4):\n    forward(100)\n    left(90)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
     val square = Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Right(90.0))).flatten
     // Snap's directions 135 and 180 mean -45 and -90 in the shared mathematical heading convention.
@@ -177,14 +180,6 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
         container("embroideryWorkbook/towerRotationTitle", List(towerMatchings(1))),
         container("embroideryWorkbook/squareFlowerTitle", List(
           contentDisplay("embroideryWorkbook/squareFlowerInstruction"), squareFlowerExercise)),
-        container("embroideryWorkbook/sec1Ex3Title", List(
-          contentDisplay("embroideryWorkbook/sec1Ex3Instr1"),
-          createExploreExerciseDownloadInteraction("updown_forward"),
-          contentDisplay("embroideryWorkbook/sec1Ex3Instr2"),
-          createTextInput(),
-          contentDisplay("embroideryWorkbook/sec1Ex3Instr3"),
-          createTextInput()
-        )),
         container("embroideryWorkbook/hexagonTowerTitle", List(
           contentDisplay("embroideryWorkbook/hexagonTowerInstruction"), hexagonTowerExercise)),
       )

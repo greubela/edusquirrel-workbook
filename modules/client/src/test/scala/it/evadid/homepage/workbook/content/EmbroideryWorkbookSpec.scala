@@ -110,8 +110,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
   private def towerPrograms = {
     import it.evadid.workbook.interactions.matching.MatchingContent
-    towerMatchings.flatMap(_.left).collect { case program: MatchingContent.Program => program }
-      .sortBy(_.label.entryKey).map(_.state)
+    // Spacing shows programs 0, 1, 4 and rotation 2, 3, 5 of the original six; restore that order.
+    val shown = towerMatchings.flatMap(_.left).collect { case program: MatchingContent.Program => program.state }
+    Seq(0, 1, 3, 4, 2, 5).map(shown)
   }
 
   test("two matching containers split spacing and rotation, with a half-overlapping spacing distractor") {
@@ -120,9 +121,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
     assertEquals(towerMatchings.map(_.elementId), Seq("embroidery-tower-spacing", "embroidery-tower-rotation"))
     assertEquals(towerMatchings.map(_.expected), Seq(Some(Seq(0, 0, 1)), Some(Seq(2, 0, 1))))
     assertEquals(towerMatchings.map(_.left.map(_.label.entryKey)),
-      Seq(Seq("towerprogram1", "towerprogram2", "towerprogram5"), Seq("towerprogram3", "towerprogram4", "towerprogram6")))
+      Seq.fill(2)(Seq("towerprogram1", "towerprogram2", "towerprogram3")))
     assertEquals(towerMatchings.map(_.right.map(_.label.entryKey)),
-      Seq(Seq("towerdrawingb", "towerdrawinge", "towerdrawingc"), Seq("towerdrawinga", "towerdrawingd", "towerdrawingf")))
+      Seq.fill(2)(Seq("towerdrawinga", "towerdrawingb", "towerdrawingc")))
     towerMatchings.foreach { task =>
       val programs = task.left.collect { case MatchingContent.Program(_, state) => state }
       val drawings = task.right.collect { case MatchingContent.Drawing(_, graphic) => graphic }
@@ -192,17 +193,17 @@ class EmbroideryWorkbookSpec extends FunSuite {
     val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
     assertEquals(target.renderLines.size, 20)
     target.renderLines.grouped(4).zipWithIndex.foreach { (square, index) =>
-      assertEqualsDouble(square.head.start.x, 12.5 * index, 1e-7)
-      assertEqualsDouble(square.head.start.y, -12.5 * index, 1e-7)
-      assertEqualsDouble(square.head.end.x - square.head.start.x, 25, 1e-7)
+      assertEqualsDouble(square.head.start.x, 25 * index, 1e-7)
+      assertEqualsDouble(square.head.start.y, -25 * index, 1e-7)
+      assertEqualsDouble(square.head.end.x - square.head.start.x, 50, 1e-7)
     }
-    val solution = "for _ in range(5):\n    for _ in range(4):\n        forward(25)\n        left(90)\n" +
-      "    penup()\n    forward(12.5)\n    left(90)\n    forward(12.5)\n    right(90)\n    pendown()\n"
+    val solution = "for _ in range(5):\n    for _ in range(4):\n        forward(50)\n        left(90)\n" +
+      "    penup()\n    forward(25)\n    left(90)\n    forward(25)\n    right(90)\n    pendown()\n"
     for {
       correct <- grades(task, solution)
       initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
         UpdateImportance.MAJOR, ExecutionContextInformation.default))
-      wrong <- grades(task, solution.replace("    forward(12.5)\n    left(90)", "    forward(25)\n    left(90)"))
+      wrong <- grades(task, solution.replace("    forward(25)\n    left(90)", "    forward(50)\n    left(90)"))
     } yield {
       assert(correct.forall(_.isCorrect), clues(correct))
       assert(initial.exists(!_.gradingStatus.isCorrect))
@@ -218,6 +219,13 @@ class EmbroideryWorkbookSpec extends FunSuite {
     val containers = workbook.sections(1).groupElements.collect { case container: ExerciseContainer => container }
     assert(containers(4).containerContent.contains(task), "the flower immediately follows the rotation matching")
     val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
+    val start = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
+      task.defaultValue.toBeExpression.turtleCommandExecutionInfo.completedCommands).renderLines
+    assertEquals(start.size, 4, "the start program draws one square standing on a corner")
+    start.zip(Seq(45.0, 135.0, 225.0, 315.0)).foreach { (line, degrees) =>
+      assertEqualsDouble(line.end.x - line.start.x, 100 * math.cos(math.toRadians(degrees)), 1e-7)
+      assertEqualsDouble(line.end.y - line.start.y, -100 * math.sin(math.toRadians(degrees)), 1e-7)
+    }
     val lines = target.renderLines
     assertEquals(lines.size, 25)
     lines.take(24).grouped(4).zipWithIndex.foreach { (square, index) =>
