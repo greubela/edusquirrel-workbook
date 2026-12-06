@@ -379,11 +379,16 @@
     height: 1.2em;
 }
 
-/* Like Run, a flag warns while committing the drafts before running would rewrite code. */
+/* Like Run, a flag warns while committing the drafts before running would rewrite code; when its row warns already,
+   the row's sign stands for both (the flag's tooltip still lists what running changes). */
 .uml-entry__run > .uml-entry__run-warning {
     width: 1.2em;
     height: 1.2em;
     color: var(--editor-console-warning, #c58a00);
+}
+
+.uml-entry:has(> .uml-entry__note) ~ .uml-entry__run > .uml-entry__run-warning {
+    display: none;
 }
 
 /* While the source has unfinished brackets or comments, the entries wait; the flags follow Run. */
