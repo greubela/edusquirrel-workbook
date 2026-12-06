@@ -46,7 +46,7 @@
   "ProgramExecution-Stop": "Durdur",
   "ProgramExecution-Running": "Çalışıyor…",
   "ProgramExecution-Stopped": "Durduruldu.",
-  "ProgramExecution-StartedAt": "{main} ile başlatıldı",
+  "ProgramExecution-ExecutedMethod": "Çalıştırılan metot:",
   "EvaEditor-ConversionUnparsable": "Bu programın bir kısmı okunamıyor",
   "EvaEditor-ConversionUnsupported": "Bu yapı diğer dile dönüştürülemiyor",
   "EvaEditor-ConversionLine": "satır {line}",

@@ -269,8 +269,6 @@ textarea.workbook-interaction {
 
 .btn-check:hover {
     background: var(--color-button-hover);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-medium);
     border-color: var(--color-accent-primary);
 }
 
@@ -313,7 +311,6 @@ textarea.workbook-interaction {
 
 .task-box .mode-toggle .mode-toggle__btn:hover {
     background: var(--color-taskbox-background) !important;
-    transform: translateY(-1px);
 }
 
 .task-box .mode-toggle .mode-toggle__btn--active {

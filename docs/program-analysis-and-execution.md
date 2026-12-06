@@ -37,7 +37,10 @@ else can stop it.
 - The exercise's `FeedbackControl` owns the run; Eva's
   [`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgrammingExecutionPanel.scala)
   only requests, stops and shows it through
-  [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala):
+  [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala).
+  Stop takes Run's place while a run is requested or running, since a run ends by itself only at its time limit
+  (`ProgramTraceAnnotator.defaultTimeout`, 2 minutes). Its status names the executed main method (`Main.main()`),
+  whose class and method select their definition in the editor (`EvaEditor.showLanguage`):
 
 ```scala
 val feedback = fullInfo.interactions.feedback(exercise)

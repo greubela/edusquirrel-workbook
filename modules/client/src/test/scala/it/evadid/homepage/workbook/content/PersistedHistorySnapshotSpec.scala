@@ -10,6 +10,7 @@ import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, Scaffoldi
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRecord, AnnotationStatus}
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind, ProgramTrace}
+import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.matching.LikertScaleInteraction
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
@@ -95,5 +96,21 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
     }
     assertEquals(differences, Nil, "persisted schema changed for these formats; see the spec's comment")
     samples.foreach(interaction => assertEquals(InteractionHistoryJson.deserialize(sample(interaction)).format, interaction.interactionFormat))
+  }
+
+  test("saved restorations keep their persisted schema beside unchanged answer events") {
+    val interaction = TextInteraction("snapshot-text")
+    val format = interaction.interactionFormat
+    val history = InteractionHistory.empty(format)
+      .addEvent(AnswerChangedEvent[format.type]("written", time, UpdateImportance.MAJOR, id(1)))
+      .addEvent(AnswerRestoredEvent[format.type](interaction.defaultValue, None, time.plusNanos(1), UpdateImportance.MINOR, id(2)))
+      .addEvent(AnswerRestoredEvent[format.type]("written", Some(id(1)), time.plusNanos(2), UpdateImportance.MINOR, id(3)))
+    val json = ujson.read(InteractionHistoryJson.fromHistory(format, history).serialized)
+    json("historyJson")("events")("values") = ujson.Arr.from(json("historyJson")("events")("values").arr.sortBy(_("eventId").str))
+    val written = json.render(indent = 2) + "\n"
+    val path = s"$directory/restorations/${format.name}.json"
+    if update then fs.writeFileSync(path, written)
+    else assertEquals(fs.readFileSync(path, "utf8").asInstanceOf[String], written, "persisted schema changed; see the spec's comment")
+    assertEquals(InteractionHistoryJson.deserialize(written).typedAs(format), history)
   }
 }

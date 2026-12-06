@@ -66,7 +66,8 @@ class GdpDeployedDataSpec extends FunSuite {
     val saved = eventsOf(json).map(event => event("eventId").str -> event).toMap
     history -> answers.zipWithIndex.map { (answer, index) =>
       val id = f"10000000-0000-4000-8000-${100 * (index + 1)}%012d"
-      answer.name -> (history.answerEvents.find(_.eventId.value == id).getOrElse(fail(s"$format has no answer ${answer.name}")),
+      answer.name -> (history.answerEvents.collectFirst { case event: AnswerChangedEvent[Program] if event.eventId.value == id => event }
+        .getOrElse(fail(s"$format has no answer ${answer.name}")),
         saved(id)("newState"))
     }.toMap
   }
@@ -211,7 +212,7 @@ class GdpDeployedDataSpec extends FunSuite {
     assertNotEquals(deployedKey, currentKey)
     val deployed = current.render().replace(currentKey, deployedKey)
     val history = InteractionHistoryJson.deserialize(deployed).typedAs(format)
-    assertEquals(history.answerEvents.map(_.gdpDeployedReference), Set(Option(StateReference(deployedKey))))
+    assertEquals(history.answerEvents.collect { case event: AnswerChangedEvent[?] => event.gdpDeployedReference }, Set(Option(StateReference(deployedKey))))
     assertEquals(history.gradingForState(Seq(grader), answer).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
     // Written again, the answer is in the current order, and its feedback still finds it.
     val again = InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(format, history).serialized).typedAs(format)
@@ -311,7 +312,8 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(feedback.scaffoldingRecords.values.map(_.additionalInformation).toList, List(Some(transcript)))
 
     val chat = deployed("MessagingInteractionFormat")(_.obj.get("newState").foreach(state => state("messengerModel")("messages") = messages))
-    val answer = InteractionHistoryJson.deserialize(chat).typedAs(InteractionFormat.MessagingInteractionFormat).answerEvents.head
+    val answer = InteractionHistoryJson.deserialize(chat).typedAs(InteractionFormat.MessagingInteractionFormat).answerEvents
+      .collectFirst { case event: AnswerChangedEvent[InteractionFormat.MessagingInteractionFormat.type] => event }.get
     assertEquals(answer.newState, MessengerModelScaffolding(transcript))
     // Feedback names it by the key of its JSON as that version wrote it.
     assertEquals(answer.gdpDeployedReference, Some(StateReference(it.evadid.core.util.crypto.ContentIdentity.key(eventsOf(chat).head("newState")))))

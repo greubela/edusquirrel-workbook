@@ -27,11 +27,11 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The reference feedback uses for `state`. */
   def referenceOf(state: InteractionFormat.State[F]): StateReference = InteractionFormat.referenceOf(format, state)
 
-  private lazy val answerReferences: Map[AnswerChangedEvent[F], StateReference] =
+  private lazy val answerReferences: Map[AnswerEvent[F], StateReference] =
     answerEvents.map(event => event -> referenceOf(event.newState)).toMap
   /** Answers written by the version deployed for the GdP course, by the reference its feedback uses for them. */
-  private lazy val gdpDeployedAnswers: Map[StateReference, AnswerChangedEvent[F]] =
-    answerEvents.flatMap(event => event.gdpDeployedReference.map(_ -> event)).toMap
+  private lazy val gdpDeployedAnswers: Map[StateReference, AnswerEvent[F]] =
+    answerEvents.flatMap { case event: AnswerChangedEvent[F] => event.gdpDeployedReference.map(_ -> event); case _ => None }.toMap
   /** The answer `reference` names: a deployed answer's current reference, else itself. */
   private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.get(reference).fold(reference)(answerReferences)
   /** A generated annotation as its answer's: deployed feedback with what that version did not record, such as the main
@@ -40,17 +40,18 @@ case class InteractionHistory[F <: InteractionFormat](
   private def annotationRecord(event: AnnotationGeneratedEvent[F]): AnnotationRecord[?] =
     deployedPrograms.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
   /** Programs written by the version deployed for the GdP course, by their reference (their pseudo state's hash). */
-  private lazy val deployedPrograms: Map[StateReference, AnswerChangedEvent[F]] =
+  private lazy val deployedPrograms: Map[StateReference, AnswerEvent[F]] =
     answerEvents.filter(event => GdpDeployedData.isDeployed(event.newState)).map(event => answerReferences(event) -> event).toMap
 
   /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. */
   def stateOf(event: InteractionEvent[F]): StateReference = event match {
-    case answer: AnswerChangedEvent[F] => answerReferences.getOrElse(answer, referenceOf(answer.newState))
+    case answer: AnswerEvent[F] => answerReferences.getOrElse(answer, referenceOf(answer.newState))
     case feedback: FeedbackEvent[F] => answerOf(feedback.state)
   }
 
-  lazy val answerEvents: Set[AnswerChangedEvent[F]] = events.values.collect {
-    case event: AnswerChangedEvent[F] => event
+  /** The events that set the answer: changes and restorations. */
+  lazy val answerEvents: Set[AnswerEvent[F]] = events.values.collect {
+    case event: AnswerEvent[F] => event
   }
   lazy val gradingEvents: Set[GradingEvent[F]] = events.values.collect {
     case event: GradingEvent[F] => event

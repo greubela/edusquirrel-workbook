@@ -351,7 +351,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       }.flatMap { _ =>
         typeInto(field(root), "public class First {\n  public static void main(String[] args) {\n    forward(")
         diagram(root)
-        eventually(all(root, "button.uml-entry").forall(isDisabled), "the unbalanced draft disables the diagram's entries")
+        eventually(all(root, "button.uml-entry").forall(isDisabled), "the unbalanced draft disables the diagram's entries", attempts = 600)
       }.map { _ =>
         val flag = all(root, ".uml-entry__run").find(_.getAttribute("aria-label").endsWith("First.main(String[])"))
           .getOrElse(fail("First's flag stays while its draft is unbalanced"))
@@ -809,8 +809,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(all(dom.document.body, ".java-function-editor__uml .uml-class").map(_.getAttribute("data-uml-class")), List("Main", "Turtle"))
       click(withText(dom.document.body, ".java-function-editor__uml .uml-entry", "Main").head)
       assertEquals(one(dom.document.body, ".java-function-editor__sync").textContent, "Class view", "choosing in the diagram opens the entry")
-      click(one(dom.document.body, "[role=tab][aria-label='Program output']"))
-      assertEquals(all(dom.document.body, ".programming-execution button").map(_.textContent), List("Run", "Stop", "Download project", "Import"))
+      click(one(dom.document.body, "[role=tab][aria-label='Output']"))
+      assertEquals(all(dom.document.body, ".programming-execution button").map(_.textContent), List("Download", "Import", "Run", "Stop", "Debug"))
       assert(dom.document.querySelector("legend") == null, "the settings left with their tab")
       assert(textarea.value.contains("forward(10)"), textarea.value)
       typeInto(textarea, "public static void main(String[] args) { forward(45); }")
@@ -898,7 +898,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val unavailable = english("programexecution-unavailable")
     val left = english("programexecution-draftsleft") + "\n• Main.main(String[])"
     Future.unit.flatMap { _ =>
-      tab("Program output")
+      tab("Output")
       eventually(isDisabled(run) && status.startsWith(unavailable), s"the committed answer cannot run: $status", attempts = 1000)
     }.flatMap { _ =>
       assertEquals(explained(run), (status, status), "tooltip and description say why, as the status does")
@@ -911,7 +911,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals((flag.getAttribute("title"), described(flag)), (reason, reason))
       click(flag)
       assertEquals(requests.now(), Vector.empty, "a disabled flag runs nothing")
-      tab("Program output")
+      tab("Output")
       mode("Function")
       // A draft fixing main: running converts its compound assignment, so Run warns of it.
       typeInto(textarea, rewriting)

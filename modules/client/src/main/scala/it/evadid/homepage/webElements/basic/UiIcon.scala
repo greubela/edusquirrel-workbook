@@ -13,10 +13,16 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   /** Runs a main method: a green flag, kept green like Snap's. */
   case Flag extends UiIcon("flag", logo = true)
   case Stop extends UiIcon("stop")
+  /** A bug: debugging a program. */
+  case Debug extends UiIcon("debug")
   case Download extends UiIcon("download")
   /** Imports a program into the answer. */
   case Upload extends UiIcon("upload")
   case Chevron extends UiIcon("chevron")
+  // An answer's history: back to the previous written answer, forward to the next, to the latest
+  case HistoryBack extends UiIcon("history-back")
+  case HistoryForward extends UiIcon("history-forward")
+  case HistoryLatest extends UiIcon("history-latest")
   // Workbook navigation
   case Outline extends UiIcon("outline")
   case NextTask extends UiIcon("next-task")

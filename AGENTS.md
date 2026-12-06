@@ -99,6 +99,12 @@ GitHub CI run the full suites. Wait for CI at the end, not the beginning: before
 a notification for when the PR's CI completes (in cloud sessions `subscribe_pr_activity`; elsewhere a scheduled
 check-in), read the results and keep fixing what fails until CI is green on the head.
 
+## Where tests belong
+
+Write a test as a unit test in the sbt project wherever it can be (core first, then client), not as a browser test or
+only through GitHub CI: sbt tests run much faster. Use browser tests (`tools/dev/`) only for what needs a real browser,
+such as layout, focus or a full page flow.
+
 ## Browser tests in agent containers
 
 `npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:
