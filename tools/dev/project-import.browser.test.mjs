@@ -52,10 +52,10 @@ test('pasted Python and uploaded .java and .jsh files are imported into a Java e
     await editor.getByRole('tab', {name: 'Class', exact: true}).click();
     const original = await source();
     const panel = page.locator('dialog[open] .editor-side-panel');
-    await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+    await panel.getByRole('tab', {name: 'Output', exact: true}).click();
     // Choosing an editing mode shows the class diagram, so each import starts from the program output tab.
     const openImport = async () => {
-      await panel.getByRole('tab', {name: 'Program output', exact: true}).click();
+      await panel.getByRole('tab', {name: 'Output', exact: true}).click();
       await panel.getByRole('button', {name: 'Import', exact: true}).click();
     };
 

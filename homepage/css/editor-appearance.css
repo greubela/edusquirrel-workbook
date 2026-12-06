@@ -35,7 +35,6 @@
     align-items: center;
     gap: 8px 10px;
     min-width: 0;
-    padding-inline-end: 5rem;
 }
 
 .editor-appearance .eva-editor__error { color: var(--editor-error); }
@@ -109,7 +108,7 @@
 
 @media (max-width: 520px) {
     .eva-editor.editor-appearance { gap: 0 10px; padding: 8px; }
-    .editor-appearance .eva-editor__toolbar { padding-inline-end: 3.25rem; gap: 8px; }
+    .editor-appearance .eva-editor__toolbar { gap: 8px; }
 }
 
 @media (pointer: coarse) {

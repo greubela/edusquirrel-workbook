@@ -46,7 +46,7 @@
   "ProgramExecution-Stop": "Зупинити",
   "ProgramExecution-Running": "Виконується…",
   "ProgramExecution-Stopped": "Зупинено.",
-  "ProgramExecution-StartedAt": "Запущено з {main}",
+  "ProgramExecution-ExecutedMethod": "Виконаний метод:",
   "EvaEditor-ConversionUnparsable": "Частину цієї програми неможливо прочитати",
   "EvaEditor-ConversionUnsupported": "Цю конструкцію неможливо перетворити на іншу мову",
   "EvaEditor-ConversionLine": "рядок {line}",

@@ -50,7 +50,7 @@ object CodeComponentEvaTab {
         mode = context.mode,
         central = Some(CodeComponentEditor.Central(binding.answer, environment.partialAnswer, environment.temporaryAnswer,
           context.labels.stateDialogs)),
-        target = context.target.map(_.collect { case EvaEditorContext.ShownIn(language, path) if language == tabLanguage => path }).distinct)
+        target = context.target.map(_.collect { case EvaEditorContext.ShownIn(language, path) if language == tabLanguage => path }))
     }
   }
 }
