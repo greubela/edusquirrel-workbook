@@ -87,7 +87,7 @@ answer tables save entered strings, and the programming structure editors save o
 
 `MatchingInteraction` accepts `MatchingContent.Text`, `.Program` and `.Drawing` items on
 either side. Programs carry a `ProgrammingState` and use the shared read-only `CodeView`;
-drawings carry a `TurtleGraphic` and render its geometry as a static SVG. Both have translated
+drawings carry a `TurtleGraphic` and use the shared `TurtleJsxGraphRenderer` panel. Both have translated
 labels. The surrounding item owns selection and dragging. Several programs can match the
 same drawing, and unused right-hand items act as distractors. Histories still store only
 connection indices; adding graphical content changes no answer format.

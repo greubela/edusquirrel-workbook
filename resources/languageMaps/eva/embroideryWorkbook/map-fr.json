@@ -1,5 +1,9 @@
 {
-  "towerMatchingTitle": "Programmes et dessins",
+  "diagonalTowerTitle": "Décale en diagonale",
+  "diagonalTowerInstruction": "Dessine cinq carrés de côté 25. Chaque nouveau carré commence au centre du précédent, en diagonale vers le haut et la droite.",
+  "towerRotationTitle": "Compare les rotations",
+  "towerRotationInstruction": "Associe chaque programme à son dessin.",
+  "towerMatchingTitle": "Compare les espacements",
   "towerMatchingInstruction": "Associe chaque programme à son dessin. Un dessin reste sans programme.",
   "towerProgram1": "Programme 1",
   "towerProgram2": "Programme 2",

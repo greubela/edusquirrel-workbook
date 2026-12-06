@@ -97,7 +97,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       assert(isSelected(first))
     }
   }
-  test("a TurtleGraphic renders its real geometry and can be selected to connect two programs to the same drawing") {
+  test("a TurtleGraphic uses the shared JSXGraph panel and connects two programs to the same drawing") {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(25.0)))
@@ -105,11 +105,9 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
     val interaction = MatchingInteraction("drawing-match", None, ids("program", 2), Seq(drawing), Some(Seq(0, 0)))
     inOpenWorkbook(interaction)(mounted(HtmlRenderFactory.render(pageInfo, interaction).getDomElement()) { root =>
       val preview = one(root, ".matching-drawing")
-      assertEquals(all(preview, "line").size, 2)
-      assertEquals(one(preview, "line:last-of-type").getAttribute("y2"), "-25")
-      assert(!preview.getAttribute("viewBox").contains("NaN"))
+      assertEquals(all(preview, ".turtle-gradig-panel").size, 1)
       click(left(root, 0))
-      click(one(preview, "line"))
+      click(one(preview, ".turtle-gradig-panel"))
       click(left(root, 1))
       click(one(root, ".matching-item--right"))
       assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))

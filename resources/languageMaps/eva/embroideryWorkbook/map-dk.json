@@ -1,5 +1,9 @@
 {
-  "towerMatchingTitle": "Programmer og tegninger",
+  "diagonalTowerTitle": "Flyt diagonalt",
+  "diagonalTowerInstruction": "Tegn fem kvadrater med sidelængden 25. Hvert nyt kvadrat begynder i midten af det forrige, diagonalt op mod højre.",
+  "towerRotationTitle": "Sammenlign drejninger",
+  "towerRotationInstruction": "Forbind hvert program med dets tegning.",
+  "towerMatchingTitle": "Sammenlign afstande",
   "towerMatchingInstruction": "Forbind hvert program med dets tegning. Én tegning bliver tilovers.",
   "towerProgram1": "Program 1",
   "towerProgram2": "Program 2",

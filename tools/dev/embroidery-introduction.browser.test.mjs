@@ -14,7 +14,7 @@ const java = body => `public class Main { public static void main(String[] args)
 const square = java('Turtle.forward(100); Turtle.turnLeft(90); '.repeat(4));
 const repeated = java('for (int i = 0; i < 4; i++) { Turtle.forward(100); Turtle.turnLeft(90); }');
 
-test('embroidery introduction offers restricted palettes, grades both squares and checks all loop benefits', async () => {
+test('embroidery introduction supports Snap palettes, recreate tasks, loop benefits and both matching tasks', async () => {
   const browser = await chromium.launch({chromiumSandbox:true,
     executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
   try {
@@ -56,7 +56,7 @@ test('embroidery introduction offers restricted palettes, grades both squares an
     await initialPreview.getByRole('tab', {name:'Snap!', exact:true, selected:true}).waitFor();
     for (const language of ['Python', 'Java']) await initialPreview.getByRole('tab', {name:language, exact:true}).waitFor();
     await page.waitForFunction(() => document.querySelectorAll(
-      '[data-element-id="embroidery-tower-matching"] .be-program-snap-renderer__canvas').length === 6);
+      '[data-element-id^="embroidery-tower-"] .be-program-snap-renderer__canvas').length === 6);
 
     for (const [index, id] of ['embroidery-square-commands', 'embroidery-square-repeat'].entries()) {
       await page.evaluate(() => { window.embroideryIde = null; });
@@ -93,34 +93,53 @@ test('embroidery introduction offers restricted palettes, grades both squares an
     for (const index of [0, 1, 3]) await options.nth(index).check();
     await benefits.locator('button.feedback-action--primary').click();
     await benefits.locator('.interaction-element-info.status-correct').waitFor();
-    const matching = interaction('embroidery-tower-matching');
-    const left = matching.locator('.matching-item--left');
-    const right = matching.locator('.matching-item--right');
-    assert.equal(await left.count(), 6);
-    assert.equal(await right.count(), 6);
-    assert.equal(await matching.locator('.matching-drawing').count(), 6);
-    assert.equal(await matching.locator('button button').count(), 0, 'previews do not introduce nested buttons');
-    for (const drawing of await matching.locator('.matching-drawing').all()) {
-      assert.equal(await drawing.locator('line').count(), 20);
-      assert(!/NaN|Infinity/.test(await drawing.getAttribute('viewBox')));
+    const diagonal = interaction('embroidery-diagonal-tower');
+    await diagonal.getByRole('button', {name:editor['Editor-OpenEditor'], exact:true}).click();
+    const diagonalDialog = page.locator('dialog[open]');
+    await diagonalDialog.getByRole('tab', {name:'Java', exact:true}).click();
+    await diagonalDialog.getByRole('tab', {name:editor['CodeComponentEditor-ModeClass'], exact:true}).click();
+    await diagonalDialog.locator('.editor-side-panel [role=tab]').first().click();
+    await diagonalDialog.locator('.java-function-editor__class .cm-content:visible').fill(java(
+      'for (int i = 0; i < 5; i++) { for (int j = 0; j < 4; j++) { Turtle.forward(25); Turtle.turnLeft(90); } ' +
+      'Turtle.penUp(); Turtle.forward(12.5); Turtle.turnLeft(90); Turtle.forward(12.5); Turtle.turnRight(90); Turtle.penDown(); }'));
+    await diagonalDialog.locator('.java-function-editor__class .cm-content:visible').blur();
+    await diagonalDialog.locator('button.feedback-action--primary').first().click();
+    await diagonalDialog.locator('.feedback-score-chip.feedback-status--correct').waitFor();
+    await page.locator('.fullscreen-close-button').click();
+    await diagonal.locator('.interaction-element-info.status-correct').waitFor();
+
+    for (const [id, expected] of [
+      ['embroidery-tower-spacing', [0, 0, 1]], ['embroidery-tower-rotation', [2, 0, 1]]
+    ]) {
+      const matching = interaction(id);
+      const left = matching.locator('.matching-item--left');
+      const right = matching.locator('.matching-item--right');
+      assert.equal(await left.count(), 3);
+      assert.equal(await right.count(), 3);
+      assert.equal(await matching.locator('.matching-drawing .turtle-gradig-panel').count(), 3);
+      for (const drawing of await matching.locator('.matching-drawing').all()) {
+        await drawing.locator('svg').waitFor();
+        await drawing.locator('.turtle-gradig-panel[aria-busy="false"]').waitFor();
+      }
+      for (const [index, target] of expected.entries()) {
+        await left.nth(index).click();
+        await right.nth(target).click();
+      }
+      assert.equal(await matching.locator('.matching-line').count(), 3, `${id}: clicking each graph connects its item`);
+      await matching.locator('button.feedback-action--primary').click();
+      await matching.locator('.interaction-element-info.status-correct').waitFor();
+      // The half-spacing distractor is not a valid match for program 5.
+      if (id === 'embroidery-tower-spacing') {
+        await left.nth(2).click();
+        await right.nth(2).click();
+        await matching.locator('button.feedback-action--primary').click();
+        await left.nth(2).locator('xpath=self::*[contains(@class,"answer-part--wrong")]').waitFor();
+        await left.nth(2).click();
+        await right.nth(1).click();
+        await matching.locator('button.feedback-action--primary').click();
+        await matching.locator('.interaction-element-info.status-correct').waitFor();
+      }
     }
-    const expected = [1, 1, 5, 0, 4, 3];
-    for (const [index, target] of expected.entries()) {
-      await left.nth(index).click();
-      await right.nth(target).click();
-    }
-    await matching.locator('button.feedback-action--primary').click();
-    await matching.locator('.interaction-element-info.status-correct').waitFor();
-    assert.equal(await matching.locator('.matching-line').count(), 6);
-    // The upper-right distractor must fail for the otherwise parallel upper-left program.
-    await left.nth(5).click();
-    await right.nth(2).click();
-    await matching.locator('button.feedback-action--primary').click();
-    await left.nth(5).locator('xpath=self::*[contains(@class,"answer-part--wrong")]').waitFor();
-    await left.nth(5).click();
-    await right.nth(3).click();
-    await matching.locator('button.feedback-action--primary').click();
-    await matching.locator('.interaction-element-info.status-correct').waitFor();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

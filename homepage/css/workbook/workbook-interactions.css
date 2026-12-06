@@ -1123,8 +1123,13 @@ textarea.workbook-interaction {
 
 /* Rich matching items remain selectable as a whole, including their read-only previews. */
 .matching-content {
-    pointer-events: none;
     min-width: 0;
+}
+
+/* Native graph labels set their own pointer styles. In a matching item the whole preview selects its item. */
+.matching-item .matching-content,
+.matching-item .matching-content * {
+    pointer-events: none !important;
 }
 
 .matching-content__label {
@@ -1142,5 +1147,11 @@ textarea.workbook-interaction {
 .matching-drawing {
     display: block;
     width: 100%;
-    height: 240px;
+    height: 280px;
+}
+
+.matching-drawing .turtle-gradig-panel {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
 }

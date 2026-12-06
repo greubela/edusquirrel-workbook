@@ -104,41 +104,52 @@ class EmbroideryWorkbookSpec extends FunSuite {
       assertEquals(wrong, GradingStatus.Incorrect)
     }
   }
-  private lazy val towerMatching = workbook.allChildrenFullSubtree.collectFirst {
+  private lazy val towerMatchings = workbook.allChildrenFullSubtree.collect {
     case matching: it.evadid.workbook.interactions.matching.MatchingInteraction
-        if matching.elementId == "embroidery-tower-matching" => matching
-  }.get
+        if matching.elementId.startsWith("embroidery-tower-") => matching
+  }
+  private def towerPrograms = {
+    import it.evadid.workbook.interactions.matching.MatchingContent
+    towerMatchings.flatMap(_.left).collect { case program: MatchingContent.Program => program }
+      .sortBy(_.label.entryKey).map(_.state)
+  }
 
-  test("the next container matches six programs to five distinct outputs and one unused drawing") {
+  test("two matching containers split spacing and rotation, with a half-overlapping spacing distractor") {
     import it.evadid.workbook.interactions.matching.MatchingContent
     import it.evadid.vm.code.controlStructures.BeRepeatNr
-    val task = towerMatching
-    val programs = task.left.collect { case MatchingContent.Program(_, state) => state }
-    val drawings = task.right.collect { case MatchingContent.Drawing(_, graphic) => graphic }
-    assertEquals(programs.size, 6)
-    assertEquals(drawings.size, 6)
-    assertEquals(task.expected, Some(Seq(1, 1, 5, 0, 4, 3)))
-    task.expected.get.zipWithIndex.foreach { (target, index) =>
-      assertEquals(programs(index).toBeExpression.turtleCommandExecutionInfo.completedCommands,
-        drawings(target).toTurtleProgram.toList, s"program ${index + 1}")
+    assertEquals(towerMatchings.map(_.elementId), Seq("embroidery-tower-spacing", "embroidery-tower-rotation"))
+    assertEquals(towerMatchings.map(_.expected), Seq(Some(Seq(0, 0, 1)), Some(Seq(2, 0, 1))))
+    assertEquals(towerMatchings.map(_.left.map(_.label.entryKey)),
+      Seq(Seq("towerprogram1", "towerprogram2", "towerprogram5"), Seq("towerprogram3", "towerprogram4", "towerprogram6")))
+    assertEquals(towerMatchings.map(_.right.map(_.label.entryKey)),
+      Seq(Seq("towerdrawingb", "towerdrawinge", "towerdrawingc"), Seq("towerdrawinga", "towerdrawingd", "towerdrawingf")))
+    towerMatchings.foreach { task =>
+      val programs = task.left.collect { case MatchingContent.Program(_, state) => state }
+      val drawings = task.right.collect { case MatchingContent.Drawing(_, graphic) => graphic }
+      assertEquals(programs.size, 3)
+      assertEquals(drawings.size, 3)
+      task.expected.get.zipWithIndex.foreach { (target, index) =>
+        assertEquals(programs(index).toBeExpression.turtleCommandExecutionInfo.completedCommands,
+          drawings(target).toTurtleProgram.toList)
+      }
     }
-    assertEquals(programs(0).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 2)
-    assertEquals(programs(1).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 5)
-    assertEquals(drawings(2).renderLines.size, 20, "the distractor also has five parallel squares")
-    drawings(2).renderLines.grouped(4).zipWithIndex.foreach { (square, index) =>
-      assertEqualsDouble(square.head.start.x, 25 * math.sin(math.toRadians(9)) * index, 1e-7)
-      assertEqualsDouble(square.head.start.y, -25 * math.cos(math.toRadians(9)) * index, 1e-7)
+    assertEquals(towerPrograms(0).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 2)
+    assertEquals(towerPrograms(1).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 5)
+    val distractor = towerMatchings.head.right.collect { case MatchingContent.Drawing(_, graphic) => graphic }(2)
+    assertEquals(distractor.renderLines.size, 20)
+    distractor.renderLines.grouped(4).zipWithIndex.foreach { (square, index) =>
+      assertEqualsDouble(square.head.start.x, 0, 1e-7)
+      assertEqualsDouble(square.head.start.y, -12.5 * index, 1e-7)
       assertEqualsDouble(square.head.end.y, square.head.start.y, 1e-7)
     }
-    assert(!task.expected.get.contains(2))
-    assertEquals(drawings.map(_.renderLines).distinct.size, 6)
-    val first = workbook.sections(1).groupElements.collect { case container: ExerciseContainer => container }
-    assert(first(1).containerContent.contains(task), "the matching immediately follows the square container")
+    assert(!towerMatchings.head.expected.get.contains(2))
+    val containers = workbook.sections(1).groupElements.collect { case container: ExerciseContainer => container }
+    assertEquals(Seq(containers(1), containers(3)).map(_.containerContent), towerMatchings.map(task => Seq(task)))
   }
 
   test("tower geometry retains five squares, the fan's common origin, gaps and the parallel 99-degree offset") {
     import it.evadid.workbook.interactions.matching.MatchingContent
-    val graphics = towerMatching.left.collect { case MatchingContent.Program(_, state) =>
+    val graphics = towerPrograms.map { state =>
       it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
         state.toBeExpression.turtleCommandExecutionInfo.completedCommands)
     }
@@ -169,6 +180,34 @@ class EmbroideryWorkbookSpec extends FunSuite {
       }
     }
     assert(graphics(5).renderLines(4).start.y > -25, "the next parallel square starts slightly below the previous top")
+  }
+
+  test("the recreate task between the matchings places each new square at the previous centre") {
+    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
+    val task = workbook.allChildrenFullSubtree.collectFirst {
+      case task: ProgrammingExercise if task.elementId == "embroidery-diagonal-tower" => task
+    }.get
+    val containers = workbook.sections(1).groupElements.collect { case container: ExerciseContainer => container }
+    assert(containers(2).containerContent.contains(task))
+    val target = task.gradingElements.collectFirst { case grader: RecreateShapeGrader => grader.desiredResult }.get
+    assertEquals(target.renderLines.size, 20)
+    target.renderLines.grouped(4).zipWithIndex.foreach { (square, index) =>
+      assertEqualsDouble(square.head.start.x, 12.5 * index, 1e-7)
+      assertEqualsDouble(square.head.start.y, -12.5 * index, 1e-7)
+      assertEqualsDouble(square.head.end.x - square.head.start.x, 25, 1e-7)
+    }
+    val solution = "for _ in range(5):\n    for _ in range(4):\n        forward(25)\n        left(90)\n" +
+      "    penup()\n    forward(12.5)\n    left(90)\n    forward(12.5)\n    right(90)\n    pendown()\n"
+    for {
+      correct <- grades(task, solution)
+      initial <- Future.traverse(task.gradingElements)(_.gradeStateSafe(task.defaultValue, true,
+        UpdateImportance.MAJOR, ExecutionContextInformation.default))
+      wrong <- grades(task, solution.replace("    forward(12.5)\n    left(90)", "    forward(25)\n    left(90)"))
+    } yield {
+      assert(correct.forall(_.isCorrect), clues(correct))
+      assert(initial.exists(!_.gradingStatus.isCorrect))
+      assert(wrong.exists(!_.isCorrect), clues(wrong))
+    }
   }
 
 }

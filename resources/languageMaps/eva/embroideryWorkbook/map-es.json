@@ -1,5 +1,9 @@
 {
-  "towerMatchingTitle": "Programas y dibujos",
+  "diagonalTowerTitle": "Desplaza en diagonal",
+  "diagonalTowerInstruction": "Dibuja cinco cuadrados de lado 25. Cada nuevo cuadrado empieza en el centro del anterior, en diagonal hacia arriba y a la derecha.",
+  "towerRotationTitle": "Compara los giros",
+  "towerRotationInstruction": "Relaciona cada programa con su dibujo.",
+  "towerMatchingTitle": "Compara las distancias",
   "towerMatchingInstruction": "Relaciona cada programa con su dibujo. Sobra un dibujo.",
   "towerProgram1": "Programa 1",
   "towerProgram2": "Programa 2",

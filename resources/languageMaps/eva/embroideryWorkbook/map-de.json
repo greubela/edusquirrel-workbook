@@ -1,5 +1,9 @@
 {
-  "towerMatchingTitle": "Programme und Zeichnungen",
+  "diagonalTowerTitle": "Diagonal versetzen",
+  "diagonalTowerInstruction": "Zeichne fünf Quadrate mit Seitenlänge 25. Jedes neue Quadrat beginnt in der Mitte des vorherigen – diagonal nach rechts oben.",
+  "towerRotationTitle": "Drehungen vergleichen",
+  "towerRotationInstruction": "Ordne jedes Programm seiner Zeichnung zu.",
+  "towerMatchingTitle": "Abstände vergleichen",
   "towerMatchingInstruction": "Ordne jedes Programm seiner Zeichnung zu. Eine Zeichnung bleibt übrig.",
   "towerProgram1": "Programm 1",
   "towerProgram2": "Programm 2",
