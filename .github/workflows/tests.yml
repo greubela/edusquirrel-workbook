@@ -2,6 +2,10 @@ name: Tests
 
 on:
   pull_request:
+  # Pull requests restore build caches from their own ref, then their base branch, then main; a run on the integration
+  # branch keeps its caches current. Without it the base branch's stale entry (any build hash) wins over main's.
+  push:
+    branches: [andre-dev]
   workflow_call:
     inputs:
       build-pages:
