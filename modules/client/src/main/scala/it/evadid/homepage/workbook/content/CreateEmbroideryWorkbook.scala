@@ -194,9 +194,8 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
   private val squareOf80 = "def square() -> None:\n    for _ in range(4):\n        forward(80)\n        left(90)\n"
   private val squareWithLength =
     "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
-  private val ring =
-    "def ring(radius: int) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n    pendown()\n" +
-      "    circle(radius)\n    penup()\n    left(90)\n    forward(radius)\n    right(90)\n    pendown()\n"
+  private val octagon =
+    "def octagon(length: int) -> None:\n    for _ in range(8):\n        forward(length)\n        left(45)\n"
   private def polygon(lengthType: String) =
     s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n        forward(length)\n" +
       "        left(360 / corners)\n"
@@ -214,7 +213,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       "    penup()\n    left(180)\n    forward(300)\n    right(90)\n    forward(100)\n    right(90)\n    pendown()\n" +
       "    for _ in range(2):\n" + nested +
       "        penup()\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n"
-    val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(80) + "        ring(10)\n" + skip(40) +
+    val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(60) + "        octagon(10)\n" + skip(60) +
       "        left(60)\n"
     val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(100, 1)).mkString
     section(
@@ -232,8 +231,8 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
           program(squareWithLength)(heart), functionStructures, moves)),
         taskContainer("squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
           "embroidery-squares-and-dots", "squaresAndDotsTask",
-          program(squareWithLength, ring)("    square(40)\n"),
-          program(squareWithLength, ring)(squaresAndDots), functionStructures, moves + "circle")),
+          program(squareWithLength, octagon)("    square(40)\n"),
+          program(squareWithLength, octagon)(squaresAndDots), functionStructures, moves)),
         taskContainer("polygonsTitle", "yourTurnIntro", "polygonsTask", recreateFromSolution(
           "embroidery-polygons", "polygonsTask",
           program("def polygon(corners: int, length: int) -> None:\n    pass\n")(
@@ -244,8 +243,8 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
   }
 
   private lazy val thirdSection: WorkbookSection = {
-    def countedPolygons(until: Int) =
-      s"    for n in range(2, $until):\n        polygon(n + 1, 30)\n" + skip(100)
+    def countedPolygons(until: Int, corners: String) =
+      s"    for i in range(1, $until):\n        polygon($corners, 30)\n" + skip(100)
     def magicPolygons(start: Int, count: Int, step: String) =
       s"    magic: int = $start\n    for _ in range($count):\n        polygon(magic, 300 / magic)\n" +
         s"        magic = $step\n" + skip(130)
@@ -255,7 +254,7 @@ case class CreateEmbroideryWorkbook(override val fullInfo: FullInfo) extends Wor
       List(
         taskContainer("countedPolygonsTitle", "patternsIntro", "countedPolygonsTask", recreateFromSolution(
           "embroidery-counted-polygons", "countedPolygonsTask",
-          program(polygon("int"))(countedPolygons(4)), program(polygon("int"))(countedPolygons(10)), variableStructures, moves)),
+          program(polygon("int"))(countedPolygons(4, "i")), program(polygon("int"))(countedPolygons(9, "i + 2")), variableStructures, moves)),
         container("embroideryWorkbook/magicTitle", List(
           contentDisplay("embroideryWorkbook/magicTask"),
           recreateFromSolution("embroidery-magic-polygons", "magicTask",

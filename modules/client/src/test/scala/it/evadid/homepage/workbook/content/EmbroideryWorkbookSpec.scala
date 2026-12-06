@@ -281,10 +281,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
         "        penup()\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n\nmain()\n"
     },
     "embroidery-squares-and-dots" ->
-      (squareBlock + "\ndef ring(radius: int) -> None:\n    penup()\n    right(90)\n    forward(radius)\n    left(90)\n" +
-        "    pendown()\n    circle(radius)\n    penup()\n    left(90)\n    forward(radius)\n    right(90)\n    pendown()\n" +
-        "\ndef main() -> None:\n    for _ in range(6):\n        square(40)\n" + jump(80, "        ") +
-        "        ring(10)\n" + jump(40, "        ") + "        left(60)\n\nmain()\n"),
+      (squareBlock + "\ndef dot() -> None:\n    for _ in range(8):\n        forward(10)\n        right(-45)\n" +
+        "\ndef main() -> None:\n    for _ in range(6):\n        square(40)\n" + jump(60, "        ") +
+        "        dot()\n" + jump(60, "        ") + "        left(60)\n\nmain()\n"),
     "embroidery-polygons" ->
       (polygon("int") + "\ndef main() -> None:\n" +
         Seq(3, 4, 5, 6).map(corners => s"    polygon($corners, 30)\n" + jump(100, "    ")).mkString + "\nmain()\n"),
