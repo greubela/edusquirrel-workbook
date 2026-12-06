@@ -37,18 +37,10 @@ case class InteractionInfoPanel[F <: InteractionFormat](
         div(cls := "grading-report-icon", iconGradingScaffolding.gradingIcon(gradingReporter.summary)),
         div(cls := "scaffolding-report-icon", iconGradingScaffolding.scaffoldingIcon(gradingReporter.scaffolding)),
         div(cls := "sync-report-icon", iconSync.element),
-        div(cls := "reset-report-icon", resetIcon),
         child.maybe <-- gradingReporter.report.map(report =>
           Option.when(report.checks.tracked && report.grading.status.isCorrect)(attemptsTracker(report.checks.failedChecks + 1))),
       )
     )
-  }
-
-  /** Writes the exercise's default answer as a new MINOR answer; the earlier answers stay in the history. */
-  private def resetIcon: Element = {
-    val tooltip = fullInfo.signals.textSignal(WorkbookLabel.InteractionInfo("ResetTooltip"))
-    InteractionInfoPanel.statusIcon(fullInfo, "reset-info", Val(()), _ => ("reset", () => InteractionInfoPanelIcons.createResetSvg()),
-      _ => tooltip, WorkbookLabel.InteractionInfo("Reset"), () => fullInfo.interactions.resetToDefault(workbookInteractionElement))
   }
 
   /** Shown on the green strip of a solved exercise: the checked answers up to the correct one. */

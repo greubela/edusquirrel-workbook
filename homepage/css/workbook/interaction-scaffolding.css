@@ -35,8 +35,7 @@
 
 .interaction-element-info .interaction-info__icons .sync-info,
 .interaction-element-info .interaction-info__icons .grading-info,
-.interaction-element-info .interaction-info__icons .scaffolding-info,
-.interaction-element-info .interaction-info__icons .reset-info {
+.interaction-element-info .interaction-info__icons .scaffolding-info {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -79,12 +78,6 @@
     width: 24px;
     height: 24px;
     fill: var(--color-ink);
-}
-
-.interaction-element-info .reset-info-svg {
-    width: 24px;
-    height: 24px;
-    color: var(--color-ink);
 }
 
 .interaction-info__hint-icon {

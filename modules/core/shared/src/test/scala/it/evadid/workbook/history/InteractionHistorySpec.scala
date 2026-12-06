@@ -68,7 +68,7 @@ class InteractionHistorySpec extends FunSuite {
     assertEquals(history().cleanedHistory(), history())
   }
 
-  test("of answers given at the same time and importance, the one with the greater event ID is the latest, with exactly its feedback") {
+  test("of equally important answers given at the same time, the one with the greater event ID is the latest, with exactly its feedback") {
     val tieA = answer("tieA", 5)
     val tieB = answer("tieB", 5)
     val (later, earlier) = if tieA.eventId.value > tieB.eventId.value then ("tieA", "tieB") else ("tieB", "tieA")

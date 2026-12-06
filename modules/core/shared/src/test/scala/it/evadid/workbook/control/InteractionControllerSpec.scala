@@ -63,7 +63,7 @@ class InteractionControllerSpec extends FunSuite {
       Set(("draft", MAJOR, at.plusSeconds(2))), "the MINOR entry of the same answer is replaced")
   }
 
-  test("of answers recorded at the same time, the one with the greater event ID is the latest, in any order") {
+  test("of equally important answers recorded at the same time, the one with the greater event ID is the latest, in any order") {
     // A coarse clock (Scala.js's counts milliseconds) gives quick successive changes the same time.
     val first = AnswerChangedEvent[Text]("first", at, MINOR, EventId("00000000-0000-4000-8000-000000000001"))
     val second = AnswerChangedEvent[Text]("second", at, MINOR, EventId("00000000-0000-4000-8000-000000000002"))
@@ -77,7 +77,7 @@ class InteractionControllerSpec extends FunSuite {
     val answers = controllerFor(essay, other)
     answers.setStateFromUserInteraction(essay, "draft", MAJOR, at)
     answers.setStateFromUserInteraction(other, "kept", MAJOR, at)
-    answers.resetToDefault(essay, at.plusSeconds(5))
+    answers.navigate(essay, _.reset, at.plusSeconds(5))
     assertEquals((answers.currentValue(essay), answers.currentState(essay).updateImportance, answers.currentState(essay).timestamp),
       ("", MINOR, at.plusSeconds(5)))
     assert(answers.currentHistory(essay).answerEvents.exists {
@@ -86,7 +86,7 @@ class InteractionControllerSpec extends FunSuite {
     }, "a reset is a restoration of the default")
     assert(answers.currentHistory(essay).answerEvents.exists(event => event.newState == "draft" && event.updateImportance == MAJOR))
     assertEquals(answers.currentValue(other), "kept", "other answers stay")
-    answers.resetToDefault(essay, at.plusSeconds(6))
+    answers.navigate(essay, _.reset, at.plusSeconds(6))
     assertEquals(answers.currentState(essay).timestamp, at.plusSeconds(5), "an answer already reset is not recorded again")
   }
 
