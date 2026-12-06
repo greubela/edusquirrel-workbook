@@ -111,6 +111,30 @@ test('test workbook preserves edits across human languages, programming language
           blocks:window.snapLanguageEditor?.currentSprite?.scripts.allChildren().filter(m => m.selector).map(m => [m.selector,m.blockSpec])}))});
         throw error;
       });
+    // Exercise permissions also govern search and imported custom-block templates.
+    const palette = await page.evaluate(() => {
+      const ide = snapLanguageEditor;
+      const sprite = ide.currentSprite;
+      const items = sprite.blockTemplates('Blocks');
+      const definition = new CustomBlockDefinition('forbiddenPaletteHelper');
+      definition.category = ide.currentCategory;
+      definition.isGlobal = true;
+      ide.stage.globalBlocks.push(definition);
+      try {
+        return {
+          selectors: items.filter(item => item?.selector).map(item => item.selector),
+          makeBlock: items.some(item => item?.gdpMakeBlock),
+          search: sprite.blocksMatching('', false, undefined, ['forbiddenPaletteVariable'])
+            .map(block => block.selector).filter(Boolean),
+          custom: sprite.freshPalette(ide.currentCategory).contents.children
+            .some(block => block.isCustomBlock && block.definition === definition)
+        };
+      } finally { ide.stage.globalBlocks.splice(ide.stage.globalBlocks.indexOf(definition), 1); }
+    });
+    assert(palette.selectors.includes('forward') && palette.selectors.includes('doRepeat'));
+    assert.equal(palette.makeBlock, false);
+    assert(palette.search.every(selector => palette.selectors.includes(selector)), JSON.stringify(palette.search));
+    assert.equal(palette.custom, false, 'a forbidden helper stays in the project but is not offered as a template');
     const originalViewport = page.viewportSize();
     for (const width of [1280, 760]) {
       await page.setViewportSize({width, height: 900});

@@ -74,7 +74,7 @@ final case class ProgrammingPermissionsGrader(
           call.funcDef.intrinsic.contains(BeIntrinsic.TextSplit) =>
         forbidden(ProgramStructure.Collections)
       case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists {
-          case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.FetchText => false
+          case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
           case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
         } => forbidden(ProgramStructure.Operators)
       case _: BeSourcePlaceholder => Seq("unsupported or unfinished code")
@@ -87,7 +87,7 @@ final case class ProgrammingPermissionsGrader(
       val providers = dependencies.filter(dependency => ProgrammingEditorConfig.functions(dependency)
         .exists(definition => BeCallableReference.of(definition) == reference)) ++ call.funcDef.intrinsic.flatMap {
         case BeIntrinsic.Turtle => Some(KnownDependencies.turtle)
-        case BeIntrinsic.Print | BeIntrinsic.PrintErr => Some(KnownDependencies.system)
+        case BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr => Some(KnownDependencies.system)
         case BeIntrinsic.FetchText => Some(KnownDependencies.fetchText)
         case _ => None
       }.toSeq

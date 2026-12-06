@@ -57,7 +57,7 @@ or editor-specific validators. See [Snap configuration and command limits](snap-
 
 Configuration does not reinterpret existing state. The primary constructor keeps the supplied
 state exactly; convenience factories add the selected libraries to their initial state using
-`withDependencies`. Edits and conversions keep the state's dependencies even if its answer
+`updateDependencies`. Edits and conversions keep the state's dependencies even if its answer
 violates the exercise's rules. Dependencies available to a program and permission to use them
 in a particular task are separate concerns.
 
@@ -73,7 +73,10 @@ The loaded project is never written into an answer history; exploration has no g
 All unified tasks use the deployed `TurtleRecreateShapeInteractionFormat` history contract.
 Its literal name, state codecs and existing grader references remain unchanged. Monk exercise
 IDs and their `_history` keys remain fixed. Current workbook definitions serialize only the
-unified model; no legacy definition reader is added. The existing GDP deployed-history importer
-and its historical format registrations remain intact. Its existing session recovery also restores
-native monk histories using the current workbook definition when an exported file embeds the former
-exercise type. `SessionFileJourneySpec` covers that import without registering an old element codec.
+unified model; no legacy definition reader is added. The monk workbook is the deployed GdP
+workbook. Its existing deployed-data importer
+(`GdpDeployedData`) and historical format registrations remain intact. Session recovery restores
+monk histories using the current workbook definition when an exported file embeds the former
+exercise type. `SessionFileJourneySpec` covers that import and checks all six programming IDs:
+restoring text, Snap and deployed-format histories, editing, then saving preserves submitted
+answers and their feedback. No old element codec is registered.

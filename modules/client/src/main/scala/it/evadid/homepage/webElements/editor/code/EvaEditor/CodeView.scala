@@ -50,8 +50,8 @@ object CodeView {
   /** A complete read-only project, including helper definitions and detached scripts rather than just its entry point. */
   def project(state: ProgrammingState, language: ProgrammingLanguage): Shown =
     ProgrammingStateConverter.convertToLanguage(state, language).toOption match {
-      case Some(snap: ProgrammingStateSnapScalaModel) => Shown.Blocks(snap)
-      case Some(source: ProgrammingStateInternalRepresentation) => Shown.Source(language, source.text)
+      case Some(snap: ProgrammingStateSnapStructured) => Shown.Blocks(snap)
+      case Some(source: ProgrammingStateTextBased) => Shown.Source(language, source.toString)
       case _ => Shown.Blocks(state)
     }
 

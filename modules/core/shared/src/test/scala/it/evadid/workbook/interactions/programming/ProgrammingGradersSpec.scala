@@ -41,7 +41,7 @@ class ProgrammingGradersSpec extends FunSuite {
     assert(exercise.copy(graders = exercise.graders.copy(hintTask = None)).scaffoldingElement.isEmpty)
     assertEquals(exercise.interactionFormat.name, "TurtleRecreateShapeInteractionFormat")
     assertEquals(exercise.keyForSerialization, "live-shape_history")
-    assertEquals(exercise.defaultValue, state.withDependencies(exercise.defaultValue.availableDependencies))
+    assertEquals(exercise.defaultValue, state.updateDependencies(_ ++ exercise.defaultValue.availableDependencies))
     // Definitions use the consolidated model; persisted answers retain their live format.
     val encoded = ProgrammingExercise.factory.toSerializableElement(exercise)
     assertEquals(ProgrammingExercise.factory.fromSerializedElement(encoded, Map.empty), exercise)

@@ -68,7 +68,7 @@ class CodeViewSpec extends EditorDomSuite {
         assert(code.contains("def main()"), code)
       case other => fail(s"expected complete Python source, got $other")
     }
-    val detached = ProgrammingState.fromRaw("def unused_code():\n    print(99)\n\nprint(1)\n", Python).toSnapScalaModel
+    val detached = ProgrammingState.fromRaw("def unused_code():\n    print(99)\n\nprint(1)\n", Python).toSnapStructured
     CodeView.project(detached, SnapLanguage) match {
       case Shown.Blocks(blocks) => assertEquals(blocks.toSnapXml, detached.projectXml)
       case other => fail(s"expected complete Snap project, got $other")

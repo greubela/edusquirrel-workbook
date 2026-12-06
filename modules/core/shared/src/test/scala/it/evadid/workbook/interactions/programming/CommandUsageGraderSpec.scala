@@ -94,4 +94,13 @@ class CommandUsageGraderSpec extends FunSuite {
     assertEquals(execution.executedCalls(reference), 4)
   }
 
+  test("inline console calls normalize variadic arity without merging different output operations") {
+    import it.evadid.vm.code.defining.BeIntrinsic
+    import it.evadid.vm.modules.SystemFunctionality
+    val reference = BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.PrintInline, 1))
+    assertEquals(BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.PrintInline, 3)), reference)
+    assertNotEquals(BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.Print, 1)), reference)
+    assertNotEquals(BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.PrintInlineErr, 1)), reference)
+  }
+
 }

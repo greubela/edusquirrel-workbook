@@ -114,6 +114,50 @@ class SessionFileJourneySpec extends EditorDomSuite {
       assertEquals(page.current.workbookInfo.map(_.loadedWorkbook.workbookId), Some("journey/workbook"))
     }
   }
+  test("every monk programming history keeps its submitted answers through restore, edit and export") {
+    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    import it.evadid.workbook.history.InteractionHistory
+    import it.evadid.workbook.history.events.AnswerChangedEvent
+    import it.evadid.workbook.sync.model.InteractionHistoryJson
+    import java.time.Instant
+
+    val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4")
+    val submittedAt = Instant.parse("2026-12-01T10:00:00Z")
+    val deployed = js.Dynamic.global.require("fs").readFileSync(
+      "modules/core/shared/src/test/resources/gdp-deployed/samples/TurtleRecreateShapeInteractionFormat.json", "utf8")
+      .asInstanceOf[String]
+    val current = Seq(program, program.toSnapStructured).map { submitted =>
+      val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat)
+        .addEvent(AnswerChangedEvent[TurtleRecreateShapeInteractionFormat.type](submitted, submittedAt, UpdateImportance.MAJOR))
+      InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history).serialized
+    }
+    (current :+ deployed).foreach { text =>
+      val page = client(None, Some(user))
+      page.workbookNavigationControl.changeWorkbook(Some(
+        it.evadid.homepage.workbook.content.CreateMonksWorkbook(page).createEverything))
+      val received = InteractionHistoryJson.deserialize(text)
+      // Superseded DEFAULT answers are initial placeholders, not submitted solutions.
+      val original = received.typedAs(TurtleRecreateShapeInteractionFormat).cleanedHistory()
+      val logger = BasicLogger()
+      ids.zipWithIndex.foreach { (id, index) =>
+        val task = interaction(page, id).asInstanceOf[ProgrammingExercise]
+        page.interactions.restoreHistory(logger, task, received)
+        assertEquals(Some(page.interactions.currentValue(task)), original.latestAnswer.map(_.value), id)
+
+        val edited = ProgrammingState.fromRaw(s"forward(${index + 29})\n", Python, ProgrammingExercise.defaultDependencies)
+        page.interactions.setStateFromUserInteraction(task, edited, UpdateImportance.MAJOR)
+        val exported = InteractionHistoryJson.fromHistory(task.interactionFormat, page.interactions.currentHistory(task))
+        val saved = InteractionHistoryJson.deserialize(exported.serialized).typedAs(TurtleRecreateShapeInteractionFormat)
+        assert(original.events.values.subsetOf(saved.events.values), clues(id,
+          original.events.values.diff(saved.events.values).toSeq.map(event => (event.eventId, event.getClass.getSimpleName, event.timestamp)),
+          original.events.ids.diff(saved.events.ids)))
+        assertEquals(saved.latestAnswer.map(_.value), Some(edited), s"$id saves the edit")
+        assertEquals(task.keyForSerialization, id + "_history")
+        assertEquals(saved.format.name, "TurtleRecreateShapeInteractionFormat")
+      }
+    }
+  }
+
   test("the existing session recovery restores live monk answers without reading obsolete exercise definitions") {
     val first = client(None, Some(user))
     val current = it.evadid.homepage.workbook.content.CreateMonksWorkbook(first).createEverything

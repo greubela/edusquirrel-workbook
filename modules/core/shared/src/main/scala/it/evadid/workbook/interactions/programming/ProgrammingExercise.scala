@@ -9,7 +9,7 @@ import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElem
 import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapScalaModel}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
@@ -55,25 +55,25 @@ object ProgrammingExercise {
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise = {
     val checks = Seq(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++ graders.availableGraders
-    ProgrammingExercise(elementId, initProgram.withDependencies(editorConfig.allowedDependencies.toSet), editorConfig,
+    ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText)), instructionText)
   }
 
   def free(elementId: String, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
       graders: ProgrammingGraders = ProgrammingGraders()): ProgrammingExercise =
-    ProgrammingExercise(elementId, ProgrammingStateSnapScalaModel.mini.withDependencies(editorConfig.allowedDependencies.toSet),
+    ProgrammingExercise(elementId, ProgrammingStateSnapStructured.mini.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet),
       editorConfig, graders)
 
   def java(elementId: String, initProgram: ProgrammingState = defaultStartingProgram,
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None, dataView: Option[ExerciseDataView] = None,
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.java): ProgrammingExercise =
-    ProgrammingExercise(elementId, initProgram.withDependencies(editorConfig.allowedDependencies.toSet), editorConfig,
+    ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders, instructionText, dataView)
 
   /** A provided project opens read-only, with its output and original XML download. */
   def exploreProject(elementId: String, projectPathRelToResources: String): ProgrammingExercise =
-    ProgrammingExercise(elementId, ProgrammingStateSnapScalaModel.empty.withDependencies(KnownDependencies.libraries),
+    ProgrammingExercise(elementId, ProgrammingStateSnapStructured.empty.updateDependencies(_ ++ KnownDependencies.libraries),
       editorConfig = ProgrammingEditorConfig.allLibraries.copy(readOnly = true),
       providedProject = Some(projectPathRelToResources))
 

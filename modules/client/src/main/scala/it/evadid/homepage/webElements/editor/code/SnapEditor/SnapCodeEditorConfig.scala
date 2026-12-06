@@ -102,13 +102,13 @@ object SnapCodeEditorConfig:
   def forProgramming(config: it.evadid.workbook.interactions.programming.ProgrammingEditorConfig): SnapCodeEditorConfig = {
     import it.evadid.workbook.interactions.programming.ProgramStructure
     import it.evadid.vm.code.defining.BeIntrinsic
-    import it.evadid.vm.modules.TurtleFunctionality
+    import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     val functions = config.availableFunctions
     val turtleNames = functions.filter(_.intrinsic.contains(BeIntrinsic.Turtle))
       .map(_.functionTypeInfo.displayName).toSet
     val turtle = SnapTurtleCatalog.Primitives.filter(primitive =>
-      TurtleFunctionality.resolveCanonicalNames(primitive.turtleCommand).exists(turtleNames))
+      TurtleIntrinsics.named(primitive.turtleCommand).exists(named => turtleNames(named.name)))
       .map(_.snapSelector)
     val system = functions.flatMap(_.intrinsic).toSet
     val library = Seq(

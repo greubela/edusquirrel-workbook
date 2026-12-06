@@ -41,7 +41,7 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     val allowed = state("fd(5)\n")
     assertEquals(grader.violations(allowed), Nil)
     assertEquals(grader.violations(state("class Main { public static void main(String[] args) { Turtle.forward(5); } }", true)), Nil)
-    assertEquals(grader.violations(allowed.toSnapScalaModel), Nil)
+    assertEquals(grader.violations(allowed.toSnapStructured), Nil)
     assert(grader.violations(state("class Main { public static void main(String[] args) { Turtle.left(90); } }", true)).nonEmpty)
   }
 
@@ -96,6 +96,14 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     val noOperators = ProgrammingPermissionsGrader(forwardOnly.copy(allowedStructures = Set.empty), "no-math")
     assert(noOperators.violations(source).contains("Operators"))
     assertEquals(ProgrammingPermissionsGrader(forwardOnly, "math").violations(source), Nil)
+  }
+
+  test("inline console output is a system command, independently of operator permissions") {
+    val source = state("class Main { public static void main(String[] args) { System.out.print(1); System.err.print(2); } }", true)
+    val rules = ProgrammingEditorConfig(allowedStructures = Set.empty)
+    assertEquals(ProgrammingPermissionsGrader(rules, "console").violations(source), Nil)
+    assert(ProgrammingPermissionsGrader(rules.copy(allowedDependencies = Seq(KnownDependencies.turtle)),
+      "no-console").violations(source).nonEmpty)
   }
 
 }
