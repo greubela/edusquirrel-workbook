@@ -387,10 +387,13 @@
     vertical-align: middle;
 }
 
+/* Line heights are whole pixels: text is drawn at whole pixels, so equally high lines of a fractional height
+   (1.5 × 15px = 22.5px) stood 22 or 23 pixels apart. The first declaration serves browsers without round(). */
 .edusquirrel-code-mirror .cm-scroller {
     font-family: var(--code-font-family, var(--font-code-family));
     font-size: var(--code-font-size, 14px);
     line-height: 1.5;
+    line-height: round(1.5em, 1px);
 }
 .edusquirrel-code-mirror .cm-indent-markers {
     --indent-marker-bg-color: var(--cm-indent-color, var(--color-code-indent));

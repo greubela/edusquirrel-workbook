@@ -75,7 +75,9 @@ first column and splits the path taken on into the nested decision; each later o
 (`ElseIfResplit`) joins the last (green) branch into the yellow column and splits the false path again; a final
 `else` crosses the last two columns, and the chain ends in one union of all three (`ElseIfUnion`).
 Green paths follow a true condition, red ones a false one, yellow ones stay inactive until a union.
-The gutter is shown by default.
+The gutter is shown by default. With or without it, CodeMirror line heights are whole pixels (`round()` in
+`editors.css` and `JavaFunctionEditor.css`): text is drawn at whole pixels, so fractional heights (1.65 × 14px = 23.1px)
+left equally high lines 23 or 24 pixels apart.
 
 The drawings reproduce the former legacy block shapes: geometry, text positions
 and colours are pinned by `BlockShapeFixtureSpec` against recorded legacy output
