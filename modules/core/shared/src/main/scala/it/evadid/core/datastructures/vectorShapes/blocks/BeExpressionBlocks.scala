@@ -20,6 +20,9 @@ import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
+import it.evadid.vm.conversion.snapexpression.SnapInputCodec
+import it.evadid.workbook.interactions.programming.state.snap.SnapPalette
+import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
 
 /** How much of the control flow is drawn next to the blocks. */
 enum ControlFlowDisplay {
@@ -41,7 +44,13 @@ enum SlotDisplay {
   case Always
 }
 
-final case class BlockView(slots: SlotDisplay = SlotDisplay.OnDrop, controlFlow: ControlFlowDisplay = ControlFlowDisplay.Full)
+final case class BlockView(slots: SlotDisplay = SlotDisplay.OnDrop, controlFlow: ControlFlowDisplay = ControlFlowDisplay.Full) {
+  /** The options `look` draws: Snap!'s look has neither control-flow drawings nor placeholder rows. */
+  def in(look: BlockLook): BlockView = look match {
+    case BlockLook.Eva => this
+    case BlockLook.Snap => BlockView(if slots == SlotDisplay.Always then SlotDisplay.OnDrop else slots, ControlFlowDisplay.Hidden)
+  }
+}
 
 object BlockView {
   /** Library templates: expressions only, without slots. */
@@ -67,13 +76,27 @@ object BeExpressionBlocks {
 
   private final case class Context(rendering: BlockRenderingConfig, view: BlockView, highlight: BlockHighlight, muted: Boolean) {
     val paints: BlockPaints = rendering.paints
+    val snap: Boolean = rendering.look == BlockLook.Snap
+    /** Labels on blocks: white on Snap's coloured blocks. */
+    val label: BlockPaint = if snap then paints.snapLabel else paints.text
+    /** The paint of the block `expression` is drawn as: its Snap category's colour in Snap's look, else `eva`. */
+    def block(expression: BeExpression, eva: BlockPaint): BlockPaint =
+      mutedOnDrag(if snap then paints.snap(SnapPalette.categoryOf(expression)) else eva)
+    /** The outline of a value of `dataType`, or of a command for `Unit`. */
+    def outline(dataType: BeDataType): BlockContainer =
+      if !snap then container(dataType)
+      else dataType match {
+        case BeDataType.Unit => BlockContainer.SnapCommand
+        case BeDataType.Boolean => BlockContainer.SnapPredicate
+        case _ => BlockContainer.SnapReporter
+      }
     val segment: Double = rendering.segmentSize
     def config(paint: BlockPaint, role: Option[BlockRole] = None): BlockElementConfig = BlockElementConfig(paint, rendering.font, role = role)
     def mutedOnDrag(paint: BlockPaint): BlockPaint = if muted then paints.muted else paint
     def background: BlockPaint = if muted then paints.mutedBackground else paints.controlFlowBackground
     /** A C-block header from a template whose underscore runs mark where `values` go, in the language's word order. */
     def header(template: LanguageMap[HumanLanguage], values: List[AppShapeElement[Double]]): List[AppShapeElement[Double]] = {
-      val words = localized(template).split("_+", -1).toList.map(part => Option(part.trim).filter(_.nonEmpty).map(text(_, paints.text)).toList)
+      val words = localized(template).split("_+", -1).toList.map(part => Option(part.trim).filter(_.nonEmpty).map(text(_, label)).toList)
       words.head ++ words.tail.zip(values).flatMap((after, value) => value :: after) ++ values.drop(words.size - 1)
     }
     def text(value: String, paint: BlockPaint): AppShapeElement[Double] = BlockElements.text(value, rendering, paint)
@@ -85,15 +108,16 @@ object BeExpressionBlocks {
   /** Draws the `focus` body (the main program by default) and the program's free scripts beside it. */
   def program(program: BeProgram, view: BlockView, rendering: BlockRenderingConfig = BlockRenderingConfig(),
               highlight: BlockHighlight = BlockHighlight(), focus: BeFocus = BeFocus.Main): AppShapeElement[Double] = {
-    val context = Context(rendering, view, highlight, highlight.dragging && !highlight.detaching)
+    val context = Context(rendering, view.in(rendering.look), highlight, highlight.dragging && !highlight.detaching)
     val focused = focus match {
       case BeFocus.Main => None
       case BeFocus.Function(path) => BeProgramEditing.find(program, path).collect { case function: BeDefineFunction =>
-        started(List(node(function.body, focus.body, context)), context)
+        val name = context.localized(function.functionTypeInfo.displayName.asLanguageMap(NamingStyle.SnakeCase))
+        started(List(node(function.body, focus.body, context)), context, Some(name -> BlockCategory.Other))
       }
     }
     val block = focused.getOrElse(node(program.fullProgram, BeNodePath.root, context))
-    val main = view.controlFlow match {
+    val main = context.view.controlFlow match {
       case ControlFlowDisplay.Hidden => block.expression.getOrElse(block.element)
       case ControlFlowDisplay.Backgrounds => block.element
       case ControlFlowDisplay.Full =>
@@ -111,7 +135,7 @@ object BeExpressionBlocks {
       case _: BeStartProgram => withFreeScripts(main, program, context)
       case _ => main
     }
-    if view.slots == SlotDisplay.OnDrop then highlight.destination.filter(_ => highlight.dragging).fold(drawing)(destinationMarker(drawing, _, context))
+    if context.view.slots == SlotDisplay.OnDrop then highlight.destination.filter(_ => highlight.dragging).fold(drawing)(destinationMarker(drawing, _, context))
     else drawing
   }
 
@@ -154,7 +178,8 @@ object BeExpressionBlocks {
   /** A command-shaped library block showing `label`, for blocks a dialog completes after the drop. */
   def labelled(label: String, rendering: BlockRenderingConfig = BlockRenderingConfig()): AppShapeElement[Double] = {
     val context = Context(rendering, BlockView.library, BlockHighlight(), false)
-    around(BlockContainer.Unit, context.text(label, context.paints.text), context.paints.function, None, context)
+    val paint = if context.snap then context.paints.snap(BlockCategory.Variables) else context.paints.function
+    around(context.outline(BeDataType.Unit), context.text(label, context.label), paint, None, context)
   }
 
   private def around(container: BlockContainer, inner: AppShapeElement[Double], paint: BlockPaint, role: Option[BlockRole], context: Context): AppShapeElement[Double] = {
@@ -185,9 +210,14 @@ object BeExpressionBlocks {
 
   /** `role` is how the editor treats the node: a statement of a sequence, an editable value, or neither. */
   /** A body between the start and stop of the control flow: the main program or a function's body. */
-  private def started(body: List[Block], context: Context): Block = {
+  /** In Snap's look a hat starts it: the green flag's for the main program, the function's own for its body. */
+  private def started(body: List[Block], context: Context, hat: Option[(String, BlockCategory)] = None): Block = {
     val column = BlockElements.composite(Column(context.rendering, false, Horizontal.Left), body.map(_.element), context.config(context.paints.control))
-    val element = if context.withoutFlow then column else BlockElements.composite(PlainColumn,
+    val element = if context.snap then {
+      val (label, category) = hat.getOrElse(context.localized(Keywords.whenFlagClicked).replace("_", "⚑") -> BlockCategory.Control)
+      val top = around(BlockContainer.SnapHat, context.text(label, context.label), context.mutedOnDrag(context.paints.snap(category)), None, context)
+      BlockElements.composite(Stacked(SnapBlockPaths.overlap), top :: body.map(_.element), context.config(context.paints.control))
+    } else if context.withoutFlow then column else BlockElements.composite(PlainColumn,
       List(flowElement(FlowShape.ProgramStarter, context), column, flowElement(FlowShape.ProgramStopper, context)), context.config(context.paints.control))
     Block(element, None, None, (FlowLine.Plain(FlowShape.ProgramStarter) -> None) :: body.flatMap(_.lines) ++
       List(FlowLine.Plain(FlowShape.ProgramStopper) -> None))
@@ -206,7 +236,7 @@ object BeExpressionBlocks {
       val thenBody = child(expression, path, BodySequence(0), context).toList
       val elseBody = child(expression, path, BodySequence(1), context).toList
       if context.withoutFlow then cBlock(List(context.header(Keywords.ifThen, List(condition)) -> thenBody,
-        context.header(Keywords.elseWord, Nil) -> elseBody), role, context)
+        context.header(Keywords.elseWord, Nil) -> elseBody), context.block(expression, context.paints.function), role, context)
       else nested(List(FlowShape.IfElseSplit, FlowShape.IfElseCross, FlowShape.IfElseUnion), List(Some(condition), None, None),
         List(thenBody, elseBody), role, context,
         (FlowLine.Increase(FlowShape.IfElseSplit, FlowShape.Directed(true, false)) -> Some(condition)) ::
@@ -222,11 +252,16 @@ object BeExpressionBlocks {
     case BeForEach(item, _, _) =>
       val collection = child(expression, path, ExpressionInSequence(0), context, value).flatMap(_.expression)
         .getOrElse(throw IllegalArgumentException("A loop over a collection needs the collection."))
-      val name = context.text(context.localized(item.name.asLanguageMap(NamingStyle.SnakeCase)), context.paints.text)
+      val name = context.text(context.localized(item.name.asLanguageMap(NamingStyle.SnakeCase)), context.label)
       loop(expression, path, collection, context.header(Keywords.forEachIn, List(name, collection)), role, context)
     case call: BeFunctionCall => single(FlowShape.FunctionCall, functionCall(call, path, context, role), context)
     case used: BeUseValue => single(FlowShape.Empty, useValue(used, context, role), context)
     case variable: BeDefineVariable => single(FlowShape.Empty, defineVariable(variable, context), context)
+    case BeAssignVariable(target, _) if context.snap =>
+      val assigned = child(expression, path, ValueInAssignment, context, value).flatMap(_.expression).toList
+      val content = BlockElements.composite(Row(context.rendering),
+        context.header(Keywords.setTo, defineVariable(target, context, Some(BlockRole.Target(path))) :: assigned), context.config(context.paints.control))
+      single(FlowShape.Directed(true, true), around(BlockContainer.SnapCommand, content, context.block(expression, context.paints.function), role, context), context)
     case BeAssignVariable(target, _) =>
       val assigned = child(expression, path, ValueInAssignment, context, value).flatMap(_.expression).toList
       val arrow = BlockElements.path(bounds => FlowDecorationPaths[Double](context.segment).dataArrowLeft(bounds.centerPoint),
@@ -255,7 +290,7 @@ object BeExpressionBlocks {
   private def loop(expression: BeExpression, path: BeNodePath, condition: AppShapeElement[Double], header: List[AppShapeElement[Double]],
                    role: Option[BlockRole], context: Context): Block = {
     val body = child(expression, path, BodySequence(0), context).toList
-    if context.withoutFlow then cBlock(List(header -> body), role, context)
+    if context.withoutFlow then cBlock(List(header -> body), context.block(expression, context.paints.function), role, context)
     else nested(List(FlowShape.RepetitionSplit, FlowShape.RepetitionUnion), List(Some(condition), None), List(body), role, context,
       (FlowLine.Increase(FlowShape.RepetitionSplit, FlowShape.DownUp(false)) -> Some(condition)) :: body.flatMap(_.lines) ++
         List(FlowLine.Decrease(FlowShape.RepetitionUnion) -> None))
@@ -284,7 +319,8 @@ object BeExpressionBlocks {
     }.toList
     val element =
       if context.withoutFlow then
-        BlockElements.composite(PlainColumn, children.map(block => block.expression.getOrElse(block.element)), context.config(context.paints.control))
+        BlockElements.composite(if context.snap then Stacked(SnapBlockPaths.overlap) else PlainColumn,
+          children.map(block => block.expression.getOrElse(block.element)), context.config(context.paints.control))
       else {
         val rows = children.map(block => if block.flow.nonEmpty && block.expression.nonEmpty then SequenceRow.FlowAndExpression else SequenceRow.Whole)
         val elements = children.flatMap(block => (block.flow, block.expression) match {
@@ -344,16 +380,30 @@ object BeExpressionBlocks {
       case BeExpressionReference(info @ _, value) if info.myRoleInParent.isInstanceOf[FunctionParameter] =>
         info.myRoleInParent.asInstanceOf[FunctionParameter].nr -> node(value, path / info.myRoleInParent, context, this.value(path / info.myRoleInParent))
     }.sortBy(_._1).flatMap(_._2.expression).toList
-    val name = context.text(context.localized(call.funcDef.functionTypeInfo.displayName.asLanguageMap(NamingStyle.SnakeCase)), context.paints.text)
+    val name = context.text(context.localized(call.funcDef.functionTypeInfo.displayName.asLanguageMap(NamingStyle.SnakeCase)), context.label)
     val position = call.funcDef.functionTypeInfo.displayNamePosition
     val content = BlockElements.composite(Row(context.rendering),
       parameters.take(position) ++ (name :: parameters.drop(position)), context.config(context.paints.control))
-    val output = call.funcDef.outputs.map(output => container(output.variableType)).getOrElse(BlockContainer.Unit)
-    around(output, content, context.mutedOnDrag(context.paints.function), role, context)
+    val output = context.outline(call.funcDef.outputs.fold(BeDataType.Unit)(_.variableType))
+    around(output, content, context.block(call, context.paints.function), role, context)
   }
 
   /** Literals show their own text, variables their name. */
   private def useValue(used: BeUseValue, context: Context, role: Option[BlockRole]): AppShapeElement[Double] = used.value match {
+    case literal: BeDataValueLiteral if context.snap =>
+      val slot = literal.currentType match {
+        case BeDataType.Int | BeDataType.Numeric => BlockContainer.SnapNumberSlot
+        case BeDataType.Boolean => BlockContainer.SnapPredicate
+        case _ => BlockContainer.SnapTextSlot
+      }
+      // Snap's text slots hold the text itself, as Snap's inputs write it.
+      val shown = if slot == BlockContainer.SnapTextSlot then SnapInputCodec.stripQuotes(literal.literalString) else literal.literalString
+      around(slot, context.text(shown, context.paints.text), context.paints.snapSlot, role, context)
+    case BeDataValueUnit() if context.snap =>
+      around(BlockContainer.SnapTextSlot, context.text("", context.paints.text), context.paints.snapSlot, role, context)
+    case BeUseValueReference(reference) if context.snap =>
+      around(context.outline(reference.variableType), context.text(context.localized(reference.name.asLanguageMap(NamingStyle.SnakeCase)),
+        context.label), context.block(used, context.paints.variableUse), role, context)
     case BeDataValueLiteral(text) =>
       around(BlockContainer.Literal, context.text(text, context.paints.text), context.paints.literal, role, context)
     case BeDataValueUnit() =>
@@ -364,7 +414,9 @@ object BeExpressionBlocks {
   }
 
   private def defineVariable(variable: BeDefineVariable, context: Context, role: Option[BlockRole] = None): AppShapeElement[Double] =
-    around(container(variable.variableType), context.text(context.localized(variable.name.asLanguageMap(NamingStyle.SnakeCase)),
+    if context.snap then around(context.outline(variable.variableType), context.text(context.localized(
+      variable.name.asLanguageMap(NamingStyle.SnakeCase)), context.label), context.block(variable, context.paints.variableDefinition), role, context)
+    else around(container(variable.variableType), context.text(context.localized(variable.name.asLanguageMap(NamingStyle.SnakeCase)),
       context.paints.invertedText), context.paints.variableDefinition, role, context)
 
   /** A control structure: flow-change rows with optional expressions, separated by indented bodies. */
@@ -395,29 +447,35 @@ object BeExpressionBlocks {
   }
 
   /** A Snap!-like C-block: header rows (keywords and expressions), each followed by its indented body, and a
-    * closing bar. Empty bodies keep a mouth of minimal height.
+    * closing bar. Empty bodies keep a mouth of minimal height. In Snap's look it has Snap's notches, and the last
+    * block of a body reaches with its bump into the bar below.
     */
-  private def cBlock(sections: List[(List[AppShapeElement[Double]], List[Block])], role: Option[BlockRole], context: Context): Block = {
+  private def cBlock(sections: List[(List[AppShapeElement[Double]], List[Block])], paint: BlockPaint, role: Option[BlockRole],
+                     context: Context): Block = {
     val segment = context.segment
     val arm = segment * 1.5
+    val dent = if context.snap then SnapBlockPaths.dent else 0.0
     val headers = sections.map((parts, _) => BlockElements.composite(Row(context.rendering), parts, context.config(context.paints.control)))
-    val bodies = sections.map((_, blocks) => BlockElements.composite(PlainColumn, blocks.map(_.element), context.config(context.paints.control)))
+    val bodies = sections.map((_, blocks) => BlockElements.composite(if context.snap then Stacked(SnapBlockPaths.overlap) else PlainColumn,
+      blocks.map(_.element), context.config(context.paints.control)))
     val headerSizes = headers.map(BlockElements.size)
     val bodySizes = bodies.map(BlockElements.size)
-    val headerHeights = headerSizes.map(_.height.max(segment * 2.4))
-    val bodyHeights = bodySizes.map(_.height.max(segment * 1.6))
+    val headerHeights = headerSizes.map(_.height.max(segment * 2.4) + dent)
+    // A body's last block ends in a bump reaching into the bar below.
+    val bodyHeights = bodySizes.map(size => (size.height - dent).max(segment * 1.6))
     val footer = segment * 1.2
     val width = (segment * 8 :: headerSizes.map(_.width + segment) ++ bodySizes.map(arm + _.width)).max
     val tops = headerHeights.zip(bodyHeights).scanLeft(0.0) { case (top, (header, body)) => top + header + body }
     val placedHeaders = headers.zip(headerSizes).zip(headerHeights).zip(tops).map { case (((header, size), height), top) =>
-      header -> Bounds(Point(segment / 2, top + (height - size.height) / 2), size)
+      header -> Bounds(Point(segment / 2, top + dent + (height - dent - size.height) / 2), size)
     }
     val placedBodies = bodies.zip(bodySizes).zip(headerHeights).zip(tops).map { case (((body, size), header), top) =>
       body -> Bounds(Point(arm, top + header), size)
     }
-    val size = Dimension(width, tops.last + footer)
-    val outline = BlockElements.path(bounds => cOutline(bounds, headerHeights.zip(bodyHeights), arm, footer), size,
-      context.config(context.mutedOnDrag(context.paints.function)))
+    val size = Dimension(width, tops.last + footer + dent)
+    val outline = BlockElements.path(bounds =>
+      if context.snap then SnapBlockPaths.cBlock(bounds, headerHeights.zip(bodyHeights), arm, footer)
+      else cOutline(bounds, headerHeights.zip(bodyHeights), arm, footer), size, context.config(paint))
     val content = placedHeaders ++ placedBodies
     val element = BlockElements.composite(Fixed(Bounds(Point(0.0, 0.0), size) :: content.map(_._2)),
       outline :: content.map(_._1), context.config(context.paints.control, role))
@@ -449,6 +507,11 @@ object BeExpressionBlocks {
       "повторить _ раз", "_ kez tekrarla", "gentag _ gange", "repetir _ veces")
     val repeatWhile: LanguageMap[HumanLanguage] = template("repeat while _", "wiederhole solange _", "répéter tant que _", "повторювати поки _",
       "повторять пока _", "_ olduğu sürece tekrarla", "gentag mens _", "repetir mientras _")
+    // As Snap's dictionaries (lang-xx.js) translate its `set` and `when … clicked` blocks.
+    val setTo: LanguageMap[HumanLanguage] = template("set _ to _", "setze _ auf _", "mettre _ à _", "надати _ значення _",
+      "установить _ знач. _", "_ ayarını _ yap", "sæt _ til _", "fijar _ a _")
+    val whenFlagClicked: LanguageMap[HumanLanguage] = template("when _ clicked", "Wenn _ angeklickt", "Quand _ est pressé",
+      "коли натиснуто _", "при нажатии на _", "_ tıklanınca", "når _ klikkes", "cuando se pulse _")
     val forEachIn: LanguageMap[HumanLanguage] = template("for each _ in _", "für jedes _ in _", "pour chaque _ dans _", "для кожного _ у _",
       "для каждого _ в _", "her _ için _ içinde", "for hver _ i _", "para cada _ en _")
   }

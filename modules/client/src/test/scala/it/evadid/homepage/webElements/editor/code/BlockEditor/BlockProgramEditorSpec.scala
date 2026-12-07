@@ -173,6 +173,29 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     } finally unmount()
   }
 
+  test("Snap's look offers every library block once, by Snap category, and the chosen category's only".tag(it.evadid.homepage.support.DesignDecision)) {
+    val (_, _, unmount) = editor(python("forward(10)\n"))
+    try {
+      def templates = root.querySelectorAll(".block-editor__template").length
+      val all = templates
+      val look = root.querySelector(".block-editor__toolbar select").asInstanceOf[dom.html.Select]
+      look.value = "Snap"
+      look.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("change", js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
+      val categories = (0 until root.querySelectorAll(".block-editor__categories button").length)
+        .map(root.querySelectorAll(".block-editor__categories button")(_).textContent)
+      // The turtle library: motion and pen commands, loops and branches, and the variable blocks.
+      assertEquals(categories, Seq("blockeditor-categorymotion", "blockeditor-categorypen", "blockeditor-categorycontrol",
+        "blockeditor-categoryvariables"))
+      val offered = categories.indices.map { index =>
+        click(".block-editor__categories button", index)
+        assertEquals(root.querySelectorAll(".block-editor__categories button[aria-pressed=true]")(0).textContent, categories(index))
+        templates
+      }
+      assert(offered.forall(_ > 0), offered.toString)
+      assertEquals(offered.sum, all)
+    } finally unmount()
+  }
+
   test("clicking an assignment's variable chooses among the known ones") {
     val assigned = python("x = 0\nflag = True\nx = 5\n")
     val (state, _, unmount) = editor(assigned)

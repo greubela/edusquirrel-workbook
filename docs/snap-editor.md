@@ -61,7 +61,9 @@ libraries; `Some(Set.empty)` allows no library commands. The allow-list uses res
 callables, including owner and parameter types, so aliases refer to the same command.
 Function and variable capabilities control their creation buttons as well as native blocks.
 The blocks appear in one list; `groupedPalette = true` shows them in tabs by the category Snap stores for each
-block (`SnapCodeEditorConfig.groupedBy`, read when the editor opens), with lists and the creation buttons under Variables.
+block (`SnapCodeEditorConfig.groupedBy`, read when the editor opens), arranged by
+[`SnapPalette`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapPalette.scala)
+as the block editor's Snap look is: lists and the creation buttons under Variables.
 A green-flag start is always available. Existing imported code stays in the project.
 
 `ProgrammingPermissionsGrader` independently checks the parsed program, including unused

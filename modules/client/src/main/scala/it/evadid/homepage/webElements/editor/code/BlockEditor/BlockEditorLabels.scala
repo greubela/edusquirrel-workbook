@@ -4,7 +4,8 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.vectorShapes.blocks.ControlFlowDisplay
+import it.evadid.core.datastructures.vectorShapes.blocks.{BlockLook, ControlFlowDisplay}
+import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.editing.tree.BeValueInput.Kind
 
 /** UI strings of the block editor; supply them with [[fromContent]] from a workbook renderer. */
@@ -16,6 +17,10 @@ final case class BlockEditorLabels(
     placeholders: Signal[String],
     controlFlow: Signal[String],
     controlFlowOption: ControlFlowDisplay => Signal[String],
+    look: Signal[String],
+    lookOption: BlockLook => Signal[String],
+    categories: Signal[String],
+    category: BlockCategory => Signal[String],
     editValue: Signal[String],
     apply: Signal[String],
     cancel: Signal[String],
@@ -44,6 +49,27 @@ object BlockEditorLabels {
         case ControlFlowDisplay.Hidden => text(InteractionEditorLabel.BlockEditor("FlowHidden"))
         case ControlFlowDisplay.Backgrounds => text(InteractionEditorLabel.BlockEditor("FlowBackgrounds"))
         case ControlFlowDisplay.Full => text(InteractionEditorLabel.BlockEditor("FlowFull"))
+      },
+      look = text(InteractionEditorLabel.BlockEditor("Look")),
+      lookOption = {
+        case BlockLook.Eva => text(InteractionEditorLabel.BlockEditor("LookEva"))
+        case BlockLook.Snap => text(InteractionEditorLabel.BlockEditor("LookSnap"))
+      },
+      categories = text(InteractionEditorLabel.BlockEditor("Categories")),
+      // A custom category is named in its project.
+      category = {
+        case BlockCategory.Custom(name) => Val(name)
+        case BlockCategory.Motion => text(InteractionEditorLabel.BlockEditor("CategoryMotion"))
+        case BlockCategory.Looks => text(InteractionEditorLabel.BlockEditor("CategoryLooks"))
+        case BlockCategory.Sound => text(InteractionEditorLabel.BlockEditor("CategorySound"))
+        case BlockCategory.Pen => text(InteractionEditorLabel.BlockEditor("CategoryPen"))
+        case BlockCategory.Control => text(InteractionEditorLabel.BlockEditor("CategoryControl"))
+        case BlockCategory.Sensing => text(InteractionEditorLabel.BlockEditor("CategorySensing"))
+        case BlockCategory.Operators => text(InteractionEditorLabel.BlockEditor("CategoryOperators"))
+        case BlockCategory.Variables => text(InteractionEditorLabel.BlockEditor("CategoryVariables"))
+        case BlockCategory.Lists => text(InteractionEditorLabel.BlockEditor("CategoryLists"))
+        case BlockCategory.Other => text(InteractionEditorLabel.BlockEditor("CategoryOther"))
+        case BlockCategory.Embroidery => text(InteractionEditorLabel.BlockEditor("CategoryEmbroidery"))
       },
       editValue = text(InteractionEditorLabel.BlockEditor("EditValue")),
       apply = text(InteractionEditorLabel.BlockEditor("Apply")),

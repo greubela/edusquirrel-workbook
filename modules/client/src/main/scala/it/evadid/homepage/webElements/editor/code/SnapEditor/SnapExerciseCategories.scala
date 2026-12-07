@@ -43,7 +43,7 @@ private[SnapEditor] final class SnapExerciseCategories(mountedCanvas: () => Opti
     val customCategories = spriteMorphCustomCategories
     val blockColor = spriteMorphPrototype.selectDynamic("blockColor")
     libraries.foreach { tab =>
-      val resolved = blockColor.selectDynamic(tab.color.snapKey)
+      val resolved = blockColor.selectDynamic(tab.color.xml)
       val color =
         if SnapJs.isAbsent(resolved) then blockColor.selectDynamic("other")
         else resolved

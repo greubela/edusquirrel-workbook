@@ -32,6 +32,20 @@ between blocks and drawing).
 | `BeFreeScripts` | Free scripts as uncalled `unused_code`, `unused_code_2`, … functions: `detach`, `add`, `tidy` |
 | `BeProgramStructure` | Functions/methods of the main sequence, `BeFocus` (main or a function body), known and new variables, type defaults |
 
+## Looks
+
+`BlockRenderingConfig.look` chooses how blocks look; the toolbar switches it:
+
+- **Eva** (default): shapes per data type, with the control-flow options of `BlockView` and the flowchart.
+- **Snap**: as close to Snap! as possible: [`SnapBlockPaths`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/SnapBlockPaths.scala)
+  (commands and hats whose notches and bumps interlock, rounded reporters, pointed predicates, C-blocks, white slots),
+  category colours, a green-flag hat on `main`, no control-flow drawing or placeholder rows (`BlockView.in`). The
+  library offers its blocks by category behind Snap's category buttons. Categories, their order and colours come from
+  [`SnapPalette`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapPalette.scala),
+  which the native Snap editor's grouped palette uses too. Block labels are still the program's names, not Snap's.
+
+Both looks edit through the same roles (slots, statements, values, variables).
+
 ## Drawing (core, `vectorShapes.blocks`)
 
 - `BeExpressionBlocks.program` builds an `AppShapeElement` tree: `BlockArrangement`s lay out `BlockPaths` outlines and
