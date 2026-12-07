@@ -23,14 +23,18 @@ enum ProgramStructure derives ReadWriter {
   @upickle.implicits.key("Collections") case Collections
 }
 
-/** Shared exercise rules. Text editors keep every draft; the palette offers these capabilities and a grader checks them. */
+/** Shared exercise rules. Text editors keep every draft; the palette offers these capabilities and a grader checks them.
+  * `groupedPalette` only presents them: the block palette shows its blocks in category tabs, as Snap does, instead of
+  * one list.
+  */
 final case class ProgrammingEditorConfig(
     allowedLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java),
     allowedDependencies: Seq[BeDependency] = Seq(KnownDependencies.turtle, KnownDependencies.system),
     allowedStructures: Set[ProgramStructure] = ProgramStructure.values.toSet,
     maxCommandUsage: MaxCommandUsage = MaxCommandUsage.noBounds,
     allowedCommands: Option[Set[BeCallableReference]] = None,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    groupedPalette: Boolean = false
 ) derives ReadWriter {
   require(allowedLanguages.nonEmpty && allowedLanguages.distinct.size == allowedLanguages.size,
     "An exercise needs distinct editor languages.")

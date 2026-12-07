@@ -39,4 +39,27 @@ class ProgrammingPaletteSpec extends FunSuite {
     assertEquals(selectors(config).toSet, Set("receiveGo", "bubble", "doThink", "reportURL"))
     assertEquals(selectors(config.copy(allowedDependencies = Nil)), Seq("receiveGo"))
   }
+
+  private val turtleExercise = ProgrammingEditorConfig(allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
+    allowedStructures = Set(ProgramStructure.Repeat, ProgramStructure.Operators, ProgramStructure.Variables,
+      ProgramStructure.Functions, ProgramStructure.Collections))
+
+  test("an ungrouped palette offers its blocks in one list without category tabs".tag(it.evadid.homepage.support.DesignDecision)) {
+    val native = SnapCodeEditorConfig.forProgramming(turtleExercise)
+    assertEquals(native.libraryTabs.size, 1)
+    assert(!native.parts.libraryCategories)
+  }
+
+  test("a grouped palette offers the same blocks in Snap's categories".tag(it.evadid.homepage.support.DesignDecision)) {
+    val grouped = SnapCodeEditorConfig.forProgramming(turtleExercise.copy(groupedPalette = true))
+    assert(grouped.parts.libraryCategories)
+    assertEquals(grouped.libraryTabs.flatMap(_.selectableElements.map(_.id)).toSet, selectors(turtleExercise).toSet)
+    def categoryOf(selector: String): SnapCategoryColor =
+      grouped.libraryTabs.find(_.selectableElements.exists(_.id == selector)).map(_.color).getOrElse(fail(s"$selector is missing"))
+    assertEquals(Seq("forward", "doRepeat", "bubble", "reportVariadicSum", "doSetVar", "reportNewList").map(categoryOf),
+      Seq(SnapCategoryColor.Motion, SnapCategoryColor.Control, SnapCategoryColor.Looks, SnapCategoryColor.Operators,
+        SnapCategoryColor.Variables, SnapCategoryColor.Variables))
+    val creating = grouped.libraryTabs.filter(tab => tab.includeVariableControls || tab.includeMakeBlockButton)
+    assertEquals(creating.map(_.color), Seq(SnapCategoryColor.Variables))
+  }
 }
