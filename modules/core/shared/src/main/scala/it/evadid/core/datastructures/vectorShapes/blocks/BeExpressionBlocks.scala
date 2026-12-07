@@ -90,6 +90,9 @@ object BeExpressionBlocks {
         case BeDataType.Boolean => BlockContainer.SnapPredicate
         case _ => BlockContainer.SnapReporter
       }
+    /** The outline of a node drawn as `eva` in Eva's look: in a Snap script every statement is a command. */
+    def statement(eva: BlockContainer, statement: Boolean): BlockContainer =
+      if snap && statement then BlockContainer.SnapCommand else eva
     val segment: Double = rendering.segmentSize
     def config(paint: BlockPaint, role: Option[BlockRole] = None): BlockElementConfig = BlockElementConfig(paint, rendering.font, role = role)
     def mutedOnDrag(paint: BlockPaint): BlockPaint = if muted then paints.muted else paint
@@ -216,7 +219,7 @@ object BeExpressionBlocks {
     val element = if context.snap then {
       val (label, category) = hat.getOrElse(context.localized(Keywords.whenFlagClicked).replace("_", "⚑") -> BlockCategory.Control)
       val top = around(BlockContainer.SnapHat, context.text(label, context.label), context.mutedOnDrag(context.paints.snap(category)), None, context)
-      BlockElements.composite(Stacked(SnapBlockPaths.overlap), top :: body.map(_.element), context.config(context.paints.control))
+      BlockElements.composite(Stacked(context.rendering.snapShapes.overlap), top :: body.map(_.element), context.config(context.paints.control))
     } else if context.withoutFlow then column else BlockElements.composite(PlainColumn,
       List(flowElement(FlowShape.ProgramStarter, context), column, flowElement(FlowShape.ProgramStopper, context)), context.config(context.paints.control))
     Block(element, None, None, (FlowLine.Plain(FlowShape.ProgramStarter) -> None) :: body.flatMap(_.lines) ++
@@ -271,21 +274,25 @@ object BeExpressionBlocks {
         around(BlockContainer.Unit, content, context.mutedOnDrag(context.paints.function), role, context), context)
     case definition: BeDefineFunction =>
       val source = it.evadid.vm.conversion.ProgrammingStateConverter.fragment(definition, it.evadid.core.datastructures.language.AppLanguage.Python, English).replaceAll("\n", "")
-      single(FlowShape.Empty, around(BlockContainer.Rectangle, context.text(source, context.paints.text), context.paints.control,
+      single(FlowShape.Empty, around(context.statement(BlockContainer.Rectangle, isStatement(role, path)), context.text(source, context.paints.text), context.paints.control,
         role, context), context)
     case BeSingleLineComment(comment) =>
-      single(FlowShape.Directed(true, false), around(BlockContainer.Comment, context.text(context.localized(comment), context.paints.text),
+      single(FlowShape.Directed(true, false), around(context.statement(BlockContainer.Comment, isStatement(role, path)), context.text(context.localized(comment), context.paints.text),
         context.mutedOnDrag(context.paints.control), role, context), context)
     case unparsable: BeExpressionUnparsable =>
-      single(FlowShape.Empty, errorBox(unparsable.originalSource, role, context), context)
+      single(FlowShape.Empty, errorBox(unparsable.originalSource, role, path, context), context)
     case unsupported: BeExpressionUnsupported =>
-      single(FlowShape.Directed(true, false), errorBox(unsupported.originalSource, role, context), context)
+      single(FlowShape.Directed(true, false), errorBox(unsupported.originalSource, role, path, context), context)
     case other =>
-      single(FlowShape.Directed(true, false), errorBox(other.getClass.getSimpleName, role, context), context)
+      single(FlowShape.Directed(true, false), errorBox(other.getClass.getSimpleName, role, path, context), context)
   }
 
-  private def errorBox(source: String, role: Option[BlockRole], context: Context): AppShapeElement[Double] =
-    around(BlockContainer.Rectangle, context.text(source, context.paints.text), context.paints.error, role, context)
+  /** Whether the node at `path` is a statement: one of a sequence, or a library template's (drawn as the program). */
+  private def isStatement(role: Option[BlockRole], path: BeNodePath): Boolean =
+    role.exists(_.isInstanceOf[BlockRole.Statement]) || path == BeNodePath.root
+
+  private def errorBox(source: String, role: Option[BlockRole], path: BeNodePath, context: Context): AppShapeElement[Double] =
+    around(context.statement(BlockContainer.Rectangle, isStatement(role, path)), context.text(source, context.paints.text), context.paints.error, role, context)
 
   private def loop(expression: BeExpression, path: BeNodePath, condition: AppShapeElement[Double], header: List[AppShapeElement[Double]],
                    role: Option[BlockRole], context: Context): Block = {
@@ -319,7 +326,7 @@ object BeExpressionBlocks {
     }.toList
     val element =
       if context.withoutFlow then
-        BlockElements.composite(if context.snap then Stacked(SnapBlockPaths.overlap) else PlainColumn,
+        BlockElements.composite(if context.snap then Stacked(context.rendering.snapShapes.overlap) else PlainColumn,
           children.map(block => block.expression.getOrElse(block.element)), context.config(context.paints.control))
       else {
         val rows = children.map(block => if block.flow.nonEmpty && block.expression.nonEmpty then SequenceRow.FlowAndExpression else SequenceRow.Whole)
@@ -384,7 +391,8 @@ object BeExpressionBlocks {
     val position = call.funcDef.functionTypeInfo.displayNamePosition
     val content = BlockElements.composite(Row(context.rendering),
       parameters.take(position) ++ (name :: parameters.drop(position)), context.config(context.paints.control))
-    val output = context.outline(call.funcDef.outputs.fold(BeDataType.Unit)(_.variableType))
+    // In a Snap script every statement is a command.
+    val output = context.outline(if context.snap && isStatement(role, path) then BeDataType.Unit else call.funcDef.outputs.fold(BeDataType.Unit)(_.variableType))
     around(output, content, context.block(call, context.paints.function), role, context)
   }
 
@@ -447,39 +455,58 @@ object BeExpressionBlocks {
   }
 
   /** A Snap!-like C-block: header rows (keywords and expressions), each followed by its indented body, and a
-    * closing bar. Empty bodies keep a mouth of minimal height. In Snap's look it has Snap's notches, and the last
-    * block of a body reaches with its bump into the bar below.
+    * closing bar. Empty bodies keep a mouth of minimal height. In Snap's look it is Snap's C-block.
     */
   private def cBlock(sections: List[(List[AppShapeElement[Double]], List[Block])], paint: BlockPaint, role: Option[BlockRole],
                      context: Context): Block = {
+    val headers = sections.map((parts, _) => BlockElements.composite(Row(context.rendering), parts, context.config(context.paints.control)))
+    val bodies = sections.map((_, blocks) => BlockElements.composite(if context.snap then Stacked(context.rendering.snapShapes.overlap) else PlainColumn,
+      blocks.map(_.element), context.config(context.paints.control)))
+    val (size, placed, outline) =
+      if context.snap then snapCLayout(headers, bodies, context) else evaCLayout(headers, bodies, context)
+    val content = headers.zip(placed.take(headers.size)) ++ bodies.zip(placed.drop(headers.size))
+    val drawn = BlockElements.path(outline, size, context.config(paint))
+    val element = BlockElements.composite(Fixed(Bounds(Point(0.0, 0.0), size) :: content.map(_._2)),
+      drawn :: content.map(_._1), context.config(context.paints.control, role))
+    Block(element, None, None, Nil)
+  }
+
+  private type CLayout = (Dimension[Double], List[Bounds[Double]], Bounds[Double] => SvgPathBuilder[Double])
+
+  /** Size, bounds of the headers then of the bodies, and outline of an Eva C-block. */
+  private def evaCLayout(headers: List[AppShapeElement[Double]], bodies: List[AppShapeElement[Double]], context: Context): CLayout = {
     val segment = context.segment
     val arm = segment * 1.5
-    val dent = if context.snap then SnapBlockPaths.dent else 0.0
-    val headers = sections.map((parts, _) => BlockElements.composite(Row(context.rendering), parts, context.config(context.paints.control)))
-    val bodies = sections.map((_, blocks) => BlockElements.composite(if context.snap then Stacked(SnapBlockPaths.overlap) else PlainColumn,
-      blocks.map(_.element), context.config(context.paints.control)))
     val headerSizes = headers.map(BlockElements.size)
     val bodySizes = bodies.map(BlockElements.size)
-    val headerHeights = headerSizes.map(_.height.max(segment * 2.4) + dent)
-    // A body's last block ends in a bump reaching into the bar below.
-    val bodyHeights = bodySizes.map(size => (size.height - dent).max(segment * 1.6))
+    val headerHeights = headerSizes.map(_.height.max(segment * 2.4))
+    val bodyHeights = bodySizes.map(_.height.max(segment * 1.6))
     val footer = segment * 1.2
     val width = (segment * 8 :: headerSizes.map(_.width + segment) ++ bodySizes.map(arm + _.width)).max
     val tops = headerHeights.zip(bodyHeights).scanLeft(0.0) { case (top, (header, body)) => top + header + body }
-    val placedHeaders = headers.zip(headerSizes).zip(headerHeights).zip(tops).map { case (((header, size), height), top) =>
-      header -> Bounds(Point(segment / 2, top + dent + (height - dent - size.height) / 2), size)
+    val placedHeaders = headerSizes.zip(headerHeights).zip(tops).map { case ((size, height), top) =>
+      Bounds(Point(segment / 2, top + (height - size.height) / 2), size)
     }
-    val placedBodies = bodies.zip(bodySizes).zip(headerHeights).zip(tops).map { case (((body, size), header), top) =>
-      body -> Bounds(Point(arm, top + header), size)
-    }
-    val size = Dimension(width, tops.last + footer + dent)
-    val outline = BlockElements.path(bounds =>
-      if context.snap then SnapBlockPaths.cBlock(bounds, headerHeights.zip(bodyHeights), arm, footer)
-      else cOutline(bounds, headerHeights.zip(bodyHeights), arm, footer), size, context.config(paint))
-    val content = placedHeaders ++ placedBodies
-    val element = BlockElements.composite(Fixed(Bounds(Point(0.0, 0.0), size) :: content.map(_._2)),
-      outline :: content.map(_._1), context.config(context.paints.control, role))
-    Block(element, None, None, Nil)
+    val placedBodies = bodySizes.zip(headerHeights).zip(tops).map { case ((size, header), top) => Bounds(Point(arm, top + header), size) }
+    (Dimension(width, tops.last + footer), placedHeaders ++ placedBodies, cOutline(_, headerHeights.zip(bodyHeights), arm, footer))
+  }
+
+  /** Snap's C-block (`SyntaxElementMorph.fixLayout`): each header line, then its C-slot reaching to the right edge and
+    * holding its blocks a corner below its top; the last block's bump covers the arm below.
+    */
+  private def snapCLayout(headers: List[AppShapeElement[Double]], bodies: List[AppShapeElement[Double]], context: Context): CLayout = {
+    val shapes = context.rendering.snapShapes
+    val headerSizes = headers.map(BlockElements.size)
+    val bodySizes = bodies.map(BlockElements.size)
+    val slotHeights = bodySizes.map(size => if size.height > 0 then size.height + shapes.corner else shapes.emptySlotHeight)
+    val headerTops = headerSizes.zip(slotHeights).scanLeft(shapes.commandBefore.height) { case (top, (header, slot)) => top + header.height + slot }
+    val slotTops = headerTops.zip(headerSizes).map((top, header) => top + header.height)
+    val width = (shapes.minimumCommandWidth ::
+      headerSizes.map(shapes.commandBefore.width + _.width + shapes.commandAfter.width) ++
+      bodySizes.map(size => (size.width + shapes.cSlotPadding * 2).max(shapes.minimumSlotWidth) + shapes.labelPadding)).max
+    val placedHeaders = headerSizes.zip(headerTops).map((size, top) => Bounds(Point(shapes.commandBefore.width, top), size))
+    val placedBodies = bodySizes.zip(slotTops).map((size, top) => Bounds(Point(shapes.arm, top + shapes.corner), size))
+    (Dimension(width, headerTops.last + shapes.footer), placedHeaders ++ placedBodies, shapes.cBlock(_, slotTops.zip(slotHeights)))
   }
 
   private def cOutline(bounds: Bounds[Double], sections: List[(Double, Double)], arm: Double, footer: Double): SvgPathBuilder[Double] = {

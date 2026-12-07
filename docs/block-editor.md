@@ -37,12 +37,15 @@ between blocks and drawing).
 `BlockRenderingConfig.look` chooses how blocks look; the toolbar switches it:
 
 - **Eva** (default): shapes per data type, with the control-flow options of `BlockView` and the flowchart.
-- **Snap**: as close to Snap! as possible: [`SnapBlockPaths`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/SnapBlockPaths.scala)
-  (commands and hats whose notches and bumps interlock, rounded reporters, pointed predicates, C-blocks, white slots),
-  category colours, a green-flag hat on `main`, no control-flow drawing or placeholder rows (`BlockView.in`). The
+- **Snap**: Snap!'s shapes 1:1: [`SnapBlockPaths`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/SnapBlockPaths.scala)
+  follows the outlines and paddings of Snap's `blocks.js` (commands and hats whose notches and bumps interlock,
+  reporters, predicates, C-slots, input slots), scaled by the font size over Snap's 10px. Every statement of a script
+  is a command, whatever it returns. Category colours, a green-flag hat on `main`, no control-flow drawing or
+  placeholder rows (`BlockView.in`). The
   library offers its blocks by category behind Snap's category buttons. Categories, their order and colours come from
   [`SnapPalette`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapPalette.scala),
-  which the native Snap editor's grouped palette uses too. Block labels are still the program's names, not Snap's.
+  which the native Snap editor's grouped palette uses too. Labels are those of Eva's look, not Snap's block texts
+  (a deliberate choice: only the shapes follow Snap).
 
 Both looks edit through the same roles (slots, statements, values, variables).
 

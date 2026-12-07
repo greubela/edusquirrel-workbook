@@ -20,6 +20,8 @@ final case class BlockRenderingConfig(
     look: BlockLook = BlockLook.Eva
 ) {
   lazy val paints: BlockPaints = BlockPaints(palette, segmentSize * flowStrokeFraction, segmentSize / 6)
+  /** Snap's shapes at the scale of the font: Snap labels its blocks at 10px per unit of its scale. */
+  lazy val snapShapes: SnapBlockPaths = SnapBlockPaths(font.sizeInPx / 10)
 }
 
 /** How blocks look. */
