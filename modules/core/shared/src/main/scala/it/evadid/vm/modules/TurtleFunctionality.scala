@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.*
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
-import it.evadid.vm.types.BeDataType.{Numeric, String as Text, Unit as UnitType}
+import it.evadid.vm.types.BeDataType.{AnyType, Numeric, String as Text, Unit as UnitType}
 
 /** One turtle operation: its canonical `name`; its `parameters` when programs call it as a method of the turtle library
   * (stitches are only drawn); and how a call's arguments make its drawing command (`decode`). How languages write it
@@ -40,6 +40,14 @@ object TurtleFunctionality {
     texts.headOption.orElse(Option.when(numbers.size >= 3)(
       numbers.take(3).map(part => numeric.toDouble(part).toInt).mkString("rgb(", ",", ")"))).map(Color(_))
 
+  /** A text, or a number written as Python's `str` writes it (a whole number without decimals). */
+  private val write: TurtleOperation.Decode = [T] => (numbers: Seq[T], texts: Seq[String], numeric: Fractional[T]) =>
+    (numbers.map(numeric.toDouble), texts) match {
+      case (Seq(number), Nil) => Some(Write(if number.isWhole && math.abs(number) < 1e15 then number.toLong.toString else number.toString))
+      case (Nil, Seq(text)) => Some(Write(text))
+      case _ => None
+    }
+
   /** Stitches keep their arguments verbatim. */
   private def stitch(mode: TurtleStitchMode): TurtleOperation.Decode =
     [T] => (numbers: Seq[T], texts: Seq[String], _: Fractional[T]) => Some(Stitch(mode, numbers, texts))
@@ -68,6 +76,7 @@ object TurtleFunctionality {
     TurtleOperation("hideturtle", method(), none(HideTurtle)),
     TurtleOperation("reset", method(), none(Reset)),
     TurtleOperation("clear", method(), none(Clear)),
+    TurtleOperation("write", method("text" -> AnyType), write),
     TurtleOperation("towards", None, two([T] => (x: T, y: T) => Towards(x, y))),
     TurtleOperation("arc_left", None, two([T] => (radius: T, extent: T) => ArcLeft(radius, extent))),
     TurtleOperation("arc_right", None, two([T] => (radius: T, extent: T) => ArcRight(radius, extent))),

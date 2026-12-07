@@ -111,6 +111,13 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     assert(graph.title.trim.nonEmpty, "a blank caption falls back to a default title")
   }
 
+  test("texts the turtle wrote are shown where it wrote them") {
+    val graph = new Graph
+    val written = TurtleJsxGraphRenderer.buildScene(Seq(TurtleCommand.Forward(10.0), TurtleCommand.Write[Double]("Ende")), Nil)
+    graph.renderScene(written, "Your drawing")
+    assertEquals(graph.ofKind("text").map(text => (graph.coords(text), text.parents(2).asInstanceOf[String])), List((Point(10.0, 0.0), "Ende")))
+  }
+
   test("mounting multiple scenes passes distinct DOM containers and frees their own boards") {
     val graph = new Graph
     withHost(graph) { host =>

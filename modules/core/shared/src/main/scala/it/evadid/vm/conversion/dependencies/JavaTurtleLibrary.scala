@@ -20,7 +20,8 @@ private[vm] object JavaTurtleLibrary {
   def methodName(method: BeDefineFunction): String = TurtleIntrinsics.javaName(TurtleFunctionality.operationOf(method))
 
   private def javaType(dataType: BeDataType): String =
-    if dataType == BeDataType.Boolean then "boolean" else if dataType == BeDataType.String then "String" else "double"
+    if dataType == BeDataType.Boolean then "boolean" else if dataType == BeDataType.String then "String"
+    else if dataType == BeDataType.AnyType then "Object" else "double"
 
   /** Statements for the turtle methods that move or turn; the others only change settings. */
   private def body(method: BeDefineFunction): String = {
@@ -44,8 +45,9 @@ private[vm] object JavaTurtleLibrary {
       case "showturtle" => "turtleVisible = true;\n    repaint();"
       case "hideturtle" => "turtleVisible = false;\n    repaint();"
       case "speed" => s"animationSpeed = ${inputs.head} >= 0.5 && ${inputs.head} < 10.5 ? (int) Math.rint(${inputs.head}) : 0;"
-      case "clear" => "marks.clear();\n    repaint();"
-      case "reset" => "marks.clear();\n    posX = 0;\n    posY = 0;\n    heading = 0;\n    penIsDown = true;\n    penColor = java.awt.Color.BLACK;\n    penWidth = 1;\n    turtleVisible = true;\n    animationSpeed = 3;\n    repaint();"
+      case "clear" => "marks.clear();\n    labels.clear();\n    repaint();"
+      case "write" => s"labels.add(new Label(posX, posY, String.valueOf(${inputs.head}), penColor));\n    repaint();"
+      case "reset" => "marks.clear();\n    labels.clear();\n    posX = 0;\n    posY = 0;\n    heading = 0;\n    penIsDown = true;\n    penColor = java.awt.Color.BLACK;\n    penWidth = 1;\n    turtleVisible = true;\n    animationSpeed = 3;\n    repaint();"
       case other => throw IllegalArgumentException(s"No Java turtle implementation for $other")
     }
   }
@@ -58,6 +60,8 @@ private[vm] object JavaTurtleLibrary {
   private val support =
     """private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
       |private static final java.util.List<Mark> marks = new java.util.concurrent.CopyOnWriteArrayList<>();
+      |private record Label(double x, double y, String text, java.awt.Color color) {}
+      |private static final java.util.List<Label> labels = new java.util.concurrent.CopyOnWriteArrayList<>();
       |private static double posX = 0;
       |private static double posY = 0;
       |private static double heading = 0;
@@ -145,6 +149,10 @@ private[vm] object JavaTurtleLibrary {
       |                    if (mark.dot()) drawing.fill(new java.awt.geom.Ellipse2D.Double(centerX + mark.x1() - mark.width() / 2,
       |                        centerY - mark.y1() - mark.width() / 2, mark.width(), mark.width()));
       |                    else drawing.draw(new java.awt.geom.Line2D.Double(centerX + mark.x1(), centerY - mark.y1(), centerX + mark.x2(), centerY - mark.y2()));
+      |                }
+      |                for (Label label : labels) {
+      |                    drawing.setColor(label.color());
+      |                    drawing.drawString(label.text(), (float) (centerX + label.x()), (float) (centerY - label.y()));
       |                }
       |                if (turtleVisible) {
       |                    double angle = Math.toRadians(heading);

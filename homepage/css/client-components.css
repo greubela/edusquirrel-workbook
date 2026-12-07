@@ -17,6 +17,7 @@
 .turtle-gradig-panel .turtle-line--current { stroke: var(--color-accent-strong); stroke-width: calc(var(--space-xs) * 1.6); }
 .turtle-gradig-panel .turtle-line--upcoming { stroke: var(--color-gray-4); stroke-opacity: 0.45; }
 .turtle-gradig-panel .turtle-marker { fill: var(--color-accent-strong); stroke: var(--color-surface-base); stroke-width: 2px; }
+.turtle-gradig-panel .turtle-text { color: var(--color-text-primary); font-size: 0.85rem; pointer-events: none; }
 
 .turtle-gradig-panel .turtle-point {
     fill: var(--color-accent-error);

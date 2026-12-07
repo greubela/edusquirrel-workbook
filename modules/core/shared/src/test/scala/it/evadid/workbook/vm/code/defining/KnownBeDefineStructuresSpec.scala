@@ -112,7 +112,7 @@ class KnownBeDefineStructuresSpec extends FunSuite {
 
   test("the offered Turtle dependency contains only real Python turtle commands") {
     val pythonApi = Set("forward", "backward", "left", "right", "penup", "pendown", "circle", "goto",
-      "setheading", "speed", "color", "pensize", "home", "setx", "sety", "dot", "showturtle", "hideturtle", "reset", "clear")
+      "setheading", "speed", "color", "pensize", "home", "setx", "sety", "dot", "showturtle", "hideturtle", "reset", "clear", "write")
     val names = turtleClass.methods.map(_.functionTypeInfo.displayName.universalInterpretation()).map {
       case "pen_up" => "penup"
       case "pen_down" => "pendown"

@@ -37,6 +37,7 @@ sealed trait TurtleCommand[+T] derives ReadWriter {
     case Clear => TurtleFunctionality.name("clear")
     case Circle(_, _, _) => TurtleFunctionality.name("circle")
     case Color(_) => TurtleFunctionality.name("color")
+    case Write(_) => TurtleFunctionality.name("write")
   }
 
   /** Derived argument views for VM observation/formatting, never separately stored state. */
@@ -63,6 +64,7 @@ sealed trait TurtleCommand[+T] derives ReadWriter {
 
   def stringArgs: Seq[String] = this match {
     case Color(color) => Seq(color)
+    case Write(text) => Seq(text)
     case Stitch(_, _, text) => text
     case Unsupported(_, _, text) => text
     case _ => Nil
@@ -94,6 +96,7 @@ sealed trait TurtleCommand[+T] derives ReadWriter {
     case Clear => Clear
     case Circle(radius, extent, steps) => Circle(convert(radius), extent.map(convert), steps.map(convert))
     case Color(color) => Color(color)
+    case Write(text) => Write(text)
     case Stitch(mode, numeric, text) => Stitch(mode, numeric.map(convert), text)
     case Unsupported(entityName, numeric, text) => Unsupported(entityName, numeric.map(convert), text)
   }
@@ -174,6 +177,9 @@ object TurtleCommand {
   case class Circle[+T](radius: T, extent: Option[T] = None, steps: Option[T] = None) extends TurtleCommand[T] derives ReadWriter
   @upickle.implicits.key("Color")
   case class Color[+T](color: String) extends TurtleCommand[T] derives ReadWriter
+  /** Writes `text` at the turtle's position, which stays unchanged. */
+  @upickle.implicits.key("Write")
+  case class Write[+T](text: String) extends TurtleCommand[T] derives ReadWriter
   /** Parameters are retained verbatim; the preview currently applies only the stitch mode. */
   @upickle.implicits.key("Stitch")
   case class Stitch[+T](mode: TurtleStitchMode, numeric: Seq[T] = Nil, text: Seq[String] = Nil) extends TurtleCommand[T] derives ReadWriter

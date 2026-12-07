@@ -80,6 +80,8 @@ private[vm] object LibraryStubs {
       |    pass
       |def clear():
       |    pass
+      |def write(arg, move=False, align="left", font=None):
+      |    pass
       |def position():
       |    pass
       |def heading():

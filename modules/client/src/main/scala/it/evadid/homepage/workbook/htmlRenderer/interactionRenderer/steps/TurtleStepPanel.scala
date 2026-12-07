@@ -76,7 +76,8 @@ object TurtleStepPanel {
     } ++ upcoming.map(movement => RenderedLine(movement.start, movement.end, LineResult.Upcoming, movement.jump))
     val angles = TurtleGraphic.TurtleGraphicProgram(commands.take(step)).renderAngles.map(angle =>
       RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter))
-    Scene(lines, angles, Some(drawn.lastOption.fold(Point(0.0, 0.0))(_.end)))
+    Scene(lines, angles, Some(drawn.lastOption.fold(Point(0.0, 0.0))(_.end)),
+      texts = TurtleGraphic.TurtleGraphicProgram(commands.take(step)).renderLabels)
   }
 
   def describe(command: TurtleCommand[Double]): String = {
