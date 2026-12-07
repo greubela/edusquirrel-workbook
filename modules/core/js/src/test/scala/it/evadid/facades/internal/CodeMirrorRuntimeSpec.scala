@@ -233,6 +233,34 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     }
   }
 
+  test("a theme change keeps the editor, its text, selection and undo history") {
+    withLibraries { libs =>
+      val themed = host()
+      themed.setAttribute("data-editor-theme", "light")
+      val parent = themed.appendChild(dom.document.createElement("div")).asInstanceOf[dom.Element]
+      val handle = editor(parent, "class A {}", "java")
+      val view = viewIn(libs, parent)
+      def dark: Boolean = view.state.facet(libs.EditorView.darkTheme).asInstanceOf[Boolean]
+      edit(view, 0, 0, "// edited\n")
+      select(view, 5, 5)
+      assert(!dark)
+      themed.setAttribute("data-editor-theme", "dark")
+      tick().flatMap { _ =>
+        assert(dark, "the editor follows the theme")
+        themed.setAttribute("data-editor-theme", "light")
+        tick()
+      }.map { _ =>
+        assert(!dark)
+        assert(viewIn(libs, parent) eq view, "a theme change does not rebuild the editor")
+        assertEquals(handle.getDoc(), "// edited\nclass A {}")
+        assertEquals(view.state.selection.main.anchor.asInstanceOf[Int], 5)
+        assert(CodeMirrorSuite.undo(libs, view), "the edit before the theme changes can be undone")
+        assertEquals(handle.getDoc(), "class A {}")
+        handle.destroy()
+      }
+    }
+  }
+
   test("languages select their parser and unknown languages fall back to Python") {
     withLibraries { libs =>
       def tree(language: String, doc: String): String = {

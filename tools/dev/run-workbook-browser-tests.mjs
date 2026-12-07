@@ -52,7 +52,7 @@ async function run(file) {
 const seconds = {
   'snap-language': 60, 'account-session': 42, 'program-errors': 40, 'monks-workbook-solution': 33,
   'block-editor': 33, 'codemirror-loading': 32, 'monks-workbook': 32, 'main-flags': 28, 'code-display': 28,
-  'multi-module-editing': 23, 'gdp-deployed-answer': 23, 'java-method-editing': 20, 'startup-loading': 18,
+  'multi-module-editing': 23, 'gdp-deployed-answer': 23, 'java-method-editing': 10, 'startup-loading': 18,
   'project-import': 13, 'snap-conversion': 12, 'text-input-feedback': 12, 'java-editor-appearance': 12,
   'codemirror-flowchart': 11, 'worker-execution': 11
 };
