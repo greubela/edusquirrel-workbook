@@ -31,7 +31,7 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 
 - Unified programming exercises derive their palette from `ProgrammingEditorConfig`: dependencies, permitted callables and language structures. `SnapCodeEditorConfig.forProgramming` maps these rules to supported native blocks. `forPalette` remains for standalone editors and the separate sorting interaction.
 - Presentation belongs in `homepage/css/editors.css` and shared CSS.
-- Review bundled `gui.js` category/layout patches when upgrading Snap.
+- Review bundled `gui.js` category/layout patches when upgrading Snap; exercise tabs keep their registration order (Snap sorts custom categories alphabetically).
 - Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.
 
 ## Exercise permissions and palette

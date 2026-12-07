@@ -82,7 +82,7 @@ case class SnapCodeEditorConfig(
     if !groupByCategory then this
     else
       val variables = SnapCategoryColor.Variables.snapKey
-      // Snap's palette shows lists (objects.js: `if (cat === 'lists') {cat = 'variables'; }`) and other under Variables.
+      // Snap's palette shows lists (adjustedObjects.js: `if (cat === 'lists') {cat = 'variables'; }`) and other under Variables.
       def paletteCategory(block: LibraryBlock): String =
         categoryOf(block.id).filterNot(Set("lists", "other")).getOrElse(variables)
       val blocks = libraryTabs.flatMap(_.selectableElements).distinctBy(_.id)
