@@ -43,6 +43,18 @@ object WorkbookContent {
     }
   }
 
+  /** Several contents shown one after another, e.g. the explanations of all options of a choice. */
+  @upickle.implicits.key("CombinedContent")
+  case class CombinedContent(parts: Seq[WorkbookContent]) extends WorkbookContent derives ReadWriter {
+    override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] =
+      Future.sequence(parts.map(_.getInLanguage(resolver))).map(_.mkString(CombinedContent.separator))
+  }
+
+  object CombinedContent {
+    /** Between the texts of the parts when shown as one text. */
+    val separator: String = "\n\n"
+  }
+
   @upickle.implicits.key("IdBasedContent")
   case class IdBasedContent(id: LanguageMapContentId) extends WorkbookContent derives ReadWriter {
     override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] = {

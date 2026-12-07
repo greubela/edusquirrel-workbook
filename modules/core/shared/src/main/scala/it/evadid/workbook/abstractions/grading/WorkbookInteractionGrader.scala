@@ -104,7 +104,7 @@ object WorkbookInteractionGrader {
   lazy val knownCodecs: Seq[Codec[? <: WorkbookInteractionGrader[?, ?]]] = List(CommandUsageGrader.codec, ProgrammingPermissionsGrader.codec, ChoiceGrader.codec, ReorderCodeGrader.codec,
     ReorderMapIdGrader.codec, TableCellGrader.codec, SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec,
     ProgramStructureGrader.codec, TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, MatchingGrader.codec,
-    MailSortingGrader.codec, MailLinkCheckGrader.codec)
+    MailSortingGrader.codec, MailLinkCheckGrader.codec, it.evadid.workbook.interactions.basic.TextAnswerGrader.codec)
 
   given [T, A]: ReadWriter[WorkbookInteractionGrader[T, A]] =
     readWriter(knownCodecs.map(_.asInstanceOf[Codec[? <: WorkbookInteractionGrader[T, A]]])*)

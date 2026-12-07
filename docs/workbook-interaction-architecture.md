@@ -118,7 +118,11 @@ Permission diagnostics alone do not establish task completion and are excluded f
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without
-flattening the saved model to strings. Grader codecs are registered in the interaction's
+flattening the saved model to strings. Optional explanations say why an option is right or wrong
+(`WorkbookContentChoiceInteraction.explanations`, rules in `ChoiceGrader`); several are shown as one
+`WorkbookContent.CombinedContent`. A `TextInteraction` with a `TextCheck` is checked on request against accepted
+spellings by the same rule as table cells (`AcceptedAnswers`). Without explanations or a check, the definitions and
+grader identities are those written before these options existed, so saved checks of deployed workbooks stay valid. Grader codecs are registered in the interaction's
 `InteractionFormat`. Feedback is recorded per answer, independently of display language;
 a language change reuses it and merges feedback translations. Request rules are in
 [state and serialization](state-and-serialization.md#answer-state-and-sessions).

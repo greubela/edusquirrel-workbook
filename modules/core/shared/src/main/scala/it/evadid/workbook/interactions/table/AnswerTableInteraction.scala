@@ -75,7 +75,7 @@ case class AnswerTableInteraction(elementId: String, caption: LanguageMapContent
   /** Indices of the filled editable cells whose value is not accepted. */
   override def wrongParts(answer: TableAnswer): Set[Int] =
     editableCells.zip(answer.values).zipWithIndex.collect { case ((cell, value), index)
-      if value.trim.nonEmpty && cell.expected.exists(expected => !TableCellGrader.accepts(expected, value)) => index }.toSet
+      if value.trim.nonEmpty && cell.expected.exists(expected => !it.evadid.workbook.abstractions.grading.AcceptedAnswers.accepts(expected, value)) => index }.toSet
 
   def isAnswered(answer: TableAnswer): Boolean = {
     checked(answer)

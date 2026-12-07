@@ -8,6 +8,7 @@
 .instruction-task { --instruction-accent: var(--color-accent-primary); }
 .instruction-hint { --instruction-accent: var(--color-text-muted-light); }
 .instruction-safety { --instruction-accent: var(--color-accent-error); }
+.instruction-todo { --instruction-accent: var(--editor-warning-border); }
 
 .exercise-instruction {
     border-left: var(--space-sm) solid var(--instruction-accent);
