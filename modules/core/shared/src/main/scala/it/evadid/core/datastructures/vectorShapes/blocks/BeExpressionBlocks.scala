@@ -20,6 +20,7 @@ import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
+import it.evadid.vm.conversion.snapexpression.SnapInputCodec
 import it.evadid.workbook.interactions.programming.state.snap.SnapPalette
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
 
@@ -395,7 +396,9 @@ object BeExpressionBlocks {
         case BeDataType.Boolean => BlockContainer.SnapPredicate
         case _ => BlockContainer.SnapTextSlot
       }
-      around(slot, context.text(literal.literalString, context.paints.text), context.paints.snapSlot, role, context)
+      // Snap's text slots hold the text itself, as Snap's inputs write it.
+      val shown = if slot == BlockContainer.SnapTextSlot then SnapInputCodec.stripQuotes(literal.literalString) else literal.literalString
+      around(slot, context.text(shown, context.paints.text), context.paints.snapSlot, role, context)
     case BeDataValueUnit() if context.snap =>
       around(BlockContainer.SnapTextSlot, context.text("", context.paints.text), context.paints.snapSlot, role, context)
     case BeUseValueReference(reference) if context.snap =>

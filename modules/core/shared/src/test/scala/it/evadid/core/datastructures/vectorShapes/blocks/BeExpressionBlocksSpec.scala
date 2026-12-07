@@ -54,6 +54,19 @@ class BeExpressionBlocksSpec extends FunSuite {
     assert(BlockElements.roles(laidOut(BlockView(SlotDisplay.Hidden))).forall(!_._1.isInstanceOf[BlockRole.Slot]))
   }
 
+  private def snapLook(view: BlockView) =
+    BlockElements.layout(BeExpressionBlocks.program(program, view, BlockRenderingConfig(look = BlockLook.Snap)))
+
+  test("Snap's look offers the same slots, statements, values and variables to edit as Eva's") {
+    def roles(rendered: AppElementRendered[Double]) = BlockElements.roles(rendered).map(_._1).toSet
+    assertEquals(roles(snapLook(BlockView())), roles(laidOut(BlockView(controlFlow = ControlFlowDisplay.Hidden))))
+  }
+
+  test("Snap's look draws neither control flow nor placeholder rows".tag(it.evadid.workbook.support.DesignDecision)) {
+    assertEquals(snapLook(BlockView(SlotDisplay.Always, ControlFlowDisplay.Full)).outerBounds,
+      snapLook(BlockView(SlotDisplay.OnDrop, ControlFlowDisplay.Hidden)).outerBounds)
+  }
+
   test("placeholders show where a dragged block may go") {
     val slots = BeProgramEditing.slots(program)
     val highlight = BlockHighlight(dragging = true, accepting = slots.take(2).toSet, destination = slots.headOption)
