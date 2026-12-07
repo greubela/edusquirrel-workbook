@@ -57,7 +57,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     assertEquals(route(relation, upper, upper), None)
   }
 
-  test("the generated Turtle library is a read-only box; an edited copy is clickable") {
+  test("the generated Turtle library is a read-only box, and so is an edited copy, which is that library") {
     // As in a downloaded project, which adds the library's class after the program.
     val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode + "\n\n" +
       it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
@@ -82,10 +82,10 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
 
       program.set(ProgrammingStateTextBased.fromRaw(source.replace("move(distance);", "move(2 * distance);"), Java))
-      assertEquals(boxes.size, 2, "the edited copy replaces the library's box")
-      assert(!turtle.classList.contains("uml-class--library"))
-      assert(turtle.querySelectorAll("button").length > 1)
-      assertEquals(dom.document.querySelectorAll(".spec-footer").length, 2)
+      assertEquals(boxes.size, 2, "the edited copy is the library (KnownDependencies.ofJavaClass)")
+      assert(turtle.classList.contains("uml-class--library"))
+      assertEquals(turtle.querySelectorAll("button.uml-entry").length, 0)
+      assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
     } finally unmount()
   }
 
