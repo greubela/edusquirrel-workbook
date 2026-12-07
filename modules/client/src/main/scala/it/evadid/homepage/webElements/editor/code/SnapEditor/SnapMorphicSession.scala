@@ -49,9 +49,10 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     canvas => for world <- resources.now().editorWorld; ide <- resources.now().editor do layoutEditor(world, ide, canvas))
 
   override def renderEditorInto(project: Var[Option[ProgrammingStateSnapStructured]], canvas: Canvas,
-      config: SnapCodeEditorConfig)(using owner: Owner): Unit =
+      requestedConfig: SnapCodeEditorConfig)(using owner: Owner): Unit =
     Snap.useLanguage(humanLanguage.now())
     stopEditorSession()
+    val config = requestedConfig.groupedBy(primitiveCategory)
     resources.update(_.copy(mountedCanvas = Some(canvas), mountedConfig = Some(config)))
     require(canvas.isConnected, "Snap's interactive canvas must be mounted before WorldMorph is created")
     SnapCanvasLayout.size(canvas, config)

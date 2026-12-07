@@ -46,20 +46,24 @@ class ProgrammingPaletteSpec extends FunSuite {
 
   test("an ungrouped palette offers its blocks in one list without category tabs".tag(it.evadid.homepage.support.DesignDecision)) {
     val native = SnapCodeEditorConfig.forProgramming(turtleExercise)
+    assertEquals(native.groupedBy(_ => fail("an ungrouped palette asks for no category")), native)
     assertEquals(native.libraryTabs.size, 1)
     assert(!native.parts.libraryCategories)
   }
 
-  test("a grouped palette offers the same blocks in Snap's categories".tag(it.evadid.homepage.support.DesignDecision)) {
-    val grouped = SnapCodeEditorConfig.forProgramming(turtleExercise.copy(groupedPalette = true))
+  test("a grouped palette offers the same blocks in the categories Snap stores for them".tag(it.evadid.homepage.support.DesignDecision)) {
+    val categories = Map("receiveGo" -> "control", "doRepeat" -> "control", "forward" -> "motion", "bubble" -> "looks",
+      "reportNewList" -> "lists", "doSetVar" -> "variables", "down" -> "embroidery")
+    val grouped = SnapCodeEditorConfig.forProgramming(turtleExercise.copy(groupedPalette = true)).groupedBy(categories.get)
     assert(grouped.parts.libraryCategories)
     assertEquals(grouped.libraryTabs.flatMap(_.selectableElements.map(_.id)).toSet, selectors(turtleExercise).toSet)
-    def categoryOf(selector: String): SnapCategoryColor =
-      grouped.libraryTabs.find(_.selectableElements.exists(_.id == selector)).map(_.color).getOrElse(fail(s"$selector is missing"))
-    assertEquals(Seq("forward", "doRepeat", "bubble", "reportVariadicSum", "doSetVar", "reportNewList").map(categoryOf),
-      Seq(SnapCategoryColor.Motion, SnapCategoryColor.Control, SnapCategoryColor.Looks, SnapCategoryColor.Operators,
-        SnapCategoryColor.Variables, SnapCategoryColor.Variables))
+    def categoryOf(selector: String): String =
+      grouped.libraryTabs.find(_.selectableElements.exists(_.id == selector)).map(_.id).getOrElse(fail(s"$selector is missing"))
+    assertEquals(Seq("forward", "doRepeat", "bubble", "doSetVar", "down").map(categoryOf),
+      Seq("motion", "control", "looks", "variables", "embroidery"))
+    // Snap's palette shows list blocks, and blocks of no or the `other` category, under Variables.
+    assertEquals(Seq("reportNewList", "reportVariadicSum").map(categoryOf), Seq("variables", "variables"))
     val creating = grouped.libraryTabs.filter(tab => tab.includeVariableControls || tab.includeMakeBlockButton)
-    assertEquals(creating.map(_.color), Seq(SnapCategoryColor.Variables))
+    assertEquals(creating.map(_.id), Seq("variables"))
   }
 }

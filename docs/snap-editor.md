@@ -59,8 +59,8 @@ val exercise = ProgrammingExercise.recreateTurtleShape(
 libraries; `Some(Set.empty)` allows no library commands. The allow-list uses resolved
 callables, including owner and parameter types, so aliases refer to the same command.
 Function and variable capabilities control their creation buttons as well as native blocks.
-The blocks appear in one list; `groupedPalette = true` shows them in category tabs as Snap does
-(lists and the creation buttons under Variables).
+The blocks appear in one list; `groupedPalette = true` shows them in tabs by the category Snap stores for each
+block (`SnapCodeEditorConfig.groupedBy`, read when the editor opens), with lists and the creation buttons under Variables.
 A green-flag start is always available. Existing imported code stays in the project.
 
 `ProgrammingPermissionsGrader` independently checks the parsed program, including unused

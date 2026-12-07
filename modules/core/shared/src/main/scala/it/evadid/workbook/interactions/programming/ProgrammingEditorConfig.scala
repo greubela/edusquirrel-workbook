@@ -24,8 +24,7 @@ enum ProgramStructure derives ReadWriter {
 }
 
 /** Shared exercise rules. Text editors keep every draft; the palette offers these capabilities and a grader checks them.
-  * `groupedPalette` only presents them: the block palette shows its blocks in category tabs, as Snap does, instead of
-  * one list.
+  * `groupedPalette` only presents them: the block palette shows its blocks in Snap's categories instead of one list.
   */
 final case class ProgrammingEditorConfig(
     allowedLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java),
