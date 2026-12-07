@@ -122,6 +122,16 @@ class LanguageSerializationSpec extends FunSuite {
       bad.loadAllTriples(BasicLogger()).map(result => assertEquals(result, empty))
     }
   }
+  test("Snap translation scripts are read as JavaScript: spread, comments, both quotes, escapes, later keys win") {
+    val script = "SnapTranslator.dict.de = { ...SnapTranslator.dict.de,\n    \"move %n steps\": \"gehe %n Schritte\",\n" +
+      "    \"pen\": \"Stift\",\n    // adjusted\n  /* TurtleStitch */\n  'About TurtleStitch...':\n    '\\u00dcber TurtleStitch!...',\n" +
+      "  'Export to stitchcode.com\\'s service': 'http://x',\n  'pen': 'Nadel',\n};\n"
+    val loader = LanguageMapSourceFileBased.forSnapFile(info(file("lang-de.js", script), English), identity).get
+    loader.loadAllTriples(BasicLogger()).map { result =>
+      assertEquals(result.entries.map(_.content.asString), Set("gehe %n Schritte", "Nadel", "\u00dcber TurtleStitch!...", "http://x"))
+    }
+  }
+
   test("directory factories request only declared language files") {
     assertEquals(LanguageMapSourceFileBased.forEvaFile(info(file("map.txt", ""), English)), None)
     val collection = forEvaLanguageMapFiles(Set(EvaDirectorySource("lesson", file("translations", "{}"), Set("en", "universal"))))

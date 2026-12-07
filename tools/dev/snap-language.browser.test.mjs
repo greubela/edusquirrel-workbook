@@ -77,7 +77,8 @@ before(async () => {
     if (url.origin !== origin) return route.abort();
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
     if (!file.startsWith(root + path.sep)) return route.abort();
-    if (/\/adjusted\/lang-.*\.js$/.test(url.pathname)) localeRequests.push(url.pathname);
+    // Snap's dictionary scripts; the language maps read the same files as data.
+    if (/\/adjusted\/lang-.*\.js$/.test(url.pathname) && route.request().resourceType() === 'script') localeRequests.push(url.pathname);
     try {
       let body = await fs.readFile(file);
       if (url.pathname.endsWith('/turtlestitchsrc/blocks.js')) body = Buffer.from(body.toString() + `

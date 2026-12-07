@@ -52,7 +52,7 @@ describe('startup loading', {concurrency:true}, () => {
         const relative=decodeURIComponent(url.pathname.slice(prefix.length));
         if(relative.split('/').includes('..'))return route.abort();
         if(relative==='deployment/client/.env') {await config;return route.fulfill({status:404,body:'Not found'});}
-        if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260704Snap/locale/'))await languages;
+        if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260212TurtleStitch/adjusted/lang-'))await languages;
         if(relative.endsWith('/adjusted/adjustedMorphic.js') || relative.endsWith('/jsxgraphcore.js'))await libraries;
         let file=path.join(root,relative+(relative.endsWith('/')?'index.html':''));
         try {await route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'});}
