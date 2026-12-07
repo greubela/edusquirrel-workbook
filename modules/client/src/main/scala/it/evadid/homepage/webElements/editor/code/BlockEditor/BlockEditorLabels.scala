@@ -4,7 +4,8 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.vectorShapes.blocks.ControlFlowDisplay
+import it.evadid.core.datastructures.vectorShapes.blocks.{BlockLook, ControlFlowDisplay}
+import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
 import it.evadid.vm.editing.tree.BeValueInput.Kind
 
 /** UI strings of the block editor; supply them with [[fromContent]] from a workbook renderer. */
@@ -16,6 +17,10 @@ final case class BlockEditorLabels(
     placeholders: Signal[String],
     controlFlow: Signal[String],
     controlFlowOption: ControlFlowDisplay => Signal[String],
+    look: Signal[String],
+    lookOption: BlockLook => Signal[String],
+    categories: Signal[String],
+    category: BlockCategory => Signal[String],
     editValue: Signal[String],
     apply: Signal[String],
     cancel: Signal[String],
@@ -44,6 +49,14 @@ object BlockEditorLabels {
         case ControlFlowDisplay.Hidden => text(InteractionEditorLabel.BlockEditor("FlowHidden"))
         case ControlFlowDisplay.Backgrounds => text(InteractionEditorLabel.BlockEditor("FlowBackgrounds"))
         case ControlFlowDisplay.Full => text(InteractionEditorLabel.BlockEditor("FlowFull"))
+      },
+      look = text(InteractionEditorLabel.BlockEditor("Look")),
+      lookOption = look => text(InteractionEditorLabel.BlockEditor(s"Look$look")),
+      categories = text(InteractionEditorLabel.BlockEditor("Categories")),
+      // A custom category is named in its project.
+      category = {
+        case BlockCategory.Custom(name) => Val(name)
+        case builtIn => text(InteractionEditorLabel.BlockEditor(s"Category-${builtIn.xml}"))
       },
       editValue = text(InteractionEditorLabel.BlockEditor("EditValue")),
       apply = text(InteractionEditorLabel.BlockEditor("Apply")),

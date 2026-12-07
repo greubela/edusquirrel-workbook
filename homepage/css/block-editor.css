@@ -158,3 +158,32 @@
     gap: var(--space-sm);
     justify-content: flex-end;
 }
+
+/* Snap's look: its category buttons, coloured by category, two per row as in Snap's palette. */
+.block-editor__categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-xs, 4px);
+}
+
+.block-editor__category {
+    border: 1px solid var(--block-category-color);
+    border-left-width: 6px;
+    border-radius: 4px;
+    background: var(--color-surface, #fff);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+
+.block-editor__category:hover,
+.block-editor__category:focus-visible {
+    background: color-mix(in srgb, var(--block-category-color) 20%, var(--color-surface, #fff));
+}
+
+.block-editor__category[aria-pressed="true"] {
+    background: var(--block-category-color);
+    color: #fff;
+}

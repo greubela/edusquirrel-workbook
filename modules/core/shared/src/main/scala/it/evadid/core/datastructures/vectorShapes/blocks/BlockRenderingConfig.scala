@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.color.{AppColor, AppColorPalette, RGBColor,
 import it.evadid.core.datastructures.font.AppFont
 import it.evadid.core.datastructures.geometry.Dimension
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
+import it.evadid.workbook.interactions.programming.state.snap.{SnapPalette, SnapVocabulary}
 
 /** Sizes, font, palette and display language of block and control-flow drawings.
   * `segmentSize` is the unit of every control-flow width, height and stroke; flow lines are `flowStrokeFraction`
@@ -15,9 +16,18 @@ final case class BlockRenderingConfig(
     palette: RGBYColorPalette = AppColorPalette.defaultRGBYPalette25,
     language: HumanLanguage = English,
     segmentSize: Double = 10,
-    flowStrokeFraction: Double = 0.2
+    flowStrokeFraction: Double = 0.2,
+    look: BlockLook = BlockLook.Eva
 ) {
   lazy val paints: BlockPaints = BlockPaints(palette, segmentSize * flowStrokeFraction, segmentSize / 6)
+}
+
+/** How blocks look. */
+enum BlockLook {
+  /** The editor's own blocks: shapes per data type, optionally with the control flow drawn beside them. */
+  case Eva
+  /** As close to Snap! as possible: its block shapes and category colours, scripts without control-flow drawing. */
+  case Snap
 }
 
 /** Fill, stroke and stroke style of one drawn element. */
@@ -52,6 +62,16 @@ final case class BlockPaints(palette: RGBYColorPalette, flowStroke: Double, symb
     * yellow.
     */
   val inactiveFlowSymbol: BlockPaint = BlockPaint(control.fill, inactiveDecoration.fill, symbolStroke)
+
+  /** Snap's block of `category`: its colour, outlined darker. */
+  def snap(category: SnapVocabulary.BlockCategory): BlockPaint = {
+    val color = SnapPalette.color(category)
+    BlockPaint(color, RGBColor((color.red * 0.8).toInt, (color.green * 0.8).toInt, (color.blue * 0.8).toInt))
+  }
+  /** Labels on Snap's coloured blocks. */
+  val snapLabel: BlockPaint = BlockPaint(RGBColor.white, RGBColor.white)
+  /** Snap's white input slots. */
+  val snapSlot: BlockPaint = BlockPaint(RGBColor.white, gray(2))
 
   def flow(stroke: FlowStroke): BlockPaint = stroke match {
     case FlowStroke.Active => BlockPaint(RGBColor.transparent, gray(0), flowStroke)

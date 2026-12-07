@@ -20,6 +20,9 @@ object SnapTurtleCatalog {
     @upickle.implicits.key("Variables") case Variables
     @upickle.implicits.key("Other") case Other
 
+    /** The Snap category of the tab's blocks. */
+    def category: SnapVocabulary.BlockCategory = SnapVocabulary.BlockCategory.fromXml(toString.toLowerCase)
+
   enum SnapInputKind derives ReadWriter:
     @upickle.implicits.key("Numeric") case Numeric
     @upickle.implicits.key("String") case String
