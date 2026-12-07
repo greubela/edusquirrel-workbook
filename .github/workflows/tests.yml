@@ -280,10 +280,11 @@ jobs:
       cancel-in-progress: true
 
     steps:
-      # The bundled worksheets of other repositories (Git submodules) are published with the site.
       - uses: actions/checkout@v7
-        with:
-          submodules: recursive
+
+      # The bundled worksheets of other repositories (Git submodules) are published with the site, newest first.
+      - name: Check out the worksheets of other repositories
+        run: tools/dev/update-submodules.sh
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6

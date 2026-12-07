@@ -32,7 +32,7 @@ workbook factories live under `modules/client/.../homepage/workbook/content/` an
 ## PRIMM worksheets (Python course, Caesar)
 
 Reviewed on 2026-12-07 against the [PRIMM repository](https://github.com/doktoroste/digitales-arbeitsblatt-primm)
-(Git submodule `resources/programs/20260223MaxDrostePrimm`, published as is, see [deployment](deployment.md#website)):
+(Git submodule `resources/programs/20260223MaxDrostePrimm`, published in its newest version, see [deployment](deployment.md#website)):
 the Python course `content/python_intro/` (10 sheets, `index.htm`) and the examples `content/examples/` (Caesar and
 grades, `examples.htm`; Vigenère and the JavaScript course are disabled upstream).
 

@@ -126,12 +126,13 @@ files, `node_modules` and `artifacts/history/` are never uploaded; the server re
 `artifacts/newest/server.jar`.
 
 Worksheets kept in other repositories are Git submodules under `resources/programs/` (for example
-`20260223MaxDrostePrimm`), linked relatively like any resource. The script and the Pages build check them out
-first (`git submodule update --init --recursive`; `submodules: recursive`), since a deployment without them would
-delete them from the webspace. The PRIMM repository's own `index.htm` loads only its Python course; both then
-build its example worksheets (Caesar, grades) as `examples.htm` beside it with
-[primm-examples.mjs](../tools/dev/primm-examples.mjs), an untracked output the submodule ignores. Updating a
-submodule is a commit of its new revision (`git submodule update --remote <path>`).
+`20260223MaxDrostePrimm`), linked relatively like any resource. The script and the Pages build first check them out
+at the newest revision of their default branch with [update-submodules.sh](../tools/dev/update-submodules.sh) (a
+deployment without them would delete them from the webspace), so the site publishes their current state at every
+build; the revisions recorded here do not matter and Git ignores them (`ignore = all`). The PRIMM repository's own
+`index.htm` loads only its Python course; both then build its example worksheets (Caesar, grades) as `examples.htm`
+beside it with [primm-examples.mjs](../tools/dev/primm-examples.mjs), an untracked output. A new revision there
+goes online with the next build (a push to `main` or a manual run of the workflow).
 
 [webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with the
 [basic-ftp](https://www.npmjs.com/package/basic-ftp) dev dependency, using Node's own TLS:

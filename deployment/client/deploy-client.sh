@@ -47,8 +47,8 @@ fi
 
 # The bundled worksheets of other repositories (Git submodules) are published with the site; without them a
 # deployment would delete them from the webspace.
-log "updating the Git submodules"
-git -C "$REPO_ROOT" submodule update --init --recursive || die "updating the Git submodules failed"
+log "updating the Git submodules to their newest revisions"
+"$REPO_ROOT/tools/dev/update-submodules.sh" || die "updating the Git submodules failed"
 (cd "$REPO_ROOT" && node tools/dev/primm-examples.mjs) || die "building the PRIMM example worksheets failed"
 
 # The webspace mirrors the repository layout; stage its published part.
