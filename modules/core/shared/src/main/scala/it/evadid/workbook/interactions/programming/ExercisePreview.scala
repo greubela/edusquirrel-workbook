@@ -6,10 +6,10 @@ import upickle.default.*
   * it); [[ProgrammingExercise.previews]] lists them in order.
   */
 enum ExercisePreview derives ReadWriter {
-  /** The program's turtle drawing, from its static analysis: no run needed. */
-  @upickle.implicits.key("TurtleDrawing") case TurtleDrawing
-  /** The drawing against the shape of each recreate-shape grader. */
-  @upickle.implicits.key("ShapeComparison") case ShapeComparison
+  /** The program's turtle drawing, from its static analysis (no run needed): against the target shape of each
+    * recreate-shape grader, or alone when the exercise has none.
+    */
+  @upickle.implicits.key("Turtle") case Turtle
   /** The console of the program's run, with Run and Stop: printed output appears only once the program ran. */
   @upickle.implicits.key("Console") case Console
 }

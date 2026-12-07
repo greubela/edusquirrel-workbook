@@ -72,7 +72,7 @@ turtle replay and data views observe that answer. Expensive analysis runs throug
 analysis/execution infrastructure. There are no separate Java or turtle exercise renderers.
 Beside the program card, the workbook line shows the exercise's `previews`
 ([`ExercisePreview`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreview.scala)),
-in order: the static turtle drawing (the default), the shape comparison (set by `recreateTurtleShape`) or the console
+in order: the turtle drawing (the default; against the target shape of each recreate-shape grader, alone without one) or the console
 of the exercise's run (`ProgrammingExecutionPanel`, shared with Eva's output tab: output appears once Run ran it).
 Resource exploration loads the XML asynchronously and opens the complete project in a
 read-only in-page view, with a turtle-output panel and the original XML download.

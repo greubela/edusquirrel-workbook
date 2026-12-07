@@ -26,7 +26,7 @@ final case class ProgrammingExercise(
     instructionText: Option[LanguageMapContentId] = None,
     dataView: Option[ExerciseDataView] = None,
     providedProject: Option[String] = None,
-    previews: Seq[ExercisePreview] = Seq(ExercisePreview.TurtleDrawing)
+    previews: Seq[ExercisePreview] = Seq(ExercisePreview.Turtle)
 ) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   override val defaultValue = initProgram
@@ -58,8 +58,7 @@ object ProgrammingExercise {
       instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise = {
     val checks = Seq(RecreateShapeGrader(desiredResult, REQUIRED_TEST, elementId + "-grader", comparisonPolicy)) ++ graders.availableGraders
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
-      graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText)), instructionText,
-      previews = Seq(ExercisePreview.ShapeComparison))
+      graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText)), instructionText)
   }
 
   def free(elementId: String, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
@@ -71,7 +70,7 @@ object ProgrammingExercise {
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None, dataView: Option[ExerciseDataView] = None,
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.java,
-      previews: Seq[ExercisePreview] = Seq(ExercisePreview.TurtleDrawing)): ProgrammingExercise =
+      previews: Seq[ExercisePreview] = Seq(ExercisePreview.Turtle)): ProgrammingExercise =
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders, instructionText, dataView, previews = previews)
 

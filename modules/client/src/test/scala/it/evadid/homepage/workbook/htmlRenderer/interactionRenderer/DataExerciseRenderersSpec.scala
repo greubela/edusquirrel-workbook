@@ -20,6 +20,7 @@ import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
@@ -109,7 +110,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   test("a programming line shows the previews its exercise lists, in their order") {
     val element = ProgrammingExercise("previews", ProgrammingState.fromRaw("print(1)\n", Python),
-      previews = Seq(ExercisePreview.Console, ExercisePreview.TurtleDrawing))
+      previews = Seq(ExercisePreview.Console, ExercisePreview.Turtle))
     load(element)
     val cards = HtmlProgrammingExerciseRenderer.previewCards(fullInfo, element, Var(element.initProgram)).map(_.getDomElement())
     val closes = cards.map(mount)
@@ -119,6 +120,21 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assert(cards(1).ref.querySelector(".static-turtle-drawing") != null, "then the drawing")
       assertEquals(HtmlProgrammingExerciseRenderer.previewCards(fullInfo, element.copy(previews = Nil), Var(element.initProgram)), Nil)
     } finally closes.foreach(_())
+  }
+
+  test("the turtle preview compares the drawing with each target shape, and shows it alone without one".tag(it.evadid.homepage.support.DesignDecision)) {
+    val program = ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python, ProgrammingExercise.defaultDependencies)
+    val square = TurtleGraphic.TurtleGraphicProgram(program.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+    val target = ProgrammingExercise.recreateTurtleShape("turtle-target", program, square)
+    val free = ProgrammingExercise("turtle-free", program)
+    load(target, free)
+    def drawings(element: ProgrammingExercise) = HtmlProgrammingExerciseRenderer.previewCards(fullInfo, element, Var(program)).map { card =>
+      val dom = card.getDomElement()
+      val close = mount(dom)
+      try dom.ref.querySelector(".static-turtle-drawing") != null finally close()
+    }
+    assertEquals(drawings(target), Seq(false), "one comparison, no plain drawing")
+    assertEquals(drawings(free), Seq(true))
   }
 
   private val sortExercise = SortListExercise("sort-renderer", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),

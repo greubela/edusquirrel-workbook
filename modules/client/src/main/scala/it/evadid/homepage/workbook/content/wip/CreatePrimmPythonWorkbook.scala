@@ -94,7 +94,7 @@ object CreatePrimmPythonWorkbook {
   /** `notes` are keys of texts shown below the program (where it differs from the original). */
   case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], tasks: Seq[PrimmTask]) {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
-    def preview: ExercisePreview = if program.contains("from turtle import") then ExercisePreview.TurtleDrawing else ExercisePreview.Console
+    def preview: ExercisePreview = if program.contains("from turtle import") then ExercisePreview.Turtle else ExercisePreview.Console
   }
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
   /** `todos` are keys of what the subtask lacks compared with the original (Max's staged hints, input). */
