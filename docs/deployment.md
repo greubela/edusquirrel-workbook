@@ -128,7 +128,10 @@ files, `node_modules` and `artifacts/history/` are never uploaded; the server re
 Worksheets kept in other repositories are Git submodules under `resources/programs/` (for example
 `20260223MaxDrostePrimm`), linked relatively like any resource. The script and the Pages build check them out
 first (`git submodule update --init --recursive`; `submodules: recursive`), since a deployment without them would
-delete them from the webspace.
+delete them from the webspace. The PRIMM repository's own `index.htm` loads only its Python course; both then
+build its example worksheets (Caesar, grades) as `examples.htm` beside it with
+[primm-examples.mjs](../tools/dev/primm-examples.mjs), an untracked output the submodule ignores. Updating a
+submodule is a commit of its new revision (`git submodule update --remote <path>`).
 
 [webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with the
 [basic-ftp](https://www.npmjs.com/package/basic-ftp) dev dependency, using Node's own TLS:

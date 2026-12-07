@@ -339,6 +339,9 @@ jobs:
           npm ci
           npm run build -- --base=./
 
+      - name: Build the PRIMM example worksheets
+        run: node tools/dev/primm-examples.mjs
+
       - name: Assemble GitHub Pages site
         run: node tools/dev/assemble-pages.mjs
 

@@ -5,7 +5,7 @@
   "scripts": {
     "build": "sbt -batch buildJS",
     "assemble": "node tools/dev/assemble-site.mjs",
-    "dev": "npm run build && npm run assemble && npx --yes http-server _site -p 4173 -c-1",
+    "dev": "npm run build && node tools/dev/primm-examples.mjs && npm run assemble && npx --yes http-server _site -p 4173 -c-1",
     "preview": "npx --yes http-server _site -p 4173 -c-1",
     "test:static": "node tools/dev/run-static-tests.mjs",
     "test:workbooks": "node tools/dev/run-workbook-browser-tests.mjs"

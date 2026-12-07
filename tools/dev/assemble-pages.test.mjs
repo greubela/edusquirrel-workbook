@@ -20,6 +20,7 @@ function fixture(t) {
   put("resources/font.woff2", "font");
   put("resources/programs/20260907MathworldMain/dist/index.html", '<script src="./assets/app.js"></script>');
   put("resources/programs/20261203CodeMirror/codemirror.mjs", 'export const EditorView = {};');
+  put("resources/programs/20260223MaxDrostePrimm/examples.htm", '<script src="content/examples/01_caesar.js"></script>');
   put("artifacts/newest/client.js", 'const resource = "../../resources/keep.json";');
   put("artifacts/newest/worker.js", 'const resource = "../../resources/worker.json";');
   return { root, put };
@@ -77,7 +78,8 @@ test("native module script resolves to the published client under both site pref
   }
 });
 
-for (const file of ["artifacts/newest/client.js", "artifacts/newest/worker.js", "resources/programs/20260907MathworldMain/dist/index.html"]) {
+for (const file of ["artifacts/newest/client.js", "artifacts/newest/worker.js", "resources/programs/20260907MathworldMain/dist/index.html",
+  "resources/programs/20260223MaxDrostePrimm/examples.htm"]) {
   test(`missing input preserves the previous export: ${file}`, t => {
     const { root, put } = fixture(t);
     put("_site/index.html", "previous export");
