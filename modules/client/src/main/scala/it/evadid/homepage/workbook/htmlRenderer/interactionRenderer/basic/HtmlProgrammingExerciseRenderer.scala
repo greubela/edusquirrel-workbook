@@ -58,8 +58,9 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
     val run = ProgramRunState.of(answer.signal, Val(Some(Seq.empty[StructurePath])), Val(None), ProgramAnalyzer.shared, labels)
     ElementCard(fullInfo, InteractionEditorLabel.ProgramExecution("Console"),
-      ProgrammingExecutionPanel(run, labels.execution,
-        ProgramTraceSource.of(fullInfo.interactions, element, fullInfo.loggerSystemInfo.uiAndDomLogger)).getDomElement(),
+      // Eva's colours, without its shell.
+      div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
+        ProgramTraceSource.of(fullInfo.interactions, element, fullInfo.loggerSystemInfo.uiAndDomLogger)).getDomElement()),
       icon = Some(UiIcon.Console))
   }
 
