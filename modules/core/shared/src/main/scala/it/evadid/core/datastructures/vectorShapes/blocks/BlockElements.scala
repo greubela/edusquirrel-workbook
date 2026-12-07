@@ -249,10 +249,11 @@ enum BlockContainer {
     case Unit => BlockPaths.buildUnitShape(bounds, BlockContainer.unitRadius)
     case Duck => BlockPaths.buildDuckShape(bounds)
     case Comment => BlockPaths.buildSpeechBubbleShape(bounds, rendering.segmentSize)
-    case SnapCommand => SnapBlockPaths.command(bounds)
-    case SnapHat => SnapBlockPaths.hat(bounds)
-    case SnapReporter | SnapNumberSlot => SnapBlockPaths.reporter(bounds)
-    case SnapPredicate => SnapBlockPaths.predicate(bounds)
+    case SnapCommand => rendering.snapShapes.command(bounds)
+    case SnapHat => rendering.snapShapes.hat(bounds)
+    case SnapReporter => rendering.snapShapes.reporter(bounds)
+    case SnapNumberSlot => rendering.snapShapes.numberSlot(bounds)
+    case SnapPredicate => rendering.snapShapes.predicate(bounds)
     case SnapTextSlot => BlockPaths.buildRectangle(bounds)
   }
 
@@ -269,11 +270,12 @@ enum BlockContainer {
         val minimum = child.ensureAtLeastAsBigAs(naturalSize).ensureWidth(child.height)
         Dimension(minimum.height / 25 * 15, minimum.height).increaseSize(pad).increaseSize(pad)
       case Comment => Dimension(rendering.segmentSize * 2, pad.height)
-      case SnapCommand => Dimension(6.0, SnapBlockPaths.dent + 2.0)
-      case SnapHat => Dimension(6.0, SnapBlockPaths.hatHeight + 2.0)
-      case SnapReporter | SnapNumberSlot => Dimension(child.height / 3 + 3.0, 1.0)
-      case SnapPredicate => Dimension(child.height / 2 + 3.0, 1.0)
-      case SnapTextSlot => Dimension(3.0, 1.0)
+      case SnapCommand => rendering.snapShapes.commandBefore
+      case SnapHat => rendering.snapShapes.hatBefore
+      case SnapReporter => rendering.snapShapes.reporterBefore
+      case SnapPredicate => rendering.snapShapes.predicateBefore
+      case SnapTextSlot => snapSlotPadding(0.0, rendering)
+      case SnapNumberSlot => snapSlotPadding(child.height / 2 + rendering.snapShapes.edge, rendering)
     }
   }
 
@@ -288,9 +290,17 @@ enum BlockContainer {
         val minimum = child.ensureAtLeastAsBigAs(naturalSize).ensureWidth(child.height)
         Dimension(minimum.height / 25 * 10, 0.0).increaseSize(pad)
       case Comment => Dimension(rendering.segmentSize, pad.height)
-      case SnapCommand | SnapHat => Dimension(6.0, SnapBlockPaths.dent + 2.0)
-      case SnapReporter | SnapNumberSlot | SnapPredicate | SnapTextSlot => spaceBefore(child, rendering)
+      case SnapCommand | SnapHat => rendering.snapShapes.commandAfter
+      case SnapReporter => rendering.snapShapes.reporterAfter
+      case SnapPredicate => rendering.snapShapes.predicateAfter
+      case SnapTextSlot | SnapNumberSlot => spaceBefore(child, rendering)
     }
+  }
+
+  /** Snap's input slots: a pixel's edge around the text, which starts `start` further in. */
+  private def snapSlotPadding(start: Double, rendering: BlockRenderingConfig): Dimension[Double] = {
+    val shapes = rendering.snapShapes
+    Dimension(start + shapes.edge + shapes.typeInPadding, shapes.edge)
   }
 
   private def remainder(value: Double, divisor: Int): Double = value - divisor * (value / divisor).toInt
@@ -299,9 +309,10 @@ enum BlockContainer {
     val size = child.increaseSize(spaceBefore(child, rendering)).increaseSize(spaceAfter(child, rendering))
     this match {
       case Duck => size.ensureWidth(child.height * 3)
-      case SnapCommand => size.ensureWidth(SnapBlockPaths.minimumCommandWidth)
-      case SnapHat => size.ensureWidth(SnapBlockPaths.hatWidth + SnapBlockPaths.corner)
-      case SnapTextSlot | SnapNumberSlot => size.ensureWidth(size.height)
+      case SnapCommand => size.ensureWidth(rendering.snapShapes.minimumCommandWidth)
+      case SnapHat => size.ensureWidth(rendering.snapShapes.minimumHatWidth)
+      case SnapReporter => size.ensureWidth(rendering.snapShapes.minimumReporterWidth)
+      case SnapTextSlot => size.ensureWidth(rendering.snapShapes.minimumTextSlotWidth)
       case _ => size
     }
   }
