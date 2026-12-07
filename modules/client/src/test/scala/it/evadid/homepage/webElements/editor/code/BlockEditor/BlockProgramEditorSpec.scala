@@ -184,8 +184,8 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       val categories = (0 until root.querySelectorAll(".block-editor__categories button").length)
         .map(root.querySelectorAll(".block-editor__categories button")(_).textContent)
       // The turtle library: motion and pen commands, loops and branches, and the variable blocks.
-      assertEquals(categories, Seq("blockeditor-category-motion", "blockeditor-category-pen", "blockeditor-category-control",
-        "blockeditor-category-variables"))
+      assertEquals(categories, Seq("blockeditor-categorymotion", "blockeditor-categorypen", "blockeditor-categorycontrol",
+        "blockeditor-categoryvariables"))
       val offered = categories.indices.map { index =>
         click(".block-editor__categories button", index)
         assertEquals(root.querySelectorAll(".block-editor__categories button[aria-pressed=true]")(0).textContent, categories(index))

@@ -51,12 +51,25 @@ object BlockEditorLabels {
         case ControlFlowDisplay.Full => text(InteractionEditorLabel.BlockEditor("FlowFull"))
       },
       look = text(InteractionEditorLabel.BlockEditor("Look")),
-      lookOption = look => text(InteractionEditorLabel.BlockEditor(s"Look$look")),
+      lookOption = {
+        case BlockLook.Eva => text(InteractionEditorLabel.BlockEditor("LookEva"))
+        case BlockLook.Snap => text(InteractionEditorLabel.BlockEditor("LookSnap"))
+      },
       categories = text(InteractionEditorLabel.BlockEditor("Categories")),
       // A custom category is named in its project.
       category = {
         case BlockCategory.Custom(name) => Val(name)
-        case builtIn => text(InteractionEditorLabel.BlockEditor(s"Category-${builtIn.xml}"))
+        case BlockCategory.Motion => text(InteractionEditorLabel.BlockEditor("CategoryMotion"))
+        case BlockCategory.Looks => text(InteractionEditorLabel.BlockEditor("CategoryLooks"))
+        case BlockCategory.Sound => text(InteractionEditorLabel.BlockEditor("CategorySound"))
+        case BlockCategory.Pen => text(InteractionEditorLabel.BlockEditor("CategoryPen"))
+        case BlockCategory.Control => text(InteractionEditorLabel.BlockEditor("CategoryControl"))
+        case BlockCategory.Sensing => text(InteractionEditorLabel.BlockEditor("CategorySensing"))
+        case BlockCategory.Operators => text(InteractionEditorLabel.BlockEditor("CategoryOperators"))
+        case BlockCategory.Variables => text(InteractionEditorLabel.BlockEditor("CategoryVariables"))
+        case BlockCategory.Lists => text(InteractionEditorLabel.BlockEditor("CategoryLists"))
+        case BlockCategory.Other => text(InteractionEditorLabel.BlockEditor("CategoryOther"))
+        case BlockCategory.Embroidery => text(InteractionEditorLabel.BlockEditor("CategoryEmbroidery"))
       },
       editValue = text(InteractionEditorLabel.BlockEditor("EditValue")),
       apply = text(InteractionEditorLabel.BlockEditor("Apply")),
