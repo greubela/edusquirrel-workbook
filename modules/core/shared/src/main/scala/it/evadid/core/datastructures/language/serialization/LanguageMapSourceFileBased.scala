@@ -81,17 +81,94 @@ object LanguageMapSourceFileBased {
     }
   }
 
-  /** Snap's translation scripts: a JavaScript object literal of plain strings between a first and a last line. */
+  /** Snap's translation scripts (`SnapTranslator.dict.xx = { ...SnapTranslator.dict.xx, "key": "value", ... };`): the
+    * string entries of the script's object literal. Its spread, comments and either kind of JavaScript string literal are
+    * read, as in the files TurtleStitch extends with its own entries.
+    */
   def forSnapFile(info: LanguageMapFileBasedSourceInfo, mapKeys: String => String): Option[LanguageMapSourceFileBased] =
     Some(LanguageMapSourceFileBased(info, (logger, file) => parseSnapJS(logger, file, mapKeys)))
 
   private def parseSnapJS(logger: Logger, loadedFile: LoadedFile, mapKeys: String => String): Seq[(String, ujson.Value)] = try {
-    val linesNonEmpty = loadedFile.fileDataAsUtf8String.split("\n").filter(_.nonEmpty)
-    val adjusted = linesNonEmpty.slice(1, linesNonEmpty.size - 1).mkString("{", "\n", "}")
-    parseJson(adjusted).collect { case (key, value: ujson.Str) => mapKeys(key) -> value }
+    SnapDictionaryReader.entries(loadedFile.fileDataAsUtf8String).map((key, value) => mapKeys(key) -> ujson.Str(value))
   } catch case NonFatal(e) => {
     logger.logExceptionWarn("error while parsing snap js file", e)
     Nil
+  }
+
+  /** Reads the object literal of a Snap translation script; anything but string entries, a spread and comments in it
+    * is an error.
+    */
+  private object SnapDictionaryReader {
+    /** The entries by key; as in JavaScript, a key written twice has its later value. */
+    def entries(script: String): Seq[(String, String)] = {
+      val start = script.indexOf('{')
+      require(start >= 0, "a Snap translation script holds an object literal")
+      val written = Iterator.unfold(Option(start + 1)) {
+        case None => None
+        case Some(position) =>
+          val at = skipIgnored(script, position)
+          require(at < script.length, "the object literal of a Snap translation script is closed")
+          script.charAt(at) match {
+            case '}' => None
+            case ',' => Some(None -> Some(at + 1))
+            case '.' if script.startsWith("...", at) =>
+              Some(None -> Some(skipWhile(script, at + 3, c => c.isLetterOrDigit || c == '_' || c == '$' || c == '.')))
+            case _ =>
+              val (key, afterKey) = string(script, at)
+              val colon = skipIgnored(script, afterKey)
+              require(colon < script.length && script.charAt(colon) == ':', s"a ':' follows the key $key")
+              val (value, afterValue) = string(script, skipIgnored(script, colon + 1))
+              Some(Some(key -> value) -> Some(afterValue))
+          }
+      }.flatten.toSeq
+      written.groupMapReduce(_._1)(_._2)((_, later) => later).toSeq
+    }
+
+    private def skipWhile(text: String, from: Int, keep: Char => Boolean): Int =
+      Iterator.iterate(from)(_ + 1).find(at => at >= text.length || !keep(text.charAt(at))).get
+
+    /** The position after whitespace and comments. */
+    private def skipIgnored(text: String, from: Int): Int = {
+      val at = skipWhile(text, from, _.isWhitespace)
+      if text.startsWith("//", at) then skipIgnored(text, skipWhile(text, at, c => c != '\n'))
+      else if text.startsWith("/*", at) then
+        val end = text.indexOf("*/", at + 2)
+        require(end >= 0, "a comment in a Snap translation script is closed")
+        skipIgnored(text, end + 2)
+      else at
+    }
+
+    /** A JavaScript string literal at `from` and the position after it. */
+    private def string(text: String, from: Int): (String, Int) = {
+      require(from < text.length && (text.charAt(from) == '"' || text.charAt(from) == '\''),
+        s"a string literal at offset $from of a Snap translation script")
+      val quote = text.charAt(from)
+      // `pieces`: the literal's characters as read so far, last first.
+      @scala.annotation.tailrec
+      def read(at: Int, pieces: List[String]): (String, Int) = {
+        require(at < text.length, "a string literal of a Snap translation script is closed")
+        text.charAt(at) match {
+          case `quote` => pieces.reverse.mkString -> (at + 1)
+          case '\\' =>
+            require(at + 1 < text.length, "an escape of a Snap translation script is complete")
+            val (escaped, length) = text.charAt(at + 1) match {
+              case 'u' => Integer.parseInt(text.substring(at + 2, at + 6), 16).toChar.toString -> 6
+              case 'x' => Integer.parseInt(text.substring(at + 2, at + 4), 16).toChar.toString -> 4
+              case 'n' => "\n" -> 2
+              case 't' => "\t" -> 2
+              case 'r' => "\r" -> 2
+              case 'b' => "\b" -> 2
+              case 'f' => "\f" -> 2
+              case '0' => "\u0000" -> 2
+              case '\n' => "" -> 2
+              case other => other.toString -> 2
+            }
+            read(at + length, escaped :: pieces)
+          case other => read(at + 1, other.toString :: pieces)
+        }
+      }
+      read(from + 1, Nil)
+    }
   }
 
   private def parseJson(content: String): Seq[(String, ujson.Value)] = ujson.read(content).obj.toSeq

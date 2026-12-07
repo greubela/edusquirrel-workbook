@@ -66,12 +66,37 @@ case class SnapEditorVisuals(
                               CanvasHeight: Int = 520
                             )
 
+/** `groupByCategory` asks the editor to show the blocks of `libraryTabs` in Snap's own categories ([[groupedBy]]). */
 case class SnapCodeEditorConfig(
                                  parts: SnapEditorParts = SnapEditorParts(),
                                  libraryTabs: Seq[LibraryTab] = Nil,
                                  codeRepresentation: CodeRepresentationConfig = CodeRepresentationConfig(Python, English, skipUnparsable = false),
-                                 visuals: SnapEditorVisuals = SnapEditorVisuals()
-                               )
+                                 visuals: SnapEditorVisuals = SnapEditorVisuals(),
+                                 groupByCategory: Boolean = false
+                               ):
+  /** With `groupByCategory`, one tab per Snap category holding the tabs' blocks, given the category Snap stores for
+    * each selector (which also colors the block). As in Snap's palette, list and other blocks and the buttons that
+    * create variables and blocks belong to Variables. Known categories come in Snap's order, unknown ones after them.
+    */
+  def groupedBy(categoryOf: String => Option[String]): SnapCodeEditorConfig =
+    if !groupByCategory then this
+    else
+      val variables = SnapCategoryColor.Variables.snapKey
+      // Snap's palette shows lists (adjustedObjects.js: `if (cat === 'lists') {cat = 'variables'; }`) and other under Variables.
+      def paletteCategory(block: LibraryBlock): String =
+        categoryOf(block.id).filterNot(Set("lists", "other")).getOrElse(variables)
+      val blocks = libraryTabs.flatMap(_.selectableElements).distinctBy(_.id)
+      val variableControls = libraryTabs.exists(_.includeVariableControls)
+      val makeBlock = libraryTabs.exists(_.includeMakeBlockButton)
+      val known = SnapCategoryColor.values.map(_.snapKey).toSeq
+      val present = blocks.map(paletteCategory).distinct ++ Option.when(variableControls || makeBlock)(variables)
+      val categories = known.filter(present.contains) ++ present.filterNot(known.contains).distinct
+      copy(groupByCategory = false, libraryTabs = categories.map { category =>
+        LibraryTab(category, category.capitalize, blocks.filter(paletteCategory(_) == category),
+          SnapCategoryColor.values.find(_.snapKey == category).getOrElse(SnapCategoryColor.Other),
+          includeVariableControls = category == variables && variableControls,
+          includeMakeBlockButton = category == variables && makeBlock)
+      })
 
 object SnapCodeEditorConfig:
   /** Snap's default palette buttons (lists/other live inside Variables). */
@@ -98,7 +123,9 @@ object SnapCodeEditorConfig:
     libraryTabs = SnapCodeEditorConfig.StandardSnapCategories
   )
 
-  /** Native palette choices derived from shared permissions, never from an exercise-authored Snap selector list. */
+  /** Native palette choices derived from shared permissions, never from an exercise-authored Snap selector list.
+    * `groupedPalette` shows them in Snap's categories rather than one list ([[SnapCodeEditorConfig.groupedBy]]).
+    */
   def forProgramming(config: it.evadid.workbook.interactions.programming.ProgrammingEditorConfig): SnapCodeEditorConfig = {
     import it.evadid.workbook.interactions.programming.ProgramStructure
     import it.evadid.vm.code.defining.BeIntrinsic
@@ -129,10 +156,11 @@ object SnapCodeEditorConfig:
     val variables = if config.allowedStructures(ProgramStructure.Variables) then SnapPaletteCatalog.VariableSelectors else Nil
     val collections = if config.allowedStructures(ProgramStructure.Collections) then SnapPaletteCatalog.ListSelectors.filterNot(_ == "doForEach") else Nil
     val selectors = (control ++ turtle ++ library ++ operators ++ variables ++ collections).distinct
-    Testing.copy(parts = Testing.parts.copy(libraryCategories = false),
+    Testing.copy(parts = Testing.parts.copy(libraryCategories = config.groupedPalette),
       libraryTabs = Seq(mixedTab("blocks", "Blocks", selectors.map(block(_)),
         includeVariableControls = config.allowedStructures(ProgramStructure.Variables),
-        includeMakeBlockButton = config.allowedStructures(ProgramStructure.Functions))))
+        includeMakeBlockButton = config.allowedStructures(ProgramStructure.Functions))),
+      groupByCategory = config.groupedPalette)
   }
 
   /** Translate the shared exercise layout into the native editor's tab configuration. */

@@ -38,7 +38,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
       assertEquals(text(info, InteractionEditorLabel.MailEditor("Title").fullId), "Mail-Simulator")
       val requested = site.requested.now()
       assert(requested.contains("/resources/languageMaps/eva/interactionEditor/map-de.json"), requested.take(5).toString)
-      assert(requested.exists(_.endsWith("/locale/lang-de.js")), "Snap's own translations are loaded too")
+      assert(requested.exists(_.endsWith("/adjusted/lang-de.js")), "Snap's own translations are loaded too")
       assert(info.homepageInfoNow().languageMapStore.loadedSources.nonEmpty)
     }
   }

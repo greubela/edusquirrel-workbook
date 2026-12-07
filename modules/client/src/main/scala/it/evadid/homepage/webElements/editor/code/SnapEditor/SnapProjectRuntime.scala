@@ -61,6 +61,12 @@ private[SnapEditor] object SnapProjectRuntime:
       .selectDynamic("SpriteMorph")
       .selectDynamic("prototype")
 
+  /** The category Snap stores for a primitive (which also colors its blocks); None for an unknown selector. */
+  def primitiveCategory(selector: String): Option[String] =
+    SnapExtraPrimitives.install()
+    val info = spriteMorphPrototype.selectDynamic("blocks").selectDynamic(selector)
+    if SnapJs.isAbsent(info) then None else SnapJs.present(info.selectDynamic("category")).map(_.toString)
+
   /** Snap's Scene.toXML assigns `SpriteMorph.prototype.blocks` to an array of
     * bootstrapped custom primitives and does not put the dictionary back.
     * `populateCustomBlocks` runs before `initBlocks` on the next rawOpen, so

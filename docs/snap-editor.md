@@ -31,7 +31,8 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 
 - Unified programming exercises derive their palette from `ProgrammingEditorConfig`: dependencies, permitted callables and language structures. `SnapCodeEditorConfig.forProgramming` maps these rules to supported native blocks. `forPalette` remains for standalone editors and the separate sorting interaction.
 - Presentation belongs in `homepage/css/editors.css` and shared CSS.
-- Review bundled `gui.js` category/layout patches when upgrading Snap.
+- `resources/programs/20260212TurtleStitch` is a deliberately pinned, complete copy of TurtleStitch: our adapters rely on its exact API, so it is not followed dynamically, and it stays as original as possible (files our code does not load are kept; `adjusted/` holds the replaced ones) until the editor is reimplemented in Scala.js.
+- Review bundled `gui.js` category/layout patches when upgrading Snap; exercise tabs keep their registration order (Snap sorts custom categories alphabetically).
 - Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.
 
 ## Exercise permissions and palette
@@ -59,6 +60,8 @@ val exercise = ProgrammingExercise.recreateTurtleShape(
 libraries; `Some(Set.empty)` allows no library commands. The allow-list uses resolved
 callables, including owner and parameter types, so aliases refer to the same command.
 Function and variable capabilities control their creation buttons as well as native blocks.
+The blocks appear in one list; `groupedPalette = true` shows them in tabs by the category Snap stores for each
+block (`SnapCodeEditorConfig.groupedBy`, read when the editor opens), with lists and the creation buttons under Variables.
 A green-flag start is always available. Existing imported code stays in the project.
 
 `ProgrammingPermissionsGrader` independently checks the parsed program, including unused

@@ -29,6 +29,40 @@ Native adaptations follow the [interaction architecture](workbook-interaction-ar
 workbook factories live under `modules/client/.../homepage/workbook/content/` and styles in
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded.
 
+## PRIMM worksheets (Python course, Caesar)
+
+Reviewed on 2026-12-07 against the [PRIMM repository](https://github.com/doktoroste/digitales-arbeitsblatt-primm)
+(Git submodule `resources/programs/20260223MaxDrostePrimm`, published in its newest version, see [deployment](deployment.md#website)):
+the Python course `content/python_intro/` (10 sheets, `index.htm`) and the examples `content/examples/` (Caesar and
+grades, `examples.htm`; Vigenère and the JavaScript course are disabled upstream).
+
+A sheet shows one fixed program (per language, with explanations of its lines) and tasks in PRIMM order (predict, run,
+investigate, modify, make, optional extra tasks), each split into subtasks with one answer type:
+
+| Answer type | Course / examples | Behaviour | Platform | Migration |
+| --- | --- | --- | --- | --- |
+| `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead |
+| `textShort`, `text`, `textLong` | 62 / 28 | Free text, ungraded | `TextInteraction`; `TextInputWithScaffoldingAndGrading` where LLM feedback is wanted | Supported |
+| `textShortCheckable` | 34 / 7 | One check: trimmed exact match against accepted answers, then locked, shows the answer | Accepted-answer matching exists only per table cell (`TableCellGrader.accepts`) | Grade a single text through that rule; decide whether one try locks |
+| `multipleChoice` | 9 / 2 | One correct option, feedback per option | `WorkbookContentChoiceInteraction` (`feedbackIfChosen`) | Supported |
+| `code` | 62 / 8 | Plain textarea; not run or checked | `ProgrammingExercise`: editor, unit tests, turtle graders, hints | Main gain: run and test modify/make tasks |
+| `canvas` | 0 / 0 | Colour-filled canvas (prototype) | — | Drop |
+
+Scaffolding: staged hints (next one after 10 s, none after checking) map to collapsible hints, which have no staging or
+delay yet; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters and
+line explanations are collapsible content. The optional per-task survey (two 5-point items, problems) maps to
+`LikertScaleInteraction` plus text.
+
+Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
+`penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
+`BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`), turtle `write` and `mainloop`. Task
+texts name line numbers and function names per language (`shift_character`/`shiftCharacter`); with Java or Snap
+offered instead of JavaScript they must avoid line numbers or follow the selected language.
+
+Dropped with the migration: sidebar and table of contents, pinning and moving the code, copying/exporting code
+(the editor's own), JSON export and `localStorage` (interaction history), per-subtask time tracking (history
+timestamps; active periods are not recorded). Sheet navigation and `?ws=` become workbook chapters.
+
 ## Image recognition
 
 The partial native edition covers threshold-neuron experiments, binary-pixel

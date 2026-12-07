@@ -282,6 +282,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The bundled worksheets of other repositories (Git submodules) are published with the site, newest first.
+      - name: Check out the worksheets of other repositories
+        run: tools/dev/update-submodules.sh
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
@@ -335,6 +339,9 @@ jobs:
         run: |
           npm ci
           npm run build -- --base=./
+
+      - name: Build the PRIMM example worksheets
+        run: node tools/dev/primm-examples.mjs
 
       - name: Assemble GitHub Pages site
         run: node tools/dev/assemble-pages.mjs

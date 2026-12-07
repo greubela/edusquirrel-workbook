@@ -2,6 +2,7 @@
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { primmExamplesPage, primmFolder } from "./primm-examples.mjs";
 
 function redirect(target) {
   return `<!doctype html>
@@ -19,7 +20,7 @@ export function assemblePages(project = process.cwd()) {
   const root = realpathSync(project);
   const out = join(root, "_site");
   for (const file of ["homepage/index.html", "artifacts/newest/client.js", "artifacts/newest/worker.js",
-    "resources/programs/20260907MathworldMain/dist/index.html"]) {
+    "resources/programs/20260907MathworldMain/dist/index.html", `${primmFolder}/${primmExamplesPage}`]) {
     if (!existsSync(join(root, file)) || !lstatSync(join(root, file)).isFile()) {
       throw new Error(`Missing build input: ${file}`);
     }

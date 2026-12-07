@@ -1884,10 +1884,11 @@ IDE_Morph.prototype.createCategories = function () {
         }
     });
 
-    // sort alphabetically
+    // EduSquirrel: keep the order in which the exercise registers its tabs
+    // (for grouped palettes Snap's category order) instead of sorting them.
     Array.from(
         SpriteMorph.prototype.customCategories.keys()
-    ).sort().forEach(name =>
+    ).forEach(name =>
         addCustomCategoryButton(
             name,
             SpriteMorph.prototype.customCategories.get(name)
