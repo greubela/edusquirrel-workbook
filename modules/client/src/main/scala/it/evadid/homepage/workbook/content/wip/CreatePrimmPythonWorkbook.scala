@@ -12,7 +12,7 @@ import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBased
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
-import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{ExercisePreview, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 /** The PRIMM Python course by Maximilian Droste (Git submodule `resources/programs/20260223MaxDrostePrimm`), one section
@@ -20,7 +20,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * `tools/dev/import-primm-worksheets.mjs`; see [the migration notes](docs/digital-workbook-migration.md).
   *
   * A worksheet shows its program with explanations of its parts, then its tasks in PRIMM order. Running code happens
-  * in the embedded editor, starting from the worksheet's program; programming tasks offer the editor's AI hints.
+  * in the embedded editor, starting from the worksheet's program; programming tasks offer the editor's AI hints. Beside
+  * the program, the line shows the turtle drawing on turtle worksheets and the console on the others.
   * What the platform does not offer yet (Max's staged hints, the per-task survey) is marked by ToDo elements. Element
   * IDs follow the worksheet stem and the task and subtask positions (`primm-turtleFor-t2-s1`).
   */
@@ -65,23 +66,23 @@ case class CreatePrimmPythonWorkbook(override val fullInfo: FullInfo) extends Wo
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = lm(s"${s}Task")
     val answer: List[WorkbookElement] = subtask.answer match {
-      case PrimmAnswer.Instruction(runsProgram) => text(s"${s}Task") :: Option.when(runsProgram)(editor(id, sheet.program, None)).toList
+      case PrimmAnswer.Instruction(runsProgram) => text(s"${s}Task") :: Option.when(runsProgram)(editor(sheet, id, sheet.program, None)).toList
       case PrimmAnswer.Text => List(text(s"${s}Task"), TextInteraction(id))
       case PrimmAnswer.Checked(accepted, explained) =>
         List(text(s"${s}Task"), TextInteraction(id, Some(TextCheck(accepted, Option.when(explained)(lm(s"${s}Explanation"))))))
       case PrimmAnswer.Choice(options, correct, explained) =>
         List(contentChoice(id, task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
           explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap))
-      case PrimmAnswer.Code(start) => List(text(s"${s}Task"), editor(id, start, Some(task)))
+      case PrimmAnswer.Code(start) => List(text(s"${s}Task"), editor(sheet, id, start, Some(task)))
     }
     val phrasing = Option.when(subtask.phrasing)(collapsible("phrasingTitle", s"${s}Phrasing")).toList
     phrasing ++ answer ++ subtask.todos.map(todo)
   }
 
   /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it. */
-  private def editor(id: String, start: String, task: Option[LanguageMapContentId]): ProgrammingExercise =
+  private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId]): ProgrammingExercise =
     ProgrammingExercise(id, ProgrammingState.fromRaw(start, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet),
-      EditorConfig, ProgrammingGraders(hintTask = task), task)
+      EditorConfig, ProgrammingGraders(hintTask = task), task, previews = Seq(sheet.preview))
 }
 
 object CreatePrimmPythonWorkbook {
@@ -91,7 +92,10 @@ object CreatePrimmPythonWorkbook {
   val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python))
 
   /** `notes` are keys of texts shown below the program (where it differs from the original). */
-  case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], tasks: Seq[PrimmTask])
+  case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], tasks: Seq[PrimmTask]) {
+    /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
+    def preview: ExercisePreview = if program.contains("from turtle import") then ExercisePreview.TurtleDrawing else ExercisePreview.Console
+  }
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
   /** `todos` are keys of what the subtask lacks compared with the original (Max's staged hints, input). */
   case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, todos: Seq[String])

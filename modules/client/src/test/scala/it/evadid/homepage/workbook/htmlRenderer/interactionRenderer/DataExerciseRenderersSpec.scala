@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
-import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.{ExerciseDataView, ExercisePreview, ProgrammingExercise}
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -105,6 +105,20 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assert(side.ref.querySelector(".program-data-preview") == null)
       assert(!side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"))
     } finally close()
+  }
+
+  test("a programming line shows the previews its exercise lists, in their order") {
+    val element = ProgrammingExercise("previews", ProgrammingState.fromRaw("print(1)\n", Python),
+      previews = Seq(ExercisePreview.Console, ExercisePreview.TurtleDrawing))
+    load(element)
+    val cards = HtmlProgrammingExerciseRenderer.previewCards(fullInfo, element, Var(element.initProgram)).map(_.getDomElement())
+    val closes = cards.map(mount)
+    try {
+      assertEquals(cards.size, 2)
+      assert(cards.head.ref.querySelector("[role=log]") != null, "the console comes first")
+      assert(cards(1).ref.querySelector(".static-turtle-drawing") != null, "then the drawing")
+      assertEquals(HtmlProgrammingExerciseRenderer.previewCards(fullInfo, element.copy(previews = Nil), Var(element.initProgram)), Nil)
+    } finally closes.foreach(_())
   }
 
   private val sortExercise = SortListExercise("sort-renderer", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),
