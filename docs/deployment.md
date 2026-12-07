@@ -125,6 +125,11 @@ browsers revalidate them on every load: a cached client never runs with an outda
 files, `node_modules` and `artifacts/history/` are never uploaded; the server receives only
 `artifacts/newest/server.jar`.
 
+Worksheets kept in other repositories are Git submodules under `resources/programs/` (for example
+`20260223MaxDrostePrimm`), linked relatively like any resource. The script and the Pages build check them out
+first (`git submodule update --init --recursive`; `submodules: recursive`), since a deployment without them would
+delete them from the webspace.
+
 [webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with the
 [basic-ftp](https://www.npmjs.com/package/basic-ftp) dev dependency, using Node's own TLS:
 curl for Windows (Schannel only) made Lima-City's server abort transfers with `451`, and it

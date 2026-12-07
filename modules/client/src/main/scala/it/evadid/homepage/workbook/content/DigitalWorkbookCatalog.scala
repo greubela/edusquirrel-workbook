@@ -36,7 +36,7 @@ object DigitalWorkbookCatalog {
     Entry("scratch", "Hoang Tang Griep", "https://tanghoang.github.io/arbeitsheft-digital-scratch/assets/moving_rohr-B41RzHuV.gif", "https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"),
     Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp", "../../resources/programs/20251113MaxDrostePrimm/index.htm"),
     Entry("qr", "Lucas Reisig", "https://evadid.it/LucasQR/qr_example.png", "https://evadid.it/LucasQR/"),
-    Entry("python", "Maximilian Droste", "https://evadid.it/edusquirrel/resources/programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "https://evadid.it/edusquirrel/resources/programs/20260223MaxDrostePrimm/index.htm"),
+    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "../../resources/programs/20260223MaxDrostePrimm/index.htm"),
     Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "../../resources/programs/20260907Datenkompression/index.html")
   )
 

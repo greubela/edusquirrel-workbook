@@ -45,6 +45,11 @@ if ! (cd "$REPO_ROOT" && npm ls --all >/dev/null 2>&1); then
   (cd "$REPO_ROOT" && npm ci --no-audit --no-fund) || die "npm ci failed"
 fi
 
+# The bundled worksheets of other repositories (Git submodules) are published with the site; without them a
+# deployment would delete them from the webspace.
+log "updating the Git submodules"
+git -C "$REPO_ROOT" submodule update --init --recursive || die "updating the Git submodules failed"
+
 # The webspace mirrors the repository layout; stage its published part.
 SITE="$REPO_ROOT/tmp/work/deployment/webspace"
 log "staging homepage, resources, artifacts (newest, stable) and deployment/client/.env"
