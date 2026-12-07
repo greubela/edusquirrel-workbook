@@ -56,8 +56,8 @@ line explanations are collapsible content. The optional per-task survey (two 5-p
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
 `BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`) and `mainloop`; turtle `write` is a
-drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry) and list slices without a step are
-the list intrinsic `ListSlice`. Task
+drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry), list slices without a step are
+the list intrinsic `ListSlice`, and `xs.remove(v)` and `xs.pop()` are removals at a computed position. Task
 texts name line numbers and function names per language (`shift_character`/`shiftCharacter`); with Java or Snap
 offered instead of JavaScript they must avoid line numbers or follow the selected language.
 

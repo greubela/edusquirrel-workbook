@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.content.wip
 
-import it.evadid.core.datastructures.language.AppLanguage.{German, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.FullInfo
@@ -30,7 +30,7 @@ case class CreatePrimmPythonWorkbook(override val fullInfo: FullInfo) extends Wo
 
   override val workbookId: String = "PrimmPythonWorkbook"
 
-  override val languages: LanguageConfig = LanguageConfig(List(German), Some(German), EditorConfig.allowedLanguages, Some(Python))
+  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
 
   private def key(name: String): String = s"$group/$name"
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
