@@ -43,7 +43,7 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
       case owner: JavaClassDef[Parsed] if owner.kind == JavaTypeKind.Class || owner.kind == JavaTypeKind.Interface =>
         ClassDeclaration(owner.name, owner.span, lines.span(owner.body.span.start + 1, owner.body.span.end - 1), outer,
           owner.members.flatMap(members(owner, _)), flags(owner.modifiers).copy(isAbstract = owner.kind == JavaTypeKind.Interface || owner.modifiers.contains(JavaModifier.Abstract)),
-          owner.kind == JavaTypeKind.Interface, KnownDependencies.isJavaDefinition(owner.span.text(source)),
+          owner.kind == JavaTypeKind.Interface, outer.isEmpty && KnownDependencies.ofJavaClass(owner.name).nonEmpty,
           owner.extendsTypes.map(_.spelling), owner.implementsTypes.map(_.spelling)) +: classesIn(owner.members, Some(owner.name))
       case _ => Vector.empty
     }

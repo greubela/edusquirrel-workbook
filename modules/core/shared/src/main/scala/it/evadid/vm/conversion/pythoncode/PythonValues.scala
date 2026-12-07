@@ -193,6 +193,18 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeIntrinsic.ListLength => s"len($list)"
       case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
       case BeIntrinsic.ListFrom => s"list(${arguments.head})"
+      // The bounds Python leaves out: the start 0 and the end at the list's length.
+      case BeIntrinsic.ListSlice =>
+        val start = call.arguments.head match {
+          case BeUseValue(BeDataValueLiteral("0"), _) => ""
+          case _ => arguments.head
+        }
+        val end = call.arguments(1) match {
+          case length: BeFunctionCall if length.funcDef.intrinsic.contains(BeIntrinsic.ListLength) &&
+              length.target.receiver == call.target.receiver => ""
+          case _ => arguments(1)
+        }
+        s"$list[$start:$end]"
       case other => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }

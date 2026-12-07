@@ -15,6 +15,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @upickle.implicits.key("ListIndexOf") case ListIndexOf
   @upickle.implicits.key("ListRemoveAt") case ListRemoveAt
   @upickle.implicits.key("ListInsert") case ListInsert
+  /** A new list of the items from a start position up to an end position (exclusive), both within the list. */
+  @upickle.implicits.key("ListSlice") case ListSlice
   @upickle.implicits.key("Turtle") case Turtle
   /** Console output ([[it.evadid.vm.modules.SystemFunctionality]]): a line to the output or the error stream, and the
     * same text without ending the line (Java `System.out.print`, Python `print(…, end="")`).

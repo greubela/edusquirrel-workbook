@@ -29,7 +29,7 @@ private[conversion] object JavaProgramFacts {
   /** The declarations of `program`, a module or a whole program; `texts` recognize library classes. */
   def of(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[?]]): JavaProgramFacts = {
     def inside(statements: Seq[JavaStatement[?]]): Vector[JavaClassDef[?]] = statements.toVector.flatMap {
-      case definition: JavaClassDef[?] if JavaLibraryClasses.isLibrary(texts)(definition) => Vector.empty
+      case definition: JavaClassDef[?] if JavaLibraryClasses.isLibrary(definition) => Vector.empty
       case definition: JavaClassDef[?] => definition +: inside(definition.members)
       case _ => Vector.empty
     }

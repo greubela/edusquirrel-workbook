@@ -55,8 +55,9 @@ line explanations are collapsible content. The optional per-task survey (two 5-p
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
-`BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`), list slices and `mainloop`; turtle
-`write` is a drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry). Task
+`BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`) and `mainloop`; turtle `write` is a
+drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry) and list slices without a step are
+the list intrinsic `ListSlice`. Task
 texts name line numbers and function names per language (`shift_character`/`shiftCharacter`); with Java or Snap
 offered instead of JavaScript they must avoid line numbers or follow the selected language.
 
@@ -82,8 +83,7 @@ generates the German map `primmPythonWorkbook`, the structure `PrimmPythonCourse
   Python, so further languages add a variant (its copy in `PrimmPythonCourse` starts the editors;
   `PrimmPythonWorkbookSpec` keeps both equal).
 - ToDo elements (`TodoLabel`) mark what is missing: Max's staged hints (decision pending; his texts are kept as
-  `<subtask>Hint<n>` and `HintOption<n>`), the per-task survey, tasks that need `input()` and the `Listen` program,
-  whose slices cannot be converted (sheet `todos`; their editors are exempt from the spec's conversion check). The `Verzweigungen`
+  `<subtask>Hint<n>` and `HintOption<n>`), the per-task survey and tasks that need `input()`. The `Verzweigungen`
   program reads a fixed weekday instead of `input()` and says so.
 - Not migrated yet: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
   Max's `index.htm`), English and Danish texts.

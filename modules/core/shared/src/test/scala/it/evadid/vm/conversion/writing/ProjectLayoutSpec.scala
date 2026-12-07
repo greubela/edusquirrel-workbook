@@ -215,18 +215,13 @@ class ProjectLayoutSpec extends FunSuite {
     assertEquals(project.dependencies, Set.empty)
   }
 
-  test("a BlueJ project adds the library classes a program calls, as its dependencies, unless it defines that class") {
+  test("a BlueJ project adds the library classes a program calls, as its dependencies") {
     val web = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n" +
       "        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java, libraries)
     val webProject = blueJ(web)
     val webFiles = webProject.modules.map(module => module.id.name -> module.text).toMap
     assert(webFiles("Web.java").contains("class Web"), webFiles.keySet)
     assertEquals(webProject.dependencies, Set(KnownDependencies.fetchText), "so the README names its class (ProjectCodecSpec)")
-    val own = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Web.fetchText(\"x\");\n    }\n}\n\n" +
-      "class Web {\n    static String fetchText(String url) { return url; }\n}", Java, libraries)
-    val ownProject = blueJ(own)
-    assert(ownProject.modules.exists(module => module.id.name == "Web.java" && module.text.contains("return url;")), "the student's own class is kept")
-    assertEquals((ownProject.modules.size, ownProject.dependencies), (2, Set.empty))
   }
 
   test("the BlueJ turtle class answers to the spellings the program calls") {

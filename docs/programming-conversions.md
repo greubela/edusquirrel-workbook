@@ -40,13 +40,13 @@ one only through `ProgrammingStateConverter.convert(convertible, language, depen
 one step per kind (`convertible-raw-text`; `convertible-gdp-deployed` with a notice; `convertible-editor-commit`, the
 drafts committed as a forced commit, rewrites reported, uncommittable drafts reported as a loss), converters 2 and 3 for
 another language, then `convertible-dependencies`. The `ConvertedState` holds the state and the dependencies it yields:
-`added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called but not depended on), `unknown`.
+`added` (e.g. a `Turtle` class), `missing` (known libraries called but not depended on), `unknown`.
 
 | Raw text | State |
 | --- | --- |
 | one `.java`, `.py` or Snap `.xml` module | converter 1 |
 | one `.evacode` module | the state its JSON serializes (fails beside other modules) |
-| Java (`.java`, `.jsh`) and Python modules, also a lone `.jsh` | text-based, as written; `.java`/`.py` modules read by `readState` under their ids (verbatim library classes become that library, blank modules are left out) |
+| Java (`.java`, `.jsh`) and Python modules, also a lone `.jsh` | text-based, as written; `.java`/`.py` modules read by `readState` under their ids (classes named like a library's become that library, blank modules are left out) |
 | Snap beside other modules | the shared tree (`Pipelines.rawToBe`), with a notice |
 
 `ModuleConversion`: `convertModule` rewrites one module in another language under the same path (`module-language`);
@@ -113,8 +113,10 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 ## Libraries and built-ins
 
 `BeIntrinsic` identifies built-in behavior independently of names; `BeDependency` holds library definitions
-(`KnownDependencies`). Java classes that are a library's class verbatim (`JavaLibraryClasses`) and Python library code
-(`PythonLibraryCode.masked`) are the library's; edited copies are user code. `IntrinsicSpellings` defines each built-in
+(`KnownDependencies`). A Java class named like a library's class is that library, whatever it holds
+(`JavaLibraryClasses`, `KnownDependencies.ofJavaClass`): students do not re-implement library behaviour (the editor shows
+library classes read-only), so older or changed copies get the current library. Python library code
+(`PythonLibraryCode.masked`) is the library's only verbatim; edited copies are user code. `IntrinsicSpellings` defines each built-in
 once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 definition of that name shadows them. Console output is one table, `SystemFunctionality.outputs`.

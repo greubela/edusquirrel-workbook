@@ -22,6 +22,7 @@ import it.evadid.vm.types.BeDataType.ListType
   * | `length` | `len(xs)` | `xs.size()`, `xs.length` | `length of xs` |
   * | `contains` | `x in xs` | `xs.contains(x)` | — |
   * | [[from]] (a list or set's items) | `list(xs)` | `new ArrayList<>(xs)` | — |
+  * | `slice` (a new list) | `xs[a:b]` | `new ArrayList<>(xs.subList(a, b))` | `list slice xs a b` (own block) |
   *
   * Indices count from 0; Snap's positions are translated where Snap is read and written.
   */
@@ -39,7 +40,7 @@ object ListFunctionality {
   private val methodNames: Map[BeIntrinsic, String] = Map(
     BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length",
     BeIntrinsic.ListContains -> "contains", BeIntrinsic.ListIndexOf -> "index_of",
-    BeIntrinsic.ListRemoveAt -> "remove_at", BeIntrinsic.ListInsert -> "insert")
+    BeIntrinsic.ListRemoveAt -> "remove_at", BeIntrinsic.ListInsert -> "insert", BeIntrinsic.ListSlice -> "slice")
 
   val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled + BeIntrinsic.ListFrom
 
@@ -57,6 +58,7 @@ object ListFunctionality {
       case BeIntrinsic.ListIndexOf => (List(variable("value", element)), Some(BeDataType.Int))
       case BeIntrinsic.ListRemoveAt => (List(index), Some(element))
       case BeIntrinsic.ListInsert => (List(index, variable("value", element)), None)
+      case BeIntrinsic.ListSlice => (List(variable("start", BeDataType.Int), variable("end", BeDataType.Int)), Some(ListType(element)))
       case other => throw IllegalArgumentException(s"$other is not a list method")
     }
     BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,
@@ -97,8 +99,15 @@ object ListFunctionality {
     BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(List(length, value)).toMap)
   }
 
-  /** A new list of the items of `collection`, a list or a set. */
-  def from(collection: BeExpression): BeFunctionCall = {
+  /** A new list of the items of `collection`, a list or a set; a slice already is a new list (Java's
+    * `new ArrayList<>(xs.subList(a, b))`).
+    */
+  def from(collection: BeExpression): BeFunctionCall = collection match {
+    case slice: BeFunctionCall if slice.funcDef.intrinsic.contains(BeIntrinsic.ListSlice) => slice
+    case _ => copy(collection)
+  }
+
+  private def copy(collection: BeExpression): BeFunctionCall = {
     val source = collection.staticInformationExpression.staticType
     val element = source match {
       case ListType(item) => item

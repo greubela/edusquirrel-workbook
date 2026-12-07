@@ -18,17 +18,19 @@ class PrimmPythonWorkbookSpec extends FunSuite {
     case _ => Nil
   }
 
-  private lazy val germanMap: js.Dynamic = js.JSON.parse(js.Dynamic.global.require("fs")
-    .readFileSync(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-de.json", "utf8").asInstanceOf[String])
+  private def languageMap(name: String): js.Dynamic = js.JSON.parse(js.Dynamic.global.require("fs")
+    .readFileSync(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-$name.json", "utf8").asInstanceOf[String])
+  private lazy val universalMap = languageMap("universal")
+  private def keys(map: js.Dynamic): Set[String] = js.Object.keys(map.asInstanceOf[js.Object]).toSet.map(_.toLowerCase)
 
-  test("every language-map entry the workbook names exists in German") {
-    val keys = js.Object.keys(germanMap.asInstanceOf[js.Object]).toSet.map(_.toLowerCase)
+  test("every language-map entry the workbook names exists in German or for all languages") {
+    val keys = this.keys(languageMap("de")) ++ this.keys(universalMap)
     assertEquals(usedKeys(workbook).distinct.filterNot(keys), Nil)
   }
 
   test("a worksheet's program is shown as the editors start from it") {
     PrimmPythonCourse.sheets.foreach { sheet =>
-      val shown = germanMap.selectDynamic(s"${sheet.stem}Program").code.Python.asInstanceOf[String]
+      val shown = universalMap.selectDynamic(s"${sheet.stem}Program").code.Python.asInstanceOf[String]
       assertEquals(shown + "\n", sheet.program, sheet.stem)
     }
   }
@@ -38,10 +40,8 @@ class PrimmPythonWorkbookSpec extends FunSuite {
     assertEquals(ids.diff(ids.distinct), Nil)
   }
 
-  test("every program the editors start from can be represented in every language, unless its worksheet marks it as a ToDo") {
-    val marked = PrimmPythonCourse.sheets.filter(_.todos.nonEmpty).map(sheet => s"primm-${sheet.stem}-")
+  test("every program the editors start from can be represented in every language") {
     val programs = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise.initProgram }
-      .filterNot((id, _) => marked.exists(id.startsWith))
     assert(programs.nonEmpty)
     val failures = programs.flatMap { (id, program) =>
       val result = ProgrammingStateConverter.convertToLanguage(program, Java)

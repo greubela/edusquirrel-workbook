@@ -1,5 +1,6 @@
 // Imports the PRIMM Python course (Git submodule resources/programs/20260223MaxDrostePrimm) into the native workbook:
-// the German language map resources/languageMaps/eva/primmPythonWorkbook/map-de.json, the course structure
+// the German language map resources/languageMaps/eva/primmPythonWorkbook/map-de.json (pictures and programs in
+// map-universal.json; the English and Danish maps are translated from the German one by hand), the course structure
 // modules/client/.../content/wip/PrimmPythonCourse.scala and the pictures in resources/workbookresources/primmPython/.
 // The worksheet files are read as data (their object literal is parsed, never run). Texts are kept word for word;
 // the changes the embedded editor requires are listed in `adaptations` below. Edit this importer, not its outputs:
@@ -210,9 +211,6 @@ const withFixedInput = (stem, code) => {
   if (fixed.includes('input(')) throw new Error(`${stem}: the program reads input`);
   return fixed;
 };
-/** Programs using constructs the platform cannot represent yet (see the conversion rules) are marked by a ToDo on
-  * their worksheet. */
-const unsupportedConstructs = {listen: ['todoSlices']};
 /** Instructions to run or test code get an editor, starting from the worksheet's program. */
 const runsCode = text => /ausführen|Führen Sie den Code|Testen Sie/.test(text);
 
@@ -240,12 +238,14 @@ export function importCourse() {
     todoHintChoices: 'Antwortmöglichkeiten als letzter Hinweis sind noch nicht umgesetzt.',
     todoSurvey: 'Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.',
     todoInput: {markdown: 'Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt.'},
-    todoSlices: {markdown: 'Ausschnitte von Listen (Slices wie `liste[2:]`) unterstützt der Editor noch nicht: Das Programm lässt sich deshalb hier noch nicht ausführen.'},
     inputNote: {markdown: '*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren.'},
   };
+  /** Pictures and programs do not depend on the human language: they go to `map-universal.json`. */
+  const universal = {};
   const put = (key, value) => {
-    if (Object.hasOwn(map, key)) throw new Error(`Duplicate key ${key}`);
-    map[key] = value;
+    if (Object.hasOwn(map, key) || Object.hasOwn(universal, key)) throw new Error(`Duplicate key ${key}`);
+    if (value?.image || value?.code) universal[key] = value;
+    else map[key] = value;
   };
   const scalaSheets = sheets.map(([file, stem]) => {
     const sheet = parseWorksheet(fs.readFileSync(path.join(source, 'content', file), 'utf8'));
@@ -318,19 +318,19 @@ export function importCourse() {
     });
     return `{
       val program = ${scalaString(program)}
-      PrimmSheet(${scalaString(stem)}, program, helpers = ${helpers.length}, notes = Seq(${fixedInputs[stem] ? scalaString('inputNote') : ''}),
-        todos = Seq(${(unsupportedConstructs[stem] ?? []).map(scalaString).join(', ')}), Seq(
+      PrimmSheet(${scalaString(stem)}, program, helpers = ${helpers.length}, notes = Seq(${fixedInputs[stem] ? scalaString('inputNote') : ''}), Seq(
         ${tasks.join(',\n        ')}))
     }`;
   });
-  return {map, scala: scalaSheets};
+  return {map, universal, scala: scalaSheets};
 }
 
 function write() {
-  const {map, scala} = importCourse();
-  const mapFile = path.join(root, 'resources/languageMaps/eva', group, 'map-de.json');
-  fs.mkdirSync(path.dirname(mapFile), {recursive: true});
-  fs.writeFileSync(mapFile, JSON.stringify(map, null, 2) + '\n');
+  const {map, universal, scala} = importCourse();
+  const mapFile = name => path.join(root, 'resources/languageMaps/eva', group, `map-${name}.json`);
+  fs.mkdirSync(path.dirname(mapFile('de')), {recursive: true});
+  fs.writeFileSync(mapFile('de'), JSON.stringify(map, null, 2) + '\n');
+  fs.writeFileSync(mapFile('universal'), JSON.stringify(universal, null, 2) + '\n');
   const images = path.join(root, 'resources/workbookresources', imageDirectory);
   fs.mkdirSync(images, {recursive: true});
   for (const file of usedImages) fs.copyFileSync(path.join(source, 'img', file), path.join(images, file));

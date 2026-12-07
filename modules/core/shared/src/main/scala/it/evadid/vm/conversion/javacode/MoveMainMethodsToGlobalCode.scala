@@ -79,7 +79,7 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[M
     Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
 
-  private def isLibrary(owner: JavaClassDef[P]): Boolean = JavaLibraryClasses.isLibrary(texts)(owner)
+  private def isLibrary(owner: JavaClassDef[P]): Boolean = JavaLibraryClasses.isLibrary(owner)
 }
 
 private[conversion] object MoveMainMethodsToGlobalCode {

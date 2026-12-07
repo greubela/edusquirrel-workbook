@@ -16,7 +16,8 @@ import it.evadid.vm.conversion.javacode.JavaProgramParser
   * A program's state carries its dependencies; binding resolves library calls against them ([[provides]]): a call of a
   * library the program does not depend on belongs to its unknown dependency. A dependency is required when the program
   * calls a function with its intrinsic. Printers add the required definitions; the parsing pipeline's first step masks a
-  * definition only when it matches exactly (ignoring layout), so an edited copy stays an ordinary user definition.
+  * library class by its name ([[ofJavaClass]]), whatever its body: students do not re-implement library behaviour (the
+  * editor shows library classes read-only), so a program holding an older or changed copy gets the current library.
   */
 object KnownDependencies {
   /** Python's `turtle` module; Java gets a generated class with the same static methods. */
@@ -232,12 +233,9 @@ object KnownDependencies {
   given upickle.default.ReadWriter[Set[BeDependency]] =
     it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(upickle.default.readwriter[BeDependency])
 
-  /** The dependency whose Java definition `classSource` is verbatim, ignoring layout. */
-  def ofJavaDefinition(classSource: String): Option[BeDependency] = javaDefinitions.get(SourceText.compact(classSource))
+  /** The dependency whose Java definition declares the top-level class `name` (`Turtle`, `Web`, …). */
+  def ofJavaClass(name: String): Option[BeDependency] = javaClasses.get(name)
 
-  /** Whether `classSource` is a dependency's Java definition verbatim, ignoring layout. */
-  def isJavaDefinition(classSource: String): Boolean = ofJavaDefinition(classSource).nonEmpty
-
-  private lazy val javaDefinitions: Map[String, BeDependency] =
-    all.flatMap(dependency => dependency.definition(Java).map(SourceText.compact(_) -> dependency)).toMap
+  private lazy val javaClasses: Map[String, BeDependency] =
+    all.flatMap(dependency => javaClass(dependency).map(_ -> dependency)).toMap
 }
