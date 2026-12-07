@@ -4,6 +4,7 @@ import com.raquo.airstream.state.Var
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.SnapExtraPrimitives
 import it.evadid.workbook.interactions.programming.state.snap.*
+import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
@@ -86,7 +87,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       libraries.find(_.name == category).toList.flatMap(tabPaletteItems(ide, _, forSearch)).toJSArray
 
   private def tabPaletteItems(ide: IDEMorph, tab: LibraryTab, forSearch: js.UndefOr[Boolean]): List[js.Any] =
-    if tab.useNativeCategory then nativeCategoryPaletteItems(ide, tab.color.snapKey, forSearch)
+    if tab.useNativeCategory then nativeCategoryPaletteItems(ide, tab.color.xml, forSearch)
     else
       val controls =
         (if tab.includeVariableControls then SnapVariableButtons.paletteItems(ide) else Nil) ++
@@ -128,7 +129,7 @@ private[SnapEditor] final class SnapPaletteInstaller(resources: Var[SnapSessionR
       }
 
   private def needsVariablePaletteFlush(tab: LibraryTab): Boolean =
-    tab.includeVariableControls || (tab.useNativeCategory && tab.color == SnapCategoryColor.Variables)
+    tab.includeVariableControls || (tab.useNativeCategory && tab.color == BlockCategory.Variables)
 
   private def nativeCategoryPaletteItems(
       ide: IDEMorph,

@@ -178,6 +178,19 @@ object BlockArrangement {
       children.zip(children.scanLeft(0.0)(_ + _.height)).map((child, y) => Bounds(Point(0.0, y), child))
   }
 
+  /** Children stacked flush at the left, each after a child with height overlapping it by `overlap`: Snap's
+    * commands, whose bumps fill the notches of the blocks below.
+    */
+  final case class Stacked(overlap: Double) extends BlockArrangement {
+    private def tops(children: List[Dimension[Double]]): List[Double] =
+      children.scanLeft(0.0)((y, child) => y + (if child.height > 0 then child.height - overlap else 0.0))
+    def minimum(children: List[Dimension[Double]]): Dimension[Double] =
+      Dimension(children.map(_.width).maxOption.getOrElse(0.0),
+        children.zip(tops(children)).map((child, y) => y + child.height).maxOption.getOrElse(0.0))
+    def place(children: List[Dimension[Double]], size: Dimension[Double]): List[Bounds[Double]] =
+      children.zip(tops(children)).map((child, y) => Bounds(Point(0.0, y), child))
+  }
+
   /** Children at precomputed bounds; the composite spans their extent. */
   final case class Fixed(bounds: List[Bounds[Double]]) extends BlockArrangement {
     def minimum(children: List[Dimension[Double]]): Dimension[Double] =
@@ -217,6 +230,8 @@ object BlockArrangement {
 /** A block outline that surrounds content, with the spacing rules of each data-type shape. */
 enum BlockContainer {
   case Rectangle, Literal, Numeric, Text, Boolean, Date, Unit, Duck, Comment
+  /** Snap!'s shapes ([[SnapBlockPaths]]): commands, hats, reporters, predicates and the text and number slots. */
+  case SnapCommand, SnapHat, SnapReporter, SnapPredicate, SnapTextSlot, SnapNumberSlot
 
   /** The outline's size when it holds nothing. */
   def naturalSize: Dimension[Double] = this match {
@@ -234,6 +249,11 @@ enum BlockContainer {
     case Unit => BlockPaths.buildUnitShape(bounds, BlockContainer.unitRadius)
     case Duck => BlockPaths.buildDuckShape(bounds)
     case Comment => BlockPaths.buildSpeechBubbleShape(bounds, rendering.segmentSize)
+    case SnapCommand => SnapBlockPaths.command(bounds)
+    case SnapHat => SnapBlockPaths.hat(bounds)
+    case SnapReporter | SnapNumberSlot => SnapBlockPaths.reporter(bounds)
+    case SnapPredicate => SnapBlockPaths.predicate(bounds)
+    case SnapTextSlot => BlockPaths.buildRectangle(bounds)
   }
 
   private def spaceBefore(child: Dimension[Double], rendering: BlockRenderingConfig): Dimension[Double] = {
@@ -249,6 +269,11 @@ enum BlockContainer {
         val minimum = child.ensureAtLeastAsBigAs(naturalSize).ensureWidth(child.height)
         Dimension(minimum.height / 25 * 15, minimum.height).increaseSize(pad).increaseSize(pad)
       case Comment => Dimension(rendering.segmentSize * 2, pad.height)
+      case SnapCommand => Dimension(6.0, SnapBlockPaths.dent + 2.0)
+      case SnapHat => Dimension(6.0, SnapBlockPaths.hatHeight + 2.0)
+      case SnapReporter | SnapNumberSlot => Dimension(child.height / 3 + 3.0, 1.0)
+      case SnapPredicate => Dimension(child.height / 2 + 3.0, 1.0)
+      case SnapTextSlot => Dimension(3.0, 1.0)
     }
   }
 
@@ -263,6 +288,8 @@ enum BlockContainer {
         val minimum = child.ensureAtLeastAsBigAs(naturalSize).ensureWidth(child.height)
         Dimension(minimum.height / 25 * 10, 0.0).increaseSize(pad)
       case Comment => Dimension(rendering.segmentSize, pad.height)
+      case SnapCommand | SnapHat => Dimension(6.0, SnapBlockPaths.dent + 2.0)
+      case SnapReporter | SnapNumberSlot | SnapPredicate | SnapTextSlot => spaceBefore(child, rendering)
     }
   }
 
@@ -270,7 +297,13 @@ enum BlockContainer {
 
   def sizeAround(child: Dimension[Double], rendering: BlockRenderingConfig): Dimension[Double] = {
     val size = child.increaseSize(spaceBefore(child, rendering)).increaseSize(spaceAfter(child, rendering))
-    if this == Duck then size.ensureWidth(child.height * 3) else size
+    this match {
+      case Duck => size.ensureWidth(child.height * 3)
+      case SnapCommand => size.ensureWidth(SnapBlockPaths.minimumCommandWidth)
+      case SnapHat => size.ensureWidth(SnapBlockPaths.hatWidth + SnapBlockPaths.corner)
+      case SnapTextSlot | SnapNumberSlot => size.ensureWidth(size.height)
+      case _ => size
+    }
   }
 
   def childOffset(child: Dimension[Double], outer: Dimension[Double], rendering: BlockRenderingConfig): Point[Double] = {

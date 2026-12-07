@@ -3,7 +3,8 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.CodeRepresentationConfig
-import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPaletteCatalog, SnapTurtleCatalog}
+import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPalette, SnapPaletteCatalog, SnapTurtleCatalog}
+import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
 
 /** A primitive in the Snap palette.
  *
@@ -15,21 +16,9 @@ import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, Pr
  */
 case class LibraryBlock(id: String, snap_description_line: String, associatedExpression: BeExpression)
 
-/** Named Snap palette color role; resolves via `SpriteMorph.prototype.blockColor`. */
-enum SnapCategoryColor(val snapKey: String):
-  case Motion extends SnapCategoryColor("motion")
-  case Looks extends SnapCategoryColor("looks")
-  case Sound extends SnapCategoryColor("sound")
-  case Pen extends SnapCategoryColor("pen")
-  case Control extends SnapCategoryColor("control")
-  case Sensing extends SnapCategoryColor("sensing")
-  case Operators extends SnapCategoryColor("operators")
-  case Variables extends SnapCategoryColor("variables")
-  case Other extends SnapCategoryColor("other")
-
 /** One named, ordered and allow-listed palette tab. An empty tab is valid.
  *
- * `color` is a Snap built-in category role (resolved at runtime from blockColor).
+ * `color` is the Snap category whose colour the tab takes (resolved at runtime from blockColor).
  * When `useNativeCategory` is true, the tab shows Snap's native blocks for that
  * color role instead of `selectableElements`.
  */
@@ -37,7 +26,7 @@ case class LibraryTab(
                        id: String,
                        name: String,
                        selectableElements: Seq[LibraryBlock],
-                       color: SnapCategoryColor = SnapCategoryColor.Other,
+                       color: BlockCategory = BlockCategory.Other,
                        includeVariableControls: Boolean = false,
                        includeMakeBlockButton: Boolean = false,
                        useNativeCategory: Boolean = false
@@ -74,41 +63,34 @@ case class SnapCodeEditorConfig(
                                  visuals: SnapEditorVisuals = SnapEditorVisuals(),
                                  groupByCategory: Boolean = false
                                ):
-  /** With `groupByCategory`, one tab per Snap category holding the tabs' blocks, given the category Snap stores for
-    * each selector (which also colors the block). As in Snap's palette, list and other blocks and the buttons that
-    * create variables and blocks belong to Variables. Known categories come in Snap's order, unknown ones after them.
+  /** With `groupByCategory`, one tab per Snap category holding the tabs' blocks ([[SnapPalette.grouped]]), given the
+    * category Snap stores for each selector (which also colors the block); Variables holds the buttons that create
+    * variables and blocks.
     */
   def groupedBy(categoryOf: String => Option[String]): SnapCodeEditorConfig =
     if !groupByCategory then this
     else
-      val variables = SnapCategoryColor.Variables.snapKey
-      // Snap's palette shows lists (adjustedObjects.js: `if (cat === 'lists') {cat = 'variables'; }`) and other under Variables.
-      def paletteCategory(block: LibraryBlock): String =
-        categoryOf(block.id).filterNot(Set("lists", "other")).getOrElse(variables)
       val blocks = libraryTabs.flatMap(_.selectableElements).distinctBy(_.id)
       val variableControls = libraryTabs.exists(_.includeVariableControls)
       val makeBlock = libraryTabs.exists(_.includeMakeBlockButton)
-      val known = SnapCategoryColor.values.map(_.snapKey).toSeq
-      val present = blocks.map(paletteCategory).distinct ++ Option.when(variableControls || makeBlock)(variables)
-      val categories = known.filter(present.contains) ++ present.filterNot(known.contains).distinct
-      copy(groupByCategory = false, libraryTabs = categories.map { category =>
-        LibraryTab(category, category.capitalize, blocks.filter(paletteCategory(_) == category),
-          SnapCategoryColor.values.find(_.snapKey == category).getOrElse(SnapCategoryColor.Other),
-          includeVariableControls = category == variables && variableControls,
-          includeMakeBlockButton = category == variables && makeBlock)
+      val groups = SnapPalette.grouped(blocks, block => categoryOf(block.id).map(BlockCategory.fromXml), variableControls || makeBlock)
+      copy(groupByCategory = false, libraryTabs = groups.map { (category, shown) =>
+        LibraryTab(category.xml, category.xml.capitalize, shown, category,
+          includeVariableControls = category == BlockCategory.Variables && variableControls,
+          includeMakeBlockButton = category == BlockCategory.Variables && makeBlock)
       })
 
 object SnapCodeEditorConfig:
   /** Snap's default palette buttons (lists/other live inside Variables). */
   val StandardSnapCategories: Seq[LibraryTab] = List(
-    nativeTab("motion", "Motion", SnapCategoryColor.Motion),
-    nativeTab("looks", "Looks", SnapCategoryColor.Looks),
-    nativeTab("sound", "Sound", SnapCategoryColor.Sound),
-    nativeTab("pen", "Pen", SnapCategoryColor.Pen),
-    nativeTab("control", "Control", SnapCategoryColor.Control),
-    nativeTab("sensing", "Sensing", SnapCategoryColor.Sensing),
-    nativeTab("operators", "Operators", SnapCategoryColor.Operators),
-    nativeTab("variables", "Variables", SnapCategoryColor.Variables)
+    nativeTab("motion", "Motion", BlockCategory.Motion),
+    nativeTab("looks", "Looks", BlockCategory.Looks),
+    nativeTab("sound", "Sound", BlockCategory.Sound),
+    nativeTab("pen", "Pen", BlockCategory.Pen),
+    nativeTab("control", "Control", BlockCategory.Control),
+    nativeTab("sensing", "Sensing", BlockCategory.Sensing),
+    nativeTab("operators", "Operators", BlockCategory.Operators),
+    nativeTab("variables", "Variables", BlockCategory.Variables)
   )
 
   /** Minimal configuration used by integration tests and manual smoke tests. */
@@ -182,7 +164,7 @@ object SnapCodeEditorConfig:
         id = tab.toString.toLowerCase,
         name = tab.toString,
         selectableElements = SnapPaletteCatalog.selectorsForTab(tab).map(block(_)),
-        color = paletteColor(tab),
+        color = tab.category,
         includeVariableControls = tab == SnapTurtleCatalog.PaletteTab.Variables,
         includeMakeBlockButton = tab == SnapTurtleCatalog.PaletteTab.Variables
       )
@@ -203,7 +185,7 @@ object SnapCodeEditorConfig:
                 id: String,
                 name: String,
                 blocks: Seq[LibraryBlock],
-                color: SnapCategoryColor = SnapCategoryColor.Other,
+                color: BlockCategory = BlockCategory.Other,
                 includeVariableControls: Boolean = false,
                 includeMakeBlockButton: Boolean = false
               ): LibraryTab =
@@ -222,7 +204,7 @@ object SnapCodeEditorConfig:
                          id: String,
                          name: String,
                          tabs: Seq[LibraryTab],
-                         color: SnapCategoryColor = SnapCategoryColor.Other
+                         color: BlockCategory = BlockCategory.Other
                        ): LibraryTab =
     mixedTab(
       id = id,
@@ -251,16 +233,7 @@ object SnapCodeEditorConfig:
   private def block(id: String, snapDescriptionLine: String = ""): LibraryBlock =
     LibraryBlock(id, snapDescriptionLine, BeExpression.pass)
 
-  private def paletteColor(tab: SnapTurtleCatalog.PaletteTab): SnapCategoryColor =
-    tab match
-      case SnapTurtleCatalog.PaletteTab.Motion => SnapCategoryColor.Motion
-      case SnapTurtleCatalog.PaletteTab.Pen => SnapCategoryColor.Pen
-      case SnapTurtleCatalog.PaletteTab.Control => SnapCategoryColor.Control
-      case SnapTurtleCatalog.PaletteTab.Operators => SnapCategoryColor.Operators
-      case SnapTurtleCatalog.PaletteTab.Variables => SnapCategoryColor.Variables
-      case SnapTurtleCatalog.PaletteTab.Other => SnapCategoryColor.Other
-
-  private def nativeTab(id: String, name: String, color: SnapCategoryColor): LibraryTab =
+  private def nativeTab(id: String, name: String, color: BlockCategory): LibraryTab =
     LibraryTab(
       id = id,
       name = name,

@@ -7,7 +7,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, HumanLanguage, ProgrammingLanguage}
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppElementRendered
 import it.evadid.core.datastructures.geometry.Bounds
-import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, BlockRole, BlockView}
+import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockLook, BlockRenderingConfig, BlockRole, BlockView}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.ProgrammingStateView
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
@@ -29,18 +29,19 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   */
 final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
                                language: Signal[HumanLanguage] = Val(English), initialView: BlockView = BlockView(),
-                               detachReach: Double = BlockDragging.defaultReach)
+                               initialLook: BlockLook = BlockLook.Eva, detachReach: Double = BlockDragging.defaultReach)
   extends HtmlAppElement {
 
   private val logger = Logger.withNameAndPrefixes(Some("BlockProgramEditor"))
   private val view = Var(initialView)
+  private val look = Var(initialLook)
   private val workspace = BlockWorkspace()
   private val chosen = Var[BeFocus](BeFocus.Main)
   /** The chosen body while it exists; `main` once edits elsewhere removed it. */
   private val focus: Signal[BeFocus] = program.signal.combineWith(chosen.signal)
     .map((current, at) => if BeProgramStructure.exists(current, at) then at else BeFocus.Main).distinct
 
-  private val rendering = language.distinct.map(human => BlockRenderingConfig(language = human))
+  private val rendering = language.distinct.combineWith(look.signal).map((human, shown) => BlockRenderingConfig(language = human, look = shown))
   private val layout: Signal[AppElementRendered[Double]] = program.signal.combineWith(view.signal, rendering, focus)
     .map((current, display, config, at) => BlockDrawing.program(current, display, config, focus = at))
   private val roles = layout.map(BlockElements.roles)
@@ -97,7 +98,7 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
   override def getDomElement(): Element = div(
     cls := "block-editor",
     drag.documentBindings,
-    BlockViewToolbar(view, labels).getDomElement(),
+    BlockViewToolbar(view, look, labels).getDomElement(),
     div(cls := "block-editor__panels", libraryPanel.getDomElement(), programPanel),
     ghost
   )
