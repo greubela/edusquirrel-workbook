@@ -122,8 +122,8 @@ What a test checks:
   (`before`/`after`, `describe` with `concurrency: false`) when each test leaves it as it found it.
 - **No duplicates.** Before adding a browser test, check the sbt specs; a behaviour tested in sbt is not tested again
   in the browser.
-- Product rules that decide behaviour (where an editor opens, which language wins) are behaviour; their tests carry
-  the munit tag `DesignDecision`, so that they change deliberately with the rule.
+- **Contracts, not design decisions.** Product rules (where an editor opens, which language wins, which previews a line
+  shows) are documented, not tested; test a rule only where other functionality depends on it.
 
 ## Browser tests in agent containers
 

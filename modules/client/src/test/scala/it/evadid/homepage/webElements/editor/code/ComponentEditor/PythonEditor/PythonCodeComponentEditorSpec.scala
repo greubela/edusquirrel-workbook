@@ -141,43 +141,6 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("unreadable drafts keep the mode and the edited method; the commit opens their class".tag(it.evadid.homepage.support.DesignDecision)) {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
-    val component = editor(state)
-    mountedAsync(view(component)) { root =>
-      def field = one(root, "textarea.code-mirror-editor__fallback")
-      def shows = (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent),
-        one(root, ".java-function-editor__workspace-heading h3").textContent)
-      click(entry(root, "+f()"))
-      assertEquals(shows, (List("Function"), "Box.f"))
-      typeInto(field, "def f(self):\n    return 1 +\n\nsize = = 3")
-      eventually(component.state.now().uncommittedChanges.nonEmpty, "the class is a draft")
-        .flatMap(_ => later(CodeComponentEditor.commitDelayMillis + 500))
-        .flatMap { _ =>
-          assertEquals(shows, (List("Function"), "Box.f"), "the unreadable draft keeps the method shown")
-          assertEquals(valueOf(field), "def f(self):\n    return 1 +\n\nsize = = 3")
-          save(field)
-          eventually(shows == (List("Class"), "class Box"), s"the commit shows the method and the attribute in Class mode: $shows")
-        }.map(_ => assert(state.now().definedClasses(BeEntityName.fromCodeString("Box")).contains("size = = 3")))
-    }
-  }
-
-  test("a committed rename keeps the Function mode on the renamed function".tag(it.evadid.homepage.support.DesignDecision)) {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def main1():\n    forward(10)\n\ndef helper():\n    return 2\n\nmain1()\n", Python))
-    val component = editor(state)
-    mountedAsync(view(component)) { root =>
-      def field = one(root, "textarea.code-mirror-editor__fallback")
-      def shows = (all(root, "[role=tab]").filter(_.getAttribute("aria-selected") == "true").map(_.textContent),
-        one(root, ".java-function-editor__workspace-heading h3").textContent, valueOf(field))
-      click(entry(root, "+main1()"))
-      assertEquals(shows, (List("Function"), "main1", "def main1():\n    forward(10)"))
-      typeInto(field, "def main2():\n    forward(10)")
-      eventually(state.now().moduleTexts.head.contains("def main2():"), "the rename commits")
-        .flatMap(_ => eventually(shows._2 == "main2", s"the renamed function stays shown: $shows"))
-        .map(_ => assertEquals(shows, (List("Function"), "main2", "def main2():\n    forward(10)")))
-    }
-  }
-
   test("a method edited in Function mode, left for another mode, never reaches another method chosen afterwards") {
     val state = Var(ProgrammingStateTextBased.fromRaw(
       "class Box:\n    def f(self):\n        return 1\n\n    def g(self):\n        return 2\n", Python))

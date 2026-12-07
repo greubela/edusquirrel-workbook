@@ -65,7 +65,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
   }
 
   /** The cards of the line's [[ProgrammingExercise.previews]], in their order. */
-  private[homepage] def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
+  private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
     element.previews.flatMap {
       case ExercisePreview.Turtle => Some(shapeCards(fullInfo, element, answer)).filter(_.nonEmpty).getOrElse(Seq(
         ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), StaticTurtleDrawing(answer.signal).getDomElement())))
