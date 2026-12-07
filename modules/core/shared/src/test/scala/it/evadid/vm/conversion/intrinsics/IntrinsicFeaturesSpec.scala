@@ -5,7 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 class IntrinsicFeaturesSpec extends FunSuite {
@@ -45,6 +45,13 @@ class IntrinsicFeaturesSpec extends FunSuite {
   }
   test("removing a list item returns it as well as changing the list") {
     check("items = [2, 4, 6]\nprint(items.pop(1))\nprint(len(items))\nprint(items[1])\n", "4\n2\n6\n")
+  }
+  test("Python removes the first equal item and the last item in every language and keeps its spelling") {
+    val source = "items = [2, 4, 6, 4]\nitems.remove(4)\nprint(items[1])\nitems.pop()\nprint(len(items))\nprint(items[1])\n"
+    check(source, "6\n2\n6\n")
+    val python = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression, Python)
+    val written = python.toOption.collect { case text: ProgrammingStateTextBased => text.moduleTexts.mkString }.getOrElse(fail(python.toString))
+    assert(written.contains("items.remove(4)") && written.contains("items.pop()") && !written.contains("index_of"), written)
   }
   test("literal separators also work when Snap has a splitting mode of that name") {
     check("print(len('a,wordb,word'.split(',word')))\nprint(len('csvcsv'.split('csv')))\nif 'word' in 'a word b':\n    print('found')\n", "3\n3\nfound\n")

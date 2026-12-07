@@ -224,6 +224,8 @@ object PythonCorpus {
     supported("contains item", py("print(2 in [1, 2])")),
     supported("insert", py("items = [1, 2]", "items.insert(0, 9)", "print(items)")),
     supported("remove at", py("items = [1, 2, 3]", "items.pop(0)", "print(items)")),
+    supported("remove value", py("items = [1, 2]", "items.remove(1)")),
+    supported("pop last", py("items = [1, 2]", "print(items.pop())")),
     supportedInternal("index of", py("items = [4, 5]", "print(index_of(items, 5))")),
     supported("empty annotated list", py("items: list[int] = []", "items.append(4)", "print(items)")),
     supported("filled list", py("zeros = [0] * 3", "print(zeros)")),
@@ -241,8 +243,6 @@ object PythonCorpus {
     unsupported("reverse", py("items = [2, 1]", "items.reverse()"), "reverse"),
     unsupported("copy", py("items = [1]", "other = items.copy()"), "copy"),
     unsupported("count", py("items = [1]", "print(items.count(1))"), "count"),
-    unsupported("remove value", py("items = [1, 2]", "items.remove(1)"), "remove"),
-    unsupported("pop last", py("items = [1, 2]", "print(items.pop())"), "pop()"),
     unsupported("index method", py("items = [1, 2]", "print(items.index(2))"), "index(2)"),
     unsupported("unpacking call", py("print(*[1, 2])"), "*[1, 2]")
   )

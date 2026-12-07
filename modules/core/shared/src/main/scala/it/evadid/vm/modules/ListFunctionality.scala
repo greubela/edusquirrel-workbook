@@ -3,9 +3,9 @@ package it.evadid.vm.modules
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.BeDataType
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeDataType.ListType
 
 /** Lists as objects of the built-in class `List`: each construction makes a new list, and the instance methods read
@@ -23,6 +23,7 @@ import it.evadid.vm.types.BeDataType.ListType
   * | `contains` | `x in xs` | `xs.contains(x)` | — |
   * | [[from]] (a list or set's items) | `list(xs)` | `new ArrayList<>(xs)` | — |
   * | `slice` (a new list) | `xs[a:b]` | `new ArrayList<>(xs.subList(a, b))` | `list slice xs a b` (own block) |
+  * | `remove_at` | `xs.pop(i)`; [[Removal]]: `xs.remove(v)`, `xs.pop()` | `xs.remove(i)` | `delete (i + 1) of xs` |
   *
   * Indices count from 0; Snap's positions are translated where Snap is read and written.
   */
@@ -123,6 +124,29 @@ object ListFunctionality {
     val definition = method(intrinsic, elementOf(list))
     require(arguments.size == definition.inputs.size, s"List ${methodNames(intrinsic)} takes ${definition.inputs.size} arguments")
     BeFunctionCall(BeCallTarget.InstanceMethod(list, definition), definition.inputs.zip(arguments).toMap)
+  }
+
+  /** Python's removals without a position, which are the removal at a computed one ([[BeIntrinsic.ListRemoveAt]]):
+    * `xs.remove(v)` removes at `index_of(xs, v)` (no item there when `v` is missing, which fails as Python does),
+    * `xs.pop()` at `len(xs) - 1`. Unlike Python's `remove`, both yield the removed item. Python reads and writes them
+    * through this one definition; the other languages write the computed position.
+    */
+  enum Removal {
+    case First(value: BeExpression)
+    case Last
+  }
+
+  /** Which [[Removal]] `call` is, when the position it removes at is computed from the same list. */
+  def removal(call: BeFunctionCall): Option[Removal] = Option.when(call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt))(
+    call.arguments.head).collect {
+    case index: BeFunctionCall if index.funcDef.intrinsic.contains(BeIntrinsic.ListIndexOf) && index.target.receiver == call.target.receiver =>
+      Removal.First(index.arguments.head)
+    case last: BeFunctionCall if last.isOperator && last.funcDef.functionTypeInfo.displayName.universalInterpretation() == "-" &&
+        (last.arguments match {
+          case Seq(length: BeFunctionCall, BeUseValue(BeDataValueLiteral("1"), _)) =>
+            length.funcDef.intrinsic.contains(BeIntrinsic.ListLength) && length.target.receiver == call.target.receiver
+          case _ => false
+        }) => Removal.Last
   }
 
   /** The value a new item of `element` type starts with, as Java initializes array items; `None` when the type has

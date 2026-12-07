@@ -6,7 +6,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.SystemFunctionality
+import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.layer.SourceText
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.javacode.JavaProgramParser
@@ -188,7 +188,10 @@ object KnownDependencies {
 
   /** The libraries whose functions `expression`'s calls bind to, in registry order. */
   def calledIn(expression: BeExpression): Seq[BeDependency] = {
-    val used = expression.subtree.collect { case call: BeFunctionCall => call }.flatMap(_.funcDef.intrinsic).toSet
+    val calls = expression.subtree.collect { case call: BeFunctionCall => call }
+    // The search inside a removal of the first equal item is Python's `xs.remove(v)`, written without `index_of`.
+    val removalSearches = calls.flatMap(call => ListFunctionality.removal(call).collect { case ListFunctionality.Removal.First(_) => call.arguments.head })
+    val used = calls.filterNot(call => removalSearches.exists(_ eq call)).flatMap(_.funcDef.intrinsic).toSet
     entries.filter(_.intrinsics.exists(used)).map(_.dependency)
   }
 
