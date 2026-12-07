@@ -9,7 +9,8 @@ object PrimmPythonCourse {
   val sheets: Seq[PrimmSheet] = Seq(
     {
       val program = "a = 5\nb = 7\nc = a + b\nprint(c)\n"
-      PrimmSheet("einstieg", program, helpers = 3, notes = Seq(), Seq(
+      PrimmSheet("einstieg", program, helpers = 3, notes = Seq(),
+        todos = Seq(), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, todos = Seq("todoHints")),
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(2), Set(0, 1, 2, 3)), phrasing = false, todos = Seq()),
@@ -34,7 +35,8 @@ object PrimmPythonCourse {
     },
     {
       val program = "from turtle import *\n\npencolor(\"red\")\nforward(100)\nright(90)\npencolor(\"blue\")\nforward(100)\nright(90)\npencolor(\"green\")\nforward(100)\nright(90)\npencolor(\"yellow\")\nforward(100)\nright(90)\n"
-      PrimmSheet("turtleEinstieg", program, helpers = 4, notes = Seq(), Seq(
+      PrimmSheet("turtleEinstieg", program, helpers = 4, notes = Seq(),
+        todos = Seq(), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, todos = Seq("todoHints")))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -59,7 +61,8 @@ object PrimmPythonCourse {
     },
     {
       val program = "from turtle import *\n\npencolor(\"blue\")\n\nlaenge = 5\nwhile laenge < 200:\n    forward(laenge)\n    right(90)\n    laenge = laenge + 2\n"
-      PrimmSheet("turtleWhile", program, helpers = 7, notes = Seq(), Seq(
+      PrimmSheet("turtleWhile", program, helpers = 7, notes = Seq(),
+        todos = Seq(), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Choice(6, Seq(2), Set(0, 1, 2, 3, 4, 5)), phrasing = false, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, todos = Seq("todoHints")))),
@@ -86,7 +89,8 @@ object PrimmPythonCourse {
     },
     {
       val program = "from turtle import *\n\npencolor(\"red\")\npensize(3)\n\nfor i in range(10):\n    left(90)\n    forward(15)\n    write(i)\n    right(90)\n    forward(15)\n"
-      PrimmSheet("turtleFor", program, helpers = 7, notes = Seq(), Seq(
+      PrimmSheet("turtleFor", program, helpers = 7, notes = Seq(),
+        todos = Seq(), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("10", "zehn", "Zehn", "10 mal", "zehn mal", "10x", "10x mal", "10 Mal", "zehn Mal", "Zehn Mal", "Zehn mal", "Zehnmal", "10-mal", "zehn-mal"), explained = true), phrasing = false, todos = Seq("todoHints")),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, todos = Seq("todoHints")))),
@@ -114,7 +118,8 @@ object PrimmPythonCourse {
     },
     {
       val program = "from turtle import *\npenup()\ngoto(-200, -200)\npensize(5)\npendown()\n\nfor i in range(10):\n    if i % 2 == 0:\n        pencolor(\"red\")\n    else:\n        pencolor(\"green\")\n\n    forward(40)\n    left(90)\n    forward(40)\n    right(90)\n"
-      PrimmSheet("turtleVerzweigungen", program, helpers = 5, notes = Seq(), Seq(
+      PrimmSheet("turtleVerzweigungen", program, helpers = 5, notes = Seq(),
+        todos = Seq(), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, todos = Seq("todoHints")))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -145,7 +150,8 @@ object PrimmPythonCourse {
     },
     {
       val program = "a = \"Montag\"\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelif a == \"Freitag\":\n    print(\"Fast Wochenende!\")\nelse:\n    print(\"Noch ein Arbeitstag.\")\n"
-      PrimmSheet("verzweigungen", program, helpers = 5, notes = Seq("inputNote"), Seq(
+      PrimmSheet("verzweigungen", program, helpers = 5, notes = Seq("inputNote"),
+        todos = Seq(), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Choice(3, Seq(1), Set(0, 1, 2)), phrasing = false, todos = Seq()),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, todos = Seq()))),
@@ -171,7 +177,8 @@ object PrimmPythonCourse {
     },
     {
       val program = "def berechne_preis(getraenk, menge):\n    if getraenk == \"wasser\":\n        preis = 1.00\n    elif getraenk == \"saft\":\n        preis = 1.50\n    elif getraenk == \"cola\":\n        preis = 2.00\n    else:\n        preis = 0\n\n    return preis * menge\n\nprint(berechne_preis(\"wasser\", 2))\nprint(berechne_preis(\"saft\", 1))\nprint(berechne_preis(\"cola\", 3))\n"
-      PrimmSheet("funktionen", program, helpers = 2, notes = Seq(), Seq(
+      PrimmSheet("funktionen", program, helpers = 2, notes = Seq(),
+        todos = Seq(), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("4.5", "4,5", "4.50", "4,50"), explained = true), phrasing = false, todos = Seq("todoHints")),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, todos = Seq()),
@@ -197,7 +204,8 @@ object PrimmPythonCourse {
     },
     {
       val program = "reservierungen = [24, 30, 28, 32, 26]\n\nprint(reservierungen[0])\n\nprint(reservierungen[2:])\n\nreservierungen.insert(3, 18)\nprint(reservierungen)\n\nreservierungen.remove(32)\nprint(reservierungen)\n\nreservierungen.append(29)\nprint(reservierungen[-1])\n\nreservierungen.pop()\nprint(reservierungen)\n"
-      PrimmSheet("listen", program, helpers = 7, notes = Seq(), Seq(
+      PrimmSheet("listen", program, helpers = 7, notes = Seq(),
+        todos = Seq("todoSlices"), Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Checked(Seq("24"), explained = true), phrasing = false, todos = Seq("todoHints")),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, todos = Seq("todoHints")))),

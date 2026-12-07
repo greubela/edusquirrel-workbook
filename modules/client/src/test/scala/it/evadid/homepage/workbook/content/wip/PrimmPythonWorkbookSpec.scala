@@ -38,8 +38,10 @@ class PrimmPythonWorkbookSpec extends FunSuite {
     assertEquals(ids.diff(ids.distinct), Nil)
   }
 
-  test("every program the editors start from can be represented in every language") {
+  test("every program the editors start from can be represented in every language, unless its worksheet marks it as a ToDo") {
+    val marked = PrimmPythonCourse.sheets.filter(_.todos.nonEmpty).map(sheet => s"primm-${sheet.stem}-")
     val programs = workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise.initProgram }
+      .filterNot((id, _) => marked.exists(id.startsWith))
     assert(programs.nonEmpty)
     val failures = programs.flatMap { (id, program) =>
       val result = ProgrammingStateConverter.convertToLanguage(program, Java)

@@ -18,6 +18,9 @@
   "todoInput": {
     "markdown": "Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt."
   },
+  "todoSlices": {
+    "markdown": "Ausschnitte von Listen (Slices wie `liste[2:]`) unterstützt der Editor noch nicht: Das Programm lässt sich deshalb hier noch nicht ausführen."
+  },
   "inputNote": {
     "markdown": "*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren."
   },

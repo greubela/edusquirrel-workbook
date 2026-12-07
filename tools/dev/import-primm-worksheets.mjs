@@ -210,6 +210,9 @@ const withFixedInput = (stem, code) => {
   if (fixed.includes('input(')) throw new Error(`${stem}: the program reads input`);
   return fixed;
 };
+/** Programs using constructs the platform cannot represent yet (see the conversion rules) are marked by a ToDo on
+  * their worksheet. */
+const unsupportedConstructs = {listen: ['todoSlices']};
 /** Instructions to run or test code get an editor, starting from the worksheet's program. */
 const runsCode = text => /ausführen|Führen Sie den Code|Testen Sie/.test(text);
 
@@ -237,6 +240,7 @@ export function importCourse() {
     todoHintChoices: 'Antwortmöglichkeiten als letzter Hinweis sind noch nicht umgesetzt.',
     todoSurvey: 'Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.',
     todoInput: {markdown: 'Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt.'},
+    todoSlices: {markdown: 'Ausschnitte von Listen (Slices wie `liste[2:]`) unterstützt der Editor noch nicht: Das Programm lässt sich deshalb hier noch nicht ausführen.'},
     inputNote: {markdown: '*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren.'},
   };
   const put = (key, value) => {
@@ -314,7 +318,8 @@ export function importCourse() {
     });
     return `{
       val program = ${scalaString(program)}
-      PrimmSheet(${scalaString(stem)}, program, helpers = ${helpers.length}, notes = Seq(${fixedInputs[stem] ? scalaString('inputNote') : ''}), Seq(
+      PrimmSheet(${scalaString(stem)}, program, helpers = ${helpers.length}, notes = Seq(${fixedInputs[stem] ? scalaString('inputNote') : ''}),
+        todos = Seq(${(unsupportedConstructs[stem] ?? []).map(scalaString).join(', ')}), Seq(
         ${tasks.join(',\n        ')}))
     }`;
   });

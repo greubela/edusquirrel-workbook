@@ -48,7 +48,7 @@ case class CreatePrimmPythonWorkbook(override val fullInfo: FullInfo) extends Wo
       LanguageMapBasedWorkbookImageElement(s"primm-$stem-image", lm(s"${stem}Image"), ResourceLocation.WorkbookResources,
         Some(lm(s"${stem}ImageCaption"))),
       text(s"${stem}ImageCaption"))
-    val program = container(key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList :::
+    val program = container(key("programTitle"), text(s"${stem}Program") :: sheet.notes.map(text).toList ::: sheet.todos.map(todo).toList :::
       List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
     section(s"primm-$stem", key(s"${stem}Title"), introduction ++ (program +: tasks) :+ todo("todoSurvey"))
@@ -90,8 +90,10 @@ object CreatePrimmPythonWorkbook {
   /** Python only for now; the programs are language states, so further editor languages need no new content. */
   val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python))
 
-  /** `notes` are keys of texts shown below the program (where it differs from the original). */
-  case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], tasks: Seq[PrimmTask])
+  /** `notes` are keys of texts shown below the program (where it differs from the original); `todos` are keys of
+    * what its program uses that the platform cannot represent yet, so that its editors cannot run it.
+    */
+  case class PrimmSheet(stem: String, program: String, helpers: Int, notes: Seq[String], todos: Seq[String], tasks: Seq[PrimmTask])
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
   /** `todos` are keys of what the subtask lacks compared with the original (Max's staged hints, input). */
   case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, todos: Seq[String])
