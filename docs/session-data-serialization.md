@@ -58,12 +58,13 @@ See [interaction formats](interaction-format.md) and [state ownership](state-and
 Round-trip coverage lives in `WorkbookSerializerSpec` (JSON, MessagePack, nested
 structure, prerequisites, wrong-root rejection and definition/history separation)
 and `WorkbookDefinitionsSpec` (every authored catalogue workbook plus the design
-workbook). `SessionFileJourneySpec` downloads a session file and continues it in a fresh page
-with nobody signed in. Shared tests run on both JVM and Scala.js:
+workbook); `PersistedHistorySnapshotSpec` reads back a saved history of every format.
+`SessionFileJourneySpec` downloads a session file and continues it in a fresh page
+with nobody signed in:
 
 ```sh
 sbt 'coreJVM/testOnly *WorkbookSerializerSpec'
-sbt 'client/testOnly *WorkbookDefinitionsSpec *SessionFileJourneySpec'
+sbt 'client/testOnly *WorkbookDefinitionsSpec *PersistedHistorySnapshotSpec *SessionFileJourneySpec'
 ```
 
 ## Client ownership

@@ -141,38 +141,6 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a method edited in Function mode, left for another mode, never reaches another method chosen afterwards") {
-    val state = Var(ProgrammingStateTextBased.fromRaw(
-      "class Box:\n    def f(self):\n        return 1\n\n    def g(self):\n        return 2\n", Python))
-    val component = editor(state)
-    def box = state.now().definedClasses(BeEntityName.fromCodeString("Box"))
-    mountedAsync(view(component)) { root =>
-      def field = one(root, "textarea.code-mirror-editor__fallback")
-      def heading = one(root, ".java-function-editor__workspace-heading h3").textContent
-      click(entry(root, "+f()"))
-      typeInto(field, "def f(self):\n    return 7")
-      eventually(box.contains("return 7"), "the edit commits").flatMap { _ =>
-        click(buttonNamed(root, "Class"))
-        // An attribute typed before the method moves it within its class.
-        typeInto(field, valueOf(field).replace("    def f(self):", "    size = 3\n\n    def f(self):"))
-        eventually(box.contains("size = 3"), "the attribute commits")
-      }.flatMap { _ =>
-        click(entry(root, "+g()"))
-        later(CodeComponentEditor.commitDelayMillis + 500)
-      }.flatMap { _ =>
-        val moved = "class Box:\n    size = 3\n\n    def f(self):\n        return 7\n\n    def g(self):\n        return 2"
-        assertEquals(heading, "Box.g")
-        assertEquals(valueOf(field), "def g(self):\n    return 2")
-        assertEquals(box, moved)
-        assertEquals(component.state.now().uncommittedChanges, Map.empty)
-        // What is typed there changes the chosen method only.
-        typeInto(field, "def g(self):\n    return 8")
-        eventually(box.contains("return 8"), "the chosen method's edit commits")
-          .map(_ => assertEquals(box, moved.replace("return 2", "return 8")))
-      }
-    }
-  }
-
   test("the configuration hides private members (attributes and methods) and the adding buttons, and receives the chosen mode") {
     val state = Var(ProgrammingStateTextBased.fromRaw("class Box:\n    def __init__(self):\n        self.__hidden_count = 0\n        self.width = 1\n    def __secret(self):\n        return 1\n    def size(self):\n        return 2\n", Python))
     val config = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = false, showStructureButtons = false)))

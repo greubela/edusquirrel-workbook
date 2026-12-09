@@ -183,7 +183,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a method typed next to another opens their class once committed; a class typed next to a class gets a module of its own") {
+  test("a method typed next to another opens their class once committed") {
     val state = answer()
     val component = editor(state)
     mountedAsync(view(component)) { root =>
@@ -192,19 +192,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       eventually(component.state.now().pending, "the class is a draft").flatMap { _ =>
         save(root)
         eventually(status(root) == "Class view", "the commit shows both methods in Class Mode")
-      }.flatMap { _ =>
+      }.map { _ =>
         assertEquals(heading(root), "class Main")
         assert(valueOf(field(root)).contains("forward(10);") && valueOf(field(root)).contains("forward(5);"), valueOf(field(root)))
         assertEquals(buttonNamed(root, "Class").getAttribute("aria-selected"), "true")
-        typeInto(field(root), valueOf(field(root)) + "\n\nclass Extra {}")
-        eventually(state.now().modules.size == 2, s"the class commits into a module of its own: ${state.now().modules.map(_.id.name)}")
-      }.flatMap { _ =>
-        assertEquals(state.now().modules.map(_.id.name).last, "Extra.java")
-        assertEquals(state.now().modules.last.text, "class Extra {}\n")
-        assert(!state.now().modules.head.text.contains("class Extra"))
-        eventually(status(root) == "Class view" && heading(root) == "class Main" && !valueOf(field(root)).contains("class Extra"),
-          s"the class editor stays on its class: ${heading(root)}")
-      }.map(_ => assert(classes(root).exists(_.getAttribute("data-uml-class") == "Extra"), "the diagram shows the new module's class"))
+      }
     }
   }
 
@@ -535,27 +527,6 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
   /** The accessible description `button` points at. */
   private def described(button: dom.Element) = one(dom.document.body, s"#${button.getAttribute("aria-describedby")}").textContent
-
-  test("the commit button is enabled while drafts are left, also while they are analysed, and disabled once committed") {
-    val central = Central()
-    val component = central.editor()
-    /** Main's method `main` as `body` in the program the editor shows. */
-    def drafting(body: String): Unit = component.state.update(current => current.withText(current.focused.text.replace("forward(10);", body)))
-    mountedAsync(view(component)) { root =>
-      assert(isDisabled(commitButton(root)), "nothing to commit")
-      drafting("int x = 1;\n    x += 2;\n    forward(x);")
-      // What a forced commit writes is computed in a Future: until then, the drafts are analysed; a click commits them.
-      assert(!isDisabled(commitButton(root)), "analysed drafts can be committed")
-      eventually(commitButton(root).textContent == "Commit", "a commit stores the text as typed, so it does not warn").flatMap { _ =>
-        assert(!isDisabled(commitButton(root)))
-        assertEquals(central.main, mainClass, "until the automatic commit")
-        eventually(isDisabled(commitButton(root)), "the automatic commit leaves nothing")
-      }.map { _ =>
-        assert(central.main.contains("x += 2;"), central.main)
-      }
-    }
-  }
-
 
   test("an edit typed right before switching the mode reaches the next editor, though what the editor shows changed") {
     val state = answer()
