@@ -27,18 +27,14 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
   )
   .jvmSettings(
     coverageMinimumBranchTotal := 60.01,
-    coverageFailOnMinimum := true,
-    // Shared tests run on Scala.js in pull requests; this runs only the suites that exist on the JVM alone.
-    jvmPlatformTests := Def.taskDyn {
-      val suites = ((baseDirectory.value / "src" / "test" / "scala") ** "*.scala").get.map(_.base).sorted
-      (Test / testOnly).toTask(suites.map(" *." + _).mkString)
-    }.value
+    coverageFailOnMinimum := true
   )
   .jsSettings(
-    libraryDependencies ++= jsDependencies.value
+    libraryDependencies ++= jsDependencies.value,
+    // Shared tests run on the JVM, which runs them several times faster; Scala.js compiles and runs only the suites of
+    // modules/core/js, which test what differs on that platform. Add a JS case there when a difference turns up.
+    Test / unmanagedSourceDirectories ~= (_.filterNot(_.getPath.contains(s"shared${java.io.File.separator}src${java.io.File.separator}test")))
   )
-
-lazy val jvmPlatformTests = taskKey[Unit]("Run the core tests of modules/core/jvm only")
 
 lazy val MysqlIntegration = config("mysqlIntegration") extend Test
 

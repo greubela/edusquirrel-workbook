@@ -62,7 +62,7 @@ workbook). `SessionFileJourneySpec` downloads a session file and continues it in
 with nobody signed in. Shared tests run on both JVM and Scala.js:
 
 ```sh
-sbt 'coreJVM/testOnly *WorkbookSerializerSpec' 'coreJS/testOnly *WorkbookSerializerSpec'
+sbt 'coreJVM/testOnly *WorkbookSerializerSpec'
 sbt 'client/testOnly *WorkbookDefinitionsSpec *SessionFileJourneySpec'
 ```
 

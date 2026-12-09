@@ -122,7 +122,7 @@ DOM-dependent rendering, an editor or a grader there.
 ```sh
 sbt buildClientDev buildWorkerDev
 sbt 'coreJVM/testOnly *ExecutionInfoIntegrationTest'
-sbt 'coreJS/testOnly *ExecutionInfoIntegrationTest *WorkerExecutionTest'
+sbt 'coreJS/testOnly *WorkerExecutionTest'
 sbt 'worker/testOnly *BackendWorkerTest'
 npm run test:workbooks -- worker-execution
 ```

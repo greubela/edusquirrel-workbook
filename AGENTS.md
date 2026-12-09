@@ -96,7 +96,10 @@ updating a pull request, the base branch's) before building on it, so you neithe
 pushed.
 
 Once the branch is up to date, you may assume its tests pass: start working without running the full suites first,
-and run locally only the tests dedicated to your change. Open (or update) the pull request into the base branch and let
+and run locally only the tests dedicated to your change. Build only the half your change needs: shared core is tested
+on the JVM (`coreJVM/test`); `coreJS` and `client` are needed only for client, facade and browser-platform code. From
+scratch, each half takes about 3 minutes to compile (see [core tests](docs/core-package-unit-tests.md#run-tests)).
+Open (or update) the pull request into the base branch and let
 GitHub CI run the full suites. Wait for CI at the end, not the beginning: before finishing, push your final state, set up
 a notification for when the PR's CI completes (in cloud sessions `subscribe_pr_activity`; elsewhere a scheduled
 check-in), read the results and keep fixing what fails until CI is green on the head.
@@ -127,7 +130,7 @@ What a test checks:
 
 ## Browser tests in agent containers
 
-`npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). The cloud environment's setup script installs `/usr/local/bin/chromium-nosandbox` and an `sbt` command; elsewhere, create the wrapper in ignored `tmp/work/tooling/`:
+`npm run test:workbooks` launches Chromium with its sandbox enabled, which fails as root in agent containers ("Chromium sandboxing failed!"). Do not disable the sandbox in the repository; point `CHROMIUM_PATH` at a wrapper that adds `--no-sandbox` instead (GitHub runners keep the sandbox). Use `/usr/local/bin/chromium-nosandbox` where the environment's setup script installed it; otherwise create the wrapper in ignored `tmp/work/tooling/`:
 
 ```bash
 mkdir -p tmp/work/tooling

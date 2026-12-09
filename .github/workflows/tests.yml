@@ -37,7 +37,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Only main's deploy requests it; pull requests run the shared core tests once, on Scala.js.
+  # Only main's deploy requests it; pull requests run the core tests once, uninstrumented (scala-jvm).
   core-coverage:
     if: ${{ inputs.coverage }}
     uses: ./.github/workflows/core-coverage.yml
@@ -56,9 +56,9 @@ jobs:
       - run: npm run test:static
 
   # The JVM and Scala.js halves of the cross-built core compile on separate
-  # runners, so neither waits for the other or shares its heap. Shared core tests
-  # run on Scala.js (scala-js); this job runs the JVM-only core suites, the server,
-  # its MySQL integration and the assembly check.
+  # runners, so neither waits for the other or shares its heap. This job runs the
+  # shared and JVM-only core suites (the JVM runs them several times faster than
+  # Scala.js), the server, its MySQL integration and the assembly check.
   scala-jvm:
     runs-on: ubuntu-latest
     # Allow a clean build cache.
@@ -120,10 +120,10 @@ jobs:
             ${{ runner.os }}-scala-jvm-build-
       - name: Compile on the restored build, cleaning it once if stale
         run: tools/dev/compile-restored-build.sh coreJVM/Test/compile server/Test/compile
-      - name: Test JVM-only core suites, the server, accounts and both typed history layouts against MySQL
+      - name: Test the core, the server, accounts and both typed history layouts against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false coreJVM/jvmPlatformTests server/test 'server / MysqlIntegration / test' buildServerDev
+        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false coreJVM/test server/test 'server / MysqlIntegration / test' buildServerDev
       - name: Start the standalone server against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
@@ -173,7 +173,8 @@ jobs:
         run: npm ci
       - name: Compile on the restored build, cleaning it once if stale
         run: tools/dev/compile-restored-build.sh coreJS/Test/compile client/Test/compile worker/Test/compile
-      # The JVM-only updates complete the dependency cache this job saves.
+      # coreJS runs only its platform suites (modules/core/js); the JVM-only updates complete the dependency cache
+      # this job saves.
       - name: Test the Scala.js modules
         run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'all coreJS/test client/test worker/test' coreJVM/update server/update
 
@@ -231,13 +232,13 @@ jobs:
     needs: browser-bundles
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Two runners halve the wall-clock time of the Chromium suites on the critical path.
+    # Three runners split the Chromium suites on the critical path; each also pays about 45 s of setup.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     env:
-      WORKBOOK_TEST_SHARD: ${{ matrix.shard }}/2
+      WORKBOOK_TEST_SHARD: ${{ matrix.shard }}/3
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -286,9 +287,9 @@ jobs:
           fi
       - run: npm run test:workbooks
 
+  # Runs alongside the tests, which the deploy still waits for.
   pages-build:
     if: ${{ inputs.build-pages }}
-    needs: scala-js
     runs-on: ubuntu-latest
     # A deploy-only retry must retain the artifact name from its producing build.
     outputs:
@@ -327,9 +328,8 @@ jobs:
           node-version: '24'
           cache: npm
 
-      # The Scala.js job already compiled this revision and saved its Zinc output.
-      # Restore it before release linking instead of compiling all sources again.
-      - name: Restore tested Scala.js build
+      # The newest Scala.js build a previous run saved: only what changed since compiles again.
+      - name: Restore the Scala.js build
         uses: actions/cache/restore@v5
         with:
           path: |
