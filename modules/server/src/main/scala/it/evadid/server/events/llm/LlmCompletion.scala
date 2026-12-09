@@ -32,8 +32,9 @@ final class LlmCompletion(defaults: ServerConfig.Llm) {
   private def complete(system: String, messages: JsArray, provided: Option[LlmConfiguration],
                        programmingHint: Boolean = false): Future[Completion] = BlockingExecution {
     val configuration = resolve(provided, defaults, programmingHint)
-    val tokenLimitField = if configuration.model.startsWith("gpt-5") then "max_completion_tokens" else "max_tokens"
-    val body = Json.obj("model" -> configuration.model, "messages" ->
+    val model = configuration.model
+    val tokenLimitField = if model.startsWith("gpt-5") || model.startsWith("gpt-6") then "max_completion_tokens" else "max_tokens"
+    val body = Json.obj("model" -> model, "messages" ->
       (Json.arr(Json.obj("role" -> "system", "content" -> system)) ++ messages)) ++
       configuration.maxTokens.map(value => Json.obj(tokenLimitField -> value)).getOrElse(Json.obj())
     val builder = HttpRequest.newBuilder(URI.create(configuration.endpoint)).timeout(Duration.ofSeconds(60))

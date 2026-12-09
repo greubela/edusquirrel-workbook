@@ -77,7 +77,7 @@ object ServerConfig {
       },
       llm = Llm(env("OPENAI_API_URL").getOrElse(LlmConfiguration.defaultEndpoint),
         env("OPENAI_MODEL").getOrElse(LlmConfiguration.defaultModel),
-        env("OPENAI_PROGRAMMING_HINT_MODEL").getOrElse("gpt-5"), env("OPENAI_API_KEY"), integer("OPENAI_MAX_TOKENS")),
+        env("OPENAI_PROGRAMMING_HINT_MODEL").getOrElse("gpt-6.2-sol"), env("OPENAI_API_KEY"), integer("OPENAI_MAX_TOKENS")),
       archiveRecipient = env("SUBMISSION_ARCHIVE_MAIL").getOrElse("andre.greubel@hu-berlin.de"))
   }
 
