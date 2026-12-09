@@ -250,7 +250,25 @@ jobs:
         with:
           name: ${{ needs.browser-bundles.outputs.browser_artifact_name }}
           path: artifacts/newest
-      - run: npx playwright install --with-deps chromium
+      - name: Name the Chromium cache
+        id: chromium
+        # The packages Chromium needs depend on the runner image, the browser on the Playwright version.
+        run: echo "key=$ImageOS-$ImageVersion-playwright-$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Saved once per key: Chromium, and the system packages apt downloaded for it, which it then installs without
+      # downloading them again.
+      - name: Restore Chromium and its system packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/playwright-apt
+          key: ${{ runner.os }}-${{ steps.chromium.outputs.key }}
+      - name: Install Chromium and its system packages
+        run: |
+          mkdir -p ~/.cache/playwright-apt
+          sudo cp ~/.cache/playwright-apt/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+          npx playwright install --with-deps chromium
+          cp /var/cache/apt/archives/*.deb ~/.cache/playwright-apt/ 2>/dev/null || true
       - name: Allow Chromium's sandbox on Ubuntu
         shell: bash
         run: |
