@@ -11,21 +11,40 @@ representation; Python and Java remain the usual alternative views of the same
 to Pybricks MicroPython, compiled and checked again. The same checks are meant
 to run during editing as scaffolding.
 
+## Status (2026-12-09)
+
+Phase 0, revised. After this concept was first written (2026-11-09) `main`
+rebuilt the programming pipeline. `Roberta` was merged with `main` on
+2026-12-09 and the architecture sections were rewritten against it; read
+[programming conversions](programming-conversions.md),
+[programming exercises](programming-exercises.md) and
+[program analysis and execution](program-analysis-and-execution.md) first.
+
+- **Decided (Stephan, 2026-12-09):** the robot is a library of its own, the
+  Roberta library (D12).
+- **Settled on `main`:** calls with a receiver and qualified library calls
+  (`BeFunctionCall.target`), turtle as a library with its own import. The
+  earlier alignment points "catalog kinds" and "dotted calls" are replaced by
+  "Shared code that has to grow".
+- **Not started:** product code. The library model below is a proposal that is
+  reviewed with the first pull request.
+
 ## Decisions
 
 | Id | Decision | Reason |
 | --- | --- | --- |
-| D1 | The host is the existing Eva/Snap editor, not a separate Blockly app. A new `ProgrammingEditorPalette` case selects a Roberta block set; the editor, state model and language switching stay shared. | One programming surface for all workbooks; the earlier Blockly plan (August 2026 hand-over in `Arbeit Uni\Roberta\Codes Work`) is superseded. |
+| D1 | The host is the unified `ProgrammingExercise` in the Eva editor with its Snap, Python, Java and Blocks tabs, not a separate Blockly app. The Roberta block set is no palette preset: it follows from a `ProgrammingEditorConfig` that names the Roberta library and the permitted commands. | One programming surface for all workbooks; palettes derive from dependencies on `main`. The earlier Blockly plan (August 2026 hand-over in `Arbeit Uni\Roberta\Codes Work`) is superseded. |
 | D2 | Generated code targets the public Pybricks Python API only. The official block editor module `pybricks-blocks` is proprietary and is never copied, decompiled or bypassed. | License boundary. Firmware, API, `pybricksdev`, `pybricks-code` and `mpy-cross` are MIT. |
 | D3 | Hardware facts (motor ports and directions, wheel diameter, axle track, sensor ports) live in a typed hardware profile owned by the workbook content, never in block defaults or saved answers. | Ten builds may differ; the generator and the simulation read the same profile. |
 | D4 | Phase 1 ships motor-level motion (degrees, rotations) plus display, light, sound, wait and console blocks. Distance/turn blocks in cm and degrees follow once wheel diameter and axle track are measured. | No assumed geometry; the connection test from the Roberta folder is the first reproducible target program. |
-| D5 | In the browser the Pybricks Python printed from the program runs in the Pyodide worker against a `pybricks` stub package written in Python. The stub records events through the existing callback channel, keeps a virtual clock and answers sensor reads from a scenario. The worker contract does not change. | Reuses the worker, transport and timeout handling; the stub follows the `java_turtle` installation-source pattern; what is simulated is exactly what the brick receives. See "Contract changes in detail". |
+| D5 | Simulation follows the split on `main`. Static: the bounded `BeProgramInterpreter` records the robot's calls as typed commands with virtual time; timeline and robot path are drawn from them. Dynamic (Run, console): the written Pybricks Python runs in the Pyodide worker against a stub `pybricks` package that logs calls. Sensor reads take their values from a scenario in both. | Drawings are always static and console runs always dynamic on `main`; no client component executes a program to draw. |
 | D6 | Transfer to the brick is a later phase and runs in the browser over WebUSB with the open Pybricks protocol, compiled with the `@pybricks/mpy-cross-v6` WASM compiler. Until then the workbook exports `main.py` for the institute's `pybricksdev` setup. | `pybricks-code` shows the whole chain is open; the thin protocol client is about 200 lines. |
-| D7 | Java stays a representation of the same program (the existing Java bridge pattern), executed only in the simulation. The brick receives Python. | Pybricks has no Java runtime; "no duplicated behavior" (EvaStructure). Scope is settled with Ultrich's Java/scaffolding work. |
+| D7 | Java is one more written form of the same `BeExpression`: the Roberta library adds generated Java classes, as `JavaTurtleLibrary` does for turtle. There is no Java runtime; the brick receives Python. | Pybricks has no Java runtime; "no duplicated behavior" (EvaStructure). |
 | D8 | Language switching is a requirement. Block labels, palette tab names and panel texts come from Snap translation dictionaries and language maps; German and English are mandatory, other languages fall back to English. No learner-visible text is hard-coded. | The workbook switches languages at runtime; the embroidery blocks already follow this pattern. |
-| D9 | The learner's Python is real Pybricks code: a generated header (imports and device setup from the hardware profile) followed by calls such as `robot.straight(200)` and `ev3.screen.print("Hallo")`. No helper-function layer. The same file is simulated, exported and transferred, and it runs unchanged in Pybricks Code. | Downloaded Python must run 1:1 in another IDE with its own imports (André, 2026-11-09). Replaces the earlier prelude-with-helpers idea. |
-| D10 | The robot catalog is separate from the turtle catalog. No turtle primitive is reused, not even `doWait`; the robot has its own wait, its own Python mapping and its own imports. The shared `Primitive` structure is generalized, the entries are not. | Commands that look alike in different contexts map to different APIs and imports; sharing them breaks the 1:1 Python goal (André, 2026-11-09). |
-| D11 | The robot program is modeled on `BeExpression`: the catalog defines typed function signatures (kind, reported type, input kinds), and Snap XML, Python and Java are projections with their own printers. Every conversion runs source → `BeExpression` → target; what a target cannot represent is a `BeExpressionUnsupported` node, never silently dropped. | Long-term plan: `State[ProgrammingStateBeExpression]` is the central format of all editors; star-shaped conversion avoids pairwise parsers that disagree (André, 2026-11-09). |
+| D9 | The learner's Python is real Pybricks code: a header (imports and device setup from the hardware profile) followed by calls such as `robot.straight(200)` and `ev3.screen.print("Hallo")`. The header is the Roberta library's Python definition, added by the writer. No helper-function layer. The same file is simulated, exported and transferred, and it runs unchanged in Pybricks Code. | Downloaded Python must run 1:1 in another IDE with its own imports (André, 2026-11-09). |
+| D10 | Robot commands are library functions of their own, with their own intrinsic, spellings and Snap blocks. No turtle operation is reused, not even waiting; `TurtleFunctionality` and `TurtleIntrinsics` stay as they are. | Commands that look alike in different contexts map to different APIs and imports; sharing them breaks the 1:1 Python goal (André, 2026-11-09). |
+| D11 | `BeExpression` is the single source of truth. Every conversion runs through the three converters of `ProgrammingStateConverter`; what a language cannot hold becomes an unsupported part or an explicit writing pattern with a warning, never a silent loss. No language-to-language converter and no side channel is added. | Hard rule in `AGENTS.md` on `main`. |
+| D12 | The robot API is the Roberta library: a registered `BeDependency`, built like the turtle library. | Decision Stephan, 2026-12-09, after André's note that turtle and robot are the same problem (November 2026). |
 
 ## Discovery results
 
@@ -87,129 +106,108 @@ Analysis of the public repository, read only:
 
 ### Workbook architecture hooks
 
-| Concern | Existing contract | What the EV3 workbook adds |
+| Concern | Contract on `main` | What the Roberta library adds |
 | --- | --- | --- |
-| Block catalog | [SnapTurtleCatalog.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/interactionElements/programming/state/snap/SnapTurtleCatalog.scala): `Primitive(snapSelector, pythonName, aliases, turtleCommand, example, tab, extraPrimitive, extraSpec, inputKinds)` drives parsing, validation, XML rendering and callback decoding | A separate robot catalog (D10) with new `PaletteTab` values, defined as typed function signatures on `BeExpression` (D11). `Primitive` needs a block kind (command, reporter, predicate), a reported type and typed inputs for ports and colors; `turtleCommand` is turtle-specific and must become a general command name |
-| Palette | [ProgrammingEditorPalette.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/interactionElements/programming/state/snap/ProgrammingEditorPalette.scala) → `PaletteLayout` → `SnapCodeEditorConfig.libraryTabs`; renderers match on the palette ([HtmlProgrammingExerciseRenderer.scala](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/HtmlProgrammingExerciseRenderer.scala)) | `ProgrammingEditorPalette.Ev3Roberta`, a `SnapCategoryColor` role for robot blocks, and a renderer branch that supplies the EV3 panel |
-| Block injection | `SnapCodeEditorImplDelegateToOriginal.injectExtraPrimitives` adds non-vanilla specs (embroidery pattern); `JavaTurtleSnapPrimitives` shows `Process.prototype` implementations | Robot blocks are injected the same way; reporters need the reporter block type |
-| Python view | `SnapStateConversion.expressionFromXml` renders Snap XML to Python, `BeProgram.fromPythonString` parses it, [SnapTurtlePythonBridge.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/interactionElements/programming/state/snap/SnapTurtlePythonBridge.scala) prints and validates the subset | A Pybricks printer (shared core) prints the `BeExpression` program as real API calls with a generated import and device header from the hardware profile (D9). Reading Python back goes through the parser to `BeExpression`; the Python AST already parses dotted calls (`PyAttributeAccess`), but the AST → `BeExpression` step does not map them onto catalog primitives yet. That mapping is new and serves turtle (`turtle.forward`) as well, see "Contract changes in detail" |
-| Simulation | [SnapTurtleCommandExecution.scala](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/execution/SnapTurtleCommandExecution.scala): Pyodide worker, synthetic `turtle` module, `PythonCallback` recorder, `TurtleExecutionProvider` panels | An EV3 panel with its own runner: it prints the program as Pybricks Python and runs it against the `pybricks` stub package, which records events; recorded calls become a timeline. Drive commands map onto `TurtleCommand`s so the robot path reuses `TurtlePathBuilder` and the existing SVG renderer |
-| Worker | `RunPythonRequest(code, context, callbacks, ...)` in `WorkerCommands.scala`; recorder proxies return `undefined` | Unchanged. The scenario (sensor values over time) travels in `context`; events leave through one registered callback module |
-| Block labels | `adjusted/lang-<code>.js` in `resources/programs/20260212TurtleStitch/` translate injected specs by their English text (`'running stitch by _ steps': 'Laufstich in _ er Schritten'`); `Snap.changeLanguage` relabels on switch | One dictionary entry per robot block and language; tab names and panel texts through `resources/languageMaps/eva/ev3workbook/` |
-| Workbook wiring | `DigitalWorkbookCatalog.entries`, `HomepageStartupLogic.turtlePages`/`tryToLoad`, `homepage/<page>/index.html`, factory under `modules/client/.../workbook/content/`, `resources/languageMaps/eva/<group>/` | `ev3Workbook` page, factory and `ev3workbook` language group (DE, EN) |
+| Library | A `BeDependency` holds a library's classes, functions and its definitions per language; [KnownDependencies.scala](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/dependencies/KnownDependencies.scala) registers it under a persisted name. A `BeIntrinsic` identifies its semantics, a `BeModule` owns its typed calls | A registered Roberta library with its device classes, its own intrinsic and a module with a typed robot command |
+| Spellings | One theme per library in `vm.conversion.intrinsics` ([TurtleIntrinsics.scala](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/intrinsics/TurtleIntrinsics.scala)): the binder reads calls by name, the writers write them | A Roberta theme: Python paths such as `robot.straight` and `ev3.screen.print`, Java names, Snap selectors |
+| Python and Java text | Writers add a required dependency's definition (`import turtle`, the generated `Turtle` class of `JavaTurtleLibrary`); reading masks a definition only when it matches exactly | Python definition: imports and device setup from the hardware profile. Java definition: generated classes with the same static methods |
+| Snap blocks | [SnapTurtleCatalog.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapTurtleCatalog.scala) maps selectors, names and input kinds; `SnapExtraPrimitives` injects the blocks vanilla Snap lacks; `SnapControlFlow` and `SnapExpressionSupport` decide what has a block | Robot blocks as injected primitives in a category of their own; sensors as predicate and reporter blocks |
+| Palette and permissions | `ProgrammingEditorConfig` (`allowedDependencies`, `allowedCommands`, `allowedStructures`, `maxCommandUsage`); `ProgrammingPermissionsGrader` checks the parsed program | A configuration that names the Roberta library; no new palette type |
+| Static analysis | `ProgramAnalysis.of` runs the bounded `BeProgramInterpreter`, which records library calls as `ModuleCommand`s; drawings read the turtle run | A robot run beside the turtle run: recorded robot commands, virtual time, sensor values from a scenario |
+| Dynamic run | `ProgramTraceAnnotator` runs the program's Python form in the Pyodide worker; `PythonConsoleProgram` wraps it with a stub `turtle` module that logs calls | A stub `pybricks` package, wrapped the same way |
+| Block editor | The Blocks tab offers `BeBlockLibrary` templates parsed from Python | A Roberta template set, once every writer has the library |
+| Block labels | Snap labels come from the dictionary files `resources/programs/20260212TurtleStitch/adjusted/lang-<code>.js`; live editors relabel with `reflectLanguage` and reapply exercise libraries | One dictionary entry per robot block and language; task and panel texts through `resources/languageMaps/eva/ev3workbook/` |
+| Workbook wiring | `ProgrammingExercise` in a workbook factory under `modules/client/.../workbook/content/`, an entry page `homepage/<page>/index.html`, a language-map group | `ev3Workbook` page, factory and `ev3workbook` language group (DE, EN) |
 
-Everything existing stays untouched for turtle workbooks. Where the catalog
-must grow (block kind, input kinds, general command names), callers are updated
-in place; no aliases are introduced.
+Turtle workbooks keep their behavior. Where shared code names turtle directly
+today, it is generalized in place (next section); no aliases are introduced.
 
-## Contract changes in detail
+## The Roberta library on the shared pipeline
 
-Two shared contracts have to grow for robot blocks: the catalog's block kinds
-(section 1) and the mapping of dotted Python calls onto primitives (section 3).
-Both are small, but they touch code every turtle workbook uses, so the team
-agreed to discuss them before phase 1 starts. Sensor values in the simulation
-(section 2) looked like a contract change but are purely additive.
+The robot follows the turtle library's pattern end to end. It needs no new
+converter, no new state and no side channel (D11).
 
-None of this changes the native Snap editor or `ProgrammingStateSnapXml`. The
-editor is vanilla Snap: the workbook hands it "remove all blocks, take these
-blocks", reads its XML back and converts it into the typed state. The changes
-below concern our own side of that boundary: the block definitions we hand to
-Snap and the `BeExpression` conversions.
+### Model
 
-### 1. Reporter and predicate primitives in the catalog
+Proposal: every device object of the hardware profile is a class of static
+functions named like its Python variable, as `turtle` is a class of static
+functions on `main`. The shared call path is the Pybricks call itself:
 
-Today every catalog `Primitive` is a command block. Native Snap blocks
-(control, operators, variables) carry their own types; the gap is only in the
-blocks the workbook injects itself (embroidery, `backward`, `home`, `circle`
-are all commands) and in our conversions. `JavaTurtleSnapPrimitives` already
-injects reporters with `type = "reporter", reports = "number"`, but through its
-own path, outside the catalog:
+| Shared call | Python, written and read | Snap |
+| --- | --- | --- |
+| `robot.straight(distance)` | `robot.straight(200)` | injected command block |
+| `ev3.screen.print(text)` | `ev3.screen.print("Hallo")` | injected command block |
+| `touch.pressed()`, a Boolean | `touch.pressed()` | injected predicate block |
+| `ultrasonic.distance()`, a number | `ultrasonic.distance()` | injected reporter block |
+| `wait(time)` | `wait(500)` | injected command block |
 
-- `injectExtraPrimitives` in `SnapCodeEditorImplDelegateToOriginal` writes
-  `type = "command"` for every injected spec, so Snap offers injected blocks only
-  as statements. A sensor block such as "Taster gedrückt?" must be a predicate
-  (hexagonal, usable in `wenn`/`warte bis`), "Abstand in cm" a reporter.
-- `SnapControlFlow.isSupportedCondition` and `isSupportedValue` accept only
-  operators, literals and variables. A call to a catalog primitive inside a
-  condition is rejected, so `while not touch.pressed():` would not round-trip.
-- The parts that already work: `SnapStateConversion.value` renders a catalog
-  block in expression position as `python_name(args)`, and
-  `SnapProjectXml.renderCondition`/`renderCall` write a primitive call back as
-  `<block s="selector">` wherever it appears.
+Java gets generated classes with the same static methods (D7); their names are
+fixed in phase 1.
 
-Where the rejection happens (confirmed by Yannek, 10.11.2026): the stored
-state `ProgrammingStateSnapXml` is XML text and carries no block types. A
-block's kind is implied by its selector (`<block s="reportNot">`) or, for
-injected and custom blocks, by the `type` in its definition, which Snap
-resolves against its own sources (`objects.js`, `reportNot` is
-`type: 'predicate'`). The editor works on a typed view of that XML
-(`ProgrammingStateSnapScalaModel`), so regenerated preview and pen images do
-not count as changes. `while not touch.pressed():` therefore never reaches the
-editor: `SnapTurtlePythonBridge.applyPython` parses the Python into
-`BeExpression`, and `validateSubset` rejects the condition before any XML is
-written. The same `validateSubset` guards
-`ProgrammingStateBeExpression.toSnapXml`, so the extension below is a change
-to the `BeExpression` → Snap XML projection, not to the editor or the stored
-state.
+Why static functions and not instance methods on `DriveBase` or `Motor`
+objects, although `BeCallTarget.InstanceMethod` exists:
 
-Change: `Primitive` gets a `kind` (command, reporter, predicate) and a reported
-type; `ExtraBlockSpec` carries it to the injection; `isSupportedCondition` and
-`isSupportedValue` accept catalog reporters and predicates with valid arguments.
-`SnapInputKind` gains `Port`, and `turtleCommand` becomes a general command
-name. Existing turtle primitives default to `kind = command`, so their behavior
-does not change. Tests: catalog round-trip specs on JVM and JS for a predicate
-in `doIf`, `doUntil` and `reportNot`.
+- `BeModule` defines a library as static functions called as
+  `<name>.<function>(…)`. The interpreter, permissions and usage limits
+  (`BeCallableReference`) work on that shape.
+- Snap has no block for object methods and constructors; a block "drive
+  200 mm" has no receiver slot.
+- The Python text is real Pybricks code either way, because the objects exist
+  in the header.
 
-### 2. Sensor values in the simulation (no contract change)
+Cost: blocks cannot create a second `Motor` object. Python text that does so
+is ordinary user code calling a library the program does not have; it is
+reported as an unknown dependency, not simulated. Accepted for the workshop.
 
-The worker recorder (`PyodideCommandRuntime`) registers one JS module per
-callback entry whose functions log `PythonCallback(module, method, args)` and
-return `undefined`. That is enough for turtle commands, which never return
-anything. A robot program needs `touch.pressed()` to return a boolean and
-`ultrasonic.distance()` a number, otherwise loops never end and comparisons
-fail.
+### Header and hardware profile
 
-The earlier idea of teaching the recorder to return values is not needed. The
-`java_turtle` path already installs Python source into `sys.modules` before the
-program runs (`JavaTurtlePythonHelpers.installationSource`). The EV3 simulation
-does the same with a `pybricks` stub package written in Python:
+The header (imports and device setup) is the library's Python definition,
+built from the hardware profile (D3, D9). Two properties of `main` matter:
 
-- `EV3Brick`, `Motor`, `DriveBase`, sensors, `Port`, `Color`, `wait` exist as
-  Python classes and functions, with the signatures of the real API.
-- Every call appends an event (virtual time, device, method, arguments) by
-  calling one registered callback module, so the existing recorder channel
-  carries the result unchanged.
-- `wait`, `run_angle`, `run_time`, `straight` and `turn` advance a virtual
-  clock; nothing sleeps. A budget of virtual time and events ends `while True`
-  programs with a reported stop instead of a worker timeout.
-- Sensor reads return values from a scenario the panel passes in
-  `RunPythonRequest.context`: scripted values over virtual time in phase 2, an
-  environment model (walls for distance, lines for reflection) later.
+- Writers add the definition of every dependency the program calls, and the
+  reader masks a definition only when it matches exactly. An edited header
+  stops binding and is reported, instead of being simulated with other ports.
+- A registered library persists by its name, so saved answers hold no hardware
+  facts.
 
-Consequences: no change in `WorkerCommands`, the worker handler or the Pyodide
-runtime; one new shared Python source constant beside the Java helpers; one
-runner class in the client that builds the request and decodes the events. The
-only convention other code must respect is the generated-header marker of D9,
-and it is read only by the EV3 workbook's own conversion.
+Constructing a device on an empty port fails on the brick. The header may
+therefore declare only devices the program uses, which suggests one dependency
+per device group (brick, drive base, each sensor), each required only when
+called. Builds that differ need a registered profile each (open questions 1
+and 8).
 
-### 3. Dotted API calls in the Python → `BeExpression` step
+### Shared code that has to grow
 
-Real Pybricks code calls methods on device objects: `robot.straight(200)`,
-`ev3.screen.print("Hallo")`, `touch.pressed()`. The Python AST parser
-(`PythonAstParserSimple`) already produces `PyAttributeAccess(receiver, name)`
-for such calls, and its fixtures contain `turtle.forward(100)`. The step that
-turns the AST into `BeExpression` does not map dotted calls onto catalog
-primitives yet; today a primitive is recognized by its flat name only.
+These places name turtle or console output directly today. Items 1 to 3 are
+additions by pattern. Items 4 to 7 change shared behavior that every
+programming exercise uses, so they are announced to the team before they are
+merged (EvaStructure: announce structure changes).
 
-Change: the catalog maps each primitive to its qualified Python name per
-context (`robot.straight` for the robot catalog, `turtle.forward` for the
-turtle catalog), the printer emits that name, and the AST → `BeExpression` step
-resolves a dotted call against the active catalog. The turtle context is
-touched as well because André wants its Python to become `turtle.forward` with
-`import turtle`, so the mechanism is shared and the catalog entries are not.
-Anything else with a dot (user objects, unknown modules) stays unparsable or
-becomes `BeExpressionUnsupported`, as today. This is the second point for team
-alignment, with André (VM) and Yanneck (Snap editor).
+1. `BeIntrinsic`, `BeModules` and `ModuleCommand` are closed enumerations: new
+   cases for the Roberta library and its typed command.
+2. `KnownDependencies`: a registry entry with a persisted name and membership
+   in `libraries`.
+3. `IntrinsicSpellings.themes`: the Roberta theme.
+4. Snap projection. The call check in `SnapControlFlow` accepts a static
+   library call only for turtle and console output ("object methods and
+   constructors have no Snap block representation"). `isSupportedCondition`
+   and `isSupportedValue` list the built-ins that have reporter blocks; a robot
+   function with a result needs a case there, otherwise
+   `while not touch.pressed():` has no Snap form.
+   `SnapExpressionSupport.snapSelectorOf` resolves selectors for
+   `BeIntrinsic.Turtle` only. All three should ask the library tables.
+5. Block definitions. `ExtraBlockSpec` has no block kind and
+   `SnapExtraPrimitives.inject` writes `type = "command"` for every injected
+   block; sensor blocks need `predicate` and `reporter`.
+   `Primitive.turtleCommand` is turtle-specific, so robot primitives get a
+   catalog of their own (D10).
+6. Interpreter and analysis. `BeProgramInterpreter` records
+   `ModuleCommand.Turtle`, and a value it cannot compute in advance (a random
+   number) ends the static run. Robot functions need recorded commands with
+   virtual time and sensor results from a scenario; `ProgramAnalysis` needs a
+   robot run beside `turtle`.
+7. Dynamic run. `PythonConsoleProgram.wrap` installs the stub `turtle` module;
+   the stub `pybricks` package is installed the same way.
 
 ## Simulation options
 
@@ -229,18 +227,21 @@ replace its command model, sensors, language handling and embedding. Its quest
 format (start world, target world, comparison) is a useful pattern for task
 definitions.
 
-Decision: the workbook gets its own simulation, in three layers that reuse the
-turtle infrastructure:
+Decision: the workbook gets its own simulation, in three layers on the static
+analysis of `main` (D5):
 
-1. Event timeline from the stub (display lines, light, sound, console, motor
-   calls) rendered as a log beside the editor. Phase 2, no geometry needed.
-2. Robot path: `straight`/`turn` and motor-pair moves become `TurtleCommand`s;
-   `TurtlePathBuilder` and the SVG renderer draw the path on a top-down plan,
-   with the robot as a marker. Needs wheel diameter and axle track.
+1. Event timeline from the recorded robot commands (display lines, light,
+   sound, motor calls) with virtual time, shown as a log beside the editor.
+   Phase 2, no geometry needed. Console output keeps coming from the dynamic
+   run.
+2. Robot path: `straight`/`turn` and motor-pair moves are converted to
+   `TurtleCommand`s for drawing only; `TurtlePathBuilder` and the SVG renderer
+   draw the path on a top-down plan, with the robot as a marker. Needs wheel
+   diameter and axle track.
 3. Environment: obstacles and colored lines on the plan feed distance and
    reflection values back into the scenario; task targets compare the final
-   pose or path, like the turtle recreation grader. Later phase, after the
-   workshop tasks are fixed.
+   pose or path, like `RecreateShapeGrader`. Later phase, after the workshop
+   tasks are fixed.
 
 Karol remains an option for separate grid-based activities, not for the EV3
 simulation.
@@ -248,10 +249,10 @@ simulation.
 ## Block set draft
 
 Labels below are the German dictionary entries; the English spec text is the
-key in every translation file, and the Snap selector plus the qualified Python
-name are the contract. Device variables (`ev3`, `robot`, `motor_b`, `touch`,
-`ultrasonic`, `color`) are declared in the generated header from the hardware
-profile; a block that names a port picks among the profile's devices.
+key in every translation file, and the Snap selector plus the shared call path
+are the contract. The device objects (`ev3`, `robot`, `motor_b`, `touch`,
+`ultrasonic`, `color`) are declared in the header; a block that names a port
+picks among the profile's devices.
 
 | Tab | Block (German label) | Python (Pybricks API) |
 | --- | --- | --- |
@@ -263,57 +264,60 @@ profile; a block that names a port picks among the profile's devices.
 | Output | zeige `%s` · Display löschen · Ton `%n` Hz für `%n` ms · Licht `%color` an · Licht aus · in Konsole schreiben `%s` | `ev3.screen.print(text)` · `ev3.screen.clear()` · `ev3.speaker.beep(440, 200)` · `ev3.light.on(Color.GREEN)` · `ev3.light.off()` · `print(text)` |
 | Control | warte `%n` ms (own block, not turtle `doWait`) · wiederhole · wiederhole fortlaufend · wenn/sonst · warte bis | `wait(1000)` · `for _ in range(n)` · `while True` · `if/else` · `while not cond:` |
 
-Units follow the API (mm, degrees, ms) so the Python needs no conversion; the
-block label can still say "cm" and the catalog scales the literal in both
-directions. Port and color slots are Snap dropdown menus whose values print as
-the device variable or `Color.GREEN`.
+Units follow the API (mm, degrees, ms) so the Python needs no conversion, and
+phase 1 labels use the same units. Port and color slots are Snap dropdown
+menus whose values are written as the device object or `Color.GREEN`.
 
-Generated program shape (D9), from the connection test. The header is
-generated from the hardware profile and the devices the program uses; the rest
-is what the Snap project round-trips through `BeExpression`:
+Written program shape (D9), from the connection test. The header is the
+library's Python definition; the program itself sits in the entry function, as
+in every Python program written on `main`:
 
 ```python
-# --- generated by EduSquirrel from hardware profile "roberta-ev3" ---
 from pybricks.hubs import EV3Brick
 from pybricks.parameters import Color
 from pybricks.tools import wait
 
 ev3 = EV3Brick()
-# --- program ---
-ev3.screen.print("Pybricks laeuft")
-ev3.light.on(Color.GREEN)
-print("Verbindung zum EV3 hergestellt.")
-wait(5000)
-ev3.light.off()
+
+def main():
+    ev3.screen.print("Pybricks laeuft")
+    ev3.light.on(Color.GREEN)
+    print("Verbindung zum EV3 hergestellt.")
+    wait(5000)
+    ev3.light.off()
+
+main()
 ```
 
-Reading the file back into blocks parses the whole file; the header lines are
-recognized by their marker and the known device declarations, everything else
-goes through the catalog. A line no catalog entry matches becomes a
-`BeExpressionUnsupported` node that the editor shows and the Snap projection
-leaves out.
+Reading the file back goes through the ordinary Python route: the unchanged
+header is recognized as the library, calls bind to it by name, and a call the
+library does not define is reported as an unknown dependency instead of being
+dropped.
 
 ## Verification chain before transfer
 
-1. Projection check on `BeExpression`: the Pybricks printer reports every
-   `BeExpressionUnsupported` node and every call outside the robot catalog
-   (arity and input kinds), before any text is produced.
-2. Python syntax check in the worker (`compile()` in Pyodide).
+1. Conversion check on `BeExpression`: the conversion analysis
+   (`ProgrammingStateConverter.conversionAnalysis`) and `ProgramAnalysis`
+   report unsupported parts and unknown dependencies with their location;
+   `ProgrammingPermissionsGrader` reports calls outside the exercise's
+   permitted commands.
+2. The dynamic run in the worker against the `pybricks` stub, which also
+   catches Python errors.
 3. Bytecode compilation with `@pybricks/mpy-cross-v6` and a size check against
    the brick's `maxUserProgramSize`.
 4. Only then transfer (phase 3) or export of `main.py`.
 
-Steps 1 and 2 run during editing as automatic graders (`runningBehavior`),
-step 3 on request. LLM hints attach through the shared scaffolding contract once
-Ultrich's `ProgrammingState` scaffolding is available.
+Steps 1 and 2 run during editing through the exercise's analysis and graders,
+step 3 on request. Hints attach through the exercise's hint task
+(`ProgrammingGraders.hintTask`).
 
 ## Phases
 
 | Phase | Deliverable | Done when |
 | --- | --- | --- |
-| 0 | This document; team alignment on D1–D7 | Decisions confirmed, open questions assigned |
-| 1 | Catalog kinds and dotted-call mapping (sections 1 and 3), robot catalog on `BeExpression`, `Ev3Roberta` palette, Pybricks printer with generated header, hardware profile type, German and English dictionaries, `main.py` export; the connection test rebuilt from blocks | Round-trip tests Snap → `BeExpression` → Python → `BeExpression` → Snap on JVM and JS without artificial fields; palette visible and switchable between German and English in the test workbook; no hardware involved |
-| 2 | Simulation panel: timeline of calls, display/light/console log, robot path for drive blocks; scripted sensor values; DriveBase blocks after measurement | Browser checks for run/cancel/unmount; path matches `TurtlePathBuilder` expectations |
+| 0 | This document, revised against `main` on 2026-12-09 | Decisions confirmed, open questions assigned |
+| 1 | Roberta library for the brick itself (display, light, sound, wait, console) and single motors: dependency, intrinsic theme, Python header from a hardware profile type, generated Java classes, injected Snap blocks with block kinds, an `ev3` editor configuration, German and English labels, `main.py` export (see [project formats](programming-project-formats.md)); the connection test rebuilt from blocks | Round trips between Snap, Python, Java and `BeExpression` in the conversion corpora on JVM and JS, without artificial fields; palette visible and switching languages |
+| 2 | Static robot run with virtual time and a timeline panel; sensors as predicate and reporter blocks with scripted values; drive-base blocks and the robot path after measurement; `pybricks` stub for console runs | Browser checks for run, stop and unmount; path matches `TurtlePathBuilder` expectations |
 | 3 | WebUSB transfer client in `it.evadid.facades`, mpy-cross compilation, stdout panel | Real EV3 run logged with firmware version; failures documented, never marked passed without a brick |
 | 4 | `ev3Workbook` content: workshop tasks, DE/EN language maps, catalogue entry | Workbook browser suite passes; tasks reviewed with the workshop team |
 
@@ -325,30 +329,40 @@ Ultrich's `ProgrammingState` scaffolding is available.
    stable build with WebUSB; who installs it and how recovery is documented.
 3. Windows USB driver for the Pybricks interface on the workshop PCs, and
    whether those PCs may run Chrome or Edge over HTTPS against evadid.it.
-4. Scope of the Java view for EV3 (facade class, checked runtime), aligned with
-   Ultrich's Java editing and scaffolding work.
+4. Java view for EV3: names and coverage of the generated classes, aligned
+   with Ultrich's Java and scaffolding work.
 5. Sensor simulation depth: scripted values versus an environment model with
    obstacles and lines.
-6. Known issue "SnapEditor: language switching and browser scaling" (Yanneck)
-   affects D8; the relabeling of injected blocks on a switch must be verified
-   with the embroidery palette first. Palette tab names are English constants
-   today (`LibraryTab.name`) and need language-map IDs.
-7. Dotted-call mapping (section 3): agreed shape of the qualified-name table
-   and whether the turtle catalog switches to `turtle.forward` in the same
-   step or later.
+6. Language switching (D8): robot block labels in the native Snap editor must
+   follow a switch (`reflectLanguage`, then the exercise libraries are
+   reapplied). The issue "SnapEditor: language switching and browser scaling"
+   (Yanneck, November 2026) is re-checked on `main` with the injected turtle
+   blocks first. The Blocks tab uses Eva's own labels.
+7. Library model: static functions per device object versus instance methods
+   (section "Model"); confirmed or changed with the first pull request.
+8. Granularity: one dependency per device group, so that the header declares
+   only used devices, and how hardware profiles map to registered library
+   names.
+9. Where the scenario for sensor values enters the static analysis and the
+   dynamic run.
+10. Merges into `main` need André's approval; none while an exercise book such
+    as GdP runs, except urgent fixes.
 
 ## Verification
 
-Phase 1 adds shared tests next to `ProgrammingStateConversionSpec` for the
-Pybricks printer and catalog, and client tests for the palette config:
+Phase 1 adds shared tests beside the turtle ones (`SnapTurtleCatalogSpec`, the
+corpora of `CorpusRoundTripSpec` and `CrossLanguageRoundTripSpec`) and client
+tests for the editor configuration:
 
 ```sh
-sbt 'coreJVM/testOnly *Ev3*' 'coreJS/testOnly *Ev3*' 'client/testOnly *Ev3*'
+sbt 'coreJVM/testOnly *Roberta*' 'coreJS/testOnly *Roberta*' 'client/testOnly *Roberta*'
 ```
 
-Round-trip tests must not be made green by artificial fields or parameters
-that exist only to survive a conversion. Either a conversion carries the
-information for real, or the loss is accepted, documented and not tested.
+Tests follow `AGENTS.md`: behavior, not design; unit tests before browser
+tests. Round-trip tests must not be made green by artificial fields or
+parameters that exist only to survive a conversion. Either a conversion
+carries the information for real, or the loss is an explicit writing pattern
+with a warning.
 
 Hardware steps are recorded only after they were executed on a brick, with the
 firmware version and the transport used.
