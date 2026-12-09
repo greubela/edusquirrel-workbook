@@ -1,21 +1,65 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.JavaEditorLabels
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgrammingExecutionLabels, SourceWarningLabels}
+import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockEditorLabels
+import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapEditorSettings
 
 /** UI strings for Eva; supply via [[fromContent]] from a workbook renderer. */
 final case class EvaEditorLabels(
     unavailable: Signal[String],
     languages: Signal[String],
     switchFailed: Signal[String],
-    loading: Signal[String]
+    dismissNotice: Signal[String],
+    loading: Signal[String],
+    configTab: Signal[String],
+    noSettings: Signal[String],
+    outputTab: Signal[String],
+    reset: Signal[String],
+    /** The answer's history buttons beside reset: their group, back, forward and latest. */
+    history: Signal[String],
+    historyBack: Signal[String],
+    historyForward: Signal[String],
+    historyLatest: Signal[String],
+    conversion: Signal[EvaConversionTexts],
+    stateDialogs: Signal[EvaStateDialogTexts],
+    execution: ProgrammingExecutionLabels,
+    projectImport: it.evadid.homepage.webElements.download.ProjectImportLabels,
+    sourceWarnings: SourceWarningLabels,
+    blocks: BlockEditorLabels,
+    snap: SnapEditorSettings.Labels,
+    python: PythonEditorLabels,
+    java: JavaEditorLabels
 )
 
 object EvaEditorLabels {
   def fromContent(text: LanguageMapContentId => Signal[String]): EvaEditorLabels = EvaEditorLabels(
-    unavailable = text(LanguageMapContentId("basic/editorUnavailable")),
-    languages = text(LanguageMapContentId("basic/editorLanguages")),
-    switchFailed = text(LanguageMapContentId("basic/editorSwitchFailed")),
-    loading = text(LanguageMapContentId("basic/editorLoading"))
+    unavailable = text(InteractionEditorLabel.EvaEditor("Unavailable")),
+    languages = text(InteractionEditorLabel.EvaEditor("Languages")),
+    switchFailed = text(InteractionEditorLabel.EvaEditor("SwitchFailed")),
+    dismissNotice = text(InteractionEditorLabel.EvaEditor("DismissNotice")),
+    loading = text(InteractionEditorLabel.EvaEditor("Loading")),
+    configTab = text(InteractionEditorLabel.EvaEditor("ConfigTab")),
+    noSettings = text(InteractionEditorLabel.EvaEditor("NoSettings")),
+    outputTab = text(InteractionEditorLabel.EvaEditor("OutputTab")),
+    reset = text(InteractionEditorLabel.CodeTaskToggle("Reset")),
+    history = text(InteractionEditorLabel.EvaEditor("History")),
+    historyBack = text(InteractionEditorLabel.EvaEditor("HistoryBack")),
+    historyForward = text(InteractionEditorLabel.EvaEditor("HistoryForward")),
+    historyLatest = text(InteractionEditorLabel.EvaEditor("HistoryLatest")),
+    conversion = EvaConversionTexts.fromContent(text),
+    stateDialogs = EvaStateDialogTexts.fromContent(text),
+    execution = ProgrammingExecutionLabels.fromContent(text),
+    projectImport = it.evadid.homepage.webElements.download.ProjectImportLabels.fromContent(text),
+    sourceWarnings = SourceWarningLabels(text),
+    blocks = BlockEditorLabels.fromContent(text),
+    snap = SnapEditorSettings.Labels.fromContent(text),
+    python = PythonEditorLabels(text),
+    java = JavaEditorLabels(text)
   )
 }

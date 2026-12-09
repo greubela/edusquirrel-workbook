@@ -2,36 +2,20 @@ package it.evadid.homepage.control.singletons
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
-import it.evadid.distribution.clients.{ExecutionClient, RemoteExecutionConfig, RoutedExecutionClient, WebWorkerExecutionClient}
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.distribution.clients.{ExecutionClient, RemoteExecutionConfig, WebWorkerExecutionClient}
 import it.evadid.facades.Workers
-import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.startup.ClientRuntimeConfig
 
+/** Page-independent defaults: languages, the backend address and the shared worker. */
+case class HomepageDefaults() {
 
-case class HomepageDefaults(fullInfo: FullInfo) {
-
-  lazy val defaultLanguagesAvailable: List[HumanLanguage] = List(German, English)
-
-
-  private[control] lazy val defaultBackend: RemoteExecutionConfig = RemoteExecutionConfig("ypcgzj23.trafficplex.cloud", 443)
-
+  lazy val defaultLanguagesAvailable: Seq[HumanLanguage] = List(German, English)
 
   /** Claim the Scala.js startup pool rather than starting a second worker. */
   lazy val workerExecuter: WebWorkerExecutionClient =
     WebWorkerExecutionClient.fromWorker(Workers.takeOrCreate(ClientRuntimeConfig.workerUrl))
 
-  def scaffoldingExecutor: ExecutionClient = RoutedExecutionClient(command =>
-    if WorkerCommands.supportedCommands.contains(command.name) then workerExecuter else backendExecutor)
-
-  def backendExecutorWithCredentials(signedToken: Option[SignedToken]): ExecutionClient = defaultBackend.executor(signedToken)
-
-  def backendExecutor: ExecutionClient = {
-    val fullInfoToken = fullInfo.homepageInfoNow().userInfo.flatMap(_.token)
-    val localStorageToken = fullInfo.usageControl.tryParsingExistingUser().flatMap(_.token)
-    val useToken: Option[SignedToken] = (fullInfoToken ++ localStorageToken).headOption
-    backendExecutorWithCredentials(useToken)
-  }
-
-
+  /** Commands wait for the runtime configuration, which may name another backend (see `ClientRuntimeConfig.backend`). */
+  def backendExecutorWithCredentials(signedToken: Option[SignedToken]): ExecutionClient =
+    RemoteExecutionConfig.deferredExecutor(ClientRuntimeConfig.backend, signedToken)
 }

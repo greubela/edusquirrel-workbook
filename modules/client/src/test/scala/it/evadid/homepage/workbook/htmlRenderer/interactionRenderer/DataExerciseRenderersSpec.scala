@@ -1,0 +1,168 @@
+package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
+
+import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingExercise}
+
+import it.evadid.core.datastructures.language.LanguageConfig
+
+import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.{HtmlProgrammingExerciseRenderer, ProgramDataPreview}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.HtmlSortListExerciseRenderer
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
+import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{SortListExercise}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import org.scalajs.dom
+
+import scala.concurrent.ExecutionContext
+
+class DataExerciseRenderersSpec extends EditorDomSuite {
+  private given ExecutionContext = ExecutionContext.global
+  private val previousWorkbook = Var(Option.empty[AllWorkbookInfo])
+  override def beforeEach(context: BeforeEach): Unit = previousWorkbook.set(fullInfo.homepageInfoNow().workbookInfo)
+  override def afterEach(context: AfterEach): Unit = fullInfo.workbookNavigationControl.changeWorkbook(previousWorkbook.now())
+  private def load(elements: WorkbookElement*): Unit = {
+    val section = WorkbookSection("data-tests", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
+    val workbook = Workbook("data-tests", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English))), Seq(section))
+    fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
+  }
+  private def text(id: LanguageMapContentId): Signal[String] = Val(Map("programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:").getOrElse(id.entryKey, id.entryKey))
+  private def all(root: dom.Element, selector: String): Seq[String] =
+    (0 until root.querySelectorAll(selector).length).map(root.querySelectorAll(selector)(_).textContent)
+  private def java(main: String, methods: String = "") =
+    ProgrammingState.fromRaw(s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}", Java)
+
+  private def numbers(values: Int*) = it.evadid.vm.simulation.data.ProgramArgument.NumberList(values)
+  private def number(value: Int) = it.evadid.vm.simulation.data.ProgramArgument.Number(value)
+  private val swapMethod = "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    int merke = liste.get(i);\n" +
+    "    liste.set(i, liste.get(j));\n    liste.set(j, merke);\n  }"
+  private val swapView = ExerciseDataView.NumberList("tausche", Seq(numbers(9, 3, 7, 1, 5), number(0), number(1)))
+
+  test("the data preview shows the list after the exercise's call") {
+    val state: Var[ProgrammingState] = Var(java("", swapMethod))
+    val preview = new ProgramDataPreview(state, swapView, text).getDomElement()
+    val close = mount(preview)
+    eventually(all(preview.ref, ".program-data-list__value") == Seq("3", "9", "7", "1", "5"), preview.ref.textContent)
+      .andThen(_ => close())
+  }
+
+  test("the sudoku preview distinguishes givens, placed numbers and empty cells") {
+    val state: Var[ProgrammingState] = Var(java("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
+    val sudoku = ExerciseDataView.Sudoku("setze", Seq(it.evadid.vm.simulation.data.ProgramArgument.NumberList(
+      it.evadid.vm.simulation.data.SudokuGrid.default.cells)))
+    val preview = new ProgramDataPreview(state, sudoku, text).getDomElement()
+    val close = mount(preview)
+    eventually(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
+      assertEquals(preview.ref.querySelectorAll(".program-data-sudoku td").length, 81)
+      assertEquals(preview.ref.querySelectorAll(".program-data-sudoku__cell--given").length, 78)
+      assertEquals(all(preview.ref, ".program-data-sudoku__cell--placed"), Seq("4"))
+      assertEquals(all(preview.ref, ".program-data-sudoku td").count(_.isEmpty), 2)
+    }.andThen(_ => close())
+  }
+
+  test("the data preview explains failed runs and programs that cannot run") {
+    val state: Var[ProgrammingState] = Var(java("", "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    liste.get(99);\n  }"))
+    val preview = new ProgramDataPreview(state, swapView, text).getDomElement()
+    val close = mount(preview)
+    (for {
+      _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
+      _ = assertEquals(all(preview.ref, ".program-data-list__value").size, 5, "the data stays visible")
+      _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
+      _ <- eventually(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Unavailable:")), preview.ref.textContent)
+    } yield ()).andThen(_ => close())
+  }
+
+  test("full Java data exercises show the data and the task beside the editor instead of the drawing") {
+    val element = ProgrammingExercise.java("java-data", instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
+    load(element)
+    val state: Var[ProgrammingState] = Var(java("", swapMethod))
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel.getDomElement()
+    val close = mount(side)
+    try {
+      assert(side.ref.querySelector(".program-data-preview") != null)
+      assert(side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"), "the task card is shown")
+      assert(side.ref.textContent.toLowerCase.contains("programdata-title"), side.ref.textContent)
+      assert(!side.ref.textContent.toLowerCase.contains("drawtitle"))
+    } finally close()
+  }
+
+  test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
+    val element = ProgrammingExercise.java("java-drawing")
+    load(element)
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel.getDomElement()
+    val close = mount(side)
+    try {
+      assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
+      assert(side.ref.querySelector(".program-data-preview") == null)
+      assert(!side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"))
+    } finally close()
+  }
+
+  private val sortExercise = SortListExercise("sort-renderer", ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    merke = liste[0]\n    liste[0] = liste[1]\n    liste[1] = merke\n", Python),
+    "sortiere", exampleList = Seq(2, 1, 3), testLists = Seq(Seq(2, 1), Seq(3, 1, 2)))
+
+  test("the sort exercise overview shows the replay of the example list and one result row per test list") {
+    load(sortExercise)
+    val element = HtmlSortListExerciseRenderer.renderAppElement(fullInfo, sortExercise).getDomElement()
+    val close = mount(element)
+    eventually(all(element.ref, ".step-navigator__position") == Seq("0 / 1"), element.ref.textContent).map { _ =>
+      assertEquals(element.ref.querySelectorAll(".feedback-panel .feedback-entry").length, 2)
+      assertEquals(all(element.ref, ".sort-bar__value"), Seq("2", "1", "3"), "the replay starts with the example list")
+    }.andThen(_ => close())
+  }
+
+  test("the editor side modules replay sorting and turtle drawings") {
+    load(sortExercise)
+    val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
+    val turtleCard = HtmlProgrammingExerciseRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python,
+      it.evadid.workbook.interactions.programming.ProgrammingExercise.defaultDependencies)).signal,
+      it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
+    val close = mount(div(sortCard, turtleCard))
+    (for {
+      _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("0 / 1"), sortCard.ref.textContent)
+      _ <- eventually(all(turtleCard.ref, ".step-navigator__position") == Seq("0 / 2"), turtleCard.ref.textContent)
+    } yield {
+      assert(sortCard.ref.querySelector(".sort-step-panel") != null && turtleCard.ref.querySelector(".turtle-step-panel") != null)
+    }).andThen(_ => close())
+  }
+
+  test("the overview feedback panel appears only for interactions with grading or hints") {
+    val plain = TextInteraction("plain-text")
+    load(plain, sortExercise)
+    val graded = AtomarLineRendering.basicLine(fullInfo, sortExercise, DomElementSingle(div("content"))).getDomElement()
+    val ungraded = AtomarLineRendering.basicLine(fullInfo, plain, DomElementSingle(div("content"))).getDomElement()
+    val close = mount(div(graded, ungraded))
+    try {
+      assertEquals(graded.ref.querySelectorAll(".feedback-panel--overview").length, 1)
+      assertEquals(ungraded.ref.querySelectorAll(".feedback-panel").length, 0)
+    } finally close()
+  }
+  test("read-only inline projects load even when their Future completes before mounting") {
+    val source = java("System.out.println(7);")
+    val exercise = ProgrammingExercise("inline-read-only", source,
+      it.evadid.workbook.interactions.programming.ProgrammingEditorConfig.java.copy(readOnly = true))
+    load(exercise)
+    val view = HtmlProgrammingExerciseRenderer.renderAppElement(fullInfo, exercise).getDomElement()
+    val ready = scala.concurrent.Promise[Unit]()
+    scala.scalajs.js.timers.setTimeout(20)(ready.success(()))
+    ready.future.flatMap { _ =>
+      val close = mount(view)
+      eventually(view.ref.querySelector(".code-mirror-display__fallback") != null, view.ref.textContent).map { _ =>
+        assert(view.ref.textContent.contains("println"), view.ref.textContent)
+        assertEquals(view.ref.querySelectorAll(".feedback-panel").length, 0, "read-only exploration is ungraded")
+        assertEquals(view.ref.querySelectorAll("textarea").length, 0)
+        assertEquals(exercise.defaultValue, source)
+      }.andThen(_ => close())
+    }
+  }
+
+}

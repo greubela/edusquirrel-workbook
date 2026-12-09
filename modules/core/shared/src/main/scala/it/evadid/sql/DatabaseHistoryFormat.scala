@@ -2,58 +2,41 @@ package it.evadid.sql
 
 import upickle.default.*
 
-
+/** Current persistence layouts; both store the same typed, timestamped events. */
 sealed trait DatabaseHistoryFormat derives ReadWriter {
-
-  def hasKeyTable: Boolean
-
-  def useTableForStorage: String
-
-  def tableHasColumns: Seq[DatabaseTableColumn]
-
-  // def readValuesForColumn[T, GA, SA](variable: InteractionVariable[T, GA, SA]): Map[DatabaseColumn, String]
-
+  def tables: Seq[DatabaseTable]
 }
 
 object DatabaseHistoryFormat {
+  import MySqlType.*
 
-  case object ClassicKeylessJson extends DatabaseHistoryFormat {
-    def hasKeyTable: Boolean = false
+  /** The columns the layouts share. They live apart from the companion, whose `all` names the layouts: a layout that
+    * read them from the companion while the companion read the layout deadlocked when two threads started both.
+    */
+  private object Columns {
+    val id = DatabaseColumn("id", BigInt(unsigned = true))
+    val identity = Seq(
+      DatabaseColumn("program_id", VarChar(128)), DatabaseColumn("scenario_id", VarChar(128)),
+      DatabaseColumn("user_id", VarChar(128)), DatabaseColumn("variable_id", VarChar(255)),
+      DatabaseColumn("format", VarChar(128)))
+    val event = Seq(id, DatabaseColumn("sync_id", BigInt(unsigned = true)),
+      DatabaseColumn("event_id", VarChar(36)), DatabaseColumn("timestamp_nano", VarChar(40)),
+      DatabaseColumn("serialized_data", Json))
+  }
+  import Columns.*
 
-    def useTableForStorage: String = "events"
-
-    override val tableHasColumns: Seq[DatabaseTableColumn] = Seq(
-      DatabaseTableColumn("programId", "TEXT"),
-      DatabaseTableColumn("serializeddata", "LONGTEXT"),
-      DatabaseTableColumn("scenarioid", "TEXT"),
-      DatabaseTableColumn("userId", "TEXT"),
-      DatabaseTableColumn("timestamp", "DATETIME"),
-      DatabaseTableColumn("eventid", "INT")
-    )
-
-    /*override def readValuesForColumn[T, GA, SA](variable: InteractionVariable[T, GA, SA]): Map[DatabaseColumn, String] = Map(
-      columns(1) -> write(variable.currentHistory)(using InteractionVariableHistory.given_ReadWriter_InteractionVariableHistory[T, GA, SA])
-    )*/
+  @upickle.implicits.key("RelationalFormat")
+  case object RelationalFormat extends DatabaseHistoryFormat {
+    val tables: Seq[DatabaseTable] = Seq(DatabaseTable("sync_context_id", columns = id +: identity)) ++
+      Seq("answer_event", "scaffolding_event", "grading_event").map(name => DatabaseTable(name, columns = event)) :+
+      // Annotations also name their format, so they can be selected by it.
+      DatabaseTable("annotation_event", columns = event :+ DatabaseColumn("annotation_format", VarChar(128)))
+  }
+  @upickle.implicits.key("BlobFormat")
+  case object BlobFormat extends DatabaseHistoryFormat {
+    val tables: Seq[DatabaseTable] = Seq(DatabaseTable("blob_history", columns =
+      (id +: identity) :+ DatabaseColumn("history_json", Json)))
   }
 
-  case object ClassicJsonWithKey extends DatabaseHistoryFormat {
-    def hasKeyTable: Boolean = true
-
-    override val tableHasColumns: Seq[DatabaseTableColumn] = Seq(
-      DatabaseTableColumn("programId", "TEXT"),
-      DatabaseTableColumn("serializeddata", "LONGTEXT"),
-      DatabaseTableColumn("scenarioid", "TEXT"),
-      DatabaseTableColumn("userId", "TEXT"),
-      DatabaseTableColumn("timestamp", "DATETIME"),
-      DatabaseTableColumn("eventid", "INT"),
-      DatabaseTableColumn("eventkey", "VARCHAR(100)")
-    )
-
-    /*override def readValuesForColumn[T, GA, SA](variable: InteractionVariable[T, GA, SA]): Map[DatabaseColumn, String] = Map(
-      columns(1) -> write(variable.currentHistory)(using InteractionVariableHistory.given_ReadWriter_InteractionVariableHistory[T, GA, SA])
-    )*/
-
-    override def useTableForStorage: String = "eventsWithKey"
-  }
-
+  val all: Seq[DatabaseHistoryFormat] = Seq(RelationalFormat, BlobFormat)
 }

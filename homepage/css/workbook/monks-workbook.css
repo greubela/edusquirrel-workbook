@@ -5,9 +5,38 @@
     box-sizing: border-box;
 }
 
-.monks-workbook .slide-deck-column {
-    min-width: 0;
-    overflow-wrap: anywhere;
+/* The slide content holds the image and the dialogue: let it grow instead of clipping the text. */
+.monks-workbook .slide-deck-content.slide-deck-image {
+    display: block;
+    aspect-ratio: auto;
+    overflow: visible;
+}
+
+/* Figures (e.g. the call stack) never grow wider than the content column. */
+.monks-workbook img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* The call stack figure is wide and detailed: centered across the full text width of its task. */
+.monks-workbook .workbook-image[data-element-id="monks-image-callstack"] img {
+    display: block;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.monks-workbook .slide-deck-content img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 60vh;
+    margin: 0 auto;
+}
+
+.monks-workbook .slide-deck-content .markdown-content {
+    font-size: 1.05rem;
+    line-height: 1.6;
 }
 
 @media (max-width: 768px) {
@@ -51,7 +80,4 @@
         margin: var(--space-sm);
     }
 
-    .monks-workbook .slide-deck-text {
-        padding: var(--space-sm);
-    }
 }

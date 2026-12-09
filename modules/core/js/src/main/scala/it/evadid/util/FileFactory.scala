@@ -3,8 +3,6 @@ package it.evadid.util
 import it.evadid.core.datastructures.file.CopyrightInfo.unknownCopyrightInfo
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile}
 import it.evadid.util.FileFactory.{InternetResourceFileDescription, UploadedResourceFileDescription}
-import it.evadid.workbook.abstractions.TypeOfTextDisplay
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.URL_TYPE
 import org.scalajs.dom
 import org.scalajs.dom.{File, URL}
 
@@ -23,7 +21,7 @@ object FileFactory {
       //HomepageFileStore.fetchUrl(url.href).map(data => LoadedFile(this, data))(using ExecutionContext.global)
     }
 
-    override def getChildrenFile(childName: String, cCopyrightInfo: CopyrightInfo): Option[FileDescription] = if (structure.extension.nonEmpty) None else {
+    override def getChildrenFile(childName: String, cCopyrightInfo: CopyrightInfo): Option[FileDescription] = if (!isDirectory) None else {
       Some(InternetResourceFileDescription(URL(url.href + "/" + childName), cCopyrightInfo, downloader))
     }
 

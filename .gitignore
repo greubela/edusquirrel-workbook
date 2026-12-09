@@ -62,6 +62,9 @@ dist/
 ### Secrets ###
 .env
 *.env
+# Deployment credentials and settings stay local; only the *.example templates are tracked.
+deployment/secrets/*
+!deployment/secrets/*.example
 
 ### node
 node_modules/*
@@ -81,3 +84,7 @@ src/main/main/
 
 # Local development scratch files and browser-test captures
 /tmp/work/
+
+# Logs and captured console output at the repository root
+/*.log
+/log*.txt

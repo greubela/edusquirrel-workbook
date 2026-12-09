@@ -6,7 +6,7 @@ factory and renderer registries recognize it. The renderer binds the answer to
 workbook synchronization and opens the editor using the same bound state.
 
 ```scala
-import it.evadid.workbook.elements.interactionElements.sql.*
+import it.evadid.workbook.interactions.sql.*
 
 SqlCommandExercise(
   elementId = "sql-students",
@@ -15,8 +15,9 @@ SqlCommandExercise(
 )
 ```
 
-All SQL editor and renderer classes are in
-`modules/client/src/main/scala/it/evadid/homepage/webElements/sqlEditor`.
+The editor classes are in
+`modules/client/src/main/scala/it/evadid/homepage/webElements/editor/sql`, its renderer
+`HtmlSqlCommandExerciseRenderer` in `workbook/htmlRenderer/interactionRenderer/sql`.
 The interaction and wire types live in shared core; the JDBC handler lives in
 the server. The editor depends on the supplied answer/configuration; its renderer
 handles workbook synchronization and fullscreen placement.

@@ -1,18 +1,25 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.workbook.control.InteractionSignals.*
+
+import it.evadid.homepage.control.model.FullInfo
+
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.elements.interactionElements.blockchain.*
-import it.evadid.workbook.model.blockchain.SquareMiddleHash
-import it.evadid.workbook.interaction.sync.UpdateImportance
+import it.evadid.workbook.interactions.blockchain.*
+import it.evadid.workbook.interactions.blockchain.SquareMiddleHash
+import it.evadid.workbook.sync.UpdateImportance
 
 case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMiddleHashInteraction] {
-  override protected def createRendering(e: SquareMiddleHashInteraction): AtomarLineRendering = {
-    val state = e.interactionVariable.createBoundStateWithUpdateImportance(UpdateImportance.MAJOR, fullInfo.executionContextInformation).toAirstreamVar
+  override protected def createRendering(fullInfo: FullInfo, e: SquareMiddleHashInteraction): AtomarLineRendering = {
+    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
-    def textFor(key: String): Signal[String] = laminarHelper.plaintextStringSignal(s"blockchainworkbook/$key")
+    def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainWorkbook/$key"))
     def numberField(first: Boolean): Element = label(
       span(text <-- textFor(if first then "firstInput" else "secondInput")),
       input(typ := "text", maxLength := SquareMiddleHash.maxInputDigits,
@@ -26,7 +33,7 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
     }
     val target = e.task match { case FindHashPreimage(value) => value; case _ => "" }
     val dom = fieldSet(cls := "square-middle-hash",
-      legend(text <-- laminarHelper.plaintextStringSignal(e.title)),
+      legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor(taskKey).map(_.replace("{target}", target))),
       div(cls := "hash-controls", numberField(true),
         Option.when(!e.task.isInstanceOf[FindHashPreimage])(numberField(false)),
@@ -41,13 +48,14 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
           case None => tr(td(colSpan := 3, text <-- textFor("invalid")))
         })))),
       p(cls := "hash-feedback", role := "status", aria.live := "polite",
-        text <-- state.signal.map(a => if e.results(a).exists(_.isEmpty) then "invalid"
+        text <-- LabelSelection(state.signal, Seq("invalid", "explorationSaved", "correct", "tryAgain"), textFor)(a =>
+          Some(if e.results(a).exists(_.isEmpty) then "invalid"
           else e.isCorrect(a) match {
             case None => "explorationSaved"
             case Some(true) => "correct"
             case Some(false) => "tryAgain"
-          }).flatMapSwitch(textFor))
+          })))
     )
-    AtomarLineRendering.basicLine(e, dom)
+    AtomarLineRendering.basicLine(fullInfo, e, dom)
   }
 }

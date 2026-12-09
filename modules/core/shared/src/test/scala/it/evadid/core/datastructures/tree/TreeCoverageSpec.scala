@@ -25,6 +25,9 @@ class TreeCoverageSpec extends FunSuite {
     assert(sample.removePosition(root).isEmpty)
     assertEquals(sample.removePosition(root.forChild(99)).entries, sample.entries)
     assertEquals(sample.searchForValue("a2"), Set(root.forChild(0).forChild(1)))
+    val grown = NodeBasedTreeImpl.empty[String]().addAsLastChild(root, "a").addAsLastChild(root.forChild(0), "a1")
+    assertEquals(grown.getParent(root.forChild(0).forChild(0)), Some(root.forChild(0)))
+    assertEquals(grown.removePosition(root.forChild(0).forChild(0)).getChildren(root.forChild(0)), Nil)
   }
 
   test("traversal respects top down and bottom up ordering") {
@@ -36,6 +39,10 @@ class TreeCoverageSpec extends FunSuite {
     assertEquals(bottomUp.toList, List("a1", "a2", "a", "b"))
     assertEquals(sample.map(_.length).values, Set(1, 2))
     assert(sample.toString.contains("a1"))
+    val structure = ListBuffer.empty[(String, Int, Option[String])]
+    sample.foreachWithStructure(context => structure += ((context.curValue, context.traversalInfoForSiblingsInParent.size,
+      context.parentValue)), bottomUp = false)
+    assertEquals(structure.filter(_._3.nonEmpty).toList, List(("a1", 2, Some("a")), ("a2", 2, Some("a"))))
   }
 
   test("bulk insertion accepts unsorted original indices without losing siblings") {
@@ -81,7 +88,31 @@ class TreeCoverageSpec extends FunSuite {
   test("position roots and relatives retain their coordinate structure") {
     assertEquals(root.forParent(), None)
     assertEquals(root.relativeTo(root.forChild(2), 10), root.forChild(2))
-    assertEquals(root.toString, "TreePosition(root)")
-    assertEquals(root.forChild(1).forChild(2).toString, "TreePosition(root->1->2)")
+    assert(root.isRoot && !root.forChild(0).isRoot)
+    val position = NodeBasedTreePosition(List(1, 2, 3))
+    assertEquals(position.forParent(), Some(NodeBasedTreePosition(List(1, 2))))
+    assertEquals(position.relativeTo(NodeBasedTreePosition(List(5)), 2), NodeBasedTreePosition(List(5, 3, 2, 3)))
   }
+  test("subtrees retain descendants when insertion indices clamp to either end") {
+    List(-10, 0, 1, 100).foreach { index =>
+      val original = sample
+      val inserted = original.addSubtreeAsChildNr(root.forChild(0), index, sample)
+      val effectiveIndex = index.max(0).min(2)
+      assertEquals(children(inserted, root.forChild(0)), List("a1", "a2").patch(effectiveIndex, List("a", "b"), 0))
+      assertEquals(children(inserted, root.forChild(0).forChild(effectiveIndex)), List("a1", "a2"))
+      assertEquals(original.size, 4)
+      assertEquals(inserted.size, 8)
+    }
+  }
+
+  test("child-result evaluation retains every position even when data values repeat") {
+    val tree = NodeBasedTreeImpl(List(NodeBasedTreeNode("parent", List(
+      NodeBasedTreeNode("same", List(NodeBasedTreeNode("leaf", Nil))), NodeBasedTreeNode("same", Nil)))))
+    val results = tree.applyWithChildResults[Int]((_, childResults) => 1 + childResults.values.sum)
+    assertEquals(results(root.forChild(0).forChild(0)), 2)
+    assertEquals(results(root.forChild(0).forChild(1)), 1)
+    assertEquals(results(root.forChild(0)), 2) // The public child-result map is keyed by data, so the last duplicate wins.
+    assertEquals(results.size, 4)
+  }
+
 }

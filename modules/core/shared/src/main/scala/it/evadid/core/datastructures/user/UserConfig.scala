@@ -1,25 +1,27 @@
 package it.evadid.core.datastructures.user
 
-import it.evadid.workbook.interaction.sync.SyncInformation
+import it.evadid.workbook.sync.SyncInformation
+import it.evadid.workbook.sync.EventSyncStrategy.*
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
 import upickle.default.*
 
-case class UserConfig(syncDestinations: List[SyncInformation], isOnlineAccount: Boolean) derives ReadWriter {
+case class UserConfig(syncDestinations: Seq[SyncInformation], isOnlineAccount: Boolean) derives ReadWriter {
+  def withoutCredentials: UserConfig = copy(syncDestinations = syncDestinations.map(_.withoutCredentials))
+
   lazy val toJson: String = write(this)(using UserConfig.derived$ReadWriter)
 }
 
 
 object UserConfig {
-  lazy val defaultSyncDestinations: List[SyncInformation] = {
-    import it.evadid.sql.DatabaseConfig.DatabaseConfigPartialInformation
-    import it.evadid.sql.DatabaseHistoryFormat.{ClassicJsonWithKey, ClassicKeylessJson}
-    import it.evadid.workbook.interaction.sync.SyncStrategy.{SYNC_LAST_AND_MAJOR, SYNC_MAJOR}
-    import it.evadid.workbook.interaction.sync.destination.SyncDestinationDefinition.*
-    List(
-      SyncInformation(LocalIndexedDbSyncDefinition("EvaDidInteractionDB", "variableHistoryStore", 1), SYNC_LAST_AND_MAJOR),
-      SyncInformation(SyncDestinationBasedOnHistoryDatabase(DatabaseConfigPartialInformation(databaseOp = Some("db_332371_12")), ClassicJsonWithKey), SYNC_MAJOR),
-      SyncInformation(SyncDestinationBasedOnHistoryDatabase(DatabaseConfigPartialInformation(databaseOp = Some("db_332371_12")), ClassicKeylessJson), SYNC_MAJOR)
-    )
-  }
+  /** The one definition of default destinations. Local users cannot sign in to the backend, so they keep their
+    * answers only in the browser; online accounts also send committed (non-TEMPORARY) answers to both backend layouts.
+    */
+  def defaultSyncDestinations(isLocalAccount: Boolean): Seq[SyncInformation] =
+    SyncInformation(defaultBrowserHistory, SYNC_LAST) +: (if isLocalAccount then Seq.empty else Seq(
+      SyncInformation(defaultDatabase, SYNC_MAJOR),
+      SyncInformation(defaultBlobDatabase, SYNC_MAJOR)))
 
-  def onlineDefaults: UserConfig = UserConfig(defaultSyncDestinations, isOnlineAccount = true)
+  def defaults(isLocalAccount: Boolean): UserConfig =
+    UserConfig(defaultSyncDestinations(isLocalAccount), isOnlineAccount = !isLocalAccount)
+
 }

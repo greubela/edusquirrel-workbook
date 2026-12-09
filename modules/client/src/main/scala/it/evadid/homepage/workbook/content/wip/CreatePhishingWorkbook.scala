@@ -4,49 +4,48 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.content.WorkbookFactory
-import it.evadid.workbook.elements.interactionElements.emailSimulator.{MailEditor, MailInteraction}
-import it.evadid.workbook.elements.interactionElements.table.*
-import it.evadid.workbook.elements.interactionElements.text.*
-import it.evadid.workbook.elements.structureElements.Workbook
+import it.evadid.workbook.interactions.table.*
+import it.evadid.workbook.interactions.text.*
+import it.evadid.workbook.elements.structure.Workbook
 
 /** Partial adaptation: mailbox, warning signs, Unicode/domain analysis and malware exercises. */
 case class CreatePhishingWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
   override def workbookId: String = "workbookPhishing"
   private def reflections(keys: String*) = keys.toList.flatMap(key => List(
-    instructionPlaintext(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
-  override def createWorkbook: Workbook = workbook("emailSimulator/workbookTitle", List(
-    section("phishing-mailbox", "emailSimulator/sectionTitle", List(
-      container("emailSimulator/exerciseTitle", List(
-        instructionPlaintext("digitalWorkbooks/phishingAdaptationScope"),
-        instructionHtml("emailSimulator/instructions"),
-        MailInteraction("phishing-original-mailbox", PhishingMailboxData.initialInbox)
+    contentDisplay(s"digitalWorkbooks/$key"), createTextInput(s"phishing-$key")))
+  override def createWorkbook: Workbook = workbook("digitalWorkbooks/phishingWorkbookTitle", List(
+    section("phishing-mailbox", "digitalWorkbooks/phishingMailboxSectionTitle", List(
+      container("digitalWorkbooks/phishingMailboxExerciseTitle", List(
+        contentDisplay("digitalWorkbooks/phishingAdaptationScope"),
+        contentDisplay("digitalWorkbooks/phishingMailboxInstructions"),
+        PhishingMailboxData.mailbox("phishing-original-mailbox")
       )),
-      container("emailSimulator/practiceTitle", List(
-        instructionPlaintext("emailSimulator/practiceInstructions"),
-        MailEditor("phishing-local-practice")
+      container("digitalWorkbooks/phishingMailboxPracticeTitle", List(
+        contentDisplay("digitalWorkbooks/phishingMailboxPracticeInstructions"),
+        PhishingMailboxData.practiceMailbox("phishing-local-practice")
       ))
     )),
     section("phishing-warning-signs", "digitalWorkbooks/phishingWarningTitle", List(container("digitalWorkbooks/phishingWarningTitle", List(
-      instructionPlaintext("digitalWorkbooks/phishingWarningTask"), CreatePhishingWorkbook.warningEvidence
+      contentDisplay("digitalWorkbooks/phishingWarningTask"), CreatePhishingWorkbook.warningEvidence
     ) ++ reflections("phishingLookFeel", "phishingSender", "phishingHiddenLink", "phishingIndependentCheck")))),
     section("phishing-domains-unicode", "digitalWorkbooks/phishingDomainTitle", List(container("digitalWorkbooks/phishingDomainTitle", List(
-      instructionPlaintext("digitalWorkbooks/phishingDomainExplanation"), CreatePhishingWorkbook.domainParts,
-      instructionPlaintext("digitalWorkbooks/phishingJudgmentTask"), CreatePhishingWorkbook.domainJudgments,
+      contentDisplay("digitalWorkbooks/phishingDomainExplanation"), CreatePhishingWorkbook.domainParts,
+      contentDisplay("digitalWorkbooks/phishingJudgmentTask"), CreatePhishingWorkbook.domainJudgments,
       CreatePhishingWorkbook.unicodeComparison,
-      instructionPlaintext("digitalWorkbooks/phishingUnicodeTask"), CreatePhishingWorkbook.unicodeCodes
+      contentDisplay("digitalWorkbooks/phishingUnicodeTask"), CreatePhishingWorkbook.unicodeCodes
     ) ++ reflections("phishingUnicodeReason", "phishingUnicodeMitigation")))),
     section("phishing-attachments", "digitalWorkbooks/phishingAttachmentTitle", List(container("digitalWorkbooks/phishingAttachmentTitle", List(
-      instructionPlaintext("digitalWorkbooks/phishingAttachmentExplanation"), CreatePhishingWorkbook.attachmentRisk,
-      instructionPlaintext("digitalWorkbooks/phishingMalwareTask"), CreatePhishingWorkbook.malwareTypes
+      contentDisplay("digitalWorkbooks/phishingAttachmentExplanation"), CreatePhishingWorkbook.attachmentRisk,
+      contentDisplay("digitalWorkbooks/phishingMalwareTask"), CreatePhishingWorkbook.malwareTypes
     ) ++ reflections("phishingMalwareDifference", "phishingAttachmentResponse")))),
     section("phishing-checklist", "digitalWorkbooks/phishingChecklistTitle", List(container("digitalWorkbooks/phishingChecklistTitle", List(
-      instructionPlaintext("digitalWorkbooks/phishingChecklistTask"), CreatePhishingWorkbook.checklist
+      contentDisplay("digitalWorkbooks/phishingChecklistTask"), CreatePhishingWorkbook.checklist
     ) ++ reflections("phishingUncertain", "phishingFinalReassessment"))))
   ), User("Marvin Kretschmer", "author-phishing-marvin-kretschmer", ""))
 }
 object CreatePhishingWorkbook {
   private def id(key: String) = LanguageMapContentId(s"digitalWorkbooks/$key")
-  private def reflectionTable(elementId: String, title: String, rows: List[String], columns: List[String]) =
+  private def reflectionTable(elementId: String, title: String, rows: Seq[String], columns: Seq[String]) =
     AnswerTableInteraction(elementId, id(title), rows.map(id), columns.map(id), rows.map(_ => columns.map(_ => EditableTableCell())))
   val warningEvidence = reflectionTable("phishing-warning-evidence", "phishingWarningTable",
     List("phishingAppearance", "phishingDisplayName", "phishingLink", "phishingDomain"),

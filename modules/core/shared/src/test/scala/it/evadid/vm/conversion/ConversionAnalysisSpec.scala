@@ -1,0 +1,165 @@
+package it.evadid.vm.conversion
+
+import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.uml.{UmlEntityKey, UmlEntityKind, UmlMemberKey}
+import it.evadid.vm.code.errors.ProgrammingConversionKind
+import it.evadid.vm.conversion.layer.{PatternId, PipelineDiagnosticKind, PipelineLayer, StructureDefinition, StructurePath, StructureType}
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import munit.FunSuite
+
+class ConversionAnalysisSpec extends FunSuite {
+  private def state(text: String, language: ProgrammingLanguage): ProgrammingStateTextBased =
+    ProgrammingState.fromRaw(text, language) match {
+      case value: ProgrammingStateTextBased => value
+      case other => fail(s"not a text state: $other")
+    }
+
+  private def path(definitions: StructureDefinition*): StructurePath = StructurePath(definitions.toVector)
+  private def cls(name: String) = StructureDefinition(StructureType.Class, name)
+  private def function(name: String, parameters: String*) = StructureDefinition(StructureType.Function, name, Some(parameters.toVector))
+  private def pythonFunction(name: String) = StructureDefinition(StructureType.Function, name)
+
+  private val java = state(
+    """class Main {
+      |  static void draw(int size) {
+      |    size += 2;
+      |    forward(size);
+      |  }
+      |  static void draw() {
+      |    draw(1);
+      |  }
+      |  static class Inner {
+      |    void step(String[] names, int count) {}
+      |  }
+      |}""".stripMargin, Java)
+
+  /** Without the nested class, whose parameter type has no shared form; this one converts. */
+  private val convertible = state(
+    """class Main {
+      |  static void draw(int size) {
+      |    size += 2;
+      |    forward(size);
+      |  }
+      |}""".stripMargin, Java)
+
+  private val python = state(
+    """class Walker:
+      |    def step(self, size):
+      |        size += 1
+      |        forward(size)
+      |
+      |def turn(angle):
+      |    angle += 1
+      |    left(angle)
+      |
+      |count = 0
+      |count += 1
+      |turn(count)
+      |""".stripMargin, Python)
+
+  test("definitions have paths from their declarations: overloads by parameter types, nested classes within their outer class") {
+    val (kind, defined) = ProgrammingStateConverter.definitionPaths(java).orThrow.values.head
+    assertEquals(kind.language, Java)
+    assertEquals(defined.map(_.path).toSet, Set(path(cls("Main")), path(cls("Main"), function("draw", "int")), path(cls("Main"), function("draw")),
+      path(cls("Main"), cls("Inner")), path(cls("Main"), cls("Inner"), function("step", "String[]", "int"))))
+    assertEquals(path(cls("Main"), function("draw", "int")).toString, "[class Main, function draw(int)]")
+    assertEquals(path(cls("Main"), function("draw", "int")).label, "Main.draw(int)")
+  }
+
+  test("Python's module functions and variables lie within its module code; classes are their own owners") {
+    val (_, defined) = ProgrammingStateConverter.definitionPaths(python).orThrow.values.head
+    val module = StructurePath.moduleCode
+    assertEquals(defined.map(_.path).toSet, Set(path(cls("Walker")), path(cls("Walker"), pythonFunction("step")),
+      module / pythonFunction("turn"), module / StructureDefinition(StructureType.Variable, "count")))
+    assertEquals((module / pythonFunction("turn")).label, "turn")
+  }
+
+  test("reading changes are located by the innermost definition holding them, with their span and layer") {
+    val changes = ProgrammingStateConverter.conversionAnalysis(java, Nil).reading
+    val compound = changes.filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("java-compound-assignment"), relevant = true))
+    assertEquals(compound.map(_.path), Vector(Some(path(cls("Main"), function("draw", "int")))))
+    assertEquals(compound.map(_.layer), Vector(PipelineLayer.Normalized))
+    assertEquals(compound.flatMap(_.location).map(location => java.moduleTexts.head.substring(location.span.start, location.span.end)), Vector("size += 2;"))
+    val pythonPaths = ProgrammingStateConverter.conversionAnalysis(python, Nil).reading
+      .filter(_.kind == PipelineDiagnosticKind.AppliedPattern(PatternId("python-augmented-assignment"), relevant = true)).flatMap(_.path)
+    assertEquals(pythonPaths.toSet, Set(path(cls("Walker"), pythonFunction("step")), StructurePath.moduleCode / pythonFunction("turn"),
+      StructurePath.moduleCode))
+  }
+
+  test("patterns whose change is not relevant are no changes: a Java program reading needs only to move its main methods has none") {
+    val mains = state("class Main {\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n" +
+      "  public static void main(String[] args) {\n    step();\n    forward(count);\n  }\n}", Java)
+    val applied = ProgrammingStateConverter.read(mains).orThrow.appliedPatterns
+    assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant).distinct,
+      Vector("java-move-main-methods-to-global-code" -> false), "the reading's step diagnostics keep the applications")
+    val analysis = ProgrammingStateConverter.conversionAnalysis(mains, Seq(Java, Python))
+    assertEquals(analysis.reading, Vector.empty)
+    assertEquals(analysis.targets(Java), TargetConversion.Lossless)
+    analysis.targets(Python) match {
+      case TargetConversion.WithChanges(changes) => assert(!changes.exists(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern]), changes)
+      case other => assertEquals(other, TargetConversion.Lossless)
+    }
+    val relevant = ProgrammingStateConverter.conversionAnalysis(state(mains.moduleTexts.head.replace("count = count + 1;", "count++;"), Java), Nil).reading
+    assertEquals(relevant.map(_.kind), Vector(PipelineDiagnosticKind.AppliedPattern(PatternId("java-increment"), relevant = true)))
+    assertEquals(relevant.flatMap(_.path), Vector(path(cls("Main"), function("step"))))
+  }
+
+  test("each target is blocked, lossless or converted with its located changes; the own language converts losslessly") {
+    val analysis = ProgrammingStateConverter.conversionAnalysis(convertible, Seq(Java, Python, EvaLanguage))
+    assertEquals(analysis.targets(Java), TargetConversion.Lossless)
+    val changes = analysis.targets(Python) match {
+      case TargetConversion.WithChanges(found) => found
+      case other => fail(s"Python converts with changes: $other")
+    }
+    assert(changes.exists(_.path.contains(path(cls("Main"), function("draw", "int")))), changes)
+    assertEquals(analysis.reading, ProgrammingStateConverter.conversionAnalysis(convertible, Nil).reading)
+    assert(analysis.targets(EvaLanguage).isInstanceOf[TargetConversion.WithChanges], analysis.targets(EvaLanguage))
+    val sameArity = state("class Main {\n  static void draw(int size) { }\n  static void draw(double size) { }\n}", Java)
+    assert(ProgrammingStateConverter.conversionAnalysis(sameArity, Seq(Python)).targets(Python).isInstanceOf[TargetConversion.Blocked],
+      "overloads with as many parameters have no shared form")
+    val unreadable = state("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java)
+    ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
+      case TargetConversion.Blocked(error, message) =>
+        assertEquals(error.kind, ProgrammingConversionKind.Unparsable); assert(message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English).nonEmpty)
+      case other => fail(s"unreadable code blocks the conversion: $other")
+    }
+    val plain = state("forward(10)\n", Python)
+    assertEquals(ProgrammingStateConverter.conversionAnalysis(plain, Seq(Python, EvaLanguage)).targets,
+      Map[ProgrammingLanguage, TargetConversion](Python -> TargetConversion.Lossless, EvaLanguage -> TargetConversion.Lossless))
+  }
+
+  test("a state without text has no located reading, but its targets are analysed") {
+    val expression = convertible.toBeExpression
+    val analysis = ProgrammingStateConverter.conversionAnalysis(expression, Seq(EvaLanguage, SnapLanguage))
+    assertEquals(analysis.reading, Vector.empty)
+    assertEquals(analysis.targets(EvaLanguage), TargetConversion.Lossless)
+    assert(analysis.targets.contains(SnapLanguage))
+  }
+
+  test("the analysis survives its text form") {
+    import upickle.default.{read, write}
+    val analysis = ProgrammingStateConverter.conversionAnalysis(convertible, Seq(Java, Python, EvaLanguage))
+    assertEquals(read[ConversionAnalysis](write(analysis)), analysis)
+    val blocked = ProgrammingStateConverter.conversionAnalysis(state("class Main {\n void f() {\n forward(;\n }\n}", Java), Seq(Python))
+    assertEquals(read[ConversionAnalysis](write(blocked)), blocked)
+    assert(write(analysis).contains("\"with-changes\""), write(analysis))
+  }
+
+  test("class diagram entries are found by the paths of changes") {
+    val javaDiagram = ProgrammingStateConverter.umlDiagram(java)
+    val draw = UmlEntityKey("Main", Some(UmlMemberKey(UmlEntityKind.Function, "draw", 0)))
+    assertEquals(javaDiagram.entityOf(path(cls("Main"), function("draw", "int"))), Some(draw))
+    assertEquals(javaDiagram.entityOf(path(cls("Main"), function("draw"))), Some(draw.copy(member = Some(UmlMemberKey(UmlEntityKind.Function, "draw", 1)))))
+    assertEquals(javaDiagram.entityOf(path(cls("Main"), cls("Inner"), function("step", "String[]", "int"))),
+      Some(UmlEntityKey("Inner", Some(UmlMemberKey(UmlEntityKind.Function, "step", 0)))))
+    assertEquals(javaDiagram.entityOf(path(cls("Main"))), Some(UmlEntityKey("Main", None)))
+    assertEquals(javaDiagram.entityOf(StructurePath.program), None)
+    val pythonDiagram = ProgrammingStateConverter.umlDiagram(python)
+    val moduleBox = pythonDiagram.classes.head.name
+    assertEquals(pythonDiagram.entityOf(StructurePath.moduleCode / pythonFunction("turn")),
+      Some(UmlEntityKey(moduleBox, Some(UmlMemberKey(UmlEntityKind.Function, "turn", 0)))))
+    assertEquals(pythonDiagram.entityOf(StructurePath.moduleCode), Some(UmlEntityKey(moduleBox, None)))
+    assertEquals(pythonDiagram.entityOf(path(cls("Walker"), pythonFunction("step"))),
+      Some(UmlEntityKey("Walker", Some(UmlMemberKey(UmlEntityKind.Function, "step", 0)))))
+  }
+}

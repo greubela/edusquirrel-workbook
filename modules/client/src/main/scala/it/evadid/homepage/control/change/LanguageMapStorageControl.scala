@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.datastructures.language.LanguageScope
+
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, German, HumanLanguage}
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.{EvaDirectorySource, LanguageMapFileBasedSourceInfo}
 import it.evadid.core.datastructures.language.serialization.abstractions.ParsedTriples
@@ -9,8 +11,8 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.syncDestination.LocalIndexedDbStorageSyncHandler
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.SyncLogger
-import it.evadid.workbook.interaction.sync.destination.*
-import it.evadid.workbook.interaction.sync.destination.SyncDestinationForKey
+import it.evadid.workbook.sync.destination.*
+import it.evadid.workbook.sync.destination.SyncDestinationForKey
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
@@ -18,7 +20,7 @@ import scala.util.{Failure, Success}
 
 object LanguageMapStorageControl {
 
-  enum STARTUP_STRATEGY derives ReadWriter {
+  enum STARTUP_STRATEGY {
     case CONTINUE_IMMEDIATELY
     case CONTINUE_AFTER_LOCAL_CACHE_SUCCESS
     case CONTINUE_AFTER_FULL_LOAD
@@ -43,7 +45,8 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
   def ensureStartup(startupStrategy: STARTUP_STRATEGY): Future[Unit] =
     LanguageCacheStartup.run(
       startupStrategy,
-      () => localCache.readValue,
+      // upickle reads a JSON `null` as a null reference; such a cache is unusable, not empty.
+      () => localCache.readValue.map(triples => { require(triples != null && triples.entries != null && !triples.entries.contains(null), "The language cache is null"); triples }),
       triples => {
         syncLogger.logInfo(s"Restoring ${triples.size} language triples from IndexedDB")
         // Installing an existing cache must not serialize and write it again.
@@ -57,8 +60,7 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
       error => syncLogger.logExceptionWarn("Language cache/startup refresh unavailable", error))
 
   private def addTriples(loadedSources: Set[LanguageMapInputSource], loadedTriples: ParsedTriples): Unit =
-    fullInfo.homepageInfoState.update(curInfo => curInfo.copy(
-      languageMapStore = curInfo.languageMapStore.withLoadedTriples(contentControlLogger, loadedSources, loadedTriples)))
+    fullInfo.homepage.updateLanguageMaps(_.withLoadedTriples(contentControlLogger, loadedSources, loadedTriples))
 
   private def addTriplesAndStoreToCache(loadedSources: Set[LanguageMapInputSource], loadedTriples: ParsedTriples): Unit = {
     addTriples(loadedSources, loadedTriples)
@@ -73,9 +75,9 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
 
   private def ensureDefaultLanguageSourcesLoaded(): Future[?] = {
     val snapFiles: Set[LanguageMapInputSource] = Set(
-      LanguageMapFileBasedSourceInfo[HumanLanguage](fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260704Snap/locale/lang-de.js"), "originalSnap", German, ec),
-      LanguageMapFileBasedSourceInfo[HumanLanguage](fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260704Snap/locale/lang-dk.js"), "originalSnap", Danish, ec)
-      //LanguageMapFileBasedSourceInfo[HumanLanguage](fileFactory.relativeToResourceFolder(s"programs/20260704Snap/locale/lang-en.js"), "originalSnap", English, ec),
+      // The translations the bundled Snap editor itself shows (Snap's, extended by TurtleStitch).
+      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260212TurtleStitch/adjusted/lang-de.js"), "originalSnap", LanguageScope.Only(German), ec),
+      LanguageMapFileBasedSourceInfo(fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"programs/20260212TurtleStitch/adjusted/lang-dk.js"), "originalSnap", LanguageScope.Only(Danish), ec)
     ).flatMap(LanguageMapSourceFileBased.forSnapFile(_, str => str))
 
     def evaLangDir(dirName: String, suffixes: Set[String]): EvaDirectorySource =

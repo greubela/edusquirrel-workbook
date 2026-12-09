@@ -24,25 +24,25 @@ object AppLanguage {
 
   given rw: ReadWriter[AppLanguage] = ser.uPickleReadWrite
 
-  given rwH: ReadWriter[HumanLanguage] = ser.map(_.asInstanceOf[HumanLanguage], _.asInstanceOf[AppLanguage]).uPickleReadWrite
-  given rwP: ReadWriter[ProgrammingLanguage] = ser.map(_.asInstanceOf[ProgrammingLanguage], _.asInstanceOf[AppLanguage]).uPickleReadWrite
-  given rwS: ReadWriter[SpecialLanguage] = ser.map(_.asInstanceOf[SpecialLanguage], _.asInstanceOf[AppLanguage]).uPickleReadWrite
-  
+  /** A language of kind `L`; a saved language of another kind is rejected. */
+  private def narrowed[L <: AppLanguage](kind: String)(using tag: scala.reflect.ClassTag[L]): ReadWriter[L] =
+    ser.map[L](language => tag.unapply(language).getOrElse(throw SerializedException(s"${language.name} is not a $kind language")), identity).uPickleReadWrite
+
+  given rwH: ReadWriter[HumanLanguage] = narrowed[HumanLanguage]("human")
+  given rwP: ReadWriter[ProgrammingLanguage] = narrowed[ProgrammingLanguage]("programming")
+
   sealed trait HumanLanguage(val name: String, val nameAbbr: String) extends AppLanguage
 
+  /** `fileEnding` (without the dot) names the files of downloaded projects in this language. */
   sealed trait ProgrammingLanguage(val name: String, val fileEnding: String, val asJsLanguage: Option[String]) extends AppLanguage
-
-  sealed trait SpecialLanguage(val name: String) extends AppLanguage
-
-  case object UniversalLanguage extends SpecialLanguage("Universal")
 
   def default(): HumanLanguage = English
 
-  def allLanguages: Set[AppLanguage] = humanLanguages ++ programmingLanguages ++ List(UniversalLanguage)
+  /** Every language, in display order. */
+  def allLanguages: Seq[AppLanguage] = humanLanguages ++ programmingLanguages
 
-  val humanLanguages: Set[HumanLanguage] = Set(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
-  val programmingLanguages: Set[ProgrammingLanguage] = Set(Python, Java, JavaScript, Rust, Lisp, Cpp, C, SQL, BlockDisplay)
-
+  val humanLanguages: Seq[HumanLanguage] = Seq(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
+  val programmingLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java, JavaScript, SnapLanguage, Cpp, C, SQL, Rust, Lisp, EvaLanguage)
 
 
   case object English extends HumanLanguage("English", "EN")
@@ -62,13 +62,13 @@ object AppLanguage {
   case object Spanish extends HumanLanguage("Spanish", "ES")
 
 
-  case object SnapLanguage extends ProgrammingLanguage("Snap", ".xml", None)
+  case object SnapLanguage extends ProgrammingLanguage("Snap", "xml", None)
 
   case object Python extends ProgrammingLanguage("Python", "py", Some("python"))
 
   case object Java extends ProgrammingLanguage("Java", "java", Some("java"))
 
-  case object JavaScript extends ProgrammingLanguage("JavaScript", "js", None)
+  case object JavaScript extends ProgrammingLanguage("JavaScript", "js", Some("javascript"))
 
   case object Rust extends ProgrammingLanguage("Rust", "rs", None)
 
@@ -80,7 +80,7 @@ object AppLanguage {
 
   case object SQL extends ProgrammingLanguage("SQL", "sql", Some("sql"))
 
-  case object BlockDisplay extends ProgrammingLanguage("Block Display", "bd", None)
+  case object EvaLanguage extends ProgrammingLanguage("Eva Language", "evacode", None)
 
   val turtleStitchLangMap: Map[HumanLanguage, String] = Map(
     English -> "en",

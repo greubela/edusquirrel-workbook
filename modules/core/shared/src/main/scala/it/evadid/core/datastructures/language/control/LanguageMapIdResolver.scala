@@ -1,41 +1,42 @@
 package it.evadid.core.datastructures.language.control
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
-import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
+import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.LanguageMap.withSecond
+import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.state.observable.ObservableValue
 
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.{Failure, Success}
+import scala.util.Try
+import scala.util.control.NonFatal
 
-trait LanguageMapIdResolver(private val currentLanguage: ObservableValue[HumanLanguage]) {
+/** Resolves language-map IDs for the current [[LanguageSelection]]. */
+trait LanguageMapIdResolver(private val selection: ObservableValue[LanguageSelection]) {
 
   private given ExecutionContext = ExecutionContext.global
 
-  def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]]
+  def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]]
 
-  def resolveToString(id: LanguageMapContentId): Future[String] = {
-    resolveMap(id).zip(currentLanguage.currentValueOrWaitForUpdate).map(tup => {
-      if (tup._1.availableLanguages.contains(tup._2)) tup._1.getInLanguage(tup._2)
-      else (tup._1.getInLanguage(English))
-    })
-  }
+  def selectionFuture(): Future[LanguageSelection] = selection.currentValueOrWaitForUpdate
 
-  def languageFuture(): Future[HumanLanguage] = currentLanguage.currentValueOrWaitForUpdate
+  def languageFuture(): Future[HumanLanguage] = selectionFuture().map(_.human)
 
-  def resolveAll(ids: Seq[LanguageMapContentId]): (Future[(Map[LanguageMapContentId, String], HumanLanguage)]) = {
+  /** Every human language's text for the selected programming language. */
+  def resolveTranslations(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
+    resolveMap(id).zip(selectionFuture()).map((map, current) => map.withSecond(current.programming))
+
+  def resolveToString(id: LanguageMapContentId): Future[String] =
+    resolveMap(id).zip(selectionFuture()).map((map, current) => map.resolveText(current))
+
+  def resolveAll(ids: Seq[LanguageMapContentId]): Future[(Map[LanguageMapContentId, String], HumanLanguage)] =
     resolveToStrings(ids).flatMap(resMap => languageFuture().map(lang => (resMap, lang)))
-  }
 
-  def resolveToStrings(ids: Seq[LanguageMapContentId]): Future[Map[LanguageMapContentId, String]] = {
-    val resMapOp: Future[Seq[(LanguageMapContentId, Option[String])]] = Future.traverse(ids)(id => resolveToString(id).transform {
-      case Success(str) => Success(Some(str))
-      case Failure(err) =>
-        println("[UGLY ERROR AT LanguageMapIdReserver]: " + err.getMessage)
-        Success(None)
-    }.map(id -> _))
+  private def resolveEntry(id: LanguageMapContentId): Future[Option[(LanguageMapContentId, String)]] =
+    Try(resolveToString(id)).fold(Future.failed, identity).map(text => Some(id -> text)).recover {
+      case NonFatal(error) =>
+        println(s"Could not resolve language map $id: ${error.getMessage}")
+        None
+    }
 
-    resMapOp.map(_.filter(_._2.nonEmpty).map(tup => tup._1 -> tup._2.get)).map(_.toMap)
-
-  }
-
+  def resolveToStrings(ids: Seq[LanguageMapContentId]): Future[Map[LanguageMapContentId, String]] =
+    Future.traverse(ids)(resolveEntry).map(_.flatten.toMap)
 }

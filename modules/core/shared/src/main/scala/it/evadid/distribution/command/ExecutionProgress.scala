@@ -1,0 +1,19 @@
+package it.evadid.distribution.command
+
+import upickle.default.{ReadWriter, read, writeJs}
+
+/** Where a command reports updates before its result, e.g. the log of a running program. Clients pass it along
+  * with the command; transports that cannot stream (the HTTP backend) drop the updates, so a command's result must
+  * never depend on them.
+  */
+final case class ExecutionProgress(report: ujson.Value => Unit) {
+  def send[P: ReadWriter](update: P): Unit = report(writeJs(update))
+}
+
+object ExecutionProgress {
+  val ignored: ExecutionProgress = ExecutionProgress(_ => ())
+
+  /** Receives updates of type `P`; one that does not decode is dropped. */
+  def of[P: ReadWriter](receive: P => Unit): ExecutionProgress =
+    ExecutionProgress(update => scala.util.Try(read[P](update)).foreach(receive))
+}

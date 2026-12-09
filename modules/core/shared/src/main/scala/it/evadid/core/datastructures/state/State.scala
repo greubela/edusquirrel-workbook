@@ -1,10 +1,8 @@
 package it.evadid.core.datastructures.state
 
-import it.evadid.core.datastructures.state.ExecutionMethod.ExecuteLocalSync
 import it.evadid.core.datastructures.state.observable.{ObservableValue, ObservableValueImpl, ObserverDerivationLogic}
 
-import scala.concurrent.{ExecutionContext, Future}
-import scala.util.{Failure, Success}
+import scala.util.Success
 
 trait State[T] {
 
@@ -16,24 +14,26 @@ trait State[T] {
 
   def update(func: T => T): State[T]
 
-  def updateAsyncUnsafe(func: T => Future[T])(ec: ExecutionContext): Future[State[T]] = this.synchronized {
-    func(now()).transform {
-      case Success(result) =>
-        set(result)
-        Success(this)
-      case Failure(err) =>
-        println("[UGLY WARN STATE] ignored state update because of exception: " + err.getMessage)
-        Success(this)
-    }(using ec)
-  }
-
-  def biMap[O](mapForward: T => O, mapBackward: O => T, executionMethod: ExecutionMethod = ExecuteLocalSync()): State[O]
+  def biMap[O](mapForward: T => O, mapBackward: O => T): State[O]
 }
-
 
 object State {
 
   def apply[T](initVal: T): State[T] = StateImpl(initVal)
+
+  /** Adapt an existing state store without keeping a second copy of its value.
+    * The supplied observable must publish writes to that store.
+    */
+  def fromStorage[T](read: () => T, write: T => Unit, modify: (T => T) => Unit, changes: ObservableValue[T]): State[T] = new State[T] {
+    val observable: ObservableValue[T] = changes
+    def now(): T = observable.syncLock.synchronized(read())
+    def set(value: T): Unit = observable.syncLock.synchronized(write(value))
+    def update(transform: T => T): State[T] = observable.syncLock.synchronized {
+      modify(transform)
+      this
+    }
+    def biMap[O](forward: T => O, backward: O => T): State[O] = DerivedState(this, forward, backward)
+  }
 
   private[state] case class DerivedState[I, O](baseState: State[I], mapForward: I => O, mapBackward: O => I) extends State[O] {
 
@@ -48,14 +48,12 @@ object State {
     }
 
     def update(func: O => O): State[O] = baseState.observable.syncLock.synchronized {
-      val res = func(now())
-      set(res)
+      baseState.update(value => mapBackward(func(mapForward(value))))
       this
     }
 
-    def biMap[T](mapForward2: O => T, mapBackward2: T => O, executionMethod: ExecutionMethod = ExecuteLocalSync()): State[T] = baseState.observable.syncLock.synchronized {
-      val res: State[T] = DerivedState[O, T](this, mapForward2, mapBackward2)
-      res
+    def biMap[T](mapForward2: O => T, mapBackward2: T => O): State[T] = baseState.observable.syncLock.synchronized {
+      DerivedState[I, T](baseState, mapForward.andThen(mapForward2), mapBackward2.andThen(mapBackward))
     }
   }
 
@@ -82,57 +80,11 @@ object State {
       this
     }
 
-    override def biMap[O](mapForward: T => O, mapBackward: O => T, executionMethod: ExecutionMethod): State[O] = observable.syncLock.synchronized {
+    override def biMap[O](mapForward: T => O, mapBackward: O => T): State[O] = observable.syncLock.synchronized {
       DerivedState(this, mapForward, mapBackward)
     }
   }
 
 
-  /*
-
-  def biMap[O](mapForward: T => O, mapBackward: O => T): State[O] = {
-    val otherState = State(mapForward(currentValue))
-
-    val backwardObserver: Observer[O] = Observer(
-      newValue => notifyObservers(Success(mapBackward(newValue))),
-      newError => notifyObservers(Failure(newError)),
-      ExecutionMethod.executeSync)
-
-    val forwardObserver = Observer[T](
-      newValue => otherState.notifyObservers(Success(mapForward(newValue)), List(backwardObserver)),
-      newError => otherState.notifyObservers(Failure(newError), List(backwardObserver)),
-      ExecutionMethod.executeSync)
-
-    // todo: would be nice if backward also does not trigger forward unless strictly necessary (update on backward triggers backward -> forward, even though forward would not be necessary)
-
-    derivedObserver += forwardObserver
-    otherState.derivedObserver += backwardObserver
-
-    otherState
-  }
-   */
-
-  /*def biMap[O](mapForward: T => O, mapBackward: O => T): State[O] = {
-    val resForward = mapForward(currentValue)
-    val otherState = State(resForward)
-
-    val backwardObserver: Observer[O] = Observer(
-
-      newValue => notifyObservers(Success(mapBackward(newValue))),
-      newError => notifyObservers(Failure(newError)),
-      ExecutionMethod.executeSync)
-
-    val forwardObserver = Observer[T](
-      newValue => otherState.notifyObservers(Success(mapForward(newValue)), List(backwardObserver)),
-      newError => otherState.notifyObservers(Failure(newError), List(backwardObserver)),
-      ExecutionMethod.executeSync)
-
-    // todo: would be nice if backward also does not trigger forward unless strictly necessary (update on backward triggers backward -> forward, even though forward would not be necessary)
-
-    derivedObserver += forwardObserver
-    otherState.derivedObserver += backwardObserver
-
-    otherState
-  }*/
 
 }

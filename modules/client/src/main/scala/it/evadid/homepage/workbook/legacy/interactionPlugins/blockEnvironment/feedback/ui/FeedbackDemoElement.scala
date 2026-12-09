@@ -1,12 +1,17 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ui
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
+import it.evadid.homepage.control.model.FullInfo
+
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.control.singletons.*
-import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.homepage.webElements.sqlEditor.HtmlSqlCommandExerciseRenderer.fullInfo
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.BlockFeedbackTestResultFormatter
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai.CommandLlmClient
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.config.BlockFeedbackExerciseRegistry
@@ -27,7 +32,10 @@ import scala.util.{Failure, Success}
 
 object FeedbackDemoElement:
 
-  private def demoLlmClient = CommandLlmClient(HtmlFullWorkbookApp.fullInfo.defaults.backendExecutor)
+  private def demoLlmClient(fullInfo: FullInfo) = {
+    val context = fullInfo.workbookContextInformation
+    CommandLlmClient(fullInfo.backendExecutor, context.llmConfiguration, context.user)
+  }
 
   private val defaultLanguage: HumanLanguage = AppLanguage.English
 
@@ -307,7 +315,7 @@ object FeedbackDemoElement:
       if last < text.length then result += span(text.substring(last))
       if result.isEmpty then Seq(span(text)) else result.toSeq
 
-  def element(): HtmlElement =
+  def element(fullInfo: FullInfo): HtmlElement =
     // Start loading Pyodide in the background immediately so it is ready
     // by the time the user submits their first code (execution timeout is ~4s).
     PythonRuntimeService.warmup()
@@ -325,10 +333,11 @@ object FeedbackDemoElement:
     val showEditorVar = Var(true)
     val editorDiagnostics = Var(Seq.empty[CodeMirrorEditor.Diagnostic])
     lazy val pythonEditor: CodeMirrorEditor = CodeMirrorEditor(
-      HtmlFullWorkbookApp.fullInfo.loggerSystemInfo.uiAndDomLogger,
+      fullInfo.loggerSystemInfo.uiAndDomLogger,
       pythonCodeVar,
       language = Python,
-      Var(CodeMirrorEditorConfig.Default), diagnostics = editorDiagnostics.signal
+      Var(CodeMirrorEditorConfig.Default), fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
+      diagnostics = editorDiagnostics.signal
     )
 
     def tx(lang: HumanLanguage, en: String, de: String): String =
@@ -575,7 +584,7 @@ object FeedbackDemoElement:
           .copy(pythonSourceOverride = Some(pythonCodeVar.now()))
 
       BlockFeedbackService
-        .generateFeedback(req, demoLlmClient)
+        .generateFeedback(req, demoLlmClient(fullInfo))
         .onComplete { result =>
           submissions.finish(submission).foreach { isCurrent =>
             isRunningVar.set(false)
@@ -882,11 +891,7 @@ object FeedbackDemoElement:
                         val usedLlm = fb.flatMap(_.debug).exists(_.aiHintAdded)
                         if usedLlm then
                           val label = if lang == AppLanguage.German then "KI" else "AI"
-                          Some(span(cls := "fd-ai-badge",
-                            span(cls := "fd-ai-badge__star fd-ai-badge__star--left", "✦"),
-                            span(cls := "fd-ai-badge__label", label),
-                            span(cls := "fd-ai-badge__star fd-ai-badge__star--right", "✦")
-                          ))
+                          Some(span(cls := "ai-badge", label))
                         else None
                       }
                     )

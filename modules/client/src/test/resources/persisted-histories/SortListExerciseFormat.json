@@ -1,0 +1,112 @@
+{
+  "format": "SortListExerciseFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {
+            "$type": "TextBased",
+            "value": {
+              "modules": [
+                {
+                  "path": "main.py",
+                  "kind": "python-module",
+                  "text": "def sortiere(liste: list[int]):\n    # liste[i], liste[i] = wert und len(liste) stehen zur Verfügung;\n    # vertausche zwei Werte mit einer Hilfsvariable.\n    pass\n\nsortiere([5, 1, 4, 2, 8])"
+                }
+              ],
+              "dependencies": [
+                "System"
+              ]
+            }
+          },
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "GradingStartedEvent",
+          "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "GradingCompletedEvent",
+          "record": {
+            "grader": "GraderReference(sha256:8094991898ab03c4655f18e212a19b9aa431aa76c33ff87163e60535217b6b7e)",
+            "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
+            "gradingStatus": "Incorrect",
+            "feedbackInformation": {
+              "$type": "LanguageMapBasedContent",
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
+                ]
+              ]
+            },
+            "additionalData": null,
+            "gradingTime": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        },
+        {
+          "$type": "AnnotationRequestedEvent",
+          "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
+          "timestamp": "2026-11-28T12:00:00.123456793Z",
+          "format": "ProgramTrace",
+          "eventId": "00000000-0000-4000-8000-000000000005"
+        },
+        {
+          "$type": "AnnotationGeneratedEvent",
+          "record": {
+            "state": "StateReference(sha256:70601552305e89daf065cee043c79790c6c6f6b0a402fc55c5e819d8b2aaf8ca)",
+            "format": "ProgramTrace",
+            "status": {
+              "$type": "Failed",
+              "message": "Error"
+            },
+            "value": {
+              "entries": [
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Output",
+                  "message": "Output\n"
+                },
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Call",
+                  "message": "Turtle -> forward(100)"
+                },
+                {
+                  "at": "2026-11-28T12:00:00.123456789Z",
+                  "kind": "Error",
+                  "message": "Error\n"
+                }
+              ],
+              "omitted": 1,
+              "main": {
+                "definitions": [
+                  {
+                    "typeToDefine": "class",
+                    "identifierGiven": "Main"
+                  },
+                  {
+                    "typeToDefine": "function",
+                    "identifierGiven": "main",
+                    "parameterTypes": [
+                      "String[]"
+                    ]
+                  }
+                ]
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456794Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000006"
+        }
+      ]
+    }
+  }
+}

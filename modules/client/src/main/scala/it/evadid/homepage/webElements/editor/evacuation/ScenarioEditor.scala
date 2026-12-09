@@ -1,27 +1,31 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.homepage.control.model.FullInfo
+
 import com.raquo.laminar.api.L.*
 import it.evadid.evacuation.eva2.control.modes.ScenarioEditorMode
 import it.evadid.evacuation.eva2.model.EvaFloorMap
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.workbook.model.evacuation.*
-import it.evadid.workbook.elements.interactionElements.evacuation.EvacuationFloorRequirements
+import it.evadid.workbook.interactions.evacuation.*
+import it.evadid.workbook.interactions.evacuation.EvacuationFloorRequirements
 
 /** Local EVA2 state; no standalone ProgramState, resource downloads or simulation timers. */
-case class ScenarioEditor(answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan, locked: Signal[Boolean],
+case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan, locked: Signal[Boolean],
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
     extends HtmlAppElement {
   val floorMap: Var[EvaFloorMap] = Var(EvacuationFloorAdapter.decode(answer.now()))
   private val selected = Var(0)
-  private var isLocked = false
-  private def textFor(key: String): Signal[String] = laminarHelper.plaintextStringSignal(s"digitalWorkbooks/$key")
+  private val isLocked = Var(false)
+  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
   private val mode = ScenarioEditorMode(
     () => floorMap.now(),
     map => { val normalized = EvacuationFloorAdapter.encode(map)
       floorMap.set(EvacuationFloorAdapter.decode(normalized))
       answer.set(normalized)
     },
-    () => EvacuationFloorAdapter.sprites, () => (), () => !isLocked,
+    () => EvacuationFloorAdapter.sprites, () => (), () => !isLocked.now(),
     Some(EvacuationFloorPlan.maxDimension))
   mode.selectSprite(EvacuationFloorAdapter.floor)
 
@@ -34,8 +38,7 @@ case class ScenarioEditor(answer: Var[EvacuationFloorPlan], initial: EvacuationF
 
   override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()),cls := "evacuation-editor",
     onMountCallback(ctx => {
-      isLocked = locked.observe(using ctx.owner).now()
-      locked.changes.foreach(value => isLocked = value)(using ctx.owner)
+      locked.foreach(isLocked.set)(using ctx.owner)
       answer.signal.changes.foreach(plan => {
         if (EvacuationFloorAdapter.encode(floorMap.now()) != plan) floorMap.set(EvacuationFloorAdapter.decode(plan))
       })(using ctx.owner)
@@ -52,7 +55,7 @@ case class ScenarioEditor(answer: Var[EvacuationFloorPlan], initial: EvacuationF
       button(typ := "button", disabled <-- locked, text <-- textFor("evacuationReset"), onClick --> (_ => {
         floorMap.set(EvacuationFloorAdapter.decode(initial)); answer.set(initial)
       }))),
-    EvacuationFloorView(floorMap.signal, locked, pos => mode.mainAreaTileMapController.onMouseClickingOnTile(pos)).getDomElement())
+    EvacuationFloorView(fullInfo, floorMap.signal, locked, pos => mode.mainAreaTileMapController.onMouseClickingOnTile(pos)).getDomElement())
   private def unmount(): Unit = mode.onLeavingMode()
   override def dismissOnOutsideClick: Boolean = false
 }

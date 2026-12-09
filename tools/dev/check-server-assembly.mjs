@@ -9,6 +9,8 @@ const jar = resolve(process.argv[2] || 'artifacts/newest/server.jar');
 const listed = spawnSync('java', ['-m', 'jdk.jartool/sun.tools.jar.Main', '--list', '--file', jar], {encoding: 'utf8', maxBuffer: 10 * 1024 * 1024});
 assert.equal(listed.status, 0, listed.stderr || listed.error?.message);
 const entries = listed.stdout.split('\n');
+assert(entries.includes('setup.sql'), 'fat JAR contains the authoritative schema script deployment/database/setup.sql');
+assert(!entries.some(name => name.endsWith('.sh')), 'deployment scripts stay outside the fat JAR');
 assert(entries.includes('it/evadid/server/BackendServer.class'), 'fat JAR contains the server');
 assert(entries.includes('org/slf4j/simple/SimpleServiceProvider.class'), 'fat JAR contains its logging provider');
 assert(entries.includes('META-INF/services/org.slf4j.spi.SLF4JServiceProvider'), 'SLF4J can discover the provider');
@@ -41,6 +43,8 @@ try {
   assert.equal(health?.status, 'ok', output || 'Server did not become healthy');
   assert.equal(health.service, 'edusquirrel-server');
   assert(!/No SLF4J providers|NOP logger|Failed to load class.*StaticLoggerBinder/.test(output), output);
+  // With a configured database, startup validates its schema before serving.
+  if (process.env.SQL_HOST) assert(output.includes('has the expected schema'), output);
   console.log('Server fat JAR: standalone startup, health, logging and desktop isolation passed.');
 } finally {
   if (child.pid && child.exitCode === null) {

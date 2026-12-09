@@ -1,14 +1,16 @@
 # Interaction models, renderers and editors
 
-An interaction defines an exercise and owns its saved answer. Its renderer binds
-that answer to workbook controls; an optional editor changes the supplied value.
+An interaction defines an exercise; its saved answer lives in the central answer state.
+Its renderer binds that answer to workbook controls; an optional editor changes the supplied value.
 Keep the saved answer as the single source of truth.
 
 ## Responsibilities and locations
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
-| Model | `modules/core/shared/.../workbook/` | Exercise definitions, saved values, requirements, grading/scaffolding and codecs |
+| Definitions | `modules/core/shared/.../workbook/abstractions/`, `elements/` | General element, format, grader and scaffolder contracts; structure and display elements |
+| Interactions | `modules/core/shared/.../workbook/interactions/<kind>/` | Specific exercises with their graders, scaffolders, states and domain models |
+| Answer state | `modules/core/shared/.../workbook/model/`, `history/`, `control/` | Immutable answers and histories, and the controller that changes, grades and syncs them |
 | Renderer | `modules/client/.../homepage/workbook/htmlRenderer/` | Workbook placement, localization, previews and editor composition |
 | Editor | `modules/client/.../homepage/webElements/editor/` | Controls and transient drafts, bound to a supplied `Var[T]` |
 | Platform adapters | `modules/core/js/`, `modules/core/jvm/` | Browser/JVM integration kept outside shared models |
@@ -17,13 +19,16 @@ Keep the saved answer as the single source of truth.
 Shared models must run on JVM and Scala.js without DOM, Laminar or renderer
 dependencies. Editors should also work outside a workbook: accept the answer,
 configuration and services rather than looking up an interaction or owning a
-second persistence store. Small inline interactions need no separate editor.
+second persistence store. Small inline interactions need no separate editor; add one only when a
+task needs a sustained workspace (mail triage, programming, simulation), and reuse text, choice,
+table and ordering interactions first.
 
 [WorkbookElement.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookElement.scala)
 separates display elements, structural containers and interactions.
-`InteractionVariable[T, GA, SA]` owns the answer and its history; `GA` and `SA`
-are concrete serializable grading/scaffolding payloads. `defaultValue` initializes
-the answer; it is not another live state. See [state and serialization](state-and-serialization.md).
+`WorkbookInteractionElement[F <: InteractionFormat]` declares its saved format and holds no
+state. Its answer and event history live in the page's `InteractionInfo`, changed through
+`fullInfo.interactions`; the format supplies the state and feedback codecs. `defaultValue`
+initializes the answer; it is not another live state. See [state and serialization](state-and-serialization.md).
 
 ## Renderer and editor boundary
 
@@ -33,61 +38,144 @@ For example, the [QR renderer](../modules/client/src/main/scala/it/evadid/homepa
 shares one value between preview and fullscreen editor:
 
 ```scala
-val state = element.interactionVariable
-  .createBoundStateWithUpdateImportance(fullInfo.syncControl, UpdateImportance.MAJOR)
-  .toAirstreamVar
-val editor = QrCodeEditor(state, element.requirements)
-val preview = QrCodeView.preview(state.signal, element.requirements)
+import com.raquo.laminar.api.L.*
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.editor.qr.{QrCodeEditor, QrCodeView}
+import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
+import it.evadid.workbook.sync.UpdateImportance
+
+def qrControls(fullInfo: FullInfo, element: CreateQrCodeInteraction): Element = {
+  val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
+  div(
+    QrCodeView.preview(fullInfo, answer.signal, element.requirements),
+    button("Edit", onClick --> (_ =>
+      fullInfo.displayControl.setFullscreen(QrCodeEditor(fullInfo, answer, element.requirements))))
+  )
+}
 ```
+
+Renderers, editors and UI elements receive the page's `FullInfo` as an explicit
+first parameter; only the composition root (`HtmlFullWorkbookApp`, startup) holds
+the page instance. An editable interaction's overview shows one card: its preview on top,
+the button opening the editor below (`AtomarLineRendering.editorCard`, or `editorCardLine` for a
+line holding only that card). Programming exercises share one rendering,
+[`ProgrammingExerciseLine`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
+that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
+beside the grading side panel with the task and the exercise's side cards. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
+configuration from shared rules and composes task-specific cards.
 
 Create only the selected editor. Closing fullscreen unmounts it; native handles
 and subscriptions belong to that mount. Reopening starts from the saved answer.
+Fullscreen programming editors open as an `EditorWithSidePanel`: the editor beside
+tabs that start with the task's `EditorGradingSideTab` and continue with the editor's
+`SimpleWebEditor.sideTabs`. Every tabbed component uses
+[`HtmlTabbedElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlTabbedElement.scala)
+with `HtmlTabElement`s (styled by `homepage/css/generic/controls.css`), so tabs share
+their look, keyboard behavior and lifetime: only the selected tab's content exists. Every
+tab has a `UiIcon` (an SVG file in `resources/icons/`, drawn as a CSS mask in the text
+color; logos keep their colors) and a caption; where the captions do not fit, only the selected tab
+shows its caption, the others their icon. A structure editor's modes are a second tab list beside Eva's
+language tabs (`EvaToolbarControls.tabs`), with its commit button at the row's right end. The editor and the
+side panel touch; their tab panes fill them below the tabs, the structure editors begin right below the tabs with
+their heading line (no inner card), and the side panel spaces its cards by `--space-md`. Everything that expands and collapses (cards, instructions,
+feedback details, the navigation, the classes of Eva's class diagram) uses
+[`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
+a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. The side
+panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
+tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
+`--radius-md`, the controls inside them `--radius-sm`.
 Decide explicitly which incomplete drafts are saved: QR keeps invalid text local,
-whereas answer tables save entered strings.
+answer tables save entered strings, and the programming structure editors save only
+[committed drafts](code-component-editor-commits.md).
+
+`MatchingInteraction` accepts `MatchingContent.Text`, `.Program` and `.Drawing` items on
+either side. Programs carry a `ProgrammingState` and use the shared read-only `CodeView`;
+drawings carry a `TurtleGraphic` and use the shared `TurtleJsxGraphRenderer` panel. Both have translated
+labels. The surrounding item owns selection and dragging. Several programs can match the
+same drawing, and unused right-hand items act as distractors. Histories still store only
+connection indices; adding graphical content changes no answer format.
 
 ## Grading and scaffolding
 
 An interaction attaches independent `WorkbookInteractionGrader[T, GA]` checks and
-at most one `WorkbookInteractionScaffolder[T, SA]`. Results belong to the exact
-answer assessed, with localized feedback and optional typed additional data.
-`InteractionVariable` requests automatic grading on history updates; each grader's
-`runningBehavior` decides whether it executes. LLM grading and hints require an
-explicit request through the shared info panel.
+at most one `WorkbookInteractionScaffolder[T, GA, SA]`, which reads the recorded latest
+answer and gradings as `ScaffoldingEvidence`. Results belong to the exact answer assessed,
+with localized feedback and optional typed additional data. Add automated
+feedback only where the task has a defensible grading contract.
 
-Pending and completed computations are cached by answer, independently of display
-language. A language change reuses them; result merges retain available feedback
-translations. Synchronization includes feedback updates even when the answer is unchanged.
+`WorkbookInteractionGrader.shouldRunGrader(forceGrading, importance)` runs a grader when
+grading was requested (the check button) or when its `runningBehavior` (`RUN_ALWAYS`,
+`RUN_ON_AT_LEAST_MINOR`, `RUN_ONLY_MANUALLY`) accepts the answer's `UpdateImportance`.
+Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
+automatically. LLM grading and hints run only on explicit request; each LLM grader assesses
+one criterion. Programming exercises share `ProgrammingHintScaffolder`.
+Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
+and optional public task ID for hints. The runtime scaffolder is derived from
+that value and the exercise's initial answer; it is not persisted in the
+configuration. The unified model adds usage-limit checks and a permission grader after
+the supplied task checks. Existing drawing and turtle-limit grader identities remain stable.
+Permission diagnostics alone do not establish task completion and are excluded from LLM hint evidence.
 
-`TextInputWithScaffoldingAndGrading` owns its description, string answer, hint IDs
-and grading-criterion IDs. Each LLM grader evaluates one criterion in the selected
-language and identifies itself as `FeedbackEntity.LlmEntity`. The final marker
-(`CORRECT`, `INCORRECT`, `PARTIALL_CORRECT`) becomes the grade and is omitted from
-plaintext feedback. One classification-only retry is allowed for a missing marker;
-another invalid response is a grading error. Transcripts are typed additional data.
+Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
+or literal content), resolved by `HomepageSignalInfo.contentSignal` without
+flattening the saved model to strings. Grader codecs are registered in the interaction's
+`InteractionFormat`. Feedback is recorded per answer, independently of display language;
+a language change reuses it and merges feedback translations. Request rules are in
+[state and serialization](state-and-serialization.md#answer-state-and-sessions).
+
+Feedback views derive everything from the history; nothing is stored separately:
+
+- `GradingReporter.report` derives one current-answer snapshot; the core `GradingSummary`
+  and `ScaffoldingReport` own grouping, counts and status, while views own labels, icons and CSS.
+  [`CheckReport`](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/CheckReport.scala)
+  derives the learner's checks and the `wrongParts` that renderers mark.
+- `fullInfo.reporters.reportersFor(element)` returns the shared `grading` and `sync` reporters of
+  one loaded workbook instance. Components consume them rather than constructing their own;
+  lookups reject elements of another instance. Reporter signals observe history only while observed.
+- [`FeedbackPanels`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/FeedbackPanels.scala)
+  is the one component set for both placements: below the exercise in the overview and beside the
+  fullscreen editor. Hidden tests appear only as status rows; internal test programs and LLM
+  instructions are never displayed.
+
+- [`WorkbookJumpRail`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
+  fixed at the page's left edge, lists the current section's `exerciseContainers` and jumps to the first
+  interaction in `Workbook.interactionsInReadingOrder` whose report is not `finished` (answered, and all authored
+  tests passed), switching section if needed. Renderers mark jump targets with `data-element-id`.
+
+```scala
+val reporters = fullInfo.reporters.reportersFor(exercise)
+val score = reporters.grading.summary.map(_.score)
+val syncStatus = reporters.sync.report.map(_.status)
+```
+
+Costly drawings use [`DeferredRendering`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/DeferredRendering.scala):
+they redraw only after the answer has rested and keep the previous drawing, dimmed, meanwhile.
+Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
+`StepNavigator` and derive everything else from the answer.
 
 ## Authoring examples
 
 | Example | Architectural pattern |
 | --- | --- |
 | [QR](qr-code-interaction.md) | Shared requirements, bound preview and standalone fullscreen editor |
-| [Turtle recreation](embroidery-preview-workbook.md) | `TurtleRecreateShapeInteraction` owns a program and target drawing; the renderer composes the programming editor and comparison preview |
-| Text feedback | Inline text editor and standard hint controls; see [the model](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/interactionElements/gpt/TextInputWithScaffoldingAndGrading.scala) and [renderer](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala) |
+| [Turtle recreation](embroidery-preview-workbook.md) | `ProgrammingExercise.recreateTurtleShape` supplies a shape grader to the shared programming model and renderer; see [programming exercises](programming-exercises.md) |
+| Text feedback | Inline text editor and standard hint controls; see [the model](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala) and [renderer](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala) |
 
-`TurtleGradingLogic` supplies the policy-aware line comparison used by both
-`RecreateShapeGrader` and the colored Turtle preview. Command-usage limits remain
-an integration gap. The text-feedback example is in the test workbook's
-“Text answers with hints and AI feedback” section, in German and English.
+The text-feedback example is in the test workbook's “Text answers with hints and AI
+feedback” section.
 
 ## Presentation, dependencies and registration
 
-- Store authored text in `resources/languageMaps/eva/<group>/`; use language signals
-  for controls that must update when the selected language changes.
+- Store authored text and code in `resources/languageMaps/eva/<group>/`, declaring
+  each entry's format there ([language maps](language-maps.md)); use language signals
+  for controls that must update when the selected languages change.
 - Put styles in dedicated `homepage/css/` files and reuse shared color/dimension
   tokens. Laminar supplies semantic classes and changing state.
 - Keep native dependency readiness and typed handles in core JS's
   `it.evadid.facades`. Optional preloading must not block the initial page render.
-- Register new interaction factories and renderers, plus grader codecs in
-  `WorkbookInteractionGrader.universalSerializer`.
+- Register the element factory and `HtmlRenderFactory` renderer. Add grader codecs
+  to the formats that allow them in `InteractionFormat`; element-definition codecs
+  read graders through the given `ReadWriter[WorkbookInteractionGrader[T, A]]` (its `knownCodecs`).
 - Test shared behavior/codecs on JVM and Scala.js, and browser workflows involving
   persistence, language changes and editor lifetimes.
 

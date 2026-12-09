@@ -2,13 +2,12 @@ package it.evadid.vm.code.abstractions
 
 import it.evadid.core.datastructures.tree.nodeImpl.NodeBasedTreeImpl
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.tree.*
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.*
 import it.evadid.vm.io.BeExpressionStructureInfo
-import it.evadid.vm.simulation.*
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 import it.evadid.vm.types.BeScope.GlobalScope
@@ -19,45 +18,69 @@ object BeExpression {
 
   val pass: BeSequence = BeSequence.optionalBody(List())
 
+  /** `expression` with every node `replace` matches replaced (that node's children are not visited), others rebuilt
+    * from their rewritten children.
+    */
+  def rewritten(expression: BeExpression)(replace: PartialFunction[BeExpression, BeExpression]): BeExpression =
+    replace.applyOrElse(expression, (other: BeExpression) => {
+      val children = other.structureInfo.getChildren(false, it.evadid.vm.types.BeScope.GlobalScope()).collect {
+        case it.evadid.vm.code.tree.BeExpressionReference(info, child) => info.myRoleInParent -> rewritten(child)(replace)
+      }.toMap
+      if children.isEmpty then other else other.structureInfo.withReplacedChildren(children)
+    })
+
   private[vm] given ReadWriter[BeDefineFunction] = macroRW
 
   private[vm] given ReadWriter[BeDefineClass] = macroRW
 
   private[vm] given ReadWriter[BeDefineVariable] = macroRW
 
+  // Hand-written: maps are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalMap): a call's
+  // arguments by parameter, a library's definitions by language.
+  private given callArguments: ReadWriter[Map[BeDefineVariable, BeExpression]] =
+    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[BeDefineVariable], rw)
+  private given libraryDefinitions: ReadWriter[Map[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, String]] =
+    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage], readwriter[String])
+
 
   // BeExpression is open, so its case-class codecs have no automatic sealed
   // parent tag. Explicitly tag them before merging the recursive expression codec.
-  private inline def taggedExpressionRW[T <: BeExpression](using tag: ClassTag[T], mirror: scala.deriving.Mirror.Of[T]): ReadWriter[T] = {
-    val name = tag.runtimeClass.getName
-    val shortName = tag.runtimeClass.getSimpleName
-    val reader = annotate(macroR[T], "$type", name, shortName)
-    val writer = annotate(macroW[T].asInstanceOf[ObjectWriter[T]], "$type", name, shortName)
+  /** `label` is the persisted `$type` of this expression kind, independent of its class name. */
+  private inline def taggedExpressionRW[T <: BeExpression](label: String)(using tag: ClassTag[T], mirror: scala.deriving.Mirror.Of[T]): ReadWriter[T] = {
+    val reader = annotate(macroR[T], "$type", label, label)
+    val writer = annotate(macroW[T].asInstanceOf[ObjectWriter[T]], "$type", label, label)
     ReadWriter.join(using reader, writer)
   }
 
   given rw: ReadWriter[BeExpression] = ReadWriter.merge(
-    taggedExpressionRW[BeFor],
-    taggedExpressionRW[BeIfElse],
-    taggedExpressionRW[BeRepeatNr],
+    taggedExpressionRW[BeFor]("BeFor"),
+    taggedExpressionRW[BeForEach]("BeForEach"),
+    taggedExpressionRW[BeIfElse]("BeIfElse"),
+    taggedExpressionRW[BeRepeatNr]("BeRepeatNr"),
 
-    taggedExpressionRW[BeSequence],
-    taggedExpressionRW[BeWhile],
+    taggedExpressionRW[BeSequence]("BeSequence"),
+    taggedExpressionRW[BeWhile]("BeWhile"),
 
-    taggedExpressionRW[BeExpressionUnparsable],
-    taggedExpressionRW[BeExpressionUnsupported],
-    taggedExpressionRW[BeSingleLineComment],
+    taggedExpressionRW[BeExpressionUnparsable]("BeExpressionUnparsable"),
+    taggedExpressionRW[BeExpressionUnsupported]("BeExpressionUnsupported"),
+    taggedExpressionRW[BeSingleLineComment]("BeSingleLineComment"),
 
 
-    taggedExpressionRW[BeReturn],
-    taggedExpressionRW[BeStartProgram],
+    taggedExpressionRW[BeReturn]("BeReturn"),
+    taggedExpressionRW[BeStartProgram]("BeStartProgram"),
 
-    taggedExpressionRW[BeAssignVariable],
-    taggedExpressionRW[BeFunctionCall],
-    taggedExpressionRW[BeUseValue],
-    taggedExpressionRW[BeDefineVariable],
-    taggedExpressionRW[BeDefineFunction],
-    taggedExpressionRW[BeDefineClass],
+    taggedExpressionRW[BeCurrentInstance]("BeCurrentInstance"),
+    taggedExpressionRW[BeClassReference]("BeClassReference"),
+    taggedExpressionRW[BeMemberAccess]("BeMemberAccess"),
+    taggedExpressionRW[BeAssignMember]("BeAssignMember"),
+    taggedExpressionRW[BeAssignVariable]("BeAssignVariable"),
+    taggedExpressionRW[BeFunctionCall]("BeFunctionCall"),
+    taggedExpressionRW[BeUseValue]("BeUseValue"),
+    taggedExpressionRW[BeDefineVariable]("BeDefineVariable"),
+    taggedExpressionRW[BeDefineFunction]("BeDefineFunction"),
+    taggedExpressionRW[BeDefineClass]("BeDefineClass"),
+    taggedExpressionRW[BeDependency]("BeDependency"),
+    taggedExpressionRW[BeUnknownDependency]("BeUnknownDependency"),
   )
 
 
@@ -73,16 +96,16 @@ trait BeExpression {
 
   lazy val structureInfo: BeExpressionStructureInfo[?]
 
-  def expressionExecutor(simulatorConfig: BeSimulatorConfig, stateBeforeExecution: BeSimulatorState): BeExpressionExecutor = {
-    println("[WARN] Execution support is not implemented for " + getClass.getSimpleName + " (defaulting to NoOp)")
-    new BeExpressionExecutor(simulatorConfig, stateBeforeExecution, this) {
-      protected def childExpressionsToExecute(stateBeforeExecution: BeSimulatorState): Seq[BeExpression] = List()
+  /** The direct child expressions, in source order (extension points left out). */
+  def children: Vector[BeExpression] =
+    structureInfo.getChildren(false, GlobalScope()).toVector.collect { case BeExpressionReference(_, child) => child }
 
-      protected def applySideEffectsOfThisBlock(stateBeforeExecution: BeSimulatorState, childrenResults: Seq[(BeSimulatorState, BeDataValue)]): BeSimulatorState = stateBeforeExecution
+  /** This expression and its descendants, depth first in source order. */
+  def subtree: Vector[BeExpression] = this +: children.flatMap(_.subtree)
 
-      protected def executeThisBlockInSimulatorAndGetValue(stateBeforeExecution: BeSimulatorState, childrenResults: Seq[(BeSimulatorState, BeDataValue)]): (BeSimulatorState, BeDataValue) = (stateBeforeExecution, BeDataValueUnit())
-    }
-  }
+  /** The calls of `module`'s functions in this subtree, in source order. */
+  def moduleCalls(module: it.evadid.vm.modules.BeModule[?]): Vector[BeFunctionCall] =
+    subtree.collect { case call: BeFunctionCall if module.owns(call.funcDef) => call }
 
   def recToTree(withExtensions: Boolean, myPosition: BeChildInfo): BeExpressionTree = {
     val root: BeExpressionNode = BeExpressionReference(myPosition, this)
@@ -92,24 +115,17 @@ trait BeExpression {
       case exprNode@BeExtensionPoint(isRequired, childPosition, willBeUsedAsType) => (exprNode, None)
     }
 
-    var tree: BeExpressionTree = NodeBasedTreeImpl.empty[BeExpressionNode]()
-    tree = tree.addAsLastChild(tree.rootPosition, root)
-    children.foreach((expr, opTree) => opTree match {
-      case Some(expressionTree: BeExpressionTree) => tree = tree.addSubtreeAsLastChild(tree.rootPosition.forChild(0), expressionTree)
-      case _ => tree = tree.addAsLastChild(tree.rootPosition.forChild(0), expr)
-    })
-
-    tree
+    val empty: BeExpressionTree = NodeBasedTreeImpl.empty[BeExpressionNode]()
+    val rooted: BeExpressionTree = empty.addAsLastChild(empty.rootPosition, root)
+    children.foldLeft(rooted) { case (tree, (expr, opTree)) => opTree match {
+      case Some(expressionTree: BeExpressionTree) => tree.addSubtreeAsLastChild(tree.rootPosition.forChild(0), expressionTree)
+      case _ => tree.addAsLastChild(tree.rootPosition.forChild(0), expr)
+    }}
   }
-
-
-  def stopExecutionBeforeThisBlock: Boolean = false
 
   def staticInformationSubtree: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
 
-    private lazy val allExprChildren: List[BeExpression] = {
-      recToTree(false, BeChildInfo(BeChildRole.NoRole, GlobalScope())).values.toList.collect { case BeExpressionReference(_, expr) => expr }
-    }
+    private lazy val allExprChildren: List[BeExpression] = subtree.toList
 
     override def staticType: BeDataType = staticInformationExpression.staticType
 

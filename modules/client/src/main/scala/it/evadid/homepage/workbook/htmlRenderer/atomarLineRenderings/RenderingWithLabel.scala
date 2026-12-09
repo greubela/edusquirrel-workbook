@@ -1,12 +1,14 @@
 package it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings
 
+import it.evadid.homepage.control.model.FullInfo
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
 import it.evadid.workbook.abstractions.WorkbookElement
-import it.evadid.workbook.elements.displayElements.LabeledWorkbookElement.WorkbookLabel
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.WorkbookLabel
 
 
-case class RenderingWithLabel(workbookElement: WorkbookElement, containedElement: AtomarLineRendering, label: WorkbookLabel) extends AtomarLineRendering {
+case class RenderingWithLabel(fullInfo: FullInfo, workbookElement: WorkbookElement, containedElement: AtomarLineRendering, label: WorkbookLabel) extends AtomarLineRendering {
 
   private lazy val cssLabel: String = label.labelType.associatedCssString
 
@@ -14,7 +16,7 @@ case class RenderingWithLabel(workbookElement: WorkbookElement, containedElement
     List(
       h3(
         cls := s"${cssLabel}__title labeled_container_label",
-        text <-- laminarHelper.plaintextStringSignal(label.contentId)
+        text <-- fullInfo.signals.textSignal(label.contentId)
       ),
       div(
         cls := s"${cssLabel}__body labeled_container_content",
@@ -23,9 +25,6 @@ case class RenderingWithLabel(workbookElement: WorkbookElement, containedElement
     )
   }
 
-  private lazy val lineRendering: RenderingWorkbookElementLine =
-    RenderingWorkbookElementLine(workbookElement, elementsWithoutContainer, s"$cssLabel exercise-instruction")
-
-  override lazy val render: Element = lineRendering.render
+  override lazy val render: Element = AtomarLineRendering.basicLine(fullInfo, workbookElement, elementsWithoutContainer, s"$cssLabel exercise-instruction").render
 }
 

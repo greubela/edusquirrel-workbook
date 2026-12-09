@@ -1,0 +1,44 @@
+package it.evadid.vm.conversion.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.types.BeDataType
+
+/** Text operations share zero-based positions and literal (not regular-expression) separators. */
+private[vm] object TextIntrinsics extends IntrinsicTheme {
+  import BeDataType.{String as Text, Int as Index, Boolean as Truth, ListType}
+  import BeIntrinsic.*
+
+  override val definitions = Seq(
+    IntrinsicTheme.function("text_length", Seq("text" -> Text), Index, TextLength),
+    IntrinsicTheme.function("text_letter", Seq("text" -> Text, "index" -> Index), Text, TextLetter),
+    IntrinsicTheme.function("text_upper", Seq("text" -> Text), Text, TextUpper),
+    IntrinsicTheme.function("text_lower", Seq("text" -> Text), Text, TextLower),
+    IntrinsicTheme.function("text_trim", Seq("text" -> Text), Text, TextTrim),
+    IntrinsicTheme.function("text_contains", Seq("text" -> Text, "part" -> Text), Truth, TextContains),
+    IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit))
+  private val byIntrinsic = definitions.map((_, definition) => definition.intrinsic.get -> definition).toMap
+  val intrinsics: Set[BeIntrinsic] = byIntrinsic.keySet
+  def call(intrinsic: BeIntrinsic, receiver: BeExpression, arguments: Seq[BeExpression]): BeFunctionCall = {
+    val definition = byIntrinsic(intrinsic)
+    BeFunctionCall.fromDefinition(definition, definition.inputs.zip(receiver +: arguments).toMap)
+  }
+
+  override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
+    (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
+    (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
+    (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,
+    (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit)
+
+  override val spellings: Seq[IntrinsicSpelling] = Seq(
+    IntrinsicSpelling(Java, Seq("WorkbookText", "split"), Some(2), Some("WorkbookText"), IntrinsicTheme.shared("text_split")),
+    IntrinsicSpelling(Java, Seq("String", "valueOf"), Some(1), Some("String"), {
+      case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
+      case Seq(E.Call(path, Seq(index))) if path.size > 1 && path.last == "charAt" =>
+        Some(E.Call(Seq("text_letter"), Seq(path.init.tail.foldLeft[E](E.Name(path.head))(E.Member(_, _)), index)))
+      case _ => None
+    }))
+}

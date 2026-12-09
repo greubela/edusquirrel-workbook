@@ -1,0 +1,82 @@
+package it.evadid.workbook.abstractions.annotation
+
+import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, StateReference}
+import upickle.default.*
+
+import java.time.Instant
+import scala.concurrent.Future
+
+/** How the generation of an annotation ended. */
+enum AnnotationStatus derives ReadWriter {
+  @upickle.implicits.key("Completed")
+  case Completed
+  /** Stopped on request, or because its answer changed; the value holds what arrived until then. */
+  @upickle.implicits.key("Stopped")
+  case Stopped
+  /** The value holds what arrived before the failure. */
+  @upickle.implicits.key("Failed")
+  case Failed(message: String)
+
+  /** Whether a forced request generates the annotation again: a completed one is the answer's result and is kept,
+    * as a completed grading is; a stopped or failed one is generated anew.
+    */
+  def shouldRetry: Boolean = this != Completed
+}
+
+/** A generated annotation as saved in a history. It refers to its answer instead of copying it. */
+final case class AnnotationRecord[A](state: StateReference, format: AnnotationFormat[?, A], status: AnnotationStatus,
+    value: A, time: Instant)
+
+object AnnotationRecord {
+  /** The value is saved with its format's codec; the format's name selects that codec when reading. */
+  given ReadWriter[AnnotationRecord[?]] = readwriter[ujson.Value].bimap[AnnotationRecord[?]](record => encode(record), decode)
+
+  private def encode[A](record: AnnotationRecord[A]): ujson.Value = ujson.Obj(
+    "state" -> writeJs(record.state), "format" -> record.format.name, "status" -> writeJs(record.status),
+    "value" -> writeJs(record.value)(using record.format.codec), "time" -> writeJs(record.time))
+
+  private def decode(json: ujson.Value): AnnotationRecord[?] = typed(AnnotationFormat.fromName(json("format").str), json)
+
+  private def typed[A](format: AnnotationFormat[?, A], json: ujson.Value): AnnotationRecord[A] = AnnotationRecord(
+    read[StateReference](json("state")), format, read[AnnotationStatus](json("status")),
+    read[A](json("value"))(using format.codec), read[Instant](json("time")))
+}
+
+/** What is known about one annotation of one answer. */
+enum AnnotationState[+A] {
+  /** Recorded as requested without a result here: it runs in another session, or its session ended first. */
+  case Requested(since: Instant)
+  /** Running in this session; `partial` holds the parts that arrived so far. */
+  case Running(partial: A, since: Instant)
+  case Generated(status: AnnotationStatus, value: A, at: Instant)
+}
+
+/** What a request asks of an annotation besides its answer. Requests are not saved: a recorded annotation tells what it
+  * answers ([[AnnotationFormat.answers]]).
+  */
+enum AnnotationRequest {
+  /** The annotation of the answer as it is: a program runs from its own start, its first main method. */
+  case OfAnswer
+  /** A run of the program from its main method at `main` ([[it.evadid.vm.conversion.MainEntry]]); the others do not run. */
+  case RunMain(main: it.evadid.vm.conversion.layer.StructurePath)
+}
+
+/** Generates annotations of one format for an interaction's answers. Configured on the interaction element next to
+  * its graders, at most one per format; [[it.evadid.workbook.control.FeedbackControl]] calls it.
+  */
+trait WorkbookInteractionAnnotator[S, A] {
+  def format: AnnotationFormat[S, A]
+
+  /** Whether a changed answer is annotated without a request, as graders can grade it; by default only on request. */
+  def runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
+
+  /** How many of its annotations may run at once in a session; starting another stops the oldest. */
+  def maxConcurrentRuns: Int = Int.MaxValue
+
+  /** Starts generating the annotation of `state` that `request` asks for; parts go to `partial` as they arrive. */
+  def annotate(state: S, request: AnnotationRequest, execution: ExecutionContextInformation, partial: A => Unit): AnnotationRun[A]
+}
+
+/** A started generation: its complete result, and how to stop it. Once stopped, `result` may never complete. */
+final case class AnnotationRun[A](result: Future[A], cancel: () => Unit)

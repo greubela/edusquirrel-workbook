@@ -1,18 +1,18 @@
 package it.evadid.core.datastructures.chat
 
 import it.evadid.core.datastructures.language.AppLanguage.German
-import java.time.LocalDateTime
+import java.time.Instant
 import munit.FunSuite
 import upickle.default.*
 
 class ChatPackageSpec extends FunSuite {
-  private val time = LocalDateTime.of(2025, 1, 1, 12, 0)
+  private val time = java.time.LocalDateTime.of(2025, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC)
   private val author = ChatParticipant("Ada", "id", SenderRole.USER, Some(" AD "))
 
   test("person conversions preserve identity, roles and normalized abbreviations") {
     assertEquals(author.abbreviation, Some("AD"))
     assertEquals(author.toBasic.personId, "id")
-    assertEquals(author.toSerializable.abbreviation, Some("AD"))
+    assertEquals(author.toBasic.abbreviation, Some("AD"))
     assertEquals(ChatParticipant("Ada", "id", SenderRole.USER, Some(" ")).abbreviation, None)
     assertEquals(ChatParticipant("Ada", "id", SenderRole.USER, Option(null)).abbreviation, None)
     assertEquals(ChatParticipant("Ada", "id", SenderRole.USER).abbreviation, None)
@@ -50,10 +50,15 @@ class ChatPackageSpec extends FunSuite {
     assertEquals(single.author.toBasic, author.toBasic)
     assertEquals(single.timestamp, time)
   }
+  test("a message writes its author as a JSON object") {
+    val json = writeJs(Message("text", author, time))
+    assertEquals(json("author"), ujson.Obj("name" -> "Ada", "personId" -> "id", "role" -> "USER", "abbreviation" -> "AD"))
+    assertEquals(read[ChatParticipant](json("author")), author)
+  }
   test("fresh messages explicitly persist their timestamps") {
     val message = Message("Fresh feedback", author)
     val json = writeJs(message)
-    assertEquals(json("timestamp").str, message.timestamp.toString)
+    assertEquals(json("timestamp").str, it.evadid.core.util.io.serializer.DefaultSerializer.instantText(message.timestamp))
     assertEquals(read[Message](json), message)
   }
 }

@@ -9,11 +9,11 @@ import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineE
 import it.evadid.core.datastructures.vectorShapes.compositions.CompositionBlockStack
 import it.evadid.core.datastructures.vectorShapes.config.AppShapeElementConfig
 import it.evadid.core.datastructures.vectorShapes.helper.AlignmentInParent
-import it.evadid.core.datastructures.vectorShapes.svg.{BeExpressionToTurtleCommands, SvgPathBuilder, SvgPathBuilderImmutable, TurtlePathBuilder}
+import it.evadid.core.datastructures.vectorShapes.svg.{SvgPathBuilder, SvgPathBuilderImmutable, TurtlePathBuilder}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder.TurtlePenStyle
 import it.evadid.util.logging.Logger
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.workbook.elements.interactionElements.programming.state.snap.SnapInputCodec
+import it.evadid.vm.conversion.snapexpression.SnapInputCodec
 
 object VmToSvg {
 
@@ -21,8 +21,8 @@ object VmToSvg {
     renderTurtlePathBuilder(
       TurtlePathBuilder(
         Point(0.0, 0.0),
-        BeExpressionToTurtleCommands(expression),
-        BeExpressionToTurtleCommands.SnapHeadingDeg
+        it.evadid.vm.simulation.turtle.TurtleProgramAnalysis(expression).completedCommands,
+        TurtlePathBuilder.SnapHeadingDeg
       )
     )
 
@@ -91,7 +91,7 @@ object VmToSvg {
     AppShapeElementConfig.turtleSegment(stroke, style.size)
   }
 
-  private final case class PathPreviewRoutine(path: SvgPathBuilderImmutable[Double]) extends DrawingRoutine[Double] derives upickle.default.ReadWriter {
+  private final case class PathPreviewRoutine(path: SvgPathBuilderImmutable[Double]) extends DrawingRoutine[Double] {
     override def hasDesiredAspectRatio: Option[AspectRatio] = None
 
     override def appendPathToBuilder(

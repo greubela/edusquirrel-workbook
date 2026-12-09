@@ -1,0 +1,7 @@
+# Uploaded as artifacts/.htaccess (webspace-sync.mjs). The bundles keep fixed URLs, so browsers
+# revalidate them on every load (a 304 while unchanged) and never pair a new client with an old worker.
+<IfModule mod_headers.c>
+  <FilesMatch "\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

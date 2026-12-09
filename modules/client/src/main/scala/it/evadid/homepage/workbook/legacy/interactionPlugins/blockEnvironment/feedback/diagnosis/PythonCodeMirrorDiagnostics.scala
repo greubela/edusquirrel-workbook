@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.diagnosis
 
-import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.tree.BeExpressionReference
@@ -10,7 +10,7 @@ import it.evadid.vm.types.BeScope.GlobalScope
 
 object PythonCodeMirrorDiagnostics:
 
-  final case class SourceProblem(originalSource: String, message: String, severity: String) derives upickle.default.ReadWriter
+  final case class SourceProblem(originalSource: String, message: String, severity: String)
 
   private val FramePattern = """^\s+File "([^"]+)", line (\d+)(?:, in .*)?$""".r
   private val ChainSeparators = Set(
@@ -24,10 +24,10 @@ object PythonCodeMirrorDiagnostics:
 
     val problems =
       tree.values.toSeq.collect {
-        case BeExpressionReference(_, BeExpressionUnparsable(original, message)) =>
+        case BeExpressionReference(_, BeExpressionUnparsable(original, message, _)) =>
           SourceProblem(original, message, "warning")
-        case BeExpressionReference(_, BeExpressionUnsupported(original)) =>
-          SourceProblem(original, s"Unknown Python structure: $original", "soft")
+        case BeExpressionReference(_, BeExpressionUnsupported(original, _, reason, _)) =>
+          SourceProblem(original, if reason.nonEmpty then reason else s"Unknown Python structure: $original", "soft")
       }
 
     deduplicate(problems.flatMap(problemToDiagnostic(_, rawPython)))

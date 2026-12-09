@@ -1,6 +1,7 @@
 package it.evadid.vm
 
-import upickle.default.ReadWriter
+
+
 
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
@@ -11,17 +12,28 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.parsing.python.PythonParser
 
-case class BeProgram(fullProgram: BeExpression) derives ReadWriter {
+case class BeProgram(fullProgram: BeExpression) {
   override val toString: String = s"BeProgram($fullProgram)"
 }
 
 object BeProgram {
-  lazy val empty: BeProgram = BeProgram(BeStartProgram(BeExpression.pass))
+  /** Reserved source name of the `number`th Snap script without a startup hat (counted from 1):
+    * `unused_code`, `unused_code_2`, … in Python and `unusedCode`, `unusedCode2`, … in Java.
+    */
+  def unusedCodeName(number: Int): BeEntityName =
+    BeEntityName.fromUniversalNameInParts(if number == 1 then "unused_code" else s"unused_code_$number")
 
-  def fromPythonString(pythonString: String): BeProgram =
-    BeProgram(parsePythonExpression(pythonString))
+  /** Java's `unusedCode2` reads back as `unused_code2`, so the separator before the number is optional. */
+  private val UnusedCodeUniversalName = "unused_code(?:_?[0-9]+)?".r
+
+  /** Whether a universal (snake case) name is reserved for a script without a startup hat. */
+  def isUnusedCodeName(universalName: String): Boolean = UnusedCodeUniversalName.matches(universalName)
+
+  def isUnusedCode(function: BeDefineFunction): Boolean =
+    isUnusedCodeName(function.functionTypeInfo.displayName.universalInterpretation())
+
+  lazy val empty: BeProgram = BeProgram(BeStartProgram(BeExpression.pass))
 
   def createSimpleFunc(functionName: LanguageMap[HumanLanguage], parNames: List[LanguageMap[HumanLanguage]], parTypes: List[BeDataType], parValues: List[String], output: Option[BeDataType]): BeProgram = {
     val parVariables = defineParameters(parNames, parTypes)
@@ -51,11 +63,11 @@ object BeProgram {
     BeStartProgram(
       BeSequence.optionalBody(
         List[BeExpression](
-          BeFunctionCall(
+          BeFunctionCall.fromDefinition(
             forwardFunc,
             Map(parameter -> BeUseValue(BeDataValueLiteral("100"), Some(parameter)))
           ),
-          BeFunctionCall(
+          BeFunctionCall.fromDefinition(
             forwardFunc,
             Map(parameter -> BeUseValue(BeDataValueLiteral("100"), Some(parameter)))
           )
@@ -67,97 +79,6 @@ object BeProgram {
   def miniProgram(): BeProgram =
     BeProgram(miniProgramExpression())
 
-  def debugGraphicsProgram2(): BeProgram = fromPythonString(
-    """
-      |i = 1
-      |while i < 3:
-      |    i = i + 1
-      |println("finished!")
-      |""".stripMargin
-  )
-
-  def parseSimpleWhile(): BeProgram = fromPythonString(
-    """
-      |i: int = 3
-      |while i < 5:
-      |    i = i + 1
-      |""".stripMargin
-  )
-
-  def parseSimpleIf(): BeProgram = fromPythonString(
-    """
-      |if c:
-      |    x = "hi"
-      |else:
-      |    x = "bye"
-      |""".stripMargin
-  )
-
-  def debugGraphicsProgram3(): BeProgram = fromPythonString(
-    """
-      |import turtle
-      |# comments are supported
-      |        if i == 2:
-      |            turnLeft(90)
-      |        else:
-      |            backward("never!")
-      |    i = i + 1
-      |""".stripMargin
-  )
-
-  def debugGraphicsProgram(): BeProgram = fromPythonString(
-    """
-      |import turtle
-      |# comments are supported
-      |syntax error!!
-      |i = 3
-      |while i < 10:
-      |    j = 2
-      |    while j < 2:
-      |        j = j + 1
-      |        if i == 2:
-      |            turnLeft(90)
-      |        else:
-      |            backward("never!")
-      |    i = i + 1
-      |""".stripMargin
-  )
-
-  def sampleParsedProgram(): BeProgram = fromPythonString(
-    """
-      |import turtle
-      |callFunc("duck")
-      |if score > 10:
-      |    func(A)
-      |else:
-      |    doSomething()
-      |    if another > 3:
-      |        forward(1000)
-      |    else:
-      |        backward("never!")
-      |""".stripMargin
-  )
-
-  def sampleParsedProgram2(): BeProgram = fromPythonString(
-    """
-      |import os
-      |x=3
-      |if you´re happy and you know it syntax error
-      |# comment are supported
-      |if score > 10:
-      |    func(A)
-      |elif score == 10:
-      |    func("B")
-      |else:
-      |    forward(1000)
-      |""".stripMargin
-  )
-
-  private def parsePythonExpression(pythonString: String): BeExpression = {
-    val parsingResult = PythonParser.default.parsePythonWithDetails(pythonString)
-    BeStartProgram(parsingResult.codeExpression)
-  }
-
   private def defineParameters(parNames: List[LanguageMap[HumanLanguage]], parTypes: List[BeDataType]): List[BeDefineVariable] =
     parNames.zip(parTypes).map((curName, curType) => BeDefineVariable(BeEntityName.fromMapInCodeNotation(curName), curType))
 
@@ -168,7 +89,7 @@ object BeProgram {
     }).toMap
 
     val expression: BeExpression =
-      BeFunctionCall(
+      BeFunctionCall.fromDefinition(
         BeDefineFunction(
           parVariables, outputVar, BeExpression.pass, BeDefineFunction.functionInfo(BeEntityName.fromMapInCodeNotation(functionName))
         ),

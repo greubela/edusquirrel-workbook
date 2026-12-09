@@ -1,81 +1,83 @@
 package it.evadid.server
 
-import it.evadid.sql.DatabaseConfig
+import it.evadid.sql.BackendDatabase
+import it.evadid.sql.{DatabaseConfiguration, DatabaseConfigWithCredentials}
 import munit.FunSuite
 import upickle.default.*
 
 class ConfigurationCodecSpec extends FunSuite {
   test("database settings serialize as values without opening a connection") {
-    val value = DatabaseConfig("mysql", "localhost", "3306", "fixture", "fixture-user", "fixture-password")
-    for (decoded <- List(read[DatabaseConfig](write(value)), readBinary[DatabaseConfig](writeBinary(value)))) {
+    val value: DatabaseConfiguration = DatabaseConfigWithCredentials("mysql", "localhost", "3306", "fixture", "fixture-user", "fixture-password")
+    for (decoded <- List(read[DatabaseConfiguration](write(value)), readBinary[DatabaseConfiguration](writeBinary(value)))) {
       assertEquals(decoded, value)
-      assertEquals(decoded.jdbcUrl, "jdbc:mysql://localhost:3306/fixture")
-    }
-  }
-
-  test("history requests use the requested database with the MySQL JDBC protocol") {
-    import it.evadid.distribution.commandTypes.SQLCommands.*
-    import it.evadid.server.commandHandler.sql.sync.{DeleteInDatabase, FetchFromDatabase, UpsertToDatabase}
-    import it.evadid.sql.DatabaseHistoryFormat.ClassicJsonWithKey
-    import it.evadid.util.logging.BasicLogger
-    import it.evadid.workbook.interaction.sync.UsageContext
-    import it.evadid.workbook.interaction.sync.UpdateImportance.MAJOR
-    import it.evadid.workbook.interaction.variable.{InteractionVariableHistory, InteractionVariableState}
-    import java.time.LocalDateTime
-    import java.sql.{Connection, Driver, DriverManager, DriverPropertyInfo}
-
-    val database = "history_connection_fixture"
-    val stopped = new UnsupportedOperationException("Connection intercepted before database access")
-    val driver = new Driver {
-      override def acceptsURL(url: String): Boolean = url.contains(database)
-      override def connect(url: String, info: java.util.Properties): Connection = {
-        if !acceptsURL(url) then null else {
-          assert(url.startsWith("jdbc:mysql://"), url)
-          assert(url.endsWith("/" + database), url)
-          throw stopped
-        }
-      }
-      override def getPropertyInfo(url: String, info: java.util.Properties): Array[DriverPropertyInfo] = Array.empty
-      override def getMajorVersion: Int = 1
-      override def getMinorVersion: Int = 0
-      override def jdbcCompliant: Boolean = false
-      override def getParentLogger: java.util.logging.Logger = java.util.logging.Logger.getGlobal
-    }
-    val context = UsageContext("program", "scenario", "user")
-    val logger = BasicLogger()
-    val history = write(InteractionVariableHistory.empty[String, String, String]
-      .addState(InteractionVariableState("answer", MAJOR, LocalDateTime.of(2026, 1, 1, 0, 0))))
-    val requests: List[() => Any] = List(
-      () => FetchFromDatabase.handleRequest(FetchAllFromDbRequest(context, database, None, ClassicJsonWithKey), logger),
-      () => UpsertToDatabase.handleRequest(StoreToDbRequest(context.toSyncContext("answer"), history, database, ClassicJsonWithKey), logger),
-      () => DeleteInDatabase.handleRequest(DeleteInDbRequest(context, None, database, ClassicJsonWithKey), logger)
-    )
-    DriverManager.registerDriver(driver)
-    try requests.foreach { request =>
-      assert(intercept[UnsupportedOperationException](request()) eq stopped)
-    }
-    finally DriverManager.deregisterDriver(driver)
-  }
-
-  test("mail settings have their own default codec") {
-    val value = SendMailCommand.MailConfig("fixture@example.com", "fixture-password", "localhost", "587")
-    assertEquals(read[SendMailCommand.MailConfig](write(value)), value)
-    assertEquals(readBinary[SendMailCommand.MailConfig](writeBinary(value)), value)
-  }
-
-  test("database entry sums preserve history JSON and both key variants") {
-    import it.evadid.server.commandHandler.sql.sync.RichDatabaseEntry
-    import it.evadid.workbook.interaction.sync.UsageContext
-    val context = UsageContext("program", "scenario", "fixture")
-    val history = """{"keyForSerialisation":"original-key","value":"学校"}"""
-    val values = List(RichDatabaseEntry.withoutKey(context, List("event", history)),
-      RichDatabaseEntry.withKey(context, List("event", "explicit-key", history)))
-    values.foreach { value =>
-      for (decoded <- List(read[RichDatabaseEntry](write(value)), readBinary[RichDatabaseEntry](writeBinary(value)))) {
-        assertEquals(decoded, value)
-        assertEquals(decoded.syncContext, value.syncContext)
-        assertEquals(decoded.historyJson, history)
+      decoded match {
+        case connection: it.evadid.sql.DatabaseConnection => assertEquals(connection.jdbcUrl, "jdbc:mysql://localhost:3306/fixture")
+        case _ => fail("Expected a physical database connection")
       }
     }
+  }
+
+  test("backend accepts the current browser sync wire format and rejects the removed partial format") {
+    import it.evadid.distribution.commandTypes.SQLCommands.FetchEventsFromDbRequest
+    import it.evadid.sql.DatabaseConfig
+    val json = ujson.read("""{"usageContext":{"programId":"edusquirrel","scenarioId":"workbookTest","userId":"student"},
+      "databaseConfig":"BackendDatabase",
+      "keys":[],"starting":"2026-01-01T00:00:00Z","until":"2026-12-31T00:00:00Z","databaseFormat":"RelationalFormat","strategy":"SYNC_EVERYTHING"}""")
+    assertEquals(read[FetchEventsFromDbRequest](json).databaseConfig, BackendDatabase)
+    val unsupported = ujson.read("""{"databaseOp":"db_332371_12","dbFormatOp":"mysql","hostOp":"herrgreubel.lima-db.de","portOp":"3306"}""")
+    json("databaseConfig") = unsupported
+    assert(scala.util.Try(read[FetchEventsFromDbRequest](json)).isFailure)
+  }
+
+  test("backend database references resolve the receiving server's environment without exposing its address") {
+    import it.evadid.server.database.history.HistoryDatabase
+    val configured = DatabaseConfigWithCredentials("mysql", "127.0.0.1", "3306", "edusquirrel", "local-user", "private-password")
+    assertEquals(HistoryDatabase.resolve(BackendDatabase, configured), configured)
+    assertEquals(read[DatabaseConfiguration](write[DatabaseConfiguration](BackendDatabase)), BackendDatabase)
+    assertEquals(BackendDatabase.withoutCredentials, BackendDatabase)
+    assert(!write[DatabaseConfiguration](BackendDatabase).contains("private-password"))
+  }
+
+  test("public targets resolve server credentials; supplied credentials bypass server defaults") {
+    import it.evadid.server.database.history.HistoryDatabase
+    val defaults = DatabaseConfigWithCredentials("mysql", "backend", "3306", "main", "server", "server-secret")
+    val custom = DatabaseConfigWithCredentials("mysql", "custom", "3306", "history", "owner", "session-secret")
+    assertEquals(HistoryDatabase.resolve(defaults.withoutCredentials, defaults), defaults)
+    intercept[IllegalArgumentException](HistoryDatabase.resolve(custom.withoutCredentials, defaults))
+    assertEquals(HistoryDatabase.resolve(custom, throw AssertionError("Must not read default credentials")), custom)
+    List[DatabaseConfiguration](defaults.withoutCredentials, custom).foreach { config =>
+      assertEquals(read[DatabaseConfiguration](write(config)), config)
+    }
+  }
+
+  test("partial settings name the missing variable without exposing secrets; complete groups are optional") {
+    val mail = Map("MAIL_EMAIL" -> "fixture@example.invalid", "MAIL_PW" -> "private-mail-password")
+    List("MAIL_EMAIL", "MAIL_PW").foreach { missing =>
+      val error = intercept[IllegalStateException](TestServerConfig((mail - missing).toSeq*))
+      assert(error.getMessage.contains(missing))
+      assert(!error.getMessage.contains("private-mail-password"))
+    }
+    val settings = TestServerConfig(mail.toSeq*).mail.get
+    assertEquals((settings.host, settings.port), ("mail.lima-city.de", "587"))
+    assert(!settings.toString.contains("private-mail-password"))
+    assertEquals(TestServerConfig().mail, None)
+    assertEquals(TestServerConfig().database, None)
+    val database = intercept[IllegalStateException](TestServerConfig("SQL_HOST" -> "localhost"))
+    assert(database.getMessage.contains("SQL_PORT"))
+    intercept[IllegalStateException](TestServerConfig("OPENAI_MAX_TOKENS" -> "many"))
+  }
+
+  test("the server refuses to start without a token signing secret") {
+    val error = intercept[IllegalStateException](ServerConfig.from(Map.empty[String, String].get))
+    assert(error.getMessage.contains("SERVER_SECRET"))
+    intercept[IllegalArgumentException](it.evadid.server.account.SignedTokens("  "))
+  }
+
+  test("the backend database is assembled from all SQL settings and never printed with its password") {
+    val config = TestServerConfig("SQL_HOST" -> "localhost", "SQL_PORT" -> "3306", "SQL_DATABASE" -> "main",
+      "SQL_USER" -> "server", "SQL_PW" -> "private-db-password")
+    assertEquals(config.backendDatabase, DatabaseConfigWithCredentials("mysql", "localhost", "3306", "main", "server", "private-db-password"))
+    assert(!config.toString.contains("private-db-password"))
+    assert(intercept[IllegalStateException](TestServerConfig().backendDatabase).getMessage.contains("SQL_HOST"))
   }
 }

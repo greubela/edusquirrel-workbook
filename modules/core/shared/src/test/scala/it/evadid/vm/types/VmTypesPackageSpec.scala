@@ -66,15 +66,12 @@ class VmTypesPackageSpec extends FunSuite {
     assertEquals(BeDataType.BeUnionAllowedTypes(Set.empty).formatTypeForDisplay.getInLanguage(Python), "")
   }
 
-  test("serializable atomic type resolves the exported representation") {
+  test("atomic types are saved by their registered name") {
     assertEquals(BeDataType.allAtomic.size, 7)
-    BeDataType.allAtomic.foreach { atomic =>
-      assertEquals(atomic.toSerializableSubType.toTypedMainType, atomic)
-      assertEquals(read[BeDataType](write[BeDataType](atomic)), atomic)
-    }
-    assertEquals(BeDataType.String.toSerializableSubType, BeDataType.BeSerializableAtomicType("String"))
-    assertEquals(BeDataType.BeSerializableAtomicType("BeDataTypeAtomic").toTypedMainType, BeDataType.String)
-    intercept[NoSuchElementException](BeDataType.BeSerializableAtomicType("unknown").toTypedMainType)
+    BeDataType.allAtomic.foreach(atomic => assertEquals(read[BeDataType](write[BeDataType](atomic)), atomic))
+    assertEquals(write[BeDataType](BeDataType.String), "\"String\"")
+    assertEquals(write[BeDataType](BeDataType.AnyType), "\"AnyType\"")
+    intercept[Exception](read[BeDataType]("\"BeDataTypeAtomic\""))
   }
 
   test("data type codecs round-trip empty, nested and unrestricted unions") {
@@ -87,7 +84,7 @@ class VmTypesPackageSpec extends FunSuite {
   }
 
   test("all literal value categories infer types and preserve original display text") {
-    List("42" -> BeDataType.Numeric, " -1.2e3 " -> BeDataType.Numeric,
+    List("42" -> BeDataType.Int, " -1.2e3 " -> BeDataType.Numeric,
       " FALSE " -> BeDataType.Boolean, "2026-10-07" -> BeDataType.Date,
       "hello" -> BeDataType.String, "" -> BeDataType.String).foreach { (text, expected) =>
       val literal = BeDataValueLiteral(text)
@@ -111,17 +108,14 @@ class VmTypesPackageSpec extends FunSuite {
       MethodInClass(2) -> MethodInClass(3), FunctionParameter(2) -> FunctionParameter(3), ReturnValue(2) -> ReturnValue(3))
     numbered.foreach((before, after) => {
       assertEquals(before.withIncrementedNrOrThis, after)
-      assertEquals(read[BeChildRole](write[BeChildRole](before)), before)
     })
     val fixed = List(NoRole, ConditionInControlStructure, ValueInAssignment,
       ValueForVariable(variable), RecentlyInsertedInto(BodySequence(0)))
     fixed.foreach(role => {
       assertEquals(role.withIncrementedNrOrThis, role)
-      assertEquals(read[BeChildRole](write[BeChildRole](role)), role)
     })
     val info = BeChildInfo(BodySequence(1), BeScope.GlobalScope())
     assertEquals(info.toString, "BodySequence(1)")
-    assertEquals(read[BeChildInfo](write(info)), info)
   }
 
   test("scope classes retain ancestors from nearest to farthest") {
@@ -140,8 +134,6 @@ class VmTypesPackageSpec extends FunSuite {
     assert(sequenceScope.isSubScope(functionScope))
     assert(!global.isSubScope(sequenceScope))
     assert(!sequenceScope.isSubScope(sequenceScope))
-    List(global, classScope, functionScope, sequenceScope).foreach(scope =>
-      assertEquals(read[BeScope](write[BeScope](scope)), scope))
   }
 
   test("BeInfo produces errors and warnings only when the assignment requires them") {

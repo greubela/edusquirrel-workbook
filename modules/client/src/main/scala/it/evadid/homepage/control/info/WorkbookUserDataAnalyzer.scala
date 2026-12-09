@@ -1,6 +1,7 @@
 package it.evadid.homepage.control.info
 
-import it.evadid.core.util.InfoUtil
+import it.evadid.workbook.model.InteractionInfo
+
 import it.evadid.homepage.control.model.*
 import it.evadid.util.DownloadToDisc
 import it.evadid.util.logging.Logger
@@ -14,16 +15,15 @@ object WorkbookUserDataAnalyzer {
 case class WorkbookUserDataAnalyzer() {
 
   def downloadAllData(fullInfo: FullInfo): Unit = {
-    downloadAllData(fullInfo.loggerSystemInfo.contentControlLogger, fullInfo.contentControl.downloadToDisc, fullInfo.homepageInfoNow())
+    downloadAllData(fullInfo.loggerSystemInfo.contentControlLogger, fullInfo.contentControl.downloadToDisc, fullInfo.homepageInfoNow(), fullInfo.interactions.info)
   }
 
-  def downloadAllData(logger: Logger, downloadToDisc: DownloadToDisc, homepageInfo: HomepageInfo): Unit = {
+  def downloadAllData(logger: Logger, downloadToDisc: DownloadToDisc, homepageInfo: HomepageInfo, answers: InteractionInfo): Unit = {
     logger.logInfo("WorkbookUserDataAnalyzer: now downloading all session data!")
-    val dataOp = SessionData.createSessionData(homepageInfo)
+    val dataOp = homepageInfo.toSessionData(answers)
     if (dataOp.nonEmpty) {
       val data = dataOp.get
-      val name = s"${InfoUtil.datetimeFormattedForFilenames(data.timestampStorage)}-eva-${data.userInfo.id}-${data.workbookInfo.loadedWorkbook.elementId.replace("[/]", "-")}.eva"
-      downloadToDisc.downloadFile(name, write(data))
+      downloadToDisc.downloadFile(data.fileName, write(data))
     }
   }
 

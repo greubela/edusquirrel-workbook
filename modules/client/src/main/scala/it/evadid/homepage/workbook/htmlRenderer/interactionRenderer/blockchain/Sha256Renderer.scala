@@ -1,18 +1,25 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.workbook.control.InteractionSignals.*
+
+import it.evadid.homepage.control.model.FullInfo
+
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.elements.interactionElements.blockchain.*
-import it.evadid.workbook.model.blockchain.Sha256
-import it.evadid.workbook.interaction.sync.UpdateImportance
+import it.evadid.workbook.interactions.blockchain.*
+import it.evadid.core.util.crypto.Sha256
+import it.evadid.workbook.sync.UpdateImportance
 
 case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] {
-  override protected def createRendering(e: Sha256Interaction): AtomarLineRendering = {
-    val state = e.interactionVariable.createBoundStateWithUpdateImportance(UpdateImportance.MAJOR, fullInfo.executionContextInformation).toAirstreamVar
+  override protected def createRendering(fullInfo: FullInfo, e: Sha256Interaction): AtomarLineRendering = {
+    val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
-    def textFor(key: String): Signal[String] = laminarHelper.plaintextStringSignal(s"blockchainworkbook/$key")
+    def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainWorkbook/$key"))
     def textField(first: Boolean): Element = label(
       span(text <-- textFor(if first then "firstInput" else "secondInput")),
       textArea(maxLength := Sha256Interaction.maxTextLength, disabled <-- disabledSignal,
@@ -21,7 +28,7 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
     val compare = e.task == CompareSha256()
     val zeros = e.task match { case FindSha256Prefix(n) => n; case _ => 0 }
     val dom = fieldSet(cls := "sha256-interaction",
-      legend(text <-- laminarHelper.plaintextStringSignal(e.title)),
+      legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor(if compare then "shaCompareTask" else "shaPrefixTask").map(_.replace("{zeros}", zeros.toString))),
       div(cls := "hash-controls", textField(true), Option.when(compare)(textField(false)),
         button(typ := "button", disabled <-- disabledSignal, text <-- textFor("reset"), onClick --> (_ => state.set(e.initial)))),
@@ -34,12 +41,12 @@ case object Sha256Renderer extends LineBasedRenderingFactory[Sha256Interaction] 
         text <-- state.signal.map(a => Sha256.differingBits(a.first, a.second)).combineWith(textFor("shaDifference"))
           .map((count, template) => template.replace("{count}", count.toString)))),
       p(cls := "hash-feedback", role := "status", aria.live := "polite",
-        text <-- state.signal.map(a => e.isCorrect(a) match {
+        text <-- LabelSelection(state.signal, Seq("shaComparisonSaved", "correct", "shaTryAgain"), textFor)(a => Some(e.isCorrect(a) match {
           case None => "shaComparisonSaved"
           case Some(true) => "correct"
           case Some(false) => "shaTryAgain"
-        }).flatMapSwitch(textFor))
+        })))
     )
-    AtomarLineRendering.basicLine(e, dom)
+    AtomarLineRendering.basicLine(fullInfo, e, dom)
   }
 }

@@ -4,7 +4,6 @@ import upickle.default.ReadWriter
 
 import it.evadid.core.datastructures.matrix.MatrixPosition
 
-import scala.collection.mutable
 import scala.collection.mutable.ListBuffer
 
 
@@ -53,27 +52,21 @@ object FloorSpriteProperties {
   val closed: FloorSpriteProperties = FloorSpriteProperties(false, false, false, false, false, false, false, false)
   val open: FloorSpriteProperties = FloorSpriteProperties(true, true, true, true, true, true, true, true)
 
-  private var objCache = mutable.HashMap[String, FloorSpriteProperties]()
+  /** Every valid code (eight 0/1 flags, from top clockwise via left), decoded once: there are only 256. */
+  private val byCode: Map[String, FloorSpriteProperties] = (0 until 256).map { bits =>
+    val code = (7 to 0 by -1).map(bit => if ((bits >> bit) & 1) == 1 then '1' else '0').mkString
+    code -> FloorSpriteProperties(
+      isFreeTop = code.charAt(0) == '1',
+      isFreeTopLeft = code.charAt(1) == '1',
+      isFreeLeft = code.charAt(2) == '1',
+      isFreeBottomLeft = code.charAt(3) == '1',
+      isFreeBottom = code.charAt(4) == '1',
+      isFreeBottomRight = code.charAt(5) == '1',
+      isFreeRight = code.charAt(6) == '1',
+      isFreeTopRight = code.charAt(7) == '1')
+  }.toMap
 
-  def apply(str: String): Option[FloorSpriteProperties] = {
-    if (!objCache.contains(str)) {
-      val res =
-        if (str.length() != 8 || !"[01]*".r.matches(str)) Option.empty
-        else Some(FloorSpriteProperties(
-          isFreeTop = str.charAt(0) == '1',
-          isFreeTopLeft = str.charAt(1) == '1',
-          isFreeLeft = str.charAt(2) == '1',
-          isFreeBottomLeft = str.charAt(3) == '1',
-          isFreeBottom = str.charAt(4) == '1',
-          isFreeBottomRight = str.charAt(5) == '1',
-          isFreeRight = str.charAt(6) == '1',
-          isFreeTopRight = str.charAt(7) == '1'
-        ))
-      res.foreach(objCache.put(str, _))
-    }
-    objCache.get(str)
-
-  }
+  def apply(str: String): Option[FloorSpriteProperties] = byCode.get(str)
 
 
 }

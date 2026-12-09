@@ -1,0 +1,118 @@
+# Language maps
+
+Authored text and code live in `resources/languageMaps/eva/<group>/map-<language>.json`.
+An entry's value declares how it is shown, so workbooks name only its ID
+(`<group>/<key>`); [AuthoredLanguageMapsSpec](../modules/core/jvm/src/test/scala/it/evadid/core/datastructures/language/AuthoredLanguageMapsSpec.scala)
+rejects malformed values.
+
+## Authoring
+
+```json
+{
+  "title": "Plain text, as most entries are",
+  "intro": {"markdown": "Do **this** exercise"},
+  "credits": {"html": "<a href=\"…\">Source</a>"},
+  "progress": {"template": "Passed _ / _ tests"},
+  "tower": {"image": "monks/tower.png"},
+  "caesar": {"code": {"Python": ["def shift(c, k):", "    …"], "JavaScript": "function shift(c, k) { … }"}}
+}
+```
+
+- An object has exactly one key naming its kind; programming-language names are
+  case-insensitive, code is a string or an array of lines.
+- `map-universal.json` holds entries that do not depend on the human language, such
+  as code without comments. A language's own entry overrides them, also for a
+  single programming language (a German Python variant with German comments).
+- A template's runs of underscores are filled in order by the caller's values.
+- An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
+  resources.
+- Plain text is shown literally; use `markdown` for emphasis, inline code or code
+  blocks, and `code` for programs (a Java-only program lists only `Java`).
+
+## Interaction editor labels
+
+All labels of interaction editors and their parts (Eva, block, Java and Python
+editors, step panels, QR, sorting, matching, mail, …) are entries
+`<Editor>-<Key>` of the one `interactionEditor` group, e.g.
+`interactionEditor/MailEditor-Send`. Code names them only through
+[InteractionEditorLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/InteractionEditorLabel.scala)
+(`InteractionEditorLabel.MailEditor("Send")`); labels several editors share use
+`Editor-…`. Each key is a literal where the label is defined (a label object's
+`val`, an enum case's parameter, a labels holder's field), never computed from
+case names, and travels as a `LanguageMapContentId`, not a key string. Workbook
+content stays in the workbook's group.
+
+Group directories and workbook keys are camelCase (`monksWorkbook/cardStoryOrderItem0`); lookup ignores case,
+so this is for readability. Keys say what they hold (`sec2Ex1Instr3`, `towerTallyColumn0`) and, where a
+factory builds them, follow one rule there: Monks derives a task's keys from a descriptive stem while its
+element ID stays, and texts of the original compression edition are `source<DottedPath>`
+(`CompressionExperimentView.sourceKey`).
+
+The workbook chrome (navigation, jump rail, user menu, the shared feedback panel
+and status icons) has its labels in `basic`, grouped the same way by component:
+`basic/JumpRail-ToNextOpen`, named through
+[WorkbookLabel](../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/WorkbookLabel.scala).
+[ui-label-keys.test.mjs](../tools/dev/ui-label-keys.test.mjs) checks for both maps,
+by these `<Enum>.<Part>("<Key>")` constructions, that every named label exists in
+German, English and Danish and that every entry is named.
+
+## Model
+
+[LanguageMapContent](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMapContent.scala)
+is text (`Plain`, `Template`, `Markdown`, `Html`), an image or code for one programming
+language; its JSON is the authored vocabulary above. Files are read into
+[ParsedTriples](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/serialization/abstractions/ParsedTriples.scala)
+of `LanguageMapEntry(contentId, LanguageScope, content)`; later sources replace
+entries with the same content ID, human-language scope and programming language.
+
+[LanguageMap\[K\]](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageMap.scala)
+is a list of scoped entries. A [LanguageScope](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageScope.scala)
+names one language of a dimension or `AllLanguages`; a specific entry beats a
+language-independent one. In-code maps use the same structure (`universalMap`,
+`mapBasedLanguageMap`).
+
+The viewer's [LanguageSelection](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageSelection.scala)
+holds one human and one programming language. [LanguageKey](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageKey.scala)
+orders the keys tried for it: human maps try the selected language, then English;
+authored maps are keyed by `HumanAndProgrammingLanguage` and try every human
+candidate for the selected programming language before Python. A new dimension adds
+a selection field, a key type and its `LanguageKey`.
+
+## Selection and display
+
+- `WorkbookMetadata.languages` is a [LanguageConfig](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/LanguageConfig.scala):
+  offered human and programming languages and optional defaults (programming
+  fields are omitted for other subjects). Opening a workbook selects, per
+  dimension, its default, else the current language if offered, else English or
+  Python if offered, else its first language. The selection is page state only.
+- `HomepageControl.programmingLanguage` is the shared programming-language `Var`.
+  Every [CodeView](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/CodeView.scala)
+  shows tabs that set it, and the Eva editor converts the answer to it and sets it
+  from its own tabs, so one choice applies everywhere. Both use the shared
+  `HtmlTabbedElement` with a `ProgrammingLanguageTab` (icon and untranslated name).
+- Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
+  `textSignal(id)` (`textSignal(id, values)` fills a template).
+- [LanguageMapContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/LanguageMapContentView.scala)
+  is the **only** pipeline that renders content blocks (`ContentDisplay`, choice
+  options, …): text in its format, images as an `HtmlImageElement`, code in a
+  `CodeView` whose tabs list the languages the entry has code for. Renderers call
+  it with a content ID or `WorkbookContent` and never convert content themselves;
+  a new content kind is added there. Short labels inside controls (legends, table
+  cells) use `InlineMarkdown`.
+- Language tabs (`CodeView`, the Eva editor) appear only when there is a choice:
+  a single language shows no tab list (`HtmlTabbedElement.tabListIfChoice`).
+- `CodeView` shows Snap! as the block preview and other languages as read-only,
+  light CodeMirror; `CodeView.selectedProgram` converts an exercise's answer
+  asynchronously to the chosen language if the exercise offers it, else to its
+  first language.
+- Large programs are never previewed whole. [ProgramEntryPoint](../modules/core/shared/src/main/scala/it/evadid/vm/editing/text/ProgramEntryPoint.scala)
+  decides per language where a program starts: Java's `main` method, else its
+  main class; Python's `main` function, else the module code; Snap!'s
+  green-flag scripts. Previews show that part, and the Java and Python editors
+  open there; no other code chooses it.
+- Tests pinning such rules (where an editor opens, fallback orders) carry the munit tag
+  `DesignDecision`; change them deliberately with the rule (see
+  [where tests belong](../AGENTS.md#where-tests-belong)).
+
+The test workbook's “Code in several programming languages” section shows a
+Caesar cipher in each language.

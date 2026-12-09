@@ -10,7 +10,7 @@ class SnapLanguageSpec extends FunSuite {
   test("every workbook language maps to its bundled Snap locale") {
     val expected = Map[HumanLanguage, String](English -> "en", German -> "de", French -> "fr",
       Ukrainian -> "ua", Russian -> "ru", Turkish -> "tr", Danish -> "dk", Spanish -> "es")
-    assertEquals(expected.keySet, humanLanguages)
+    assertEquals(expected.keySet, humanLanguages.toSet)
     expected.foreach { (language, code) => assertEquals(Snap.languageCode(language), code) }
   }
 

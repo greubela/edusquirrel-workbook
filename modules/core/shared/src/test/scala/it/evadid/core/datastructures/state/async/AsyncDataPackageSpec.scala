@@ -1,8 +1,8 @@
 package it.evadid.core.datastructures.state.async
 
+import it.evadid.core.datastructures.state.observable.ObservableValueImpl
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
-import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import upickle.default.{read, write}
@@ -61,6 +61,43 @@ class AsyncDataPackageSpec extends FunSuite {
     }
   }
 
+  private class TrackedStates(initial: AsyncDataState[String, Int])
+    extends ObservableValueImpl[AsyncDataState[String, Int]](Some(initial)) {
+    def observerCount: Int = observers.size
+  }
+
+  test("AsyncState releases its observer after synchronous replay of success or failure") {
+    List[AsyncDataState[String, Int]](AsyncDataSuccess(3), AsyncDataFailed(Exception("offline"), Some("details"))).foreach { initial =>
+      val source = new TrackedStates(initial)
+      val value = AsyncState(source)
+      assert(value.futureFirstState.value.exists(_.get == initial))
+      assertEquals(source.observerCount, 0)
+    }
+  }
+
+  test("AsyncState ignores loading updates and releases its observer after completion") {
+    val source = new TrackedStates(AsyncDataLoading())
+    val value = AsyncState(source)
+    assertEquals(source.observerCount, 1)
+    source.onNewValueArrived(scala.util.Success(AsyncDataLoading()))
+    assert(!value.futureFirstState.isCompleted)
+    source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(5)))
+    assertEquals(source.observerCount, 0)
+    source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(6)))
+    assertEquals(value.futureFirstState.value.map(_.get.value), Some(Some(5)))
+    assertEquals(value.stateNow().value, Some(6))
+  }
+
+  test("AsyncState completion cleanup is safe when a callback immediately publishes another state") {
+    val source = new TrackedStates(AsyncDataLoading())
+    val value = AsyncState(source)
+    value.futureFirstState.foreach(_ => source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(2))))(using ExecutionContext.parasitic)
+    source.onNewValueArrived(scala.util.Success(AsyncDataSuccess(1)))
+    assertEquals(source.observerCount, 0)
+    assertEquals(value.futureFirstState.value.map(_.get.value), Some(Some(1)))
+    assertEquals(value.stateNow().value, Some(2))
+  }
+
   test("AsyncFuture exposes loading state and preserves failure metadata") {
     val pending = Promise[Either[FailureInfo[String], Int]]()
     val value = AsyncFuture(pending.future)
@@ -87,6 +124,28 @@ class AsyncDataPackageSpec extends FunSuite {
     }
   }
 
+  test("AsyncFuture mapping waits for the mapper and preserves upstream failure data") {
+    val entered = Promise[Unit]()
+    val completed = Promise[Int]()
+    val mapped = AsyncFuture[String, Int](Future.successful(Right(1))).mapAsync { _ =>
+      entered.success(())
+      completed.future
+    }
+    entered.future.flatMap { _ =>
+      assert(!mapped.futureFirstState.isCompleted)
+      completed.success(7)
+      mapped.futureFirstValue.flatMap { result =>
+        assertEquals(result, 7)
+        val skipped = AsyncFuture[String, Int](Future.successful(Left(FailureInfo(Exception("offline"), Some("context")))))
+          .mapAsync[Int](_ => throw AssertionError("Mapper must not run on upstream failure"))
+        skipped.futureFirstState.map { state =>
+          assertEquals(state.failure.get.data, Some("context"))
+          assert(state.failure.get.error.msg.contains("offline"))
+        }
+      }
+    }
+  }
+
   test("AsyncValue asynchronous mapping and recovery publish results") {
     val value = AsyncValue[String, Int](AsyncDataSuccess(3))
     value.mapAsync(n => Future.successful(n * 2)).futureFirstValue.flatMap { mapped =>
@@ -101,51 +160,6 @@ class AsyncDataPackageSpec extends FunSuite {
     value.mapAsync[Int](_ => throw new IllegalStateException("mapping failed")).futureFirstState.map { failed =>
       assert(failed.failure.get.error.msg.contains("mapping failed"))
     }
-  }
-
-  test("combined async values propagate success and failures") {
-    val a = AsyncValue[String, Int](AsyncDataSuccess(2))
-    val b = AsyncValue[String, String](AsyncDataSuccess("value"))
-    a.combineIgnoreErrorData(b).futureFirstValue.flatMap { pair =>
-      assertEquals(pair, (2, "value"))
-      val failure = AsyncValue[String, Int](AsyncDataFailed(new IllegalStateException("bad")))
-      failure.combineIgnoreErrorData(b).futureFirstState.map { state =>
-        assert(state.failure.get.error.msg.contains("Left Element"))
-      }
-    }
-  }
-
-  test("FailureInfo maps optional metadata while retaining its serialized cause") {
-    val error = SerializedException("bad input")
-    val info = FailureInfo(error, Some("details"))
-    assertEquals(info.map(_.length).data, Some(7))
-    assertEquals(info.map(_.length).error, error)
-    assertEquals(FailureInfo[String](error, None).map(_.length).data, None)
-    val restored = read[FailureInfo[String]](write(info))
-    assertEquals(restored.error.msg, "bad input")
-    assertEquals(restored.data, Some("details"))
-    assertEquals(write(restored), write(info))
-  }
-
-  test("sealed async states and value models have default codecs") {
-    val states: List[AsyncDataState[String, Int]] = List(AsyncDataLoading(), AsyncDataSuccess(4),
-      AsyncDataFailed(new IllegalArgumentException("bad"), Some("details")))
-    states.foreach { state =>
-      val restored = read[AsyncDataState[String, Int]](write(state))
-      assertEquals(restored.loadingSince, state.loadingSince)
-      assertEquals(restored.isLoading, state.isLoading)
-      assertEquals(restored.value, state.value)
-      assertEquals(restored.failure.map(_.data), state.failure.map(_.data))
-      assertEquals(write(restored), write(state))
-    }
-    val value = AsyncValue[String, Int](AsyncDataSuccess(4))
-    assertEquals(read[AsyncValue[String, Int]](write(value)).stateNow().value, Some(4))
-  }
-  test("loading-state codecs always persist their creation time") {
-    val state = AsyncDataLoading[String, Int]()
-    val json = write[AsyncDataState[String, Int]](state)
-    assert(ujson.read(json).obj.contains("startedAt"))
-    assertEquals(read[AsyncDataState[String, Int]](json).loadingSince, state.loadingSince)
   }
 
   test("ignore-error recovery converts throwing and failed callbacks into finished failures") {
@@ -165,6 +179,60 @@ class AsyncDataPackageSpec extends FunSuite {
     untouched.futureFirstValue.zip(recovered.futureFirstValue).map { (first, second) =>
       assertEquals(first, 4)
       assertEquals(second, 9)
+    }
+  }
+
+  test("AsyncData mappings serialize inputs even when a later result is already available") {
+    val source = State[AsyncDataState[String, Int]](AsyncDataSuccess(1))
+    val first = Promise[Int]()
+    val second = Promise[Int]()
+    val secondStarted = Promise[Unit]()
+    val mapped = AsyncState(source.observable).mapAsync { value =>
+      if value == 1 then first.future else { secondStarted.success(()); second.future }
+    }
+    val latest = Promise[Int]()
+    mapped.observeLoadedValues.addObserver(value => if value == 20 then latest.trySuccess(value))
+    source.set(AsyncDataSuccess(2))
+    assert(!secondStarted.isCompleted)
+    second.success(20)
+    first.success(10)
+    mapped.futureFirstValue.zip(latest.future).map { (initial, last) =>
+      assertEquals(initial, 10)
+      assertEquals(last, 20)
+      assertEquals(mapped.stateNow().value, Some(20))
+    }
+  }
+
+  test("a failed asynchronous mapping does not block later source values") {
+    val source = State[AsyncDataState[String, Int]](AsyncDataSuccess(1))
+    val first = Promise[Int]()
+    val mapped = AsyncState(source.observable).mapAsync(value => if value == 1 then first.future else Future.successful(value))
+    val latest = mapped.observeLoadedValues.currentValueOrWaitForUpdate
+    source.set(AsyncDataSuccess(2))
+    first.failure(new IllegalStateException("mapping failed"))
+    mapped.futureFirstState.zip(latest).map { (initial, last) =>
+      assert(initial.failure.get.error.msg.contains("mapping failed"))
+      assertEquals(last, 2)
+      assertEquals(mapped.stateNow().value, Some(2))
+    }
+  }
+
+  test("ignore-error recovery follows source order and retains the last result across loading") {
+    val source = State[AsyncDataState[String, Int]](AsyncDataFailed(Exception("offline")))
+    val pending = Promise[AsyncDataStateFinished[String, Int]]()
+    val recovered = AsyncState(source.observable).recoverOnErrorIgnoreError(_ => pending.future)
+    val latest = Promise[Int]()
+    recovered.observeLoadedValues.addObserver(value => if value == 3 then latest.trySuccess(value))
+    source.set(AsyncDataSuccess(2))
+    source.set(AsyncDataLoading())
+    source.set(AsyncDataSuccess(3))
+    assert(recovered.stateNow().isLoading)
+    pending.success(AsyncDataSuccess(1))
+    recovered.futureFirstValue.zip(latest.future).map { (initial, last) =>
+      assertEquals(initial, 1)
+      assertEquals(last, 3)
+      source.set(AsyncDataLoading())
+      assertEquals(recovered.stateNow().value, Some(3))
     }
   }
 

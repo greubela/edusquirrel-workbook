@@ -1,48 +1,56 @@
 # Worker execution backend
 
 `client.js` owns the GUI; `worker.js` runs `WebWorkerBackendServer` and dispatches
-through `WorkerCommandHandler`. CPU work stays on the worker's event loop.
-A main-thread `Future` does not provide parallelism, and simultaneous CPU jobs
-require separate workers.
+through `WorkerCommandHandler`. CPU work stays on the worker's event loop;
+simultaneous CPU jobs require separate workers.
 
 The shared `WorkerExecutionProtocol` correlates typed commands and responses by
-request ID, preserving errors, timestamps and logs. `WebWorkerExecutionClient`
+request ID, preserving errors, timestamps and logs. Before its response, a request may receive `Progress`
+updates its command reports ([progress](execution-clients.md#progress-before-the-result)). `WebWorkerExecutionClient`
 implements `ExecutionClient`; transport errors, crashes, timeouts and closure fail
 pending requests. A timeout terminates the worker. Obtain a new client afterwards;
 execution never silently falls back to the GUI thread.
 
-`fullInfo.defaults.workerBackendExecutor` claims a preheated worker or creates one
+`fullInfo.defaults.workerExecuter` claims a preheated worker or creates one
 on demand. The HTTP backend remains available as `backendExecutor`. See
 [startup loading](browser-startup-loading.md) for pool configuration and
 [execution clients](execution-clients.md) for command definitions and backend selection.
 
 ```scala
-WorkerCommands.parseSnapXml.sendCommandTo(
-  fullInfo.defaults.workerBackendExecutor,
-  WorkerCommands.ParseSnapXmlRequest(xml, "block")
-).map(_.result)
+import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import scala.concurrent.{ExecutionContext, Future}
+
+def parseBlocks(fullInfo: FullInfo, xml: String)
+    (using ExecutionContext): Future[Seq[SnapScalaModel.Element]] =
+  WorkerCommands.parseSnapXml.sendCommandTo(
+    fullInfo.defaults.workerExecuter, WorkerCommands.ParseSnapXmlRequest(xml, "block")
+  ).map(_.result)
 ```
 
 ## Python and supported jobs
 
 Command factories live in `WorkerCommands`; registration belongs to
-`WorkerCommandHandler`. Jobs include health, Snap XML parsing, Python flowchart
-analysis, QR calculation and Python execution. DOM-dependent work stays on the client.
+`WorkerCommandHandler`. Jobs include health, Snap XML parsing, Python and Java flowchart
+analysis, static program analysis, QR calculation and Python execution. DOM-dependent
+work stays on the client. Eva's console and static drawings use these jobs as described
+in [program analysis and execution](program-analysis-and-execution.md).
 
-Snap, Java and feedback share core JS’s `PythonExecutionClient`, while owning
-separate interpreter lifetimes. The Pyodide facade also supports direct main-thread
+Legacy feedback uses core JS’s `PythonExecutionClient` with its own interpreter lifetime. The Pyodide facade also supports direct main-thread
 execution through `createInstance()`; its loader selects browser scripts or classic
 worker imports for the current context. CPU-intensive work belongs in a worker.
 Requests supply JSON
 context and callback method names; results contain a JSON-compatible value,
-stdout/stderr and recorded callback operations. Packages load before execution.
+the ordered console log (`stdout`/`stderr` derive from it) and recorded callback operations. Packages load before execution.
 Python jobs queue per worker so globals, callbacks and output cannot mix.
 
 ```scala
-WorkerCommands.runPython.sendCommandTo(
-  fullInfo.defaults.workerBackendExecutor,
-  WorkerCommands.RunPythonRequest("print('Hello')\n6 * 7")
-).map(_.result) // value = 42, stdout = "Hello\n"
+def pythonExample(fullInfo: FullInfo)
+    (using ExecutionContext): Future[WorkerCommands.RunPythonResult] =
+  WorkerCommands.runPython.sendCommandTo(
+    fullInfo.defaults.workerExecuter, WorkerCommands.RunPythonRequest("print('Hello')\n6 * 7")
+  ).map(_.result) // value = 42, stdout = "Hello\n"
 ```
 
 `resetGlobals` defaults to true; false retains variables between jobs. Imported

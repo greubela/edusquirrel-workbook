@@ -4,22 +4,21 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.webElements.editor.code.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.util.logging.Logger
-import it.evadid.workbook.elements.interactionElements.codeTaskToggle.{AdvancedCodeCheckResult, AdvancedCodeRequirement}
-import upickle.default.*
+import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeCheckResult, AdvancedCodeRequirement}
 
 /** Fill-in-the-blank style code editor with TODO legend and requirement checking. */
 object FillInCodeEditor {
 
-  private sealed trait FeedbackState derives ReadWriter
+  private sealed trait FeedbackState
 
   private object FeedbackState {
     case object Hidden extends FeedbackState
 
-    case class Success(messageId: LanguageMapContentId) extends FeedbackState derives ReadWriter
+    case class Success(messageId: LanguageMapContentId) extends FeedbackState
 
-    case class Incomplete(introId: LanguageMapContentId, hintIds: List[LanguageMapContentId]) extends FeedbackState derives ReadWriter
+    case class Incomplete(introId: LanguageMapContentId, hintIds: Seq[LanguageMapContentId]) extends FeedbackState
   }
 
   def apply(
@@ -27,6 +26,7 @@ object FillInCodeEditor {
              codeState: Var[String],
              resetTemplate: String,
              title: Signal[String],
+             loadingLabel: Signal[String],
              todoLegend: Signal[String],
              checkButtonLabel: Signal[String],
              resetButtonLabel: Signal[String],
@@ -35,7 +35,7 @@ object FillInCodeEditor {
              resetConfirmNo: Signal[String],
              incompleteIntroId: LanguageMapContentId,
              successMessageId: LanguageMapContentId,
-             requirements: List[AdvancedCodeRequirement],
+             requirements: Seq[AdvancedCodeRequirement],
              resolveText: LanguageMapContentId => Signal[String],
              language: ProgrammingLanguage = AppLanguage.C
            ): HtmlElement = {
@@ -60,13 +60,14 @@ object FillInCodeEditor {
         cls := "fill-in-code-editor__toolbar",
         button(
           cls := "fill-in-code-editor__reset-btn",
-          text <-- resetButtonLabel,
+          it.evadid.homepage.webElements.basic.UiIcon.Reset.element,
+          span(text <-- resetButtonLabel),
           onClick --> { _ => confirmOpen.set(true) }
         )
       ),
       div(
         cls := "fill-in-code-editor__mirror",
-        CodeMirrorEditor(logger, codeState, language).getDomElement()
+        CodeMirrorEditor(logger, codeState, language, loadingLabel).getDomElement()
       ),
       button(
         cls := "btn-check",
@@ -84,12 +85,12 @@ object FillInCodeEditor {
       ),
       div(
         cls := "reorder-feedback",
-        cls.toggle("mode-hidden") <-- feedbackVar.signal.map(_ == FeedbackState.Hidden),
-        cls.toggle("reorder-feedback--success") <-- feedbackVar.signal.map {
+        cls("mode-hidden") <-- feedbackVar.signal.map(_ == FeedbackState.Hidden),
+        cls("reorder-feedback--success") <-- feedbackVar.signal.map {
           case FeedbackState.Success(_) => true
           case _ => false
         },
-        cls.toggle("reorder-feedback--incomplete") <-- feedbackVar.signal.map {
+        cls("reorder-feedback--incomplete") <-- feedbackVar.signal.map {
           case FeedbackState.Incomplete(_, _) => true
           case _ => false
         },
@@ -107,7 +108,7 @@ object FillInCodeEditor {
       ),
       div(
         cls := "sorting-error-popup",
-        cls.toggle("is-visible") <-- confirmOpen.signal,
+        cls("is-visible") <-- confirmOpen.signal,
         div(
           cls := "sorting-error-popup__content",
           p(text <-- resetConfirmMessage),

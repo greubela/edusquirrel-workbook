@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.workbook.elements.display.ResourceLocation
+
 import it.evadid.core.datastructures.file.*
 import it.evadid.core.datastructures.file.CopyrightInfo.unknownCopyrightInfo
 import it.evadid.homepage.control.change.HomepageContentControl.HomepageFileFactory
@@ -7,8 +9,6 @@ import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRAT
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.util.logging.Logger
 import it.evadid.util.{DownloadToDisc, FetchFromRemote, FileFactory, PostToRemote}
-import it.evadid.workbook.abstractions.TypeOfTextDisplay
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.URL_RELATIVE_TO_WORKBOOK_RESOURCES
 import org.scalajs.dom
 import org.scalajs.dom.URL
 
@@ -53,19 +53,10 @@ object HomepageContentControl {
       fromUrl(url, copyrightInfo)
     }
 
-    def resolveFromTypeAndLanguageMapContent(howToResolveUrl: TypeOfTextDisplay, src: String): FileDescription = {
-      howToResolveUrl.match {
-        case TypeOfTextDisplay.URL_RELATIVE_TO_TECHNICAL_RESOURCES => relativeToTechnicalResources(src)
-        case URL_RELATIVE_TO_WORKBOOK_RESOURCES => relativeToTechnicalResources("/workbookresources/" + src)
-        case TypeOfTextDisplay.URL_ABSOLUTE => fromUrl(URL(src))
-        case _ => throw new IllegalArgumentException(s"URL cannot be resolved with type ${howToResolveUrl}")
-      }
-    }
-
-    def onBackendServer(pathRelativeToBackendServer: String): FileDescription = {
-      val toAdd = if (pathRelativeToBackendServer.startsWith("/")) pathRelativeToBackendServer else "/" + pathRelativeToBackendServer
-      val urlStr = "https://" + fullInfo.defaults.defaultBackend.backendDomain + toAdd
-      fromUrl(URL(urlStr))
+    def resolve(location: ResourceLocation, path: String): FileDescription = location match {
+      case ResourceLocation.TechnicalResources => relativeToTechnicalResources(path)
+      case ResourceLocation.WorkbookResources => relativeToTechnicalResources("/workbookresources/" + path)
+      case ResourceLocation.Absolute => fromUrl(URL(path))
     }
   }
 

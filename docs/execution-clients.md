@@ -12,7 +12,7 @@ request correlation, typed decoding, pooling and failure cleanup.
 | --- | --- | --- |
 | `LocalExecutionClient` | Calling process/event loop | Small shared calculations; handlers already running on the JVM server |
 | `RemoteExecutionClient` via `fullInfo.defaults.backendExecutor` | HTTP/JVM backend | Database, accounts and other server-only services |
-| `WebWorkerExecutionClient` via `fullInfo.defaults.workerBackendExecutor` | Dedicated browser worker | Registered DOM-independent CPU jobs without occupying the GUI event loop |
+| `WebWorkerExecutionClient` via `fullInfo.defaults.workerExecuter` | Dedicated browser worker | Registered DOM-independent CPU jobs without occupying the GUI event loop |
 | `ExecutionClientPool` | Delegates to its member clients | Combining supported command handlers or executors |
 
 A Scala.js `Future` on the main execution context is asynchronous scheduling, not
@@ -21,8 +21,10 @@ locally. A worker has a separate event loop and cannot access the document, Lami
 or client UI services. A JVM backend can access only the services installed there.
 Choosing an executor does not automatically make an arbitrary command supported.
 
-The HTTP executor uses the current signed token, including the restored login
-when available; credentials are not transferred to the generic worker. Do not
+`backendExecutor` captures the current signed token when the client is created.
+Use `backendExecutorWithCredentials(token)` to bind a specific session; outstanding
+requests keep that token after a user switch. Credentials are not transferred to
+the generic worker. Do not
 substitute worker/local execution for commands requiring server authorization.
 
 ## Define a typed command
@@ -51,30 +53,69 @@ which can be `ExecutionSuccess` or `ExecutionFailure`. The wire response is
 `ExecutionClientResponse`, with serialized result/exception, timestamps and logs.
 Keep request and response codecs available on both sides of the transport.
 
-For HTTP execution, register the handler in the appropriate authenticated or
+## Progress before the result
+
+A command may report updates before its result through an
+[`ExecutionProgress`](../modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionProgress.scala):
+handlers built with `toReportingLocalExecutionClient` receive one, and callers pass one to `sendCommandTo` or
+`executeResponse` (default: ignored). Pools and routers pass it on; the worker posts each update as a
+`WorkerExecutionProtocol.Progress` of the request before its `Response`; the HTTP backend drops updates. A result
+must therefore never depend on its progress.
+
+```scala
+import it.evadid.distribution.command.ExecutionProgress
+val counting = ExecutionCommandFactory[Int, Int]("example.count")
+val local = counting.toReportingLocalExecutionClient((to, _, progress) => {
+  (1 to to).foreach(progress.send(_))
+  Future.successful(to)
+})
+counting.sendCommandTo(local, 3, progress = ExecutionProgress.of[Int](println)) // prints 1, 2, 3
+```
+
+Register transport factories in `ExecutionCommandFactory.knownCommands`. For HTTP
+execution, register the handler in the appropriate authenticated or
 public server command pool. For generic worker execution, register it in
 `WorkerCommandHandler` and advertise the name in `WorkerCommands.supportedCommands`.
 Declaring a factory alone does not register a remote handler.
 
-## Call an existing worker job
+## Call a backend command
 
-Inside a client component that is supplied a `FullInfo` context:
+Server-only services use `fullInfo.defaults.backendExecutor`. Example: mail the
+logged-in user a generated file and an uploaded one (`SendMailRequest` in
+[`MailCommands`](../modules/core/shared/src/main/scala/it/evadid/distribution/commandTypes/MailCommands.scala)):
 
 ```scala
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.core.datastructures.file.{CopyrightInfo, NamedDataFileDescription}
+import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse, sendMailCommand}
 import it.evadid.homepage.control.model.FullInfo
+import org.scalajs.dom
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 
-def workerHealth(fullInfo: FullInfo): Future[WorkerCommands.HealthResult] =
-  WorkerCommands.health
-    .sendCommandTo(fullInfo.defaults.workerBackendExecutor, WorkerCommands.HealthRequest())
-    .map(_.result)
+def mailAnswersToMe(fullInfo: FullInfo, answersCsv: String, picked: dom.File): Future[SendMailResponse] =
+  fullInfo.current.userInfo.map(_.user.mail) match {
+    case None => Future.failed(IllegalStateException("Log in to receive the mail."))
+    case Some(ownMail) =>
+      val answers = NamedDataFileDescription("answers.csv", answersCsv.getBytes("UTF-8"),
+        CopyrightInfo.unknownCopyrightInfo, Some("text/csv;charset=utf-8"))
+      val request = fullInfo.contentControl.fileFactory.fromFile(picked).loadData()
+        .map(upload => SendMailRequest(ownMail, "Meine Antworten", "Im Anhang meine Antworten.", List(answers, upload)))
+      sendMailCommand.waitAndSendCommandTo(fullInfo.defaults.backendExecutor, request).map(_.result)
+  }
 ```
 
-See the [worker guide](worker-execution-backend.md) for supported jobs, Python
-runtime semantics and termination. DOM-dependent rendering stays in the client;
-choosing worker execution does not move an editor or grader there automatically.
+Mail requests are delivered only to the requester's own address, and the command
+body is limited to 100 MB (decoded). Each attachment travels as file name, declared media type,
+copyright and Base64 bytes, never its source location. Requests fail with an
+explicit message instead of falling back: nameless attachments (name `data:` URL
+content explicitly), names with control characters and invalid declared media
+types are rejected. Without a declared type, the type follows from the file name.
+
+## Call a worker job
+
+Worker jobs, their Python runtime semantics and examples are described in the
+[worker guide](worker-execution-backend.md). Choosing worker execution does not move
+DOM-dependent rendering, an editor or a grader there.
 
 ## Build and verify
 
@@ -86,7 +127,4 @@ sbt 'worker/testOnly *BackendWorkerTest'
 npm run test:workbooks -- worker-execution
 ```
 
-Serve both generated bundles through the repository's normal preview/deployment
-layout. The client reuses a Scala.js-startup-preheated worker or starts the generated
-worker bundle on first use. No silent fallback to main-thread execution occurs
-when a generic worker crashes or times out.
+Serve both generated bundles through the repository's normal preview/deployment layout.

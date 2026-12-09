@@ -1,0 +1,52 @@
+package it.evadid.homepage.webElements.editor.code.EvaEditor
+
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.homepage.webElements.editor.code.EditorMode
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
+import it.evadid.util.logging.Logger
+import it.evadid.vm.conversion.layer.StructurePath
+
+/** Everything a language editor receives from Eva besides the answer: the page environment, Eva's appearance,
+  * the last failed conversion, which editors mark in their source, the latest conversion analysis of what a forced
+  * commit writes ([[EvaCommitControls]]), whose reading changes the structure editors note in their gutters and class
+  * diagram, and the requests to commit drafts (before a language switch, grading or running). `runMain` runs the answer
+  * from one of its main methods, chosen in an editor by its green flag, and shows the run; none without a way to run it.
+  * `run` is whether what running executes (the answer as committing the drafts first writes it) can run
+  * ([[ProgramRunState]]): Run, the green flags and `runMain` follow it. `analyzer` is Eva's, which its editors share.
+  * `languageSwitches` are Eva's tab switches by language, each showing the answer in that language with a definition
+  * selected ([[EditorMode.switchLanguageCallback]]), read when an editor is created; `target` is the language and
+  * definition the last such switch chose.
+  */
+final case class EvaEditorContext(
+    environment: EvaEditorEnvironment,
+    appearance: EditorAppearance,
+    conversionMarker: Signal[Option[EvaConversionFailure]],
+    conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
+    commitRequests: EventStream[Unit] = EventStream.empty,
+    runMain: Option[StructurePath => Unit] = None,
+    run: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    languageSwitches: () => Map[ProgrammingLanguage, StructurePath => Unit] = () => Map.empty,
+    target: Signal[Option[EvaEditorContext.ShownIn]] = Val(None)
+) {
+  /** How an editor Eva creates now is used: the page's mode with Eva's current tab switches. */
+  def mode: EditorMode = environment.mode.withSwitchLanguageCallback(languageSwitches())
+
+  def labels: EvaEditorLabels = environment.labels
+  def logger: Logger = environment.logger
+  def loading: Signal[String] = labels.loading
+
+  /** The failed conversion's location in a source editor, explained in the page language. */
+  def conversionDiagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
+    conversionMarker.combineWith(labels.conversion, environment.humanLanguage).map((failure, texts, human) =>
+      failure.toSeq.flatMap(value => CodeMirrorEditor.mark(value.error, texts.describe(value, human))))
+}
+
+object EvaEditorContext {
+  /** The answer shown in `language` with the definition `target` selected there (`StructurePath.program`: the whole
+    * program), as a language switch of [[EvaEditor.showLanguage]] chose.
+    */
+  final case class ShownIn(language: ProgrammingLanguage, target: StructurePath)
+}

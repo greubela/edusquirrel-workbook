@@ -1,5 +1,9 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.homepage.control.model.FullInfo
+
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.user.User.SingleAccessToken
@@ -14,7 +18,7 @@ import org.scalajs.dom.HTMLInputElement
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
 
-case class HtmlLoginElement() extends HtmlAppElement {
+case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   private given ExecutionContext = ExecutionContext.global
 
@@ -22,7 +26,8 @@ case class HtmlLoginElement() extends HtmlAppElement {
 
   private val loginSucceededPromise: Promise[AllUserInfo] = Promise()
 
-  private val savedUser = fullInfo.usageControl.tryParsingExistingUser().map(_.user)
+  // The last recognized user, also after an automatic login failed and its cached login was cleared.
+  private val savedUser = fullInfo.userSessionControl.loginIdentity.now()
   private val identity = new LoginIdentityState(
     savedUser.map(_.name).getOrElse(""), savedUser.map(_.mail).getOrElse(""))
   private val nameVar = identity.name
@@ -34,12 +39,12 @@ case class HtmlLoginElement() extends HtmlAppElement {
     def normalizedLevel: Int = math.max(0, math.min(5, level))
 
     val heading = normalizedLevel match {
-      case 0 => h1(text <-- laminarHelper.plaintextStringSignal(id))
-      case 1 => h2(text <-- laminarHelper.plaintextStringSignal(id))
-      case 2 => h3(text <-- laminarHelper.plaintextStringSignal(id))
-      case 3 => h4(text <-- laminarHelper.plaintextStringSignal(id))
-      case 4 => h5(text <-- laminarHelper.plaintextStringSignal(id))
-      case _ => h6(text <-- laminarHelper.plaintextStringSignal(id))
+      case 0 => h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId(id)))
+      case 1 => h2(text <-- fullInfo.signals.textSignal(LanguageMapContentId(id)))
+      case 2 => h3(text <-- fullInfo.signals.textSignal(LanguageMapContentId(id)))
+      case 3 => h4(text <-- fullInfo.signals.textSignal(LanguageMapContentId(id)))
+      case 4 => h5(text <-- fullInfo.signals.textSignal(LanguageMapContentId(id)))
+      case _ => h6(text <-- fullInfo.signals.textSignal(LanguageMapContentId(id)))
     }
     div(
       cls := s"container-title container-title-level-${normalizedLevel} structure-element title-login",
@@ -51,6 +56,13 @@ case class HtmlLoginElement() extends HtmlAppElement {
   lazy val domElement: Element = {
     div(
       cls := "container-login",
+      // An identity recognized after the page was built fills the fields unless the user has typed already.
+      fullInfo.userSessionControl.loginIdentity.signal.changes.collect { case Some(user) => user } --> { user =>
+        if nameVar.now().trim.isEmpty && emailVar.now().trim.isEmpty then {
+          identity.changeName(user.name)
+          identity.changeEmail(user.mail)
+        }
+      },
       div(
         cls := "container-login-section section-register",
         titleElement("login/titleLoginRegister", 1),
@@ -90,19 +102,19 @@ case class HtmlLoginElement() extends HtmlAppElement {
   }
 
 
-  private val onlineStartBody: List[Element] = {
+  private val onlineStartBody: Seq[Element] = {
     val action = new LoginActionState
-    List[Element](
+    Seq[Element](
       ul(
-        li(text <-- laminarHelper.plaintextStringSignal("login/onlineBenefit1")),
-        li(text <-- laminarHelper.plaintextStringSignal("login/onlineBenefit2")),
-        li(text <-- laminarHelper.plaintextStringSignal("login/onlineBenefit3")),
+        li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/onlineBenefit1"))),
+        li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/onlineBenefit2"))),
+        li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/onlineBenefit3"))),
       ),
 
       createTextInput(nameVar, "login/insertNamePlaceholder", identity.changeName),
       createEmailInput(emailVar, "login/enterMail"),
       actionButton("login/buttonRequestRegistration", action) {
-        action.run(fullInfo.usageControl.tryOnlineRegistration(nameVar.now(), emailVar.now()),
+        action.run(fullInfo.userSessionControl.tryOnlineRegistration(nameVar.now(), emailVar.now()),
           "login/statusRegistered", "login/errorRegistration")
       },
       actionStatus(action)
@@ -111,30 +123,30 @@ case class HtmlLoginElement() extends HtmlAppElement {
 
   // Start and Continue together (Insert Mail --> Insert Name or Token)
 
-  private val localStartBody: List[Element] = {
+  private val localStartBody: Seq[Element] = {
     List(
       ul(
-        li(text <-- laminarHelper.plaintextStringSignal("login/localBenefit1")),
-        li(text <-- laminarHelper.plaintextStringSignal("login/localBenefit2")),
-        li(text <-- laminarHelper.plaintextStringSignal("login/localBenefit3")),
+        li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/localBenefit1"))),
+        li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/localBenefit2"))),
+        li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/localBenefit3"))),
       ),
-      HtmlButtonElement.withTextLabel("login/buttonLocalLogin", _ => fullInfo.usageControl.tryLocalRegistration(None, None)).getDomElement()
+      HtmlButtonElement.withTextLabel(fullInfo, "login/buttonLocalLogin", _ => fullInfo.userSessionControl.tryLocalRegistration(None, None)).getDomElement()
     )
   }
 
-  private val localContinueBody: List[Element] = {
+  private val localContinueBody: Seq[Element] = {
 
-    val uploadInput: ReactiveHtmlElement[HTMLInputElement] = laminarHelper.sessionFileUploadInput(logger, loadedFile => fullInfo.usageControl.tryContinueWithSessionFile(loadedFile))
+    val uploadInput: ReactiveHtmlElement[HTMLInputElement] = laminarHelper(fullInfo).sessionFileUploadInput(logger, loadedFile => fullInfo.userSessionControl.tryContinueWithSessionFile(loadedFile))
 
     List(
       uploadInput,
-      HtmlButtonElement.withTextLabel("login/buttonLocalUpload", _ => uploadInput.ref.click()).getDomElement()
+      HtmlButtonElement.withTextLabel(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click()).getDomElement()
     )
   }
 
   private def createFileInput(): Element = {
     input(
-      label(text <-- laminarHelper.plaintextStringSignal("login/uploadFile")),
+      label(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/uploadFile"))),
       typ := "file"
     )
   }
@@ -142,8 +154,8 @@ case class HtmlLoginElement() extends HtmlAppElement {
   private def createTextInput(underlyingVar: Var[String], labelId: String, updateValue: String => Unit): Element = {
     input(
       cls := "login-name-input",
-      label(text <-- laminarHelper.plaintextStringSignal(labelId)),
-      placeholder <-- laminarHelper.plaintextStringSignal(labelId),
+      label(text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId))),
+      placeholder <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
       typ := "text",
       controlled(
         value <-- underlyingVar.signal,
@@ -156,8 +168,8 @@ case class HtmlLoginElement() extends HtmlAppElement {
   private def createEmailInput(underlyingVar: Var[String], labelId: String): Element = {
     input(
       cls := "login-email-input",
-      label(text <-- laminarHelper.plaintextStringSignal(labelId)),
-      placeholder <-- laminarHelper.plaintextStringSignal(labelId),
+      label(text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId))),
+      placeholder <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
       required := true,
       typ := "email",
       controlled(
@@ -168,7 +180,7 @@ case class HtmlLoginElement() extends HtmlAppElement {
   }
 
 
-  private val onlineContinueBody: List[Element] = {
+  private val onlineContinueBody: Seq[Element] = {
 
     val tokenVar = Var[String]("")
     val tokenInput = createTextInput(tokenVar, "login/insertTokenPlaceholder", tokenVar.set)
@@ -185,9 +197,10 @@ case class HtmlLoginElement() extends HtmlAppElement {
       createEmailInput(emailVar, "login/enterMail"),
       actionButton("login/buttonRequestToken", action) {
         action.run(
-          UserCommands.authMailCommand.sendCommandTo(fullInfo.defaults.backendExecutor,
+          UserCommands.authMailCommand.sendCommandTo(fullInfo.backendExecutor,
             AuthMailRequest(validatedEmail), Some(logger)).flatMap { response =>
             if (response.result.sent) Future.successful(())
+            else if (response.result.associatedUser.isEmpty) Future.failed(AuthenticationFailure("login/errorUnknownUser"))
             else Future.failed(AuthenticationFailure("login/errorTokenRequest"))
           }, "login/statusTokenSent", "login/errorTokenRequest")
       },
@@ -197,7 +210,7 @@ case class HtmlLoginElement() extends HtmlAppElement {
           val email = validatedEmail
           val token = tokenVar.now().trim
           if (token.isEmpty) Future.failed(AuthenticationFailure("login/errorTokenRequired"))
-          else fullInfo.usageControl.tryLoginWith(email, SingleAccessToken(token))
+          else fullInfo.userSessionControl.tryLoginWith(email, SingleAccessToken(token))
         }, "login/statusLoggedIn", "login/errorLogin")
       },
       actionStatus(action)
@@ -207,7 +220,7 @@ case class HtmlLoginElement() extends HtmlAppElement {
   private def actionButton(labelId: String, state: LoginActionState)(action: => Future[Unit]): Element =
     button(
       typ := "button",
-      text <-- laminarHelper.plaintextStringSignal(labelId),
+      text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
       disabled <-- state.pending.signal,
       onClick --> { _ => action }
     )
@@ -218,7 +231,7 @@ case class HtmlLoginElement() extends HtmlAppElement {
       cls("login-status-error") <-- state.failed.signal,
       role := "status",
       child.text <-- state.messageKey.signal.flatMapSwitch { key =>
-        if (key.isEmpty) Val("") else laminarHelper.plaintextStringSignal(key)
+        if (key.isEmpty) Val("") else fullInfo.signals.textSignal(LanguageMapContentId(key))
       }
     )
 

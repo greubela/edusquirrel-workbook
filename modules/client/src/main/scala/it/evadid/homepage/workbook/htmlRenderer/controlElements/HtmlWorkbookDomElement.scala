@@ -1,17 +1,22 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.workbook.abstractions.WorkbookLabel
+
+import it.evadid.homepage.control.model.FullInfo
+
+import it.evadid.workbook.session.AllWorkbookInfo
+import it.evadid.homepage.webElements.basic.PageScrollLock
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.Collapsible
 import com.raquo.laminar.keys.EventProp
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.AllUserInfo
-import it.evadid.homepage.control.model.AllWorkbookInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.workbook.abstractions.TypeOfTextDisplay.PLAINTEXT_UNDERSCORE_REPLACABLE
 import org.scalajs.dom
 import org.scalajs.dom.HTMLDivElement
 
-case class HtmlWorkbookDomElement() extends HtmlAppElement {
+case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   override def getDomElement(): Element = workbookDomElement
 
@@ -19,6 +24,9 @@ case class HtmlWorkbookDomElement() extends HtmlAppElement {
 
   private lazy val workbookDomElement: ReactiveHtmlElement[HTMLDivElement] = {
     div(
+      EventStream.periodic(10000).map(_ => fullInfo.interactions.sync.ensureSynced()) --> Observer.empty,
+      // A newly selected section is read from its top, however far the previous one was scrolled.
+      fullInfo.signals.activeSection.distinct.changes --> { _ => dom.window.scrollTo(0, 0) },
       cls := "workbook-app-shell",
       dialogElement,
       mainTag(
@@ -32,14 +40,16 @@ case class HtmlWorkbookDomElement() extends HtmlAppElement {
   // BODY
 
   private lazy val workbookBodyDomSignal: Signal[Element] = {
-    val workbookSignal = fullInfo.signals.workbook.distinct
+    val workbookSignal = fullInfo.signals.workbook.distinctByFn((previous, next) =>
+      previous == next && previous.zip(next).forall((a, b) => a.loadedWorkbook eq b.loadedWorkbook))
     val userSignal = fullInfo.signals.user.distinct
-    val watchSignal = workbookSignal.combineWith(userSignal)
+    // Construct the registry before any view asks for an interaction's reporters.
+    val watchSignal = workbookSignal.combineWith(userSignal, fullInfo.reporters.all)
 
     watchSignal.map {
-      case (None, _) => HtmlSelectWorkbookElement().getDomElement()
-      case (_, None) => HtmlLoginElement().getDomElement()
-      case (Some(workbookInfo), Some(userInfo)) => HtmlWorkbookBodyElement(workbookInfo, userInfo).getDomElement()
+      case (None, _, _) => HtmlSelectWorkbookElement(fullInfo).getDomElement()
+      case (_, None, _) => HtmlLoginElement(fullInfo).getDomElement()
+      case (Some(workbookInfo), Some(userInfo), _) => HtmlWorkbookBodyElement(fullInfo, workbookInfo, userInfo).getDomElement()
     }
   }
 
@@ -51,86 +61,91 @@ case class HtmlWorkbookDomElement() extends HtmlAppElement {
   lazy val privacyFooterStringSignal: Signal[String] = {
 
     fullInfo.signals.user.flatMapSwitch(allUserInfoOp => {
-      if (allUserInfoOp.isEmpty) laminarHelper.plaintextStringSignal("login/privacyFooterNoLogin")
+      if (allUserInfoOp.isEmpty) fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterNoLogin"))
       else if (!allUserInfoOp.get.config.isOnlineAccount) {
         val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
-        laminarHelper.contentIdStringSignal(
-          "login/privacyFooterLocalLogin",
-          PLAINTEXT_UNDERSCORE_REPLACABLE,
-          List(syncDest.mkString("(", ", ", ")"))
-        )
+        fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterLocalLogin"), List(syncDest.mkString("(", ", ", ")")))
       }
       else {
         val syncDest = allUserInfoOp.get.config.syncDestinations.map(_.syncDestination)
 
 
-        laminarHelper.contentIdStringSignal(
+        fullInfo.signals.textSignal(
           LanguageMapContentId("login/privacyFooterOnlineLogin"),
-          PLAINTEXT_UNDERSCORE_REPLACABLE,
-          List(syncDest.size.toString, syncDest.count(!_.isRemote) + "", syncDest.count(_.isRemote) + ""))
+          List(syncDest.size.toString, syncDest.count(!_.isRemote).toString, syncDest.count(_.isRemote).toString))
       }
     })
 
   }
 
-  private def createDomElement(bodyDom: Element): List[Element] = List(
+  /** The privacy notice can be closed with its cross; it shows again after a page reload. */
+  private lazy val privacyFooterClosed: Var[Boolean] = Var(false)
+
+  private def createDomElement(bodyDom: Element): Seq[Element] = List(
     div(
       cls := "workbook-header",
+      idAttr := navigation.bodyId,
       children <-- headerChildren
     ),
     bodyDom,
     footerTag(
       cls := "workbook-footer",
+      display <-- privacyFooterClosed.signal.map(closed => if closed then "none" else ""),
       div(
         cls := "workbook-footer-content",
-        span(text <-- privacyFooterStringSignal)
+        span(text <-- privacyFooterStringSignal),
+        button(
+          typ := "button",
+          cls := "workbook-footer-close",
+          aria.label <-- fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterClose")),
+          title <-- fullInfo.signals.textSignal(LanguageMapContentId("login/privacyFooterClose")),
+          "×",
+          onClick --> { _ => privacyFooterClosed.set(true) }
+        )
       )
     )
   )
 
 
-  lazy val headerChildren: Signal[List[Element]] = {
+  lazy val headerChildren: Signal[Seq[Element]] = {
     fullInfo.signals.workbook.combineWith(fullInfo.signals.user, collapsedSignal).map(
       (workbook, user, collapsed) => {
-        val always = List(
-          createTitleLine(workbook, user),
-          DropdownMenuControl(workbook, user).getDomElement(),
-        )
-        val section: List[Element] = if (collapsed || workbook.isEmpty || user.isEmpty) List() else List(SectionSelectionLine(workbook.get).getDomElement())
-        val language: List[Element] = if (collapsed) List() else List(LanguageSelectionLine().getDomElement())
-        always ++ language ++ section ++ List(createDomToggleButton())
+        // Collapsed, only the toggle remains, so the workbook gets the whole screen.
+        if (collapsed) List(createDomToggleButton())
+        else {
+          val section: Seq[Element] = if (workbook.isEmpty || user.isEmpty) List() else List(SectionSelectionLine(fullInfo, workbook.get).getDomElement())
+          List(createTitleLine(workbook, user), DropdownMenuControl(fullInfo, workbook, user).getDomElement(), LanguageSelectionLine(fullInfo).getDomElement()) ++
+            section ++ List(createDomToggleButton())
+        }
       })
 
   }
 
 
-  private def createDomToggleButton(): Element = div(
-    cls := "workbook-header-toggle",
-    onClick --> { _ => fullInfo.usageControl.changeDisplay(displayInfo => displayInfo.copy(collapsedNavigation = !displayInfo.collapsedNavigation)) },
-    span(
-      child <-- collapsedSignal.map { c =>
-        if (c) span(text <-- laminarHelper.plaintextStringSignal("basic/showHeader"))
-        else span(text <-- laminarHelper.plaintextStringSignal("basic/hideHeader"))
-      }
-    )
-  )
+  /** The navigation collapses to its toggle; the page's display settings keep the state. */
+  private lazy val navigation = new Collapsible(collapsedSignal.map(!_),
+    open => fullInfo.displayControl.updateDisplay(_.copy(collapsedNavigation = !open)))
+
+  private def createDomToggleButton(): Element = navigation.toggle(cls := "workbook-header-toggle",
+    span(child.text <-- collapsedSignal.combineWith(fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("ShowHeader")),
+      fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("HideHeader"))).map((collapsed, show, hide) => if collapsed then show else hide)))
 
   private def createTitleLine(workbook: Option[AllWorkbookInfo], user: Option[AllUserInfo]): Element = {
     if (workbook.isEmpty) {
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper.plaintextStringSignal("workbookSelection/title")),
+        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("workbookSelection/title"))),
       )
     }
     else if (user.isEmpty)
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper.plaintextStringSignal("login/titleLoginPage")),
+        h1(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/titleLoginPage"))),
       )
     else {
       div(
         cls := "workbook-title-line",
-        h1(text <-- laminarHelper.plaintextStringSignal(workbook.get.loadedWorkbook.metadata.workbookTitle)),
+        h1(text <-- fullInfo.signals.textSignal(workbook.get.loadedWorkbook.metadata.workbookTitle)),
       )
     }
   }
@@ -138,13 +153,13 @@ case class HtmlWorkbookDomElement() extends HtmlAppElement {
   // FULLSCREEN STUFF
 
 
-  private lazy val fullscreenActiveElementSignal: Signal[Option[HtmlAppElement]] = fullInfo.signals.currentDisplayInfo.map(_.fullscreenElement).distinct
+  private lazy val fullscreenActiveElementSignal: Signal[Option[HtmlAppElement]] = fullInfo.signals.display.map(_.fullscreenElement).distinct
 
   private val onCloseDialog = new EventProp[dom.Event]("close")
   private val onCancelDialog = new EventProp[dom.Event]("cancel")
 
   private def currentAllowsOutsideDismiss: Boolean =
-    fullInfo.signals.currentDisplayInfo.now().fullscreenElement match
+    fullInfo.signals.display.now().fullscreenElement match
       case Some(element) => element.dismissOnOutsideClick
       case _ => true
 
@@ -158,7 +173,7 @@ case class HtmlWorkbookDomElement() extends HtmlAppElement {
       onCancelDialog --> { ev =>
         if !currentAllowsOutsideDismiss then ev.preventDefault()
       },
-      laminarHelper.onClickedOutside { _ =>
+      laminarHelper(fullInfo).onClickedOutside { _ =>
         if currentAllowsOutsideDismiss then fullInfo.displayControl.closeFullscreen()
       },
       onMountCallback { ctx =>
@@ -170,6 +185,7 @@ case class HtmlWorkbookDomElement() extends HtmlAppElement {
           } else if (!isOpen && nativeDialog.open) {
             nativeDialog.close()
           }
+          if isOpen then PageScrollLock.hold(nativeDialog) else PageScrollLock.release(nativeDialog)
         }(using ctx.owner)
       },
       div(

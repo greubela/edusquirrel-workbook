@@ -1,0 +1,398 @@
+/* UmlStructureSelector: classes of a Java answer as UML boxes; every name, attribute and function of the program's
+   own classes is a button. Library and unknown classes are read-only boxes under a «stereotype»; implied members
+   (used, but defined nowhere) are marked.
+   Colors come from the editor appearance theme when present, otherwise from the shared workbook tokens. */
+.uml-structure-selector {
+    --uml-ink: var(--editor-code-ink, var(--color-text-primary));
+    --uml-surface: var(--editor-code-surface, var(--color-surface-base));
+    --uml-line: var(--space-borders) solid var(--editor-ink, var(--color-ink));
+    --uml-header: var(--editor-atmosphere-blue, var(--color-blue-0));
+    /* Libraries are neutral and implied (unknown) classes warn, so neither reads as one of the program's classes. */
+    --uml-header-library: var(--editor-border, var(--color-background-neutral));
+    --uml-header-implied: var(--editor-warning-surface, var(--color-yellow-1));
+    --uml-hover: var(--editor-hover, var(--color-surface-subtle));
+    --uml-selected: var(--editor-selected, var(--color-surface-muted));
+    --uml-header-selected: color-mix(in srgb, var(--uml-accent) 30%, var(--uml-header));
+    --uml-accent: var(--editor-accent, var(--color-accent-active));
+    --uml-focus: var(--editor-focus, var(--color-focus));
+    --uml-implied: var(--editor-warning-border, var(--color-yellow-4));
+    --uml-implied-ink: var(--editor-warning-ink, var(--uml-ink));
+    /* The outline of what is implied: the warning border, a little stronger so that its dashes read. */
+    --uml-implied-line: color-mix(in srgb, var(--uml-implied) 75%, var(--uml-implied-ink));
+
+    /* All classes in one row; the row scrolls when it is wider than the editor. */
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    overflow-x: auto;
+    gap: var(--space-xl);
+    padding: var(--space-sm) var(--space-md);
+}
+
+.uml-structure-selector > * {
+    flex: none;
+}
+
+.uml-class {
+    display: flex;
+    flex-direction: column;
+    min-width: var(--uml-class-min-width);
+    overflow: hidden;
+    border: var(--uml-line);
+    /* UML classes are square; rounded corners belong to object cards only (see docs/eva-editor-programming-state.md). */
+    border-radius: 0;
+    background: var(--uml-surface);
+    box-shadow: 0 6px 16px -12px var(--editor-shadow, transparent);
+    font-family: var(--code-font-family, var(--font-code-family));
+    /* Compact boxes: slightly smaller than the source, so the diagram leaves the editor its height. */
+    font-size: calc(var(--code-font-size, var(--font-code-size)) * 0.88);
+    line-height: 1.35;
+}
+
+.uml-class__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-xs) var(--space-md);
+    background: var(--uml-header);
+    border-bottom: var(--uml-line);
+}
+
+.uml-class__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    width: 100%;
+}
+
+.uml-class__title > .uml-entry {
+    flex: 1;
+    min-width: 0;
+}
+
+.uml-structure-selector .uml-class__toggle,
+.uml-structure-selector .uml-class__toggle:is(:hover, :focus, :active) {
+    flex: none;
+    padding: 0 var(--space-xs);
+    border: var(--uml-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--uml-ink);
+    font: inherit;
+    line-height: 1.2;
+    transform: none;
+    cursor: pointer;
+}
+
+.uml-structure-selector .uml-class__toggle:hover {
+    background: var(--uml-hover);
+}
+
+.uml-structure-selector .uml-class__toggle:focus-visible {
+    outline: var(--space-borders) solid var(--uml-focus);
+    outline-offset: var(--space-borders);
+}
+
+.uml-class--collapsed {
+    min-width: 0;
+}
+
+.uml-class--collapsed .uml-class__header {
+    border-bottom: 0;
+}
+
+.uml-class--collapsed .uml-class__compartment,
+.uml-class--collapsed .uml-class__actions,
+.uml-class--collapsed .uml-class__stereotype {
+    display: none;
+}
+
+/* A selected class shows in its whole header; the class name needs no frame of its own. */
+.uml-class.uml-class--selected .uml-class__header {
+    background: var(--uml-header-selected);
+}
+
+.uml-structure-selector .uml-class__header .uml-entry--selected,
+.uml-structure-selector .uml-class__header .uml-entry--selected:is(:hover, :focus) {
+    border-color: transparent;
+    background: transparent;
+    font-weight: 600;
+}
+
+.uml-class__compartment {
+    --uml-entry-inline: calc(var(--space-sm) * 2);
+    min-height: var(--space-md);
+    margin: 0;
+    /* No inline padding: a member's hover and selection band spans the whole line of its box. */
+    padding: var(--space-xs) 0;
+    list-style: none;
+}
+
+/* Long member lists of libraries scroll inside their box instead of stretching the whole diagram. */
+.uml-class--library .uml-class__compartment,
+.uml-class--unknown .uml-class__compartment {
+    max-height: 9.5em;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.uml-class__compartment + .uml-class__compartment {
+    border-top: var(--uml-line);
+}
+
+.uml-structure-selector .uml-entry,
+.uml-structure-selector .uml-entry:focus {
+    display: block;
+    width: 100%;
+    padding: 1px var(--uml-entry-inline, var(--space-sm));
+    border: 1px solid transparent;
+    border-inline-width: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--uml-ink);
+    font: inherit;
+    text-align: left;
+    white-space: pre;
+    cursor: pointer;
+}
+
+.uml-structure-selector .uml-class__header .uml-entry {
+    width: auto;
+    text-align: center;
+}
+
+/* Hovering only tints the line: the generic button:hover frame (colors.css, nested in :root) must not appear. */
+.uml-structure-selector .uml-entry:hover {
+    border-color: transparent;
+    background: var(--uml-hover);
+}
+
+.uml-structure-selector .uml-entry:focus-visible {
+    outline: 2px solid var(--uml-focus);
+    outline-offset: var(--space-xs);
+}
+
+.uml-structure-selector .uml-entry--selected,
+.uml-structure-selector .uml-entry--selected:hover,
+.uml-structure-selector .uml-entry--selected:focus {
+    border-block-color: var(--uml-accent);
+    background: var(--uml-selected);
+}
+
+/* UML notation: static members are underlined, abstract classes and functions italic. */
+.uml-structure-selector .uml-entry--static {
+    text-decoration: underline;
+}
+
+.uml-structure-selector .uml-entry--abstract {
+    font-style: italic;
+}
+
+.uml-structure-selector .uml-entry:is(:hover, :focus, :active) {
+    padding: 1px var(--uml-entry-inline, var(--space-sm));
+    border-block-width: 1px;
+    border-inline-width: 0;
+    font-weight: inherit;
+    transform: none;
+}
+.uml-class__actions { padding: var(--space-xs); border-top: var(--uml-line); }
+.uml-class__actions > div { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+/* Footer actions are small chips beside the members they change (overriding the editors' larger buttons). */
+.java-function-based-editor .uml-structure-selector .uml-class__actions button {
+    min-height: 0;
+    padding: 2px var(--space-sm);
+    font-size: 0.9em;
+    line-height: 1.4;
+}
+@media (pointer: coarse) {
+    .java-function-based-editor .uml-structure-selector .uml-class__actions button { min-height: 36px; }
+}
+.uml-add-class { align-self: center; }
+
+.uml-class__stereotype {
+    font-size: 0.85em;
+    color: var(--editor-muted, var(--color-text-secondary, var(--uml-ink)));
+}
+
+/* Recognized libraries: solid, muted boxes. What the program implies but nothing defines (unknown classes and
+   implied members): dashed, in the warning color. */
+.uml-class--library .uml-class__header {
+    background: var(--uml-header-library);
+}
+
+.uml-class--unknown .uml-class__header {
+    background: var(--uml-header-implied);
+}
+
+.uml-class--library {
+    color: var(--editor-muted, var(--color-text-secondary, var(--uml-ink)));
+}
+
+/* An unknown class is a light, dashed outline around a warm header: thinner than the program's classes, with thin
+   solid dividers, a warning sign before its stereotype and no empty compartments. */
+.uml-class--unknown {
+    border: 2px dashed var(--uml-implied-line);
+    box-shadow: none;
+}
+
+.uml-class--unknown .uml-class__header {
+    gap: 2px;
+    border-bottom: 1px solid var(--uml-implied);
+}
+
+.uml-class--unknown .uml-class__compartment + .uml-class__compartment {
+    border-top: 1px solid var(--uml-implied);
+}
+
+.uml-class--unknown .uml-class__compartment:empty {
+    display: none;
+}
+
+.uml-class--unknown .uml-class__header + .uml-class__compartment:empty + .uml-class__compartment {
+    border-top: 0;
+}
+
+.uml-class--unknown .uml-class__stereotype {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--uml-implied-ink);
+    letter-spacing: 0.02em;
+}
+
+.uml-class--unknown .uml-class__stereotype > .ui-icon {
+    width: 1.1em;
+    height: 1.1em;
+}
+
+.uml-structure-selector .uml-class--unknown .uml-class__toggle,
+.uml-structure-selector .uml-class--unknown .uml-class__toggle:is(:hover, :focus, :active) {
+    border: 1px solid var(--uml-implied-line);
+    border-radius: 3px;
+    color: var(--uml-implied-ink);
+}
+
+.uml-structure-selector .uml-class--unknown .uml-class__toggle:hover {
+    background: color-mix(in srgb, var(--uml-implied) 35%, transparent);
+}
+
+/* The unknown boxes are their own diagram input, laid out with the other boxes; while the analysis that finds them
+   runs, the last ones fade. */
+.uml-unknown-classes {
+    display: contents;
+}
+
+.uml-unknown-classes > .uml-class {
+    flex: none;
+    position: relative;
+    z-index: 1;
+    transition: opacity 0.2s ease;
+}
+
+.uml-unknown-classes--pending > .uml-class--unknown {
+    opacity: 0.55;
+    cursor: progress;
+}
+
+.uml-structure-selector .uml-entry--implied {
+    color: var(--uml-implied-ink);
+    text-decoration: underline dotted var(--uml-implied-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+}
+
+.uml-structure-selector .uml-entry--readonly {
+    cursor: default;
+}
+
+.uml-structure-selector .uml-entry--readonly:hover {
+    background: transparent;
+}
+
+/* Relationship geometry follows measured boxes; presentation stays in CSS. */
+.uml-structure-selector { position: relative; gap: var(--space-2xl); }
+.uml-structure-selector > .uml-class { position: relative; z-index: 1; }
+.uml-relationships { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: var(--uml-ink); }
+.uml-relation path, .uml-relation-head { fill: none; stroke: currentColor; stroke-width: var(--plot-stroke-width); }
+.uml-relation--realization path { stroke-dasharray: 6 4; }
+.uml-relation-head--hollow { fill: var(--uml-surface); }
+.uml-relation text { fill: currentColor; font: var(--code-font-size, 12px) var(--code-font-family, monospace); }
+
+/* A note on an entry, e.g. what switching languages changes there; its title holds the text. */
+/* The note has the box of a main's flag: its padding and icon size. */
+.uml-structure-selector .uml-entry__note {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: content-box;
+    width: 1.2em;
+    height: 1.2em;
+    padding: 1px var(--space-xs);
+    line-height: 1;
+    vertical-align: middle;
+    color: var(--editor-console-warning, #c58a00);
+    cursor: help;
+}
+.uml-structure-selector .uml-entry__note > .ui-icon {
+    width: 100%;
+    height: 100%;
+}
+
+/* A main method's row ends in a green flag (after the return type) that runs it, as Snap's green flag starts a
+   program; the flag keeps its own colours. */
+.uml-class__member--main {
+    display: flex;
+    align-items: center;
+}
+
+.uml-class__member--main > .uml-entry {
+    flex: 1;
+    min-width: 0;
+}
+
+.uml-structure-selector .uml-entry__run,
+.uml-structure-selector .uml-entry__run:is(:hover, :focus, :active) {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 0;
+    margin: 0;
+    padding: 1px var(--space-xs);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    transform: none;
+    cursor: pointer;
+}
+
+.uml-structure-selector .uml-entry__run:hover:not(:disabled) {
+    background: var(--uml-hover);
+}
+
+.uml-structure-selector .uml-entry__run:focus-visible {
+    outline: 2px solid var(--uml-focus);
+    outline-offset: -2px;
+}
+
+.uml-entry__run > .ui-icon {
+    width: 1.2em;
+    height: 1.2em;
+}
+
+/* Like Run, a flag warns while committing the drafts before running would rewrite code; when its row warns already,
+   the row's sign stands for both (the flag's tooltip still lists what running changes). */
+.uml-entry__run > .uml-entry__run-warning {
+    width: 1.2em;
+    height: 1.2em;
+    color: var(--editor-console-warning, #c58a00);
+}
+
+.uml-entry:has(> .uml-entry__note) ~ .uml-entry__run > .uml-entry__run-warning {
+    display: none;
+}
+
+/* While the source has unfinished brackets or comments, the entries wait; the flags follow Run. */
+.uml-structure-selector .uml-entry:disabled {
+    opacity: 0.55;
+    cursor: default;
+}

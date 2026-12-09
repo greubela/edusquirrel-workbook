@@ -1,86 +1,109 @@
 # Eva: one editor and downstream panels
 
-`EvaEditor` displays one language editor bound to the supplied central
-`Var[ProgrammingState]`. `EvaEditorTab` describes a language choice: its label,
-conversion and editor factory. It contains no editor instance, private answer,
-synchronization baseline, or edit event channel. Eva constructs only the selected
-editor. Ordinary state updates reach that editor through its bound Var; they do
-not construct another editor. A language/task switch unmounts the old editor and
-mounts a fresh one. Returning to a language creates a fresh editor from the current
-answer, rather than resuming an inactive editor with a stale draft.
+`EvaEditor` mounts one language editor bound to the central `Var[ProgrammingState]`. The active tab follows the
+answer's representation; mounting never converts. Language/task switches replace the editor; unmount releases its
+native handles, workers and subscriptions.
+
+## Packages (`webElements/editor/code`)
+
+| Package | Contents |
+| --- | --- |
+| `EvaEditor` | Eva, its tabs, settings and side tabs, `CodeView`, `EditorAppearance`; `program` (analysis, execution) and `worker` |
+| `ComponentEditor` | `CodeComponentEditor` and its parts ([below](#structure-editors)); `JavaEditor`, `PythonEditor`, `codemirror` |
+| `SnapEditor` | The Snap! editor, previews and runtime |
+| `BlockEditor` | Eva's block editor |
+
+The only other code editor is `FillInCodeEditor` (C fill-in tasks); SQL has `editor/sql`.
 
 ## State and conversion
 
-The central Var is the answer. A change is a change, regardless of whether it
-comes from an editor, restoration, conversion or another component. Use signals
-to observe it. Do not add `onStateEdited`, input-listener constructor arguments,
-or separate stores such as `synchronizedValue` alongside a bound Var. Project
-views with `bimap` where appropriate; for example the Python editor binds the code
-field of the central Python state directly. Java's method fragment is a view of
-the current source, not a separately saved program.
+Answer kinds and what converts to them: [states](programming-conversions.md#states-and-what-converts-to-them).
 
-Conversions and their availability checks execute in `Future`s. A successful
-language switch writes the converted representation to the central Var and thus
-replaces the editor. A failed conversion leaves the current draft and editor in
-place. Newer requests, source changes and unmount invalidate pending conversions;
-late results cannot overwrite a newer answer. The generic Eva component contains
-no concrete language editor or runtime branches. Concrete factories live beside
-the standalone editors and are selected by `EvaEditorConfig`.
+- **Pseudo answers** (a deployed GdP answer, or the editor state Eva was opened with) convert only when the student
+  asks: `EvaPseudoDialog` (`role="alertdialog"`, `EvaStateDialogs.asking`/`report`) lists what converting changes and
+  the dependencies it yields, and writes the conversion on «Convert»; a save or tab click converts as well. A deployed
+  answer opens in its own language (a block tree in Java); converting it sets the workbook's language to it.
+- **Mixed languages:** shown in the first module's language or the chosen one (`EvaEditor.showLanguage`) without
+  converting; the editors' foreign-module dialog: [drafts and commits](code-component-editor-commits.md#state).
+- **`EditorMode`** (`Standalone`/`InExercise`, `switchLanguageCallback`) is given at construction and holds outward
+  requests only; Eva adds its tab switches (`EvaEditorContext.mode`), the page its exercise
+  (`EvaEditorEnvironment.mode`).
+- **Typing:** CodeMirror and Snap buffer locally and publish after a pause, focus loss, page hiding or unmount —
+  CodeMirror to the structure editors' [drafts](code-component-editor-commits.md), Snap to the answer.
 
-A Future on Scala.js schedules work on the browser thread; it does not provide a
-separate CPU thread. Use a WebWorker for expensive execution where available,
-including Pyodide and the checked Java runtime. Native libraries still need
-callbacks at their JavaScript boundary. Keep those callbacks inside the adapter;
-Scala consumers observe the bound Var or a supplied diagnostic signal.
+**Language tabs.** `EvaConversionController` has the page's analysis worker analyse the answer as a forced commit
+writes it (`CommitPreview.written`, `ProgramAnalyzer.conversionStatusOf`,
+[conversion analysis](programming-conversions.md#conversion-analysis)); a newer answer supersedes a pending analysis.
+While analysing, the other tabs are disabled (`aria-disabled`). A blocked language stays disabled with its reason; one
+converting with changes shows a warning icon listing each change with definition, line and quoted code
+(`EvaConversionTexts.availability`, `Analysed.code`), e.g.
+`Main.main(String[]), line 4: n++; – An increment i++ becomes i = i + 1.` Without a worker tabs are available and a
+switch reports its own failure.
 
-## Mounting and panels
+**Switching.** In a workbook a tab click sets the workbook's language, which converts the answer (directly when the
+language already names the tab, `EvaEditor.choose`). A switch first commits (`EvaConversionController.commitRequests`),
+then converts asynchronously: success replaces the answer, failure keeps the editor; warnings or failure show as a
+dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmount invalidate stale completions;
+`setActiveTab(language)` exposes the awaitable operation.
 
-Laminar owns lifetime. Closing the workbook dialog removes its child; it does not
-retain an invisible editor. There is no `FullscreenLifecycle`, open/close event
-interface, or editor/module activation protocol. Mount-owned subscriptions stop
-on unmount. Native CodeMirror handles, Snap worlds, workers, resize observers and
-other resources are released by the DOM that owns them. `dismissOnOutsideClick`
-is a dialog policy on `HtmlAppElement`, not a resource-lifecycle hook.
+## Ownership and key locations
 
-Optional panels are ordinary `HtmlAppElement`s supplied to Eva. They receive the
-same central Var and their own necessary task configuration. They observe the
-answer downstream; Eva neither binds a context into them nor activates their
-execution services. The turtle panel owns its execution service, cancellation,
-drawing assessment and target. Its subscriptions and worker cleanup follow its
-mount. Panels never obtain state by reaching into an editor or calling
-`captureSource()`.
+| Component | Responsibility |
+| --- | --- |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config, `FractionalCodeEditorConfig` |
+| `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
+| `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
+| `EvaToolbarControls`, `EvaConfigControls` | The selected editor's mode tabs and commit button (one toolbar line, beside the language tabs) and settings |
+| `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
+| `WorkbookEvaEditor` | Workbook renderer's construction boundary |
+| `EditorWithSidePanel`, `EvaSideTab` | Fullscreen Eva with `EditorGradingSideTab`, `EditorConfigSideTab`, `EditorProgramOutputSideTab` |
+| `ProgrammingExecutionPanel` | two per row: `ProjectDownloadButton` and [import](programming-project-formats.md#downloads-and-imports), Run (Stop while pending) and Debug (no function yet), the answer's history (reset, back, forward, latest: `EvaEditorEnvironment.AnswerHistory`); the executed main method as links into the editor; the read-only console of the committed answer's trace (`ProgramTraceSource`) |
 
-CodeMirror keeps one optional native handle. The fallback textarea's visibility
-is derived from that handle. Diagnostics arrive as a signal; there is no pending
-diagnostic store or copied current-document state. The mount owns the optional
-flowchart analysis and releases it with the native handle. The gutter reuses
-`NestedBlockRenderer`’s flow overlay, mapped to physical source rows; CodeMirror
-alone renders the editable content. Parsing stays in the worker. The library loader
-shares one asynchronous module request between startup warmup and editors;
-failure/timeout leaves the fallback usable and allows a later retry.
+Panels receive the central answer and task configuration directly; they never read state back from editors
+([program analysis and execution](program-analysis-and-execution.md)). CodeMirror derives fallback visibility and
+editability from its native handle (read-only until bound and synced); a failed library load leaves an editable
+fallback and permits retry. Flowcharts come from the worker (`FlowchartRequest`, `ProgrammingStateConverter.controlFlow`).
 
-All changing client state must remain in `val`-bound `Var[T]` values. Prefer
-immutable calculations and derived signals to additional stores. See
-[state and serialization](state-and-serialization.md).
+## Structure editors
 
-`ProgrammingState` and its concrete representations live directly in the `programming.state`
-package. Use `toBeExpression`, `toJava`, `toPython`, `toSnapXml` and instance `fingerprint()`;
-there are no nested type aliases or alternate conversion names.
+`CodeComponentEditor` edits Java and Python alike in Function, Class or UML mode, creating only the selected view;
+there is no whole-program text view. Parts with one concern each:
 
-For workbook initial programs: beginner turtle / native Snap tasks should start from
-`ProgrammingStateSnapXml` (for example `SnapProjectXml.mini`), not from
-`ProgrammingStateJavaString(...).toSnapXml`. The latter is correct for Eva language
-switching on full Java classes, but it produces Java editing-bridge Snap (custom blocks
-and project notes), not a normal Snap turtle project.
+| Part | Concern |
+| --- | --- |
+| `CodeComponentEditor` | Composes the parts; opens the selection in fragment editors and follows their commits |
+| `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](code-component-editor-commits.md#commits); commit status; opening state (`opened`) |
+| `CodeComponentNavigation` | Mode and selection over the committed diagram (`Position` transitions) |
+| `CodeComponentSelection` | Focused module, what the editors show (`shown`), choices that commit first, renames |
+| `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons |
+| `CodeComponentControls` | Mode tabs, commit button, settings |
+| `ForeignModuleDialog` | Question about each module of another language (`EvaStateDialogs.moduleDialog`) |
+| `CodeComponentEvaTab` | Eva's Java and Python tabs |
+| `CodeComponentAnalysis` | Worker analysis of all modules: warnings, «unknown» classes, main methods |
+| `ProgramOverlays`, `UncommittedMarks` | Diagnostics, draft marks, gutter notes, flags, definition links |
+| `CodeComponentLanguage` | Per-language entry point, headings, fragment editors, dialogs (`JavaStructureDialog`, `PythonStructureDialog`) |
+| `FragmentCodeEditor`, `FragmentSource` | Class and function views over a `FragmentRange`, placed where the owner is written |
+| `codemirror` (`CodeMirrorEditor`, `CodeEditorClicks`) | Native editor; flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
 
-## Persistence and verification
+- **Navigation** reads the committed diagram; Ctrl/Cmd+click on a class or function name commits, then chooses its
+  definition (`CodeComponentSelection.goTo`, `Position.definition`), with names underlined while the key is held
+  (`CodeMirrorLinkMark`).
+- **Several modules:** the diagram shows every module's classes and a module-code box (Python `__main__` or the stem,
+  Java `Main`); choosing one focuses its module ([several modules](code-component-editor-commits.md#state)). Located
+  warnings show only for single-module programs (warnings carry no module yet).
+- **Config:** `FractionalCodeEditorConfig` holds the mode, `UmlDisplayConfig` and `CodeMirrorEditorConfig`, passed as a
+  view of Eva's configuration Var (`EvaEditorTab.Binding`), so it survives language switches. The editor opens at the
+  entry point; methods are shown dedented (`SourceText.dedent`/`indentedLike`), and a draft growing beyond its
+  declaration widens the view (`FragmentCodeEditor.Scope`), never while brackets are open.
+- **Diagram:** one UML model (`core.datastructures.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
+  as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
+  «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis
+  (`unknownUmlDiagram`). UML classes have square corners (rounded is for object cards); hover only tints the background.
+- **Green flags:** each [main method](programming-conversions.md#main-methods) has a flag in its diagram row
+  (`UmlStructureSelector.MainFlags`, the accessible one) and in the gutter (`CodeMirrorEditor.RunFlag`). A click
+  force-commits and runs that main (`EvaEditorContext.runMain`, `AnnotationRequest.RunMain`), following Run's
+  [state](program-analysis-and-execution.md#run-state).
 
-Interactions use the current implicit `ProgrammingState` codec. JSON and
-MessagePack preserve source text and full Snap projects. Checked Java expression
-states save their source and recompile on read. This is a development schema;
-historical readers and migration aliases are deliberately unsupported.
-
-Tests cover single-editor construction and mounting, direct state observation,
-conversion failure/cancellation, unmount cleanup and the owning execution
-services. Browser checks cover real input, delayed library loading, native editor
-replacement, draft restoration and panel geometry.
+Labels are in the [interaction-editor map](language-maps.md#interaction-editor-labels) (`LabelSelection`,
+`CodeComponentLabels.select`); styles in dedicated CSS (`generic/controls.css`, `--editor-*` tokens in `colors.css`).
+Pending work: [editor-todos.md](editor-todos.md).

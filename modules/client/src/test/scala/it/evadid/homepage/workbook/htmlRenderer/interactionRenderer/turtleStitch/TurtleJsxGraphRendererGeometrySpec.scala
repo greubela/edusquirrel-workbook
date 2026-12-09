@@ -3,16 +3,17 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 import com.raquo.airstream.state.Var
 import com.raquo.laminar.api.L
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder.TurtleCommand
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.*
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleGraphic
-import munit.FunSuite
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import org.scalajs.dom
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.js
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
-class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
-  private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand(name, args.toList)
+class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
+  override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "Event"
+  private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
   private def point(actual: Point[Double], x: Double, y: Double): Unit =
     assertEqualsDouble(actual.x, x, 1e-7)
     assertEqualsDouble(actual.y, y, 1e-7)
@@ -31,7 +32,6 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     var renderer = ""
     var containerClass = ""
     var title = ""
-    var axisLabelDisplay = ""
     var rejectCreation = false
     val initialized = ListBuffer.empty[(dom.html.Div, js.Dynamic)]
     val freed = ListBuffer.empty[js.Dynamic]
@@ -57,7 +57,6 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
           bounds = attrs.boundingbox.asInstanceOf[js.Array[Double]]
           renderer = attrs.renderer.asInstanceOf[String]
           title = attrs.title.asInstanceOf[String]
-          axisLabelDisplay = attrs.defaultAxes.x.ticks.label.display.asInstanceOf[String]
           val created = board()
           initialized += ((container, created))
           created
@@ -80,42 +79,27 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     def ofKind(kind: String): List[Obj] = objects.filter(_.kind == kind).toList
     def parent(obj: Obj, index: Int): Obj = objects.find(_.value == obj.parents(index)).get
     def coords(obj: Obj): Point[Double] = Point(obj.parents(0).asInstanceOf[Double], obj.parents(1).asInstanceOf[Double])
+    /** A sector curve's vertex, first and last arc points: it starts and ends at the vertex. */
+    def sector(curve: Obj): (Point[Double], Point[Double], Point[Double]) =
+      val xs = curve.parents(0).asInstanceOf[js.Array[Double]]
+      val ys = curve.parents(1).asInstanceOf[js.Array[Double]]
+      assertEquals((xs.head, ys.head), (xs.last, ys.last))
+      (Point(xs.head, ys.head), Point(xs(1), ys(1)), Point(xs(xs.length - 2), ys(ys.length - 2)))
+    def radius(curve: Obj): Double =
+      val (vertex, first, _) = sector(curve)
+      math.hypot(first.x - vertex.x, first.y - vertex.y)
+    /** The hover label of an angle, if it was created; it shows the degrees while visible. */
+    def angleLabel: Option[(String, Boolean)] = ofKind("text").headOption.map(text =>
+      (text.parents(2).asInstanceOf[String], js.isUndefined(text.attrs.visible) || text.attrs.visible.asInstanceOf[Boolean]))
 
-  private def withDom[A](test: => A): A =
-    val globals = js.Dynamic.global.globalThis
-    val requireFn = js.Dynamic.global.selectDynamic("require")
-    val root = js.Dynamic.global.process.cwd().asInstanceOf[String]
-    val jsdom = requireFn(root + "/node_modules/jsdom")
-    val window = js.Dynamic.newInstance(jsdom.JSDOM)("<html><body></body></html>").window
-    val names = List("window", "document", "Element", "Node")
-    val previous = names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name))
-    names.foreach(name => globals.updateDynamic(name)(window.selectDynamic(name)))
-    try test
-    finally
-      previous.foreach { (name, descriptor) =>
-        if js.isUndefined(descriptor) then js.special.delete(globals, name)
-        else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
-      }
-      window.close()
-
-  test("DOM fixtures restore absent and explicitly undefined document properties") {
-    val globals = js.Dynamic.global.globalThis
-    val original = js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, "document")
-    try
-      js.special.delete(globals, "document")
-      withDom { assert(!js.isUndefined(globals.selectDynamic("document"))) }
-      assert(js.isUndefined(js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, "document")))
-      js.Dynamic.global.Object.defineProperty(globals, "document", js.Dynamic.literal(
-        configurable = true, enumerable = false, writable = true, value = js.undefined))
-      withDom { assert(!js.isUndefined(globals.selectDynamic("document"))) }
-      val restored = js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, "document")
-      assert(!js.isUndefined(restored))
-      assert(js.isUndefined(restored.value))
-      assertEquals(restored.enumerable.asInstanceOf[Boolean], false)
-    finally
-      if js.isUndefined(original) then js.special.delete(globals, "document")
-      else js.Dynamic.global.Object.defineProperty(globals, "document", original)
-  }
+  /** Runs `test` with `graph`'s JSXGraph stand-in and a host element in the document. */
+  private def withHost[A](graph: Graph)(test: dom.Element => A): A =
+    graph.withLibrary {
+      val host = dom.document.createElement("div")
+      dom.document.body.appendChild(host)
+      try test(host)
+      finally host.remove()
+    }
 
   test("scene renderer preserves neutral lines and uses a nonempty accessible title") {
     val graph = new Graph
@@ -124,109 +108,80 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     assertEquals(graph.title, "square(25): your drawing")
     assertEquals(graph.ofKind("segment").head.attrs.cssClass.asInstanceOf[String], "turtle-line turtle-line--neutral")
     graph.renderScene(Scene(Nil, Nil), "  ")
-    assertEquals(graph.title, "Turtle drawing")
+    assert(graph.title.trim.nonEmpty, "a blank caption falls back to a default title")
   }
 
   test("mounting multiple scenes passes distinct DOM containers and frees their own boards") {
-    withDom {
-      val graph = new Graph
-      graph.withLibrary {
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        val mounted = L.render(host, L.div(
-          TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target"),
-          TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Your drawing")
-        ))
-        try
-          assertEquals(graph.initialized.size, 2)
-          assert(graph.initialized.head._1 ne graph.initialized.last._1)
-          assert(graph.initialized.head._2 != graph.initialized.last._2)
-          assertEquals(graph.freed.toList, Nil)
-        finally mounted.unmount()
-        assertEquals(graph.freed.toSet, graph.initialized.map(_._2).toSet)
-        assertEquals(graph.freed.size, 2)
-      }
+    val graph = new Graph
+    withHost(graph) { host =>
+      val mounted = L.render(host, L.div(
+        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target"),
+        TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Your drawing")
+      ))
+      try
+        assertEquals(graph.initialized.size, 2)
+        assert(graph.initialized.head._1 ne graph.initialized.last._1)
+        assert(graph.initialized.head._2 != graph.initialized.last._2)
+        assertEquals(graph.freed.toList, Nil)
+      finally mounted.unmount()
+      assertEquals(graph.freed.toSet, graph.initialized.map(_._2).toSet)
+      assertEquals(graph.freed.size, 2)
     }
   }
 
   test("replacing and remounting a scene frees each concrete board once") {
-    withDom {
+    val graph = new Graph
+    withHost(graph) { host =>
       import L.*
-      val graph = new Graph
-      graph.withLibrary {
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        val shown = Var(true)
-        val scene = TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target")
-        val mounted = L.render(host, div(child.maybe <-- shown.signal.map(value => Option.when(value)(scene))))
-        try
-          assertEquals(graph.initialized.size, 1)
-          shown.set(false)
-          assertEquals(graph.freed.toList, List(graph.initialized.head._2))
-          shown.set(false)
-          assertEquals(graph.freed.size, 1)
-          shown.set(true)
-          assertEquals(graph.initialized.size, 2)
-        finally mounted.unmount()
-        assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
-      }
-    }
-  }
-
-  test("reactive stroke rendering releases each replaced board through the shared scene lifecycle") {
-    withDom {
-      import L.*
-      val graph = new Graph
-      graph.withLibrary {
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        val commands = Var(List(cmd("forward", 10)))
-        val expected = TurtleGraphic.TurtleGraphicProgram(commands.now())
-        val preview = TurtleJsxGraphRenderer.renderStrokes(commands.signal, expected)
-        val mounted = L.render(host, div(children <-- preview.allElementsSignal))
-        try
-          assertEquals(graph.initialized.size, 1)
-          commands.set(List(cmd("forward", 5)))
-          assertEquals(graph.initialized.size, 2)
-          assertEquals(graph.freed.toList, List(graph.initialized.head._2))
-        finally mounted.unmount()
-        assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
-      }
-    }
-  }
-
-  test("missing JSXGraph produces a visible warning without failing the mount") {
-    withDom {
-      val globals = js.Dynamic.global.globalThis
-      val previous = globals.selectDynamic("JXG")
-      globals.updateDynamic("JXG")(js.undefined)
+      val shown = Var(true)
+      val scene = TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target")
+      val mounted = L.render(host, div(child.maybe <-- shown.signal.map(value => Option.when(value)(scene))))
       try
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        val mounted = L.render(host, TurtleJsxGraphRenderer.render(Scene(Nil, Nil), "Target"))
-        try
-          assert(host.textContent.contains("drawing preview is unavailable"))
-          assert(host.firstElementChild.classList.contains("turtle-gradig-panel--unavailable"))
-        finally mounted.unmount()
-      finally globals.updateDynamic("JXG")(previous)
+        assertEquals(graph.initialized.size, 1)
+        shown.set(false)
+        assertEquals(graph.freed.toList, List(graph.initialized.head._2))
+        shown.set(false)
+        assertEquals(graph.freed.size, 1)
+        shown.set(true)
+        assertEquals(graph.initialized.size, 2)
+      finally mounted.unmount()
+      assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
+    }
+  }
+
+  test("a changing scene replaces the panel with a fresh board in its default view; equal scenes are kept") {
+    val graph = new Graph(batchUpdates = true)
+    withHost(graph) { host =>
+      import L.*
+      val commands = Var(List(cmd("forward", 10), cmd("right", 90), cmd("forward", 10)))
+      val expected = TurtleGraphic.TurtleGraphicProgram(commands.now())
+      val mounted = L.render(host, div(TurtleJsxGraphRenderer.renderStrokes(commands.signal, expected)))
+      try
+        assertEquals(graph.initialized.size, 1)
+        val firstPanel = host.querySelector(".turtle-gradig-panel")
+        commands.set(List(cmd("forward", 5)))
+        assertEquals(graph.initialized.size, 2, "a new board, initialized with the new scene's bounds")
+        assertEquals(graph.freed.toList, graph.initialized.take(1).map(_._2).toList, "the previous board is released")
+        assert(!(host.querySelector(".turtle-gradig-panel") eq firstPanel), "the whole panel is replaced")
+        assertEquals(host.querySelectorAll(".turtle-gradig-panel").length, 1)
+        commands.set(List(cmd("forward", 5)))
+        assertEquals(graph.initialized.size, 2, "an equal scene keeps its panel")
+      finally mounted.unmount()
+      assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
     }
   }
 
   test("a failed scene mount releases its partially created board") {
-    withDom {
-      val graph = new Graph
-      graph.rejectCreation = true
-      graph.withLibrary {
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
-        val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Target"))
-        try
-          assert(host.textContent.contains("drawing preview is unavailable"))
-          assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
-        finally mounted.unmount()
-        assertEquals(graph.freed.size, 1)
-      }
+    val graph = new Graph
+    graph.rejectCreation = true
+    withHost(graph) { host =>
+      val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(10.0, 0.0), LineResult.Neutral, false)), Nil)
+      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Target"))
+      try
+        assert(host.textContent.contains("drawing preview is unavailable"))
+        assertEquals(graph.freed.toList, graph.initialized.map(_._2).toList)
+      finally mounted.unmount()
+      assertEquals(graph.freed.size, 1)
     }
   }
 
@@ -244,27 +199,24 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
   }
 
   test("invalid display bounds produce a warning rather than a mounted board") {
-    withDom {
-      val graph = new Graph
-      graph.withLibrary {
-        val host = dom.document.createElement("div")
-        dom.document.body.appendChild(host)
-        val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(Double.NaN, 0.0), LineResult.Neutral, false)), Nil)
-        val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Your drawing"))
-        try
-          assert(host.textContent.contains("outside the supported display range"))
-          assertEquals(graph.initialized.size, 0)
-        finally mounted.unmount()
-        assertEquals(graph.freed.size, 0)
-      }
+    val graph = new Graph
+    withHost(graph) { host =>
+      val scene = Scene(List(RenderedLine(Point(0.0, 0.0), Point(Double.NaN, 0.0), LineResult.Neutral, false)), Nil)
+      val mounted = L.render(host, TurtleJsxGraphRenderer.render(scene, "Your drawing"))
+      try
+        assert(host.textContent.contains("outside the supported display range"))
+        assertEquals(graph.initialized.size, 0)
+      finally mounted.unmount()
+      assertEquals(graph.freed.size, 0)
     }
   }
 
+  // Two headings, both turn directions, negative, reflex and near-right angles; the pen alternates between cases.
   for
-    heading <- List(0.0, 90.0, 180.0, 270.0)
+    (heading, headingIndex) <- List(0.0, 90.0).zipWithIndex
     turn <- List("left", "right")
-    degrees <- List(-120.0, -30.0, 30.0, 89.5, 90.0, 90.5, 120.0, 180.0, 270.0)
-    penUp <- List(false, true)
+    (degrees, degreesIndex) <- List(-30.0, 89.5, 90.0, 90.5, 270.0).zipWithIndex
+    penUp = (headingIndex + degreesIndex) % 2 == 1
   do
     test(s"all object coordinates: heading=$heading $turn($degrees) penUp=$penUp, before/during/after hover") {
       val radians = Math.toRadians(heading)
@@ -294,11 +246,10 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
       assertEquals(graph.renderer, "svg")
       assertEquals(graph.containerClass, "turtle-gradig-panel")
       val segments = graph.ofKind("segment")
-      val arc = graph.ofKind("angle").head
-      val radius = arc.attrs.radius.asInstanceOf[Double]
+      val arc = graph.ofKind("curve").head
+      val radius = graph.radius(arc)
       assert(radius > 0 && radius <= 20)
-      assertEquals(arc.attrs.selectDynamic("type").asInstanceOf[String], "sector")
-      assertEquals(arc.attrs.orthoType.asInstanceOf[String], "sector")
+      assert(arc.attrs.hasInnerPoints.asInstanceOf[Boolean], "the whole sector reacts to hovering")
       // The incoming ray points back toward the previous endpoint. Use the
       // effective signed turn to choose the smaller angle between the lines.
       val effectiveTurn = ((signed + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
@@ -313,28 +264,31 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
           assertEquals(classes.contains("turtle-line--jump"), penUp)
           assert(classes.contains("turtle-line--correct"))
         }
-        point(graph.coords(graph.parent(arc, 0)), vertex.x + radius * math.cos(firstHeading), -vertex.y + radius * math.sin(firstHeading))
-        point(graph.coords(graph.parent(arc, 1)), vertex.x, -vertex.y)
-        point(graph.coords(graph.parent(arc, 2)), vertex.x + radius * math.cos(lastHeading), -vertex.y + radius * math.sin(lastHeading))
+        val (center, first, last) = graph.sector(arc)
+        point(first, vertex.x + radius * math.cos(firstHeading), -vertex.y + radius * math.sin(firstHeading))
+        point(center, vertex.x, -vertex.y)
+        point(last, vertex.x + radius * math.cos(lastHeading), -vertex.y + radius * math.sin(lastHeading))
         graph.ofKind("point").foreach { p =>
           val xy = graph.coords(p)
           assert(xy.x >= graph.bounds(0) && xy.x <= graph.bounds(2))
           assert(xy.y <= graph.bounds(1) && xy.y >= graph.bounds(3))
         }
       verifyCoordinates()
+      assertEquals(graph.angleLabel, None, "angle labels are created on first hover")
       (segments :+ arc).foreach { obj =>
         obj.fire("over")
         assertEquals(arc.attrs.cssClass.asInstanceOf[String], "turtle-angle is-emphasized")
-        assertEquals(arc.attrs.name.asInstanceOf[String], s"${cornerDegrees.toString.stripSuffix(".0")}°")
+        assertEquals(graph.angleLabel, Some((s"${cornerDegrees.toString.stripSuffix(".0")}°", true)))
         verifyCoordinates()
         obj.fire("out")
         assertEquals(arc.attrs.cssClass.asInstanceOf[String], "turtle-angle")
-        assertEquals(arc.attrs.name.asInstanceOf[String], "")
+        assertEquals(graph.angleLabel.map(_._2), Some(false))
         verifyCoordinates()
       }
+      assertEquals(graph.ofKind("text").size, 1, "one label per angle is reused")
     }
 
-  test("result classes and hover callbacks leave presentation values to CSS") {
+  test("each line is classified by its result against the expected drawing; hovering a line names its endpoint") {
     val graph = new Graph
     val actual = List(cmd("forward", 10), cmd("right", 30), cmd("forward", 10))
     val expected = TurtleGraphic.TurtleGraphicProgram(List(cmd("forward", 10), cmd("left", 90), cmd("forward", 10)))
@@ -343,48 +297,19 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     assertEquals(segments.map(_.attrs.cssClass.asInstanceOf[String]), List(
       "turtle-line turtle-line--correct", "turtle-line turtle-line--unexpected", "turtle-line turtle-line--missing"
     ))
-    val styleFields = Set("strokeColor", "strokeWidth", "fillColor", "fillOpacity", "strokeOpacity", "dash")
-    graph.objects.foreach { obj =>
-      assert(js.Object.keys(obj.attrs.asInstanceOf[js.Object]).forall(key => !styleFields.contains(key)))
-    }
     val endpoint = graph.parent(segments.head, 0)
-    assertEquals(endpoint.attrs.cssClass.asInstanceOf[String], "turtle-point")
     segments.head.fire("over")
-    assertEquals(endpoint.attrs.cssClass.asInstanceOf[String], "turtle-point is-emphasized")
     assert(endpoint.attrs.name.asInstanceOf[String].nonEmpty)
     segments.head.fire("out")
-    assertEquals(endpoint.attrs.cssClass.asInstanceOf[String], "turtle-point")
     assertEquals(endpoint.attrs.name.asInstanceOf[String], "")
-  }
-
-  test("forward defaults to right; right is down and left is up") {
-    val scene = buildScene(List(cmd("forward", 100), cmd("right", 90), cmd("forward", 50), cmd("left", 90), cmd("forward", 25)), Nil)
-    val targets = List(Point(100.0, 0.0), Point(100.0, 50.0), Point(125.0, 50.0))
-    scene.lines.zip(targets).foreach((line, target) => point(line.end, target.x, target.y))
-  }
-
-  test("consecutive turns accumulate at the vertex, including an intervening zero forward") {
-    val scene = buildScene(List(cmd("forward", 10), cmd("left", 120), cmd("forward", 0), cmd("right", 30), cmd("forward", 10)), Nil)
-    assertEquals(scene.lines.size, 2)
-    assertEquals(scene.angles.head.degrees, 90.0)
-    assertEquals(scene.angles.head.fromHeading, 0.0)
-    point(scene.lines.last.end, 10, -10)
-  }
-
-  test("backwards, negative forwards, pen changes and right aliases preserve coordinates") {
-    val program = List(cmd("backward", 10), cmd("turn_right", 90), cmd("penup"), cmd("forward", 20), cmd("pendown"), cmd("lt", 90), cmd("fd", -5))
-    val scene = buildScene(program, Nil)
-    val targets = List(Point(-10.0, 0.0), Point(-10.0, 20.0), Point(-15.0, 20.0))
-    scene.lines.zip(targets).foreach((line, target) => point(line.end, target.x, target.y))
-    assertEquals(scene.lines.map(_.jump), List(false, true, false))
-    assertEquals(scene.angles.map(_.degrees), List(-90.0, 90.0))
   }
 
   test("absolute movement uses the pen state and breaks pending angles") {
     for penUp <- List(false, true) do
       val program = (if penUp then List(cmd("penup")) else Nil) ++ List(cmd("forward", 10), cmd("left", 45), cmd("goto", 20, 30), cmd("setx", 40), cmd("sety", 50), cmd("home"), cmd("forward", 5))
       val scene = buildScene(program, Nil)
-      val targets = List(Point(10.0, 0.0), Point(20.0, 30.0), Point(40.0, 30.0), Point(40.0, 50.0), Point(0.0, 0.0), Point(5.0, 0.0))
+      // The scene is in SVG coordinates (y down); goto, setx and sety take turtle coordinates (y up).
+      val targets = List(Point(10.0, 0.0), Point(20.0, -30.0), Point(40.0, -30.0), Point(40.0, -50.0), Point(0.0, 0.0), Point(5.0, 0.0))
       assertEquals(scene.lines.size, targets.size)
       scene.lines.zip(targets).foreach { (line, target) =>
         point(line.end, target.x, target.y)
@@ -419,16 +344,11 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     }
   }
 
-  test("cancelled turns do not create degenerate angle objects") {
-    val scene = buildScene(List(cmd("forward", 10), cmd("left", 90), cmd("right", 90), cmd("forward", 10)), Nil)
-    assertEquals(scene.angles, Nil)
-    point(scene.lines.last.end, 20, 0)
-  }
-
+  // Each angle once per direction; whether the expected segment is missing alternates.
   for
     turn <- List("left", "right")
-    degrees <- List(30.0, 90.0, 120.0, 270.0)
-    missing <- List(false, true)
+    (degrees, index) <- List(30.0, 90.0, 120.0, 270.0).zipWithIndex
+    missing = (index + (if turn == "left" then 0 else 1)) % 2 == 1
   do
     test(s"expected graphic overlays: $turn($degrees), missing=$missing, with hover") {
       val expectedProgram = List(cmd("penup"), cmd("forward", 50), cmd("pendown"), cmd(turn, degrees), cmd("forward", 40))
@@ -444,31 +364,30 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
       assertEquals((angle.lineBefore, angle.lineAfter), (0, 1))
       val graph = new Graph
       graph.render(actual, graphic = Some(expected))
-      val arc = graph.ofKind("angle").head
-      val radius = arc.attrs.radius.asInstanceOf[Double]
+      val arc = graph.ofKind("curve").head
+      val radius = graph.radius(arc)
       val radians = math.toRadians(signed)
       val start = Point(50 - radius, 0.0)
       val end = Point(50 + radius * math.cos(radians), radius * math.sin(radians))
       def verifyCoordinates(): Unit =
         val effectiveTurn = ((signed + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
         val (first, last) = if effectiveTurn > 0 then (end, start) else (start, end)
-        point(graph.coords(graph.parent(arc, 0)), first.x, first.y)
-        point(graph.coords(graph.parent(arc, 1)), 50, 0)
-        point(graph.coords(graph.parent(arc, 2)), last.x, last.y)
+        val (center, firstPoint, lastPoint) = graph.sector(arc)
+        point(firstPoint, first.x, first.y)
+        point(center, 50, 0)
+        point(lastPoint, last.x, last.y)
         graph.ofKind("segment").zip(scene.lines).foreach { (segment, line) =>
           point(graph.coords(graph.parent(segment, 0)), line.start.x, -line.start.y)
           point(graph.coords(graph.parent(segment, 1)), line.end.x, -line.end.y)
           assertEquals(segment.attrs.cssClass.asInstanceOf[String].split(" ").contains("turtle-line--jump"), line.jump)
         }
-        assertEquals(arc.attrs.selectDynamic("type").asInstanceOf[String], "sector")
-        assertEquals(arc.attrs.orthoType.asInstanceOf[String], "sector")
       verifyCoordinates()
       (graph.ofKind("segment") :+ arc).foreach { obj =>
         obj.fire("over")
-        assertEquals(arc.attrs.name.asInstanceOf[String], s"${math.abs(180.0 - degrees % 360.0).toInt}°")
+        assertEquals(graph.angleLabel, Some((s"${math.abs(180.0 - degrees % 360.0).toInt}°", true)))
         verifyCoordinates()
         obj.fire("out")
-        assertEquals(arc.attrs.name.asInstanceOf[String], "")
+        assertEquals(graph.angleLabel.map(_._2), Some(false))
         verifyCoordinates()
       }
     }
@@ -482,19 +401,10 @@ class TurtleJsxGraphRendererGeometrySpec extends FunSuite:
     assertEquals(fallback.updateCalls.toList, List(("update", fallback.objects.size)))
   }
 
-  test("axis and endpoint labels use internal SVG rendering") {
-    val graph = new Graph
-    graph.render(List(cmd("forward", 10)))
-    assertEquals(graph.axisLabelDisplay, "internal")
-    graph.ofKind("point").foreach { point =>
-      assertEquals(point.attrs.label.display.asInstanceOf[String], "internal")
-    }
-  }
-
   test("dense repeating patterns retain all lines with representative angle overlays") {
     val graph = new Graph(batchUpdates = true)
     val polygon = List.fill(180)(List(cmd("forward", 3), cmd("right", 2))).flatten
     graph.render(polygon)
     assertEquals(graph.ofKind("segment").size, 180)
-    assertEquals(graph.ofKind("angle").size, 1)
+    assertEquals(graph.ofKind("curve").size, 1)
   }

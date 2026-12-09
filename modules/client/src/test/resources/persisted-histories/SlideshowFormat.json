@@ -1,0 +1,52 @@
+{
+  "format": "SlideshowFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {
+            "allPanels": [
+              "ElementRef(ExerciseGroup/PlantWorkshop-wiring-panel-21)",
+              "ElementRef(ExerciseGroup/PlantWorkshop-wiring-panel-25)",
+              "ElementRef(ExerciseGroup/PlantWorkshop-wiring-panel-32)",
+              "ElementRef(ExerciseGroup/PlantWorkshop-wiring-panel-39)",
+              "ElementRef(ExerciseGroup/PlantWorkshop-wiring-panel-43)"
+            ],
+            "events": []
+          },
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "GradingStartedEvent",
+          "state": "StateReference(sha256:667029ebe0091bfd51c9d09a8788f2718e79a6dbfd3651ed23e0292b70841ac1)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "grader": "GraderReference(sha256:72fb6739ac26e38fd7365de987b7dd86ef44109768812b9acb09ad0c421fd4b1)",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "GradingCompletedEvent",
+          "record": {
+            "grader": "GraderReference(sha256:72fb6739ac26e38fd7365de987b7dd86ef44109768812b9acb09ad0c421fd4b1)",
+            "state": "StateReference(sha256:667029ebe0091bfd51c9d09a8788f2718e79a6dbfd3651ed23e0292b70841ac1)",
+            "gradingStatus": "Incorrect",
+            "feedbackInformation": {
+              "$type": "LanguageMapBasedContent",
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
+                ]
+              ]
+            },
+            "additionalData": null,
+            "gradingTime": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}

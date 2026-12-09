@@ -2,7 +2,6 @@ package it.evadid.core.datastructures.state
 
 import munit.FunSuite
 import scala.collection.mutable.ListBuffer
-import scala.concurrent.{ExecutionContext, Future}
 
 class StateSpec extends FunSuite {
   test("state updates notify subscribers only when the value changes") {
@@ -30,34 +29,29 @@ class StateSpec extends FunSuite {
     assertEquals(seen.toList, List("3", "4", "5", "6"))
   }
 
-  test("chained bidirectional states compose both mappings") {
-    val base = State(2)
-    val multiplied = base.biMap[Int](_ * 10, _ / 10)
-    val text = multiplied.biMap[String](_.toString, _.toInt)
-    text.set("70")
-    assertEquals(base.now(), 7)
-    assertEquals(multiplied.now(), 70)
-    assertEquals(text.observable.now(), Some("70"))
-  }
-
-  test("a failing reverse mapping leaves the base unchanged") {
+  test("a failing update or reverse mapping leaves the base unchanged") {
     val base = State(2)
     val text = base.biMap[String](_.toString, _.toInt)
+    intercept[IllegalArgumentException](base.update(_ => throw IllegalArgumentException("failed update")))
     intercept[NumberFormatException](text.set("invalid"))
     assertEquals(base.now(), 2)
     assertEquals(text.now(), "2")
   }
 
-  test("asynchronous updates change state on success and retain it on failure") {
-    given ExecutionContext = ExecutionContext.global
-    val state = State(2)
-    state.updateAsyncUnsafe(n => Future.successful(n + 1))(ExecutionContext.global).flatMap { updated =>
-      assert(updated eq state)
-      assertEquals(state.now(), 3)
-      state.updateAsyncUnsafe(_ => Future.failed(new IllegalArgumentException("rejected")))(ExecutionContext.global)
-    }.map { updated =>
-      assert(updated eq state)
-      assertEquals(state.now(), 3)
-    }
+  test("composed states notify both views and keep the base unchanged after a reverse failure") {
+    val base = State(2)
+    val scaled = base.biMap[Int](_ * 10, _ / 10)
+    val text = scaled.biMap[String](_.toString, _.toInt)
+    val seen = ListBuffer.empty[String]
+    text.observable.addObserver((value: String) => seen += value)
+    scaled.set(30)
+    text.update(value => (value.toInt + 10).toString)
+    assertEquals(base.now(), 4)
+    assertEquals(scaled.now(), 40)
+    assertEquals(seen.toList, List("20", "30", "40"))
+    intercept[NumberFormatException](text.set("invalid"))
+    assertEquals(base.now(), 4)
+    assertEquals(text.observable.now(), Some("40"))
   }
+
 }

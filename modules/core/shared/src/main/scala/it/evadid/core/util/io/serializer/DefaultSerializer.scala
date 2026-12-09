@@ -1,122 +1,60 @@
 package it.evadid.core.util.io.serializer
 
-import it.evadid.core.datastructures.chat.*
-import it.evadid.core.datastructures.chat.ChatParticipant.*
-import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.datastructures.user.User.SingleAccessToken
-import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
-import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig, UserTokenInfo}
+import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.*
-import it.evadid.distribution.command.ExecutionInfo.*
-import it.evadid.distribution.command.SerializedException.SimpleStackTraceElement
-import it.evadid.distribution.commandTypes.LLMCommands.*
-import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse}
-import it.evadid.distribution.commandTypes.SQLCommands.*
-import it.evadid.distribution.commandTypes.UserCommands.*
-import it.evadid.workbook.abstractions.TypeOfTextDisplay
-import it.evadid.workbook.interaction.sync.SyncInformation.*
-import it.evadid.workbook.interaction.sync.*
-import it.evadid.workbook.interaction.sync.{SyncContext, UpdateImportance, UsageContext}
-import it.evadid.workbook.interaction.variable.*
 import upickle.ReadWriter
 import upickle.default.*
 
-import java.net.InetAddress
-import java.time.LocalDateTime
-import scala.util.*
+import java.time.Instant
+import java.time.format.DateTimeFormatterBuilder
+import java.util.Locale
 
 object DefaultSerializer {
 
+  private val instantFormat = new DateTimeFormatterBuilder().appendInstant(9).toFormatter(Locale.ROOT)
 
-  given anySer: ReadWriter[Any] = Serializer.anySerializer.uPickleReadWrite
+  /** The one text form of a point in time: ISO 8601 in UTC with exactly nine fractional digits,
+    * e.g. `2026-11-28T12:00:00.000000000Z`. Four-digit years sort chronologically as text.
+    */
+  def instantText(instant: Instant): String = instantFormat.format(instant)
 
-  given ldt: ReadWriter[LocalDateTime] =
-    upickle.default.readwriter[String].bimap[LocalDateTime](_.toString, LocalDateTime.parse)
+  /** The one codec of points in time, written as [[instantText]]. */
+  given instantReadWriter: ReadWriter[Instant] =
+    upickle.default.readwriter[String].bimap[Instant](instantText, Instant.parse)
 
-  private[serializer] given [T: ReadWriter]: ReadWriter[Try[T]] =
-    upickle.default.readwriter[ujson.Value].bimap[Try[T]](
-      {
-        case Success(value) => ujson.Obj("success" -> writeJs(value))
-        case Failure(exception) => ujson.Obj("failure" -> exception.getMessage)
-      },
-      json =>
-        json.obj.get("success") match {
-          case Some(success) => Success(read[T](success))
-          case None => Failure(new RuntimeException(json.obj.get("failure").map(_.str).getOrElse("Unknown failure")))
-        }
-    )
-
-  given ReadWriter[InetAddress] = new Serializer[InetAddress] {
-    override def serialize(obj: InetAddress): String = obj.getCanonicalHostName
-
-    override def deserialize(str: String): InetAddress = InetAddress.getByName(str)
-  }.uPickleReadWrite
-
-  private given sat: ReadWriter[SingleAccessToken] = macroRW
-
-  private given uti: ReadWriter[UserTokenInfo] = macroRW
-
-  private given suti: ReadWriter[SignedToken] = macroRW
-
-  private given ReadWriter[Either[SingleAccessToken, SignedToken]] = new Serializer[Either[SingleAccessToken, SignedToken]]() {
-    val serializerSat: Serializer[SingleAccessToken] = Serializer.fromUpickleJson(sat)
-    val serializerSig: Serializer[SignedToken] = Serializer.fromUpickleJson(suti)
-
-    override def serialize(obj: Either[SingleAccessToken, SignedToken]): String = obj.match {
-      case Left(singleAccessToken) => "Left(" + serializerSat.serialize(singleAccessToken) + ")"
-      case Right(signedToken: SignedToken) => "Right(" + serializerSig.serialize(signedToken) + ")"
-    }
-
-    override def deserialize(str: String): Either[SingleAccessToken, SignedToken] = {
-      if (!str.endsWith(")")) {
-        throw new IllegalArgumentException("Serializer[Either[SingleAccessToken,SignedToken]]: str does not end with ')'!")
-      } else {
-        val cleaned: String =
-          if (str.startsWith("Left(")) str.substring("Left(".length, str.length - 1)
-          else if (str.startsWith("Right(")) str.substring("Right(".length, str.length - 1)
-          else throw new IllegalArgumentException(s"Serializer[Either[SingleAccessToken,SignedToken]]: '${str}' does neither start with 'Left(' nor 'Right('!")
-        println(s"### Default Serializer for Token Either, deserializing '${cleaned}'")
-        try {
-          if (str.startsWith("Left(")) Left(serializerSat.deserialize(cleaned))
-          else if (str.startsWith("Right(")) Right(serializerSig.deserialize(cleaned))
-          else throw new IllegalArgumentException(s"String '${cleaned}' is not an instance of Either[SingleAccessToken,SignedToken]'!")
-        } catch case e: Throwable => {
-          throw new IllegalArgumentException(s"String '${cleaned}' is not an instance of Either[SingleAccessToken,SignedToken]' (${e.getMessage}!")
-        }
-      }
-    }
-  }.uPickleReadWrite
-
-
-  given rwMessage: ReadWriter[Message] = macroRW
-
-
-
-
-  lazy val serializerExceptionS: Serializer[SerializedException] = Serializer.fromUpickleJson(SerializedException.derived$ReadWriter)
-  lazy val serializerException: Serializer[Throwable] = new Serializer[Throwable] {
-    override def serialize(obj: Throwable): String = serializerExceptionS.serialize(SerializedException(obj))
-
-    override def deserialize(str: String): Throwable = serializerExceptionS.deserialize(str)
+  /** A set written as an array in one order, by the canonical text of its items' JSON ([[ContentIdentity.text]]), so
+    * that equal sets are written alike wherever and however they were built: an answer's fingerprint is its written JSON
+    * ([[it.evadid.workbook.abstractions.InteractionFormat]]). Read in any order. upickle writes sets in iteration order,
+    * so a type's derived codec takes this one from a given beside it, `given ReadWriter[Set[Int]] =
+    * canonicalSet(readwriter[Int])`. `item` is passed explicitly (a by-name implicit search would join upickle's number
+    * and text codecs from the unfinished codec itself) and by name, so that a recursive type's sets take its own codec
+    * (a union of data types).
+    */
+  def canonicalSet[T](item: => ReadWriter[T]): ReadWriter[Set[T]] = {
+    lazy val items = item
+    upickle.default.readwriter[ujson.Value].bimap[Set[T]](
+      set => ujson.Arr.from(set.toSeq.map(writeJs(_)(using items)).sortBy(ContentIdentity.text)),
+      json => json.arr.iterator.map(read[T](_)(using items)).toSet)
   }
 
+  /** A map whose keys are not text, written as upickle writes it (an array of `[key, value]` pairs) in one order, by
+    * the canonical text of the keys' JSON, as [[canonicalSet]]. Maps with text keys are JSON objects, whose canonical
+    * text orders their members itself. Codecs are passed as to [[canonicalSet]].
+    */
+  def canonicalMap[K, V](key: => ReadWriter[K], value: => ReadWriter[V]): ReadWriter[Map[K, V]] = {
+    lazy val keys = key
+    lazy val values = value
+    upickle.default.readwriter[ujson.Value].bimap[Map[K, V]](
+      map => ujson.Arr.from(map.toSeq.map((k, v) => (writeJs(k)(using keys), v)).sortBy((k, _) => ContentIdentity.text(k))
+        .map((k, v) => ujson.Arr(k, writeJs(v)(using values)))),
+      json => json.arr.iterator.map(pair => read[K](pair(0))(using keys) -> read[V](pair(1))(using values)).toMap)
+  }
 
-  private given stringMapRW: ReadWriter[Map[String, String]] = readwriter[Map[String, String]].bimap[Map[String, String]](_.toMap, _.toMap)
+  lazy val serializerExceptionS: Serializer[SerializedException] = Serializer.fromUpickleJson(using SerializedException.derived$ReadWriter)
+  /** Any error as its saved [[SerializedException]] (messages only). */
+  lazy val serializerException: Serializer[Throwable] = serializerExceptionS.map[Throwable](identity, SerializedException(_))
 
-  val serializerJsonStringMap: Serializer[Map[String, String]] = Serializer.fromUpickleJson(stringMapRW)
+  val serializerJsonStringMap: Serializer[Map[String, String]] = Serializer.fromUpickleJson[Map[String, String]]
 
-
-
-
-  /*
-
-
-  private given rwRole: ReadWriter[SenderRole] = readwriter[String].bimap[SenderRole](_.toString, SenderRole.valueOf)
-  private given serializerP: ReadWriter[BasicPerson] = macroRW
-  private given rwPerson: ReadWriter[Person] = readwriter[BasicPerson].bimap[Person]({ case person: BasicPerson => person }, basicPerson => basicPerson)
-  private given serializerM: ReadWriter[Message] = macroRW
-  given serializerMM: ReadWriter[MessengerModel] = macroRW
-   */
 }

@@ -1,6 +1,6 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.util.logging.Logger
 
@@ -12,6 +12,7 @@ final case class RoutedExecutionClient(route: ExecutionCommand => ExecutionClien
   override def canExecuteCommand(command: ExecutionCommand): Boolean =
     Try(route(command).canExecuteCommand(command)).getOrElse(false)
 
-  override private[clients] def handleCommandExecution(logger: Logger, command: ExecutionCommand): Future[ExecutionClientResponse] =
-    Future.fromTry(Try(route(command))).flatMap(_.executeResponse(logger, command))
+  override private[clients] def handleCommandExecution(logger: Logger, command: ExecutionCommand,
+      progress: ExecutionProgress): Future[ExecutionClientResponse] =
+    Future.fromTry(Try(route(command))).flatMap(_.executeResponse(logger, command, progress))
 }

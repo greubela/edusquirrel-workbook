@@ -1,0 +1,75 @@
+package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
+
+import com.raquo.laminar.DomApi
+import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContent, LanguageMapContentId, WorkbookContent}
+import it.evadid.core.util.MarkdownToHtml
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.HtmlImageElement
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
+import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
+
+/** The one rendering of authored content for the current languages, wherever a block of content is shown (content
+ * displays, choice options): text in its declared format (plain, Markdown, HTML), images in an [[HtmlImageElement]]
+ * and code in a [[CodeView]]. Renderers call this instead of converting content themselves.
+ */
+object LanguageMapContentView {
+
+  def apply(fullInfo: FullInfo, contentId: LanguageMapContentId): Element = apply(fullInfo, WorkbookContent(contentId))
+
+  def apply(fullInfo: FullInfo, content: WorkbookContent): Element = {
+    val current = fullInfo.signals.contentSignal(content)
+    div(
+      cls := "language-map-content",
+      child <-- current.map(Kind.of).distinct.map {
+        case Kind.Code => CodeView(current.map {
+          case code: LanguageMapContent.Code => Some(CodeView.authored(code))
+          case _ => None
+        }, codeLanguages(fullInfo, content), fullInfo.homepage.programmingLanguage,
+          fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig())
+        // Until the kind switch replaces this element, other content is read as an image source.
+        case Kind.Image => HtmlImageElement.content(fullInfo, current.map {
+          case image: LanguageMapContent.Image => image
+          case other => LanguageMapContent.Image(other.asString)
+        }).getDomElement()
+        case Kind.Text => div(child <-- current.map(text))
+      }
+    )
+  }
+
+  /** Content switching its kind is shown by a new element. */
+  private enum Kind {
+    case Text, Image, Code
+  }
+
+  private object Kind {
+    def of(content: LanguageMapContent): Kind = content match {
+      case _: LanguageMapContent.Text => Text
+      case _: LanguageMapContent.Image => Image
+      case _: LanguageMapContent.Code => Code
+    }
+  }
+
+  /** The programming languages `content` has code for, in display order. */
+  private def codeLanguages(fullInfo: FullInfo, content: WorkbookContent): Signal[Seq[ProgrammingLanguage]] = content match {
+    case WorkbookContent.IdBasedContent(id) => fullInfo.signals.languageMapSignal(id).map(codeLanguages)
+    case WorkbookContent.LanguageMapBasedContent(map) => Val(codeLanguages(map))
+    case WorkbookContent.HardcodedContent(_) => Val(Nil)
+  }
+
+  private def codeLanguages(map: LanguageMap[?]): Seq[ProgrammingLanguage] = {
+    val written = map.entries.collect { case LanguageMap.Entry(_, code: LanguageMapContent.Code) => code.programmingLanguage }.toSet
+    AppLanguage.programmingLanguages.filter(written)
+  }
+
+  private def text(content: LanguageMapContent): Element = content match {
+    case LanguageMapContent.Text(text, TextFormat.Markdown) => html("instruction-content markdown-content", MarkdownToHtml.transform(text))
+    case LanguageMapContent.Text(text, TextFormat.Html) => html("instruction-content", text)
+    case other => div(cls := "instruction-content", other.asString)
+  }
+
+  private def html(classes: String, body: String): Element =
+    foreignHtmlElement(DomApi.unsafeParseHtmlString(s"<div class=\"$classes\">$body</div>"))
+}

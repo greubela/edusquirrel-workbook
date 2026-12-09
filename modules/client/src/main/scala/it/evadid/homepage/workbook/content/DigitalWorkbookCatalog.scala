@@ -11,8 +11,10 @@ object DigitalWorkbookCatalog {
   case class NativeWorkbook(containerId: String, page: String, factory: FullInfo => WorkbookFactory)
   case class Entry(id: String, author: String, image: String, target: String,
                    native: Option[NativeWorkbook] = None, inProgress: Boolean = false) {
-    def titleKey: String = s"workbookSelection/$id-title"
-    def descriptionKey: String = s"workbookSelection/$id-description"
+    /** The entry's language-map keys are its ID in camelCase: `compression-lab` names `compressionLabTitle`. */
+    private def keyStem: String = id.split('-').toList match { case first :: rest => (first :: rest.map(_.capitalize)).mkString; case Nil => id }
+    def titleKey: String = s"workbookSelection/${keyStem}Title"
+    def descriptionKey: String = s"workbookSelection/${keyStem}Description"
     def isExternal: Boolean = target.startsWith("https://")
   }
 
@@ -21,7 +23,7 @@ object DigitalWorkbookCatalog {
     Entry(id, author, "img/art/mockup/" + image, "../" + page + "/",
       Some(NativeWorkbook(container, page, factory)), inProgress = true)
 
-  val entries: List[Entry] = List(
+  val entries: Seq[Entry] = List(
     workbook("evacuation", "André Greubel", "Evakuierung.jpg", "workbookEvacuation", "evacuationWorkbook", CreateEvacuationWorkbook.apply),
     workbook("plant", "Yanneck Dimitrov", "pflanzengiessen.jpg", "workbookPlantWorkshop", "plantWorkshopWorkbook", info => CreatePlantworkshopWorkbook(info)),
     workbook("blockchain", "Till Favier", "Bitcoin.png", "workbookBlockchain", "blockchainWorkbook", CreateBlockchainWorkbook.apply),
@@ -32,9 +34,9 @@ object DigitalWorkbookCatalog {
     workbook("compression", "Yanneck Dimitrov", "compression-chatgpt.png", "workbookCompression", "compressionWorkbook", CreateCompressionWorkbook.apply),
     workbook("phishing", "Marvin Kretschmer", "Phishing.png", "workbookPhishing", "phishingWorkbook", CreatePhishingWorkbook.apply),
     Entry("scratch", "Hoang Tang Griep", "https://tanghoang.github.io/arbeitsheft-digital-scratch/assets/moving_rohr-B41RzHuV.gif", "https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"),
-    Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp", "../../resources/programs/20251113MaxDrostePrimm/index.htm"),
+    Entry("caesar", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp", "../../resources/programs/20260223MaxDrostePrimm/examples.htm"),
     Entry("qr", "Lucas Reisig", "https://evadid.it/LucasQR/qr_example.png", "https://evadid.it/LucasQR/"),
-    Entry("python", "Maximilian Droste", "https://evadid.it/edusquirrel/resources/programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "https://evadid.it/edusquirrel/resources/programs/20260223MaxDrostePrimm/index.htm"),
+    Entry("python", "Maximilian Droste", "programs/20260223MaxDrostePrimm/img/turtle-beispielgrafik.jpg", "../../resources/programs/20260223MaxDrostePrimm/index.htm"),
     Entry("compression-lab", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", "../../resources/programs/20260907Datenkompression/index.html")
   )
 

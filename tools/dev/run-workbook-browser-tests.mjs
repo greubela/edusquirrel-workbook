@@ -1,13 +1,12 @@
-import {access, readFile, mkdir, readdir} from 'node:fs/promises';
+import {access, readFile, readdir} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import path from 'node:path';
-import {build} from 'esbuild';
 import {chromium} from 'playwright';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const suiteStarted = performance.now();
-await access(path.join(root, 'artifacts/newest/client.js')).catch(() => {
-  throw new Error('Build the current client first: sbt -batch buildClientDev');
+await Promise.all(['client.js', 'worker.js'].map(file => access(path.join(root, 'artifacts/newest', file)))).catch(() => {
+  throw new Error('Build the current client and worker first: sbt -batch buildClientDev buildWorkerDev');
 });
 // Catch runner sandbox restrictions before starting the long workbook suite.
 const probe = await chromium.launch({
@@ -16,22 +15,6 @@ const probe = await chromium.launch({
 try { await probe.newPage(); }
 finally { await probe.close(); }
 console.log('Chromium sandbox startup verified.');
-const scratch = path.join(root, 'tmp/work/browser-tests');
-await mkdir(scratch, {recursive: true});
-const bundle = path.join(scratch, 'codemirror-native.mjs');
-const packages = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).devDependencies;
-const exports = {
-  '@codemirror/state': 'Compartment EditorState MapMode StateEffect StateField Text Transaction',
-  '@codemirror/view': 'EditorView Decoration keymap drawSelection highlightActiveLine lineNumbers highlightActiveLineGutter ViewPlugin GutterMarker gutter',
-  '@codemirror/commands': 'defaultKeymap history historyKeymap indentLess indentMore invertedEffects',
-  '@codemirror/language': 'bracketMatching foldGutter foldKeymap indentUnit indentOnInput syntaxHighlighting defaultHighlightStyle syntaxTree',
-  '@codemirror/search': 'highlightSelectionMatches searchKeymap', '@codemirror/lang-python': 'python',
-  '@codemirror/lang-sql': 'sql MySQL', '@codemirror/lang-cpp': 'cpp', '@codemirror/lang-java': 'java',
-  '@codemirror/theme-one-dark': 'oneDark', '@replit/codemirror-indentation-markers': 'indentationMarkers'
-};
-await build({stdin: {contents: Object.entries(exports).map(([name, names]) =>
-  `export {${names.split(' ').join(',')}} from '${name}';`).join('\n'), resolveDir: root},
-  outfile: bundle, bundle: true, format: 'esm', platform: 'browser'});
 const files = [];
 const selected = process.argv.slice(2);
 for (const name of (await readdir(path.join(root, 'tools/dev'))).filter(name => name.endsWith('.test.mjs')).sort()) {
@@ -42,14 +25,15 @@ for (const name of (await readdir(path.join(root, 'tools/dev'))).filter(name => 
 if (files.length === 0) throw new Error('No browser tests matched the selection');
 const failures = [];
 // Each suite owns its browser/context and uses routed fixtures or an ephemeral port.
-// Two processes reduce wall time without flooding a small CI runner with Chromium.
+// Three processes suit a 4-vCPU CI runner without flooding it with Chromium; WORKBOOK_TEST_CONCURRENCY overrides it.
+const concurrency = Math.max(1, Number.parseInt(process.env.WORKBOOK_TEST_CONCURRENCY ?? '3', 10) || 3);
 async function run(file) {
   console.log(`\n[workbook] ${file}`);
   const started = performance.now();
   const result = await new Promise(resolve => {
     const child = spawn(process.execPath, ['--test', '--experimental-test-isolation=none', file], {
-      cwd: root, stdio: 'inherit', timeout: 120_000,
-      env: {...process.env, CODEMIRROR_TEST_BUNDLE: bundle,
+      cwd: root, stdio: 'inherit', timeout: 180_000,
+      env: {...process.env,
         CHROMIUM_PATH: process.env.CHROMIUM_PATH || chromium.executablePath()}
     });
     child.once('error', error => resolve({error}));
@@ -62,15 +46,35 @@ async function run(file) {
     failures.push(`${file} (${reason})`);
   }
 }
-const queue = [...files];
+// The seconds a suite takes in CI, three at a time on a 4-vCPU runner; a suite not listed counts as 30 s. Update them
+// when a suite's duration changes much. Longest first, each suite goes to the shard with the least time so far, and a
+// shard runs its suites longest first, so that the shards end together and no long suite is left running alone.
+const seconds = {
+  'snap-language': 60, 'account-session': 42, 'program-errors': 40, 'monks-workbook-solution': 33,
+  'block-editor': 33, 'codemirror-loading': 32, 'monks-workbook': 32, 'main-flags': 28, 'code-display': 28,
+  'multi-module-editing': 23, 'gdp-deployed-answer': 23, 'java-method-editing': 10, 'startup-loading': 18,
+  'project-import': 13, 'snap-conversion': 12, 'text-input-feedback': 12, 'java-editor-appearance': 12,
+  'codemirror-flowchart': 11, 'worker-execution': 11
+};
+const estimate = file => seconds[path.basename(file).replace(/(\.browser)?\.test\.mjs$/, '')] ?? 30;
+// WORKBOOK_TEST_SHARD=i/n runs the i-th of n shards.
+const [shard, shards] = (process.env.WORKBOOK_TEST_SHARD ?? '1/1').split('/').map(Number);
+if (!(shards >= 1 && shard >= 1 && shard <= shards)) throw new Error('WORKBOOK_TEST_SHARD must be i/n with 1 <= i <= n');
+const loads = Array(shards).fill(0);
+const queue = [...files].sort((a, b) => estimate(b) - estimate(a) || a.localeCompare(b)).filter(file => {
+  const lightest = loads.indexOf(Math.min(...loads));
+  loads[lightest] += estimate(file);
+  return lightest === shard - 1;
+});
+const scheduled = queue.length;
 async function consume() {
   while (queue.length) await run(queue.shift());
 }
-await Promise.all([consume(), consume()]);
+await Promise.all(Array.from({length: Math.min(concurrency, scheduled)}, consume));
 
 if (failures.length) {
-  console.error(`\nWorkbook browser checks failed (${failures.length}/${files.length} files):\n${failures.join('\n')}`);
+  console.error(`\nWorkbook browser checks failed (${failures.length}/${scheduled} files):\n${failures.join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`\nWorkbook browser checks passed (${files.length} file${files.length === 1 ? '' : 's'}, ${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).`);
+  console.log(`\nWorkbook browser checks passed (${scheduled} file${scheduled === 1 ? '' : 's'}, ${((performance.now() - suiteStarted) / 1000).toFixed(1)}s).`);
 }

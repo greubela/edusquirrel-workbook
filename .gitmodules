@@ -1,3 +1,4 @@
 [submodule "resources/programs/20260223MaxDrostePrimm"]
 	path = resources/programs/20260223MaxDrostePrimm
 	url = https://github.com/doktoroste/digitales-arbeitsblatt-primm.git
+	ignore = all

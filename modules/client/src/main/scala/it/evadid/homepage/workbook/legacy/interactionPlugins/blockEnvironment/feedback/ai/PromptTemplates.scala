@@ -1,5 +1,9 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai
 
+import it.evadid.vm.analysis.feedback.PythonSourceFacts
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.*
+
 import it.evadid.core.datastructures.language.AppLanguage
 
 import it.evadid.core.datastructures.language.*
@@ -140,13 +144,13 @@ object PromptTemplates {
     maxSteps: Int,
     issueTypeHint: Option[DecisionLayer.IssueType] = None,
     isGerman: Boolean = false
-  ) derives upickle.default.ReadWriter
+  )
 
   final case class Prompt(
     prompt: String,
     constraints: OutputConstraints,
     testNames: Seq[String]
-  ) derives upickle.default.ReadWriter
+  )
 
   private def isGerman(lang: HumanLanguage): Boolean = lang == AppLanguage.German
 
@@ -183,21 +187,17 @@ object PromptTemplates {
       modName -> moduleAlternatives.getOrElse(modName, None)
     }
 
+  /** The submission's functions and methods in source order, from its syntax tree. */
+  private def pythonFunctions(code: String): Vector[FunctionDeclaration] = {
+    val declarations = ProgrammingStateConverter.source(Option(code).getOrElse(""), Python).declarations
+    declarations.allFunctions.sortBy(_.span.start)
+  }
+
   private def detectIdentityReturn(rawPython: String): Option[String] = {
     val code = Option(rawPython).getOrElse("").replace("\r\n", "\n")
     val lines = code.split("\n", -1).toSeq.map(_.trim).filter(_.nonEmpty)
-    // Extract parameter names from the first function definition.
-    val funcDefRe = "(?i)def\\s+\\w+\\s*\\((\\w+)(?:\\s*,\\s*\\w+)*\\)\\s*:".r
-    val paramsOpt = lines
-      .flatMap { l =>
-        funcDefRe.findFirstMatchIn(l).map { m =>
-          // Pull all param names from the raw match: "def f(xs, k):" -> ["xs", "k"]
-          val raw = m.group(0)
-          val inner = raw.dropWhile(_ != '(').drop(1).takeWhile(_ != ')')
-          inner.split(",").toSeq.map(_.trim).filter(_.nonEmpty)
-        }
-      }
-      .headOption
+    // Parameter names of the first function definition.
+    val paramsOpt = pythonFunctions(code).headOption.map(_.parameters.map(_.name)).filter(_.nonEmpty)
     paramsOpt.flatMap { params =>
       params.find { param =>
         val returnRe = s"(?i)^return\\s+${scala.util.matching.Regex.quote(param)}\\s*$$".r
@@ -244,7 +244,7 @@ object PromptTemplates {
 
     if isScriptExercise && obs.isEmpty then {
       val AssignListPat = """^([a-zA-Z_]\w*)\s*=\s*\[.+\]""".r
-      val hasDefInCode = rawLines.exists(l => l.trim.startsWith("def "))
+      val hasDefInCode = pythonFunctions(code).nonEmpty
       if hasDefInCode then
         rawLines.foreach { line =>
           if !line.startsWith(" ") && !line.startsWith("\t") then
@@ -256,7 +256,7 @@ object PromptTemplates {
     }
 
     if isScriptExercise && obs.isEmpty then {
-      val hasDefInCode = rawLines.exists(l => l.trim.startsWith("def "))
+      val hasDefInCode = pythonFunctions(code).nonEmpty
       if !hasDefInCode then {
         val topLevelListAssignCount = rawLines.count { line =>
           !line.startsWith(" ") && !line.startsWith("\t") &&
@@ -387,27 +387,7 @@ object PromptTemplates {
       val codeShort = if code.length <= 700 then code else code.take(700) + "…"
 
       val orphanedDefs: Seq[String] =
-        if !isScriptExercise then Seq.empty
-        else {
-          val codeLines = code.split("\n", -1).toIndexedSeq
-          val DefPat = """^def\s+([a-zA-Z_]\w*)\s*\(""".r
-          val topLevelDefs: Seq[(String, Int)] = codeLines.zipWithIndex.collect {
-            case (line, idx) if DefPat.findFirstMatchIn(line).isDefined =>
-              (DefPat.findFirstMatchIn(line).get.group(1), idx)
-          }
-          topLevelDefs.flatMap { case (name, defIdx) =>
-            val bodyEndRel = codeLines.drop(defIdx + 1).indexWhere { l =>
-              l.trim.nonEmpty && !l.headOption.exists(c => c == ' ' || c == '\t')
-            }
-            val bodyEndIdx = if bodyEndRel < 0 then codeLines.length else defIdx + 1 + bodyEndRel
-            val bodyRange = defIdx until bodyEndIdx
-            val callPat = s"""\\b${java.util.regex.Pattern.quote(name)}\\s*\\(""".r
-            val calledOutside = codeLines.zipWithIndex.exists { case (l, i) =>
-              !bodyRange.contains(i) && callPat.findFirstIn(l).isDefined
-            }
-            if calledOutside then None else Some(name)
-          }
-        }
+        if isScriptExercise then PythonSourceFacts.of(code).unusedFunctions.map(_.name) else Seq.empty
       val orphanedDefsNote =
         if orphanedDefs.nonEmpty then
           val names = orphanedDefs.mkString(", ")
@@ -452,7 +432,7 @@ object PromptTemplates {
       if diagnosis.recommendedNextChecks.isEmpty then "<none>"
       else diagnosis.recommendedNextChecks.take(6).map(s => s"- $s").mkString("\n")
 
-    val studentUsesFunction = rawPython.linesIterator.exists(l => l.trim.startsWith("def "))
+    val studentUsesFunction = pythonFunctions(rawPython).nonEmpty
     val isScript = isScriptExercise && !studentUsesFunction
     val scriptNoteDE =
       if isScript then
@@ -643,20 +623,16 @@ object PromptTemplates {
     val failing = signals.runtimeOutcome.tests.filterNot(_.passed)
     val firstTestName = failing.headOption.map(_.name).getOrElse(if isGerman(humanLanguage) then "deine Abgabe" else "your submission")
     val functionNameHint = extractFunctionNameHint(signals, failing.map(_.name).distinct.take(5))
-    val hasDef = signals.rawPython.linesIterator.exists(l => l.trim.startsWith("def "))
+    val hasDef = pythonFunctions(signals.rawPython).nonEmpty
     val isScript = isScriptExercise && !hasDef
     val noFunctionYet = !isScriptExercise && !hasDef
-    val meaningfulLineCount = signals.rawPython.linesIterator.count(l => l.trim.nonEmpty && !l.trim.startsWith("#"))
-    val trivialScriptSubmission = isScriptExercise && meaningfulLineCount < 2
+    val trivialScriptSubmission = isScriptExercise && PythonSourceFacts.of(signals.rawPython).statementLines < 2
     // Wrong function name: student has a function but it doesn't match the expected name.
     val wrongFunctionName: Option[(String, String)] =
       if isScriptExercise || !hasDef then None
       else
         functionNameHint.flatMap { expected =>
-          val DefPat = """^def\s+([a-zA-Z_]\w*)\s*\(""".r
-          val defined = signals.rawPython.linesIterator
-            .flatMap(l => DefPat.findFirstMatchIn(l.trim).map(_.group(1)))
-            .toSeq
+          val defined = pythonFunctions(signals.rawPython).map(_.name)
           if defined.nonEmpty && !defined.contains(expected) then Some((defined.head, expected))
           else None
         }

@@ -1,0 +1,250 @@
+package it.evadid.workbook.abstractions
+
+import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.io.Serializer
+import it.evadid.workbook.abstractions.scaffolding.AdditionalInfoLlmScaffolding
+import it.evadid.workbook.interactions.basic.MessagingInteraction.MessengerModelScaffolding
+import it.evadid.workbook.interactions.blockchain.{Sha256Answer, SquareMiddleHashAnswer}
+import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
+import it.evadid.workbook.interactions.emailSimulator.{MailboxGradingInfo, MailboxState}
+import it.evadid.workbook.interactions.neuron.NeuronParameters
+import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
+import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
+import it.evadid.workbook.interactions.slideshow.SlideshowState
+import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteractionState
+import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteractionState
+import it.evadid.workbook.interactions.table.TableAnswer
+import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
+import it.evadid.workbook.interactions.todo.*
+import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.history.events.*
+import it.evadid.workbook.abstractions.annotation.AnnotationFormat
+import it.evadid.core.util.io.serializer.DefaultSerializer.given
+import it.evadid.workbook.interactions.blockchain.TeachingChain
+import it.evadid.workbook.interactions.compression.CompressionExperiment
+import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan}
+import it.evadid.workbook.interactions.pixel.BinaryPixelImage
+import it.evadid.workbook.interactions.plot.PlotAnswer
+import it.evadid.workbook.interactions.qr.QrCode
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
+import it.evadid.workbook.interactions.matching.MatchingInteractionState
+import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.util.logging.derived.ConsoleLogger
+import upickle.default.*
+
+import scala.concurrent.ExecutionContext
+
+/** A workbook-independent, finite association of saved state, feedback and their codecs. */
+sealed trait InteractionFormat {
+  type InteractionStateType
+  type GradingInfoType
+  type ScaffoldingInfoType
+
+  def codecs: InteractionFormat.Codecs[this.type]
+  final def stateSerializer: Serializer[InteractionFormat.State[this.type]] = codecs.stateSerializer
+  final def gradingInfoSerializer: Serializer[InteractionFormat.Grading[this.type]] = codecs.gradingInfoSerializer
+  final def scaffoldingInfoSerializer: Serializer[InteractionFormat.Scaffolding[this.type]] = codecs.scaffoldingInfoSerializer
+  final def historySerializer: Serializer[InteractionHistory[this.type]] = codecs.historySerializer
+  /** The stable name histories are tagged with; independent of the object's name. */
+  def name: String
+  /** The annotations its histories may hold; annotators of its interactions generate only these. */
+  def annotationFormats: Seq[AnnotationFormat[?, ?]]
+}
+
+object InteractionFormat {
+  type State[F <: InteractionFormat] = F match { case Typed[s, g, a] => s }
+  type Grading[F <: InteractionFormat] = F match { case Typed[s, g, a] => g }
+  type Scaffolding[F <: InteractionFormat] = F match { case Typed[s, g, a] => a }
+
+  /** Only format definitions use three parameters; consumers carry the format singleton. An answer's fingerprint, the
+    * reference its feedback uses ([[referenceOf]]), is the content key of the JSON its codec writes
+    * ([[ContentIdentity.key]]): alike on every platform and in every run, as the codecs write sets and maps in one order
+    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). It is kept per answer: every history
+    * derives the fingerprints of all its answers, and each change of an answer makes a new history. `gdpDeployedReference` gives the reference
+    * the version deployed for the GdP course used for an answer it wrote, from the answer's JSON as read and as the
+    * current codec writes it, where that is not the current one, and nothing for other answers:
+    * [[GdpDeployedData.writtenReference]]. `ownReference` gives an answer that names its reference itself: a
+    * [[it.evadid.workbook.interactions.programming.state.PseudoProgrammingState]] its hash ([[ProgrammingState.reference]]),
+    * which for an answer of the deployed version is the reference its feedback uses, so programs need no
+    * `gdpDeployedReference`.
+    */
+  sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val name: String,
+      annotations: => Seq[AnnotationFormat[S, ?]] = Nil,
+      gdpDeployedReference: (ujson.Value, => ujson.Value) => Option[StateReference] = GdpDeployedData.writtenReference,
+      ownReference: S => Option[StateReference] = (_: S) => None) extends InteractionFormat {
+    final lazy val annotationFormats: Seq[AnnotationFormat[?, ?]] = annotations
+    final type InteractionStateType = S
+    final type GradingInfoType = G
+    final type ScaffoldingInfoType = A
+    private def reference(state: S): StateReference = ownReference(state).getOrElse(StateReference(ContentIdentity.key(writeJs(state))))
+    final lazy val codecs: Codecs[this.type] =
+      new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
+        AsyncDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
+        (json, state) => gdpDeployedReference(json, writeJs(state)))
+  }
+
+  /** The singleton value determines F. Scala does not preserve that equality when widening
+    * a method argument, so the invariant codec is narrowed once at this boundary.
+    */
+  def codecsFor[F <: InteractionFormat](format: F): Codecs[F] =
+    format.codecs.asInstanceOf[Codecs[F]]
+
+  inline def instance[F <: InteractionFormat](using value: ValueOf[F]): F = value.value
+
+  /** The reference saved feedback uses for `state` of `format`. */
+  def referenceOf[F <: InteractionFormat](format: F, state: State[F]): StateReference = codecsFor(format).fingerprint(state)
+
+  final class Codecs[F <: InteractionFormat](format: F,
+      givenState: ReadWriter[State[F]], givenGrading: ReadWriter[Grading[F]], givenScaffolding: ReadWriter[Scaffolding[F]],
+      fingerprints: AsyncDataCache[State[F], StateReference], gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference]) {
+    /** The answer's fingerprint ([[referenceOf]]). */
+    def fingerprint(state: State[F]): StateReference = fingerprints.tryLoadingSync(state)(using ExecutionContext.global).get
+
+    private given stateRW: ReadWriter[State[F]] = givenState
+    private given gradingRW: ReadWriter[Grading[F]] = givenGrading
+    private given scaffoldingRW: ReadWriter[Scaffolding[F]] = givenScaffolding
+    private given answerRW: ReadWriter[AnswerChangedEvent[F]] = macroRW
+    private given restoredRW: ReadWriter[AnswerRestoredEvent[F]] = macroRW
+    private given gradingStartedRW: ReadWriter[GradingStartedEvent[F]] = macroRW
+    private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
+    private given scaffoldingStartedRW: ReadWriter[ScaffoldingStartedEvent[F]] = macroRW
+    private given scaffoldingCompletedRW: ReadWriter[ScaffoldingCompletedEvent[F]] = macroRW
+    private given annotationRequestedRW: ReadWriter[AnnotationRequestedEvent[F]] = macroRW
+    private given annotationGeneratedRW: ReadWriter[AnnotationGeneratedEvent[F]] = macroRW
+    private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
+      answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
+      annotationRequestedRW, annotationGeneratedRW)
+    // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. A
+    // field read as null leaves the event incomplete, which fails here, before a set of events compares it
+    // ([[InteractionEvents.missingField]]). An answer written by the version deployed for the GdP course keeps the
+    // reference its feedback uses.
+    private given eventRW: ReadWriter[InteractionEvent[F]] = readwriter[ujson.Value].bimap[InteractionEvent[F]](
+      event => writeJs(event)(using taggedEventRW),
+      json => {
+        require(json.obj.contains("eventId"), "Interaction event is missing its client-generated eventId")
+        val decoded = read[InteractionEvent[F]](json)(using taggedEventRW)
+        InteractionEvents.requireComplete(decoded)
+        val event = decoded match {
+          case answer: AnswerChangedEvent[F] if answer.gdpDeployedReference.isEmpty =>
+            answer.copy(gdpDeployedReference = gdpDeployedReference(json("newState"), answer.newState))
+          case other => other
+        }
+        InteractionFormat.requireSupported(format, event)
+        event
+      })
+    private given eventsRW: ReadWriter[InteractionEvents[F]] = macroRW
+    /** A saved history holds only its events; the format is the envelope's. */
+    given historyReadWriter: ReadWriter[InteractionHistory[F]] = readwriter[ujson.Value].bimap[InteractionHistory[F]](
+      history => historyJson(history, _ => None),
+      json => InteractionHistory(format, read[InteractionEvents[F]](json("events"))))
+
+    /** The JSON [[historyReadWriter]] writes for `history`, with an event's JSON taken from `written` where it has it:
+      * JSON this codec wrote for that event, as [[eventsOf]] finds it in a history it wrote.
+      */
+    def historyJson(history: InteractionHistory[F], written: EventId => Option[ujson.Value]): ujson.Value =
+      ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(history.events.values.iterator
+        .map(event => written(event.eventId).getOrElse(writeJs(event))))))
+
+    /** The JSON of each event of a history's JSON with its ID, in the order written. */
+    def eventsOf(history: ujson.Value): Seq[(EventId, ujson.Value)] =
+      history("events")("values").arr.toSeq.map(event => EventId(event("eventId").str) -> event)
+
+    val stateSerializer: Serializer[State[F]] = Serializer.fromUpickleJson
+    val gradingInfoSerializer: Serializer[Grading[F]] = Serializer.fromUpickleJson
+    val scaffoldingInfoSerializer: Serializer[Scaffolding[F]] = Serializer.fromUpickleJson
+    val eventSerializer: Serializer[InteractionEvent[F]] = Serializer.fromUpickleJson
+    val historySerializer: Serializer[InteractionHistory[F]] = Serializer.fromUpickleJson
+  }
+
+  /** Rejects an annotation event of a format that `format` does not list. */
+  def requireSupported[F <: InteractionFormat](format: F, event: InteractionEvent[F]): Unit = event match {
+    case annotation: AnnotationEvent[F] => require(format.annotationFormats.contains(annotation.format),
+      s"${format.name} holds no ${annotation.format.name} annotations")
+    case _ => ()
+  }
+
+  /** Programs can be run, with their console log as annotation. */
+  private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
+    Seq(AnnotationFormat.ProgramTraceFormat)
+  /** A deployed program names its reference itself (its pseudo state's hash, [[ProgrammingState.reference]]). */
+  private def programDeployedReference(json: ujson.Value, current: => ujson.Value): Option[StateReference] = None
+
+  case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
+  case object LabeledCheckboxInteractionFormat extends Typed[Boolean, Unit, Unit]("LabeledCheckboxInteractionFormat")
+  case object MessagingInteractionFormat extends Typed[MessengerModelScaffolding, Unit, Unit]("MessagingInteractionFormat")
+  case object TextInputWithLlmGradingAndScaffoldingFormat extends Typed[String, MessengerModel, MessengerModel]("TextInputWithLlmGradingAndScaffoldingFormat")
+  case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
+  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, programDeployedReference, ProgrammingState.reference)
+  case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
+  case object QrCodeInteractionFormat extends Typed[QrCode, Unit, Unit]("QrCodeInteractionFormat")
+  case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
+  /** An uploaded TurtleStitch project: a Snap state read by the convert pipeline. */
+  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", Nil, programDeployedReference, ProgrammingState.reference)
+  case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
+  case object CodeTaskToggleInteractionFormat extends Typed[CodeTaskToggleState, Unit, Unit]("CodeTaskToggleInteractionFormat")
+  case object SketchDownloadInteractionFormat extends Typed[String, Unit, Unit]("SketchDownloadInteractionFormat")
+  case object MailboxFormat extends Typed[MailboxState, MailboxGradingInfo, Unit]("MailboxFormat")
+  case object AnswerTableInteractionFormat extends Typed[TableAnswer, Unit, Unit]("AnswerTableInteractionFormat")
+  case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") { val maxTextLength = 256 }
+  case object BlockchainInteractionFormat extends Typed[TeachingChain, Unit, Unit]("BlockchainInteractionFormat")
+  case object Sha256InteractionFormat extends Typed[Sha256Answer, Unit, Unit]("Sha256InteractionFormat")
+  case object SquareMiddleHashInteractionFormat extends Typed[SquareMiddleHashAnswer, Unit, Unit]("SquareMiddleHashInteractionFormat")
+  case object ReorderCodeInteractionFormat extends Typed[ReorderInteractionState[String], Unit, Unit]("ReorderCodeInteractionFormat")
+  case object ReorderMapIdInteractionFormat extends Typed[ReorderInteractionState[LanguageMapContentId], Unit, Unit]("ReorderMapIdInteractionFormat")
+  case object MatchingInteractionFormat extends Typed[MatchingInteractionState, Int, Unit]("MatchingInteractionFormat")
+  case object LikertScaleInteractionFormat extends Typed[MatchingInteractionState, Unit, Unit]("LikertScaleInteractionFormat")
+  case object SortingInteractionFormat extends Typed[SortingInteractionState, Unit, Unit]("SortingInteractionFormat")
+  case object SortingReasonInteractionFormat extends Typed[SortingReasonInteractionState, Unit, Unit]("SortingReasonInteractionFormat")
+  case object SlideshowFormat extends Typed[SlideshowState, Unit, Unit]("SlideshowFormat")
+  case object EvacuationConstructFloorInteractionFormat extends Typed[EvacuationFloorPlan, Unit, Unit]("EvacuationConstructFloorInteractionFormat")
+  case object ThresholdNeuronInteractionFormat extends Typed[NeuronParameters, Unit, Unit]("ThresholdNeuronInteractionFormat")
+  case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
+  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
+  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
+  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
+  case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
+
+  lazy val knownFormats: Seq[InteractionFormat] = List(
+    TextInteractionFormat,
+    LabeledCheckboxInteractionFormat,
+    MessagingInteractionFormat,
+    TextInputWithLlmGradingAndScaffoldingFormat,
+    ChoiceInteractionFormat,
+    ProgrammingExerciseWithLlmScaffoldingAndGrading,
+    SqlCommandExerciseFormat,
+    QrCodeInteractionFormat,
+    BinaryPixelInteractionFormat,
+    TurtleProjectFormat,
+    CoordinatePlotInteractionFormat,
+    CodeTaskToggleInteractionFormat,
+    SketchDownloadInteractionFormat,
+    MailboxFormat,
+    AnswerTableInteractionFormat,
+    UnicodeComparisonInteractionFormat,
+    BlockchainInteractionFormat,
+    Sha256InteractionFormat,
+    SquareMiddleHashInteractionFormat,
+    ReorderCodeInteractionFormat,
+    ReorderMapIdInteractionFormat,
+    MatchingInteractionFormat,
+    LikertScaleInteractionFormat,
+    SortingInteractionFormat,
+    SortingReasonInteractionFormat,
+    SlideshowFormat,
+    EvacuationConstructFloorInteractionFormat,
+    ThresholdNeuronInteractionFormat,
+    CompressionExperimentInteractionFormat,
+    TurtleRecreateShapeInteractionFormat,
+    ProgrammingExerciseFormat,
+    SortListExerciseFormat,
+    EvacuationExperimentFormat
+  )
+
+  def fromName(name: String): InteractionFormat =
+    knownFormats.find(_.name == name).getOrElse(throw new IllegalArgumentException(s"Unknown interaction format '$name'"))
+
+  given ReadWriter[InteractionFormat] = readwriter[String].bimap(_.name, fromName)
+}

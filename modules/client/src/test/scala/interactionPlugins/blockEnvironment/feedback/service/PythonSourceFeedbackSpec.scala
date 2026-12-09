@@ -1,17 +1,22 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.service
 
+import it.evadid.vm.BeProgram
+import it.evadid.vm.conversion.ProgrammingStateConverter
+
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai.LlmClient
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.config.BlockFeedbackConfig
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.model.BlockFeedbackRequest
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.parsing.python.PythonParser
 import munit.FunSuite
 
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 
 final class PythonSourceFeedbackSpec extends FunSuite:
+  private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
+    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+      Set.empty)).orThrow.expression)
   private val noLlm = new LlmClient:
     def complete(prompt: String, systemPrompt: Option[String]): Future[String] =
       Future.failed(new AssertionError("Unexpected LLM request"))
@@ -32,7 +37,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
     test(s"text Python does not run VM checks on its partial import: $name") {
       val request = BlockFeedbackRequest(
         exerciseText = LanguageMap.universalMap("Return the requested value."),
-        studentCodePython = BeStartProgram(PythonParser.default.parsePython(source)),
+        studentCodePython = python(source).fullProgram,
         pythonSourceOverride = Some(source),
         submissionNr = 1,
         config = config

@@ -1,115 +1,69 @@
 package it.evadid.homepage.control.info
 
+import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
-import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.control.{LanguageMapIdResolver, LanguageMapStorage}
-import it.evadid.core.datastructures.state.StateHelper.*
-import it.evadid.core.datastructures.state.observable.ObservableValue
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.AllUserInfo
 import it.evadid.homepage.control.model.*
-import it.evadid.homepage.workbook.syncDestination.{DatabaseSyncViaBackendServerHandler, LocalIndexedDbStorageSyncHandler, LocalStorageSyncHandler}
-import it.evadid.workbook.elements.structureElements.WorkbookSection
-import it.evadid.workbook.interaction.sync.SyncInformation.*
-import it.evadid.workbook.interaction.sync.UsageContext
-import it.evadid.workbook.interaction.sync.*
-import it.evadid.workbook.interaction.sync.destination.{SyncDestinationDefinition, SyncDestinationHistoryHandler}
-import it.evadid.workbook.interaction.sync.destination.SyncDestinationDefinition.{LocalIndexedDbSyncDefinition, LocalStorageSyncDefinition, SyncDestinationBasedOnHistoryDatabase}
-
-import scala.concurrent.*
+import it.evadid.workbook.elements.structure.WorkbookSection
 
 case class HomepageSignalInfo(fullInfo: FullInfo) {
 
-  private lazy val baseSignal: StrictSignal[HomepageInfo] = {
-    fullInfo.homepageInfoState.signal
-  }
+  private def baseSignal: StrictSignal[HomepageInfo] = fullInfo.homepage.signal
 
-  lazy val currentDisplayInfo: StrictSignal[AllDisplayInfo] = baseSignal.mapLazy(_.displayInfo)
-
-  lazy val activeSection: StrictSignal[Option[WorkbookSection]] = {
+  lazy val activeSection: StrictSignal[Option[WorkbookSection]] =
     baseSignal.mapLazy(_.workbookInfo.flatMap(_.config.activeSection))
-  }
 
   lazy val display: StrictSignal[AllDisplayInfo] = baseSignal.mapLazy(_.displayInfo)
 
-  lazy val workbook: StrictSignal[Option[AllWorkbookInfo]] = {
-    baseSignal.mapLazy(_.workbookInfo)
-    // Var(None).signal
+  lazy val workbook: StrictSignal[Option[AllWorkbookInfo]] = baseSignal.mapLazy(_.workbookInfo)
+
+  lazy val user: StrictSignal[Option[AllUserInfo]] = baseSignal.mapLazy(_.userInfo)
+
+  /** The languages the open workbook offers; the default human languages without a workbook. */
+  lazy val languageConfig: StrictSignal[LanguageConfig] = baseSignal.mapLazy(_.workbookInfo.fold(
+    LanguageConfig(fullInfo.defaults.defaultLanguagesAvailable))(_.loadedWorkbook.metadata.languages))
+
+  lazy val availableLanguages: StrictSignal[Seq[HumanLanguage]] = languageConfig.mapLazy(_.availableHumanLanguages)
+
+  /** Empty without an open workbook, so no programming language can be chosen there. */
+  lazy val availableProgrammingLanguages: StrictSignal[Seq[ProgrammingLanguage]] =
+    baseSignal.mapLazy(_.workbookInfo.fold(Nil)(_.loadedWorkbook.metadata.languages.availableProgrammingLanguages))
+
+  lazy val languageSelection: StrictSignal[LanguageSelection] = baseSignal.mapLazy(_.languageSelection)
+
+  /** Changes only with the human language, not with the programming language. */
+  lazy val currentLanguage: Signal[HumanLanguage] = languageSelection.map(_.human).distinct
+
+  /** The content of `id` for the current languages: the entry's text or code, a placeholder while its map loads. */
+  def contentSignal(id: LanguageMapContentId): Signal[LanguageMapContent] =
+    Signal.combine(languageMapSignal(id), languageSelection)
+      .map((map, selection) => map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))).distinct
+
+  /** All languages' entries of `id`, a placeholder while its map loads; see [[contentSignal]] for the current one. */
+  def languageMapSignal(id: LanguageMapContentId): Signal[LanguageMap[HumanAndProgrammingLanguage]] =
+    baseSignal.map(_.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id))).distinct
+
+  /** The text of `id`; see [[contentSignal]]. */
+  def textSignal(id: LanguageMapContentId): Signal[String] = contentSignal(id).map(_.asString)
+
+  /** The text of `id` with a template's underscores filled in with `values` in order. */
+  def textSignal(id: LanguageMapContentId, values: Seq[String]): Signal[String] = contentSignal(id).map {
+    case text: LanguageMapContent.Text => text.filledIn(values)
+    case other => other.asString
   }
 
-  lazy val currentSyncDestinationObservable: ObservableValue[List[SyncInformationWithContext]] = {
-    currentSyncDestinations.toObservableValue
+  /** The content of workbook content, which names a language-map entry or holds its own translations. */
+  def contentSignal(content: WorkbookContent): Signal[LanguageMapContent] = content match {
+    case WorkbookContent.IdBasedContent(id) => contentSignal(id)
+    case WorkbookContent.LanguageMapBasedContent(map) =>
+      languageSelection.map(selection => map.resolve(selection).getOrElse(LanguageMapContent.plain(map.resolveText(selection)))).distinct
+    case WorkbookContent.HardcodedContent(text) => Val(LanguageMapContent.plain(text))
   }
 
-  lazy val currentUsageContext: StrictSignal[UsageContext] = baseSignal.mapLazy(_.toContext)
-
-  private def resolveSyncDefinition(syncDestinationDefinition: SyncDestinationDefinition): SyncDestinationHistoryHandler = syncDestinationDefinition.match {
-    case db: SyncDestinationBasedOnHistoryDatabase => DatabaseSyncViaBackendServerHandler(fullInfo.syncControl.syncLogger, db)
-    case li: LocalIndexedDbSyncDefinition => LocalIndexedDbStorageSyncHandler(li).withSyncLogger(fullInfo.syncControl.syncLogger).forHistory()
-    case ls: LocalStorageSyncDefinition => LocalStorageSyncHandler(ls).withSyncLogger(fullInfo.syncControl.syncLogger).forHistory()
-    case _ => ???
-  }
-
-  /*def currentSyncSources: List[SyncInformationWithContext] = fullInfo.synchronized {
-    val curContext: UsageContext = fullInfo.homepageInfoState.now().toContext
-    val syncInformation: List[SyncInformation] = userInfo.map(_.config.syncDestinations.toList).toList.flatten
-    val syncWithContext: List[SyncInformationWithContext] = syncInformation.map(_.forContext(fullInfo.current.currentHomepageContext, resolveSyncDefinition))
-    syncWithContext
-  }*/
-
-  lazy val currentSyncDestinations: StrictSignal[List[SyncInformationWithContext]] = {
-    baseSignal.mapLazy(homepageInfo => {
-      homepageInfo.userInfo.map(curUserInfo => curUserInfo.config.syncDestinations.map(_.forContext(homepageInfo.toContext, resolveSyncDefinition))).getOrElse(List())
-    })
-  }
-
-  lazy val user: StrictSignal[Option[AllUserInfo]] = {
-    baseSignal.mapLazy(_.userInfo)
-  }
-
-  lazy val availableLanguages: StrictSignal[List[HumanLanguage]] = {
-    baseSignal.mapLazy(_.workbookInfo.map(_.loadedWorkbook.metadata.availableLanguages).getOrElse(fullInfo.defaults.defaultLanguagesAvailable))
-  }
-
-  lazy val currentLanguage: StrictSignal[HumanLanguage] = {
-    baseSignal.mapLazy(_.currentLanguage)
-  }
-
-  /*def getLanguageMapIfLoaded(languageMapId: LanguageMapContentId): Option[LanguageMap[HumanLanguage]] =
-    fullInfo.contentControl.languageStorage.getLanguageMapIfLoaded(languageMapId)*/
-
-
-  def ensuredLanguageMapSignal(languageMapId: LanguageMapContentId): StrictSignal[LanguageMap[HumanLanguage]] = {
-    val source = ensuredLanguageMap(languageMapId)
-    // A fullscreen editor may create a label after the language map has loaded.
-    // Observers receive future changes, so also seed the signal from the current value.
-    val res: Var[LanguageMap[HumanLanguage]] = Var(source.now().getOrElse(LanguageMapStorage.languageMapLoading(languageMapId)))
-    source.addObserver(newValue => res.set(newValue))
-    res.signal
-  }
-
-
-  def ensuredLanguageMap(languageMapId: LanguageMapContentId): ObservableValue[LanguageMap[HumanLanguage]] = {
-    val signal = fullInfo.homepageInfoState.signal.map(_.languageMapStore.languageMaps.getOrElse(languageMapId, LanguageMapStorage.languageMapLoading(languageMapId)))
-    signal.toObservableValue
-  }
-
-  def stringFromLanguageMap(languageMap: LanguageMap[HumanLanguage]): StrictSignal[String] = {
-    currentLanguage.mapLazy(curLang => languageMap.getInLanguage(curLang))
-  }
-
-  def stringFromLanguageMapId(languageMapId: LanguageMapContentId): Signal[String] = {
-    Signal.combine(currentLanguage, ensuredLanguageMapSignal(languageMapId)).map(tup => {
-      tup._2.getInLanguage(tup._1)
-    })
-  }
-
-  def stringFromMapWithFallback(base: Signal[Option[LanguageMap[HumanLanguage]]], fallback: Signal[LanguageMap[HumanLanguage]]): Signal[String] = {
-    Signal.combine(base, fallback, currentLanguage).map(trip => {
-      val baseOp = trip._1.map(myMap => myMap.getInLanguage(trip._3))
-      val other = trip._2.getInLanguage(trip._3)
-      baseOp.getOrElse(other)
-    })
-  }
+  /** The text of workbook content; see [[contentSignal]]. */
+  def textSignal(content: WorkbookContent): Signal[String] = contentSignal(content).map(_.asString)
 
 }

@@ -13,17 +13,17 @@ import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
  */
 object TurtleDrawingComparison {
 
-  final case class Segment(from: Point[Double], to: Point[Double]) derives upickle.default.ReadWriter {
+  final case class Segment(from: Point[Double], to: Point[Double]) {
     def length: Double = math.hypot(to.x - from.x, to.y - from.y)
   }
 
   final case class TurtleComparisonResult(
       matches: Boolean,
-      missing: List[Segment],
-      extra: List[Segment],
+      missing: Seq[Segment],
+      extra: Seq[Segment],
       maxDeviation: Double,
       tolerance: Double
-  ) derives upickle.default.ReadWriter
+  )
 
   /** Floor so tiny drawings are not judged on sub-pixel noise. */
   val MinTolerance: Double = 2.0
@@ -42,10 +42,10 @@ object TurtleDrawingComparison {
     compareSegments(targetSegs, actualSegs, effective)
   }
 
-  def extractSegments(builder: TurtlePathBuilder[Double]): List[Segment] =
+  def extractSegments(builder: TurtlePathBuilder[Double]): Seq[Segment] =
     builder.completedStyledSegments.flatMap(segment => extractFromPath(segment.pathBuilder))
 
-  private def extractFromPath(path: SvgPathBuilderImmutable[Double]): List[Segment] = {
+  private def extractFromPath(path: SvgPathBuilderImmutable[Double]): Seq[Segment] = {
     var current = path.absStartPoint
     val out = scala.collection.mutable.ListBuffer.empty[Segment]
     path.furtherCommands.foreach {
@@ -67,10 +67,10 @@ object TurtleDrawingComparison {
     out.toList
   }
 
-  def defaultTolerance(segments: List[Segment]): Double =
+  def defaultTolerance(segments: Seq[Segment]): Double =
     math.max(MinTolerance, RelativeTolerance * diagonal(segments))
 
-  private def diagonal(segments: List[Segment]): Double = {
+  private def diagonal(segments: Seq[Segment]): Double = {
     val points = segments.flatMap(seg => List(seg.from, seg.to))
     if points.isEmpty then 0.0
     else
@@ -82,8 +82,8 @@ object TurtleDrawingComparison {
   }
 
   def compareSegments(
-      target: List[Segment],
-      actual: List[Segment],
+      target: Seq[Segment],
+      actual: Seq[Segment],
       tolerance: Double
   ): TurtleComparisonResult = {
     if target.isEmpty && actual.isEmpty then
@@ -101,12 +101,24 @@ object TurtleDrawingComparison {
       )
   }
 
+  /** Grading needs the uncovered strokes, without calculating the largest deviation. */
+  def uncoveredSegments(segments: Seq[Segment], against: Seq[Segment], tolerance: Double): Seq[Segment] = {
+    def near(point: Point[Double], segment: Segment): Boolean = pointToSegment(point, segment) <= tolerance
+    def covered(point: Point[Double]): Boolean = against.exists(near(point, _))
+    val step = math.max(tolerance / 2.0, 1e-6)
+    segments.filterNot { segment =>
+      // If both ends are close to the same straight stroke, its entire length is covered.
+      against.exists(other => near(segment.from, other) && near(segment.to, other)) ||
+        (covered(segment.from) && covered(segment.to) && sample(segment, step).forall(covered))
+    }
+  }
+
   /** Segments that have at least one sample farther than `tolerance` from `against`. */
   private def uncovered(
-      segments: List[Segment],
-      against: List[Segment],
+      segments: Seq[Segment],
+      against: Seq[Segment],
       tolerance: Double
-  ): (List[Segment], Double) = {
+  ): (Seq[Segment], Double) = {
     val step = math.max(tolerance / 2.0, 1e-6)
     var maxDeviation = 0.0
     val bad = segments.filter { segment =>
@@ -117,19 +129,19 @@ object TurtleDrawingComparison {
     (bad, maxDeviation)
   }
 
-  private def sample(segment: Segment, step: Double): List[Point[Double]] = {
+  private def sample(segment: Segment, step: Double): Iterator[Point[Double]] = {
     val length = segment.length
     val pieces = math.max(1, math.ceil(length / step).toInt)
-    (0 to pieces).map { index =>
+    Iterator.range(0, pieces).map { index =>
       val t = index.toDouble / pieces
       Point(
         segment.from.x + (segment.to.x - segment.from.x) * t,
         segment.from.y + (segment.to.y - segment.from.y) * t
       )
-    }.toList
+    } ++ Iterator.single(segment.to)
   }
 
-  private def minDistance(point: Point[Double], segments: List[Segment]): Double =
+  private def minDistance(point: Point[Double], segments: Seq[Segment]): Double =
     if segments.isEmpty then Double.PositiveInfinity
     else segments.map(segment => pointToSegment(point, segment)).min
 

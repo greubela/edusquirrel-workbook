@@ -1,0 +1,44 @@
+package it.evadid.homepage.workbook.content
+
+import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
+import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent}
+import munit.FunSuite
+
+import scala.scalajs.js
+
+/** A Monks session file the version deployed for the GdP course wrote (core's `gdp-deployed` samples) continues in the
+  * current Monks workbook, in the browser: its histories, user and open section are read, its programs from their
+  * text, and its feedback finds its answers.
+  */
+class GdpDeployedSessionSpec extends FunSuite {
+  private val json = js.Dynamic.global.require("fs")
+    .readFileSync("modules/core/shared/src/test/resources/gdp-deployed/samples/SessionData-MonksWorkbook.json", "utf8").asInstanceOf[String]
+  private val monks = CreateMonksWorkbook(null)
+
+  test("a deployed Monks session continues in the current Monks workbook with all its events") {
+    val session = GdpDeployedData.session(json, id => Option.when(id == monks.workbookId)(monks.createEverything))
+      .getOrElse(fail("the deployed session file was not read"))
+    assertEquals(session.workbookInfo.loadedWorkbook.workbookId, monks.workbookId)
+    assertEquals(session.workbookInfo.config.activeSection.map(_.elementId), Some("finishTitle"))
+    val saved = ujson.read(json)("knownUsageData").arr
+    assertEquals(session.knownUsageData.size, saved.size)
+    // Each history belongs to an interaction of the current workbook, in that interaction's format.
+    val interactions = monks.createWorkbook.allInteractionsInThisInstance.map(element => element.elementId -> element.interactionFormat).toMap
+    session.knownUsageData.foreach { (context, stored) =>
+      assertEquals(interactions.get(context.keyForSerialisation.stripSuffix("_history")), Some(stored.format), context.toString)
+      val history = stored.toTyped
+      val answers = history.answerEvents.map(history.stateOf)
+      assert(history.events.values.forall(event => answers(history.stateOf(event))), s"$context: feedback finds its answer")
+      assert(history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]]) || stored.format == InteractionFormat.LabeledCheckboxInteractionFormat,
+        context.toString)
+      // Programs are held unconverted under that version's reference.
+      history.answerEvents.foreach((event: AnswerEvent[?]) => event.newState match {
+        case program: ProgrammingState => assert(GdpDeployedData.isDeployed(program), context.toString)
+        case _ => ()
+      })
+    }
+    assertEquals(session.knownUsageData.values.map(_.toTyped.size).sum,
+      saved.map(_(1)("historyJson")("events")("values").arr.size).sum)
+  }
+}

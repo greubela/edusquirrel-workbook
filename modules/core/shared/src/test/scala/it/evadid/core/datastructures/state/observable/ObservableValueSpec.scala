@@ -13,6 +13,10 @@ class ObservableValueSpec extends FunSuite {
     def reportFailure(error: Throwable): Unit = throw error
     def drain(): Unit = while (tasks.nonEmpty) tasks.dequeue().run()
   }
+  private val derivationPolicies =
+    List(ObserverDerivationLogic.DeriveAllValues -> List(1, 2, 3), ObserverDerivationLogic.DeriveOnlyLastValues -> List(1, 3))
+  /** The failure an observable currently holds; fails the test when it holds none or a value. */
+  private def failureOf(observable: ObservableValue[?]): Throwable = observable.currentValueOrWaitForUpdate.value.get.failed.get
 
   test("observers receive initial values and suppress equal updates") {
     val source = ObservableValueImpl(Some(1))
@@ -131,14 +135,42 @@ class ObservableValueSpec extends FunSuite {
     val combined = a.combineWith(b)
     val error = new IllegalArgumentException("a")
     a.onNewValueArrived(Failure(error))
-    val failure = combined.currentValueOrWaitForUpdate.value.get.failed.get
+    val failure = failureOf(combined)
     assert(failure.getMessage.contains("invalid A"))
     assertEquals(failure.getCause, error)
     b.onNewValueArrived(Failure(new IllegalArgumentException("b")))
-    assert(combined.currentValueOrWaitForUpdate.value.get.failed.get.getMessage.contains("A and B"))
+    assert(failureOf(combined).getMessage.contains("A and B"))
     a.onNewValueArrived(Success(3))
-    assert(combined.currentValueOrWaitForUpdate.value.get.failed.get.getMessage.contains("invalid B"))
+    assert(failureOf(combined).getMessage.contains("invalid B"))
     b.onNewValueArrived(Success(4))
+    assertEquals(combined.now(), Some((3, 4)))
+  }
+
+  test("combined values wait for both inputs even when the first available input failed") {
+    val a = ObservableValueImpl[Int](None)
+    val b = ObservableValueImpl[String](None)
+    val combined = a.combineWith(b)
+    val waiting = combined.currentValueOrWaitForUpdate
+    val error = new IllegalStateException("first available input failed")
+    a.onNewValueArrived(Failure(error))
+    assert(!waiting.isCompleted)
+    b.onNewValueArrived(Success("ready"))
+    assert(waiting.value.get.failed.get.getCause eq error)
+    a.onNewValueArrived(Success(2))
+    assertEquals(combined.now(), Some((2, "ready")))
+  }
+
+  test("combined observers can update another input while a pair is being published") {
+    val a = ObservableValueImpl(Some(1))
+    val b = ObservableValueImpl(Some(2))
+    val combined = a.combineWith(b)
+    val seen = ListBuffer.empty[(Int, Int)]
+    combined.addObserver { pair =>
+      seen += pair
+      if pair == (3, 2) then b.onNewValueArrived(Success(4))
+    }
+    a.onNewValueArrived(Success(3))
+    assertEquals(seen.toList, List((1, 2), (3, 2), (3, 4)))
     assertEquals(combined.now(), Some((3, 4)))
   }
 
@@ -164,11 +196,32 @@ class ObservableValueSpec extends FunSuite {
     assertEquals(combined.now(), None)
     val error = new IllegalArgumentException("b")
     b.onNewValueArrived(Failure(error))
-    val failure = combined.currentValueOrWaitForUpdate.value.get.failed.get
+    val failure = failureOf(combined)
     assert(failure.getMessage.contains("(1)"))
     assertEquals(failure.getCause, error)
     b.onNewValueArrived(Success(2))
     assertEquals(combined.now(), Some(List(1, 2)))
+  }
+
+  test("combined lists wait for every input and retain all failure positions in input order") {
+    val a = ObservableValueImpl[Int](None)
+    val b = ObservableValueImpl[Int](None)
+    val c = ObservableValueImpl[Int](None)
+    val combined = ObservableValue.fromList(List(a, b, c))
+    val first = new IllegalArgumentException("first failure")
+    val second = new IllegalStateException("second failure")
+    c.onNewValueArrived(Failure(second))
+    b.onNewValueArrived(Failure(first))
+    val waiting = combined.currentValueOrWaitForUpdate
+    assert(!waiting.isCompleted)
+    a.onNewValueArrived(Success(1))
+    val failure = waiting.value.get.failed.get
+    assert(failure.getMessage.contains("(1, 2)"))
+    assert(failure.getCause eq first)
+    b.onNewValueArrived(Success(2))
+    assert(failureOf(combined).getCause eq second)
+    c.onNewValueArrived(Success(3))
+    assertEquals(combined.now(), Some(List(1, 2, 3)))
   }
 
   test("an empty list is immediately available") {
@@ -191,12 +244,12 @@ class ObservableValueSpec extends FunSuite {
     assert(derived.currentValueOrWaitForUpdate.value.get.isFailure)
     val error = new IllegalArgumentException("base")
     source.onNewValueArrived(Failure(error))
-    assertEquals(derived.currentValueOrWaitForUpdate.value.get.failed.get.getCause, error)
+    assertEquals(failureOf(derived).getCause, error)
     source.onNewValueArrived(Success(3))
     assertEquals(derived.now(), Some(6))
   }
 
-  for ((policy, expected) <- List(ObserverDerivationLogic.DeriveAllValues -> List(1, 2, 3), ObserverDerivationLogic.DeriveOnlyLastValues -> List(1, 3))) {
+  for ((policy, expected) <- derivationPolicies) {
     test(s"queued derivation respects $policy") {
       val context = new QueuedContext
       val source = ObservableValueImpl(Some(1))
@@ -228,9 +281,9 @@ class ObservableValueSpec extends FunSuite {
     val derived = source.deriveSome(n => if (n == 2) throw new IllegalArgumentException("transform") else Some(n))
     val error = new IllegalArgumentException("base")
     source.onNewValueArrived(Failure(error))
-    assertEquals(derived.currentValueOrWaitForUpdate.value.get.failed.get.getCause, error)
+    assertEquals(failureOf(derived).getCause, error)
     source.onNewValueArrived(Success(2))
-    assertEquals(derived.currentValueOrWaitForUpdate.value.get.failed.get.getMessage, "transform")
+    assertEquals(failureOf(derived).getMessage, "transform")
     source.onNewValueArrived(Success(3))
     assertEquals(derived.now(), Some(3))
   }
@@ -243,7 +296,7 @@ class ObservableValueSpec extends FunSuite {
     assertEquals(derived.now(), Some(2))
   }
 
-  for ((policy, expected) <- List(ObserverDerivationLogic.DeriveAllValues -> List(1, 2, 3), ObserverDerivationLogic.DeriveOnlyLastValues -> List(1, 3))) {
+  for ((policy, expected) <- derivationPolicies) {
     test(s"future derivation serializes pending work and respects $policy") {
       val source = ObservableValueImpl(Some(1))
       val seen = ListBuffer.empty[Int]
@@ -261,15 +314,28 @@ class ObservableValueSpec extends FunSuite {
     }
   }
 
+  test("derived observers can enqueue another input while a result is being published") {
+    val source = ObservableValueImpl(Some(1))
+    val derived = source.deriveAsync(n => scala.concurrent.Future.successful(n * 10))
+    val received = ListBuffer.empty[Int]
+    derived.addObserver((n: Int) => {
+      received += n
+      if n == 20 then source.onNewValueArrived(Success(3))
+    })
+    source.onNewValueArrived(Success(2))
+    assertEquals(received.toList, List(10, 20, 30))
+    assertEquals(derived.now(), Some(30))
+  }
+
   test("future derivation propagates failed futures, thrown functions and base failures") {
     val source = ObservableValueImpl(Some(1))
     val error = new IllegalArgumentException("future")
     val derived = source.deriveAsync(n => if (n == 1) scala.concurrent.Future.failed[Int](error) else if (n == 2) throw new IllegalArgumentException("function") else scala.concurrent.Future.successful(n))
     assertEquals(derived.currentValueOrWaitForUpdate.value, Some(Failure(error)))
     source.onNewValueArrived(Success(2))
-    assertEquals(derived.currentValueOrWaitForUpdate.value.get.failed.get.getMessage, "function")
+    assertEquals(failureOf(derived).getMessage, "function")
     source.onNewValueArrived(Failure(error))
-    assertEquals(derived.currentValueOrWaitForUpdate.value.get.failed.get.getCause, error)
+    assertEquals(failureOf(derived).getCause, error)
     source.onNewValueArrived(Success(3))
     assertEquals(derived.now(), Some(3))
   }
@@ -284,7 +350,7 @@ class ObservableValueSpec extends FunSuite {
     assertEquals(derived.now(), Some(2))
   }
 
-  for ((policy, expected) <- List(ObserverDerivationLogic.DeriveAllValues -> List(1, 2, 3), ObserverDerivationLogic.DeriveOnlyLastValues -> List(1, 3))) {
+  for ((policy, expected) <- derivationPolicies) {
     test(s"optional derivation respects $policy while queued") {
       val context = new QueuedContext
       val source = ObservableValueImpl(Some(1))
@@ -305,7 +371,7 @@ class ObservableValueSpec extends FunSuite {
     val optional = source.deriveSome(n => Some(n))
     val asynchronous = source.deriveAsync(n => scala.concurrent.Future.successful(n))
     for (derived <- List(optional, asynchronous)) {
-      assertEquals(derived.currentValueOrWaitForUpdate.value.get.failed.get.getCause, error)
+      assertEquals(failureOf(derived).getCause, error)
     }
   }
 

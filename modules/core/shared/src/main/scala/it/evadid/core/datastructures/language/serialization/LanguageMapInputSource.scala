@@ -1,12 +1,9 @@
 package it.evadid.core.datastructures.language.serialization
 
-import fs2.data.csv.lowlevel
-import fs2.{Fallible, Stream}
 import it.evadid.core.datastructures.file.FileDescription
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.language.LanguageScope
 import it.evadid.core.datastructures.language.serialization.abstractions.ParsedTriples
-import it.evadid.core.datastructures.state.ExecutionMethod.ExecuteLocalSync
 import it.evadid.util.logging.Logger
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -19,26 +16,18 @@ trait LanguageMapInputSource {
 
 object LanguageMapInputSource {
 
-
-  case class LanguageMapLocalStorageSourceInfo[T <: AppLanguage]() extends LanguageMapInputSource derives upickle.default.ReadWriter {
-
-    override def loadAllTriples(logger: Logger): Future[ParsedTriples] = {
-      ???
-    }
-  } 
-  
-  case class LanguageMapFileBasedSourceInfo[T <: AppLanguage]
+  case class LanguageMapFileBasedSourceInfo
   (
     fileDescription: FileDescription,
     associatedLanguageMapName: String,
-    associatedLanguage: T,
+    language: LanguageScope[HumanLanguage],
     ec: ExecutionContext
   )
 
   def forEvaLanguageMapFiles(directoryNames: Set[EvaDirectorySource])(implicit ec: ExecutionContext): LanguageMapCollectionSource = {
     val files: Set[LanguageMapInputSource] = directoryNames.flatMap { source =>
       source.availableFileSuffixes.flatMap { suffix =>
-        languageByEvaFileSuffix.get(suffix).flatMap(language => buildEvaReader[AppLanguage](source, language, suffix, ec))
+        languageByEvaFileSuffix.get(suffix).flatMap(language => buildEvaReader(source, language, suffix, ec))
       }
     }
     LanguageMapCollectionSource(files, ec)
@@ -47,18 +36,15 @@ object LanguageMapInputSource {
   case class EvaDirectorySource(languageMapName: String, dirFileDescription: FileDescription,
                                 availableFileSuffixes: Set[String])
 
-  private lazy val languageByEvaFileSuffix: Map[String, AppLanguage] = Map(
+  /** `map-universal.json` holds the entries that do not depend on the human language. */
+  private lazy val languageByEvaFileSuffix: Map[String, LanguageScope[HumanLanguage]] = Map(
     "en" -> English, "de" -> German, "fr" -> French, "ua" -> Ukrainian,
-    "ru" -> Russian, "tr" -> Turkish, "dk" -> Danish, "es" -> Spanish,
-    "universal" -> UniversalLanguage
-  )
+    "ru" -> Russian, "tr" -> Turkish, "dk" -> Danish, "es" -> Spanish
+  ).view.mapValues(LanguageScope.Only(_)).toMap + ("universal" -> LanguageScope.AllLanguages)
 
-  private def buildEvaReader[T <: AppLanguage](source: EvaDirectorySource, language: T, languageSuffix: String, ec: ExecutionContext): Option[LanguageMapSourceFileBased[T]] = {
-    val infoOp = source.dirFileDescription.getChildrenFile(s"map-${languageSuffix}.json").map(LanguageMapFileBasedSourceInfo[T](_, source.languageMapName, language, ec))
-    val res = infoOp.flatMap(info => LanguageMapSourceFileBased.forEvaFile[T](info))
-    res
-
-  }
-
+  private def buildEvaReader(source: EvaDirectorySource, language: LanguageScope[HumanLanguage], languageSuffix: String, ec: ExecutionContext): Option[LanguageMapSourceFileBased] =
+    source.dirFileDescription.getChildrenFile(s"map-${languageSuffix}.json")
+      .map(LanguageMapFileBasedSourceInfo(_, source.languageMapName, language, ec))
+      .flatMap(LanguageMapSourceFileBased.forEvaFile)
 
 }

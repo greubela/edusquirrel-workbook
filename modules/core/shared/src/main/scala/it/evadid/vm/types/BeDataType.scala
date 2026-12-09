@@ -1,10 +1,10 @@
 package it.evadid.vm.types
 
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.AutoSerializable
-import it.evadid.core.util.io.serializer.AutoSerializable.{AutoSerializableMainType, AutoSerializableSingleton, AutoSerializableSubType}
+import it.evadid.distribution.command.SerializedException
 import upickle.ReadWriter
 import upickle.default.*
 
@@ -24,19 +24,31 @@ sealed trait BeDataType {
 
 object BeDataType {
 
-  private given rwAtom: ReadWriter[BeDataTypeAtomic] = AutoSerializable.getReadWriter[BeDataTypeAtomic, BeSerializableAtomicType](using macroRW)
+  /** Atomic types are saved by their registered name, e.g. `"Int"`. */
+  private given rwAtom: ReadWriter[BeDataTypeAtomic] = readwriter[String].bimap[BeDataTypeAtomic](
+    atomic => namedAtomicTypes.find(_._2 eq atomic).map(_._1).getOrElse(throw new IllegalArgumentException("Cannot serialize an unregistered atomic data type")),
+    name => namedAtomicTypes.find(_._1 == name).map(_._2).getOrElse(throw SerializedException(s"Unknown atomic data type $name")))
 
   // Atomic and singleton codecs write JSON strings. They cannot be merged by
   // macroRW, which requires case-class readers for every sealed-trait member.
   given rw: ReadWriter[BeDataType] = readwriter[ujson.Value].bimap[BeDataType](
     {
-      case AnyType => ujson.Str("Singleton(AnyType$)")
+      case AnyType => ujson.Str("AnyType")
       case atomic: BeDataTypeAtomic => writeJs(atomic)(using rwAtom)
+      case named: ClassType => writeJs(named)
       case union: BeUnionAllowedTypes => writeJs(union)
+      case list: ListType => ujson.Obj("listOf" -> writeJs[BeDataType](list.element)(using rw))
+      case set: SetType => ujson.Obj("setOf" -> writeJs[BeDataType](set.element)(using rw))
+      case dict: DictType => ujson.Obj("dictOf" -> ujson.Obj("key" -> writeJs[BeDataType](dict.key)(using rw), "value" -> writeJs[BeDataType](dict.value)(using rw)))
     },
     {
-      case ujson.Str("Singleton(AnyType$)") => AnyType
+      case ujson.Str("AnyType") => AnyType
       case json: ujson.Str => read[BeDataTypeAtomic](json)(using rwAtom)
+      case json: ujson.Obj if json.obj.contains("className") => read[ClassType](json)
+      case json: ujson.Obj if json.obj.contains("listOf") => ListType(read[BeDataType](json("listOf"))(using rw))
+      case json: ujson.Obj if json.obj.contains("setOf") => SetType(read[BeDataType](json("setOf"))(using rw))
+      case json: ujson.Obj if json.obj.contains("dictOf") =>
+        DictType(read[BeDataType](json("dictOf")("key"))(using rw), read[BeDataType](json("dictOf")("value"))(using rw))
       case json: ujson.Obj => read[BeUnionAllowedTypes](json)
       case _ => throw new IllegalArgumentException("Invalid data type representation")
     }
@@ -55,15 +67,88 @@ object BeDataType {
   }
 
 
-  case object AnyType extends BeUnionType with AutoSerializableSingleton[AnyType.type] {
-    private val displayMap: LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap("Any") /*LanguageMap.concatLanguageMaps[
-      ProgrammingLanguage
-    ](
-      List(
-        LanguageMap.mapBasedLanguageMap(Map(Python -> "Any", Java -> "Object")),
-        LanguageMap.universalMap("Any")
-      )
-    )*/
+  @upickle.implicits.key("ClassType")
+  case class ClassType(className: BeEntityName) extends BeUnionType derives ReadWriter {
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(NamingStyle.fromAnyNotationToParts(className.universalInterpretation()).map(_.capitalize).mkString)
+    def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+    def isValidLiteral(value: String): Boolean = false
+    def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
+      case AnyType => AssigningPossibleWithImplicitCast(this)
+      case value if value == this => AssigningPossibleWithSameType(this)
+      case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
+      case _ => AssigningNotPossible()
+    }
+  }
+
+  /** A mutable, ordered list whose items are `element`s; Python `list[T]`, Java `List<T>` (also for arrays). Values
+    * of this type are references: assigning a list shares it.
+    */
+  case class ListType(element: BeDataType) extends BeUnionType {
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
+      Map(Python -> s"list[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"List<${ListType.javaReference(element)}>"), "list")
+    def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+    def isValidLiteral(value: String): Boolean = false
+    def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
+      case value if value == this => AssigningPossibleWithSameType(this)
+      // An empty or untyped list fits any list.
+      case AnyType | ListType(AnyType) => AssigningPossibleWithImplicitCast(this)
+      case ListType(_) if element == AnyType => AssigningPossibleWithImplicitCast(this)
+      case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
+      case _ => AssigningNotPossible()
+    }
+  }
+
+  /** A mutable set of distinct `element`s, kept in insertion order; Python `set[T]`, Java `Set<T>`. Values of this type
+    * are references, like lists.
+    */
+  case class SetType(element: BeDataType) extends BeUnionType {
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
+      Map(Python -> s"set[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"Set<${ListType.javaReference(element)}>"), "set")
+    def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+    def isValidLiteral(value: String): Boolean = false
+    def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
+      case value if value == this => AssigningPossibleWithSameType(this)
+      // An empty or untyped set fits any set.
+      case AnyType | SetType(AnyType) => AssigningPossibleWithImplicitCast(this)
+      case SetType(_) if element == AnyType => AssigningPossibleWithImplicitCast(this)
+      case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
+      case _ => AssigningNotPossible()
+    }
+  }
+
+  /** A mutable map from distinct `key`s to `value`s, kept in insertion order; Python `dict[K, V]`, Java `Map<K, V>`.
+    * Values of this type are references, like lists.
+    */
+  case class DictType(key: BeDataType, value: BeDataType) extends BeUnionType {
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
+      Map(Python -> s"dict[${key.formatTypeForDisplay.getInLanguage(Python)}, ${value.formatTypeForDisplay.getInLanguage(Python)}]",
+        Java -> s"Map<${ListType.javaReference(key)}, ${ListType.javaReference(value)}>"), "dict")
+    def formatValueForDisplay(valueStr: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(valueStr)
+    def isValidLiteral(valueStr: String): Boolean = false
+    def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
+      case same if same == this => AssigningPossibleWithSameType(this)
+      // An empty or untyped dictionary fits any dictionary.
+      case AnyType | DictType(AnyType, AnyType) => AssigningPossibleWithImplicitCast(this)
+      case DictType(_, _) if key == AnyType && value == AnyType => AssigningPossibleWithImplicitCast(this)
+      case BeUnionAllowedTypes(types) if types.contains(this) => AssigningPossibleWithImplicitCast(this)
+      case _ => AssigningNotPossible()
+    }
+  }
+
+  object ListType {
+    /** Java generics take reference types: `int` items are `Integer`s. */
+    def javaReference(element: BeDataType): String = element match {
+      case Int => "Integer"
+      case Numeric => "Double"
+      case Boolean => "Boolean"
+      case other => other.formatTypeForDisplay.getInLanguage(Java)
+    }
+  }
+
+  @upickle.implicits.key("AnyType")
+  case object AnyType extends BeUnionType {
+    private val displayMap: LanguageMap[ProgrammingLanguage] =
+      LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](Map(Python -> "Any", Java -> "Object"), "Any")
 
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = displayMap
 
@@ -75,6 +160,10 @@ object BeDataType {
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = AssigningPossibleWithSameType(this)
   }
 
+  // Hand-written: a union's members are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
+  private given ReadWriter[Set[BeDataType]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(rw)
+
+  @upickle.implicits.key("BeUnionAllowedTypes")
   case class BeUnionAllowedTypes(dataTypes: Set[BeDataType]) extends BeUnionType derives ReadWriter {
 
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = {
@@ -93,14 +182,14 @@ object BeDataType {
       other match {
         case AnyType => AssigningPossibleWithImplicitCast(this)
         case BeUnionAllowedTypes(otherTypes) => {
-          val typeIntersection = BeDataType.allowedTypesIntersection(
-            BeUnionAllowedTypes(Set(this)),
-            BeUnionAllowedTypes(otherTypes)
-          )
+          val typeIntersection = BeDataType.allowedTypesIntersection(this, BeUnionAllowedTypes(otherTypes))
           if (typeIntersection.isEmpty) AssigningNotPossible()
           else if (typeIntersection.get == this) AssigningPossibleWithSameType(this)
           else AssigningPossibleWithImplicitCast(typeIntersection.get)
         }
+        case named: ClassType => if dataTypes.contains(named) then AssigningPossibleWithImplicitCast(named) else AssigningNotPossible()
+        case collection @ (_: ListType | _: SetType | _: DictType) =>
+          if dataTypes.contains(collection) then AssigningPossibleWithImplicitCast(collection) else AssigningNotPossible()
         case BeDataTypeAtomic(_, _, _, otherAllowedImplicitCasts) => {
           if (dataTypes.contains(other)) AssigningPossibleWithImplicitCast(other)
           else AssigningNotPossible()
@@ -122,9 +211,13 @@ object BeDataType {
   def typeIntersection(typeA: BeUnionType, typeB: BeUnionType): Option[BeDataType] = {
     if (typeA == AnyType) Some(typeB)
     else if (typeB == AnyType) Some(typeA)
-    else if (typeA.isInstanceOf[BeUnionAllowedTypes] && typeB.isInstanceOf[BeUnionAllowedTypes]) {
-      allowedTypesIntersection(typeA.asInstanceOf[BeUnionAllowedTypes], typeB.asInstanceOf[BeUnionAllowedTypes])
-    } else ???
+    else {
+      def members(value: BeUnionType): BeUnionAllowedTypes = value match {
+        case union: BeUnionAllowedTypes => union
+        case single => BeUnionAllowedTypes(Set(single))
+      }
+      allowedTypesIntersection(members(typeA), members(typeB))
+    }
   }
 
   /*trait ClassDataType extends BeDataType {
@@ -144,26 +237,12 @@ object BeDataType {
   lazy val allAtomic = namedAtomicTypes.map(_._2)
 
 
-  case class BeSerializableAtomicType(name: String) extends AutoSerializableSubType[BeDataTypeAtomic, BeSerializableAtomicType] derives upickle.default.ReadWriter {
-    lazy val toTypedMainType: BeDataTypeAtomic =
-      namedAtomicTypes.find(_._1 == name).map(_._2)
-        // Earlier atomic representations used the same class name for every
-        // type; retain their original first-match interpretation as String.
-        .orElse(if (name == "BeDataTypeAtomic") Some(String) else None).get
-  }
-
   case class BeDataTypeAtomic(
                                val pFormatTypeForDisplay: LanguageMap[ProgrammingLanguage],
                                val pFormatValueForDisplay: String => LanguageMap[ProgrammingLanguage],
                                val pIsValidLiteral: String => Boolean,
                                val allowImplicitCastTo: Set[BeDataType] = Set()
-                             ) extends BeDataType with AutoSerializableMainType[BeDataTypeAtomic, BeSerializableAtomicType] {
-
-    lazy val rwSub: ReadWriter[BeSerializableAtomicType] = macroRW
-
-    lazy val toSerializableSubType: BeSerializableAtomicType =
-      BeSerializableAtomicType(namedAtomicTypes.find(_._2 eq this).map(_._1)
-        .getOrElse(throw new IllegalArgumentException("Cannot serialize an unregistered atomic data type")))
+                             ) extends BeDataType {
 
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
       case BeUnionAllowedTypes(otherTypes) => {
@@ -171,6 +250,7 @@ object BeDataType {
         else AssigningNotPossible()
       }
       case AnyType => AssigningPossibleWithImplicitCast(this)
+      case _: ClassType | _: ListType | _: SetType | _: DictType => AssigningNotPossible()
       case BeDataTypeAtomic(_, _, _, otherAllowedImplicitCasts) => {
         if (other == this) AssigningPossibleWithSameType(this)
         else if (otherAllowedImplicitCasts.contains(this)) AssigningPossibleWithImplicitCast(this)

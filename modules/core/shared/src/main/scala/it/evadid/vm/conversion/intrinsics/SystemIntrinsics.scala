@@ -1,0 +1,69 @@
+package it.evadid.vm.conversion.intrinsics
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.modules.SystemFunctionality
+import it.evadid.vm.naming.BeEntityName
+
+/** Console output ([[it.evadid.vm.modules.SystemFunctionality]]), the shared `print` and `print_to_err`: Java's
+  * `System.out.println` and `System.err.println`, Python's `print` and Snap's `say` and `think` bubbles (`bubble`,
+  * `doThink`). `print_inline` and `print_inline_to_err` print without ending the line: Java's `System.out.print` and
+  * `System.err.print`; Snap has no such block. Python's `print(…, file=sys.stderr)` is a reading pattern, its
+  * `print(…, end=…)` is read when lowering ([[it.evadid.vm.conversion.pythoncode.PythonToNeutral]]), and the Python
+  * writer writes both. The binder reads console output by name ([[named]]), with its aliases in any language; it is a
+  * built-in, not a library.
+  */
+private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
+  /** A console output ([[SystemFunctionality.outputs]]) as conversion names it: its shared name and Java's call. */
+  private final case class Spelled(output: SystemFunctionality.Output, shared: String, java: Seq[String]) {
+    val name: BeEntityName = BeEntityName.fromUniversalNameInParts(shared)
+
+    /** What a program may write to call it, in lower case: its shared name, Java's call (also qualified by `java.lang`)
+      * and the library's method (as Java and as Python spell it).
+      */
+    def aliases: Seq[String] = {
+      val javaPath = java.mkString(".").toLowerCase
+      Seq(shared, javaPath, s"java.lang.$javaPath", s"systemfunctionality.${output.method.toLowerCase}",
+        s"system_functionality.${output.method.replaceAll("([A-Z])", "_$1").toLowerCase}")
+    }
+  }
+
+  private val spelled: Seq[Spelled] = {
+    val names = Map(BeIntrinsic.Print -> ("print", Seq("System", "out", "println")),
+      BeIntrinsic.PrintErr -> ("print_to_err", Seq("System", "err", "println")),
+      BeIntrinsic.PrintInline -> ("print_inline", Seq("System", "out", "print")),
+      BeIntrinsic.PrintInlineErr -> ("print_inline_to_err", Seq("System", "err", "print")))
+    SystemFunctionality.outputs.map(output => names(output.intrinsic) match { case (shared, java) => Spelled(output, shared, java) })
+  }
+
+  private val byIntrinsic: Map[BeIntrinsic, Spelled] = spelled.map(output => output.output.intrinsic -> output).toMap
+
+  /** The canonical names, one shared object each. */
+  val print: BeEntityName = byIntrinsic(BeIntrinsic.Print).name
+  val printToErr: BeEntityName = byIntrinsic(BeIntrinsic.PrintErr).name
+  val printInline: BeEntityName = byIntrinsic(BeIntrinsic.PrintInline).name
+  val printInlineToErr: BeEntityName = byIntrinsic(BeIntrinsic.PrintInlineErr).name
+
+  /** The shared name of each console output intrinsic, as the intrinsic table spells it. */
+  val sharedName: Map[BeIntrinsic, String] = byIntrinsic.view.mapValues(_.shared).toMap
+
+  /** The canonical name of the console output `intrinsic`. */
+  def nameOf(intrinsic: BeIntrinsic): BeEntityName = byIntrinsic(intrinsic).name
+
+  /** The shared name of the output that prints as the output named `shared`, which ends the line, does without ending it. */
+  def inlined(shared: String): Option[String] = spelled.find(output => output.shared == shared && !output.output.inline)
+    .flatMap(output => SystemFunctionality.inlined(output.output.intrinsic)).map(sharedName)
+
+  private val byAlias: Map[String, NamedIntrinsic] = spelled.flatMap { output =>
+    val named = NamedIntrinsic(output.name, Some(output.output.intrinsic), None)
+    output.aliases.map(_ -> named)
+  }.toMap + ("println" -> NamedIntrinsic(print, Some(BeIntrinsic.Print), None))
+
+  override def named(written: String): Option[NamedIntrinsic] = byAlias.get(written.trim.toLowerCase)
+
+  override val spellings: Seq[IntrinsicSpelling] =
+    spelled.map(output => IntrinsicSpelling(Java, output.java, None, None, IntrinsicTheme.shared(output.shared))) ++ Seq(
+      IntrinsicSpelling(Python, Seq("print"), None, None, IntrinsicTheme.shared("print")),
+      IntrinsicSpelling(SnapLanguage, Seq("bubble"), None, None, IntrinsicTheme.shared("print")),
+      IntrinsicSpelling(SnapLanguage, Seq("doThink"), None, None, IntrinsicTheme.shared("print_to_err")))
+}

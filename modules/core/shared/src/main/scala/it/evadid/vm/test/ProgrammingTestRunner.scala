@@ -3,10 +3,10 @@ package it.evadid.vm.test
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder.TurtleCommand
-import it.evadid.workbook.elements.interactionElements.programming.{ProgrammingTestInvocation, ProgrammingTestProgramObservation}
-import it.evadid.workbook.elements.interactionElements.programming.state.ProgramForUnitTestExecution
-import it.evadid.workbook.elements.interactionElements.programming.state.snap.SnapTurtleCatalog
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.workbook.interactions.programming.{ProgrammingTestInvocation, ProgrammingTestProgramObservation}
+import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
+import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -15,32 +15,36 @@ import scala.util.control.NonFatal
 
 private[evadid] object ProgrammingTestRunner {
   case class Result(result: BeTestResult, programObservation: Option[ProgrammingTestProgramObservation] = None,
-      testInvocation: Option[ProgrammingTestInvocation] = None)
+      testInvocation: Option[ProgrammingTestInvocation] = None, drawing: Option[List[TurtleCommand[Double]]] = None,
+      drawingWithoutRecursion: Option[List[TurtleCommand[Double]]] = None,
+      drawingOwnerRanges: Seq[(Int, Int)] = Nil)
 
   private given ExecutionContext = ExecutionContext.global
   private val unavailable = Result(BeTestResult.Error("Unit-test execution is unavailable."))
   private val invalidResult = Result(BeTestResult.Error("The unit-test service returned an invalid result."))
+  private val turtlePrimitivesByCommand = SnapTurtleCatalog.Primitives.map(p => p.turtleCommand -> p).toMap
   private val turtlePrimitives = ujson.Obj.from(SnapTurtleCatalog.Primitives.flatMap { primitive =>
     primitive.allPythonNames.map(_ -> ujson.Obj("command" -> primitive.turtleCommand,
       "arity" -> primitive.arity, "inputs" -> writeJs(primitive.inputKinds.map(_.toString))))
   })
 
   def execute(program: ProgramForUnitTestExecution, tests: String,
-      clients: List[ExecutionClient], observeProgram: Boolean = false, observeInvocation: Boolean = false,
-      observeComparison: Boolean = false): Future[Result] = {
+      clients: Seq[ExecutionClient], observeProgram: Boolean = false, observeInvocation: Boolean = false,
+      observeComparison: Boolean = false, collectDrawing: Boolean = false,
+      checkDrawingUsesRecursion: Boolean = false, drawingOwner: Option[String] = None): Future[Result] = {
     val source = program.pythonSource
-    val sourceLimit = if program.commandEntryPoint.isDefined then 131072 else 32768
-    if source == null || tests == null || source.length > sourceLimit || tests.trim.isEmpty || tests.length > 8192 then
+    if source == null || tests == null || source.length > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       Future.successful(Result(BeTestResult.Error("The unit-test input is empty or exceeds its limits.")))
     else {
       val request = WorkerCommands.RunPythonRequest(script, context = Map(
         "_eva_source" -> ujson.Str(source), "_eva_tests" -> ujson.Str(tests),
-        "_eva_entry_point" -> program.commandEntryPoint.fold[ujson.Value](ujson.Null)(entryPoint =>
-          ujson.Obj("functionName" -> entryPoint.functionName, "methods" -> writeJs(entryPoint.methodIdsByName))),
         "_eva_observe_program" -> ujson.Bool(observeProgram),
         "_eva_publish_invocation" -> ujson.Bool(observeInvocation),
         "_eva_publish_command_comparison" -> ujson.Bool(observeComparison && observeInvocation),
-        "_eva_turtle_primitives" -> turtlePrimitives),
+        "_eva_turtle_primitives" -> turtlePrimitives) ++ Option.when(collectDrawing)("_eva_collect_drawing" -> ujson.True) ++
+        Option.when(checkDrawingUsesRecursion)("_eva_check_drawing_recursion" -> ujson.True) ++
+        drawingOwner.map(name => "_eva_drawing_owner" -> ujson.Str(name)) ++ program.sharedModule.map(module =>
+          "_eva_shared_module" -> ujson.Obj("startup" -> module.startup, "functions" -> writeJs(module.functions.toSeq.sorted))),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
       val command = ExecutionCommand(factory.name, writeJs(request))
@@ -51,7 +55,7 @@ private[evadid] object ProgrammingTestRunner {
           _.map { reply =>
             val report = reply.result
             if report.stdout == "" && report.stderr == "" && report.callbackOps == Nil then
-              decode(report.value, observeProgram, observeInvocation, observeComparison, program)
+              decode(report.value, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined)
             else invalidResult
           }.recover { case NonFatal(_) => unavailable })
       }
@@ -59,9 +63,13 @@ private[evadid] object ProgrammingTestRunner {
   }
 
   private def decode(value: ujson.Value, observeProgram: Boolean, observeInvocation: Boolean, observeComparison: Boolean,
-      program: ProgramForUnitTestExecution): Result = Try {
+      program: ProgramForUnitTestExecution, collectDrawing: Boolean, checkDrawingUsesRecursion: Boolean, checkOwner: Boolean): Result = Try {
     require(value != null)
-    val keys = value.obj.keySet.toSet - "testInvocation"
+    val drawingExpected = collectDrawing && value("status").str == "passed"
+    require(value.obj.contains("drawing") == drawingExpected)
+    require(value.obj.contains("drawingWithoutRecursion") == (drawingExpected && checkDrawingUsesRecursion))
+    require(value.obj.contains("drawingOwnerRanges") == (drawingExpected && checkOwner))
+    val keys = value.obj.keySet.toSet -- Set("testInvocation", "drawing", "drawingWithoutRecursion", "drawingOwnerRanges")
     require(keys == Set("status", "reason") || observeProgram && keys == Set("status", "reason", "programObservation"))
     val status = value("status").str
     val reason = value("reason").str
@@ -85,25 +93,60 @@ private[evadid] object ProgrammingTestRunner {
         require(row.arr.nonEmpty)
         val name = row.arr.head.str
         require(ProgrammingTestProgramObservation.commandArity(name).contains(row.arr.size - 1))
-        TurtleCommand[Double](name, row.arr.tail.map(_.num).toList)
+        TurtleCommand.fromText[Double](name, row.arr.tail.map(_.num).toList)
       }
       ProgrammingTestProgramObservation(count.toInt, commands)
     }
-    val invocation = Option.when(observeInvocation && status == "failed" && reason == "assertion") {
+    val invocation = Option.when(observeInvocation && (drawingExpected || status == "failed" && reason == "assertion")) {
       value.obj.get("testInvocation").flatMap(ProgrammingTestInvocation.fromReport(_, observeComparison)).filter { invocation =>
-        invocation.target.forall(name => program.commandEntryPoint.exists(_.methodIdsByName.contains(name)))
+        invocation.target.forall(name => program.sharedModule.exists(_.functions(name)))
       }
     }.flatten
-    Result(result, observation, invocation)
+    def drawing(rows: ujson.Value): List[TurtleCommand[Double]] = {
+      require(rows.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
+      rows.arr.toList.map { row =>
+        val values = row.arr.toList
+        val name = values.head.str
+        val inputs = values.tail
+        val kinds = turtlePrimitivesByCommand(name).inputKinds
+        require(inputs.size == kinds.size)
+        val args = inputs.zip(kinds).flatMap {
+          case (value, SnapTurtleCatalog.SnapInputKind.Numeric) =>
+            require(value.num.isFinite)
+            Some(value.num)
+          case (value, SnapTurtleCatalog.SnapInputKind.Bool) => Some(if value.bool then 1.0 else 0.0)
+          case (value, _) =>
+            require(value.strOpt.isDefined)
+            None
+        }
+        TurtleCommand.fromText[Double](name, args, inputs.flatMap(_.strOpt))
+      }
+    }
+    val drawn = value.obj.get("drawing").map(drawing)
+    val ranges = value.obj.get("drawingOwnerRanges").toList.flatMap { data =>
+      require(data.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
+      val count = drawn.fold(0)(_.size)
+      val intervals = data.arr.toList.map { row =>
+        require(row.arr.size == 2 && row.arr.forall(_.num.isValidInt))
+        val (start, end) = (row(0).num.toInt, row(1).num.toInt)
+        require(0 <= start && start <= end && end <= count)
+        (start, end)
+      }
+      require(intervals.zip(intervals.drop(1)).forall((first, second) => first._2 <= second._1))
+      intervals
+    }
+    Result(result, observation, invocation, drawn,
+      value.obj.get("drawingWithoutRecursion").filterNot(_ == ujson.Null).map(drawing), ranges)
   }.getOrElse(invalidResult)
 
-  private val script = """def _eva_evaluate(source, tests, entry_point, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False):
+  private val script = """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None):
     import ast
     import math
     import sys
 
-    budget = [250000, 4096, 10000]
-    compiled = isinstance(entry_point, dict)
+    runs = 2 if check_drawing_recursion else 1
+    budget = [250000 * runs, 4096 * runs, 10000]
+    shared = isinstance(shared_module, dict)
     observed = [None]
     observation_allowed = [True]
 
@@ -162,7 +205,7 @@ private[evadid] object ProgrammingTestRunner {
 
     def invocation_arm(namespace, name):
         function = namespace.get(name)
-        if function is run_program or compiled and function is invoke:
+        if function is run_program or shared and function is run_function:
             invocation_capture["expected"] = function.__code__
 
     def invocation_scalar(value):
@@ -216,16 +259,18 @@ private[evadid] object ProgrammingTestRunner {
             if record is not None:
                 record["packet"].pop("commandComparison", None)
 
+    def completed_invocation():
+        record = invocation_capture["record"]
+        if not invocation_capture["bad"] and invocation_capture["count"] == 1 and record and record["complete"]:
+            return record["packet"]
+
     def invocation_failed(error):
         try:
-            record = invocation_capture["record"]
-            if invocation_capture["bad"] or invocation_capture["count"] != 1 or record is None or not record["complete"]:
-                return
             cursor = error.__traceback__
             while cursor is not None and cursor.tb_next is not None:
                 cursor = cursor.tb_next
             if cursor is not None and cursor.tb_frame.f_code is test_code:
-                invocation_result[0] = record["packet"]
+                invocation_result[0] = completed_invocation()
         except Exception:
             invocation_result[0] = None
 
@@ -288,7 +333,7 @@ private[evadid] object ProgrammingTestRunner {
     try:
         student_code = compile(source, "<student-source>", "exec", optimize=0)
     except SyntaxError:
-        return result("error", "program-execution") if compiled else result("failed", "student-syntax")
+        return result("failed", "student-syntax")
     except BaseException:
         return result("error", "execution-limit")
 
@@ -345,59 +390,184 @@ private[evadid] object ProgrammingTestRunner {
         def isatty(self):
             return False
 
-    previous = (sys.gettrace(), sys.stdout, sys.stderr)
+    previous = (sys.gettrace(), sys.stdout, sys.stderr, sys.modules.get("turtle"))
     try:
         sys.stdout = Output()
         sys.stderr = Output()
+        primitives = {name: primitive(specification) for name, specification in turtle_primitives.items()}
+        student = dict(primitives)
+        # `import turtle` and `from turtle import *` resolve to the same recorded primitives as bare calls.
+        turtle_module = type(sys)("turtle")
+        turtle_module.__dict__.update(student)
+        turtle_module.__all__ = list(student)
+        sys.modules["turtle"] = turtle_module
         sys.settrace(trace)
-        student = {name: primitive(specification) for name, specification in turtle_primitives.items()}
         student["__name__"] = "__main__"
         try:
-            exec(student_code, student, student)
+            if not shared:
+                exec(student_code, student, student)
         except (BudgetExceeded, MemoryError, RecursionError):
             return result("error", "execution-limit")
         except BaseException:
-            return result("error", "program-execution") if compiled else result("failed", "student-runtime")
+            return result("failed", "student-runtime")
 
         if any(remaining < 0 for remaining in budget):
             return result("error", "execution-limit")
         snapshot = tuple(tuple(command) for command in commands)
         invocations = [0]
+        recursion_probe = None
+        owner_ranges = None
 
-        def invoke(methodName=None, arguments=()):
-            captured_call = invocation_begin(methodName, arguments) if publish_invocation is True else None
-            if observe_program and (methodName is not None or arguments):
+        def initialized_module():
+            namespace = dict(primitives, __name__="__main__")
+            commands.clear()
+            exec(student_code, namespace, namespace)
+            return namespace
+
+        def drawing_without_recursion(name, args):
+            def restrict(function, active, replacement):
+                def call(*values):
+                    if function in active:
+                        result_type = function.__annotations__.get("return")
+                        if result_type in (int, float, bool):
+                            return result_type(replacement)
+                        return "" if result_type is str else None
+                    active.add(function)
+                    try:
+                        return function(*values)
+                    finally:
+                        active.remove(function)
+                return call
+
+            for replacement in (0, 1):
+                try:
+                    namespace = initialized_module()
+                    commands.clear()
+                    active = set()
+                    for method in shared_module["functions"]:
+                        function = namespace.get(method)
+                        if type(function) is type(trace):
+                            namespace[method] = restrict(function, active, replacement)
+                    namespace[name](*args)
+                    return list(commands)
+                except (BudgetExceeded, MemoryError, RecursionError):
+                    raise
+                except Exception:
+                    continue
+            return None
+
+        def traced_call(function, arguments, namespace, only_name=None):
+            codes = {namespace[name].__code__: name for name in shared_module["functions"]
+                     if (only_name is None or name == only_name) and type(namespace.get(name)) is type(trace)}
+            calls, parents = [], []
+            depths, recursive_count = {}, 0
+
+            def record(frame, event, argument):
+                nonlocal recursive_count
+                base_trace = trace(frame, event, argument)
+                if frame.f_code not in codes:
+                    return base_trace
+                if event == "call":
+                    if len(calls) >= 4096:
+                        budget[0] = -1
+                        raise BudgetExceeded()
+                    code = frame.f_code
+                    depth = depths.get(code, 0)
+                    if depth:
+                        recursive_count += 1
+                    depths[code] = depth + 1
+                    values = None
+                    if only_name is None and code.co_argcount <= 8:
+                        local = frame.f_locals
+                        args = tuple(local[key] for key in code.co_varnames[:code.co_argcount])
+                        if all(type(v) is bool or type(v) is int and v.bit_length() <= 256 or
+                               type(v) is float and math.isfinite(v) for v in args):
+                            values = args
+                    parent = parents[-1] if parents else None
+                    parents.append(len(calls))
+                    calls.append({"name": codes[code], "parent": parent, "arguments": values, "start": len(commands)})
+                elif event == "return":
+                    depths[frame.f_code] -= 1
+                    calls[parents.pop()]["end"] = len(commands)
+                return record
+
+            sys.settrace(record)
+            try:
+                return function(*arguments), calls, recursive_count
+            finally:
+                sys.settrace(trace)
+
+        def shared_call(name, arguments, captured, trace_calls):
+            nonlocal recursion_probe, owner_ranges
+            if type(arguments) not in (list, tuple) or type(trace_calls) is not bool:
+                raise ProgramExecutionError()
+            if name is not None and name not in shared_module["functions"]:
+                raise AssertionError()
+            if name is not None:
                 suppress_observation()
-            if not compiled or (methodName is not None and
-                    (type(methodName) is not str or methodName not in entry_point["methods"])):
+            namespace = initialized_module()
+            if name is not None:
+                commands.clear()
+                if check_drawing_recursion and all(type(v) in (int, float, bool, str) for v in arguments):
+                    recursion_probe = (name, tuple(arguments))
+            function = namespace.get(shared_module["startup"] if name is None else name)
+            if not callable(function) or len(arguments) != function.__code__.co_argcount:
+                if name is not None:
+                    raise AssertionError()
                 raise ProgramExecutionError()
             invocations[0] += 1
-            execute = student[entry_point["functionName"]]
-            method = None if methodName is None else entry_point["methods"][methodName]
-            invocation = execute(method, arguments)
-            if invocation.get("status") != "Completed":
-                raise ProgramExecutionError()
-            if methodName is None and not arguments:
-                observe(invocation["commands"])
-            if publish_invocation is True:
-                invocation_complete(captured_call, invocation["commands"])
-            return invocation
+            track_owner = drawing_owner is not None and name is None
+            if trace_calls or track_owner:
+                value, calls, recursive_count = traced_call(function, arguments, namespace, None if trace_calls else drawing_owner)
+                if track_owner:
+                    owner_ranges = []
+                    for call in calls:
+                        if (call["name"] == drawing_owner and call["start"] < call["end"]
+                                and (not owner_ranges or call["start"] >= owner_ranges[-1][1])):
+                            owner_ranges.append([call["start"], call["end"]])
+            else:
+                value = function(*arguments)
+            if name is None:
+                observe(commands)
+            invocation_complete(captured, commands)
+            outcome = {"status": "Completed", "commands": [list(command) for command in commands], "value": value}
+            if trace_calls:
+                outcome["calls"] = calls
+                outcome["recursiveCallCount"] = recursive_count
+            return outcome
 
-        def run_program():
+        def run_function(name, arguments=(), *, trace_calls=False):
+            captured = invocation_begin(name, arguments) if publish_invocation is True else None
+            if type(name) is not str:
+                raise ProgramExecutionError()
+            return shared_call(name, arguments, captured, trace_calls)
+
+        def run_program(*, trace_calls=False):
             captured_call = invocation_begin(None, ()) if publish_invocation is True else None
-            recorded = invoke()["commands"] if compiled else snapshot
-            if not compiled:
-                observe(recorded)
+            if shared:
+                return shared_call(None, (), captured_call, trace_calls)
+            if trace_calls is not False:
+                raise ProgramExecutionError()
+            recorded = snapshot
+            observe(recorded)
             if publish_invocation is True:
                 invocation_complete(captured_call, recorded)
             return {"status": "Completed", "commands": [list(command) for command in recorded]}
 
-        namespace = {"run_java": invoke} if compiled else student
+        namespace = {"run_function": run_function} if shared else student
         namespace["run_program"] = run_program
         if publish_invocation is True:
             invocation_arm(namespace, invocation_name)
         try:
             exec(test_code, namespace, namespace)
+            if drawing_owner is not None and (not collect_drawing or invocations[0] != 1 or owner_ranges is None):
+                return result("error", "invalid-tests")
+            if check_drawing_recursion:
+                if not collect_drawing or recursion_probe is None or invocations[0] != 1:
+                    return result("error", "invalid-tests")
+                drawing = list(commands)
+                alternate = drawing_without_recursion(*recursion_probe)
+                commands[:] = drawing
         except (BudgetExceeded, MemoryError, RecursionError):
             return result("error", "execution-limit")
         except ProgramExecutionError:
@@ -409,17 +579,32 @@ private[evadid] object ProgrammingTestRunner {
         except BaseException as error:
             cursor = error.__traceback__
             while cursor is not None:
-                if not compiled and cursor.tb_frame.f_code.co_filename == "<student-source>":
+                if cursor.tb_frame.f_code.co_filename == "<student-source>":
                     return result("failed", "student-runtime")
                 cursor = cursor.tb_next
             return result("error", "test-runtime")
-        if compiled and invocations[0] == 0:
+        if shared and invocations[0] == 0:
             return result("error", "invalid-tests")
-        return result("passed")
+        if collect_drawing and (not shared or invocations[0] != 1):
+            return result("error", "invalid-tests")
+        report = result("passed")
+        if collect_drawing and report["status"] == "passed":
+            report["drawing"] = commands
+            if check_drawing_recursion:
+                report["drawingWithoutRecursion"] = alternate
+            if drawing_owner is not None:
+                report["drawingOwnerRanges"] = owner_ranges
+            if publish_invocation is True:
+                report["testInvocation"] = completed_invocation()
+        return report
     finally:
         sys.settrace(previous[0])
         sys.stdout, sys.stderr = previous[1], previous[2]
+        if previous[3] is None:
+            sys.modules.pop("turtle", None)
+        else:
+            sys.modules["turtle"] = previous[3]
 
-_eva_evaluate(_eva_source, _eva_tests, _eva_entry_point, _eva_turtle_primitives, _eva_observe_program, globals().get("_eva_publish_invocation", False), globals().get("_eva_publish_command_comparison", False))
+_eva_evaluate(_eva_source, _eva_tests, _eva_turtle_primitives, _eva_observe_program, globals().get("_eva_publish_invocation", False), globals().get("_eva_publish_command_comparison", False), globals().get("_eva_shared_module"), globals().get("_eva_collect_drawing", False), globals().get("_eva_check_drawing_recursion", False), globals().get("_eva_drawing_owner"))
 """
 }

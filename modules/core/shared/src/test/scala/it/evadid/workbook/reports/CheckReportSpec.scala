@@ -1,0 +1,126 @@
+package it.evadid.workbook.reports
+
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
+import it.evadid.distribution.command.SerializedException
+import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
+import it.evadid.workbook.abstractions.grading.*
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
+import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingGrader, MatchingInteraction, MatchingInteractionState}
+import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.ReorderMapIdInteraction
+import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell, TableAnswer}
+import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import munit.FunSuite
+
+import java.time.Instant
+
+class CheckReportSpec extends FunSuite {
+  private def id(s: String) = LanguageMapContentId(s"test/$s")
+  private val matching = MatchingInteraction("check-matching", None, Seq(id("a"), id("b"), id("c")).map(MatchingContent.Text.apply), Seq(id("x"), id("y")).map(MatchingContent.Text.apply), Some(Seq(0, 1, 0)))
+  private val grader = matching.gradingElements.head.asInstanceOf[MatchingGrader]
+  private def answer(rights: Option[Int]*) = MatchingInteractionState(rights)
+  private def at(minute: Int) = java.time.LocalDateTime.of(2026, 1, 1, 10, minute).toInstant(java.time.ZoneOffset.UTC)
+
+  private def history(checks: (MatchingInteractionState, GradingStatus, Int)*): InteractionHistory[MatchingInteractionFormat.type] =
+    checks.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) { case (current, (state, status, minute)) =>
+      current.addState(InteractionState(state, UpdateImportance.MAJOR, at(minute)))
+        .addGrading(GradingResult(grader, state, status, None, Some(0), at(minute)))
+    }
+
+  test("failed checks are counted until the first passed one; only the current answer is marked") {
+    val checks = Seq(
+      (answer(Some(1), Some(1), None), GradingStatus.PartiallyCorrect, 1),
+      (answer(Some(0), Some(0), Some(1)), GradingStatus.Incorrect, 2),
+      (answer(Some(0), Some(1), Some(0)), GradingStatus.Correct, 3),
+      (answer(Some(0), Some(1), Some(1)), GradingStatus.PartiallyCorrect, 4))
+    val report = CheckReport(matching, history(checks*))
+    assert(report.tracked)
+    assertEquals(report.failedChecks, 2)
+    // Unconnected statements are no mistakes.
+    assertEquals(report.wrongParts, Set(2))
+    val changed = history(checks*).addState(InteractionState(answer(Some(0), None, None), UpdateImportance.MINOR, at(5)))
+    assertEquals(CheckReport(matching, changed).wrongParts, Set.empty[Int])
+    assertEquals(CheckReport(matching, changed).failedChecks, 2)
+  }
+
+  test("execution errors are no checks and automatically graded interactions are not tracked") {
+    val errored = CheckReport(matching, history((answer(Some(1), None, None), GradingStatus.TestError(SerializedException("crash")), 1)))
+    assertEquals(errored, CheckReport(tracked = true, 0, Set.empty))
+    val options = Seq(true, false).map(correct => ChoiceOptionWorkbookContent(WorkbookContent(id(correct.toString)),
+      Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, id("feedback")))))
+    val automatic = WorkbookContentChoiceInteraction("auto-choice", ChoiceConfig(id("q"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
+    assertEquals(CheckReport(automatic, InteractionHistory.empty(automatic.interactionFormat)), CheckReport.untracked)
+  }
+
+  test("wrong parts name wrong options, filled wrong cells and misplaced items only") {
+    val options = Seq(true, false, false).zipWithIndex.map((correct, index) => ChoiceOptionWorkbookContent(WorkbookContent(id(s"o$index")),
+      Some(GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect, id("feedback")))))
+    val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("q"), Some(true), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val selected = (0 until 3).foldLeft(choice.defaultValue)((state, index) => choice.select(state, index, index != 1))
+    assertEquals(choice.wrongParts(selected), Set(2))
+
+    val table = AnswerTableInteraction("table", id("caption"), Seq(id("r1"), id("r2"), id("r3")), Seq(id("c")),
+      Seq(Seq(EditableTableCell(Some(Seq("1")))), Seq(EditableTableCell(Some(Seq("2")))), Seq(EditableTableCell(Some(Seq("3"))))))
+    assertEquals(table.wrongParts(TableAnswer(Seq(" 1 ", "", "4"))), Set(2))
+
+    val reorder = ReorderMapIdInteraction("reorder", Seq("a", "b", "c", "d", "e").map(id))
+    // Moving item 4 to the front shifts all others, but only item 4 is misplaced.
+    assertEquals(reorder.wrongParts(reorder.defaultValue.copy(currentOrder = Seq(4, 0, 1, 2, 3))), Set(4))
+  }
+
+  private val secondGrader = MatchingGrader(Seq(1, 0, 1), 2)
+  private val multiple = new MatchingInteraction("multiple-checks", None, matching.left, matching.right, matching.expected) {
+    override val gradingElements = Seq(grader, secondGrader)
+  }
+
+  test("check completion uses the latest grader time and the earliest successful answer regardless of arrival order") {
+    val earlyPass = answer(Some(0), Some(1), Some(0))
+    val latePass = answer(Some(0), Some(1), None)
+    val before = answer(Some(1), Some(0), None)
+    val after = answer(Some(1), Some(0), Some(1))
+    val initial = Seq(earlyPass, latePass, before, after).zipWithIndex.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) {
+      case (current, (value, index)) => current.addState(InteractionState(value, UpdateImportance.MAJOR, at(index)))
+    }
+    // Either answer can pass first; either grader can finish last.
+    Seq(earlyPass -> latePass, latePass -> earlyPass).foreach { (firstPass, secondPass) =>
+      val results = Seq(
+        (firstPass, grader, GradingStatus.Correct, 3), (firstPass, secondGrader, GradingStatus.Correct, 6),
+        (secondPass, grader, GradingStatus.Correct, 9), (secondPass, secondGrader, GradingStatus.Correct, 8),
+        (before, grader, GradingStatus.Incorrect, 4), (before, secondGrader, GradingStatus.PartiallyCorrect, 5),
+        (after, grader, GradingStatus.Incorrect, 6), (after, secondGrader, GradingStatus.Incorrect, 7))
+      Seq(results, results.reverse, results.drop(3) ++ results.take(3)).foreach { order =>
+        val stored = order.foldLeft(initial) { case (current, (value, entity, status, minute)) =>
+          current.addGrading(GradingResult(entity, value, status, None, Some(0), at(minute)))
+        }
+        assertEquals(CheckReport(multiple, stored), CheckReport(tracked = true, 1, Set(0, 1, 2)))
+      }
+    }
+  }
+
+  test("a partial or unfinished assessment is not counted as a failed check") {
+    val wrong = answer(Some(1), Some(0), Some(1))
+    val first = InteractionHistory.empty(MatchingInteractionFormat)
+      .addState(InteractionState(wrong, UpdateImportance.MAJOR, at(0)))
+      .addGrading(GradingResult(grader, wrong, GradingStatus.Incorrect, None, Some(0), at(1)))
+    assertEquals(CheckReport(multiple, first), CheckReport(tracked = true, 0, Set.empty))
+    Seq(GradingStatus.NotRequested, GradingStatus.NotFinished, GradingStatus.TestError(SerializedException("offline"))).foreach { status =>
+      val incomplete = first.addGrading(GradingResult(secondGrader, wrong, status, None, Some(0), at(2)))
+      assertEquals(CheckReport(multiple, incomplete), CheckReport(tracked = true, 0, Set.empty))
+    }
+    val complete = first.addGrading(GradingResult(secondGrader, wrong, GradingStatus.Incorrect, None, Some(0), at(2)))
+    assertEquals(CheckReport(multiple, complete), CheckReport(tracked = true, 1, Set(0, 1, 2)))
+  }
+
+  test("a failed check finishing at the first pass time is not a failure before that pass") {
+    val passed = answer(Some(0), Some(1), Some(0))
+    val failed = answer(Some(1), Some(0), None)
+    val stored = InteractionHistory.empty(MatchingInteractionFormat)
+      .addState(InteractionState(passed, UpdateImportance.MAJOR, at(0)))
+      .addState(InteractionState(failed, UpdateImportance.MAJOR, at(1)))
+      .addGrading(GradingResult(grader, passed, GradingStatus.Correct, None, Some(0), at(4)))
+      .addGrading(GradingResult(grader, failed, GradingStatus.Incorrect, None, Some(0), at(4)))
+    assertEquals(CheckReport(matching, stored), CheckReport(tracked = true, 0, Set(0, 1)))
+  }
+}

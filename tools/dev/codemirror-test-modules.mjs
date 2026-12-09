@@ -1,20 +1,16 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
 
-// Redirect every native package to one ESM identity, preserving CodeMirror's
-// cross-package class identities while serving the pinned npm packages offline.
-export async function installCodeMirrorModules(page, {gate, fail = false, onRequest = () => {}} = {}) {
-  await page.route('https://esm.sh/**', async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname !== '/edusquirrel-codemirror.mjs') {
-      if (url.pathname.startsWith('/@codemirror/state@')) {
-        onRequest();
-        if (gate) await gate;
-        if (fail) return route.fulfill({status:503, body:'Unavailable', headers:{'access-control-allow-origin':'*'}});
-      }
-      return route.fulfill({contentType:'text/javascript', body:"export * from 'https://esm.sh/edusquirrel-codemirror.mjs';", headers:{'access-control-allow-origin':'*'}});
-    }
-    if (!process.env.CODEMIRROR_TEST_BUNDLE) throw Error('Run through npm run test:workbooks');
-    return route.fulfill({contentType:'text/javascript', body:await fs.readFile(process.env.CODEMIRROR_TEST_BUNDLE),
-      headers:{'access-control-allow-origin':'*'}});
+const resource = '/resources/programs/20261203CodeMirror/codemirror.mjs';
+const codeMirrorBundle = path.resolve(import.meta.dirname, '../..' + resource);
+
+// Serves the client's vendored CodeMirror bundle as JavaScript, which the fixtures' static routes do not do for .mjs;
+// `gate` delays it, `fail` refuses it.
+export async function routeCodeMirrorBundle(page, {gate, fail = false, onRequest = () => {}} = {}) {
+  await page.route(url => url.pathname.endsWith(resource), async route => {
+    onRequest();
+    if (gate) await gate;
+    if (fail) return route.fulfill({status:503, body:'Unavailable'});
+    return route.fulfill({contentType:'text/javascript', body:await fs.readFile(codeMirrorBundle)});
   });
 }

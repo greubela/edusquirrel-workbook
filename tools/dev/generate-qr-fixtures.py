@@ -33,10 +33,11 @@ for version in range(1, 41):
         mask = (version + ecc) % 8
         fixtures.append((version, ecc, mask, checksum(encoded(payload, version, ecc, mask))))
 
-# Full-capacity payloads catch padding, 8/16-bit length fields and block interleaving boundaries.
+# Full-capacity payloads at the length-field boundaries (versions 9/10 and 26/27) and the first and largest
+# symbols catch padding and full-capacity interleaving; the fixtures above already cover every block table entry.
 boundaries = []
 from qrcode.base import rs_blocks
-for version in range(1, 41):
+for version in [1, 9, 10, 26, 27, 40]:
     for ecc in range(4):
         capacity = (sum(b.data_count for b in rs_blocks(version, ECC[ecc])) * 8 - 4 - (8 if version < 10 else 16)) // 8
         payload = bytes((i * 73 + 129) % 256 for i in range(capacity))
@@ -51,8 +52,8 @@ for text in ['', 'Hello QR!', 'https://evadid.it/', 'Grüße 🐿', 'A' * 200]:
     auto.append((text, qr.get_version(), qr.get_mask(), checksum(
         [[qr.get_module(x, y) for x in range(qr.get_size())] for y in range(qr.get_size())])))
 
-p = Path('modules/core/shared/src/test/scala/it/evadid/workbook/model/qr/QrCodeFixtures.scala')
-p.write_text('''package it.evadid.workbook.model.qr
+p = Path('modules/core/shared/src/test/scala/it/evadid/workbook/interactions/qr/QrCodeFixtures.scala')
+p.write_text('''package it.evadid.workbook.interactions.qr
 
 // Generated with tools/dev/generate-qr-fixtures.py; independent test oracles only.
 private[qr] object QrCodeFixtures {

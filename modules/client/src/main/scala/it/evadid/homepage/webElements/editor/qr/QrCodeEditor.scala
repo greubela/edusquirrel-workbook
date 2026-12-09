@@ -1,22 +1,30 @@
 package it.evadid.homepage.webElements.editor.qr
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.homepage.control.model.FullInfo
+
+import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
+
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.workbook.elements.interactionElements.qr.QrCodeRequirements
-import it.evadid.workbook.model.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
+import it.evadid.workbook.interactions.qr.QrCodeRequirements
+import it.evadid.workbook.interactions.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
 
 /** Text edits are live. Invalid drafts stay visible but never replace the last valid saved symbol. */
-case class QrCodeEditor(state: Var[QrCode], requirements: QrCodeRequirements) extends HtmlAppElement {
+case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: QrCodeRequirements) extends HtmlAppElement {
   private val editorState = new QrCodeEditorState(state)
   import editorState.*
 
-  private def labelText(id: String): Signal[String] = laminarHelper.plaintextStringSignal(s"basic/$id")
-  private def choice(labelId: String, current: Var[Option[Int]], choices: Range): Element = label(
+  private def labelText(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+  private def choice(labelId: LanguageMapContentId, current: Var[Option[Int]], choices: Range): Element = label(
     span(text <-- labelText(labelId)),
     select(
       value <-- current.signal.map(_.fold("")(_.toString)),
       onChange.mapToValue --> { v => current.set(v.toIntOption); updateCode() },
-      option(value := "", text <-- labelText("qrAutomatic")),
+      option(value := "", text <-- labelText(InteractionEditorLabel.QrEditor("Automatic"))),
       choices.map(i => option(value := i.toString, i.toString))
     )
   )
@@ -29,31 +37,31 @@ case class QrCodeEditor(state: Var[QrCode], requirements: QrCodeRequirements) ex
         errorCorrection.set(code.config.errorCorrection)
       }(using ctx.owner)
     },
-    h2(text <-- labelText("qrTitle")),
+    h2(text <-- labelText(InteractionEditorLabel.QrEditor("Title"))),
     div(cls := "qr-editor__controls",
-      label(span(text <-- labelText("qrText")), textArea(
+      label(span(text <-- labelText(InteractionEditorLabel.QrEditor("Text"))), textArea(
         rows := 5,
         value <-- draft.signal,
         onInput.mapToValue --> { v => draft.set(v); updateCode() }
       )),
       div(cls := "qr-editor__options",
-        label(span(text <-- labelText("qrErrorCorrection")), select(
+        label(span(text <-- labelText(InteractionEditorLabel.QrEditor("ErrorCorrection"))), select(
           value <-- errorCorrection.signal.map(_.toString),
           onChange.mapToValue --> { v => errorCorrection.set(QrErrorCorrection.valueOf(v)); updateCode() },
           QrErrorCorrection.values.toList.map(e => option(value := e.toString, e.toString))
         )),
-        choice("qrVersion", versionChoice, 1 to 40),
-        choice("qrMask", maskChoice, 0 to 7)
+        choice(InteractionEditorLabel.QrEditor("Version"), versionChoice, 1 to 40),
+        choice(InteractionEditorLabel.QrEditor("Mask"), maskChoice, 0 to 7)
       ),
       p(cls := "qr-editor__error", role := "alert",
         child <-- error.signal.map(invalid => if invalid then
-          span(text <-- labelText("qrTooLarge")) else span())
+          span(text <-- labelText(InteractionEditorLabel.QrEditor("TooLarge"))) else span())
       )
     ),
     div(cls := "qr-editor__result",
       child <-- error.signal.map(invalid => if invalid then
-        div(cls := "qr-editor__invalid", text <-- labelText("qrInvalidPreview"))
-      else QrCodeView.preview(state.signal, requirements))
+        div(cls := "qr-editor__invalid", text <-- labelText(InteractionEditorLabel.QrEditor("InvalidPreview")))
+      else QrCodeView.preview(fullInfo, state.signal, requirements))
     )
   )
   override def dismissOnOutsideClick: Boolean = false
@@ -63,6 +71,21 @@ case class QrCodeEditor(state: Var[QrCode], requirements: QrCodeRequirements) ex
 object QrCodeView {
   def regionClass(region: QrCodeRegion): String =
     "qr-region--" + region.toString.replaceAll("([a-z])([A-Z])", "$1-$2").toLowerCase
+
+  /** The legend entry naming `region`. */
+  def regionLabel(region: QrCodeRegion): LanguageMapContentId = region match {
+    case QrCodeRegion.Finder => InteractionEditorLabel.QrEditor("RegionFinder")
+    case QrCodeRegion.Separator => InteractionEditorLabel.QrEditor("RegionSeparator")
+    case QrCodeRegion.Timing => InteractionEditorLabel.QrEditor("RegionTiming")
+    case QrCodeRegion.Alignment => InteractionEditorLabel.QrEditor("RegionAlignment")
+    case QrCodeRegion.Format => InteractionEditorLabel.QrEditor("RegionFormat")
+    case QrCodeRegion.Version => InteractionEditorLabel.QrEditor("RegionVersion")
+    case QrCodeRegion.FixedDark => InteractionEditorLabel.QrEditor("RegionFixedDark")
+    case QrCodeRegion.Encoding => InteractionEditorLabel.QrEditor("RegionEncoding")
+    case QrCodeRegion.Data => InteractionEditorLabel.QrEditor("RegionData")
+    case QrCodeRegion.ErrorCorrection => InteractionEditorLabel.QrEditor("RegionErrorCorrection")
+    case QrCodeRegion.Remainder => InteractionEditorLabel.QrEditor("RegionRemainder")
+  }
 
   def pathData(code: QrCode, region: Option[QrCodeRegion] = None): String = (for {
     y <- 0 until code.size
@@ -77,13 +100,12 @@ object QrCodeView {
     QrCodeRegion.values.toList.map(region =>
       svg.path(svg.cls := regionClass(region), svg.d := pathData(code, Some(region))))
   )
-  def preview(code: Signal[QrCode], requirements: QrCodeRequirements): Element = {
-    val helper = it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper.singleton
+  def preview(fullInfo: FullInfo, code: Signal[QrCode], requirements: QrCodeRequirements): Element = {
     div(cls := "qr-preview",
       child <-- code.map(symbol),
       ul(cls := "qr-legend",
         children <-- code.map(q => QrCodeRegion.values.toList.filter(region => region != QrCodeRegion.Separator && q.regions.flatten.contains(region)).map(region =>
-          li(cls := regionClass(region), text <-- helper.plaintextStringSignal(s"basic/qrRegion${region.toString}"))
+          li(cls := regionClass(region), text <-- fullInfo.signals.textSignal(regionLabel(region)))
         ))
       ),
       p(text <-- code.map(q => s"${q.byteCount} bytes · v${q.config.version} · ${q.config.errorCorrection} · mask ${q.config.mask}")),
@@ -91,7 +113,7 @@ object QrCodeView {
         children <-- code.map(q => requirements.evaluate(q).map(result =>
           p(cls := (if result.passed then "qr-requirement is-passed" else "qr-requirement"),
             span(if result.passed then "✓ " else "○ "),
-            span(text <-- helper.plaintextStringSignal(result.labelId)),
+            span(text <-- fullInfo.signals.textSignal(result.label)),
             s": ${result.expected}"
           )
         ).toList)

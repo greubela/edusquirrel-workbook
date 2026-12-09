@@ -21,7 +21,10 @@ case class BeDefineFunction(
                              inputs: List[BeDefineVariable],
                              outputs: Option[BeDefineVariable],
                              body: BeSequence,
-                             functionTypeInfo: BeFunctionTypeInfo
+                             functionTypeInfo: BeFunctionTypeInfo,
+                             intrinsic: Option[BeIntrinsic] = None,
+                             /** Meaningful for methods and constructors; other functions are public. */
+                             visibility: BeVisibility = BeVisibility.Public
                            ) extends BeDefineStructure derives upickle.default.ReadWriter{
 
   /*
@@ -49,7 +52,7 @@ case class BeDefineFunction(
     }
 
     override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] =
-      asExpressionLine(ControlFlowDown(), myInfo)
+      asExpressionLine(ControlFlowDown, myInfo)
 
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] =
       List(BeExpressionReference(BeChildInfo(BeChildRole.BodySequence(0), InSequenceScope(body, myScope)), body))
@@ -98,24 +101,34 @@ object BeDefineFunction {
 
   sealed trait BeFunctionType derives ReadWriter
 
-  case class Lambda() extends BeFunctionType derives upickle.default.ReadWriter
+  @upickle.implicits.key("Lambda")
+  case object Lambda extends BeFunctionType
 
-  case class Method() extends BeFunctionType derives upickle.default.ReadWriter
+  @upickle.implicits.key("Method")
+  case object Method extends BeFunctionType
 
-  case class Function() extends BeFunctionType derives upickle.default.ReadWriter
+  @upickle.implicits.key("StaticMethod")
+  case object StaticMethod extends BeFunctionType
 
+  @upickle.implicits.key("Constructor")
+  case object Constructor extends BeFunctionType
+
+  @upickle.implicits.key("Function")
+  case object Function extends BeFunctionType
+
+  @upickle.implicits.key("Operator")
   case class Operator(nameBeforeChildNr: Int) extends BeFunctionType derives upickle.default.ReadWriter
 
   def methodFunctionInfo(methodInClass: BeDefineClass, name: BeEntityName): BeFunctionTypeInfo = {
-    BeFunctionTypeInfo(Some(methodInClass), Some(name), Method())
+    BeFunctionTypeInfo(Some(methodInClass), Some(name), Method)
   }
 
   def lambdaFunctionInfo(): BeFunctionTypeInfo = {
-    BeFunctionTypeInfo(None, None, Lambda())
+    BeFunctionTypeInfo(None, None, Lambda)
   }
 
   def functionInfo(name: BeEntityName): BeFunctionTypeInfo = {
-    BeFunctionTypeInfo(None, Some(name), Function())
+    BeFunctionTypeInfo(None, Some(name), Function)
   }
 
   def operatorInfo(symbol: String, position: Int): BeFunctionTypeInfo = {

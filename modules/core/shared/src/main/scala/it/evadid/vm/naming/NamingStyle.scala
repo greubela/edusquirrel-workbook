@@ -1,13 +1,10 @@
 package it.evadid.vm.naming
 
-import upickle.default.*
-
-sealed trait NamingStyle derives ReadWriter {
+sealed trait NamingStyle {
   def applyStyle(parts: List[String]): String
 
   def stringToParts(string: String): List[String]
 }
-
 
 object NamingStyle {
 
@@ -31,6 +28,11 @@ object NamingStyle {
       builder.result()
     }
   }
+
+  /** Whether `spelling` is a constant's: capital letters, digits and underscores, starting with a letter (`DEFAULT`,
+    * `MAX_SIZE`, `A`). Such names keep their spelling, which no style's parts could restore.
+    */
+  def isConstant(spelling: String): Boolean = spelling.nonEmpty && spelling.head.isUpper && spelling.forall(char => char.isUpper || char.isDigit || char == '_')
 
   def fromAnyNotationToParts(stringWithUnknownStyle: String): List[String] = {
     val parts = splitOnSpaces(stringWithUnknownStyle).flatMap(splitOnUnderscore).flatMap(splitOnUppercase).filter(_.nonEmpty)

@@ -1,0 +1,66 @@
+package it.evadid.vm.conversion.views
+
+import it.evadid.vm.conversion.layer.*
+
+import it.evadid.core.datastructures.uml.*
+import it.evadid.vm.naming.BeEntityName
+
+import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
+import it.evadid.vm.conversion.Pipelines.Declared
+
+/** A Python text in the language-independent UML model, read from its declarations ([[ProgramDeclarations]], the
+  * structure editors' reading): a box for its module code (functions and module variables, all static) and one per
+  * class with its attributes (class attributes static, `self` attributes of `__init__` not) and methods in source
+  * order, overloads numbered by occurrence. Visibility follows Python's leading underscores; static and class methods
+  * are static, `@abstractmethod` ones abstract. Base classes are inheritance relations. The module box is unnamed and a
+  * class box keyed by its class name; callers that store them under other keys replace them.
+  */
+private[conversion] object PythonUmlClasses {
+  /** A text's module box and its classes. */
+  final case class PythonUml(module: UmlClass, classes: UmlClassDiagram)
+
+  /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
+  val step: SyncPipeline[Declared, PythonUml] = Pipeline.syncFromFunction[Declared, PythonUml](
+    PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+    .cachedBy(_.source, Some(256))
+
+  def apply(read: Declared): PythonUml = {
+    val declarations = read.declarations
+    val classes = declarations.topLevelClasses
+    val paths = StructurePath.definitions(declarations, it.evadid.core.datastructures.language.AppLanguage.Python)
+    val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions, paths,
+      StructurePath.find(paths, StructureType.Class, owner.name, owner.span)))
+    val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
+      .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))
+    PythonUml(box("", read.source.trim, declarations.attributes, declarations.functions, paths, Some(StructurePath.moduleCode)),
+      UmlClassDiagram(boxes, relations))
+  }
+
+  private def box(name: String, code: String, attributes: Vector[AttributeDeclaration], functions: Vector[FunctionDeclaration],
+      paths: Vector[StructurePath.Defined], path: Option[StructurePath]): UmlClass = {
+    val attributeMembers = attributes.map { attribute =>
+      val visible = DeclarationUml.visibility(attribute.modifiers.visibility)
+      UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Attribute, attribute.name, 0))),
+        s"${visible.symbol}${attribute.name}${attribute.typeText.fold("")(": " + _)}", visible, attribute.modifiers.isStatic, isAbstract = false,
+        attribute.code, path = StructurePath.find(paths, StructureType.Variable, attribute.name, attribute.span))
+    }
+    val functionMembers = functions.foldLeft(Vector.empty[UmlMember]) { (done, function) =>
+      val parameters = function.parameters.filterNot(parameter => Set("self", "cls")(parameter.name)).map(_.text).mkString(", ")
+      val result = function.returnType.filterNot(_ == "None").fold("")(": " + _)
+      val visible = DeclarationUml.visibility(function.modifiers.visibility)
+      done :+ UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Function, function.name, done.count(_.name == function.name)))),
+        s"${visible.symbol}${function.name}($parameters)$result", visible,
+        function.modifiers.isStatic,
+        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span))
+    }
+    UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program,
+      path = path)
+  }
+
+  /** `box` as the entry `key` stored as `code`, shown as `name` (the entry's): its members' keys are the name's. */
+  def named(box: UmlClass, key: BeEntityName, code: String, shown: Option[String] = None): UmlClass = {
+    val name = shown.getOrElse(key.spelling())
+    def rekeyed(members: Seq[UmlMember]) = members.map(member => member.copy(key = member.key.copy(className = name)))
+    box.copy(sourceKey = key, name = name, code = code, attributes = rekeyed(box.attributes), functions = rekeyed(box.functions))
+  }
+}

@@ -1,136 +1,115 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.ExecutionMethod
-import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
-import it.evadid.core.datastructures.vectorShapes.renderer.{SvgLaminarRenderer, VmToSvg}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
-import it.evadid.homepage.webElements.basic.{HtmlButtonElement, HtmlImageElement}
-import it.evadid.homepage.webElements.editor.code.EvaEditor.extensions.turtle.JavaTurtleEditorExtension
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
-import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapPreviewEditor
-import it.evadid.homepage.webElements.editor.code.SnapEditor.toRefactor.SnapCodeEditorConfig
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
+import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanel
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
-import it.evadid.workbook.elements.interactionElements.programming.state.snap.ProgrammingEditorPalette
-import it.evadid.workbook.elements.interactionElements.programming.state.*
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseRegular.ProgrammingExercise
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleGraphic
-import it.evadid.workbook.interaction.sync.UpdateImportance
-import todomove.datastructures.web.file.FullImage
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.TurtleStepPanel
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, HtmlTurtleStitchRendererHelper}
+import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{EditorWithSidePanel, ProgrammingExerciseLine}
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.control.InteractionSignals.*
 
-import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import scala.concurrent.Future
-import scala.util.{Failure, Success, Try}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic}
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
 
+/** All programming exercises share the same answer-bound editor, feedback and preview cards. */
 case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[ProgrammingExercise] {
+  /** Editor side module replaying the drawing of the bound answer step by step. */
+  private[homepage] def turtleStepsCard(fullInfo: FullInfo, source: Signal[ProgrammingState],
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, frame: Seq[Point[Double]] = Nil): ElementCard =
+    ElementCard(fullInfo, InteractionEditorLabel.TurtleSteps("Title"),
+      new TurtleStepPanel(source, id => fullInfo.signals.textSignal(id), analyzer = analyzer, frame = frame).getDomElement(),
+      icon = Some(UiIcon.Steps))
 
-  override protected def createRendering(workbookElement: ProgrammingExercise): AtomarLineRendering = {
+  private def framePoints(target: TurtleGraphic) =
+    scala.util.Try(target.renderMovements.flatMap(movement => Seq(movement.start, movement.end)).distinct).getOrElse(Nil)
 
-    val boundVar = workbookElement.interactionVariable.createBoundStateWithUpdateImportance(UpdateImportance.MAJOR, fullInfo.executionContextInformation).toAirstreamVar
+  private def config(element: ProgrammingExercise): EvaEditorConfig =
+    EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
+      snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig))
 
-    val editorConfig: SnapCodeEditorConfig = workbookElement.editorPalette match
-      case ProgrammingEditorPalette.Default => SnapCodeEditorConfig.Testing
-      case ProgrammingEditorPalette.PythonCompatibleSnap => SnapCodeEditorConfig.PythonCompatibleTesting
-      case ProgrammingEditorPalette.BeginnerTurtle => SnapCodeEditorConfig.BeginnerTurtleTesting
-      case ProgrammingEditorPalette.Embroidery => SnapCodeEditorConfig.PythonCompatibleTesting
-
-    val javaExecution = new JavaTurtleEditorExtension(boundVar)
-    val execution = new it.evadid.homepage.webElements.editor.code.EvaEditor.extensions.turtle.TurtleProgramExecution(List(javaExecution))
-    def editor = EvaEditor(fullInfo.loggerSystemInfo.uiAndDomLogger, boundVar, Nil, EvaEditorConfig(snapConfig = editorConfig), humanLanguage = fullInfo.signals.currentLanguage,
-      labels = EvaEditorLabels.fromContent(laminarHelper.plaintextStringSignal(_)))
-
-    def buttonPressed(): Unit = fullInfo.displayControl.setFullscreen(InteractionInfoPanel.withEditor(workbookElement, editor))
-
-    val button: HtmlButtonElement = HtmlButtonElement.withTextLabel("basic/OpenEditor", event => buttonPressed())
-    val buttonCard = ElementCard(LanguageMapContentId("basic/openEditor"), button.getDomElement())
-
-    val previewEditor = SnapPreviewEditor(boundVar, editorConfig, fullInfo.signals.currentLanguage)
-    val canvasCard = ElementCard(LanguageMapContentId("basic/canvas"), previewEditor.getDomElement())
-
-    // static preview based on the custom display engine (not working yet, for test purposes)
-    val shapeLogger = Logger.withNameAndPrefixes(
-      Some("HtmlProgrammingExerciseRenderer::ShapeRenderingLogger"),
-      PrintToStdLogger.printEverything
-    )
-    val staticRendering = ElementCard(
-      LanguageMapContentId("basic/staticPreviewProgram"),
-      Try {
-        val current = boundVar.now()
-        current match
-          case java: ProgrammingStateJavaString if java.isClassProgram =>
-            throw IllegalArgumentException("Full Java classes require the checked Java runner.")
-          case _ => ()
-        SvgLaminarRenderer.render(
-          shapeLogger,
-          VmToSvg.renderBeExpression(
-            shapeLogger,
-            current.toBeExpression.expression
-          )
-        )
-      }.getOrElse(div("Preview unavailable for this draft."))
-    )
-
-    // Run → TurtleStitchWorker.simulateGreenFlag → stage PNG
-    val stageImageVar: Var[Option[FullImage]] = Var(None)
-    val runError = Var(Option.empty[String])
-    val runId = Var(0)
-
-    def runProgram(): Unit = {
-      val source = Try(boundVar.now())
-      runId.update(_ + 1)
-      val requestedRun = runId.now()
-      stageImageVar.set(None)
-      runError.set(None)
-      source.fold(Future.failed, execution.commandsFor).onComplete {
-        case Success(commands) if requestedRun == runId.now() =>
-          val path = TurtlePathBuilder[Double](Point(0, 0), commands, 90)
-          stageImageVar.set(Some(FullImage(path.svgPathBuilder)))
-        case Failure(error) if requestedRun == runId.now() =>
-          runError.set(Some(Option(error.getMessage).getOrElse("The program could not be run.")))
-        case _ => ()
-      }
+  private def shapeCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
+    element.gradingElements.collect { case grader: RecreateShapeGrader =>
+      ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
+        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
+        icon = Some(UiIcon.Compare))
     }
 
-    val runButton: HtmlButtonElement =
-      HtmlButtonElement.withTextLabel("basic/runProgram", _ => queue.execute(() => runProgram()))
-
-    val stageOutput: Element = div(
-      cls := "prog-ex-stage-output",
-      onUnmountCallback(_ => execution.close()),
-      boundVar.signal.changes --> { _ =>
-        runId.update(_ + 1)
-        execution.cancel()
-        stageImageVar.set(None)
-        runError.set(None)
-      },
-      child.maybe <-- runError.signal.map(_.map(message => div(role := "alert", message))),
-      child <-- stageImageVar.signal.map {
-        case None =>
-          div(cls := "prog-ex-stage-output__placeholder")
-        case Some(asyncImg) =>
-          div(
-            cls := "preview-card",
-            div(
-              cls := "preview-content",
-              HtmlImageElement(asyncImg).getDomElement()
-            )
-          )
+  private def sideCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
+    element.dataView.toSeq.map(view => ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
+      new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))) ++
+      shapeCards(fullInfo, element, answer) ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
+        turtleStepsCard(fullInfo, answer.signal, frame = framePoints(grader.desiredResult))
       }
-    )
 
-    val runCard = ElementCard(
-      LanguageMapContentId("basic/turtleOutput"),
-      List(runButton.getDomElement(), stageOutput)
-    )
+  private def task(element: ProgrammingExercise) = element.instructionText.orElse(
+    Option.when(element.gradingElements.exists(_.isInstanceOf[RecreateShapeGrader]))(
+      InteractionEditorLabel.TurtleStitch("RecreateShapeInstruction")))
 
-    AtomarLineRendering.cardLine(workbookElement,
-      List(buttonCard, canvasCard, staticRendering, runCard))
+  private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorWithSidePanel =
+    ProgrammingExerciseLine.editor(fullInfo, element, answer, config(element), task(element), sideCards(fullInfo, element, answer))
+
+  /** Resource loading and parsing run asynchronously. Read-only projects never write into the answer history. */
+  private def readOnlyRendering(fullInfo: FullInfo, element: ProgrammingExercise): AtomarLineRendering = {
+    val loading: Future[ProgrammingState] = element.providedProject match {
+      case Some(path) =>
+        fullInfo.contentControl.fileFactory.relativeToTechnicalResources(path).loadData().map(file =>
+          ProgrammingStateConverter.readState(file.fileDataAsUtf8String, SnapLanguage,
+            element.editorConfig.allowedDependencies.toSet).orThrow)
+      case None => Future.successful(element.initProgram)
+    }
+    val loaded = EventStream.fromFuture(loading.map(value => Right(value): Either[Throwable, ProgrammingState])
+      .recover { case scala.util.control.NonFatal(error) => Left(error) }).map(value => Option(value)).toSignal(None)
+
+    def program(fullProject: Boolean): Element = div(
+      child <-- loaded.map {
+        case None => p(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoading")))
+        case Some(Left(error)) => p(role := "alert", title := Option(error.getMessage).getOrElse(""),
+          child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ProjectLoadError")))
+        case Some(Right(state)) => CodeView.selectedProgram(Val(state), fullInfo.homepage.programmingLanguage,
+          Val(element.editorConfig.allowedLanguages), fullInfo.signals.textSignal(CodeView.tabsLabel),
+          fullInfo.signals.currentLanguage, config(element).snapConfig, fullProject = fullProject)
+      })
+
+    def viewer: HtmlAppElement = new HtmlAppElement {
+      override def getDomElement(): Element = div(cls := "editor-with-side-panel", dataAttr("read-only") := "true",
+        div(cls := "fullscreen-editor", program(fullProject = true)),
+        div(cls := "editor-side-panel editor-appearance", dataAttr("editor-theme") := "light",
+          h3(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"))),
+          child.maybe <-- loaded.map(_.flatMap(_.toOption).map(state => StaticTurtleDrawing(Val(state)).getDomElement()))))
+    }
+    val projectCard = AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.TurtleStitch("ProvidedProject"),
+      program(fullProject = false), () => viewer)
+    val download = element.providedProject.toSeq.map(path => ElementCard(fullInfo,
+      InteractionEditorLabel.TurtleStitch("DownloadButton"),
+      HtmlTurtleStitchRendererHelper.renderDownloadButton(fullInfo, InteractionEditorLabel.TurtleStitch("DownloadButton"), path)))
+    AtomarLineRendering.cardLine(fullInfo, element, projectCard +: download)
   }
+
+  override protected def createRendering(fullInfo: FullInfo, element: ProgrammingExercise): AtomarLineRendering =
+    if element.editorConfig.readOnly then readOnlyRendering(fullInfo, element)
+    else {
+      val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
+      val shapes = shapeCards(fullInfo, element, answer)
+      val overview = if shapes.nonEmpty then shapes else if element.dataView.nonEmpty then Nil else Seq(
+        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"),
+          StaticTurtleDrawing(answer.signal).getDomElement()))
+      ProgrammingExerciseLine(fullInfo, element, answer, config(element), task(element),
+        overviewCards = overview, sideCards = () => sideCards(fullInfo, element, answer))
+    }
 }

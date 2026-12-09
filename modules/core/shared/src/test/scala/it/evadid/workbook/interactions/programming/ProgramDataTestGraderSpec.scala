@@ -1,0 +1,161 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.sync.UpdateImportance
+
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
+import it.evadid.vm.simulation.turtle.TurtleExecutionLimits
+import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.*
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.DataExpectation.*
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import munit.FunSuite
+import upickle.default.*
+
+import scala.concurrent.ExecutionContext
+
+class ProgramDataTestGraderSpec extends FunSuite {
+  private given ExecutionContext = ExecutionContext.global
+  private val description = LanguageMapContentId("test/description")
+  private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python)
+  private def grader(function: String, argument: ProgramArgument, expectations: DataExpectation*) =
+    ProgramDataTestGrader("data-test", description, function, Seq(argument), expectations)
+  private def german(result: (GradingStatus, Option[it.evadid.core.datastructures.language.LanguageMap[it.evadid.core.datastructures.language.AppLanguage.HumanLanguage]])) =
+    result._2.map(_.getInLanguage(German)).getOrElse("")
+
+  private val swap = "def tausche(liste: list[int], i, j):\n    gemerkt = liste[i]\n    liste[i] = liste[j]\n    liste[j] = gemerkt\n\n"
+  private val bubble = python(swap +
+    """def sortiere(liste: list[int]):
+      |    n = len(liste)
+      |    for d in range(n):
+      |        for i in range(n - 1 - d):
+      |            if liste[i] > liste[i + 1]:
+      |                tausche(liste, i, i + 1)
+      |""".stripMargin)
+  private val selection = python(swap +
+    """def sortiere(liste: list[int]):
+      |    n = len(liste)
+      |    for i in range(n):
+      |        k = i
+      |        for j in range(i + 1, n):
+      |            if liste[j] < liste[k]:
+      |                k = j
+      |        if k != i:
+      |            tausche(liste, i, k)
+      |""".stripMargin)
+  private val values = Seq(5, 1, 4, 2, 8)
+  private val list = ProgramArgument.NumberList(values)
+  private val puzzle = ProgramArgument.NumberList(SudokuGrid.default.cells)
+
+  test("list expectations accept the right result and explain a wrong one") {
+    assertEquals(grader("sortiere", list, ListEquals(Seq(1, 2, 4, 5, 8))).evaluate(bubble)._1, GradingStatus.Correct)
+    val wrong = grader("sortiere", list, ListEquals(Seq(8, 5, 4, 2, 1))).evaluate(bubble)
+    assertEquals(wrong._1, GradingStatus.Incorrect)
+    assert(german(wrong).contains("[8, 5, 4, 2, 1]") && german(wrong).contains("[1, 2, 4, 5, 8]"), german(wrong))
+    assert(wrong._2.get.getInLanguage(English).contains("should be"))
+  }
+
+  test("command expectations distinguish bubble sort from selection sort") {
+    val bubbleRules = Seq(OnlyAdjacentSwaps, SwapCount(ProgramDataTestGrader.inversions(values)))
+    assertEquals(grader("sortiere", list, bubbleRules *).evaluate(bubble)._1, GradingStatus.Correct)
+    val bySelection = grader("sortiere", list, bubbleRules *).evaluate(selection)
+    assertEquals(bySelection._1, GradingStatus.Incorrect)
+    assert(german(bySelection).contains("benachbarte"), german(bySelection))
+    assertEquals(grader("sortiere", list, UsesListOperation(ListOperation.Set), OnlySwapChanges).evaluate(selection)._1, GradingStatus.Correct)
+    assert(german(grader("sortiere", list, AvoidsListOperation(ListOperation.Set)).evaluate(selection)).contains("set"))
+    val overwriting = python("def sortiere(liste: list[int]):\n    liste[0] = 1\n")
+    assert(german(grader("sortiere", list, OnlySwapChanges).evaluate(overwriting)).contains("Vertauschen"))
+    assert(german(grader("sortiere", list, SwapCount(0)).evaluate(selection)).contains("genau 0"))
+  }
+
+  test("inversions count the pairs in the wrong order") {
+    assertEquals(ProgramDataTestGrader.inversions(Seq(5, 1, 4, 2, 8)), 4)
+    assertEquals(ProgramDataTestGrader.inversions(Seq(1, 2, 3)), 0)
+    assertEquals(ProgramDataTestGrader.inversions(Seq(3, 2, 1)), 3)
+    assertEquals(ProgramDataTestGrader.inversions(Seq(2, 2)), 0)
+  }
+
+  test("return and sudoku expectations check the value and the grid") {
+    val fits = python("def leer(feld: list[int]):\n    return feld[2] == 0\ndef fuelle(feld: list[int]):\n    feld[2] = 4\n    feld[4 * 9 + 3] = 8\n    feld[80] = 9\n    return True\n")
+    assertEquals(grader("leer", puzzle, Returns(true)).evaluate(fits)._1, GradingStatus.Correct)
+    assert(german(grader("leer", puzzle, Returns(false)).evaluate(fits)).contains("false"))
+    assertEquals(grader("fuelle", puzzle, Returns(true), SudokuSolved).evaluate(fits)._1, GradingStatus.Correct)
+    assert(german(grader("fuelle", puzzle, SudokuUnchanged).evaluate(fits)).contains("entfernt"))
+    val partial = python("def fuelle(feld: list[int]):\n    feld[2] = 4\n")
+    assert(german(grader("fuelle", puzzle, SudokuSolved).evaluate(partial)).contains("2 Felder"))
+    val clash = python("def fuelle(feld: list[int]):\n    feld[2] = 3\n    feld[4 * 9 + 3] = 8\n    feld[80] = 9\n")
+    assert(german(grader("fuelle", puzzle, SudokuSolved).evaluate(clash)).contains("doppelt"))
+    val overwritten = python("def fuelle(feld: list[int]):\n    feld[0] = 2\n    feld[2] = 4\n    feld[4 * 9 + 3] = 8\n    feld[80] = 9\n")
+    assertEquals(grader("fuelle", puzzle, SudokuSolved).evaluate(overwritten)._1, GradingStatus.Incorrect, "a given number changed")
+  }
+
+  test("conversion problems, runtime errors and endless loops are incorrect with an explanation") {
+    val unsupported = grader("f", list, ListEquals(Nil)).evaluate(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
+    assertEquals(unsupported._1, GradingStatus.Incorrect)
+    assert(german(unsupported).startsWith("Das Programm kann so noch nicht ausgeführt werden"))
+    val missing = grader("fehlt", list, ListEquals(Nil)).evaluate(bubble)
+    assert(german(missing).contains("does not define fehlt"))
+    val outside = grader("f", list, ListEquals(Nil)).evaluate(python("def f(liste: list[int]):\n    print(liste[99])\n"))
+    assert(german(outside).startsWith("Beim Ausführen trat ein Fehler auf"))
+    val endless = ProgramDataTestGrader("loop", description, "f", Seq(list), Seq(ListEquals(Nil)),
+      limits = TurtleExecutionLimits(maxLoopIterations = 20)).evaluate(python("def f(liste: list[int]):\n    while True:\n        print(len(liste))\n"))
+    assert(german(endless).contains("Endlosschleife"))
+  }
+
+  test("hidden tests report their status without feedback, and grading runs only on request") {
+    val hidden = ProgramDataTestGrader("hidden", description, "sortiere", Seq(list), Seq(ListEquals(Nil)), GradingImportance.HIDDEN_TEST)
+    hidden.gradeStateSafe(bubble, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
+      assertEquals((result.gradingStatus, result.feedbackInformation), (GradingStatus.Incorrect, None))
+    }.flatMap(_ => hidden.gradeStateSafe(bubble, false, UpdateImportance.MAJOR, ExecutionContextInformation.default)).map { result =>
+      assertEquals(result.gradingStatus, GradingStatus.NotRequested)
+    }
+  }
+
+  test("graders round-trip through the programming-test codec, including description arguments") {
+    val original = ProgramDataTestGrader("sort-0", InteractionEditorLabel.SortSteps("TestList"), "sortiere",
+      Seq(ProgramArgument.NumberList(Seq(3, 1)), ProgramArgument.Number(2)), Seq(ListEquals(Seq(1, 3)), SudokuUnchanged, Returns(true)),
+      publicDescriptionArguments = Map("list" -> "[3, 1]"))
+    assertEquals(read[ProgrammingTestGrader](write[ProgrammingTestGrader](original)), original)
+    assertEquals(readBinary[ProgrammingTestGrader](writeBinary[ProgrammingTestGrader](original)), original)
+    intercept[IllegalArgumentException](ProgramDataTestGrader("x", description, "f", Seq(list), Nil))
+    intercept[IllegalArgumentException](ProgramDataTestGrader(" x", description, "f", Seq(list), Seq(SudokuSolved)))
+  }
+
+  test("sort exercises generate one test per list with the method's rules and readable descriptions") {
+    val exercise = SortListExercise("sort", python("def sortiere(liste: list[int]):\n    pass\n"), "sortiere", testLists = Seq(Seq(3, 1, 2), Nil),
+      method = SortingMethod.BubbleSort)
+    assertEquals(exercise.sortTests.map(_.testId), Seq("sort-sort-0", "sort-sort-1"))
+    assertEquals(exercise.sortTests.map(_.publicDescriptionArguments("list")), Seq("[3, 1, 2]", "[]"))
+    assertEquals(exercise.sortTests.head.expectations, Seq(ListEquals(Seq(1, 2, 3)), OnlyAdjacentSwaps, SwapCount(2)))
+    assertEquals(exercise.methodExpectations(Seq(2, 1)), Seq(OnlyAdjacentSwaps, SwapCount(1)))
+    assertEquals(exercise.copy(method = SortingMethod.SwapsOnly).methodExpectations(Seq(2, 1)), Seq(OnlySwapChanges))
+    assertEquals(exercise.copy(method = SortingMethod.AnyMethod).methodExpectations(Seq(2, 1)), Nil)
+    assertEquals(exercise.exampleCall.arguments, Seq(ProgramArgument.NumberList(SortListExercise.defaultExample)))
+    assertEquals(exercise.interactionFormat, InteractionFormat.SortListExerciseFormat)
+    assertEquals(InteractionFormat.fromName(InteractionFormat.SortListExerciseFormat.name), InteractionFormat.SortListExerciseFormat)
+  }
+
+  test("sort exercise tests pass for a correct solution in every allowed method and reject invalid configurations") {
+    val exercise = SortListExercise("sort", bubble, "sortiere")
+    val statuses = for method <- SortingMethod.values.toSeq; test <- exercise.copy(method = method).sortTests yield test.evaluate(bubble)._1
+    assert(statuses.forall(_ == GradingStatus.Correct), statuses)
+    intercept[IllegalArgumentException](exercise.copy(testLists = Nil))
+    intercept[IllegalArgumentException](exercise.copy(sortFunction = " "))
+    intercept[IllegalArgumentException](exercise.copy(allowedLanguages = Nil))
+    // In Snap the sort block receives the list as its input, so a block solution passes the same tests.
+    val blocks = ProgrammingState.fromRaw(bubble.toSnapXml, SnapLanguage)
+    val snapStatuses = exercise.copy(allowedLanguages = Seq(SnapLanguage)).sortTests.map(_.evaluate(blocks)._1)
+    assert(snapStatuses.forall(_ == GradingStatus.Correct), snapStatuses)
+  }
+
+  test("full Java exercises keep their data view and instruction through serialization") {
+    val element = ProgrammingExercise.java("java-data", instructionText = Some(description), dataView = Some(ExerciseDataView.Sudoku("loese", Seq(puzzle))))
+    val restored = it.evadid.workbook.serialization.WorkbookElementFactory.serializerRefBasedJson.deserialize(
+      it.evadid.workbook.serialization.WorkbookElementFactory.serializerRefBasedJson.serialize(element))
+    assertEquals(restored, element)
+  }
+}

@@ -1,17 +1,16 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+
 import it.evadid.facades.Snap.*
 import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
-import it.evadid.vm.code.errors.ProgrammingConversionError
-import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.JavaTurtleSnapPrimitives
-import it.evadid.homepage.webElements.editor.code.SnapEditor.toRefactor.{SnapCodeEditorConfig, SnapCodeEditorImplDelegateToOriginal}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorTab}
 import it.evadid.util.logging.Logger
-import it.evadid.workbook.elements.interactionElements.programming.state.*
+import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 
@@ -20,39 +19,23 @@ case class SnapCodeEditor(
                            state: Var[ProgrammingState],
                            config: SnapCodeEditorConfig,
                            impl: SnapCodeEditorImpl,
+                           loadingLabel: Signal[String],
                            humanLanguage: Signal[HumanLanguage] = Val(English),
-                           conversionMarker: Signal[Option[ProgrammingConversionError]] = Val(None),
-                           loadingLabel: Signal[String] = Val("Loading editor…")
-                         ) extends HtmlAppElement {
+                           conversionMarked: Signal[Boolean] = Val(false),
+                           settings: Option[SnapEditorSettings] = None
+                         ) extends HtmlAppElement with EvaConfigControls {
 
-  // A typed view of the interaction Var: no second answer or synchronization store.
-  private[SnapEditor] val snapState: Var[ProgrammingStateSnapScalaModel] = state.bimap {
-    case model: ProgrammingStateSnapScalaModel => model.persistent
-    case xml: ProgrammingStateSnapXml => SnapCodeEditor.typed(xml)
-    case other if other.associatedLanguage == SnapLanguage => SnapCodeEditor.typed(other.toSnapXml)
-    case _ => SnapCodeEditor.empty // inactive while Eva switches to another language
-  }(identity)
+  /** Within Eva, which parts of the IDE it shows. */
+  override def configControls: Element = settings.fold(div())(_.controls)
 
-  private def publishProgramFromSnapXml(xml: String): Unit = {
-    if state.now().associatedLanguage == SnapLanguage then {
-      val current = snapState.now()
-      val next = SnapCodeEditor.typed(ProgrammingStateSnapXml(xml))
-      impl.acknowledgeProgramFromEditor(next.toSnapXml)
-      if !current.meaningfullyEquals(next) then snapState.set(next)
-    }
-  }
+  /** The answer as the Snap project this editor shows; `None` while the answer is not shown as Snap (e.g. after a
+    * language switch, before Laminar unmounts this editor), and writes are then dropped.
+    */
+  private[SnapEditor] val project: Var[Option[ProgrammingStateSnapStructured]] =
+    state.zoomLazy(SnapCodeEditor.shown)((current, value) => value.filter(_ => SnapCodeEditor.shownAsSnap(current)).getOrElse(current))
 
   private[SnapEditor] def mountEditorInto(canvas: Canvas, owner: Owner): Unit = {
-    JavaTurtleSnapPrimitives.install()
-    impl.mount(owner)
-    impl.setOnProjectXmlChangedListener(publishProgramFromSnapXml)
-    impl.renderEditorInto(snapState.now().toSnapXml, canvas, config)
-    // Mount once. Later updates only synchronize the retained project;
-    // acknowledgeProgramFromEditor makes Snap-originated echoes no-ops.
-    state.signal.changes.filter(_.associatedLanguage == SnapLanguage).map {
-      case model: ProgrammingStateSnapScalaModel => model.persistent
-      case other => SnapCodeEditor.typed(other.toSnapXml)
-    }.distinctByFn((previous, next) => previous.meaningfullyEquals(next)).foreach(model => impl.loadProgramIfChanged(model.toSnapXml))(using owner)
+    impl.renderEditorInto(project, canvas, config)(using owner)
   }
 
   lazy val editorCanvas: Element = {
@@ -93,22 +76,31 @@ case class SnapCodeEditor(
 
   lazy val editorDom: L.Element = {
     div(
-      cls <-- conversionMarker.map(mark =>
+      cls <-- conversionMarked.map(mark =>
         "code-editor be-program-snap-renderer be-program-snap-renderer--editor" +
-          (if mark.isDefined then " is-conversion-marked" else "")),
+          (if mark then " is-conversion-marked" else "")),
       child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
       child <-- editorReady.signal.combineWith(renderingError.signal, loadingLabel).map { (ready, error, label) =>
         if !ready && error.isEmpty then p(cls := "code-editor__loading", role := "status", label) else emptyNode
       },
       editorCanvas,
+      // Snap edits come only from input here, so the heavy project comparison runs once the input pauses.
+      onPointerUp.useCapture.mapToUnit --> inputEnded.writer,
+      onKeyUp.useCapture.mapToUnit --> inputEnded.writer,
+      inputEnded.events.debounce(SnapCodeEditor.inputPauseMillis) --> { _ =>
+        if SnapCodeEditor.shownAsSnap(state.now()) then impl.publishProjectChanges()
+      },
       // Morphic's shared textarea lives inside this element. Commit before an
       // outside control (especially a language tab) reads the central answer.
       onBlur.useCapture.filter(_.target == dom.document.getElementById("morphic_keyboard")) --> { _ =>
-        if state.now().associatedLanguage == SnapLanguage then impl.flushPendingProjectChanges()
+        impl.flushPendingProjectChanges()
+      },
+      // A hidden page may be closed before the input pause ends (see InteractionController).
+      documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> { _ =>
+        if SnapCodeEditor.shownAsSnap(state.now()) then impl.flushPendingProjectChanges()
       },
       onUnmountCallback { _ =>
-        if state.now().associatedLanguage == SnapLanguage then impl.flushPendingProjectChanges()
-        impl.setOnProjectXmlChangedListener(_ => ())
+        impl.flushPendingProjectChanges()
         impl.destroy()
       }
     )
@@ -116,6 +108,7 @@ case class SnapCodeEditor(
 
   private val renderingError = Var(Option.empty[String])
   private val editorReady = Var(false)
+  private val inputEnded = new EventBus[Unit]
 
   lazy val domElement: L.Element =
     div(
@@ -129,30 +122,25 @@ case class SnapCodeEditor(
 }
 
 object SnapCodeEditor {
-  private def typed(xml: ProgrammingStateSnapXml): ProgrammingStateSnapScalaModel =
-    xml.toSnapScalaModel.fold(message => throw IllegalArgumentException(message), _.persistent)
-  private lazy val empty = typed(ProgrammingStateSnapXml.empty)
+  /** Input pause after which Snap edits become the bound answer. */
+  val inputPauseMillis: Int = 400
 
-  def apply(logger: Logger, state: Var[ProgrammingState], config: SnapCodeEditorConfig,
-            humanLanguage: Signal[HumanLanguage]): SnapCodeEditor =
-    SnapCodeEditor(logger, state, config, SnapCodeEditorImplDelegateToOriginal(), humanLanguage)
+  /** Snap projects, and expression answers whose Snap view the editor shows (e.g. in previews). */
+  private[SnapEditor] def shownAsSnap(state: ProgrammingState): Boolean =
+    state.associatedLanguage == SnapLanguage || state.isInstanceOf[ProgrammingStateBeExpression]
+  private def shown(state: ProgrammingState): Option[ProgrammingStateSnapStructured] = state match {
+    case model: ProgrammingStateSnapStructured => Some(model.persistent)
+    case other if shownAsSnap(other) => Some(SnapProjectBinding.typed(other.toSnapXml))
+    case _ => None
+  }
 
-  def apply(logger: Logger,state: Var[ProgrammingState], config: SnapCodeEditorConfig): SnapCodeEditor =
-    apply(logger, state, config, Val(English))
-
-  def apply(logger: Logger,state: Var[ProgrammingState]): SnapCodeEditor =
-    SnapCodeEditor(logger, state, SnapCodeEditorConfig.Testing, SnapCodeEditorImplDelegateToOriginal())
-
-  def forEvaTab(tabLogger: Logger, config: SnapCodeEditorConfig, humanLanguage: Signal[HumanLanguage],
-      tabLabel: String = "Snap!"): EvaEditorTab = new EvaEditorTab {
+  def forEvaTab(config: SnapCodeEditorConfig): EvaEditorTab = new EvaEditorTab {
     override val language = SnapLanguage
-    override val label = tabLabel
-    override def convert(source: ProgrammingState): ProgrammingState = source match {
-      case snap: ProgrammingStateSnapScalaModel => snap.persistent
-      case _ => typed(source.toSnapXml)
+    override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
+      val context = binding.context
+      SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,
+        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined),
+        Some(SnapEditorSettings(binding.snapConfig, context.environment.labels.snap)))
     }
-    override def create(state: Var[ProgrammingState], appearance: it.evadid.homepage.webElements.editor.code.EditorAppearance,
-        marker: Signal[Option[ProgrammingConversionError]], loading: Signal[String]): HtmlAppElement =
-      SnapCodeEditor(tabLogger, state, config, SnapCodeEditorImplDelegateToOriginal(), humanLanguage, marker, loading)
   }
 }

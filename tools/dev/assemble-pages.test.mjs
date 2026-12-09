@@ -19,6 +19,8 @@ function fixture(t) {
   put("homepage/css/main.css", '@font-face { src: url("../../resources/font.woff2"); }');
   put("resources/font.woff2", "font");
   put("resources/programs/20260907MathworldMain/dist/index.html", '<script src="./assets/app.js"></script>');
+  put("resources/programs/20261203CodeMirror/codemirror.mjs", 'export const EditorView = {};');
+  put("resources/programs/20260223MaxDrostePrimm/examples.htm", '<script src="content/examples/01_caesar.js"></script>');
   put("artifacts/newest/client.js", 'const resource = "../../resources/keep.json";');
   put("artifacts/newest/worker.js", 'const resource = "../../resources/worker.json";');
   return { root, put };
@@ -27,18 +29,21 @@ function fixture(t) {
 test("Pages keeps source files unchanged and publishes only current browser artifacts", t => {
   const { root, put } = fixture(t);
   for (const file of ["homepage/.env", "resources/app/.env", "resources/app/node_modules/package/index.js",
-    "artifacts/newest/server.jar", "artifacts/newest/backend-worker.js", "artifacts/stable/client.js"]) put(file, "old");
+    "artifacts/newest/server.jar", "artifacts/newest/backend-worker.js", "artifacts/newest/codemirror.mjs",
+    "artifacts/stable/client.js"]) put(file, "old");
   put("_site/obsolete.js", "old output");
   const out = assemblePages(root);
   for (const file of ["homepage/index.html", "homepage/feedback-demo/index.html", "homepage/css/main.css",
-    "resources/programs/20260907MathworldMain/dist/index.html",
+    "resources/programs/20260907MathworldMain/dist/index.html", "resources/programs/20261203CodeMirror/codemirror.mjs",
     "artifacts/newest/client.js", "artifacts/newest/worker.js"]) {
     assert.deepEqual(readFileSync(join(out, file)), readFileSync(join(root, file)), file);
   }
   assert.deepEqual(readFileSync(join(out, "artifacts/newest/backend-worker.js")),
     readFileSync(join(root, "artifacts/newest/worker.js")));
   for (const file of ["homepage/.env", "resources/app/.env", "resources/app/node_modules",
-    "artifacts/newest/server.jar", "artifacts/stable", "obsolete.js"]) assert.equal(existsSync(join(out, file)), false, file);
+    "artifacts/newest/server.jar", "artifacts/newest/codemirror.mjs", "artifacts/stable", "obsolete.js"]) {
+    assert.equal(existsSync(join(out, file)), false, file);
+  }
 });
 
 test("old entry URLs redirect inside the project and preserve query and fragment", t => {
@@ -73,7 +78,8 @@ test("native module script resolves to the published client under both site pref
   }
 });
 
-for (const file of ["artifacts/newest/client.js", "artifacts/newest/worker.js", "resources/programs/20260907MathworldMain/dist/index.html"]) {
+for (const file of ["artifacts/newest/client.js", "artifacts/newest/worker.js", "resources/programs/20260907MathworldMain/dist/index.html",
+  "resources/programs/20260223MaxDrostePrimm/examples.htm"]) {
   test(`missing input preserves the previous export: ${file}`, t => {
     const { root, put } = fixture(t);
     put("_site/index.html", "previous export");

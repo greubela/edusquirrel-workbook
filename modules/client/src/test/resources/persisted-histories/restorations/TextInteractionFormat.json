@@ -1,0 +1,32 @@
+{
+  "format": "TextInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": "written",
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "AnswerRestoredEvent",
+          "newState": "",
+          "restoredFrom": null,
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "updateImportance": "MINOR",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "AnswerRestoredEvent",
+          "newState": "written",
+          "restoredFrom": "00000000-0000-4000-8000-000000000001",
+          "timestamp": "2026-11-28T12:00:00.123456791Z",
+          "updateImportance": "MINOR",
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}

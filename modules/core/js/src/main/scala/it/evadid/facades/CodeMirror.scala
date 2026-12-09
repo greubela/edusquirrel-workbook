@@ -40,6 +40,12 @@ object CodeMirror {
       def toDOM(view: View): dom.Element = js.native
     }
 
+    @js.native @JSGlobal("EduSquirrelCodeMirrorLibraries.WidgetType")
+    class WidgetType extends js.Object {
+      def eq(other: WidgetType): Boolean = js.native
+      def toDOM(view: View): dom.Element = js.native
+    }
+
     @js.native trait Changes extends js.Object {
       def mapPos(pos: Int, association: Int, mode: Int): Int | Null = js.native
 
@@ -73,11 +79,13 @@ object CodeMirror {
     @js.native trait SelectionRange extends js.Object {
       val from: Int = js.native
       val to: Int = js.native
+      val head: Int = js.native
       val empty: Boolean = js.native
     }
 
     @js.native trait Selection extends js.Object {
       val main: SelectionRange = js.native
+      val ranges: js.Array[SelectionRange] = js.native
     }
 
     @js.native trait State extends js.Object {
@@ -87,6 +95,9 @@ object CodeMirror {
       def field[A](field: Field[A]): A = js.native
 
       def update(specs: js.Object*): Transaction = js.native
+
+      /** The word around `position`, if there is one. */
+      def wordAt(position: Int): SelectionRange | Null = js.native
     }
 
     @js.native trait Transaction extends js.Object {
@@ -97,6 +108,8 @@ object CodeMirror {
       val effects: js.Array[Effect[js.Any]] = js.native
       val docChanged: Boolean = js.native
       val reconfigured: Boolean = js.native
+
+      def isUserEvent(event: String): Boolean = js.native
     }
 
     @js.native trait ViewUpdate extends js.Object {
@@ -105,6 +118,10 @@ object CodeMirror {
       val view: View = js.native
       val docChanged: Boolean = js.native
       val viewportChanged: Boolean = js.native
+      val selectionSet: Boolean = js.native
+      val focusChanged: Boolean = js.native
+      val heightChanged: Boolean = js.native
+      val geometryChanged: Boolean = js.native
       val transactions: js.Array[Transaction] = js.native
     }
 
@@ -113,10 +130,28 @@ object CodeMirror {
       val to: Int = js.native
     }
 
+    /** A line's vertical extent: measured where it was drawn, estimated elsewhere. A line with block widgets is
+      * a composite whose `type` lists its parts: the text (type 0) and each widget.
+      */
+    @js.native trait BlockInfo extends js.Object {
+      val top: Double = js.native
+      val height: Double = js.native
+      val `type`: Int | js.Array[BlockInfo] = js.native
+      val widget: WidgetType | Null = js.native
+    }
+
     @js.native trait View extends js.Object {
       val state: State = js.native
       val dom: org.scalajs.dom.html.Div = js.native
       val visibleRanges: js.Array[VisibleRange] = js.native
+      val hasFocus: Boolean = js.native
+
+      def lineBlockAt(position: Int): BlockInfo = js.native
+
+      /** The document position at the screen coordinates `{x, y}`, if they are within the text. */
+      def posAtCoords(coordinates: js.Object): Int | Null = js.native
+
+      val defaultLineHeight: Double = js.native
 
       def dispatch(spec: js.Object): Unit = js.native
 
@@ -152,10 +187,6 @@ object CodeMirror {
       def iterate(config: js.Object): Unit = js.native
     }
 
-    @js.native trait JavaModule extends js.Object {
-      def java(): Extension = js.native
-    }
-
     @js.native
     @JSGlobal("EduSquirrelCodeMirrorLibraries.Compartment")
     class Compartment extends js.Object {
@@ -187,6 +218,7 @@ object CodeMirror {
       val historyKeymap: js.Array[js.Object] = js.native
       val foldKeymap: js.Array[js.Object] = js.native
       val searchKeymap: js.Array[js.Object] = js.native
+      val closeBracketsKeymap: js.Array[js.Object] = js.native
       val defaultHighlightStyle: js.Object = js.native
       val oneDark: Extension = js.native
       val MySQL: js.Object = js.native
@@ -207,6 +239,8 @@ object CodeMirror {
 
       def indentOnInput(): Extension = js.native
 
+      def closeBrackets(): Extension = js.native
+
       def bracketMatching(): Extension = js.native
 
       def highlightActiveLine(): Extension = js.native
@@ -223,6 +257,10 @@ object CodeMirror {
 
       def cpp(): Extension = js.native
 
+      def javascript(): Extension = js.native
+
+      def java(): Extension = js.native
+
       def sql(config: js.Object): Extension = js.native
 
       def gutter(config: js.Object): Extension = js.native
@@ -232,12 +270,16 @@ object CodeMirror {
       def create(config: js.Object): State = js.native
 
       val tabSize: Facet[Int] = js.native
+
+      val readOnly: Facet[Boolean] = js.native
     }
 
     @js.native trait ViewFactory extends js.Object {
       val decorations: DecorationsFacet = js.native
       val editorAttributes: Facet[js.Object] = js.native
       val updateListener: Facet[js.Function1[ViewUpdate, Unit]] = js.native
+      val inputHandler: Facet[js.Function4[View, Int, Int, String, Boolean]] = js.native
+      val editable: Facet[Boolean] = js.native
     }
 
     @js.native trait DecorationsFacet extends js.Object {
@@ -271,6 +313,8 @@ object CodeMirror {
 
       def mark(config: js.Object): Decoration = js.native
 
+      def widget(config: js.Object): Decoration = js.native
+
       def set(ranges: js.Array[js.Object], sort: Boolean): DecorationSet = js.native
     }
 
@@ -292,9 +336,38 @@ object CodeMirror {
 
     def setDiagnostics(diagnostics: js.Array[js.Object]): Unit = js.native
 
+    /** Marks of uncommitted changes, each `{from, to, kind}` with `kind` `added`, `removed` or `changed`. */
+    def setChangeMarks(marks: js.Array[js.Object]): Unit = js.native
+
+    /** Notes in the marker gutter, each `{line, message}`; a line's notes share one warning sign. */
+    def setLineNotes(notes: js.Array[js.Object]): Unit = js.native
+
+    /** Green flags in the marker gutter, each `{line, title, label, icon, description, warning, disabled}`: a button
+      * carrying its line as `data-line`, whose clicks the host handles, first on its line; a nonempty `warning` joins the
+      * line's notes.
+      */
+    def setRunFlags(flags: js.Array[js.Object]): Unit = js.native
+
+    /** The word at the screen point (`clientX`, `clientY`) as `{from, to, name}`, if there is one there. */
+    def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = js.native
+
+    /** Marks `[from, to)` as a link, its class `cm-edusquirrel-link`; an empty range removes the mark. */
+    def setLink(from: Int, to: Int): Unit = js.native
+
     def setFirstLineNumber(value: Int): Unit = js.native
 
+    /** Whether the reader can change the document; programmatic changes ([[setDoc]]) apply either way. */
+    def setReadOnly(readOnly: Boolean): Unit = js.native
+
     def focus(): Unit = js.native
+
+    def hasFocus(): Boolean = js.native
+
+    /** The main cursor's offset in the document. */
+    def cursor(): Int = js.native
+
+    /** Moves the cursor to `offset` (within the document), scrolls it into view and focuses the editor. */
+    def placeCursor(offset: Int): Unit = js.native
 
     def destroy(): Unit = js.native
   }
@@ -302,7 +375,9 @@ object CodeMirror {
   final case class FlowchartSlice(image: String, width: Double, height: Double,
                                   top: Double, span: Double, x: Double = 0) derives ReadWriter
   final case class FlowchartRow(slices: List[FlowchartSlice], title: String = "") derives ReadWriter
-  final case class Flowchart(width: Double, rows: Map[Int, FlowchartRow]) derives ReadWriter
+  /** `minLineHeights`: the height in pixels each line (0: the header line) needs at least for its rows. */
+  final case class Flowchart(width: Double, rows: Map[Int, FlowchartRow], minLineHeights: Map[Int, Double] = Map.empty)
+    derives ReadWriter
   object Flowchart { val empty: Flowchart = Flowchart(1, Map.empty) }
 
   final case class EditorConfig(
@@ -310,8 +385,13 @@ object CodeMirror {
     doc: String = "",
     onDocChange: String => Unit = _ => (),
     language: String = "python",
-    flowchart: Option[String => Future[Flowchart]] = None,
-    firstLineNumber: Int = 1
+    /** The chart of a source drawn for its lines' heights in pixels: line `n` at index `n`, and at index 0 the
+      * non-editable header line above the first, shown while the chart draws on it.
+      */
+    flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
+    firstLineNumber: Int = 1,
+    /** Shows the document without letting the reader change it, until [[CodeMirrorHandle.setReadOnly]] allows it. */
+    readOnly: Boolean = false
   )
 
   /** Only the external browser API crosses this JavaScript boundary. */
@@ -320,26 +400,12 @@ object CodeMirror {
     val doc: js.UndefOr[String]
     val language: js.UndefOr[String]
     val onDocChange: js.UndefOr[js.Function1[String, Unit]]
-    val flowchart: js.UndefOr[js.Function1[String, js.Promise[js.Object]]]
+    val flowchart: js.UndefOr[js.Function2[String, js.Array[Double], js.Promise[js.Object]]]
     val firstLineNumber: js.UndefOr[Int]
   }
 
-  // Native module imports remain asynchronous and share the browser's ESM cache.
-  private val moduleUrls = List(
-    "https://esm.sh/@codemirror/state@6.7.6",
-    "https://esm.sh/@codemirror/view@6.43.15?deps=@codemirror/state@6.7.6",
-    "https://esm.sh/@codemirror/commands@6.11.1?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1",
-    "https://esm.sh/@codemirror/language@6.13.1?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15",
-    "https://esm.sh/@codemirror/search@6.7.2?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15",
-    "https://esm.sh/@codemirror/lang-python@6.2.1?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1,@codemirror/autocomplete@6.20.4",
-    "https://esm.sh/@codemirror/lang-sql@6.10.0?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1,@codemirror/autocomplete@6.20.4",
-    "https://esm.sh/@codemirror/lang-cpp@6.0.3?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1",
-    "https://esm.sh/@codemirror/theme-one-dark@6.1.3?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1",
-    "https://esm.sh/@replit/codemirror-indentation-markers@6.5.3?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1"
-  )
-  private val javaUrl = "https://esm.sh/@codemirror/lang-java@6.0.2?deps=@codemirror/state@6.7.6,@codemirror/view@6.43.15,@codemirror/language@6.13.1"
+  // One vendored module in the program resources; its import is asynchronous and shares the browser's ESM cache.
   private val pending = Var(Option.empty[Future[Unit]])
-  private val pendingJava = Var(Option.empty[Future[Api.JavaModule]])
 
   private[evadid] def inBackground[A](work: => A): Future[A] = {
     val result = Promise[A]()
@@ -347,40 +413,37 @@ object CodeMirror {
     result.future
   }
 
-  def preload(): Future[Unit] = {
-    val ready = loadModules()
-    loadJava().failed.foreach(_ => ())
-    ready
-  }
+  def preload(): Future[Unit] =
+    loadModules(js.`import`[js.Object](BrowserLoading.resource("programs/20261203CodeMirror/codemirror.mjs")).toFuture)
 
-  private def loadModules(): Future[Unit] = Future.unit.flatMap { _ =>
-    if Api.available then Future.unit
-    else pending.now().getOrElse {
-      val result = Promise[Unit]()
-      pending.set(Some(result.future))
-      val timeout = setTimeout(15000) { result.tryFailure(RuntimeException("CodeMirror modules timed out")) }
-      val importing = Future.traverse(moduleUrls)(url => js.`import`[js.Object](url).toFuture)
-      importing.failed.foreach(result.tryFailure)
-      importing.foreach { modules =>
-        if !result.isCompleted then {
+  /** Imports the libraries with `importing` unless they are available or an import is running. The result fails
+    * after `timeoutMillis` (a later consumer then imports again), but libraries that arrive late are still published:
+    * a slow import is not wasted.
+    */
+  private[facades] def loadModules(importing: => Future[js.Object], timeoutMillis: Double = 15000): Future[Unit] =
+    Future.unit.flatMap { _ =>
+      if Api.available then Future.unit
+      else pending.now().getOrElse {
+        val result = Promise[Unit]()
+        pending.set(Some(result.future))
+        val timeout = setTimeout(timeoutMillis) { result.tryFailure(RuntimeException("CodeMirror modules timed out")) }
+        val imported = importing
+        imported.failed.foreach(result.tryFailure)
+        imported.foreach { module =>
           val libraries = js.Dynamic.literal()
-          modules.foreach(module => js.Object.keys(module).foreach(key =>
-            libraries.updateDynamic(key)(module.asInstanceOf[js.Dynamic].selectDynamic(key))))
+          js.Object.keys(module).foreach(key => libraries.updateDynamic(key)(module.asInstanceOf[js.Dynamic].selectDynamic(key)))
           js.Dynamic.global.globalThis.updateDynamic("EduSquirrelCodeMirrorLibraries")(libraries)
           CodeMirrorRuntime.publish()
           result.trySuccess(())
         }
+        // Failures are local and a later consumer may retry; ESM itself reuses successfully imported modules.
+        result.future.onComplete { outcome =>
+          clearTimeout(timeout)
+          if outcome.isFailure && pending.now().contains(result.future) then pending.set(None)
+        }
+        result.future
       }
-      // Failures are local and a later consumer may retry.
-      // ESM itself reuses successfully imported modules.
-      // The source future must propagate import failures as well as timeouts.
-      result.future.onComplete { outcome =>
-        clearTimeout(timeout)
-        if outcome.isFailure && pending.now().contains(result.future) then pending.set(None)
-      }
-      result.future
     }
-  }
 
   def editor(config: => EditorConfig): ExternalDependency[CodeMirrorHandle] =
     new ExternalDependency(() => preload(), () => Api.available, () => CodeMirrorRuntime.createEditor(config))
@@ -388,12 +451,5 @@ object CodeMirror {
   private[evadid] def view(config: js.Object): ExternalDependency[Api.View] =
     new ExternalDependency(() => preload(), () => Api.available, () => new Api.EditorView(config))
 
-  def loadJava(): Future[Api.JavaModule] = Future.unit.flatMap { _ =>
-    pendingJava.now().getOrElse {
-      val result = loadModules().flatMap(_ => js.`import`[Api.JavaModule](javaUrl).toFuture)
-      pendingJava.set(Some(result))
-      result.failed.foreach { _ => if pendingJava.now().contains(result) then pendingJava.set(None) }
-      result
-    }
-  }
+
 }

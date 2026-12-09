@@ -1,27 +1,32 @@
 package it.evadid.homepage.workbook.content.wip
 
+import it.evadid.homepage.webElements.editor.compression.CompressionExperimentView
+import it.evadid.workbook.elements.display.ResourceLocation
+
+import it.evadid.core.datastructures.language.LanguageConfig
+
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.user.User
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.{TypeOfTextDisplay, WorkbookElement}
-import it.evadid.workbook.elements.displayElements.CollapsibleInstructionElement
-import it.evadid.workbook.elements.displayElements.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
-import it.evadid.workbook.elements.interactionElements.choice.ChoiceInteraction
-import it.evadid.workbook.elements.interactionElements.compression.CompressionExperimentInteraction
-import it.evadid.workbook.elements.interactionElements.slideshow.*
-import it.evadid.workbook.elements.structureElements.Workbook
-import it.evadid.workbook.model.compression.*
+import it.evadid.workbook.abstractions.WorkbookElement
+import it.evadid.workbook.elements.display.CollapsibleInstructionElement
+import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
+import it.evadid.workbook.interactions.slideshow.*
+import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.interactions.compression.*
 
 /** Native reconstruction of every chapter and activity in the retained standalone workbook. */
 case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends WorkbookFactory {
-  override val availableLanguages: List[HumanLanguage] = List(German, English)
+  override val languages: LanguageConfig = LanguageConfig(List(German, English))
   override val workbookId = "CompressionWorkbook"
 
-  private def t(key: String): String = s"CompressionWorkbook/$key"
+  private def t(key: String): String = s"compressionWorkbook/$key"
 
-  private def source(key: String): String = t("src_" + key.replace('.', '_'))
+  private def source(key: String): String = t(CompressionExperimentView.sourceKey(key))
 
   private def id(key: String): LanguageMapContentId = LanguageMapContentId(source(key))
 
@@ -42,7 +47,7 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
     case "widget-s2-jpeg-slideshow" => Slideshow(widget, (0 until 6).map { i =>
       LanguageMapBasedWorkbookImageElement(
         s"jpeg-image-$i",
-        LanguageMapContentId(t(s"jpegImage$i")), TypeOfTextDisplay.URL_RELATIVE_TO_TECHNICAL_RESOURCES,
+        LanguageMapContentId(t(s"jpegImage$i")), ResourceLocation.TechnicalResources,
         Some(id(s"lossy.task2.slides.$i.caption")),
         None)
     }.toList)
@@ -65,20 +70,20 @@ case class CreateCompressionWorkbook(override val fullInfo: FullInfo) extends Wo
   }
 
   private def element(n: CompressionSourceContent.Node): WorkbookElement = n.kind match {
-    case "text" => instructionHtml(source(n.value))
+    case "text" => contentDisplay(source(n.value))
     case "answer" => experiment(n.id, "common.answerPlaceholder", WrittenAnswer(
       if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty))
     case "widget" => activity(n.id)
     case "hint" => CollapsibleInstructionElement(n.id, id("common.showHint"), id(n.value))
     case "ethics" => experiment(n.id, "intro.ethicsQuestion", EthicalReflection())
-    case "choice" => ChoiceInteraction(n.id, id(n.value), n.extra.split('|').toList.map(id))
+    case "choice" => contentChoice(n.id, id(n.value), n.extra.split('|').toList.map(id))
     case "compare" => experiment(n.id, "final.task1.b.thenLabel", PreviousAnswer("answer-intro"))
     case key => throw IllegalArgumentException(s"Unmapped source node: $key")
   }
 
   override lazy val createWorkbook: Workbook = workbook(t("workbookTitle"), CompressionSourceContent.sections.map { s =>
     section(s.id, source(s.title), s.blocks.flatMap { b =>
-      val downloads = if s.id == "filetypes" && b == s.blocks.head then List(instructionHtml(t("materialsDownloads"))) else Nil
+      val downloads = if s.id == "filetypes" && b == s.blocks.head then List(contentDisplay(t("materialsDownloads"))) else Nil
       val content = downloads ++ b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element)
       if b.title == s.title then content else List(container(source(b.title), content))
     })

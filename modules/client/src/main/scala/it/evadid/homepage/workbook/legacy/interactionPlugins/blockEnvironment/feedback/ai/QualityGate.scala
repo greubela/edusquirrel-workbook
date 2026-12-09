@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai
 
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ml.DecisionLayer
+import it.evadid.vm.analysis.feedback.PythonSourceFacts
 
 /**
  * Post-processing / validation for LLM output.
@@ -12,7 +13,7 @@ object QualityGate {
     passed: Boolean,
     reasons: Seq[String],
     finalText: String
-  ) derives upickle.default.ReadWriter
+  )
 
   /**
    * Maximum number of times the LLM is asked to rewrite its own response when
@@ -619,20 +620,8 @@ $originalPrompt
     }
 
     val textLower = text.toLowerCase
-    val sourceLower = Option(sourceCode).getOrElse("").toLowerCase
-
-    def sourceMentionsAny(markers: Seq[String]): Boolean =
-      markers.exists(m => sourceLower.contains(m))
-
-    def hasNestedLoopsInSource(code: String): Boolean = {
-      val lines = Option(code).getOrElse("").replace("\r\n", "\n").split("\n", -1).toIndexedSeq
-      val loopIndents = lines.flatMap { line =>
-        val indent = line.takeWhile(_ == ' ').length
-        val trimmed = line.dropWhile(_ == ' ')
-        if trimmed.startsWith("for ") || trimmed.startsWith("while ") then Some(indent) else None
-      }
-      loopIndents.size >= 2 && loopIndents.max > loopIndents.min
-    }
+    // Structural advice must match what the student's code does.
+    lazy val source = PythonSourceFacts.of(sourceCode)
 
     // Word-boundary matching to avoid false positives on German verbs like
     // "versetze"/"setze" (⊃ "set") or English "predict"/"verdict" (⊃ "dict").
@@ -665,10 +654,7 @@ $originalPrompt
         mentionsSetAsDataStructure ||
         textLower.contains("hashmap") ||
         textLower.contains("hash map")
-    val sourceHasDictSet =
-      sourceMentionsAny(Seq("dict(", "set(", "{}", "{", "}", "defaultdict", "counter("))
-
-    if mentionsDictSetAdvice && !sourceHasDictSet then
+    if mentionsDictSetAdvice && !source.dictionariesOrSets then
       reasons += "unsupported_structure_hint"
 
     val mentionsNestedLoopAdvice =
@@ -677,7 +663,7 @@ $originalPrompt
         textLower.contains("verschachtelte schleife") ||
         textLower.contains("verschachtelte schleifen")
 
-    if mentionsNestedLoopAdvice && !hasNestedLoopsInSource(sourceCode) then
+    if mentionsNestedLoopAdvice && source.loopDepth < 2 then
       reasons += "unsupported_structure_hint"
 
     if constraints.forbidProvidingFullSolution then {

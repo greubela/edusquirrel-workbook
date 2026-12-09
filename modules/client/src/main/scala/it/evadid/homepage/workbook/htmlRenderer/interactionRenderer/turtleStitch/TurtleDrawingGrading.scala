@@ -1,12 +1,11 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.core.datastructures.vectorShapes.svg.{TurtleDrawingComparison, TurtlePathBuilder}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.{Segment, TurtleComparisonResult}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder.TurtleCommand
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleDrawingComparison.Segment
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.{LineResult, RenderedAngle, RenderedLine, Scene}
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic, TurtleGradingLogic}
-import it.evadid.workbook.elements.interactionElements.programming.state.snap.SnapTurtleCatalog
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic, TurtleGradingLogic}
+import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 
 object TurtleDrawingGrading {
   private val tolerance = 0.25
@@ -27,41 +26,44 @@ object TurtleDrawingGrading {
     "arc" -> 2, "arcleft" -> 2, "arc_left" -> 2, "arcright" -> 2, "arc_right" -> 2, "dot" -> 1
   ).map((name, arity) => name -> Set(arity)) + ("circle" -> Set(1, 2))
 
-  private final case class Drawing(graphic: TurtleGraphic, path: TurtlePathBuilder[Double],
-      lines: List[Segment], lineIndexes: Map[Int, Int])
+  private final case class Drawing(graphic: TurtleGraphic, lines: Seq[Segment], lineIndexes: Map[Int, Int])
   final case class Assessment(matches: Boolean, scene: Scene)
 
-  def assess(commands: List[TurtleCommand[Double]], target: TurtleGraphic, policy: TurtleDrawingPolicy): Assessment = {
-    val comparison = checkedComparison(commands, target, policy)
-    Assessment(comparison.gradingStatus.isCorrect, TurtleJsxGraphRenderer.buildScene(comparison))
+  def assess(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, policy: TurtleDrawingPolicy): Assessment = {
+    val actual = TurtleGraphic(commands)
+    assessment(checkedComparison(actual, target, policy)(TurtleGradingLogic.compare(actual, target, policy)))
   }
 
-  def validateDrawing(commands: List[TurtleCommand[Double]]): Unit = {
-    checkedDrawing(commands)
+  def validateDrawing(commands: Seq[TurtleCommand[Double]]): Unit = {
+    checkedDrawing(TurtleGraphic(commands))
     ()
   }
 
-  private def checkedComparison(commands: List[TurtleCommand[Double]], target: TurtleGraphic,
-      policy: TurtleDrawingPolicy): TurtleGradingLogic.TurtleGraphicComparison = {
-    val actual = checkedDrawing(commands)
-    val expected = checkedDrawing(target.toTurtleProgram.toList)
-    def samples(lines: List[Segment]): Long = lines.foldLeft(0L) { (total, line) =>
+  private def assessment(comparison: TurtleGradingLogic.TurtleGraphicComparison): Assessment =
+    Assessment(comparison.gradingStatus.isCorrect, TurtleJsxGraphRenderer.buildScene(comparison))
+
+  /** Rejects drawings too large to compare before `compare` runs. */
+  private def checkedComparison(actualGraphic: TurtleGraphic, target: TurtleGraphic, policy: TurtleDrawingPolicy)(
+      compare: => TurtleGradingLogic.TurtleGraphicComparison): TurtleGradingLogic.TurtleGraphicComparison = {
+    val actual = checkedDrawing(actualGraphic)
+    val expected = checkedDrawing(target)
+    def samples(lines: Seq[Segment]): Long = lines.foldLeft(0L) { (total, line) =>
       val count = math.ceil(line.length / (tolerance / 2.0)) + 1.0
       if !count.isFinite || count > maxSamples then maxSamples + 1
       else (total + count.toLong).min(maxSamples + 1)
     }
     val actualSamples = samples(actual.lines)
     val expectedSamples = samples(expected.lines)
-    if policy == TurtleDrawingPolicy.Coverage && (actualSamples + expectedSamples > maxSamples ||
+    if policy == TurtleDrawingPolicy.Coverage && (actualSamples > maxSamples || expectedSamples > maxSamples ||
       actualSamples * expected.lines.size + expectedSamples * actual.lines.size > maxComparisons) then tooLarge()
     if actual.graphic.renderMovements.size.toLong * expected.graphic.renderMovements.size > maxComparisons then tooLarge()
-    TurtleGradingLogic.compare(actual.graphic, expected.graphic, policy)
+    compare
   }
 
-  def targetScene(target: TurtleGraphic): Scene = drawingScene(checkedDrawing(target.toTurtleProgram.toList))
+  def targetScene(target: TurtleGraphic): Scene = drawingScene(checkedDrawing(target))
 
   def targetScene(target: TurtleGraphic, policy: TurtleDrawingPolicy): Scene = {
-    val drawing = checkedDrawing(target.toTurtleProgram.toList)
+    val drawing = checkedDrawing(target)
     if policy == TurtleDrawingPolicy.Coverage then drawingScene(drawing)
     else Scene(drawing.graphic.renderMovements.map(movement =>
       RenderedLine(movement.start, movement.end, LineResult.Neutral, movement.jump)).toList,
@@ -69,7 +71,7 @@ object TurtleDrawingGrading {
         RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter)).toList)
   }
 
-  def drawingScene(commands: List[TurtleCommand[Double]]): Scene = drawingScene(checkedDrawing(commands))
+  def drawingScene(commands: Seq[TurtleCommand[Double]]): Scene = drawingScene(checkedDrawing(TurtleGraphic(commands)))
 
   private def drawingScene(drawing: Drawing): Scene = {
     val angles = drawing.graphic.renderAngles.flatMap { angle =>
@@ -84,31 +86,15 @@ object TurtleDrawingGrading {
   private def tooLarge(): Nothing =
     throw IllegalArgumentException("Your drawing is too large to compare. Check the distances in your program.")
 
-  private def checkedDrawing(commands: List[TurtleCommand[Double]]): Drawing = {
+  /** Validates the graphic's commands and display range, reusing its cached trace. */
+  private def checkedDrawing(graphic: TurtleGraphic): Drawing = {
+    val commands = graphic.toTurtleProgram
     if commands.size > maxCommands then tooLarge()
-    var traceWork = 0L
-    commands.foreach { command =>
-      val name = command.name.trim.toLowerCase.replace('-', '_')
-      val geometry = commandArity.get(name).exists(_.contains(command.args.size)) && command.stringArgs.isEmpty
-      val decoration = SnapTurtleCatalog.primitiveByPythonName.get(name).exists { primitive =>
-        Set(SnapTurtleCatalog.PaletteTab.Pen, SnapTurtleCatalog.PaletteTab.Control).contains(primitive.tab) &&
-          command.args.size + command.stringArgs.size == primitive.arity
-      } || Set("color", "pencolor", "setcolor").contains(name) && command.args.size == 3 && command.stringArgs.isEmpty ||
-        Set("showturtle", "st", "hideturtle", "ht").contains(name) && command.args.isEmpty && command.stringArgs.isEmpty
-      if (!geometry && !decoration) || command.args.exists(!_.isFinite) then
-        throw IllegalArgumentException("This drawing uses commands that cannot be compared yet.")
-      val work = name match {
-        case "circle" | "arc" | "arcleft" | "arc_left" | "arcright" | "arc_right" =>
-          val steps = math.max(8L, math.round(math.abs(command.args.lift(1).getOrElse(360.0)) / 10.0))
-          if steps > 10000 then tooLarge()
-          steps
-        case "dot" => 256L
-        case _ => if geometry then 1L else 0L
-      }
-      traceWork += work
+    commands.foldLeft(0L) { (total, command) =>
+      val traceWork = total + checkedTraceWork(command)
       if traceWork > maxSamples then tooLarge()
+      traceWork
     }
-    val graphic = TurtleGraphic.TurtleGraphicProgram(commands)
     val movements = graphic.renderMovements.toList
     if movements.size > maxSamples then tooLarge()
     val selected = movements.zipWithIndex.filter { (movement, _) =>
@@ -116,7 +102,36 @@ object TurtleDrawingGrading {
     }
     val lines = selected.map((movement, _) => Segment(movement.start, movement.end))
     val lineIndexes = selected.zipWithIndex.map { case ((_, original), rendered) => original -> rendered }.toMap
-    val points = movements.flatMap(movement => List(movement.start, movement.end)) :+ Point(0.0, 0.0)
+    checkDisplayRange(movements.flatMap(movement => List(movement.start, movement.end)) :+ Point(0.0, 0.0))
+    Drawing(graphic, lines, lineIndexes)
+  }
+
+  /** The tracing work of one comparable command; rejects commands that cannot be compared or are too large. */
+  private def checkedTraceWork(command: TurtleCommand[Double]): Long = {
+    val name = command.name.universalInterpretation()
+    val geometry = commandArity.get(name).exists(_.contains(command.args.size)) && command.stringArgs.isEmpty
+    if (!geometry && !isDecoration(name, command)) || command.args.exists(!_.isFinite) then
+      throw IllegalArgumentException("This drawing uses commands that cannot be compared yet.")
+    name match {
+      case "circle" | "arc" | "arcleft" | "arc_left" | "arcright" | "arc_right" =>
+        val steps = math.max(8L, math.round(math.abs(command.args.lift(1).getOrElse(360.0)) / 10.0))
+        if steps > 10000 then tooLarge()
+        steps
+      case "dot" => 256L
+      case _ => if geometry then 1L else 0L
+    }
+  }
+
+  /** Pen, control, color and visibility commands do not change the compared geometry. */
+  private def isDecoration(name: String, command: TurtleCommand[Double]): Boolean =
+    SnapTurtleCatalog.primitiveByPythonName.get(name).exists { primitive =>
+      Set(SnapTurtleCatalog.PaletteTab.Pen, SnapTurtleCatalog.PaletteTab.Control).contains(primitive.tab) &&
+        command.args.size + command.stringArgs.size == primitive.arity
+    } || Set("color", "pencolor", "setcolor").contains(name) && command.args.size == 3 && command.stringArgs.isEmpty ||
+      Set("showturtle", "st", "hideturtle", "ht").contains(name) && command.args.isEmpty && command.stringArgs.isEmpty
+
+  /** Rejects drawings whose padded bounding box cannot be displayed. */
+  private def checkDisplayRange(points: List[Point[Double]]): Unit = {
     val xs = points.map(_.x)
     val ys = points.map(_.y)
     val span = math.max(math.max(xs.max - xs.min, ys.max - ys.min), 1.0)
@@ -124,9 +139,5 @@ object TurtleDrawingGrading {
     if points.exists(point => !point.x.isFinite || !point.y.isFinite) ||
       List(xs.min - padding, xs.max + padding, ys.min - padding, ys.max + padding).exists(!_.isFinite) then
       throw IllegalArgumentException("Your drawing exceeds the display range. Check its distances and angles.")
-    val path = lines.foldLeft(TurtlePathBuilder[Double]()) { (builder, line) =>
-      builder.penUp().goto(line.from.x, line.from.y).penDown().goto(line.to.x, line.to.y)
-    }
-    Drawing(graphic, path, lines, lineIndexes)
   }
 }

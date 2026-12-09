@@ -6,13 +6,13 @@ import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.distribution.command.SerializedException.SimpleStackTraceElement
 
-case class SerializedException(msg: String, stackTrace: Array[SimpleStackTraceElement], cause: Option[SerializedException]) extends Throwable(msg) derives ReadWriter {
+case class SerializedException(msg: String, stackTrace: Seq[SimpleStackTraceElement], cause: Option[SerializedException]) extends Throwable(msg) derives ReadWriter {
 
   def asCauseOf(e: Throwable): SerializedException = SerializedException(e, this)
 
-  val serializer: Serializer[SerializedException] = DefaultSerializer.serializerExceptionS
+  lazy val serializer: Serializer[SerializedException] = DefaultSerializer.serializerExceptionS
 
-  val toJson: String = serializer.serialize(this)
+  lazy val toJson: String = serializer.serialize(this)
 
 }
 
@@ -26,21 +26,41 @@ object SerializedException {
 
   private def toSimple(el: StackTraceElement): SimpleStackTraceElement = SimpleStackTraceElement(el.getClassName, el.getMethodName, el.getFileName, el.getLineNumber)
 
-  def apply(err: Throwable, cause: Throwable): SerializedException = SerializedException(err.getMessage, err.getStackTrace.map(toSimple), Option(SerializedException(cause)))
-
-  def apply(err: Throwable): SerializedException = {
-    val cause = Option(err.getCause).map(SerializedException.apply)
-    SerializedException(err.getMessage, err.getStackTrace.map(toSimple), cause)
+  private def serializedStackTrace(error: Throwable): Seq[SimpleStackTraceElement] = error match {
+    case serialized: SerializedException => serialized.stackTrace
+    case other => other.getStackTrace.toList.map(toSimple)
   }
 
-  def apply(msg: String): SerializedException = SerializedException(Exception(msg))
+  def apply(err: Throwable, cause: Throwable): SerializedException =
+    SerializedException(err.getMessage, serializedStackTrace(err), Option(cause).map(apply))
 
-  def apply(msg: String, cause: Throwable): SerializedException = SerializedException(Exception(msg, cause))
-
-  def apply(msg: String, cause: Option[Throwable]): SerializedException = {
-    val exception = if (cause.nonEmpty) Exception(msg, cause.get) else Exception(msg)
-    SerializedException(exception)
+  def apply(err: Throwable): SerializedException = err match {
+    case serialized: SerializedException => serialized
+    case other => SerializedException(other.getMessage, serializedStackTrace(other), Option(other.getCause).map(apply))
   }
 
+  /** The message of `error` followed by the distinct messages of its causes, for saved error statuses. */
+  def messageOf(error: Throwable): String =
+    chainOf(error).take(8).map(e => Option(e.getMessage).filter(_.nonEmpty).getOrElse(e.getClass.getSimpleName)).toList.distinct.mkString(": ")
+
+  /** The innermost cause of `error`: what failed underneath the clients and wrappers that passed it on, such as an
+    * [[it.evadid.distribution.clients.ExecutionClientPool]] whose handlers all failed.
+    */
+  def rootCauseOf(error: Throwable): Throwable = chainOf(error).take(32).foldLeft(error)((_, cause) => cause)
+
+  /** `error` followed by its causes. */
+  private def chainOf(error: Throwable): Iterator[Throwable] =
+    Iterator.iterate(Option(error))(_.flatMap(causeOf)).takeWhile(_.isDefined).flatten
+
+  private def causeOf(error: Throwable): Option[Throwable] = error match {
+    case serialized: SerializedException => serialized.cause
+    case other => Option(other.getCause).filterNot(_ eq other)
+  }
+
+  def apply(msg: String): SerializedException = apply(Exception(msg))
+
+  def apply(msg: String, cause: Throwable): SerializedException = apply(msg, Option(cause))
+
+  def apply(msg: String, cause: Option[Throwable]): SerializedException =
+    apply(msg).copy(cause = cause.map(apply))
 }
-

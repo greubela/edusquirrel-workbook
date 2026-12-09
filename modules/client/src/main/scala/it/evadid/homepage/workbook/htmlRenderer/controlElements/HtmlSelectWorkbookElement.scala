@@ -1,5 +1,10 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
+import it.evadid.homepage.control.model.FullInfo
+
+import org.scalajs.dom
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.workbook.content.DigitalWorkbookCatalog
@@ -8,8 +13,8 @@ import it.evadid.homepage.workbook.content.DigitalWorkbookCatalog
   * Links open the existing entry pages, which load their own editor dependencies
   * and restore the current session. Browsing itself does not require login.
   */
-case class HtmlSelectWorkbookElement() extends HtmlAppElement {
-  private def textFor(key: String): Signal[String] = laminarHelper.plaintextStringSignal(key)
+case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement {
+  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(key))
 
   private def card(entry: DigitalWorkbookCatalog.Entry): Element = {
     val imageUrl = if (entry.image.startsWith("https://")) entry.image
@@ -38,6 +43,9 @@ case class HtmlSelectWorkbookElement() extends HtmlAppElement {
 
   private lazy val domElement: Element = sectionTag(
     cls := "workbook-catalog",
+    // A body class instead of `body:has(.workbook-catalog)`: root :has() rules restyle the page on every DOM change.
+    onMountCallback(_ => dom.document.body.classList.add(HtmlSelectWorkbookElement.catalogShownClass)),
+    onUnmountCallback(_ => dom.document.body.classList.remove(HtmlSelectWorkbookElement.catalogShownClass)),
     div(cls := "workbook-catalog-intro", p(text <-- textFor("workbookSelection/introduction"))),
     div(cls := "workbook-catalog-heading",
       h2(text <-- textFor("workbookSelection/digitalTitle")),
@@ -51,4 +59,8 @@ case class HtmlSelectWorkbookElement() extends HtmlAppElement {
   )
 
   override def getDomElement(): Element = domElement
+}
+
+object HtmlSelectWorkbookElement {
+  val catalogShownClass = "workbook-catalog-shown"
 }

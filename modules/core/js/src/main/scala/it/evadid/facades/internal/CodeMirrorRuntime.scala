@@ -14,6 +14,9 @@ private[evadid] object CodeMirrorRuntime {
   import CodeMirrorApi.*
   private val indent = "    "
   private lazy val diagnostics = new CodeMirrorDiagnostics
+  private lazy val changeMarks = new CodeMirrorChangeMarks
+  private lazy val lineMarkers = new CodeMirrorLineMarkers
+  private lazy val linkMark = new CodeMirrorLinkMark
 
   val facade: js.Object = js.Dynamic.literal(createEditor =
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
@@ -22,8 +25,8 @@ private[evadid] object CodeMirrorRuntime {
       language = config.language.toOption.filter(_ != null).getOrElse("python"),
       onDocChange = value => config.onDocChange.toOption.filter(_ != null).foreach(_(value)),
       firstLineNumber = config.firstLineNumber.toOption.filter(_ > 0).getOrElse(1),
-      flowchart = config.flowchart.toOption.filter(_ != null).map(callback => source =>
-        Future(callback(source)).flatMap(result => js.Promise.resolve[js.Object](result.asInstanceOf[js.Object]).toFuture)
+      flowchart = config.flowchart.toOption.filter(_ != null).map(callback => (source, heights) =>
+        Future(callback(source, js.Array(heights*))).flatMap(result => js.Promise.resolve[js.Object](result.asInstanceOf[js.Object]).toFuture)
           .map(chart => upickle.default.read[Flowchart](js.JSON.stringify(chart))))
     ))): js.Function1[JavaScriptEditorConfig, CodeMirrorHandle])
 
@@ -43,27 +46,65 @@ private[evadid] object CodeMirrorRuntime {
     }
   }
 
-  private lazy val sharedExtensions: js.Array[Extension] = js.Array(
+  /** Enter as in VS Code (see CodeIndentation); several cursors keep CodeMirror's own Enter. */
+  private def newlineAndIndent(target: js.Object, python: Boolean): Boolean = {
+    val view = target.asInstanceOf[View]
+    val selected = view.state.selection.main
+    view.state.selection.ranges.length == 1 && {
+      val doc = view.state.doc
+      val edit = CodeIndentation.enter(doc.sliceString(0, selected.from), doc.sliceString(selected.to, doc.length), indent, python)
+      val from = selected.from - edit.deleteBefore
+      view.dispatch(view.state.update(js.Dynamic.literal(
+        changes = js.Dynamic.literal(from = from, to = selected.to, insert = edit.insert),
+        selection = js.Dynamic.literal(anchor = from + edit.cursor), scrollIntoView = true, userEvent = "input")))
+      true
+    }
+  }
+
+  /** A closing brace typed on a blank line moves to the indentation of the line opening its block. */
+  private lazy val closingBraceIndentation: Extension = Libraries.EditorView.inputHandler.of((view: View, from: Int, to: Int, text: String) =>
+    text == "}" && from == to && view.state.doc.sliceString(from, math.min(from + 1, view.state.doc.length)) != "}" && {
+      val lineStart = view.state.doc.lineAt(from).from
+      CodeIndentation.closingBrace(view.state.doc.sliceString(0, from), indent).exists { indentation =>
+        view.dispatch(view.state.update(js.Dynamic.literal(
+          changes = js.Dynamic.literal(from = lineStart, to = from, insert = indentation + "}"),
+          selection = js.Dynamic.literal(anchor = lineStart + indentation.length + 1), userEvent = "input")))
+        true
+      }
+    })
+
+  private def sharedExtensions(python: Boolean): js.Array[Extension] = js.Array(
     Libraries.EditorView.editorAttributes.of(js.Dynamic.literal(`class` = "edusquirrel-code-mirror")),
     Libraries.EditorState.tabSize.of(4), Libraries.indentUnit.of(indent),
     Libraries.highlightActiveLineGutter(), Libraries.drawSelection(),
-    Libraries.foldGutter(), Libraries.indentOnInput(), Libraries.bracketMatching(),
+    // Before closeBrackets, so its handler sees a closing brace first.
+    closingBraceIndentation, Libraries.closeBrackets(),
+    Libraries.foldGutter(), Libraries.bracketMatching(),
     Libraries.highlightActiveLine(), Libraries.highlightSelectionMatches(),
     Libraries.indentationMarkers(js.Dynamic.literal(thickness = 1, highlightActiveBlock = true, hideFirstIndent = false)),
     Libraries.syntaxHighlighting(Libraries.defaultHighlightStyle, js.Dynamic.literal(fallback = true)),
     Libraries.keymap.of(js.Array[js.Object](js.Dynamic.literal(
       key = "Tab", run = ((target: js.Object) => indentWithSpaces(target)): js.Function1[js.Object, Boolean],
       shift = ((target: js.Object) => Libraries.indentLess(target)): js.Function1[js.Object, Boolean]
-    )).concat(Libraries.defaultKeymap, Libraries.historyKeymap, Libraries.foldKeymap, Libraries.searchKeymap)),
-    diagnostics.field
+    ), js.Dynamic.literal(
+      key = "Enter", run = ((target: js.Object) => newlineAndIndent(target, python)): js.Function1[js.Object, Boolean]
+    )).concat(Libraries.closeBracketsKeymap, Libraries.defaultKeymap, Libraries.historyKeymap, Libraries.foldKeymap, Libraries.searchKeymap)),
+    diagnostics.field,
+    changeMarks.field,
+    linkMark.field,
+    lineMarkers.extension
   )
 
   private def languageExtension(language: String): Extension = language match {
-    case "java" => js.Array[Extension]()
+    case "java" => Libraries.java()
     case "sql" => Libraries.sql(js.Dynamic.literal(dialect = Libraries.MySQL))
     case "cpp" | "c" | "c++" => Libraries.cpp()
-    case _ => Libraries.python()
+    case "javascript" => Libraries.javascript()
+    // Python's tree is reliable enough to re-indent `else:` and the like as they are typed.
+    case _ => js.Array[Extension](Libraries.python(), Libraries.indentOnInput())
   }
+
+  private def isPython(language: String): Boolean = !Set("java", "sql", "cpp", "c", "c++", "javascript")(language)
 
   def createEditor(config: EditorConfig): CodeMirrorHandle = {
     if !CodeMirrorApi.available then throw IllegalStateException("CodeMirror libraries are not loaded.")
@@ -77,10 +118,14 @@ private[evadid] object CodeMirrorRuntime {
     private var javaSource = initial
     private var programmatic = false
     private var destroyed = false
-    private val javaHistory = new Compartment
+    private val undoHistory = new Compartment
     private val theme = new Compartment
     private val editorLanguage = new Compartment
     private val lineNumbers = new Compartment
+    private val access = new Compartment
+    private def accessOf(readOnly: Boolean): Extension =
+      if readOnly then js.Array[Extension](Libraries.EditorState.readOnly.of(true), Libraries.EditorView.editable.of(false))
+      else js.Array[Extension]()
     private def numberGutter(firstLine: Int): Extension = {
       val start = math.max(1, firstLine)
       Libraries.lineNumbers(js.Dynamic.literal(
@@ -96,19 +141,20 @@ private[evadid] object CodeMirrorRuntime {
     private def prepare(source: String): String = if isJava then source else source.replace("\t", indent)
     private def text(source: String): js.Any = if isJava then CodeMirrorJavaLineEndings.text(source) else prepare(source)
     private val flowchart: Extension =
-      if language == "python" && config.flowchart.nonEmpty then
+      if config.flowchart.nonEmpty then
         CodeMirrorFlowchartRendering.extension(config.flowchart.get)
       else js.Array[Extension]()
 
     private val state = Libraries.EditorState.create(js.Dynamic.literal(
       doc = text(initial),
-      extensions = js.Array[Extension](flowchart, sharedExtensions, CodeMirrorHighlighting.extension(editorTheme.nonEmpty),
+      extensions = js.Array[Extension](flowchart, sharedExtensions(isPython(language)), CodeMirrorHighlighting.extension(editorTheme.nonEmpty),
         if isJava then js.Array[Extension](
           CodeMirrorJavaLineEndings.field.init((_: State) => CodeMirrorJavaLineEndings.parse(initial)),
-          CodeMirrorJavaLineEndings.historyEffects, javaHistory.of(Libraries.history()))
-        else Libraries.history(),
+          CodeMirrorJavaLineEndings.historyEffects, undoHistory.of(Libraries.history()))
+        else undoHistory.of(Libraries.history()),
         theme.of(currentTheme()), editorLanguage.of(languageExtension(language)),
         lineNumbers.of(numberGutter(config.firstLineNumber)),
+        access.of(accessOf(config.readOnly)),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
             (update.startState.field(CodeMirrorJavaLineEndings.field) ne update.state.field(CodeMirrorJavaLineEndings.field))
@@ -121,16 +167,6 @@ private[evadid] object CodeMirrorRuntime {
         }))))
     private val view = CodeMirror.view(
       js.Dynamic.literal(state = state, parent = config.parent)).createLoadedInstance()
-
-    if isJava then {
-      import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-      facades.CodeMirror.loadJava().map { module =>
-        if !destroyed then view.dispatch(js.Dynamic.literal(
-          effects = editorLanguage.reconfigure(module.java())))
-      }.recover { case error =>
-        if !destroyed then dom.console.warn("Java syntax support is unavailable; text editing remains available.", error.getMessage)
-      }
-    }
 
     private val themeObserver = if themeTarget.nonEmpty then Some(new dom.MutationObserver((_, _) =>
       if !destroyed then view.dispatch(js.Dynamic.literal(effects = theme.reconfigure(currentTheme()))))) else None
@@ -147,28 +183,56 @@ private[evadid] object CodeMirrorRuntime {
       programmatic = true
       try {
         if isJava then {
-          val withoutHistory = view.state.update(js.Dynamic.literal(effects = javaHistory.reconfigure(js.Array[Extension]())))
+          val withoutHistory = view.state.update(js.Dynamic.literal(effects = undoHistory.reconfigure(js.Array[Extension]())))
           val restored = withoutHistory.state.update(js.Dynamic.literal(
             changes = js.Dynamic.literal(from = 0, to = withoutHistory.state.doc.length, insert = CodeMirrorJavaLineEndings.text(next)),
             effects = js.Array[js.Object](CodeMirrorJavaLineEndings.reset.of(CodeMirrorJavaLineEndings.parse(next)),
-              diagnostics.effect.of(js.Array[js.Object]()), javaHistory.reconfigure(Libraries.history())),
+              diagnostics.effect.of(js.Array[js.Object]()), undoHistory.reconfigure(Libraries.history())),
             annotations = Libraries.Transaction.addToHistory.of(false)))
           view.dispatch(js.Array(withoutHistory, restored))
           javaSource = next
-        } else view.dispatch(js.Dynamic.literal(
-          changes = js.Dynamic.literal(from = 0, to = view.state.doc.length, insert = next),
-          effects = diagnostics.effect.of(js.Array[js.Object]())))
+        } else {
+          // Like Java: an outside change (restoration, synchronization) starts a new undo history,
+          // so undo never brings back text the answer has replaced.
+          val withoutHistory = view.state.update(js.Dynamic.literal(effects = undoHistory.reconfigure(js.Array[Extension]())))
+          val restored = withoutHistory.state.update(js.Dynamic.literal(
+            changes = js.Dynamic.literal(from = 0, to = withoutHistory.state.doc.length, insert = next),
+            effects = js.Array[js.Object](diagnostics.effect.of(js.Array[js.Object]()), undoHistory.reconfigure(Libraries.history())),
+            annotations = Libraries.Transaction.addToHistory.of(false)))
+          view.dispatch(js.Array(withoutHistory, restored))
+        }
       } finally programmatic = false
     }
 
     def getDoc(): String = if isJava then javaSource else view.state.doc.toString()
+    /** The entries of a list passed from JavaScript, none for `null` or `undefined`. */
+    private def entries(value: js.Array[js.Object]): js.Array[js.Object] =
+      if value == null || js.isUndefined(value) then js.Array[js.Object]() else value
+    /** Dispatches `effect`, outside the undo history, while the editor exists. */
+    private def dispatchOutsideHistory(effect: js.Any): Unit = if !destroyed then
+      view.dispatch(js.Dynamic.literal(effects = effect, annotations = Libraries.Transaction.addToHistory.of(false)))
+
     def setDiagnostics(value: js.Array[js.Object]): Unit =
-      view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(
-        if value == null || js.isUndefined(value) then js.Array[js.Object]() else value)))
-    def setFirstLineNumber(value: Int): Unit = if !destroyed then
-      view.dispatch(js.Dynamic.literal(effects = lineNumbers.reconfigure(numberGutter(value)),
-        annotations = Libraries.Transaction.addToHistory.of(false)))
+      view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(entries(value))))
+    def setChangeMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(changeMarks.effect.of(entries(value)))
+    def setLineNotes(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.notesEffect.of(entries(value)))
+    def setRunFlags(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.flagsEffect.of(entries(value)))
+    def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = if destroyed then js.undefined else
+      Option(view.posAtCoords(js.Dynamic.literal(x = x, y = y))).map(_.asInstanceOf[Int])
+        .flatMap(position => Option(view.state.wordAt(position)).map(_.asInstanceOf[SelectionRange]))
+        .map(word => js.Dynamic.literal(from = word.from, to = word.to, name = view.state.doc.sliceString(word.from, word.to)))
+        .fold[js.UndefOr[js.Dynamic]](js.undefined)(found => found)
+    def setLink(from: Int, to: Int): Unit = dispatchOutsideHistory(linkMark.effect.of(js.Array(from, to)))
+    def setFirstLineNumber(value: Int): Unit = dispatchOutsideHistory(lineNumbers.reconfigure(numberGutter(value)))
+    def setReadOnly(readOnly: Boolean): Unit = dispatchOutsideHistory(access.reconfigure(accessOf(readOnly)))
     def focus(): Unit = view.focus()
+    def hasFocus(): Boolean = view.hasFocus
+    def cursor(): Int = view.state.selection.main.head
+    def placeCursor(offset: Int): Unit = if !destroyed then {
+      view.dispatch(js.Dynamic.literal(selection = js.Dynamic.literal(anchor = offset.max(0).min(view.state.doc.length)),
+        scrollIntoView = true))
+      view.focus()
+    }
     def destroy(): Unit = if !destroyed then {
       destroyed = true
       themeObserver.foreach(_.disconnect())

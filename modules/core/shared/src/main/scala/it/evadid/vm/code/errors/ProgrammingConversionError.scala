@@ -1,8 +1,12 @@
 package it.evadid.vm.code.errors
 
+import upickle.default.ReadWriter
+
 /** Why an attempted language conversion failed (parse or translate). Unknown `toLanguage` targets use [[UnsupportedOperationException]] instead. */
-enum ProgrammingConversionKind {
+enum ProgrammingConversionKind derives ReadWriter {
+  @upickle.implicits.key("unparsable")
   case Unparsable
+  @upickle.implicits.key("unsupported-construct")
   case UnsupportedConstruct
 }
 
@@ -13,8 +17,9 @@ enum ProgrammingConversionKind {
 final case class ProgrammingConversionError(
     kind: ProgrammingConversionKind,
     line: Option[Int] = None,
-    column: Option[Int] = None
-)
+    column: Option[Int] = None,
+    span: Option[it.evadid.vm.conversion.layer.SourceSpan] = None
+) derives ReadWriter
 
 /** Conversion failure that remains an [[IllegalArgumentException]] for existing callers. */
 final class ProgrammingConversionException(
@@ -28,6 +33,12 @@ object ProgrammingConversionException {
 
   def unparsable(message: String, line: Option[Int] = None, column: Option[Int] = None): ProgrammingConversionException =
     new ProgrammingConversionException(message, ProgrammingConversionError(ProgrammingConversionKind.Unparsable, line, column))
+
+  /** A failure at a character offset of `source`, reported as a 1-based line and column. */
+  def at(kind: ProgrammingConversionKind, message: String, source: String, offset: Option[Int]): ProgrammingConversionException = {
+    val position = offset.map(ProgrammingConversionLocation.lineColumn(source, _))
+    new ProgrammingConversionException(message, ProgrammingConversionError(kind, position.map(_._1), position.map(_._2)))
+  }
 }
 
 object ProgrammingConversionLocation {

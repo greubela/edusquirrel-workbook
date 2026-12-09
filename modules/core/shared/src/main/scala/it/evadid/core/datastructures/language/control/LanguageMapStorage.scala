@@ -2,70 +2,53 @@ package it.evadid.core.datastructures.language.control
 
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.control.LanguageMapStorage.LanguageMapStorageSerializable
 import it.evadid.core.datastructures.language.serialization.*
 import it.evadid.core.datastructures.language.serialization.abstractions.*
-import it.evadid.core.util.io.Serializer
-import it.evadid.core.util.io.serializer.AutoSerializable
-import it.evadid.core.util.io.serializer.AutoSerializable.{AutoSerializableMainType, AutoSerializableSubType}
 import it.evadid.util.logging.Logger
-import upickle.default
 import upickle.default.*
 
 case class LanguageMapStorage
 (
   parsedTriples: ParsedTriples,
   loadedSources: Set[LanguageMapInputSource]
-) extends AutoSerializableMainType[LanguageMapStorage, LanguageMapStorageSerializable] {
+) {
 
-  lazy val languageMaps: Map[LanguageMapContentId, LanguageMap[HumanLanguage]] = {
-    val mapWithIds = parsedTriples.createMapsFromTriples()
-    mapWithIds.map(lm => lm.contentId -> lm.languageMap).toMap
-  }
+  lazy val languageMaps: Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]] = parsedTriples.createMapsFromTriples()
 
-  private def langMapStats(languageMaps: Map[LanguageMapContentId, LanguageMap[HumanLanguage]]): String = {
-    val fewestLanguages = languageMaps.minByOption(_._2.availableLanguages.size)
-    val mostLanguages = languageMaps.maxByOption(_._2.availableLanguages.size)
-    if (fewestLanguages.nonEmpty && mostLanguages.nonEmpty) {
-      val fewId = fewestLanguages.get._1
-      val fewNum = fewestLanguages.get._2
-      val mostId = mostLanguages.get._1
-      val mostNum = mostLanguages.get._2
-      s"${fewId} has the fewest entries (${fewNum}) and ${mostId} the most entries (${mostNum})"
-    } else {
-      "no maps are present"
+  private def languageCoverage(maps: Map[LanguageMapContentId, LanguageMap[HumanAndProgrammingLanguage]]): String = {
+    val counts = maps.toList.map((id, map) => id -> map.entries.size)
+    (counts.minByOption(_._2), counts.maxByOption(_._2)) match {
+      case (Some((fewestId, fewestCount)), Some((mostId, mostCount))) =>
+        s"$fewestId has the fewest entries ($fewestCount) and $mostId the most entries ($mostCount)"
+      case _ => "no maps are present"
     }
-
   }
 
   def withLoadedTriples(logger: Logger, additionalSources: IterableOnce[LanguageMapInputSource], additionalTriples: ParsedTriples): LanguageMapStorage = {
     val unionTriples: ParsedTriples = parsedTriples.withOverrides(additionalTriples)
     val newStorage = LanguageMapStorage(unionTriples, loadedSources ++ additionalSources)
-    val stats = langMapStats(newStorage.languageMaps)
-    logger.logInfo(s"Increased Language Map Storage from ${parsedTriples.size} to ${newStorage.languageMaps.size} triples, (stats: ${stats})!")
+    val stats = languageCoverage(newStorage.languageMaps)
+    logger.logInfo(s"Increased Language Map Storage from ${parsedTriples.size} to ${newStorage.parsedTriples.size} triples, (stats: ${stats})!")
+    if unionTriples.mixedKindIds.nonEmpty then
+      logger.logWarn(s"Language maps mixing text and code entries: ${unionTriples.mixedKindIds.map(_.fullId).toSeq.sorted.mkString(", ")}")
     newStorage
   }
-
-  override lazy val rwSub: default.ReadWriter[LanguageMapStorageSerializable] = macroRW
-  override lazy val toSerializableSubType: LanguageMapStorageSerializable = LanguageMapStorageSerializable(parsedTriples)
 }
 
 object LanguageMapStorage {
 
-  case class LanguageMapStorageSerializable(parsedTriples: ParsedTriples) extends AutoSerializableSubType[LanguageMapStorage, LanguageMapStorageSerializable] derives upickle.default.ReadWriter {
-    override lazy val toTypedMainType: LanguageMapStorage = LanguageMapStorage(parsedTriples, Set())
+  lazy val empty = LanguageMapStorage(ParsedTriples.empty, Set())
+
+  def languageMapLoading(languageMapId: LanguageMapContentId): LanguageMap[HumanAndProgrammingLanguage] = {
+    def text(human: LanguageScope[HumanLanguage], value: String) =
+      LanguageMap.Entry[HumanAndProgrammingLanguage](CombinedLanguage(human, LanguageScope.AllLanguages), LanguageMapContent.plain(value))
+    LanguageMap(Seq(
+      text(LanguageScope.Only(English), s"[Language data loading: ${languageMapId.fullId}]"),
+      text(LanguageScope.Only(German), s"[Sprachdaten werden geladen: ${languageMapId.fullId}]"),
+      text(LanguageScope.AllLanguages, s"[${languageMapId.fullId}]")))
   }
 
-  lazy val empty = LanguageMapStorage(ParsedTriples(Set(), Set()), Set())
-
-  def languageMapLoading(languageMapId: LanguageMapContentId): LanguageMap[HumanLanguage] = LanguageMap.mapBasedLanguageMap(Map(
-    English -> s"[Language data loading: ${languageMapId.fullId}]",
-    German -> s"[Sprachdaten werden geladen: ${languageMapId.fullId}]"
-  )).withFallback(LanguageMap.universalMap(s"[${languageMapId.fullId}]"))
-
-  given rw: ReadWriter[LanguageMapStorage] = AutoSerializable.getReadWriter(using macroRW)
-
-  val serializerMain: Serializer[LanguageMapStorage] = Serializer.fromUpickleJson(rw)
-
+  /** Saved as its triples; the loaded sources are not kept. */
+  given rw: ReadWriter[LanguageMapStorage] = ParsedTriples.rw.bimap[LanguageMapStorage](_.parsedTriples, LanguageMapStorage(_, Set()))
 
 }

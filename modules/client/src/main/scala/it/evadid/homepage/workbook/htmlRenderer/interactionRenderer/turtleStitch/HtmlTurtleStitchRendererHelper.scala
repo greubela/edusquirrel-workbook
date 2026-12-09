@@ -1,103 +1,102 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
-import it.evadid.workbook.elements.interactionElements.programming.state.{ProgrammingState, ProgrammingStateSnapXml}
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
+import it.evadid.homepage.webElements.editor.code.EvaEditor.CodeView
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.workbook.control.InteractionSignals.*
+
+import it.evadid.homepage.control.model.FullInfo
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.workbook.abstractions.InteractionFormat.TurtleProjectFormat
+
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file
-import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.StateHelper.{RichObservableValue, RichSignal}
-import it.evadid.core.datastructures.state.async.AsyncData
 import it.evadid.core.util.InfoUtil
-import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
-import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.basic.{HtmlButtonElement, HtmlImageElement}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditor
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapPreviewEditor
-import it.evadid.homepage.webElements.editor.code.SnapEditor.toRefactor.SnapCodeEditorConfig
+import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
-import it.evadid.workbook.elements.interactionElements.programming.programmingExerciseTurtle.TurtleStitchProjectState
-import todomove.datastructures.web.file.FullImage
+import it.evadid.homepage.webElements.basic.FullImage
 
 import scala.concurrent.ExecutionContext
 import scala.util.{Failure, Success}
 
 object HtmlTurtleStitchRendererHelper {
 
-  private val laminarHelper: LaminarRenderHelper = LaminarRenderHelper.singleton
+  private def laminarHelper(fullInfo: FullInfo): LaminarRenderHelper = LaminarRenderHelper(fullInfo)
 
   /*
    * Basic Elements
    */
-  def renderProjectEmpty(): Element = {
-    div(text <-- laminarHelper.plaintextStringSignal("TurtleStitch/showEmptyPreview"))
+  def renderProjectEmpty(fullInfo: FullInfo): Element = {
+    div(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TurtleStitch("MissingUpload")))
   }
 
   /*
   * Reusable Card Elements
    */
-  def renderDownloadButton(label: LanguageMapContentId, projectRelativeToResources: String): Element = {
+  def renderDownloadButton(fullInfo: FullInfo, label: LanguageMapContentId, projectRelativeToResources: String): Element = {
     val projectFromFile: file.FileDescription = fullInfo.contentControl.fileFactory.relativeToTechnicalResources(projectRelativeToResources)
-    val desiredFilename: String = "TurtleStitch_" + InfoUtil.datetimeFormattedForFilenames() + "_" + projectFromFile.filenameWithExtension
-    HtmlButtonElement.withTextLabel(label, event =>
+    val desiredFilename: String = InfoUtil.downloadName("TurtleStitch " + projectFromFile.structure.filenameWithoutExtension) + projectFromFile.structure.extensionWithPointOrEmpty
+    HtmlButtonElement.withTextLabel(fullInfo, label, event =>
       projectFromFile.loadData().onComplete {
         case Success(projectData) => fullInfo.contentControl.downloadToDisc.downloadFile(desiredFilename, projectData.data)
-        case Failure(err) => println("HtmlExploreTurtleStitchExploreProjectRenderer::downloadButton error: " + err.getMessage)
+        case Failure(err) => println("HtmlTurtleStitchRendererHelper::downloadButton error: " + err.getMessage)
       }(using ExecutionContext.global), HtmlButtonElement.stdConfig).getDomElement()
   }
 
-  def renderDownloadButton(label: LanguageMapContentId, workbookInteraction: WorkbookInteractionElement[TurtleStitchProjectState]): Element = {
-    val desiredFilename: String = "TurtleStitch_" + InfoUtil.datetimeFormattedForFilenames() + "_" + workbookInteraction.elementId + ".xml"
-    HtmlButtonElement.withTextLabel(label, event =>
-      workbookInteraction.interactionVariable.currentValue.programXml.foreach(f = currentXml => {
-        fullInfo.contentControl.downloadToDisc.downloadFile(desiredFilename, currentXml)
-      }), HtmlButtonElement.stdConfig).getDomElement()
+  /** Downloads the uploaded project as Snap XML; nothing before an upload. */
+  def renderDownloadButton(fullInfo: FullInfo, label: LanguageMapContentId, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type]): Element = {
+    val desiredFilename: String = InfoUtil.downloadName("TurtleStitch " + workbookInteraction.elementId) + ".xml"
+    HtmlButtonElement.withTextLabel(fullInfo, label, event =>
+      uploaded(fullInfo.interactions.currentValue(workbookInteraction), workbookInteraction).foreach(project =>
+        fullInfo.contentControl.downloadToDisc.downloadFile(desiredFilename, project.toSnapXml)), HtmlButtonElement.stdConfig).getDomElement()
   }
 
-  def cardHeadline(label: LanguageMapContentId): Element = h3(
-    text <-- laminarHelper.plaintextStringSignal(label)
+  /** The uploaded project of `answer`, as readers read it ([[ProgrammingState.readable]]); none before an upload. */
+  private def uploaded(answer: ProgrammingState, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type]): Option[ProgrammingState] =
+    Option.when(answer != workbookInteraction.defaultValue)(ProgrammingState.readable(answer))
+
+  def cardHeadline(fullInfo: FullInfo, label: LanguageMapContentId): Element = h3(
+    text <-- fullInfo.signals.textSignal(label)
   )
 
-  def renderUploadButton(workbookInteraction: WorkbookInteractionElement[TurtleStitchProjectState], label: LanguageMapContentId = LanguageMapContentId("TurtleStitch/uploadButton")): Element = {
-    HtmlTurtleStitchFileUploadCard(workbookInteraction, label).getDomElement()
+  def renderUploadButton(fullInfo: FullInfo, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type], label: LanguageMapContentId = InteractionEditorLabel.TurtleStitch("UploadButton")): Element = {
+    HtmlTurtleStitchFileUploadCard(fullInfo, workbookInteraction, label).getDomElement()
   }
 
   /*
   Project Preview
    */
 
-  def renderProjectPreviewImage(workbookInteraction: WorkbookInteractionElement[TurtleStitchProjectState]): Element = {
-    val xmlSignal: AsyncData[Nothing, String] = workbookInteraction.interactionVariable.asAsync.map(_.programXml.get)
-    //xmlSignal.foreach(newContent => println("xml signal changed for workbook interaction " + workbookInteraction.id + ": " + newContent))(using unsafeWindowOwner)
-    renderProjectCodePreviewWithAsyncXml(xmlSignal)
-  }
-
-  def renderProjectPreviewImage(filenameRelToResources: String): Element = {
-    val fileDescription: FileDescription = fullInfo.contentControl.fileFactory.relativeToTechnicalResources(filenameRelToResources)
-    val xmlAsync: AsyncData[Nothing, String] = AsyncData.forFuture(fileDescription.loadData()).map(_.fileDataAsUtf8String)
-    renderProjectCodePreviewWithAsyncXml(xmlAsync)
-
+  def renderProjectPreviewImage(fullInfo: FullInfo, workbookInteraction: WorkbookInteractionElement[TurtleProjectFormat.type]): Element = {
+    // Before an upload, there is no preview.
+    renderProjectCodePreview(fullInfo, fullInfo.interactions.answerSignal(workbookInteraction).map(uploaded(_, workbookInteraction)))
   }
 
   /*
   Project Preview Helper
    */
 
-  private def renderProjectCodePreviewWithAsyncXml(xmlAsync: AsyncData[Nothing, String]): Element = {
+  private def renderProjectCodePreview(fullInfo: FullInfo, project: Observable[Option[ProgrammingState]]): Element = {
 
-    val language = HtmlFullWorkbookApp.fullInfo.signals.currentLanguage
-
+    // Workbooks without programming languages keep their Snap! projects as blocks. The projects draw: they are read as
+    // programs depending on every library an exercise can give.
+    val offered = fullInfo.signals.availableProgrammingLanguages.map(languages => if languages.isEmpty then Seq(SnapLanguage) else languages)
     div(
       cls := "preview-card",
       div(
         cls := "preview-content",
-        child <-- xmlAsync.observeLoadedValues.toEventStream().map(xml => {
-          val editor = SnapPreviewEditor(Var[ProgrammingState](ProgrammingStateSnapXml(xml)),
-            SnapCodeEditorConfig.Testing,
-            language)
-          editor.getDomElement()
-        })
+        child <-- project.map(_.fold(emptyNode)(program => CodeView.selectedProgram(Val(program),
+          fullInfo.homepage.programmingLanguage, offered,
+          fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, SnapCodeEditorConfig.Testing)))
       )
     )
 

@@ -1,5 +1,6 @@
 package it.evadid.distribution.clients
 
+
 import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
 import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
@@ -8,7 +9,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import munit.FunSuite
 import upickle.default.*
-import java.time.LocalDateTime
+import java.time.Instant
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.collection.mutable.ListBuffer
 
@@ -19,17 +20,17 @@ class WorkerExecutionTest extends FunSuite {
     var fail: Throwable => Unit = _ => ()
     var terminated = false
     val sent = ListBuffer.empty[String]
-    override def setHandlers(message: Any => Unit, failure: Throwable => Unit): Unit = { receive = message; fail = failure }
+    def connect(message: Any => Unit, failure: Throwable => Unit): Fake = { receive = message; fail = failure; this }
     override def postMessage(message: String): Unit = sent += message
     override def terminate(): Unit = terminated = true
     def reply(index: Int, value: String): Unit = {
       val request = read[WorkerExecutionProtocol.Request](sent(index))
-      val now = LocalDateTime.now()
+      val now = Instant.now()
       receive(write(WorkerExecutionProtocol.Response(request.requestId,
         ExecutionClientResponse.forValue(ExecutionClientResponseTimestamps(now,now,now),value,request.command))))
     }
   }
-  private def client(fake: Fake, timeout: Double = 1000) = new WebWorkerExecutionClient(fake, Set("test"), timeout)
+  private def client(fake: Fake, timeout: Double = 1000) = new WebWorkerExecutionClient(fake.connect, Set("test"), timeout)
   private val command = ExecutionCommand("test",ujson.Obj("text" -> "Grüße\n\"外\""))
 
   test("typed framework calls correlate concurrent responses even when returned in reverse order") {
@@ -60,7 +61,15 @@ class WorkerExecutionTest extends FunSuite {
   test("timeout terminates a stalled worker and fails concurrent requests") {
     val fake = new Fake; val worker = client(fake, 5)
     val a = worker.executeResponse(logger,command); val b = worker.executeResponse(logger,command)
-    a.failed.zip(b.failed).map { (_,_) => assert(fake.terminated); assert(!worker.canExecuteCommand(command)) }
+    a.failed.zip(b.failed).map { (error,_) =>
+      assert(fake.terminated); assert(!worker.canExecuteCommand(command))
+      error match {
+        case timedOut: it.evadid.distribution.command.ExecutionTimedOut =>
+          assertEquals(timedOut.command, "test")
+          assertEquals(timedOut.limit, scala.concurrent.duration.FiniteDuration(5, scala.concurrent.duration.MILLISECONDS))
+        case other => fail(s"expected a typed timeout, got $other")
+      }
+    }
   }
   test("unsupported commands are rejected before being posted") {
     val fake = new Fake; val worker = client(fake)
@@ -85,7 +94,7 @@ class WorkerExecutionTest extends FunSuite {
   test("a mismatched response command fails all outstanding requests") {
     val fake = new Fake; val worker = client(fake)
     val reply = worker.executeResponse(logger,command)
-    val now = LocalDateTime.now()
+    val now = Instant.now()
     fake.receive(write(WorkerExecutionProtocol.Response("1",ExecutionClientResponse.forValue(
       ExecutionClientResponseTimestamps(now,now,now),"wrong",ExecutionCommand("other",ujson.Obj())))))
     reply.failed.map { error => assert(error.getMessage.contains("does not match")); assert(fake.terminated) }
@@ -98,5 +107,39 @@ class WorkerExecutionTest extends FunSuite {
     fake.fail(SerializedException("worker unavailable"))
     reply.map(value => assertEquals(value.resultOp,Some("fallback")))
   }
+  test("worker timeouts must be positive and finite") {
+    List(0.0, -1.0, Double.PositiveInfinity, Double.NaN).foreach { timeout =>
+      intercept[IllegalArgumentException](client(new Fake, timeout))
+    }
+  }
+  test("a worker that cannot accept messages fails the request and is terminated") {
+    val fake = new Fake {
+      override def postMessage(message: String): Unit = throw IllegalStateException("worker is closing")
+    }
+    val worker = client(fake)
+    worker.executeResponse(logger,command).failed.map { error =>
+      assertEquals(error.getMessage,"worker is closing")
+      assert(fake.terminated)
+      assert(!worker.canExecuteCommand(command))
+    }
+  }
 
+  test("progress updates reach their pending request's receiver until its response ends it") {
+    val fake = new Fake; val worker = client(fake)
+    val updates = ListBuffer.empty[String]
+    val reply = worker.executeResponse(logger, command, it.evadid.distribution.command.ExecutionProgress.of[String](updates += _))
+    val other = worker.executeResponse(logger, command)
+    fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Progress("1", ujson.Str("first"))))
+    fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Progress("2", ujson.Str("other request"))))
+    fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Progress("1", ujson.Arr(1))))
+    fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Progress("1", ujson.Str("second"))))
+    fake.reply(0, "done")
+    fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Progress("1", ujson.Str("late"))))
+    fake.reply(1, "other")
+    reply.zip(other).map { _ =>
+      assertEquals(updates.toList, List("first", "second"), "undecodable and late updates are dropped")
+      assert(!fake.terminated, "updates do not disturb the worker")
+      worker.close()
+    }
+  }
 }

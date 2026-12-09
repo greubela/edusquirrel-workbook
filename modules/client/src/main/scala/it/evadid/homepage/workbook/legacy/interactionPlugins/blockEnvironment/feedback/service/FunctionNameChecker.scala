@@ -3,19 +3,18 @@ package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.f
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.model.PythonTestResult
+import it.evadid.vm.conversion.ProgrammingStateConverter
 /**
  * Detects function-name mismatches: the student named their function differently
  * from what the test suite expects.
  *
- * All operations are synchronous string analysis — zero extra latency.
+ * All operations are synchronous: the student's functions are their source's declarations
+ * ([[ProgrammingStateConverter.source]], read once per text); the test code's calls are matched textually.
  */
 object FunctionNameChecker:
 
   // NameError: name 'foo' is not defined
   private val nameErrorRe = """NameError: name '(\w+)' is not defined""".r
-
-  // matches a def on a single line (no (?m) flag — not supported in Scala.js ES5 target)
-  private val defLineRe = raw"\s*def\s+([a-zA-Z_]\w*)\s*\(".r
 
   // any lowercase identifier immediately followed by ( — likely a function call
   private val callRe = raw"([a-z_][a-z0-9_]*)\s*\(".r
@@ -32,11 +31,9 @@ object FunctionNameChecker:
     "attributeerror", "runtimeerror", "stopiteration", "notimplementederror"
   )
 
-  /** Function names defined in the student's source (`def foo(...)`). */
+  /** Function names defined in the student's source (`def foo(...)`, methods and nested functions included). */
   def definedNames(source: String): Set[String] =
-    source.linesIterator
-      .flatMap(line => defLineRe.findFirstMatchIn(line).map(_.group(1)))
-      .toSet
+    ProgrammingStateConverter.source(Option(source).getOrElse(""), AppLanguage.Python).declarations.allFunctions.map(_.name).toSet
 
   /** Function names called inside the test suite (minus Python builtins).
    *  Single-character names are excluded: they are almost always characters
@@ -67,7 +64,7 @@ object FunctionNameChecker:
     missingFunctions: Set[String],
     definedFunctions: Set[String],
     suggestions: Map[String, String]
-  ) derives upickle.default.ReadWriter:
+  ):
     /** True when we have at least one clear rename candidate to tell the student about. */
     def hasMismatch: Boolean = suggestions.nonEmpty
 

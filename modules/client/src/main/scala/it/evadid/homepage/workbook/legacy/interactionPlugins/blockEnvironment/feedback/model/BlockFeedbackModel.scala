@@ -13,7 +13,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 final case class BlockFeedbackMeta(
     exerciseId: Option[String] = None,
     userId: Option[String] = None
-) derives upickle.default.ReadWriter
+)
 
 /**
  * Neutral request type for the feedback pipeline.
@@ -27,11 +27,11 @@ final case class BlockFeedbackRequest(
     config: BlockFeedbackConfig,
     meta: BlockFeedbackMeta = BlockFeedbackMeta(),
     humanLanguage: HumanLanguage = AppLanguage.default()
-) derives upickle.default.ReadWriter {
+) {
 
     /** Derives Python source from the VM expression tree. */
     def pythonSource: String =
         pythonSourceOverride
           .map(_.replace("\r\n", "\n"))
-                    .getOrElse(studentCodePython.structureInfo.toStringInLanguage(AppLanguage.Python, humanLanguage, true))
+                    .getOrElse(it.evadid.vm.conversion.ProgrammingStateConverter.fragment(studentCodePython, it.evadid.core.datastructures.language.AppLanguage.Python, humanLanguage, withoutUnparsable = true))
 }

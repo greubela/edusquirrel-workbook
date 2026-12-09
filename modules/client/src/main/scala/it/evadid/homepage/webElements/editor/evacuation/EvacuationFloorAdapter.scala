@@ -6,7 +6,7 @@ import it.evadid.evacuation.core.graphic.sprites.traits.FloorSprite
 import it.evadid.evacuation.core.graphic.spritemap.*
 import it.evadid.evacuation.core.io.instances.eva.config.DefaultMetaConfig
 import it.evadid.evacuation.eva2.model.{EvaFloorMap, Person}
-import it.evadid.workbook.model.evacuation.*
+import it.evadid.workbook.interactions.evacuation.*
 
 /** A minimal construction palette using EVA2's actual movement properties, not a second simulator. */
 object EvacuationFloorAdapter {
@@ -18,12 +18,12 @@ object EvacuationFloorAdapter {
     List(floor, wall, exit, person), floor, DefaultMetaConfig, MatrixDimension(4, 1))
   def decode(plan: EvacuationFloorPlan): EvaFloorMap = {
     val dim = MatrixDimension(plan.cols, plan.rows)
-    val tiles: List[FloorSprite] = plan.tiles.map {
+    val tiles: Seq[FloorSprite] = plan.tiles.map {
       case EvacuationTile.Floor => floor
       case EvacuationTile.Wall => wall
       case EvacuationTile.Exit => exit
     }
-    EvaFloorMap(Matrix(dim, tiles), plan.people.toList.sorted.zipWithIndex.map((index, id) =>
+    EvaFloorMap(Matrix(dim, tiles.toList), plan.people.toList.sorted.zipWithIndex.map((index, id) =>
       Person(id, dim.positions(index), person)).toSet)
   }
   def encode(map: EvaFloorMap): EvacuationFloorPlan = {

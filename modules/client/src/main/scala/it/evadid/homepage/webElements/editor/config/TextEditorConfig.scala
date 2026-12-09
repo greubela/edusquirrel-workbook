@@ -1,10 +1,12 @@
 package it.evadid.homepage.webElements.editor.config
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig;
 
 
-case class TextEditorConfig(monospace: Boolean, rowsCount: Int, colsCount: Int, placeholder: LanguageMapContentId, protected val configCssClasses: List[String]) extends WebEditorConfig derives upickle.default.ReadWriter {
+case class TextEditorConfig(monospace: Boolean, rowsCount: Int, colsCount: Int, placeholder: LanguageMapContentId, protected val configCssClasses: List[String]) extends WebEditorConfig {
 
   protected val cssMonoStr: String = if (monospace) " mono" else ""
 
@@ -19,7 +21,7 @@ object TextEditorConfig {
       monospace = false,
       rowsCount = 4,
       colsCount = 110,
-      placeholder = LanguageMapContentId("basic/textEditorPlaceholder"),
+      placeholder = InteractionEditorLabel.TextEditor("Placeholder"),
       configCssClasses = List()
     )
 }

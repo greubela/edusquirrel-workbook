@@ -1,0 +1,110 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.grading.GradingStatus
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.sync.UpdateImportance
+import scala.concurrent.ExecutionContext.Implicits.global
+import munit.FunSuite
+import ProgrammingPermissionsGrader.Violation
+import upickle.default.*
+
+class ProgrammingPermissionsGraderSpec extends FunSuite {
+  private val dependencies = Set(KnownDependencies.turtle, KnownDependencies.system)
+  private val forwardOnly = ProgrammingEditorConfig(allowedCommands = Some(Set(BeCallableReference.turtle("forward"))))
+  private def state(code: String, java: Boolean = false): ProgrammingState =
+    ProgrammingState.fromRaw(code, if java then Java else Python, dependencies)
+
+  test("configuration round-trips with canonical callable identities rather than source spellings") {
+    assertEquals(read[ProgrammingEditorConfig](write(forwardOnly)), forwardOnly)
+    assertEquals(BeCallableReference.turtle("fd"), BeCallableReference.turtle("forward"))
+    assertEquals(forwardOnly.availableFunctions.map(BeCallableReference.of), Seq(BeCallableReference.turtle("forward")))
+    intercept[IllegalArgumentException](forwardOnly.copy(allowedLanguages = Nil))
+    intercept[IllegalArgumentException](forwardOnly.copy(allowedLanguages = Seq(Java, Java)))
+  }
+
+  test("manually typed forbidden commands remain saved and receive an incorrect grade") {
+    val source = state("forward(10)\nleft(90)\n")
+    val before = ProgrammingState.serializer.serialize(source)
+    val grader = ProgrammingPermissionsGrader(forwardOnly, "permissions")
+    grader.gradeStateSafe(source, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
+      assertEquals(result.gradingStatus, GradingStatus.Incorrect)
+      assertEquals(ProgrammingState.serializer.serialize(source), before)
+      assert(grader.violations(source).contains(Violation.Command("left")))
+    }
+  }
+
+  test("the same call permissions apply to Python, Java and converted Snap programs") {
+    val grader = ProgrammingPermissionsGrader(forwardOnly, "permissions")
+    val allowed = state("fd(5)\n")
+    assertEquals(grader.violations(allowed), Nil)
+    assertEquals(grader.violations(state("class Main { public static void main(String[] args) { Turtle.forward(5); } }", true)), Nil)
+    assertEquals(grader.violations(allowed.toSnapStructured), Nil)
+    assert(grader.violations(state("class Main { public static void main(String[] args) { Turtle.left(90); } }", true)).nonEmpty)
+  }
+
+  test("loop restrictions inspect program structure, including unreachable function bodies") {
+    val noLoops = ProgrammingEditorConfig(allowedStructures = ProgramStructure.values.toSet -- Set(
+      ProgramStructure.Repeat, ProgramStructure.WhileLoop, ProgramStructure.ForLoop, ProgramStructure.ForEachLoop))
+    val grader = ProgrammingPermissionsGrader(noLoops, "no-loops")
+    assert(grader.violations(state("def unused():\n    for i in range(3):\n        forward(10)\n\nforward(1)\n")).nonEmpty)
+    assertEquals(grader.violations(state("forward(1)\n")), Nil)
+  }
+
+  test("a typed call cannot bypass the exercise's dependency policy") {
+    val grader = ProgrammingPermissionsGrader(ProgrammingEditorConfig(allowedDependencies = Seq(KnownDependencies.turtle)), "libraries")
+    assert(grader.violations(state("print(3)\n")).nonEmpty)
+    assertEquals(grader.violations(state("forward(3)\n")), Nil)
+  }
+
+  test("unknown or unsupported code cannot receive a successful permission grade") {
+    val source = state("missing(3)\n")
+    val grader = ProgrammingPermissionsGrader(ProgrammingEditorConfig(), "permissions")
+    grader.gradeStateSafe(source, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map { result =>
+      assert(result.gradingStatus != GradingStatus.Correct)
+    }
+  }
+  test("required entry wrappers are allowed while learner-defined functions still need permission") {
+    val rules = forwardOnly.copy(allowedStructures = Set.empty)
+    val grader = ProgrammingPermissionsGrader(rules, "minimal")
+    assertEquals(grader.violations(state("class Main { public static void main(String[] args) { Turtle.forward(5); } }", true)), Nil)
+    assert(grader.violations(state("def helper():\n    forward(5)\n\nhelper()\n")).contains(Violation.Structure(ProgramStructure.Functions)))
+  }
+
+  test("permissions are checked in untaken branches and for collection operations") {
+    val grader = ProgrammingPermissionsGrader(forwardOnly.copy(allowedStructures = Set.empty), "minimal")
+    assert(grader.violations(state("if False:\n    left(90)\n")).contains(Violation.Command("left")))
+    assert(grader.violations(state("values = [1, 2]\nvalues.append(3)\n")).contains(Violation.Structure(ProgramStructure.Collections)))
+  }
+
+  test("rule identities are deterministic and ignore unrelated presentation and limit settings") {
+    val config = ProgrammingEditorConfig.allLibraries
+    val original = ProgrammingPermissionsGrader(config, "same")
+    val reordered = ProgrammingPermissionsGrader(config.copy(allowedDependencies = config.allowedDependencies.reverse), "same")
+    assertEquals(original.key, reordered.key)
+    val differentLimits = config.copy(allowedLanguages = Seq(Java),
+      maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 0)))
+    assertEquals(original.key, ProgrammingPermissionsGrader(differentLimits, "same").key)
+    assertNotEquals(original.key, ProgrammingPermissionsGrader(config.copy(allowedStructures = Set.empty), "same").key)
+    assertEquals(read[ProgrammingPermissionsGrader](write(original)).key, original.key)
+  }
+
+  test("typing a math built-in cannot bypass operator restrictions") {
+    val source = state("forward(abs(4))\n")
+    val noOperators = ProgrammingPermissionsGrader(forwardOnly.copy(allowedStructures = Set.empty), "no-math")
+    assert(noOperators.violations(source).contains(Violation.Structure(ProgramStructure.Operators)))
+    assertEquals(ProgrammingPermissionsGrader(forwardOnly, "math").violations(source), Nil)
+  }
+
+  test("inline console output is a system command, independently of operator permissions") {
+    val source = state("class Main { public static void main(String[] args) { System.out.print(1); System.err.print(2); } }", true)
+    val rules = ProgrammingEditorConfig(allowedStructures = Set.empty)
+    assertEquals(ProgrammingPermissionsGrader(rules, "console").violations(source), Nil)
+    assert(ProgrammingPermissionsGrader(rules.copy(allowedDependencies = Seq(KnownDependencies.turtle)),
+      "no-console").violations(source).nonEmpty)
+  }
+
+}

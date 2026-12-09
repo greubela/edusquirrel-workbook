@@ -1,12 +1,12 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.distribution.formats.ExecutionClientResponse.*
 import it.evadid.util.logging.Logger
 import upickle.default
 
-import java.time.LocalDateTime
+import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 
@@ -20,7 +20,9 @@ trait RemoteExecutionClient extends ExecutionClient {
 
   protected def sendTo(logger: Logger, hostname: String, port: Int, command: ExecutionCommand): Future[ExecutionClientResponse]
 
-  override def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand): Future[ExecutionClientResponse] = {
+  /** HTTP responses arrive whole: progress is not reported. */
+  override def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
+      progress: ExecutionProgress): Future[ExecutionClientResponse] = {
     sendTo(logger, hostname, port, executionCommand)
   }
 }

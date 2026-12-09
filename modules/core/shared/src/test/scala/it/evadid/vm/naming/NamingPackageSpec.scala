@@ -26,14 +26,12 @@ class NamingPackageSpec extends FunSuite {
     assertEquals(BeEntityName.fromCodeString("drawCircle").universalInterpretation(), "draw_circle")
     assertEquals(BeEntityName.fromUniversalNameInParts("draw_circle").asLanguageMap(NamingStyle.CamelCase).getInLanguage(German), "drawCircle")
   }
-  test("configuration, styles and both entity name variants have default codecs") {
-    for (style <- List[NamingStyle](NamingStyle.CamelCase, NamingStyle.SnakeCase, NamingStyle.AllcapsSchool)) {
-      assertEquals(read[NamingStyle](write(style)), style)
-      val config = CodeRepresentationConfig(Python, German, style, skipUnparsable = true)
-      assertEquals(read[CodeRepresentationConfig](write(config)), config)
+  test("a constant's spelling stays in every style") {
+    List("DEFAULT", "MAX_SIZE", "A", "N2").foreach { constant =>
+      List(NamingStyle.CamelCase, NamingStyle.SnakeCase, NamingStyle.AllcapsSchool).foreach(style =>
+        assertEquals(BeEntityName.fromCodeString(constant).getNameIn(English, style), constant))
     }
-    List(BeEntityName.fromLiteral("raw"), BeEntityName.fromCodeString("drawCircle")).foreach { name =>
-      assertEquals(read[BeEntityName](write(name)), name)
-    }
+    assertEquals(BeEntityName.fromCodeString("Default").getNameIn(English, NamingStyle.SnakeCase), "default")
+    assertEquals(BeEntityName.fromCodeString("maxSize").getNameIn(English, NamingStyle.SnakeCase), "max_size")
   }
 }

@@ -1,0 +1,128 @@
+package it.evadid.vm.modules
+
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
+import it.evadid.vm.types.BeDataType.ListType
+
+/** Lists as objects of the built-in class `List`: each construction makes a new list, and the instance methods read
+  * and change the list their receiver refers to. Signatures are made per call from the item type (and, for
+  * construction from items, their number), so every call is typed without general generics.
+  *
+  * | Operation | Python | Java (lists and arrays) | Snap |
+  * | --- | --- | --- | --- |
+  * | [[of]] | `[a, b]` | `new ArrayList<>(List.of(a, b))`, `{a, b}` | `list a b` |
+  * | [[filled]] | `[v] * n` | `new ArrayList<>(Collections.nCopies(n, v))`, `new int[n]` | `reshape v to n` |
+  * | `get` | `xs[i]` | `xs.get(i)`, `xs[i]` | `item (i + 1) of xs` |
+  * | `set` | `xs[i] = v` | `xs.set(i, v)`, `xs[i] = v` | `replace item (i + 1) of xs with v` |
+  * | `append` | `xs.append(v)` | `xs.add(v)` | `add v to xs` |
+  * | `length` | `len(xs)` | `xs.size()`, `xs.length` | `length of xs` |
+  * | `contains` | `x in xs` | `xs.contains(x)` | — |
+  * | [[from]] (a list or set's items) | `list(xs)` | `new ArrayList<>(xs)` | — |
+  *
+  * Indices count from 0; Snap's positions are translated where Snap is read and written.
+  */
+object ListFunctionality {
+  val className: BeEntityName = BeEntityName.fromLiteral("List")
+  private val owner = BeDefineClass(className, Nil, Nil)
+
+  private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
+
+  private def constructor(intrinsic: BeIntrinsic, inputs: List[BeDefineVariable], element: BeDataType) =
+    BeDefineFunction(inputs, Some(variable("result", ListType(element))), BeExpression.pass,
+      BeFunctionTypeInfo(Some(owner), None, Constructor), Some(intrinsic))
+
+  /** The methods called on a list, by intrinsic, with their shared names. */
+  private val methodNames: Map[BeIntrinsic, String] = Map(
+    BeIntrinsic.ListGet -> "get", BeIntrinsic.ListSet -> "set", BeIntrinsic.ListAppend -> "append", BeIntrinsic.ListLength -> "length",
+    BeIntrinsic.ListContains -> "contains", BeIntrinsic.ListIndexOf -> "index_of",
+    BeIntrinsic.ListRemoveAt -> "remove_at", BeIntrinsic.ListInsert -> "insert")
+
+  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled + BeIntrinsic.ListFrom
+
+  def isListOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
+
+  /** The list method of `intrinsic` on lists of `element`. */
+  def method(intrinsic: BeIntrinsic, element: BeDataType): BeDefineFunction = {
+    val index = variable("index", BeDataType.Int)
+    val (inputs, output) = intrinsic match {
+      case BeIntrinsic.ListGet => (List(index), Some(element))
+      case BeIntrinsic.ListSet => (List(index, variable("value", element)), None)
+      case BeIntrinsic.ListAppend => (List(variable("value", element)), None)
+      case BeIntrinsic.ListLength => (Nil, Some(BeDataType.Int))
+      case BeIntrinsic.ListContains => (List(variable("value", element)), Some(BeDataType.Boolean))
+      case BeIntrinsic.ListIndexOf => (List(variable("value", element)), Some(BeDataType.Int))
+      case BeIntrinsic.ListRemoveAt => (List(index), Some(element))
+      case BeIntrinsic.ListInsert => (List(index, variable("value", element)), None)
+      case other => throw IllegalArgumentException(s"$other is not a list method")
+    }
+    BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,
+      BeFunctionTypeInfo(Some(owner), Some(BeEntityName.fromLiteral(methodNames(intrinsic))), Method), Some(intrinsic))
+  }
+
+  /** The item type of a list-typed value; values of unknown type hold any items. */
+  def elementOf(list: BeExpression): BeDataType = list.staticInformationExpression.staticType match {
+    case ListType(element) => element
+    case _ => BeDataType.AnyType
+  }
+
+  /** The common type of `items`, or any type when they differ or there are none. Whole-number literals are `int`s, as
+    * in Python and Java, so `[1, 2]` is a list of `int`s; with other numbers they make a list of numbers.
+    */
+  def commonType(items: Seq[BeExpression]): BeDataType = {
+    def typeOf(item: BeExpression): BeDataType = item match {
+      case it.evadid.vm.code.usage.BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) if raw.trim.matches("-?[0-9]+") => BeDataType.Int
+      // A negated whole number, as the front ends read `-1`.
+      case call: BeFunctionCall if call.isOperator && call.arguments.size == 1 &&
+          call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "-" && typeOf(call.arguments.head) == BeDataType.Int => BeDataType.Int
+      case _ => item.staticInformationExpression.staticType
+    }
+    items.map(typeOf).distinct match {
+      case Seq(single) if single != BeDataType.Error => single
+      case types if types.nonEmpty && types.forall(Set(BeDataType.Int, BeDataType.Numeric)) => BeDataType.Numeric
+      case _ => BeDataType.AnyType
+    }
+  }
+
+  def of(items: List[BeExpression], element: BeDataType): BeFunctionCall = {
+    val definition = constructor(BeIntrinsic.ListOf, items.indices.map(index => variable(s"item$index", element)).toList, element)
+    BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(items).toMap)
+  }
+
+  def filled(length: BeExpression, value: BeExpression, element: BeDataType): BeFunctionCall = {
+    val definition = constructor(BeIntrinsic.ListFilled, List(variable("length", BeDataType.Int), variable("value", element)), element)
+    BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(List(length, value)).toMap)
+  }
+
+  /** A new list of the items of `collection`, a list or a set. */
+  def from(collection: BeExpression): BeFunctionCall = {
+    val source = collection.staticInformationExpression.staticType
+    val element = source match {
+      case ListType(item) => item
+      case BeDataType.SetType(item) => item
+      case _ => BeDataType.AnyType
+    }
+    val definition = constructor(BeIntrinsic.ListFrom, List(variable("items", source)), element)
+    BeFunctionCall(BeCallTarget.Constructor(definition), Map(definition.inputs.head -> collection))
+  }
+
+  /** `intrinsic` called on `list` with `arguments` (an index first for `get` and `set`). */
+  def call(intrinsic: BeIntrinsic, list: BeExpression, arguments: List[BeExpression]): BeFunctionCall = {
+    val definition = method(intrinsic, elementOf(list))
+    require(arguments.size == definition.inputs.size, s"List ${methodNames(intrinsic)} takes ${definition.inputs.size} arguments")
+    BeFunctionCall(BeCallTarget.InstanceMethod(list, definition), definition.inputs.zip(arguments).toMap)
+  }
+
+  /** The value a new item of `element` type starts with, as Java initializes array items; `None` when the type has
+    * no shared default.
+    */
+  def defaultItem(element: BeDataType): Option[String] = element match {
+    case BeDataType.Numeric | BeDataType.Int => Some("0")
+    case BeDataType.Boolean => Some("False")
+    case BeDataType.String => Some("\"\"")
+    case _ => None
+  }
+}

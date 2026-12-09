@@ -1,6 +1,9 @@
 package it.evadid.homepage.control.startup
 
+import it.evadid.distribution.clients.RemoteExecutionConfig
 import it.evadid.facades.BrowserLoading
+import it.evadid.homepage.control.info.HomepageLoggerInfo
+import it.evadid.util.logging.Logger
 import com.raquo.airstream.state.Var
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
@@ -14,11 +17,29 @@ object ClientRuntimeConfig {
   private val pending = Var(Option.empty[Future[Map[String, String]]])
   private val defaults = Map("EDUSQUIRREL_BACKEND_MODULE_WORKERS" -> "1")
 
-  private def supplied: Map[String, String] = {
-    val value = dom.window.asInstanceOf[js.Dynamic].selectDynamic("EDUSQUIRREL_CLIENT_CONFIG")
+  private def logger: Logger = HomepageLoggerInfo.singleton.contentControlLogger
+
+  private def supplied: Map[String, String] =
+    settingsFrom(dom.window.asInstanceOf[js.Dynamic].selectDynamic("EDUSQUIRREL_CLIENT_CONFIG"), logger)
+
+  /** The settings a page supplies as an object of texts, numbers or flags; any other value or entry is ignored with a
+    * warning.
+    */
+  private[startup] def settingsFrom(value: js.Dynamic, logger: Logger): Map[String, String] =
     if js.isUndefined(value) || value == null then Map.empty
-    else js.Object.keys(value.asInstanceOf[js.Object]).iterator.map(key => key -> value.selectDynamic(key).toString).toMap
-  }
+    else if js.typeOf(value) != "object" || js.Array.isArray(value) then {
+      logger.logExceptionWarn("Ignored the supplied client configuration",
+        IllegalArgumentException(s"EDUSQUIRREL_CLIENT_CONFIG is ${js.typeOf(value)}, not an object of settings"))
+      Map.empty
+    } else js.Object.keys(value.asInstanceOf[js.Object]).iterator.flatMap { key =>
+      val setting = value.selectDynamic(key)
+      if Set("string", "number", "boolean").contains(js.typeOf(setting)) then Some(key -> setting.toString)
+      else {
+        logger.logExceptionWarn(s"Ignored the client setting $key",
+          IllegalArgumentException(s"$key is ${if setting == null then "null" else js.typeOf(setting)}, not a text"))
+        None
+      }
+    }.toMap
   def current: Map[String, String] = defaults ++ supplied
 
   private[startup] def parseEnv(text: String): Map[String, String] = text.linesIterator.flatMap { line =>
@@ -42,7 +63,10 @@ object ClientRuntimeConfig {
       Try(dom.fetch(url).toFuture.flatMap(response =>
         if response.ok then response.text().toFuture.map(text => defaults ++ parseEnv(text))
         else Future.successful(defaults))).fold(Future.failed, identity)
-        .recover { case _ => defaults }.onComplete(result.tryComplete)
+        .recover { case error =>
+          logger.logExceptionWarn("Ignored the unreadable runtime configuration; using the defaults", error)
+          defaults
+        }.onComplete(result.tryComplete)
       result.future.onComplete(_ => clearTimeout(timeout))
     }
     result.future.map { config =>
@@ -50,6 +74,15 @@ object ClientRuntimeConfig {
       config
     }
   }
+
+  /** The production backend, used unless `EDUSQUIRREL_BACKEND_URL` names another `http(s)://host[:port]`. */
+  private[startup] val productionBackend: RemoteExecutionConfig = RemoteExecutionConfig("ypcgzj23.trafficplex.cloud", 443)
+
+  private[startup] def backendFrom(config: Map[String, String]): RemoteExecutionConfig =
+    config.get("EDUSQUIRREL_BACKEND_URL").map(_.trim).filter(_.nonEmpty).fold(productionBackend)(RemoteExecutionConfig.fromUrl)
+
+  /** The configured backend once the runtime configuration has loaded; an invalid address fails every backend command. */
+  lazy val backend: Future[RemoteExecutionConfig] = load().map(backendFrom)
 
   def workerUrl: String = current.get("EDUSQUIRREL_BACKEND_MODULE_WORKER_SCRIPT")
     .filter(_.nonEmpty).map(path => new dom.URL(path, dom.document.baseURI).href).getOrElse(BrowserLoading.worker)

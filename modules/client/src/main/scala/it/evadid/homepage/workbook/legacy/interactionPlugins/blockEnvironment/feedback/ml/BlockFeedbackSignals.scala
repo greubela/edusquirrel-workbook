@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ml
 
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.model.{BlockFeedbackRequest, PythonRuntimeOutcome}
-import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.rules.{RuleResult, RuleSeverity}
+import it.evadid.vm.analysis.feedback.{PythonSourceFacts, RuleResult, RuleSeverity}
 
 /**
  * Internal, centralized data container for downstream analytics/ML.
@@ -27,7 +27,7 @@ final case class BlockFeedbackSignals(
   stderrLineCount: Int,
   decision: Option[DecisionLayer.Decision] = None,
   templateId: Option[String] = None
-) derives upickle.default.ReadWriter {
+) {
 
   def debugString: String =
     val testsTotal = runtimeOutcome.tests.size
@@ -92,10 +92,8 @@ object BlockFeedbackSignals {
       t.nonEmpty && !t.startsWith("#")
     }
 
-    val printCount = countPrintStatements(normalized)
-    val inputCallCount = countInputCalls(normalized)
-    val randomCallCount = countRandomUsage(normalized)
-    val hasPassStatement = containsPassStatement(normalized)
+    // What the code does is read from its tree, as the core rules read it; the line counts are layout.
+    val facts = PythonSourceFacts.of(normalized)
     val boundaryHintScore = computeBoundaryHintScore(runtimeOutcome)
 
     val stdoutLines = countOutputLines(runtimeOutcome.stdout.getOrElse(""))
@@ -110,10 +108,10 @@ object BlockFeedbackSignals {
       nonEmptyLineCount = nonEmpty,
       commentLineCount = comment,
       blankLineCount = blank,
-      printCount = printCount,
-      inputCallCount = inputCallCount,
-      randomCallCount = randomCallCount,
-      hasPassStatement = hasPassStatement,
+      printCount = facts.printCalls,
+      inputCallCount = facts.inputCalls,
+      randomCallCount = facts.randomUses,
+      hasPassStatement = facts.passStatements > 0,
       boundaryHintScore = boundaryHintScore,
       stdoutLineCount = stdoutLines,
       stderrLineCount = stderrLines
@@ -126,34 +124,6 @@ object BlockFeedbackSignals {
     val normalized = Option(output).getOrElse("").replace("\r\n", "\n")
     if normalized.isEmpty then 0
     else normalized.split("\n", -1).count(_.nonEmpty)
-
-  private def countPrintStatements(rawPython: String): Int =
-    val normalized = Option(rawPython).getOrElse("").replace("\r\n", "\n")
-    // intentionally simple (textual) heuristic
-    val PrintCall = "\\bprint\\s*\\(".r
-    PrintCall.findAllMatchIn(normalized).size
-
-  private def countInputCalls(rawPython: String): Int =
-    val normalized = Option(rawPython).getOrElse("").replace("\r\n", "\n")
-    val InputCall = "\\binput\\s*\\(".r
-    InputCall.findAllMatchIn(normalized).size
-
-  private def countRandomUsage(rawPython: String): Int =
-    val normalized = Option(rawPython).getOrElse("").replace("\r\n", "\n")
-    val lower = normalized.toLowerCase
-    // Keep it simple and Scala.js-friendly (no embedded (?i) flags)
-    val RandomWord = "\\brandom\\b".r
-    val ShuffleCall = "\\bshuffle\\s*\\(".r
-    RandomWord.findAllMatchIn(lower).size + ShuffleCall.findAllMatchIn(lower).size
-
-  private def containsPassStatement(rawPython: String): Boolean =
-    val normalized = Option(rawPython).getOrElse("").replace("\r\n", "\n")
-    // Scala.js RegExp does not support inline flags like (?m); do a simple line-based check.
-    normalized
-      .split("\n", -1)
-      .iterator
-      .map(_.trim)
-      .exists(t => t == "pass" || t.startsWith("pass ") || t.startsWith("pass#"))
 
   private def computeBoundaryHintScore(runtimeOutcome: PythonRuntimeOutcome): Int =
     val failing = runtimeOutcome.tests.filterNot(_.passed)

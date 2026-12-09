@@ -1,21 +1,27 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise
 
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+
+import it.evadid.workbook.control.InteractionSignals.*
+
+import it.evadid.homepage.control.model.FullInfo
+
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.StateHelper.InteractionVariableOnJS
+
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.elements.interactionElements.sorting.sortingReasonExercise.SortingReasonInteraction
+import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 
 object HtmlSortingReasonInteractionRenderer extends LineBasedRenderingFactory[SortingReasonInteraction] {
 
-  private val errorCountLabelId = LanguageMapContentId("basic/sortingLastErrorCount")
+  private val errorCountLabelId = InteractionEditorLabel.SortingEditor("LastErrorCount")
 
-  override protected def createRendering(interaction: SortingReasonInteraction): AtomarLineRendering = {
+  override protected def createRendering(fullInfo: FullInfo, interaction: SortingReasonInteraction): AtomarLineRendering = {
     val errorCountSignal =
-      interaction.interactionVariable.createInteractionSignal(fullInfo.executionContextInformation)
-        .combineWith(fullInfo.signals.stringFromLanguageMapId(errorCountLabelId))
+      fullInfo.interactions.answerSignal(interaction)
+        .combineWith(fullInfo.signals.textSignal(errorCountLabelId))
         .map { case (state, template) =>
           val totalErrors = state.lastSessionErrorCount + state.sessionErrorCount
           template.replace("{count}", totalErrors.toString)
@@ -27,8 +33,8 @@ object HtmlSortingReasonInteractionRenderer extends LineBasedRenderingFactory[So
         div(
           cls := "sorting-interaction__controls",
           HtmlButtonElement.withTextLabel(
-            interaction.openButtonLabel,
-            _ => fullInfo.displayControl.setFullscreen(HtmlSortingReasonExerciseFullscreenElement(interaction)),
+            fullInfo, interaction.openButtonLabel,
+            _ => fullInfo.displayControl.setFullscreen(HtmlSortingReasonExerciseFullscreenElement(fullInfo, interaction)),
             HtmlButtonElement.stdConfig
           ).getDomElement(),
           span(
@@ -38,6 +44,6 @@ object HtmlSortingReasonInteractionRenderer extends LineBasedRenderingFactory[So
         )
       )
 
-    AtomarLineRendering.basicLine(interaction, dom, "sorting-interaction sorting-reason-interaction")
+    AtomarLineRendering.basicLine(fullInfo, interaction, dom, "sorting-interaction sorting-reason-interaction")
   }
 }

@@ -11,10 +11,8 @@ workbook application, language maps and interaction history. It includes written
 questions, capacity calculators, text/image experiments and file simulations.
 Materials remain downloadable from the original paths.
 
-Shared models and algorithms live under
-`modules/core/shared/src/main/scala/it/evadid/workbook/model/compression/`, with
-the interaction definition in the corresponding `elements/interactionElements/compression/`
-package.
+Shared models, algorithms and the interaction definition live under
+`modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/`.
 Browser controls live under
 `modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression/`.
 The workbook factory supplies authored text and scenario configuration; editors
@@ -56,7 +54,8 @@ The original lesson text is retained. Explicit notes correct these source issues
 
 `tools/dev/sync-compression-source.mjs` inventories the retained HTML and language
 files and generates native declarative content, scenario constants, language
-entries and the exact embedded photo. Reviewed technical annotations live in
+entries and the exact embedded photo. It writes only the entries the native
+workbook reads and keeps each entry's declared format. Reviewed technical annotations live in
 `resources/workbookresources/compression/source-corrections.json`.
 `generate-compression-slides.mjs` produces the six static illustrations using the
 original canvas functions offline. Neither original widget scripts nor an iframe
