@@ -691,6 +691,14 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(!snap.contains("<l>True</l>"), s"truth values are not text in Snap:\n$snap")
   }
 
+  // Known failure, kept for the future: Snap's writer has no block for an expression statement ("Unsupported for
+  // blocks: +(...)"). Remove `.fail` once Python -> Snap -> Python keeps it; munit then reports it as passing unexpectedly.
+  test("an expression statement in a helper survives Python -> Snap -> Python".fail) {
+    val python = ProgrammingState.fromRaw("def doStuff():\n    0 + 0\n", Python, KnownDependencies.libraries)
+    val normalized = rendered(converted(python.toBeExpression, Python), Python)
+    assertEquals(rendered(through(python, SnapLanguage, Python), Python), normalized)
+  }
+
   /** Java programs of the kinds the shared pipeline must run and convert identically in every language: each draws
     * the commands computed by hand, in Java and after every route through the other languages.
     */
