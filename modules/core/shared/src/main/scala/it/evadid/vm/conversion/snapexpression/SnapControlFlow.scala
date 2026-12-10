@@ -406,9 +406,10 @@ object SnapControlFlow {
     val name = SnapExpressionSupport.pythonName(call)
     if BeProgram.isUnusedCodeName(name) then
       Some("unusedCode is reserved for detached scripts and cannot be called")
+    // A reporter standing in a script evaluates its value, as an expression statement does: SnapBlockLowering reads it back as one.
+    else if isSupportedArgument(call, userFunctions) then None
     else if ListFunctionality.isListOperation(call.funcDef) then
-      if !call.funcDef.intrinsic.exists(listCommands) then Some(s"$name(...) reports a value; Snap has no command block for a reporter")
-      else Option.when(!listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
+      Option.when(!call.funcDef.intrinsic.exists(listCommands) || !listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
     // Snap's say and think bubbles show one value each; no block continues a line.
     else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
       Some(s"$name(...) prints without ending the line; Snap has no block for it")
@@ -431,8 +432,6 @@ object SnapControlFlow {
           }
         case None =>
           userFunctions.get(name) match
-            case Some(_) if call.funcDef.outputs.nonEmpty =>
-              Some(s"$name(...) reports a value; Snap has no command block for a reporter")
             case Some(arity) if hasSupportedArguments(call, arity, userFunctions) => None
             case _ => Some(s"$name(...)")
   }
