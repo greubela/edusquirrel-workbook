@@ -699,6 +699,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     }
   }
 
+  test("an expression statement Snap has no block for is refused, never dropped on the way through Snap") {
+    val python = ProgrammingState.fromRaw("def do_stuff(x: int):\n    float(x)\n", Python, KnownDependencies.libraries)
+    val normalized = rendered(converted(python.toBeExpression, Python), Python)
+    val snap = ProgrammingStateConverter.convertToLanguage(converted(python.toBeExpression, Python).toBeExpression, SnapLanguage)
+    snap.toOption.filterNot(_ => snap.losesFunctionality).foreach(state => assertEquals(rendered(converted(state.toBeExpression, Python), Python), normalized))
+  }
+
   /** Java programs of the kinds the shared pipeline must run and convert identically in every language: each draws
     * the commands computed by hand, in Java and after every route through the other languages.
     */

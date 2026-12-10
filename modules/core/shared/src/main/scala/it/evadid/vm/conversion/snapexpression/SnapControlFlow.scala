@@ -406,6 +406,8 @@ object SnapControlFlow {
     val name = SnapExpressionSupport.pythonName(call)
     if BeProgram.isUnusedCodeName(name) then
       Some("unusedCode is reserved for detached scripts and cannot be called")
+    // Snap has no block for a widening: it would write its bare operand, which SnapBlockLowering reads as no command.
+    else if isNumberWidening(call) then Some(s"$name(...)")
     // A reporter standing in a script evaluates its value, as an expression statement does: SnapBlockLowering reads it back as one.
     else if isSupportedArgument(call, userFunctions) then None
     else if ListFunctionality.isListOperation(call.funcDef) then
