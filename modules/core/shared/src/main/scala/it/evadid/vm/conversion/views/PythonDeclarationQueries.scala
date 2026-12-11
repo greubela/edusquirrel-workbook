@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.views
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.*
+import it.evadid.vm.conversion.neutral.NeutralType
 import it.evadid.vm.conversion.pythoncode.*
 
 /** Python's declaration instance. A typed traversal keeps GenericAstElement out of query consumers. */
@@ -22,7 +23,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       val span = wholeLines(value.span)
       val decorators = value.decorators.map("@" + _)
       val parameters = value.parameters.map(parameter => ParameterDeclaration(parameter.name, parameter.typeHint.map(_.spelling),
-        parameter.span.text(source), Set(PythonParameterKind.PositionalOnlyMarker, PythonParameterKind.KeywordOnlyMarker)(parameter.kind)))
+        parameter.typeHint.map(PythonTypeLowering.lowered), parameter.span.text(source), Set(PythonParameterKind.PositionalOnlyMarker, PythonParameterKind.KeywordOnlyMarker)(parameter.kind)))
       def nested(nodes: Seq[PythonAstElement[Parsed]]): Vector[FunctionDeclaration] = nodes.toVector.flatMap {
         case definition: PythonFunctionDef[Parsed] => Vector(function(definition, None))
         case _: PythonClassDef[Parsed] => Vector.empty
@@ -30,7 +31,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       }
       FunctionDeclaration(value.name, owner, DeclarationModifiers(visibility(value.name),
         owner.isEmpty || decorators.exists(Set("@staticmethod", "@classmethod")), decorators.contains("@abstractmethod")),
-        value.returnType.map(_.spelling), parameters, true, value.name == "__init__" && owner.nonEmpty, value.span, span,
+        value.returnType.map(_.spelling), value.returnType.map(PythonTypeLowering.lowered), parameters, true, value.name == "__init__" && owner.nonEmpty, value.span, span,
         SourceText.dedent(span.text(source)), Some(value.body.span), decorators, nested(value.body.statements))
     }
     def functions(nodes: Seq[PythonAstElement[Parsed]], owner: Option[String]): Vector[FunctionDeclaration] = nodes.toVector.flatMap {
@@ -48,7 +49,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       case value: PythonAssignment[Parsed] if attribute(value.target, classBody).nonEmpty =>
         val (name, static) = attribute(value.target, classBody).get
         Vector(AttributeDeclaration(name, owner, DeclarationModifiers(visibility(name), static), value.typeHint.map(_.spelling),
-          value.value.map(_.span.text(source)), value.span, value.span.text(source).trim))
+          value.typeHint.map(PythonTypeLowering.lowered), value.value.map(_.span.text(source)), value.span, value.span.text(source).trim))
       case _: PythonClassDef[Parsed] => Vector.empty
       case value: PythonFunctionDef[Parsed] if value.name == "__init__" && owner.nonEmpty =>
         value.body.statements.flatMap(attributes(_, owner, false))
@@ -70,7 +71,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
           case _ => None
         }
         ClassDeclaration(value.name, wholeLines(value.span), value.body.span, outer, members.sortBy(_.span.start),
-          DeclarationModifiers(visibility(value.name)), baseTypes = bases) +: classes(value.members, owner)
+          DeclarationModifiers(visibility(value.name)), baseTypes = bases, supertypes = bases.map(NeutralType.Named(_))) +: classes(value.members, owner)
       case value: PythonFunctionDef[Parsed] => classes(value.body.statements, Some(value.name))
       case other => classes(children.children(other), outer)
     }

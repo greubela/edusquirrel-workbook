@@ -36,6 +36,8 @@ import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctional
   * source order, including where definitions and placeholders came from ([[ParsedSources]]).
   */
 private[conversion] final class ParsedProgramBuilder(language: ProgrammingLanguage) {
+  import ParsedProgramBuilder.dataType
+
   import ParsedProgramBuilder.Result
 
   /** `source`, a program depending on `dependencies`, bound by this language's builder ([[ParsedProgramBuilder.bindParts]]
@@ -88,7 +90,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   private def defineVariable(name: String, dataType: BeDataType): ParseStep[BeDefineVariable] = ParseStep(_.defineVariable(name, dataType))
 
-  private def defineParameter(parameter: NeutralParameter): ParseStep[BeDefineVariable] = defineVariable(parameter.name, dataType(parameter.typeHint))
+  private def defineParameter(parameter: NeutralParameter): ParseStep[BeDefineVariable] = defineVariable(parameter.name, declaredType(parameter.typeHint))
 
   /** `parsed` built, recorded as coming from the source statement it was read from: definitions record their own. */
   private def statement(parsed: NeutralStatement): ParseStep[BeExpression] = parsed match {
@@ -248,7 +250,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   private def methodSignature(owner: BeDefineClass, method: S.FunctionDef): BeDefineFunction =
     BeDefineFunction(
-      method.parameters.map(parameter => BeDefineVariable(BeEntityName.fromCodeString(parameter.name), dataType(parameter.typeHint))).toList,
+      method.parameters.map(parameter => BeDefineVariable(BeEntityName.fromCodeString(parameter.name), declaredType(parameter.typeHint))).toList,
       result(method.returnType),
       BeExpression.pass,
       BeFunctionTypeInfo(Some(owner), Option.when(kind(method) != Constructor)(BeEntityName.fromCodeString(method.name)), kind(method)),
@@ -600,22 +602,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     case other => other
   }
 
-  def dataType(parsed: NeutralType): BeDataType = parsed match {
-    case NeutralType.AnyValue => BeDataType.AnyType
-    case NeutralType.Integer => BeDataType.Int
-    case NeutralType.Numeric => BeDataType.Numeric
-    case NeutralType.Boolean => BeDataType.Boolean
-    case NeutralType.Text => BeDataType.String
-    case NeutralType.Date => BeDataType.Date
-    case NeutralType.Unit => BeDataType.Unit
-    case NeutralType.Named(name) => BeDataType.ClassType(BeEntityName.fromCodeString(name))
-    case NeutralType.Union(options) => BeUnionAllowedTypes(options.map(dataType).toSet)
-    case NeutralType.ListOf(element) => ListType(dataType(element))
-    case NeutralType.SetOf(element) => SetType(dataType(element))
-    case NeutralType.DictOf(key, value) => DictType(dataType(key), dataType(value))
-  }
-
-  private def dataType(parsed: Option[NeutralType]): BeDataType = parsed.map(dataType).getOrElse(BeDataType.AnyType)
+  private def declaredType(parsed: Option[NeutralType]): BeDataType = parsed.map(dataType).getOrElse(BeDataType.AnyType)
 }
 
 
@@ -655,6 +642,22 @@ private object ParseStep {
 }
 
 private[conversion] object ParsedProgramBuilder {
+  /** A declared type of the neutral layer as the shared tree's type, as binding reads it. */
+  def dataType(parsed: NeutralType): BeDataType = parsed match {
+    case NeutralType.AnyValue => BeDataType.AnyType
+    case NeutralType.Integer => BeDataType.Int
+    case NeutralType.Numeric => BeDataType.Numeric
+    case NeutralType.Boolean => BeDataType.Boolean
+    case NeutralType.Text => BeDataType.String
+    case NeutralType.Date => BeDataType.Date
+    case NeutralType.Unit => BeDataType.Unit
+    case NeutralType.Named(name) => BeDataType.ClassType(BeEntityName.fromCodeString(name))
+    case NeutralType.Union(options) => BeUnionAllowedTypes(options.map(dataType).toSet)
+    case NeutralType.ListOf(element) => ListType(dataType(element))
+    case NeutralType.SetOf(element) => SetType(dataType(element))
+    case NeutralType.DictOf(key, value) => DictType(dataType(key), dataType(value))
+  }
+
   /** The names `statements` define functions of with different numbers of parameters: overloads, which the shared tree
     * tells apart by their number of parameters.
     */

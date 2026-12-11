@@ -2,7 +2,9 @@ package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.neutral.NeutralExpression
+import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
 /** Module 5: how Java and Python write the shared built-ins and library calls, by theme ([[IntrinsicTheme]]), read by
@@ -33,6 +35,23 @@ private[vm] object IntrinsicSpellings {
     Option.when(language == AppLanguage.Python && (path.size == 1 && unsupportedPython(path.head) ||
       path.headOption.exists(unsupportedPythonModules) && of(language, path).isEmpty) ||
       language == AppLanguage.Java && unsupportedJava(path.mkString(".")))(s"${path.mkString(".")} has no shared form.")
+
+  /** The methods a value of type `receiver` has in `language`, as the binder reads their calls by the themes' [[IntrinsicTheme.methods]]
+    * (`CallBinding.instanceCall`): each name with its signature ([[IntrinsicTheme.signature]]), by name.
+    */
+  def methodsOf(language: ProgrammingLanguage, receiver: BeDataType): Vector[(String, BeDefineFunction)] =
+    themes.toVector.flatMap(theme => theme.methods.toVector.flatMap { case ((written, name, _), intrinsic) =>
+      Option.when(written == language)(theme.signature(intrinsic, receiver).map(name -> _)).flatten
+    }).sortBy((name, function) => (name, function.inputs.size))
+
+  /** The attributes a value of type `receiver` has in `language`, with their types: Java's `length` of a list or array
+    * ([[ListIntrinsics.lengthAttribute]]).
+    */
+  def attributesOf(language: ProgrammingLanguage, receiver: BeDataType): Vector[(String, BeDataType)] =
+    receiver match {
+      case _: BeDataType.ListType => ListIntrinsics.lengthAttribute(language).toVector.map(_ -> BeDataType.Int)
+      case _ => Vector.empty
+    }
 
   /** The spellings of `language` for a call of `path`. */
   def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)

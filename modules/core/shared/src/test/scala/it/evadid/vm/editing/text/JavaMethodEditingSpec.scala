@@ -276,7 +276,7 @@ class JavaMethodEditingSpec extends FunSuite {
     val previous = classes.head.functions.head
     val reordered = discover("class Example { public int value(boolean flag) { return 1; } public int value(int n) { return n; } }")
     assertEquals(findSelection(reordered, previous).map(parameterList), Some("int n"))
-    assertEquals(findSelection(reordered, previous.copy(parameters = Vector(Parameter("value", Some("String"), "String value")))), None)
+    assertEquals(findSelection(reordered, previous.copy(parameters = Vector(Parameter("value", Some("String"), None, "String value")))), None)
     assertEquals(findSelection(reordered, previous.copy(returnType = Some("void"))), None)
     assertEquals(findSelection(reordered, previous.copy(owner = Some("Other"))), None)
   }
@@ -297,7 +297,7 @@ class JavaMethodEditingSpec extends FunSuite {
       original.copy(owner = Some("Other")),
       original.copy(name = "other"),
       original.copy(returnType = Some("int")),
-      original.copy(parameters = Vector(Parameter("value", Some("int"), "int value")))
+      original.copy(parameters = Vector(Parameter("value", Some("int"), None, "int value")))
     ).foreach(other => assert(!sameMethod(original, other)))
   }
 

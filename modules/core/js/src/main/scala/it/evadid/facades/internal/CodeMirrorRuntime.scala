@@ -4,11 +4,13 @@ import it.evadid.facades
 import it.evadid.facades.CodeMirror
 import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig, JavaScriptEditorConfig, Flowchart}
+import it.evadid.vm.conversion.views.CodeCompletion
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import org.scalajs.dom
 
 import scala.scalajs.js
+import scala.scalajs.js.JSConverters.*
 
 private[evadid] object CodeMirrorRuntime {
   import CodeMirrorApi.*
@@ -95,6 +97,27 @@ private[evadid] object CodeMirrorRuntime {
     lineMarkers.extension
   )
 
+  private val wordBefore = js.RegExp("[\\w$]*")
+  private val word = js.RegExp("^[\\w$]*$")
+
+  /** Completion of the word before the cursor from `complete`, asked with the document's source and the cursor (as
+    * [[Handle.cursor]] gives it). As typed, it is asked only after a dot, where a member is written; Ctrl+Space asks
+    * anywhere. The options stay while the word is typed on.
+    */
+  private def completion(source: State => String, complete: (String, Int) => Future[Seq[CodeCompletion]]): Extension =
+    Libraries.autocompletion(js.Dynamic.literal(`override` = js.Array(((context: CompletionContext) => {
+      val from = Option(context.matchBefore(wordBefore)).fold(context.pos)(_.from)
+      if !context.explicit && context.state.doc.sliceString(from - 1, from) != "." then js.Promise.resolve[js.Any](null)
+      else complete(source(context.state), context.pos).map[js.Any] { found =>
+        if found.isEmpty then null
+        else js.Dynamic.literal(from = from, validFor = word, options = found.map(option => js.Dynamic.literal(label = option.name,
+          detail = option.detail, `type` = option.kind match {
+            case CodeCompletion.Kind.Field => "property"
+            case CodeCompletion.Kind.Method => "method"
+          })).toJSArray)
+      }.toJSPromise
+    }): js.Function1[CompletionContext, js.Promise[js.Any]])))
+
   private def languageExtension(language: String): Extension = language match {
     case "java" => Libraries.java()
     case "sql" => Libraries.sql(js.Dynamic.literal(dialect = Libraries.MySQL))
@@ -140,6 +163,8 @@ private[evadid] object CodeMirrorRuntime {
       else Libraries.oneDark
     private def prepare(source: String): String = if isJava then source else source.replace("\t", indent)
     private def text(source: String): js.Any = if isJava then CodeMirrorJavaLineEndings.text(source) else prepare(source)
+    /** The document's source: Java's with its line endings as written. */
+    private def source(state: State): String = if isJava then CodeMirrorJavaLineEndings.source(state) else state.doc.toString()
     private val flowchart: Extension =
       if config.flowchart.nonEmpty then
         CodeMirrorFlowchartRendering.extension(config.flowchart.get)
@@ -155,11 +180,12 @@ private[evadid] object CodeMirrorRuntime {
         theme.of(currentTheme()), editorLanguage.of(languageExtension(language)),
         lineNumbers.of(numberGutter(config.firstLineNumber)),
         access.of(accessOf(config.readOnly)),
+        config.completions.fold[Extension](js.Array[Extension]())(completion(source, _)),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
             (update.startState.field(CodeMirrorJavaLineEndings.field) ne update.state.field(CodeMirrorJavaLineEndings.field))
           if (update.docChanged || metadataChanged) && !programmatic then {
-            val value = if isJava then CodeMirrorJavaLineEndings.source(update.state) else update.state.doc.toString()
+            val value = source(update.state)
             val changed = !isJava || value != javaSource
             if isJava then javaSource = value
             if changed then config.onDocChange(value)

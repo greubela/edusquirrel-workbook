@@ -1,0 +1,213 @@
+package it.evadid.vm.conversion.views
+
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.conversion.binding.ParsedProgramBuilder
+import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.layer.*
+import it.evadid.vm.conversion.neutral.NeutralType
+import it.evadid.vm.conversion.views.MemberAccess.Step
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
+
+import scala.annotation.tailrec
+
+/** A member that can be written after the receiver before the cursor
+  * ([[it.evadid.vm.conversion.ProgrammingStateConverter.completions]]): its name, whether it is a field or a method,
+  * and its type or signature as its language writes it (`int`, `(String key): V`).
+  */
+final case class CodeCompletion(name: String, kind: CodeCompletion.Kind, detail: String)
+
+object CodeCompletion {
+  enum Kind {
+    case Field, Method
+  }
+}
+
+/** The members of the receiver a [[MemberAccess]] writes at a place, read as written: the receiver's type follows its
+  * steps through the declared types of locals ([[Scopes.locals]]), fields, method results and classes of the program's
+  * texts and its libraries' API stubs, as their declarations read them ([[ParameterDeclaration.declaredType]]). A
+  * class's members are those its declarations hold, its bases' included; a built-in value's are the methods the binder
+  * reads for its type ([[IntrinsicSpellings.methodsOf]]), so only operations with a shared form are offered. A receiver
+  * whose type is not declared has none: nothing is guessed.
+  *
+  * Binding resolves members too ([[it.evadid.vm.conversion.binding.CallBinding.memberAccess]]); completion resolves
+  * them here, over the declarations, because the code at the cursor is still being written and does not bind, and
+  * the rest of the program need not read completely either.
+  */
+private[conversion] object MemberCompletion {
+  /** A text in reach, as written: its language, its declarations and how they read. */
+  final case class Reach(language: ProgrammingLanguage, declarations: ProgramDeclarations, scopes: Scopes[Nothing])
+
+  /** The place completed: its text's [[Reach]], the offset in it and the locals there, the program's texts (the
+    * place's among them) and its libraries' API stubs, a Python module's by its module name.
+    */
+  final case class Place(here: Reach, offset: Int, locals: Vector[(String, Option[NeutralType])], program: Vector[Reach],
+      libraries: Vector[Reach], modules: Map[String, Reach])
+
+  /** The members of the receiver `access` writes at `place`, each once, fields first. */
+  def apply(access: MemberAccess, place: Place): Vector[CodeCompletion] = {
+    val resolving = Resolving(place)
+    access.receiver match {
+      case first +: rest => rest.foldLeft(resolving.start(first))((found, step) => found.flatMap(resolving.next(_, step)))
+        .toVector.flatMap(resolving.members)
+      case _ => Vector.empty
+    }
+  }
+
+  private final case class Owner(declaration: ClassDeclaration, reach: Reach)
+
+  /** What a receiver is: a value of a type, a class by its name (its static members) or a library module by its name. */
+  private enum Receiver {
+    case Value(dataType: BeDataType)
+    case OfClass(owner: Owner)
+    case OfModule(reach: Reach)
+  }
+
+  private final class Resolving(place: Place) {
+    private val here = place.here
+    private val reaches = (here +: place.program.filterNot(_ == here)) ++ place.libraries
+
+    private def holds(span: SourceSpan) = span.start < place.offset && place.offset <= span.end
+
+    /** The classes the place is in, innermost first. */
+    private val enclosing: Vector[Owner] = here.declarations.classes.filter(found => holds(found.span)).sortBy(-_.span.start).map(Owner(_, here))
+
+    /** The innermost function the place is in. */
+    private val function: Option[FunctionDeclaration] = here.declarations.allFunctions.filter(found => holds(found.span)).maxByOption(_.span.start)
+
+    private def typed(declared: Option[NeutralType]): Option[BeDataType] = declared.map(ParsedProgramBuilder.dataType)
+
+    private def instance(owner: Owner): Receiver = Receiver.Value(BeDataType.ClassType(BeEntityName.fromCodeString(owner.declaration.name)))
+
+    /** The class a value of `dataType` is an object of, the program's before its libraries'. */
+    private def ofClass(dataType: BeDataType): Option[Owner] = dataType match {
+      case BeDataType.ClassType(name) => reaches.iterator.flatMap(reach =>
+        reach.declarations.classes.find(found => BeEntityName.fromCodeString(found.name) == name).map(Owner(_, reach))).nextOption()
+      case _ => None
+    }
+
+    private def named(name: String): Option[Owner] = ofClass(BeDataType.ClassType(BeEntityName.fromCodeString(name)))
+
+    /** A class and the classes it extends and implements, nearest first, each once. */
+    private def lineage(owner: Owner): Vector[Owner] = {
+      def bases(of: Owner): List[Owner] = of.declaration.supertypes.toList.collect { case NeutralType.Named(name) => name }.flatMap(named)
+      @tailrec def walk(pending: List[Owner], seen: Vector[Owner]): Vector[Owner] = pending match {
+        case Nil => seen
+        case next :: rest if seen.exists(_.declaration.name == next.declaration.name) => walk(rest, seen)
+        case next :: rest => walk(rest ++ bases(next), seen :+ next)
+      }
+      walk(List(owner), Vector.empty)
+    }
+
+    /** The outermost class of the place's text that holds `owner`'s class. */
+    private def outermost(owner: Owner): ClassDeclaration = {
+      @tailrec def up(current: ClassDeclaration): ClassDeclaration =
+        current.outer.flatMap(name => owner.reach.declarations.classes.find(_.name == name)) match {
+          case Some(outer) => up(outer)
+          case None => current
+        }
+      up(owner.declaration)
+    }
+
+    /** Whether `member` of `owner` can be named at the place: a private one only within its outermost class. */
+    private def visible(owner: Owner, member: MemberDeclaration): Boolean =
+      member.modifiers.visibility != BeVisibility.Private || owner.reach == here && holds(outermost(owner).span)
+
+    private def fields(owner: Owner, static: Boolean): Vector[(Reach, AttributeDeclaration)] = lineage(owner).flatMap(of =>
+      of.declaration.attributes.filter(field => (!static || field.modifiers.isStatic) && visible(of, field)).map(of.reach -> _))
+
+    private def methods(owner: Owner, static: Boolean): Vector[(Reach, FunctionDeclaration)] = lineage(owner).flatMap(of =>
+      of.declaration.functions.filter(method => !method.isConstructor && (!static || method.modifiers.isStatic) && visible(of, method)).map(of.reach -> _))
+
+    /** Lookups give the receiver a name gives when they find one: none for a declaration without a type, which hides
+      * the later lookups.
+      */
+    private type Found = Option[Option[Receiver]]
+
+    private def field(fields: Vector[(Reach, AttributeDeclaration)], name: String): Found =
+      fields.find(_._2.name == name).map((_, found) => typed(found.declaredType).map(Receiver.Value(_)))
+
+    private def result(methods: Vector[(Reach, FunctionDeclaration)], name: String): Found =
+      methods.find(_._2.name == name).map((_, found) => typed(found.returnedType).map(Receiver.Value(_)))
+
+    private def ofEnclosing[A](members: Owner => Vector[A]): Vector[A] =
+      if here.scopes.implicitMembers then enclosing.flatMap(members) else Vector.empty
+
+    private def global[A](members: ProgramDeclarations => Vector[A]): Vector[(Reach, A)] =
+      reaches.filterNot(place.libraries.contains).flatMap(reach => members(reach.declarations).map(reach -> _))
+
+    /** The receiver the first step names at the place. */
+    def start(step: Step): Option[Receiver] = step match {
+      case Step.Name(name) =>
+        val self: Found = function.filter(found => here.scopes.receiver(found).contains(name)).flatMap(_.owner).flatMap(named).map(owner => Some(instance(owner)))
+        self.orElse(place.locals.findLast(_._1 == name).map(_._2.map(declared => Receiver.Value(ParsedProgramBuilder.dataType(declared)))))
+          .orElse(field(ofEnclosing(fields(_, static = false)), name))
+          .orElse(field(global(_.attributes), name))
+          .orElse(named(name).map(owner => Some(Receiver.OfClass(owner))))
+          .orElse(place.modules.get(name).map(reach => Some(Receiver.OfModule(reach))))
+          .flatten
+      case Step.Call(name) =>
+        named(name).map(owner => Some(instance(owner)))
+          .orElse(result(ofEnclosing(methods(_, static = false)), name))
+          .orElse(result(global(_.functions), name))
+          .flatten
+      case Step.Index => None
+    }
+
+    /** The receiver `step` gives after `receiver`. */
+    def next(receiver: Receiver, step: Step): Option[Receiver] = (receiver, step) match {
+      case (Receiver.Value(BeDataType.ListType(element)), Step.Index) => Some(Receiver.Value(element))
+      case (Receiver.Value(BeDataType.DictType(_, value)), Step.Index) => Some(Receiver.Value(value))
+      case (_, Step.Index) => None
+      case (Receiver.Value(dataType), _) => ofClass(dataType) match {
+        case Some(owner) => member(fields(owner, static = false), methods(owner, static = false), step)
+        case None => step match {
+          case Step.Name(name) => IntrinsicSpellings.attributesOf(here.language, dataType).find(_._1 == name).map(found => Receiver.Value(found._2))
+          case Step.Call(name) => IntrinsicSpellings.methodsOf(here.language, dataType).find(_._1 == name).flatMap(_._2.outputs)
+            .map(output => Receiver.Value(output.variableType))
+          case Step.Index => None
+        }
+      }
+      case (Receiver.OfClass(owner), _) => member(fields(owner, static = true), methods(owner, static = true), step)
+      case (Receiver.OfModule(reach), _) =>
+        member(reach.declarations.attributes.map(reach -> _), reach.declarations.functions.map(reach -> _), step)
+    }
+
+    private def member(fields: Vector[(Reach, AttributeDeclaration)], methods: Vector[(Reach, FunctionDeclaration)], step: Step): Option[Receiver] =
+      step match {
+        case Step.Name(name) => field(fields, name).flatten
+        case Step.Call(name) => result(methods, name).flatten
+        case Step.Index => None
+      }
+
+    /** The members of `receiver`, each once, fields first. */
+    def members(receiver: Receiver): Vector[CodeCompletion] = (receiver match {
+      case Receiver.Value(dataType) => ofClass(dataType).fold(builtIn(dataType))(owner =>
+        listed(fields(owner, static = false), methods(owner, static = false)))
+      case Receiver.OfClass(owner) => listed(fields(owner, static = true), methods(owner, static = true))
+      case Receiver.OfModule(reach) => listed(reach.declarations.attributes.map(reach -> _), reach.declarations.functions.map(reach -> _))
+    }).distinct
+
+    private def listed(fields: Vector[(Reach, AttributeDeclaration)], methods: Vector[(Reach, FunctionDeclaration)]): Vector[CodeCompletion] =
+      fields.map((_, found) => CodeCompletion(found.name, CodeCompletion.Kind.Field, found.typeText.getOrElse(""))) ++
+        methods.map((reach, found) => CodeCompletion(found.name, CodeCompletion.Kind.Method, signature(reach, found)))
+
+    /** A method's parameters as written, without the one naming its object (Python's `self`), and its result type. */
+    private def signature(reach: Reach, method: FunctionDeclaration): String = {
+      val parameters = method.parameters.filterNot(_.isMarker) match {
+        case first +: rest if reach.scopes.receiver(method).contains(first.name) => rest
+        case all => all
+      }
+      s"(${parameters.map(_.text).mkString(", ")})" + method.returnType.fold("")(written => s": $written")
+    }
+
+    /** A built-in value's attributes and methods, spelled as the place's language writes them. */
+    private def builtIn(dataType: BeDataType): Vector[CodeCompletion] = {
+      val scopes = here.scopes
+      IntrinsicSpellings.attributesOf(here.language, dataType).map((name, value) => CodeCompletion(name, CodeCompletion.Kind.Field, scopes.typeName(value))) ++
+        IntrinsicSpellings.methodsOf(here.language, dataType).map((name, method) => CodeCompletion(name, CodeCompletion.Kind.Method,
+          s"(${method.inputs.map(scopes.parameter).mkString(", ")})" + method.outputs.fold("")(output => s": ${scopes.typeName(output.variableType)}")))
+    }
+  }
+}

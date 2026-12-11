@@ -273,6 +273,15 @@ class FragmentCodeEditorSpec extends EditorDomSuite {
     }
   }
 
+  test("a fragment offers the members at its cursor as its program reads them with the typed draft in place") {
+    val answer = Var(shownOf("class Box:\n    def __init__(self, size: int):\n        self.size: int = size\n\n    def grow(self):\n        return 1\n", Python))
+    withMounted(PythonFunctionEditor(logger, answer, Val("loading"))) { editor =>
+      editor.select(PythonFunctionEditor.Function(box, "grow", 0))
+      val draft = "def grow(self):\n    self."
+      editor.completions(draft, draft.length).map(found => assert(Set("size", "grow").subsetOf(found.map(_.name).toSet), found))
+    }
+  }
+
   test("an unfinished Python draft stays in place, and an unmounted editor writes nothing more") {
     val answer = python()
     val editor = PythonFunctionEditor(logger, answer, Val("loading"))

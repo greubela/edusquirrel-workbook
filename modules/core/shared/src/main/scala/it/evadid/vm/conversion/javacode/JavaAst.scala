@@ -76,6 +76,9 @@ private[conversion] sealed trait JavaType {
 }
 
 private[conversion] object JavaType {
+  /** `element` with `brackets` array dimensions added, as `[]` written after a declaration's name add them. */
+  def arrayOf(element: JavaType, brackets: Int): JavaType = (0 until brackets).foldLeft(element)((inner, _) => ArrayOf(inner))
+
   enum Primitive(val spelling: String) extends JavaType {
     case Boolean extends Primitive("boolean")
     case Byte extends Primitive("byte")

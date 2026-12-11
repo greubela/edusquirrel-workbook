@@ -34,6 +34,8 @@ private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
   def javaName(variable: BeDefineVariable): String = entityName(variable.name)
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Java)
   def javaType(variable: BeDefineVariable): String = if variable.variableType == BeDataType.Unit then "Void" else typeName(variable.variableType)
+  /** A variable as a declaration or parameter names it with its type: `int count`. */
+  def typed(variable: BeDefineVariable): String = s"${javaType(variable)} ${javaName(variable)}"
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 
   def isOwnStatic(scope: JavaScope, owner: BeEntityName, member: BeDefineVariable): Boolean =

@@ -27,7 +27,10 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     expression: NeutralExpression => ParseStep[BeExpression], describe: NeutralExpression => String, written: BeExpression => String,
     coerced: (BeExpression, BeDataType) => ParseStep[BeExpression],
     listOperation: (BeExpression, BeIntrinsic, List[BeExpression], String) => BeExpression) {
-  /** `receiver.name`: an object's attribute, or a static attribute when `receiver` names a class (and no variable). */
+  /** `receiver.name`: an object's attribute, or a static attribute when `receiver` names a class (and no variable).
+    * Editors' completion resolves receivers over the declarations as written instead
+    * ([[it.evadid.vm.conversion.views.MemberCompletion]]): the code being written there does not bind.
+    */
   def memberAccess(receiver: NeutralExpression, name: String): ParseStep[BeExpression] = for {
       instance <- receiver match {
         case E.Name(owner) => ParseStep.inspect(context => Option.when(context.lookupVariable(owner).isEmpty)(context.lookupClass(owner)).flatten)

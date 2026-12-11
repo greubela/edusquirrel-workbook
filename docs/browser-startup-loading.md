@@ -23,7 +23,7 @@ consumers; library APIs such as Algebrite are shared. Synchronous renderers may 
 Page startup owns scheduling and configuration. Facades own imports, compatibility
 patches and native handle creation. Snap fetches dependencies in parallel and
 executes them in order; failed loads can retry. CodeMirror imports one vendored
-module, `resources/programs/20261203CodeMirror/codemirror.mjs`: a third-party file
+module, `resources/programs/20261211CodeMirror/codemirror.mjs`: a third-party file
 like Snap's and JSXGraph's, which nothing in this repository builds. Its header lists
 the bundled npm packages, their versions and licence. To update it, bundle newer
 versions as one ES module exporting the names the facade reads (`CodeMirror.scala`),

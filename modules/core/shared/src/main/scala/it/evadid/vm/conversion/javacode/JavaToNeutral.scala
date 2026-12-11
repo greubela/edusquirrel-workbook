@@ -146,6 +146,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** What the lowering knows where it reads: the class it reads, its locals, the locals assigned again, and the names
     * without a shared form (`unsupported`, with the reason): a local hiding a module field, the program's arguments.
     * Their declarations and uses become unsupported parts.
+    *
+    * TODO: its locals follow Java's scoping as [[JavaLocals]] does on the Parsed tree; read them from one walk instead
+    * (tmp/pipeline-refactor/GOALS.md, "Open").
     */
   private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration[Adjusted]], reassigned: Set[String] = Set.empty,
       unsupported: Map[String, String] = Map.empty) {

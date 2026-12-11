@@ -74,13 +74,11 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
   private def annotation(value: JavaAnnotation[Parsed]): JavaAnnotation[Normalized] = JavaAnnotation(value.origin, value.name, value.arguments.map(expression))
 
   /** `javaType` with `brackets` array dimensions more. */
-  private def arrayOf(javaType: JavaType, brackets: Int): JavaType = (0 until brackets).foldLeft(javaType)((element, _) => JavaType.ArrayOf(element))
-
   /** The origin of a declaration with `brackets` after its name, which moves them to its type. */
   private def declared(origin: Origin, brackets: Int): Origin = if brackets > 0 then origin.replacedBy(bracketsAfterName.id) else origin
 
   def variable(value: JavaVariableDeclaration[Parsed]): JavaVariableDeclaration[Normalized] =
-    JavaVariableDeclaration(declared(value.origin, value.bracketsAfterName), value.name, value.nameSpan, arrayOf(value.javaType, value.bracketsAfterName),
+    JavaVariableDeclaration(declared(value.origin, value.bracketsAfterName), value.name, value.nameSpan, JavaType.arrayOf(value.javaType, value.bracketsAfterName),
       value.value.map(expression), value.modifiers, value.annotations.map(annotation), value.varargs)
 
   private def switchCase(value: JavaSwitchCase[Parsed]): JavaSwitchCase[Normalized] =
@@ -124,7 +122,7 @@ private[conversion] object NormalizeJava extends PhaseRewrite[JavaCompilationUni
       definition.components.map(variable), definition.constants.map(constant => JavaEnumConstant(constant.origin, constant.name,
         constant.arguments.map(expression), constant.body.map(block), constant.annotations.map(annotation))), definition.annotations.map(annotation))
     case method: JavaMethodDef[Parsed] => JavaMethodDef(declared(method.origin, method.bracketsAfterName), method.name, method.modifiers,
-      method.returnType.map(arrayOf(_, method.bracketsAfterName)), method.parameters.map(variable), method.body.map(block), method.signature,
+      method.returnType.map(JavaType.arrayOf(_, method.bracketsAfterName)), method.parameters.map(variable), method.body.map(block), method.signature,
       method.typeParameters, method.throws, method.annotations.map(annotation), defaultValue = method.defaultValue.map(expression), compact = method.compact)
     case declaration: JavaVariableDeclaration[Parsed] => variable(declaration)
     case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))
