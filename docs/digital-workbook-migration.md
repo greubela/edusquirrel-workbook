@@ -69,24 +69,22 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 
 [`CreatePrimmPythonWorkbook`](../modules/client/src/main/scala/it/evadid/homepage/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
 (`homepage/primmPythonWorkbook/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
-section each. [import-primm-worksheets.mjs](../tools/dev/import-primm-worksheets.mjs) reads the sheets as data and
-generates the German map `primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in
-`workbookresources/primmPython/`; change the importer, not its outputs. It lists every adaptation:
+section each. [import-primm-worksheets.mjs](../tools/dev/import-primm-worksheets.mjs) generates the German map
+`primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in `workbookresources/primmPython/`, and lists
+every adaptation; change the importer, not its outputs. The English and Danish maps are translated by hand; program
+code, its names and outputs stay German.
 
-- Texts stay word for word, as Markdown (HTML where they hold tables or pictures). Copy/run instructions for
-  VS Code become "Führen Sie den Code aus." followed by the editor; every instruction to run code gets an editor
-  starting from the sheet's program. `mainloop()` is dropped, starter code from a hint becomes the editor's start.
-- Answer types: free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck` (accepted
-  spellings, optional explanation, checked as often as wanted); choices → `contentChoice` with per-option
-  `explanations`; code → `ProgrammingExercise` (Python only for now) with the editor's AI hints instead of Max's.
-- Sentence starters and line explanations are collapsible; the program is a language-map `code` entry with only
-  Python, so further languages add a variant (its copy in `PrimmPythonCourse` starts the editors;
-  `PrimmPythonWorkbookSpec` keeps both equal).
-- ToDo elements (`TodoLabel`) mark what is missing: Max's staged hints (decision pending; his texts are kept as
-  `<subtask>Hint<n>` and `HintOption<n>`), the per-task survey and tasks that need `input()`. The `Verzweigungen`
-  program reads a fixed weekday instead of `input()` and says so.
-- Not migrated yet: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
-  Max's `index.htm`), English and Danish texts.
+- Texts stay word for word, as Markdown. Every instruction to run code gets an editor starting from the sheet's
+  program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
+- Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
+  `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
+  editor unless it draws, with the editor's AI hints instead of Max's.
+- The program is a language-map `code` entry; its copy in `PrimmPythonCourse` starts the editors
+  (`PrimmPythonWorkbookSpec` keeps both equal).
+- `TodoLabel`s mark what is missing: Max's staged hints (kept as `<subtask>Hint<n>`, decision pending), the per-task
+  survey and tasks that need `input()` (`Verzweigungen` reads a fixed weekday and says so).
+- Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
+  `index.htm`).
 
 ## Image recognition
 

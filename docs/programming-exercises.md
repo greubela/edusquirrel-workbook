@@ -70,10 +70,10 @@ in a particular task are separate concerns.
 The renderer uses `ProgrammingExerciseLine` and a single central answer Var. Shape comparisons,
 turtle replay and data views observe that answer. Expensive analysis runs through the existing
 analysis/execution infrastructure. There are no separate Java or turtle exercise renderers.
-Beside the program card, the workbook line shows the exercise's `previews`
-([`ExercisePreview`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreview.scala)),
-in order: the turtle drawing (the default; against the target shape of each recreate-shape grader, alone without one) or the console
-of the exercise's run (`ProgrammingExecutionPanel`, shared with Eva's output tab: output appears once Run ran it).
+Beside the program card, the workbook line shows the exercise's `previews` in order
+([`ExercisePreview`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreview.scala)):
+the turtle drawing (the default; against each recreate-shape grader's target, else alone) or the console of the
+exercise's run (`ProgrammingExecutionPanel`, as in Eva's output tab).
 Resource exploration loads the XML asynchronously and opens the complete project in a
 read-only in-page view, with a turtle-output panel and the original XML download.
 Language switches show complete source, including helper functions and detached scripts.

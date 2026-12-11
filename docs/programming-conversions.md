@@ -114,10 +114,9 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 
 `BeIntrinsic` identifies built-in behavior independently of names; `BeDependency` holds library definitions
 (`KnownDependencies`). A Java class named like a library's class is that library, whatever it holds
-(`JavaLibraryClasses`, `KnownDependencies.ofJavaClass`): students do not re-implement library behaviour (the editor shows
-library classes read-only), so older or changed copies get the current library. Python library code
-(`PythonLibraryCode.masked`) is the library's only verbatim; edited copies are user code. `IntrinsicSpellings` defines each built-in
-once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
+(`JavaLibraryClasses`, `KnownDependencies.ofJavaClass`): the editor shows library classes read-only, so older or changed
+copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
+copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 definition of that name shadows them. Console output is one table, `SystemFunctionality.outputs`.
 

@@ -94,7 +94,7 @@ into workbooks. See the
 | [workbookDesign](homepage/workbookDesign/index.html) | Test workbook and interaction examples, including local EVA2 floor construction |
 | [monksWorkbook](homepage/monksWorkbook/index.html) | Mons Komputarius stories, sorting, towers and Koch recursion practice (DE/EN); live for the GdP course |
 | [embroideryWorkbook](homepage/embroideryWorkbook/index.html) | Embroidery workbook |
-| [primmPythonWorkbook](homepage/primmPythonWorkbook/index.html) | Max Droste's PRIMM Python course with the embedded editor (German, in migration) |
+| [primmPythonWorkbook](homepage/primmPythonWorkbook/index.html) | Max Droste's PRIMM Python course with the embedded editor (DE/EN/DK, in migration) |
 | [embroideryPreviewWorkbook](homepage/embroideryPreviewWorkbook/index.html) | Separate embroidery edition with geometric turtle previews, conditionals and recursion (DE/EN) |
 | [compressionWorkbook](homepage/compressionWorkbook/index.html) | Data compression workbook |
 | [plantWorkshopWorkbook](homepage/plantWorkshopWorkbook/index.html) | Plant workshop on the workbook architecture |
