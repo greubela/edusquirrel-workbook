@@ -46,6 +46,7 @@ The [database guide](docs/database/README.md) links the authoritative SQL setup 
 | Domain models, workbook elements/interactions, validation and serializers shared by JVM and JS | `modules/core/shared/src/main/scala/`; tests in its matching `src/test/scala/` package |
 | Browser interaction renderers, editors and workbook factories | `modules/client/src/main/scala/`; tests in its matching `src/test/scala/` package |
 | Platform-specific code, worker execution or backend behavior | The corresponding core JS/JVM, worker or server module |
+| Files tests read (fixtures, saved snapshots) | The tested module's `src/test/resources/` (sbt's test classpath, never published); not `resources/`, which the site publishes whole |
 | Workbook entry pages and presentation | `homepage/<workbook>/index.html`, `homepage/css/` and catalogue presentation in `homepage/js/` |
 | Presentation styles and shared color/dimension tokens | Dedicated files in `homepage/css/`; static styles belong here rather than in Laminar |
 | Translated workbook text | `resources/languageMaps/eva/<workbook-group>/` |
