@@ -14,16 +14,19 @@ execution; adapter tests cover platform-specific transport and lifecycle. Use
 
 ## Run tests
 
-Shared core tests behave alike on both platforms; one run is enough for everyday work. Prefer
-Scala.js, the platform of the deployed client:
+Shared core tests (`modules/core/shared`) run on the JVM only, several times faster than on Scala.js;
+`coreJS/test` runs the suites of `modules/core/js`, which test what differs on that platform (time,
+facades, workers). When shared code turns out to behave differently on Scala.js (for example around
+`Instant`), add a case there or in the client tests.
+
+Compile only the platform the change needs: a fresh build of `coreJVM` and its tests takes about
+3 minutes, of `coreJS` and `client` about as long again.
 
 ```sh
+sbt coreJVM/test                 # core logic
 npm ci
-sbt coreJS/test client/test worker/test server/test
+sbt coreJS/test client/test      # client, facades and browser-platform code
 ```
-
-`coreJVM/jvmPlatformTests` runs the suites under `modules/core/jvm` alone; add `coreJVM/test`
-when changing platform boundaries.
 
 Node dependencies include jsdom for DOM fixtures. Browser checks additionally
 require rebuilt client/worker artifacts and Playwright Chromium:
@@ -58,7 +61,6 @@ For a narrow shared package:
 
 ```sh
 sbt 'coreJVM/testOnly *RemoteHistoryCacheSpec *InteractionHistorySpec'
-sbt 'coreJS/testOnly *RemoteHistoryCacheSpec *InteractionHistorySpec'
 ```
 
 The [CI workflow](../.github/workflows/tests.yml) runs every Scala module, static
@@ -105,10 +107,10 @@ or source-code spelling in automated tests. Review those when editing content or
 presentation. `WorkbookDefinitionsSpec` checks the current catalogue factories
 for unique element IDs and serialization without fixing their lesson structure.
 
-CI ([tests.yml](../.github/workflows/tests.yml)) runs each suite once: shared core tests on
-Scala.js (`scala-js`); `scala-jvm` runs the JVM-only core suites, the server, its MySQL integration
-and the assembly check; on `main`, `core-coverage` reruns the shared tests instrumented on the JVM.
-Browser bundles link in their own job; the Chromium suites run in two shards
+CI ([tests.yml](../.github/workflows/tests.yml)) runs each suite once: `scala-jvm` runs the core
+tests, the server, its MySQL integration and the assembly check; `scala-js` the Scala.js modules;
+on `main`, `core-coverage` reruns the core tests instrumented, and the Pages build runs alongside
+the tests. Browser bundles link in their own job; the Chromium suites run in three shards
 (`WORKBOOK_TEST_SHARD=i/n`). The required `tests` status gates everything.
 
 About half of a clean `core` compile is macro expansion (mostly uPickle `derives ReadWriter`, then

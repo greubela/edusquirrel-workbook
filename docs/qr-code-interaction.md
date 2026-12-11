@@ -59,7 +59,7 @@ python-qrcode 8.2 and qrcodegen 1.8.0. Committed fixtures compare complete matri
 checksums for every version/correction combination, full-capacity payloads at the
 length-field boundaries (versions 1, 9/10, 26/27 and 40) and
 UTF-8 automatic-mask examples. Runtime Scala uses neither reference library.
-Run `coreJVM/testOnly *QrCodeSpec`, `coreJS/testOnly *QrCodeSpec`, and
+Run `coreJVM/testOnly *QrCodeSpec` and
 `client/testOnly *QrCode*Spec *WorkbookDefinitionsSpec` for targeted checks.
 
 

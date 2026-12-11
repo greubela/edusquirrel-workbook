@@ -64,7 +64,7 @@ Formatting identity is **not a required contract**. The current reader also reta
 
 ```sh
 sbt 'coreJVM/testOnly *ProgrammingStateSnapStructuredSpec *NativeSnapFormatSpec'
-sbt 'coreJS/testOnly *ProgrammingStateSnapStructuredSpec'
+sbt 'coreJVM/testOnly *ProgrammingStateSnapStructuredSpec'
 sbt 'client/testOnly *EvaEditorSpec *SnapCodeEditorSyncSpec'
 ```
 

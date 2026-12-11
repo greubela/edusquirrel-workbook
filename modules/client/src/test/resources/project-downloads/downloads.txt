@@ -1,5 +1,5 @@
 == 2026-11-27_13-05-09_Turtle_Quadrat.zip application/zip
-entries=6 bytes=10859
+entries=6 bytes=11490
 -- 2026-11-27_13-05-09_Turtle_Quadrat/ made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=00000000 sizes=0/0 extra=0 comment=0 external=10
 
 -- 2026-11-27_13-05-09_Turtle_Quadrat/Main.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=21e161a3 sizes=366/366 extra=0 comment=0 external=0
@@ -28,11 +28,13 @@ class Helper {
     static int twice(int x) { return 2 * x; }
 }
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/Turtle.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=230f01fc sizes=8100/8100 extra=0 comment=0 external=0
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Turtle.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=54c6c8bf sizes=8731/8731 extra=0 comment=0 external=0
 class Turtle {
     // Turtle graphics for running this program on a regular JVM.
     private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
     private static final java.util.List<Mark> marks = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private record Label(double x, double y, String text, java.awt.Color color) {}
+    private static final java.util.List<Label> labels = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static double posX = 0;
     private static double posY = 0;
     private static double heading = 0;
@@ -120,6 +122,10 @@ class Turtle {
                         if (mark.dot()) drawing.fill(new java.awt.geom.Ellipse2D.Double(centerX + mark.x1() - mark.width() / 2,
                             centerY - mark.y1() - mark.width() / 2, mark.width(), mark.width()));
                         else drawing.draw(new java.awt.geom.Line2D.Double(centerX + mark.x1(), centerY - mark.y1(), centerX + mark.x2(), centerY - mark.y2()));
+                    }
+                    for (Label label : labels) {
+                        drawing.setColor(label.color());
+                        drawing.drawString(label.text(), (float) (centerX + label.x()), (float) (centerY - label.y()));
                     }
                     if (turtleVisible) {
                         double angle = Math.toRadians(heading);
@@ -222,6 +228,7 @@ class Turtle {
 
     public static void reset() {
         marks.clear();
+        labels.clear();
         posX = 0;
         posY = 0;
         heading = 0;
@@ -235,6 +242,12 @@ class Turtle {
 
     public static void clear() {
         marks.clear();
+        labels.clear();
+        repaint();
+    }
+
+    public static void write(Object text) {
+        labels.add(new Label(posX, posY, String.valueOf(text), penColor));
         repaint();
     }
 

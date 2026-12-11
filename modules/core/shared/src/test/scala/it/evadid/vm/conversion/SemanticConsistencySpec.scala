@@ -5,7 +5,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.support.DesignDecision
 import munit.FunSuite
 
 /** Programs keep their meaning in every language, including where the languages' rules differ:
@@ -138,7 +137,7 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
-  test("a decimal division or remainder by zero stops a Java program, as Python's, with plain Java operators".tag(DesignDecision)) {
+  test("a decimal division or remainder by zero stops a Java program, as Python's, with plain Java operators") {
     for op <- Seq("/", "%") do {
       val source = java("static void check(double d) { Turtle.forward(7.0 " + op + " d); }", "check(0.0); Turtle.forward(99);")
       Seq(source, converted(source, Python)).foreach { state =>

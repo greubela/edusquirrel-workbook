@@ -188,11 +188,24 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
       case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
       case BeIntrinsic.ListIndexOf => s"index_of($list, ${arguments.head})"
-      case BeIntrinsic.ListRemoveAt => s"$list.pop(${arguments.head})"
+      case BeIntrinsic.ListRemoveAt => ListFunctionality.removal(call) match {
+        case Some(ListFunctionality.Removal.First(value)) =>
+          s"$list.remove(${typedValue(value, ListFunctionality.elementOf(call.target.receiver.get), scope)})"
+        case Some(ListFunctionality.Removal.Last) => s"$list.pop()"
+        case None => s"$list.pop(${arguments.head})"
+      }
       case BeIntrinsic.ListInsert => s"$list.insert(${arguments.mkString(", ")})"
       case BeIntrinsic.ListLength => s"len($list)"
       case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
       case BeIntrinsic.ListFrom => s"list(${arguments.head})"
+      // The bounds Python leaves out: the start 0 and the end at the list's length.
+      case BeIntrinsic.ListSlice =>
+        val start = call.arguments.head match {
+          case BeUseValue(BeDataValueLiteral("0"), _) => ""
+          case _ => arguments.head
+        }
+        val end = if ListFunctionality.isLengthOfReceiver(call.arguments(1), call) then "" else arguments(1)
+        s"$list[$start:$end]"
       case other => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }

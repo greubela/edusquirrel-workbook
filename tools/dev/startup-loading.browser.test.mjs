@@ -11,8 +11,8 @@ const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 
 // What loading needs a real browser for: requests, workers, script execution and drawing. Ordered and shared script
 // loading, low priorities, retries and resource locations are tested in sbt: BrowserLoadingSpec, AlgebriteLoadingSpec.
-// The stalled startup runs under the Pages prefix; its tests share one page and run in order, beside the
-// dependency-failure test below, which covers the root prefix.
+// A failed dependency and its retry are tested in sbt: ExternalDependenciesSpec. The stalled startup runs under the
+// Pages prefix; its tests share one page and run in order.
 describe('startup loading', {concurrency:true}, () => {
   describe('stalled startup (/edusquirrel-workbook/)', {concurrency:false}, () => {
     const prefix='/edusquirrel-workbook/';
@@ -115,46 +115,5 @@ describe('startup loading', {concurrency:true}, () => {
       assert(!requests.some(url=>url.endsWith('/fullturtle.js')),'the compatibility code is part of the Scala.js bundle');
       assert.deepEqual(errors,[]);
     });
-  });
-
-  test('a failed Snap dependency leaves the shell usable and a later editor open retries the load',async()=>{
-    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || chromium.executablePath(),chromiumSandbox:true});
-    try {
-      const page=await browser.newPage();
-      const errors=[];
-      let unavailable=true;
-      page.on('pageerror',error=>errors.push(error.message));
-      await page.route('**/*',async route=>{
-        const url=new URL(route.request().url());
-        if(url.origin!==origin)return route.abort();
-        if(unavailable && url.pathname.endsWith('/adjusted/adjustedMorphic.js'))return route.fulfill({status:503,body:'Unavailable'});
-        let file=path.resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
-        if(!file.startsWith(root+path.sep))return route.abort();
-        try {await route.fulfill({body:await fs.readFile(file),contentType:mime[path.extname(file)]||'application/octet-stream'});}
-        catch {await route.fulfill({status:404,body:'Not found'});}
-      });
-      const workerRequest=page.waitForRequest(request=>request.url()===origin+'/artifacts/newest/worker.js');
-      await routeCodeMirrorBundle(page);
-      await page.goto(origin+'/homepage/workbookDesign/',{waitUntil:'domcontentloaded'});
-      await workerRequest;
-      await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
-      await page.getByRole('button',{name:'Start Using Locally',exact:true}).click();
-      await page.locator('.section-block').first().click();
-      const open=page.getByRole('button',{name:/Editor.*öffnen|Open editor/i}).first();
-      await open.click();
-      await page.locator('dialog[open]').getByRole('tab',{name:'Snap!',exact:true}).click();
-      // The block editor says why it is unavailable.
-      await page.locator('dialog[open] p[role=alert]:not(.block-editor__popup-error)').waitFor();
-      await page.locator('.fullscreen-close-button').click();
-      unavailable=false;
-      await open.click();
-      await page.waitForFunction(()=>typeof window.SnapSerializer?.prototype.eduSquirrelOriginalLoadProjectModel === 'function');
-      await page.waitForFunction(()=>{
-        const canvas=document.querySelector('dialog[open] canvas[aria-label="Block program editor"]');
-        return canvas && canvas.width>1 && canvas.height>1 && new Set(canvas.getContext('2d')
-          .getImageData(0,0,canvas.width,canvas.height).data).size>8;
-      });
-      assert.deepEqual(errors,[]);
-    } finally {await browser.close();}
   });
 });

@@ -43,6 +43,10 @@ private[conversion] enum NeutralCountDirection {
 /** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
 private[conversion] enum NeutralListOperation {
   case Get, Set, Append, Length, IndexOf, RemoveAt, Insert
+  /** A new list of the items from a start up to an end position: Python `xs[a:b]` (bounds counted from the end when
+    * negative, as indices), Snap's own `list slice` block.
+    */
+  case Slice
 }
 
 /** Operations on a collection whose kind (list, set or dictionary) only the binder knows from the receiver's type. */
@@ -274,9 +278,11 @@ private[conversion] object NeutralExpression {
       extends NeutralExpression
 
   /** `operation` on `list`, which the source's construct makes a list (Snap's `item … of`); `Get` and `Set` take an
-    * index (counted from 0) first.
+    * index (counted from 0) first. `written` is the operation as written and where, kept where the binder finds that
+    * `list` is no list.
     */
-  final case class ListOperation(operation: NeutralListOperation, list: NeutralExpression, arguments: Seq[NeutralExpression]) extends NeutralExpression
+  final case class ListOperation(operation: NeutralListOperation, list: NeutralExpression, arguments: Seq[NeutralExpression],
+      written: Option[(String, SourceSpan)] = None) extends NeutralExpression
 
   /** A new set of `items`: Python `{a, b}` and `set()`, Java `new HashSet<>(List.of(a, b))` and `Set.of(a, b)`. */
   final case class SetOf(items: Seq[NeutralExpression], element: Option[NeutralType] = None) extends NeutralExpression
@@ -304,7 +310,7 @@ private[conversion] object NeutralExpression {
       case ListOf(items, element) => ListOf(items.map(go), element)
       case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
       case value: Index => value.copy(receiver = go(value.receiver), index = go(value.index))
-      case ListOperation(operation, list, arguments) => ListOperation(operation, go(list), arguments.map(go))
+      case value: ListOperation => value.copy(list = go(value.list), arguments = value.arguments.map(go))
       case SetOf(items, element) => SetOf(items.map(go), element)
       case DictOf(entries, types) => DictOf(entries.map((key, value) => (go(key), go(value))), types)
       case CollectionOperation(operation, collection, arguments) => CollectionOperation(operation, go(collection), arguments.map(go))

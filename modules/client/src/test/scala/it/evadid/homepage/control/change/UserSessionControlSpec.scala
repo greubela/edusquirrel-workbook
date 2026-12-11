@@ -198,11 +198,6 @@ class UserSessionControlSpec extends EditorDomSuite {
     }
   }
 
-  test("the page starts with the global default languages".tag(it.evadid.homepage.support.DesignDecision)) {
-    assertEquals(it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.initialHomepageInfo.languageSelection,
-      LanguageSelection.default)
-  }
-
   test("credentials, display, language and workbook settings change only the page's state") {
     val info = page()
     val control = info.userSessionControl

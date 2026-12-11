@@ -45,7 +45,7 @@ object MainEntry {
       Pipeline.continue(Pipelines.parse(raw)) { parsed =>
         val starts: PipelineResult[Vector[ParsedAstElement]] = parsed match {
           case ParsedProgram.Java(read) =>
-            PipelineResult.Succeeded(MoveMainMethodsToGlobalCode[Parsed](read.texts).starts(read.program).map(_._2))
+            PipelineResult.Succeeded(MoveMainMethodsToGlobalCode[Parsed]().starts(read.program).map(_._2))
           case ParsedProgram.Python(read) => Pipelines.python.normalize(read).map(normalized => pythonStart(normalized.program).toVector)
         }
         Pipeline.continue(starts)(found => Pipelines.definitionPaths(raw).map(definitions =>

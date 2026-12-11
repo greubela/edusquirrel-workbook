@@ -20,7 +20,8 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     (Java, "size", 0) -> BeIntrinsic.ListLength, (Python, "append", 1) -> BeIntrinsic.ListAppend, (Java, "contains", 1) -> BeIntrinsic.ListContains,
     (Java, "indexOf", 1) -> BeIntrinsic.ListIndexOf, (Python, "index_of", 1) -> BeIntrinsic.ListIndexOf,
     (Java, "remove", 1) -> BeIntrinsic.ListRemoveAt, (Python, "pop", 1) -> BeIntrinsic.ListRemoveAt,
-    (Java, "add", 2) -> BeIntrinsic.ListInsert, (Python, "insert", 2) -> BeIntrinsic.ListInsert)
+    (Java, "add", 2) -> BeIntrinsic.ListInsert, (Python, "insert", 2) -> BeIntrinsic.ListInsert,
+    (Java, "subList", 2) -> BeIntrinsic.ListSlice)
 
   /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`, Python's `len(xs)`. */
   def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python-Einstieg mit PRIMM</title>
+
+    <!-- CSP: allow local proxy calls + Pyodide/WASM + CDN scripts used by the demo. -->
+    <meta http-equiv="Content-Security-Policy"
+          content="
+          img-src 'self' data: blob:;
+            default-src 'self';
+             connect-src 'self' http://localhost:9000 http://127.0.0.1:9000 http://localhost:8787 http://localhost:8000 http://127.0.0.1:8000 https://cdn.jsdelivr.net https://ypcgzj23.trafficplex.cloud;
+              script-src 'self' https://unpkg.com https://cdn.jsdelivr.net 'wasm-unsafe-eval';
+               style-src 'self' 'unsafe-inline' https://unpkg.com;">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="../css/workbook/workbook.css">
+
+    <!-- Turtle drawings use the shared JSXGraph preview. -->
+    <link rel="stylesheet" href="../../resources/programs/20261004JSXGraph/jsxgraph.css">
+    <!-- CodeMirror is loaded asynchronously by its Scala.js editor. -->
+    <script type="module" data-eva-client src="../../artifacts/newest/client.js"></script>
+
+</head>
+<body>
+<div id="app">
+    <div class="container">
+        <div id="workbookPrimmPython"></div>
+    </div>
+</div>
+</body>
+</html>

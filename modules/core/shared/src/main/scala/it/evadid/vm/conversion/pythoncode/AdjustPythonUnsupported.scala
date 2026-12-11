@@ -115,13 +115,15 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
       case PythonDict(span, entries, unpacked) => PythonDict(span, entries.map((key, item) => (expression(key), expression(item))), unpacked.map(expression))
       case PythonAttribute(span, receiver, name) => PythonAttribute(span, expression(receiver), name)
       case PythonSubscript(span, receiver, indices) => PythonSubscript(span, expression(receiver), indices.map(expression))
+      // The one index of a list (`items[a:b]`); PythonUnsupported rejects steps and slices among several indices.
+      case PythonSlice(span, lower, upper, step) => PythonSlice(span, lower.map(expression), upper.map(expression), step.map(expression))
       case PythonCall(span, callee, arguments) => PythonCall(span, expression(callee), items(arguments, PythonUnsupported.unpackingArguments))
       case PythonKeywordArgument(span, name, argument) => PythonKeywordArgument(span, name, expression(argument))
       case PythonBinary(span, left, operator, right) => PythonBinary(span, expression(left), operator, expression(right))
       case PythonUnary(span, operator, operand) => PythonUnary(span, operator, expression(operand))
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
       case other @ (_: PythonStarred[?] | _: PythonConditional[?] | _: PythonComprehension[?] | _: PythonLambda[?] | _: PythonAwait[?] |
-          _: PythonYield[?] | _: PythonSlice[?] | _: PythonAdjacentStrings[?] | _: PythonNamedExpression[?]) =>
+          _: PythonYield[?] | _: PythonAdjacentStrings[?] | _: PythonNamedExpression[?]) =>
         unsupported(other, "This expression has no shared form.")
     }
   }

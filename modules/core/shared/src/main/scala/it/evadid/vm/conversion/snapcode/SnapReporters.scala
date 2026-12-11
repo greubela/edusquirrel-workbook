@@ -222,6 +222,8 @@ private[snapcode] object SnapReporters {
       case (BeIntrinsic.ListContains, Seq(item)) => block("reportListContainsItem")(items, renderArgument(item))
       case (BeIntrinsic.ListIndexOf, Seq(item)) => block("reportDifference")(block("reportListIndex")(renderArgument(item), items), literal("1"))
       case (BeIntrinsic.ListRemoveAt, Seq(index)) => SnapIntrinsicBlocks.call(BeIntrinsic.ListRemoveAt, Seq(items, renderArgument(index)))
+      case (BeIntrinsic.ListSlice, Seq(start, end)) =>
+        SnapIntrinsicBlocks.call(BeIntrinsic.ListSlice, Seq(items, renderArgument(start, SnapInputKind.Numeric), renderArgument(end, SnapInputKind.Numeric)))
       case (BeIntrinsic.ListInsert, Seq(index, item)) => block("doInsertInList")(renderArgument(item), position(index), items)
       case (BeIntrinsic.ListLength, Nil) => block("reportListAttribute")(option("length"), items)
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")

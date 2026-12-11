@@ -253,7 +253,7 @@ private[conversion] object ParsedTypeInference {
     case E.ListOf(items, _) => items.flatMap(subexpressions)
     case E.ListFilled(length, value, _) => subexpressions(length) ++ subexpressions(value)
     case E.Index(receiver, index, _, _) => subexpressions(receiver) ++ subexpressions(index)
-    case E.ListOperation(_, list, arguments) => subexpressions(list) ++ arguments.flatMap(subexpressions)
+    case E.ListOperation(_, list, arguments, _) => subexpressions(list) ++ arguments.flatMap(subexpressions)
     case E.SetOf(items, _) => items.flatMap(subexpressions)
     case E.DictOf(entries, _) => entries.flatMap((key, value) => subexpressions(key) ++ subexpressions(value))
     case E.CollectionOperation(_, collection, arguments) => subexpressions(collection) ++ arguments.flatMap(subexpressions)

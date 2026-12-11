@@ -9,14 +9,15 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
-// Loading the CodeMirror module in a real page: startup preheating, one shared load, the fallback while it is pending
-// or after it failed, and a late load not mounting an editor that was left. Theme changes of a mounted view are
+// Loading the CodeMirror module in a real page: startup preheating, one shared load, the fallback while it is pending,
+// and a late load not mounting an editor that was left. The fallback after a failed load is tested in sbt
+// (PythonEditorSpec). Theme changes of a mounted view are
 // covered by java-method-editing.browser.test.mjs, the flowchart gutter's rows by codemirror-flowchart.test.mjs.
-// The slow-loading tests share one page and run in order, beside the failed load on a page of its own.
+// The tests share one page and run in order.
 
 // `forceTimer` removes requestIdleCallback, so startup warms CodeMirror on its timer fallback;
 // `snapWorlds` counts Morphic worlds and checks that Snap preheating, finished before the editor opens, creates none.
-async function fixture(browser, {fail = false, forceTimer = false, snapWorlds = false} = {}) {
+async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
   const page = await browser.newPage({colorScheme: 'light'});
   // The module stays gated while the test opens and edits an editor, which can outlast the client's 15 s import timeout
   // (facades/CodeMirror.scala) on a loaded runner; stretch only that timer so the gate, not the wall clock, decides.
@@ -53,7 +54,7 @@ async function fixture(browser, {fail = false, forceTimer = false, snapWorlds = 
       await route.fulfill({body, contentType: mime[path.extname(file)] || 'application/octet-stream'});
     } catch { await route.fulfill({status:404,body:'Not found'}); }
   });
-  await routeCodeMirrorBundle(page, {gate, fail, onRequest: () => { requests++; markStarted(); }});
+  await routeCodeMirrorBundle(page, {gate, onRequest: () => { requests++; markStarted(); }});
   await page.goto(origin + '/homepage/workbookDesign/index.html', {waitUntil:'domcontentloaded'});
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await page.locator('.section-block').first().click();
@@ -123,21 +124,5 @@ describe('CodeMirror loading', {concurrency:true}, () => {
       assert.deepEqual(slow.errors, []);
     });
 
-  });
-
-  test('a failed CodeMirror request leaves the fallback editable and other tabs usable', async () => {
-    const {page, release, errors} = await fixture(browser, {fail: true});
-    const dialog = page.locator('dialog[open]');
-    await dialog.getByRole('tab', {name:'Python',exact:true}).click();
-    await dialog.getByRole('tab', {name:/^(Class|Klasse)$/}).click();
-    release();
-    const fallback = dialog.locator('.code-mirror-editor__fallback');
-    await fallback.fill('forward(88)\n');
-    await dialog.getByRole('tab', {name:'Snap!',exact:true}).click();
-    await dialog.getByRole('tab', {name:'Python',exact:true}).click();
-    assert.match(await fallback.inputValue(), /forward\(88\)/);
-    assert.equal(await dialog.locator('.cm-editor').count(), 0);
-    assert.deepEqual(errors, []);
-    await page.close();
   });
 });

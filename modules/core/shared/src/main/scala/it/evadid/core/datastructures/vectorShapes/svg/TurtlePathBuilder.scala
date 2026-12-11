@@ -199,7 +199,7 @@ case class TurtlePathBuilder[T : Fractional](
       case Home => home()
       case Reset => reset()
       case Clear => clear()
-      case Towards(_, _) | Speed(_) | Unsupported(_, _, _) => this
+      case Towards(_, _) | Speed(_) | Write(_) | Unsupported(_, _, _) => this
     }
     updated.copy(turtleCommands = updated.turtleCommands :+ command)
   }

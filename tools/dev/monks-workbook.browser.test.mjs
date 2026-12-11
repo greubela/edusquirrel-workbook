@@ -1,44 +1,29 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, rm} from 'node:fs/promises';
-import os from 'node:os';
+import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import test, {after, before} from 'node:test';
 import {chromium} from 'playwright';
 
 // monks-workbook-solution.browser.test.mjs solves every task; these tests cover what solving does not and needs a real
-// browser for: navigation and scrolling, mouse connections, image decoding, native editors, Snap! and session files.
+// browser for: navigation and scrolling, mouse connections, image decoding, native editors and Snap!. Session files are tested in sbt
+// (SessionFileJourneySpec) and their download in account-session.browser.test.mjs.
 // Grading and the marks of wrong answers are tested in sbt (MonksWorkbookSpec, CheckReportSpec, MatchingInteractionSpec,
 // AnswerTableInteractionSpec).
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
 const readMap = file => readFile(path.join(root, 'resources/languageMaps/eva', file), 'utf8').then(JSON.parse);
-const [labels, basic, login, editorLabels] = await Promise.all(
-  ['monksWorkbook/map-de.json', 'basic/map-de.json', 'login/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
+const [labels, basic, editorLabels] = await Promise.all(
+  ['monksWorkbook/map-de.json', 'basic/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
 
-/** Empties the browser's interaction history store, so that only the uploaded file can restore answers. */
-function clearStoredHistories(page) {
-  return page.evaluate(() => new Promise((resolve, reject) => {
-    const open = indexedDB.open('EvaDidInteractionDB', 1);
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result, transaction = db.transaction('variableHistoryStore', 'readwrite');
-      transaction.objectStore('variableHistoryStore').clear();
-      transaction.oncomplete = () => { db.close(); resolve(); };
-      transaction.onabort = () => reject(transaction.error);
-    };
-  }));
-}
-
-// The tests share one local session in the German monk workbook and run in order; the last one logs out.
-let browser, page, downloads;
+// The tests share one local session in the German monk workbook and run in order.
+let browser, page;
 const errors = [];
 const section = key => page.locator('.section-block').filter({hasText: labels[key]});
 before(async () => {
   browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});
-  downloads = await mkdtemp(path.join(os.tmpdir(), 'session-file-'));
-  page = await browser.newPage({viewport:{width:1440,height:1000}, acceptDownloads:true});
+  page = await browser.newPage({viewport:{width:1440,height:1000}});
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', async route => {
@@ -56,7 +41,6 @@ before(async () => {
 });
 after(async () => {
   await browser?.close();
-  if (downloads) await rm(downloads, {recursive:true, force:true});
 });
 
 const rail = () => page.getByRole('navigation', {name: basic['JumpRail-Navigation']});
@@ -180,42 +164,5 @@ test('a Python block being typed stays as typed, without pass, and reaches the o
     return node && /if \(1 > 0\)/.test(EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node).state.doc.toString());
   });
   await page.locator('.fullscreen-close-button').click();
-  assert.deepEqual(errors, []);
-});
-
-test('monk answers saved to a session file are restored by uploading it after logout', async () => {
-  const openStories = () => section('sec1Title').click();
-  const options = () => page.locator('.interaction-element:has(.choice-interaction input[type=radio])').first().locator('input[type=radio]');
-  const menuButton = page.locator('.workbook-user-menu-button');
-  const menuItem = name => page.getByRole('menuitem', {name, exact:true});
-
-  await openStories();
-  await options().nth(1).check();
-  assert(await options().nth(1).isChecked());
-
-  await menuButton.click();
-  const saving = page.waitForEvent('download');
-  await menuItem(basic['UserMenu-DownloadEverything']).click();
-  const sessionFile = path.join(downloads, (await saving).suggestedFilename());
-  await (await saving).saveAs(sessionFile);
-  const session = JSON.parse(await readFile(sessionFile, 'utf8'));
-  assert(session.knownUsageData.length > 0, 'the session file holds the workbook histories');
-
-  if (!await menuItem(basic['UserMenu-Logout']).isVisible()) await menuButton.click();
-  const loggingOut = page.waitForEvent('download');
-  await menuItem(basic['UserMenu-Logout']).click();
-  await loggingOut;
-  await page.locator('.container-login').waitFor();
-  await clearStoredHistories(page);
-
-  const choosing = page.waitForEvent('filechooser');
-  await page.locator('.container-login').getByRole('button', {name:login.buttonLocalUpload, exact:true}).first().click();
-  await (await choosing).setFiles(sessionFile);
-  await page.locator('.container-login').waitFor({state:'detached'});
-  await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
-  await openStories();
-  await page.waitForFunction(() => document.querySelectorAll('.choice-interaction input[type=radio]')[1]?.checked);
-  assert.equal(await options().nth(0).isChecked(), false);
-  assert.equal(await options().nth(1).isChecked(), true, 'the uploaded session restores the answer');
   assert.deepEqual(errors, []);
 });

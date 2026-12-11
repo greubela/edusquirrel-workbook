@@ -28,10 +28,10 @@ private[conversion] object PipelineSteps {
   def pattern[T <: GenericAstElement](layer: PipelineLayer)(replacement: SameTypePattern[T]): SyncPipeline[T, T] =
     patternOn[T, T](layer)(replacement)(identity, (_, after) => after)
 
-  /** A pattern of `layer` on a read program as a step, keeping its text; the pattern is the one for the program's texts. */
+  /** A pattern of `layer` on a read program as a step, keeping its text. */
   def onProgram[T <: GenericAstElement](layer: PipelineLayer)(replacement: ProgramPattern[T]): SyncPipeline[SourceProgram[T], SourceProgram[T]] =
     Pipeline.syncFromFunction(patternInfo(replacement.info, layer))((read: SourceProgram[T]) =>
-      AppliedPattern.applied(replacement.of(read.texts), read.program) match {
+      AppliedPattern.applied(replacement.pattern, read.program) match {
         case StepResult.Succeeded(program, replaced) => StepResult.Succeeded(read.copy(program = program), replaced)
         case failed: StepResult.Failed => failed
       })

@@ -40,13 +40,13 @@ one only through `ProgrammingStateConverter.convert(convertible, language, depen
 one step per kind (`convertible-raw-text`; `convertible-gdp-deployed` with a notice; `convertible-editor-commit`, the
 drafts committed as a forced commit, rewrites reported, uncommittable drafts reported as a loss), converters 2 and 3 for
 another language, then `convertible-dependencies`. The `ConvertedState` holds the state and the dependencies it yields:
-`added` (e.g. a verbatim `Turtle` class), `missing` (known libraries called but not depended on), `unknown`.
+`added` (e.g. a `Turtle` class), `missing` (known libraries called but not depended on), `unknown`.
 
 | Raw text | State |
 | --- | --- |
 | one `.java`, `.py` or Snap `.xml` module | converter 1 |
 | one `.evacode` module | the state its JSON serializes (fails beside other modules) |
-| Java (`.java`, `.jsh`) and Python modules, also a lone `.jsh` | text-based, as written; `.java`/`.py` modules read by `readState` under their ids (verbatim library classes become that library, blank modules are left out) |
+| Java (`.java`, `.jsh`) and Python modules, also a lone `.jsh` | text-based, as written; `.java`/`.py` modules read by `readState` under their ids (classes named like a library's become that library, blank modules are left out) |
 | Snap beside other modules | the shared tree (`Pipelines.rawToBe`), with a notice |
 
 `ModuleConversion`: `convertModule` rewrites one module in another language under the same path (`module-language`);
@@ -116,9 +116,10 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 ## Libraries and built-ins
 
 `BeIntrinsic` identifies built-in behavior independently of names; `BeDependency` holds library definitions
-(`KnownDependencies`). Java classes that are a library's class verbatim (`JavaLibraryClasses`) and Python library code
-(`PythonLibraryCode.masked`) are the library's; edited copies are user code. `IntrinsicSpellings` defines each built-in
-once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
+(`KnownDependencies`). A Java class named like a library's class is that library, whatever it holds
+(`JavaLibraryClasses`, `KnownDependencies.ofJavaClass`): the editor shows library classes read-only, so older or changed
+copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
+copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 definition of that name shadows them. Console output is one table, `SystemFunctionality.outputs`.
 
@@ -144,7 +145,7 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 
 | | Python | Java | Snap |
 | --- | --- | --- | --- |
-| list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()` | `list`, `item (i + 1) of`, `add … to` |
+| list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
 | loop | `for x in xs:` | `for (int x : xs)` | `for each item in list` |
@@ -154,8 +155,10 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   key or resizing while iterating stops the run.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
-- Not supported: arrays of arrays, slices, symmetric difference, strict subsets, deleting list items, `d.get(k)` without
-  default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
+- Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
+  other languages write that position (`xs.remove(xs.indexOf(v))`).
+- Not supported: arrays of arrays, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
+  without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
 
 `ListConversionSpec`, `SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec`.
 

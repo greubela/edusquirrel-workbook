@@ -118,7 +118,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def source(node: JavaAstElement[?]): String = texts(node.origin.module)
   private val widths = JavaNumericWidths(facts)
   private def text(node: JavaAstElement[Adjusted]): String = node.span.text(source(node))
-  private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = JavaLibraryClasses.isLibrary(texts)(definition)
+  private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = JavaLibraryClasses.isLibrary(definition)
   private def unsupportedType(value: JavaType): Option[String] = JavaTypeLowering.unsupported(value)
   private def parsedType(value: JavaType): NeutralType = JavaTypeLowering.lowered(value)
 

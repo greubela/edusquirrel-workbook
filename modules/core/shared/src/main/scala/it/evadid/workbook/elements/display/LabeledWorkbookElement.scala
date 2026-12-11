@@ -58,4 +58,8 @@ object LabeledWorkbookElement {
   @upickle.implicits.key("HintLabel")
   case object HintLabel extends LabelType("instruction-hint")
 
+  /** Marks what a migrated workbook does not offer yet, so that it stays visible until it is done. */
+  @upickle.implicits.key("TodoLabel")
+  case object TodoLabel extends LabelType("instruction-todo")
+
 }

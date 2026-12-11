@@ -68,7 +68,8 @@ object TurtleDrawingGrading {
     else Scene(drawing.graphic.renderMovements.map(movement =>
       RenderedLine(movement.start, movement.end, LineResult.Neutral, movement.jump)).toList,
       drawing.graphic.renderAngles.map(angle =>
-        RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter)).toList)
+        RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter)).toList,
+      texts = drawing.graphic.renderLabels)
   }
 
   def drawingScene(commands: Seq[TurtleCommand[Double]]): Scene = drawingScene(checkedDrawing(TurtleGraphic(commands)))
@@ -80,7 +81,8 @@ object TurtleDrawingGrading {
         after <- drawing.lineIndexes.get(angle.lineAfter)
       } yield RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, before, after)
     }.toList
-    Scene(drawing.lines.map(line => RenderedLine(line.from, line.to, LineResult.Neutral, jump = false)), angles)
+    Scene(drawing.lines.map(line => RenderedLine(line.from, line.to, LineResult.Neutral, jump = false)), angles,
+      texts = drawing.graphic.renderLabels)
   }
 
   private def tooLarge(): Nothing =
@@ -122,13 +124,14 @@ object TurtleDrawingGrading {
     }
   }
 
-  /** Pen, control, color and visibility commands do not change the compared geometry. */
+  /** Pen, control, color and visibility commands and written texts do not change the compared geometry. */
   private def isDecoration(name: String, command: TurtleCommand[Double]): Boolean =
     SnapTurtleCatalog.primitiveByPythonName.get(name).exists { primitive =>
       Set(SnapTurtleCatalog.PaletteTab.Pen, SnapTurtleCatalog.PaletteTab.Control).contains(primitive.tab) &&
         command.args.size + command.stringArgs.size == primitive.arity
     } || Set("color", "pencolor", "setcolor").contains(name) && command.args.size == 3 && command.stringArgs.isEmpty ||
-      Set("showturtle", "st", "hideturtle", "ht").contains(name) && command.args.isEmpty && command.stringArgs.isEmpty
+      Set("showturtle", "st", "hideturtle", "ht").contains(name) && command.args.isEmpty && command.stringArgs.isEmpty ||
+      command.isInstanceOf[TurtleCommand.Write[?]]
 
   /** Rejects drawings whose padded bounding box cannot be displayed. */
   private def checkDisplayRange(points: List[Point[Double]]): Unit = {

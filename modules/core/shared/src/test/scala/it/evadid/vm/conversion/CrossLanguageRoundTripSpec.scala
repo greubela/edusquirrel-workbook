@@ -783,7 +783,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   private val usualLoops = Seq("for (int a = 0; a < n; a = a + 1) {", "for (int b = 0; b < 3; b = b + 1) {", "for (int c = 1; c <= 10; c = c + 1) {",
     "for (int d = n - 1; d >= 0; d = d - 1) {", "for (int e = 0; e < n - 1; e = e + 1) {", "for (int f = 1; f <= n; f = f + 1) {")
 
-  test("Java's usual counting loop bounds survive Snap unchanged, without a report".tag(it.evadid.workbook.support.DesignDecision)) {
+  test("Java's usual counting loop bounds survive Snap unchanged, without a report") {
     val source = javaMain(("int n = 4;" +: usualLoops.flatMap(loop => Seq(loop, s"    System.out.println(${loop.charAt(9)});", "}")))*)
     val back = viaSnap(source, Java)
     usualLoops.foreach(loop => assert(back.contains(loop), back))
@@ -799,7 +799,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(ProgrammingState.fromRaw(back, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout, "0\n1\n2\n1\n2\n3\n4\n")
   }
 
-  test("Java writes a whole number in a double variable or result without a cast, as Java widens it there".tag(it.evadid.workbook.support.DesignDecision)) {
+  test("a whole number in a double variable or result survives Snap without a cast, as Java widens it there") {
     val source = "class Main {\n    static double half(int n) {\n        return n;\n    }\n\n    public static void main(String[] args) {\n" +
       "        int n = 3;\n        double x = n;\n        x = n;\n        System.out.println(x);\n        System.out.println(half(n));\n    }\n}\n"
     val back = viaSnap(source, Java)

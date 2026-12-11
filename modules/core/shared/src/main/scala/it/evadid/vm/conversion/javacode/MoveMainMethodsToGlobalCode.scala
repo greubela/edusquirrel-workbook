@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{PatternInfo, PipelineLocation}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -13,12 +12,11 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * order), and references to them through the class (`Main.count`, `Main.helper()`) lose the qualifier. Instance
   * members move along and have no shared form there. Running a program runs the first global script's `main`.
   *
-  * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone; they are recognized by their
-  * text ([[JavaLibraryClasses]]), so the pattern needs the module texts (`texts`, by module id). Read module by module,
-  * references name the classes with a start of the program's other modules too (`elsewhere`, from their summaries,
-  * [[MoveMainMethodsToGlobalCode.entryNames]]).
+  * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone ([[JavaLibraryClasses]]). Read
+  * module by module, references name the classes with a start of the program's other modules too (`elsewhere`, from
+  * their summaries, [[MoveMainMethodsToGlobalCode.entryNames]]).
   */
-private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[ModuleId, String], elsewhere: Set[String] = Set.empty) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
+private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: Set[String] = Set.empty) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
   override val id: String = MoveMainMethodsToGlobalCode.info.id.value
 
   override val patternDescription: LanguageMap[HumanLanguage] = MoveMainMethodsToGlobalCode.info.description
@@ -79,7 +77,7 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](texts: Map[M
     Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
 
-  private def isLibrary(owner: JavaClassDef[P]): Boolean = JavaLibraryClasses.isLibrary(texts)(owner)
+  private def isLibrary(owner: JavaClassDef[P]): Boolean = JavaLibraryClasses.isLibrary(owner)
 }
 
 private[conversion] object MoveMainMethodsToGlobalCode {
@@ -92,8 +90,8 @@ private[conversion] object MoveMainMethodsToGlobalCode {
     "Eine Klasse mit einer main-Methode enthält globalen Code: ihre statischen Elemente und main werden globaler Code.")
 
   /** The names of the classes with a start that `program` (a module) defines, which its global scripts come from. */
-  def entryNames[P](texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[P]]): Set[String] =
-    MoveMainMethodsToGlobalCode[P](texts).entryClasses(program).map(_.name).toSet
+  def entryNames[P](program: Program[JavaCompilationUnit[P]]): Set[String] =
+    MoveMainMethodsToGlobalCode[P]().entryClasses(program).map(_.name).toSet
 
   /** `static void main(String[] args)`, or a static parameterless `main`. */
   def isEntryPoint(method: JavaMethodDef[?]): Boolean =
