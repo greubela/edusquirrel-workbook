@@ -44,7 +44,7 @@ object SystemFunctionality {
     val byName = outputs.map(output => output.method -> output.intrinsic).toMap
     definition.copy(methods = definition.methods.map(method => method.copy(
       functionTypeInfo = method.functionTypeInfo.copy(funcType = BeDefineFunction.StaticMethod),
-      intrinsic = byName.get(method.functionTypeInfo.displayName.universalInterpretation()))))
+      intrinsic = byName.get(method.universalName))))
   }
 
   def function(intrinsic: BeIntrinsic, arity: Int): BeDefineFunction =

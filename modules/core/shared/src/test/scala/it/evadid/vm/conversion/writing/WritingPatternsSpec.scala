@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.writing
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.javacode.JavaWritingPatterns
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer}
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
@@ -23,27 +22,30 @@ class WritingPatternsSpec extends FunSuite {
 
   test("each language lists its writing patterns, in order, all relevant, described in English and German") {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
-    assertEquals(ids(Java), Vector("java-printed-values-joined"))
+    assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped"))
-    assertEquals(ids(SnapLanguage), Vector("snap-comments-dropped"))
+    assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
     all.flatMap(_.patterns).foreach { pattern =>
       assert(pattern.relevant, pattern)
       assertNotEquals(pattern.description.getInLanguage(German), pattern.description.getInLanguage(English), pattern.id)
     }
-    // Each pattern is a step of its writer, before the writing step.
+    // Each rewrite is a step of its writer, before the writing step; Java's writer reports its own changes.
     assertEquals(LanguageWriter.forLanguage(Python).get.written(English).steps.map(_.id.value),
       Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped", "be-to-python"))
+    assertEquals(LanguageWriter.forLanguage(Java).get.written(English).steps.map(_.id.value), Vector("be-to-java"))
   }
 
   test("a pattern without its subject changes nothing and reports nothing") {
-    val plain = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python).toBeExpression.expression
-    (JavaWritingPatterns.all ++ PythonWritingPatterns.all ++ SnapWritingPatterns.all).foreach { pattern =>
+    val python = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python)
+    val plain = python.toBeExpression.expression
+    (PythonWritingPatterns.all ++ SnapWritingPatterns.all).foreach { pattern =>
       val rewritten = pattern.rewrite(plain, English)
       assert(rewritten.expression eq plain, pattern.id)
       assertEquals(rewritten.changes, Vector.empty, pattern.id)
     }
+    assertEquals(applied(python, Java), Vector.empty, "Java's writer reports nothing either")
   }
 
   test("java-printed-values-joined: Java joins printed values into one text, reported, and it stays one text") {
@@ -51,7 +53,7 @@ class WritingPatternsSpec extends FunSuite {
     val java = converted(python, Java)
     assertEquals(applied(python, Java),
       Vector("Java prints one value per call: the 2 printed values are written as one text joined with spaces and stay so."))
-    assert(java.orThrow.toString.contains("System.out.println((a + \" \") + \"b\");"), java.orThrow.toString)
+    assert(java.orThrow.toString.contains("System.out.println(a + \" \" + \"b\");"), java.orThrow.toString)
     assertEquals(java.notices.map(_.message.getInLanguage(English)), applied(python, Java))
     assertEquals(applied(converted(java.orThrow, Python).orThrow, Java), Vector.empty, "read back, the program prints one text")
   }
@@ -67,12 +69,13 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
   }
 
-  test("snap-comments-dropped: Snap leaves each comment out, reported with its text") {
-    val python = ProgrammingState.fromRaw("# count to two\nprint(1)\nprint(2)\n", Python)
+  test("snap-comments-without-block: Snap leaves out each comment with no block after it, reported with its text") {
+    val python = ProgrammingState.fromRaw("# count to two\nprint(1)\nprint(2)\n# done\n", Python)
     assertEquals(applied(python, SnapLanguage),
-      Vector("Snap scripts have no comment statements: the comment \"count to two\" is not converted."))
+      Vector("Snap shows a comment on the block after it: the comment \"done\" has none and is not converted."))
     val snap = converted(python, SnapLanguage).orThrow
-    assert(!snap.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeSingleLineComment]), snap.toBeExpression)
+    assertEquals(snap.toBeExpression.expression.subtree.collect { case comment: BeSingleLineComment => comment.commentStr.getInLanguage(English).trim },
+      Vector("count to two"))
     assertEquals(snap.toBeExpression.programExecution.stdout, "1\n2\n")
   }
 

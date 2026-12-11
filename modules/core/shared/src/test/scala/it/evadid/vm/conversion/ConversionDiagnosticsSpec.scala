@@ -68,15 +68,19 @@ class ConversionDiagnosticsSpec extends FunSuite {
   test("each frontend lists its patterns per layer in the order they apply") {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
-        "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
+        "java-redundant-parentheses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
       PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
-      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for")))
+      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
+      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "java-counting-loop-bound",
+        "java-widening-cast-left-out", "java-whole-division-written-otherwise")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
-      Vector("python-augmented-assignment", "python-comparison-chain", "python-remove-main-guard", "python-print-to-error-stream"))
+      Vector("python-augmented-assignment", "python-comparison-chain", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream"))
     assertEquals(ProgrammingStateConverter.readingPatterns(SnapLanguage).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("snap-variable-getter"),
-      PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-unsupported-block"),
-      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-snap", "neutral-while-to-counting-for")))
+      PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-comparison-chain",
+        "snap-unsupported-block"),
+      PipelineLayer.LanguageIndependent -> Vector("snap-green-flag-scripts-in-order", "intrinsics-read-snap", "neutral-while-to-counting-for"),
+      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out")))
   }
 
   test("every pattern declares whether its change is relevant: all but those whose source looks the same written back") {
@@ -85,14 +89,14 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(relevance, Map(
       "java-compound-assignment" -> true, "java-increment" -> true, "java-array-brackets-after-name" -> true,
       "java-lift-nested-methods" -> true, "java-move-main-methods-to-global-code" -> false,
-      "java-text-comparisons-to-operators" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
+      "java-redundant-parentheses-left-out" -> true, "java-text-comparisons-to-operators" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
       "intrinsics-read-java" -> true,
-      "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-remove-main-guard" -> true,
+      "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
       "intrinsics-read-python" -> true,
-      "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true,
-      "snap-unsupported-block" -> true, "intrinsics-read-snap" -> true,
-      "neutral-while-to-counting-for" -> true))
+      "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true, "snap-comparison-chain" -> true,
+      "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
+      "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
       ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))

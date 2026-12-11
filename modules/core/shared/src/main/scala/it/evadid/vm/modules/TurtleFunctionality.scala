@@ -118,5 +118,5 @@ object TurtleFunctionality {
   private val byName: Map[String, TurtleOperation] = operations.map(operation => operation.name -> operation).toMap
 
   /** The operation of a library method. */
-  def operationOf(method: BeDefineFunction): TurtleOperation = byName(method.functionTypeInfo.displayName.universalInterpretation())
+  def operationOf(method: BeDefineFunction): TurtleOperation = byName(method.universalName)
 }

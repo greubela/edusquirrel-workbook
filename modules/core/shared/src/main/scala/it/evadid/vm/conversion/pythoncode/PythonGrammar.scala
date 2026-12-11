@@ -488,7 +488,7 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
       (COMMA ~~ SPACES.? ~~ listItems).?.map(Right(_)))).? ~~ SPACES.? ~~ RPAR)).map {
         case (range, None) => PythonTuple[Parsed](range, Vector.empty)
         case (range, Some((element, Left(clauses)))) => PythonComprehension[Parsed](range, PythonComprehensionKind.Generator, element, None, clauses)
-        case (_, Some((head, Right(None)))) => head
+        case (range, Some((head, Right(None)))) => PythonParenthesized[Parsed](range, head)
         case (range, Some((head, Right(Some(rest))))) => PythonTuple[Parsed](range, (head +: rest).toVector)
       }
 

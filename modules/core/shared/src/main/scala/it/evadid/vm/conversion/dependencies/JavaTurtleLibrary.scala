@@ -26,7 +26,7 @@ private[vm] object JavaTurtleLibrary {
   /** Statements for the turtle methods that move or turn; the others only change settings. */
   private def body(method: BeDefineFunction): String = {
     val inputs = method.inputs.map(_.name.getNameIn(English, NamingStyle.CamelCase))
-    method.functionTypeInfo.displayName.universalInterpretation() match {
+    method.universalName match {
       case "forward" => s"move(${inputs.head});"
       case "backward" => s"move(-${inputs.head});"
       case "left" => s"heading += ${inputs.head};"

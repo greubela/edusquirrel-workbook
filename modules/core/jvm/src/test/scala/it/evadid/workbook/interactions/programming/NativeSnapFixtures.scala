@@ -51,7 +51,10 @@ object NativeSnapFixtures {
       "    public static void main(String[] args) {\n        koch(twice(count) * size, 1);\n    }\n}\n"),
     // A block's own variables keep their types as lines of its header, under the signature.
     "py-local-types" -> ProgrammingState.fromRaw("def spiral(size: int, turns: int):\n    step: int = size * 2\n" +
-      "    done: bool = False\n    for k in range(turns):\n        forward(step + k)\n    done = True\n\nspiral(5, 3)\n", Python, KnownDependencies.libraries))
+      "    done: bool = False\n    for k in range(turns):\n        forward(step + k)\n    done = True\n\nspiral(5, 3)\n", Python, KnownDependencies.libraries),
+    // Comments on blocks and locals declared without a value, which are script variables where they stand.
+    "py-comments-locals" -> ProgrammingState.fromRaw("def side(n: int):\n    # one side\n    k: int\n    k = n\n    forward(abs(-k))\n" +
+      "    right(90)\n\ndef main():\n    # four sides\n    m: int\n    m = 7 // 2\n    side(m)\n\nmain()\n", Python, KnownDependencies.libraries))
 
   def read(name: String): String = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
   def all: Vector[String] = {

@@ -22,7 +22,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
   * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
   */
 private[conversion] object ParsedTypeInference {
-  private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "quotient", "**")
+  private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "**")
   private val logic = Set("<", "<=", ">", ">=", "==", "!=", "and", "or", "&&", "||", "not", "!")
 
   def infer(program: NeutralProgram): NeutralProgram = {
@@ -158,7 +158,7 @@ private[conversion] object ParsedTypeInference {
         (typeOf(left, locals, functions), typeOf(right, locals, functions)) match {
           case (Some(a), Some(b)) if isNumber(a) && isNumber(b) =>
             Some(if a == NeutralType.Integer && b == NeutralType.Integer &&
-              !Set(NeutralOperator.Divide, NeutralOperator.Quotient)(operator) &&
+              operator != NeutralOperator.Divide &&
               (operator != NeutralOperator.Power || E.wholeNumber(right).exists(_ >= 0)) then NeutralType.Integer else NeutralType.Numeric)
           case (Some(NeutralType.Text), _) | (_, Some(NeutralType.Text)) if operator == NeutralOperator.Plus => Some(NeutralType.Text)
           case _ => None
@@ -233,8 +233,8 @@ private[conversion] object ParsedTypeInference {
     case S.DeleteIndex(receiver, index, _) => Seq(receiver, index).flatMap(subexpressions)
     case S.If(condition, thenBody, elseBody, _) => subexpressions(condition) ++ expressionsIn(thenBody, nested) ++ expressionsIn(elseBody, nested)
     case S.While(condition, body, _) => subexpressions(condition) ++ expressionsIn(body, nested)
-    case S.Repeat(times, body, _) => subexpressions(times) ++ expressionsIn(body, nested)
-    case S.For(_, start, end, body, _, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
+    case S.Repeat(times, body, _, _) => subexpressions(times) ++ expressionsIn(body, nested)
+    case S.For(_, start, end, body, _, _, _, _) => subexpressions(start) ++ subexpressions(end) ++ expressionsIn(body, nested)
     case S.ForEach(_, collection, body, _) => subexpressions(collection) ++ expressionsIn(body, nested)
     case S.Return(value, _) => value.toSeq.flatMap(subexpressions)
     case S.Evaluate(value, _) => subexpressions(value)
@@ -263,8 +263,8 @@ private[conversion] object ParsedTypeInference {
   private def bodies(statement: NeutralStatement): Seq[Seq[NeutralStatement]] = statement match {
     case S.If(_, thenBody, elseBody, _) => Seq(thenBody, elseBody)
     case S.While(_, body, _) => Seq(body)
-    case S.Repeat(_, body, _) => Seq(body)
-    case S.For(_, _, _, body, _, _, _) => Seq(body)
+    case S.Repeat(_, body, _, _) => Seq(body)
+    case S.For(_, _, _, body, _, _, _, _) => Seq(body)
     case S.ForEach(_, _, body, _) => Seq(body)
     case _ => Nil
   }

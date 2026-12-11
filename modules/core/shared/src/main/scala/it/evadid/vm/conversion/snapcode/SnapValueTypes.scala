@@ -34,6 +34,8 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
     }
     case E.ListOperation(NeutralListOperation.Length, _, _, _) => BeDataType.Int
     case E.ListOperation(NeutralListOperation.Slice, list, _, _) => static(list)
+    // A join: `+` with a text joins text.
+    case E.Binary(NeutralOperator.Plus, left, right) if static(left) == BeDataType.String || static(right) == BeDataType.String => BeDataType.String
     case _ => BeDataType.AnyType
   }
 
@@ -42,6 +44,7 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
     case E.Binary(operator, _, _) if arithmetic(operator) => BeDataType.Numeric
     case E.Binary(operator, _, _) if logic(operator) => BeDataType.Boolean
     case E.Unary(NeutralOperator.Not, _) => BeDataType.Boolean
+    case E.Unary(NeutralOperator.Minus, _) => BeDataType.Numeric
     case other => static(other)
   }
 
@@ -53,12 +56,15 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
   }
 
   /** Whether Snap computes `value` as a whole number: whole literals, `int` variables, the loop `counters` with whole
-    * bounds, truncations, and sums, differences, products and remainders of whole numbers.
+    * bounds, truncations, and negations, absolute values, sums, differences, products, floor quotients and remainders of
+    * whole numbers.
     */
   def isWholeNumber(value: NeutralExpression, counters: Set[String]): Boolean = value match {
     case E.Literal(raw) => raw.trim.toIntOption.isDefined
     case E.Name(name) => counters(key(name)) || variable(name) == BeDataType.Int
     case E.Call(Seq("int"), Seq(_)) => true
+    case E.Unary(NeutralOperator.Minus, operand) => isWholeNumber(operand, counters)
+    case E.Call(Seq("abs"), Seq(operand)) => isWholeNumber(operand, counters)
     case E.Binary(operator, left, right) if wholeArithmetic(operator) => isWholeNumber(left, counters) && isWholeNumber(right, counters)
     case other => static(other) == BeDataType.Int
   }
@@ -71,11 +77,12 @@ object SnapValueTypes {
   val numbers: Set[BeDataType] = Set(BeDataType.Int, BeDataType.Numeric)
 
   private val arithmeticOperators: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times,
-    NeutralOperator.Divide, NeutralOperator.FloorDivide, NeutralOperator.Remainder, NeutralOperator.Fmod, NeutralOperator.Quotient,
+    NeutralOperator.Divide, NeutralOperator.FloorDivide, NeutralOperator.Remainder, NeutralOperator.Fmod,
     NeutralOperator.Power)
   private val logicOperators: Set[NeutralOperator] = Set(NeutralOperator.Less, NeutralOperator.LessEqual, NeutralOperator.Greater,
     NeutralOperator.GreaterEqual, NeutralOperator.Equal, NeutralOperator.NotEqual, NeutralOperator.And, NeutralOperator.Or)
-  private val wholeArithmetic: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times, NeutralOperator.Fmod)
+  private val wholeArithmetic: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times, NeutralOperator.Fmod,
+    NeutralOperator.FloorDivide)
 
   def arithmetic(operator: NeutralOperator): Boolean = arithmeticOperators(operator)
   def logic(operator: NeutralOperator): Boolean = logicOperators(operator)

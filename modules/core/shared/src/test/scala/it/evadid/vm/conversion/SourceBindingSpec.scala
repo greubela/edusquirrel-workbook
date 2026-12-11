@@ -32,7 +32,7 @@ class SourceBindingSpec extends FunSuite {
       val bound = ReadText.python(text).orThrow.sourceFunctions
       pythonFunctions(text).map(function => bound.get(function.span))
     }
-    assertEquals(definitions("def main():\n    forward(10)\nmain()\n").map(_.map(_.functionTypeInfo.displayName.universalInterpretation())),
+    assertEquals(definitions("def main():\n    forward(10)\nmain()\n").map(_.map(_.universalName)),
       Vector(Some(it.evadid.vm.naming.BeEntityName.fromCodeString("main").universalInterpretation())))
     assertEquals(definitions("def main():\n    pass\nmain()\n"), Vector(None), "an empty main starts nothing and is dropped")
   }

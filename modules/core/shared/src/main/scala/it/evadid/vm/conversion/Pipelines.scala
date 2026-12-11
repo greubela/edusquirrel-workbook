@@ -267,8 +267,17 @@ private[conversion] object Pipelines {
     case parts =>
       val program = ParsedProgramBuilder.bindParts(parts.map((language, program) => ParsedProgramBuilder(language) -> program),
         read.dependencies, readsSnap = parts.exists(_._1 == AppLanguage.SnapLanguage)).bound
+      // A call that nothing defines is kept as written; converting keeps it, but no language can run it. Unsupported or
+      // unreadable code, which converting refuses with its own reason, may be what defines it.
+      val incomplete = program.program.subtree.exists {
+        case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => true
+        case _ => false
+      }
       StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
-        program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries))
+        program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
+        program.patternReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(PipelineMessage(
+          s"The program calls $name, which neither it nor its libraries define: the call is kept as written.",
+          s"Das Programm ruft $name auf, das weder es selbst noch seine Bibliotheken definieren: Der Aufruf bleibt, wie er geschrieben ist."))))
   })
 
   /** Layer 5 of a program at the language-independent layer, the one route after the merge ([[rawToBe]]) and after
@@ -317,7 +326,8 @@ private[conversion] object Pipelines {
     * language-independent layer ([[neutralReading]]), each layer's in the order they apply.
     */
   def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] =
-    LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns)
+    LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns :+
+      LayerPatterns(PipelineLayer.BeExpression, ParsedProgramBuilder.patterns(language)))
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[TextBasedProgramModule], NeutralProgram])] =

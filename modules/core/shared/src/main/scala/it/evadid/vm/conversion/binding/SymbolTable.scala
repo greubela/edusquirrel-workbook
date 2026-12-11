@@ -10,7 +10,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.SystemFunctionality
-import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{PatternInfo, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 
@@ -112,6 +112,7 @@ private[conversion] object SymbolTable {
     * @param sources               where built definitions and placeholders came from in the source
     * @param overloaded            declared functions of one name and several numbers of parameters: a call binds to the
     *                              one of its number of arguments ([[resolveFunction]])
+    * @param result                the type the function whose body is read returns, if any
     */
   final case class ParseContext(
       structures: CurrentlyKnownStructures,
@@ -125,7 +126,8 @@ private[conversion] object SymbolTable {
       dependencies: Set[BeDependency],
       sources: ParsedSources,
       readsSnap: Boolean = false,
-      overloaded: Set[String] = Set.empty) {
+      overloaded: Set[String] = Set.empty,
+      result: Option[BeDataType] = None) {
 
     /** A fresh context on what this one knows so far, with the same declared names, dependencies and recorded
       * sources, e.g. for a class or method body.
@@ -216,7 +218,10 @@ private[conversion] object SymbolTable {
         else functionsByName.get(name).map(_ -> this).getOrElse {
           val function = newFunction(name, arity)
           val missing = Option.unless(hasSourceBinding(name))(missingLibrary(name)).flatten
-          (function, copy(functionsByName = functionsByName.updated(name, function)).withSources(sources => missing.fold(sources)(sources.missing)))
+          // Neither the source nor a library (one it depends on or not) defines the name: the call stays as written.
+          val undefined = !hasSourceBinding(name) && missing.isEmpty && libraryNamed(name).isEmpty
+          (function, copy(functionsByName = functionsByName.updated(name, function)).withSources(sources =>
+            if undefined then sources.undefined(name) else missing.fold(sources)(sources.missing)))
         }
       // print/println accepts zero or several arguments; one call must not fix later calls' arity.
       resolved.intrinsic match {
@@ -230,14 +235,16 @@ private[conversion] object SymbolTable {
       * program does not depend on stays the written, undefined name.
       */
     private def newFunction(name: String, arity: Int): BeDefineFunction = {
-      val named = Option.unless(hasSourceBinding(name))(IntrinsicSpellings.named(name)).flatten
-        .filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
+      val named = Option.unless(hasSourceBinding(name))(libraryNamed(name)).flatten
       named.flatMap(_.definition).map { method =>
         // Preserve the class signature while binding only the arguments supplied by this call.
         if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
       }.getOrElse(BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
         BeDefineFunction.functionInfo(named.fold(BeEntityName.fromCodeString(name))(_.name)), named.flatMap(_.intrinsic)))
     }
+
+    /** The intrinsic a call of `name` binds to by name, from a library the program depends on. */
+    private def libraryNamed(name: String) = IntrinsicSpellings.named(name).filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
 
     /** The library a call of `name` would bind to if the program depended on it, when it does not. */
     private def missingLibrary(name: String): Option[BeDependency] = {
@@ -357,21 +364,31 @@ private[conversion] object SymbolTable {
   /** What binding recorded about the source: where built definitions and parts came from (functions by the span
     * of their declaration; placeholders, unsupported or unreadable code, and each statement and field value read from a
     * text, by identity, for located diagnostics and notes), and the libraries the program calls without depending on them
-    * (their calls are part of its unknown dependency).
+    * (their calls are part of its unknown dependency), the functions it calls that neither it nor a library defines, and
+    * the patterns binding applied, at the statements they changed (`pending` until that statement is built; those never
+    * located stay there).
     */
   final case class ParsedSources(functions: Map[SourceSpan, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], SourceSpan],
-      missingLibraries: Set[BeDependency] = Set.empty) {
+      missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty,
+      applied: Vector[(PatternInfo, SourceSpan)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
     /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
       * locates it where reading knows one (a placeholder the statement is need not be another warning).
       */
-    def statement(value: BeExpression, origin: SourceSpan): ParsedSources = value match {
-      case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => this
-      case _ if origins.contains(SourceIdentity(value)) => this
-      case _ => this.origin(value, origin)
+    def statement(value: BeExpression, origin: SourceSpan): ParsedSources = {
+      val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty)
+      value match {
+        case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => located
+        case _ if origins.contains(SourceIdentity(value)) => located
+        case _ => located.origin(value, origin)
+      }
     }
+    /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */
+    def applying(pattern: PatternInfo): ParsedSources = copy(pending = pending :+ pattern)
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
+    def undefined(function: String): ParsedSources =
+      if undefinedFunctions.contains(function) then this else copy(undefinedFunctions = undefinedFunctions :+ function)
   }
 
   object ParsedSources {

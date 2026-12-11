@@ -104,7 +104,7 @@ private[conversion] object IntrinsicMeanings {
     val (theme, meaning) = of(intrinsic)
     val detailed = intrinsic match {
       case Turtle =>
-        val command = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+        val command = call.funcDef.universalName
         PipelineMessage(s"turtle command $command", s"Turtle-Befehl $command")
       case ListFilled => call.arguments.headOption.flatMap(length => scala.util.Try(
           it.evadid.vm.conversion.ProgrammingStateConverter.fragment(length, language)).toOption).filter(_.nonEmpty)

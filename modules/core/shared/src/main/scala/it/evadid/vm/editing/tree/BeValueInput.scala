@@ -118,8 +118,8 @@ object BeValueInput {
   private def bound(expression: BeExpression, defined: Seq[BeDefineFunction]): BeExpression = expression match {
     case call: BeFunctionCall =>
       val arguments = call.arguments.map(bound(_, defined))
-      val name = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
-      defined.find(definition => definition.functionTypeInfo.displayName.universalInterpretation() == name &&
+      val name = call.funcDef.universalName
+      defined.find(definition => definition.universalName == name &&
           definition.inputs.size == arguments.size && !call.isOperator)
         .map(definition => BeFunctionCall.fromDefinition(definition, definition.inputs.zip(arguments).toMap))
         .getOrElse(call.copy(parameterValueMap = call.funcDef.inputs.zip(arguments).toMap))

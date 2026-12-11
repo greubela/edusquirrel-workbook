@@ -111,6 +111,7 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
       case PythonName(span, name) => PythonName(span, name)
       case PythonList(span, values) => PythonList(span, items(values, PythonUnsupported.unpackingItems))
       case PythonTuple(span, values) => PythonTuple(span, items(values, PythonUnsupported.unpackingItems))
+      case PythonParenthesized(_, inner) => expression(inner)
       case PythonSet(span, values) => PythonSet(span, items(values, PythonUnsupported.unpackingItems))
       case PythonDict(span, entries, unpacked) => PythonDict(span, entries.map((key, item) => (expression(key), expression(item))), unpacked.map(expression))
       case PythonAttribute(span, receiver, name) => PythonAttribute(span, expression(receiver), name)

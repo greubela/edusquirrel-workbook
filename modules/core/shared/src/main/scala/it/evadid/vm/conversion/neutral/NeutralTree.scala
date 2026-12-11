@@ -19,8 +19,8 @@ private[conversion] object NeutralTree {
     case S.DeleteIndex(receiver, index, _) => Seq(receiver, index)
     case S.If(condition, thenBody, elseBody, _) => (condition +: thenBody) ++ elseBody
     case S.While(condition, body, _) => condition +: body
-    case S.Repeat(times, body, _) => times +: body
-    case S.For(_, start, end, body, _, _, _) => Seq(start, end) ++ body
+    case S.Repeat(times, body, _, _) => times +: body
+    case S.For(_, start, end, body, _, _, _, _) => Seq(start, end) ++ body
     case S.ForEach(_, collection, body, _) => collection +: body
     case S.Return(value, _) => value.toSeq
     case S.Evaluate(value, _) => Seq(value)
@@ -59,7 +59,7 @@ private[conversion] object NeutralTree {
       case E.Name(name) => Set(name)
       case S.Declare(name, _, _, _) => Set(name)
       case S.Assign(name, _, _, _) => Set(name)
-      case S.For(variable, _, _, _, _, _, _) => Set(variable)
+      case S.For(variable, _, _, _, _, _, _, _) => Set(variable)
       case S.ForEach(variable, _, _, _) => Set(variable)
       case S.Global(globals) => globals.toSet
       case definition: S.FunctionDef => definition.parameters.map(_.name).toSet
@@ -72,7 +72,7 @@ private[conversion] object NeutralTree {
   def occurrences(node: NeutralElement, name: String): Int = {
     val own = node match {
       case E.Name(`name`) | S.Declare(`name`, _, _, _) | S.Assign(`name`, _, _, _) => 1
-      case S.For(`name`, _, _, _, _, _, _) => 1
+      case S.For(`name`, _, _, _, _, _, _, _) => 1
       case S.ForEach(`name`, _, _, _) => 1
       case S.Global(globals) => globals.count(_ == name)
       case definition: S.FunctionDef => definition.parameters.count(_.name == name)

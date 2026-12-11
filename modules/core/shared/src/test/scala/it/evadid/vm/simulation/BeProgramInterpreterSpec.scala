@@ -41,7 +41,7 @@ class BeProgramInterpreterSpec extends FunSuite {
       |}""".stripMargin)
     val expression = source.toBeExpression
     val calls = expression.expression.moduleCalls(BeModules.System)
-    assertEquals(calls.map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()).toList,
+    assertEquals(calls.map(_.funcDef.universalName).toList,
       List("printToOut", "printToErr", "printToErr"))
     assert(calls.forall(_.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod]))
     assertEquals(expression.programExecution.stdout, "out\n")

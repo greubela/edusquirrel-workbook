@@ -102,7 +102,7 @@ object BeProgramInterpreter {
       }
       if !computable || !literalInputs then folded
       else scala.util.Try(eval(folded, State.initial(folded))).toOption.map {
-        case Value.Num(number) if folded.isOperator && booleanOperators(SnapControlFlow.operatorSymbol(folded)) =>
+        case Value.Num(number) if folded.operatorSymbol.exists(booleanOperators) =>
           BeUseValue(BeDataValueLiteral(if number != 0 then "True" else "False"), None)
         case Value.Num(number) if number.isNaN || number.isInfinite => folded
         case Value.Num(number) => BeUseValue(BeDataValueLiteral(text(Value.Num(number))), None)
@@ -206,7 +206,7 @@ object BeProgramInterpreter {
     def callEntry(name: String, arguments: Seq[ProgramArgument], initial: State): State = {
       val wanted = BeEntityName.fromCodeString(name).universalInterpretation()
       // Of overloads, the one of as many parameters as the test passes values.
-      val named = initial.defs.values.filter(_.functionTypeInfo.displayName.universalInterpretation() == wanted)
+      val named = initial.defs.values.filter(_.universalName == wanted)
       val definition = named.find(_.inputs.size == arguments.size).orElse(named.headOption)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
       if definition.inputs.size != arguments.size then
@@ -498,7 +498,7 @@ object BeProgramInterpreter {
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
           case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, state)
-          case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.functionTypeInfo.displayName.universalInterpretation()}")
+          case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.universalName}")
         }
       }
     }
@@ -532,9 +532,8 @@ object BeProgramInterpreter {
     private def resolveCalls(expression: BeExpression, state: State): (BeExpression, State) =
       if state.status != TurtleExecutionStatus.Completed then (expression, state)
       else expression match {
-        case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 &&
-            Set("and", "or")(SnapControlFlow.operatorSymbol(call)) =>
-          val isAnd = SnapControlFlow.operatorSymbol(call) == "and"
+        case call: BeFunctionCall if call.arguments.size == 2 && call.operatorSymbol.exists(Set("and", "or")) =>
+          val isAnd = call.operatorSymbol.contains("and")
           val (left, afterLeft) = resolveCalls(call.arguments.head, state.observeCall(call.funcDef))
           val leftTrue = evalBool(left, afterLeft)
           if leftTrue != isAnd then (literal(truth(leftTrue), BeDataType.Boolean), afterLeft)
@@ -745,7 +744,7 @@ object BeProgramInterpreter {
     Set(BeIntrinsic.TextLength, BeIntrinsic.Pi, BeIntrinsic.Random, BeIntrinsic.RandomInteger)
 
   private def evalOperator(call: BeFunctionCall, state: State): Value = {
-    val op = SnapControlFlow.operatorSymbol(call)
+    val op = call.funcDef.universalName
     val values = call.arguments.map(eval(_, state))
     def isText = values.exists(_.isInstanceOf[Value.Text])
     op match
@@ -825,7 +824,6 @@ object BeProgramInterpreter {
       case "/" =>
         val denom = args.drop(1).headOption.getOrElse(1.0)
         if denom == 0 then throw ArithmeticException("Division by zero.") else args.headOption.getOrElse(0.0) / denom
-      case "quotient" => args.head / args(1)
       case "fmod" =>
         if args(1) == 0 then throw ArithmeticException("Remainder by zero.") else args.head % args(1)
       case "%" =>

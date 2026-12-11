@@ -70,11 +70,11 @@ private[conversion] object EntryFunction {
     else program.startSequence.fold(program) { sequence =>
       val replaced = first.map(_.universalInterpretation()).toSet
       val started = sequence.body.collect {
-        case definition: BeDefineFunction if definition.functionTypeInfo.displayName.universalInterpretation() == start.universalInterpretation() => definition
+        case definition: BeDefineFunction if definition.universalName == start.universalInterpretation() => definition
       }.lastOption
       val rest = sequence.body.filterNot {
         case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && call.arguments.isEmpty &&
-          replaced(call.funcDef.functionTypeInfo.displayName.universalInterpretation())
+          replaced(call.funcDef.universalName)
         case _ => false
       }
       BeStartProgram(Some(sequence.copy(body = rest ++ started.map(BeFunctionCall.fromDefinition(_, Map.empty)))))

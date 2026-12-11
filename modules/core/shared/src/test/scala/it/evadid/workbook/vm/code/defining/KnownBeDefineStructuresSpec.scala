@@ -14,7 +14,7 @@ class KnownBeDefineStructuresSpec extends FunSuite {
   test("known definition cache returns all function overloads associated with an entity name") {
     val plusDefinitions = functionsNamed("+")
     assert(plusDefinitions.size >= 5)
-    assert(plusDefinitions.forall(_.functionTypeInfo.displayName.universalInterpretation() == "+"))
+    assert(plusDefinitions.forall(_.universalName == "+"))
   }
 
   test("operator definitions are actual BeDefineFunctions with multiple typed alternatives") {
@@ -38,7 +38,7 @@ class KnownBeDefineStructuresSpec extends FunSuite {
       "forward", "backward", "left", "right", "pen_up", "pen_down", "circle", "goto", "setheading", "speed", "color", "pensize",
       "home"
     )
-    val actualMethodNames = turtleClass.methods.map(_.functionTypeInfo.displayName.universalInterpretation()).toSet
+    val actualMethodNames = turtleClass.methods.map(_.universalName).toSet
 
     assert(expectedMethodNames.subsetOf(actualMethodNames))
     assert(turtleClass.methods.nonEmpty)
@@ -48,18 +48,18 @@ class KnownBeDefineStructuresSpec extends FunSuite {
     turtleClass.methods.foreach { method =>
       assertEquals(method.functionTypeInfo.isMethodInClass.map(_.name.universalInterpretation()), Some(turtleClass.name.universalInterpretation()))
       assert(method.functionTypeInfo.isNamed.nonEmpty)
-      assert(method.functionTypeInfo.displayName.universalInterpretation().nonEmpty)
+      assert(method.universalName.nonEmpty)
       assert(method.outputs.nonEmpty)
       assertEquals(method.outputs.map(_.variableType), Some(BeDataType.Unit))
       assert(KnownBeDefineStructures.methods.contains(method))
       assert(!KnownBeDefineStructures.functions.contains(method))
-      assert(KnownBeDefineStructures.byName(method.functionTypeInfo.displayName.universalInterpretation()).contains(method))
+      assert(KnownBeDefineStructures.byName(method.universalName).contains(method))
     }
   }
 
   test("turtle method parameter definitions preserve expected names and types") {
     val methodsByName = turtleClass.methods
-      .map(method => method.functionTypeInfo.displayName.universalInterpretation() -> method)
+      .map(method => method.universalName -> method)
       .toMap
 
     assertEquals(methodsByName("forward").inputs.map(_.name.universalInterpretation()), List("distance"))
@@ -73,7 +73,7 @@ class KnownBeDefineStructuresSpec extends FunSuite {
   }
 
   test("standalone builtin functions are fully named and separate from turtle methods") {
-    val builtinNames = KnownBeDefineStructures.functions.map(_.functionTypeInfo.displayName.universalInterpretation()).toSet
+    val builtinNames = KnownBeDefineStructures.functions.map(_.universalName).toSet
 
     assert(builtinNames.contains("str"))
     assert(builtinNames.contains("print"))
@@ -81,15 +81,15 @@ class KnownBeDefineStructuresSpec extends FunSuite {
     KnownBeDefineStructures.functions.foreach { function =>
       assert(function.functionTypeInfo.isMethodInClass.isEmpty)
       assert(function.functionTypeInfo.isNamed.nonEmpty)
-      assert(function.functionTypeInfo.displayName.universalInterpretation().nonEmpty)
+      assert(function.universalName.nonEmpty)
       assert(function.outputs.nonEmpty)
-      assert(KnownBeDefineStructures.byName(function.functionTypeInfo.displayName.universalInterpretation()).contains(function))
+      assert(KnownBeDefineStructures.byName(function.universalName).contains(function))
     }
   }
 
   test("operator overloads keep names, parameters, outputs, and lookup coverage") {
     KnownBeDefineStructures.operators.foreach { operator =>
-      val name = operator.functionTypeInfo.displayName.universalInterpretation()
+      val name = operator.universalName
 
       assert(name.nonEmpty)
       assert(operator.functionTypeInfo.isNamed.nonEmpty)
@@ -113,7 +113,7 @@ class KnownBeDefineStructuresSpec extends FunSuite {
   test("the offered Turtle dependency contains only real Python turtle commands") {
     val pythonApi = Set("forward", "backward", "left", "right", "penup", "pendown", "circle", "goto",
       "setheading", "speed", "color", "pensize", "home", "setx", "sety", "dot", "showturtle", "hideturtle", "reset", "clear", "write")
-    val names = turtleClass.methods.map(_.functionTypeInfo.displayName.universalInterpretation()).map {
+    val names = turtleClass.methods.map(_.universalName).map {
       case "pen_up" => "penup"
       case "pen_down" => "pendown"
       case other => other

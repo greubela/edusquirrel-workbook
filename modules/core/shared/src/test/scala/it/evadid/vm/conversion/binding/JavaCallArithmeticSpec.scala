@@ -64,9 +64,9 @@ class JavaCallArithmeticSpec extends FunSuite {
     assert(!converted.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), converted.toString)
     Seq(converted, converted.toPythonState.toBeExpression).foreach { state =>
       val calls = state.expression.subtree.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
-      assert(calls.exists(call => call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "amount" &&
+      assert(calls.exists(call => call.funcDef.universalName == "amount" &&
         call.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.InstanceMethod]))
-      assert(calls.exists(call => call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "unit" &&
+      assert(calls.exists(call => call.funcDef.universalName == "unit" &&
         call.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod]))
     }
   }
@@ -84,11 +84,11 @@ class JavaCallArithmeticSpec extends FunSuite {
     Seq(original, original.toPythonState.toBeExpression).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
       val calls = state.expression.subtree.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
-      val static = calls.filter(_.funcDef.functionTypeInfo.displayName.universalInterpretation() == "unit")
+      val static = calls.filter(_.funcDef.universalName == "unit")
       assertEquals(static.size, 1)
       assert(static.head.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod])
       assertEquals(static.head.funcDef.functionTypeInfo.isMethodInClass.map(_.name.universalInterpretation()), Some("box"))
-      val instance = calls.filter(_.funcDef.functionTypeInfo.displayName.universalInterpretation() == "amount")
+      val instance = calls.filter(_.funcDef.universalName == "amount")
       assertEquals(instance.size, 1)
       assert(instance.head.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.InstanceMethod])
     }

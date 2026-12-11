@@ -55,43 +55,7 @@ object KnownDependencies {
   val squareRoot: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("sqrt"), Map(Python -> "from math import sqrt"))
   val random: BeDependency = BeDependency(BeEntityName.fromUniversalNameInParts("random"), Map(Python -> "from random import random"))
 
-  val ieeeDivide: BeDependency = BeDependency(BeEntityName.fromCodeString("ieeeDivide"), Map(Python ->
-    """def ieee_divide(value, divisor):
-      |    import math
-      |    if divisor != 0:
-      |        return value / divisor
-      |    if value == 0 or math.isnan(value):
-      |        return math.nan
-      |    return math.copysign(math.inf, math.copysign(1.0, value) * math.copysign(1.0, divisor))""".stripMargin))
-
   val signedRemainderImport: BeDependency = BeDependency(BeEntityName.fromCodeString("math"), Map(Python -> "import math"))
-
-  /** Java's arithmetic helper class ([[OperatorIntrinsics.javaArithmeticHelper]]). */
-  val modulo: BeDependency = BeDependency(BeEntityName.fromCodeString("WorkbookMath"), Map(Java ->
-    """class WorkbookMath {
-      |    static double divide(double value, double divisor) {
-      |        if (divisor == 0) throw new ArithmeticException("Division by zero.");
-      |        return value / divisor;
-      |    }
-      |    static double floorDivide(double value, double divisor) {
-      |        double rest = signedRemainder(value, divisor);
-      |        double quotient = (value - rest) / divisor;
-      |        if (rest != 0 && (rest < 0) != (divisor < 0)) quotient--;
-      |        if (quotient == 0) return Math.copySign(0.0, value / divisor);
-      |        double floor = Math.floor(quotient);
-      |        return quotient - floor > 0.5 ? floor + 1 : floor;
-      |    }
-      |    static double signedRemainder(double value, double divisor) {
-      |        if (divisor == 0) throw new ArithmeticException("Remainder by zero.");
-      |        return value % divisor;
-      |    }
-      |    static double modulo(double value, double divisor) {
-      |        if (divisor == 0) throw new ArithmeticException("Modulo by zero.");
-      |        double rest = value % divisor;
-      |        if (rest == 0) return Math.copySign(0.0, divisor);
-      |        return (rest < 0) == (divisor < 0) ? rest : rest + divisor;
-      |    }
-      |}""".stripMargin))
 
   val textSplit: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
     """class WorkbookText {
@@ -142,15 +106,14 @@ object KnownDependencies {
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Random", random, Seq(BeIntrinsic.Random), Seq("random"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
-    Entry("WorkbookMath", modulo),
-    Entry("IeeeDivide", ieeeDivide))
+    )
 
   private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency).orElse(entries.find(_.dependency == dependency))
 
   def providedByPythonModule(module: String): Option[BeDependency] = entries.find(_.pythonModules.contains(module)).map(_.dependency)
 
   /** `dependency`'s API in `language`, which class diagrams show: its stubs, or the classes it adds to a Java program
-    * itself (the generated `Turtle`, `Web`, `WorkbookMath`), whose code is at once their API and what an export writes.
+    * itself (the generated `Turtle`, `Web`, `WorkbookText`), whose code is at once their API and what an export writes.
     */
   def api(dependency: BeDependency, language: ProgrammingLanguage): Seq[LibraryStub] =
     entry(dependency).flatMap(_.stubs.get(language))
@@ -197,10 +160,9 @@ object KnownDependencies {
   /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators need. */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
-    val operators = calls.filter(_.isOperator).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()).toSet
+    val operators = calls.flatMap(_.operatorSymbol).toSet
     calledIn(expression) ++
-      Option.when(calls.exists(call => call.isOperator && OperatorIntrinsics.javaArithmeticHelper(call).isDefined))(modulo) ++ Option.when(operators("fmod"))(signedRemainderImport) ++
-      Option.when(operators("quotient"))(ieeeDivide)
+      Option.when(operators("fmod"))(signedRemainderImport)
   }
 
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =
@@ -223,7 +185,7 @@ object KnownDependencies {
       }
     })
 
-  /** The class `dependency`'s Java definition adds (`Turtle`, `Web`, `WorkbookMath`, …), named by the grammar's header
+  /** The class `dependency`'s Java definition adds (`Turtle`, `Web`, `WorkbookText`, …), named by the grammar's header
     * rule.
     */
   def javaClass(dependency: BeDependency): Option[String] =

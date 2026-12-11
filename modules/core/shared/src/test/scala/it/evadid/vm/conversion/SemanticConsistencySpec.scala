@@ -92,7 +92,7 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("print with several values joins them with spaces in Java, and Python converts non-text operands") {
     val python = ProgrammingState.fromRaw("x = 3\nprint(\"x is\", x)\n", Python, KnownDependencies.libraries)
-    assert(text(converted(python, Java)).contains("System.out.println((\"x is\" + \" \") + x);"), text(converted(python, Java)))
+    assert(text(converted(python, Java)).contains("System.out.println(\"x is\" + \" \" + x);"), text(converted(python, Java)))
     val fromJava = java("", "        double n = 3;\n        System.out.println(\"n=\" + n);")
     assert(text(converted(fromJava, Python)).contains("print(\"n=\" + str(n))"), text(converted(fromJava, Python)))
   }
@@ -129,13 +129,25 @@ class SemanticConsistencySpec extends FunSuite {
     assertEquals(text(converted(java("", "Turtle.forward(-7 % 3);"), Python)).linesIterator.count(line => line.startsWith("def ") && !line.startsWith("def main(")), 0)
   }
 
-  test("saved arithmetic and exported Python retain Java's signed rest and IEEE division at zero") {
-    val source = java("static void check(double d) { if (7.0 / d > 0) { Turtle.forward(1); } else { Turtle.forward(2); } " +
-      "if (0.0 / d != 0.0 / d) { Turtle.forward(3); } }", "check(0.0); check(-0.0); check(2.0); Turtle.forward(-7 % 3);")
+  test("saved arithmetic and exported Python retain Java's signed rest and decimal division") {
+    val source = java("static void check(double d) { Turtle.forward(7.0 / d); Turtle.forward(-7.5 % d); }", "check(2.0); Turtle.forward(-7 % 3);")
     val saved = upickle.default.read[ProgrammingState](upickle.default.write[ProgrammingState](source.toBeExpression))
     Seq(source, saved, converted(saved, Python), converted(saved, Java)).foreach { state =>
-      assertEquals(drawing(state), List(1.0, 3.0, 2.0, 3.0, 1.0, -1.0), state.toString)
+      assertEquals(drawing(state), List(3.5, -1.5, -1.0), state.toString)
     }
+  }
+
+  test("a decimal division or remainder stops at zero in Java as in Python, and computes alike otherwise") {
+    for op <- Seq("/", "%") do {
+      val source = java("static void check(double d) { Turtle.forward(7.0 " + op + " d); }", "check(0.0); Turtle.forward(99);")
+      Seq(source, converted(source, Python)).foreach { state =>
+        val run = state.toBeExpression.programExecution
+        assert(!run.completed && run.status.toString.contains("zero"), s"$op: ${run.status}")
+      }
+    }
+    val python = ProgrammingState.fromRaw("def f(a: float, b: float):\n    forward(a / b)\n    forward(a // b)\n    forward(a % b)\n\nf(7.5, 2.0)\n",
+      Python, KnownDependencies.libraries)
+    assertEquals(drawing(converted(python, Java)), drawing(python))
   }
 
   test("Python's floor division keeps decimal rounding and both division operators stop at zero") {

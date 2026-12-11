@@ -81,7 +81,6 @@ private[vm] object CoreLibrary {
       binaryOperatorDefinition("/", NumericType, NumericType, NumericType),
       binaryOperatorDefinition("//", NumericType, NumericType, NumericType),
       binaryOperatorDefinition("%", NumericType, NumericType, NumericType),
-      binaryOperatorDefinition("quotient", NumericType, NumericType, NumericType),
       binaryOperatorDefinition("fmod", NumericType, NumericType, NumericType),
       binaryOperatorDefinition("**", NumericType, NumericType, NumericType)
     )
@@ -159,10 +158,7 @@ private[vm] object CoreLibrary {
 
   /** Integer powers have a statically nonnegative whole exponent; other powers retain decimal semantics. */
   def specializedOperator(symbol: String, function: BeDefineFunction, arguments: Seq[BeExpression]): BeDefineFunction =
-    if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).exists {
-      case it.evadid.vm.code.usage.BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) => raw.toIntOption.exists(_ >= 0)
-      case _ => false
-    } then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
+    if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).flatMap(it.evadid.vm.code.usage.BeUseValue.wholeNumber).exists(_ >= 0) then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
       outputs = function.outputs.map(_.copy(variableType = BeDataType.Int))) else function
 
   /** Integer-preserving numeric functions keep the operand type, just as their real APIs do. */

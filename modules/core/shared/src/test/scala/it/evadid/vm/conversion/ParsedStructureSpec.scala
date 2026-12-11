@@ -126,14 +126,13 @@ class ParsedStructureSpec extends FunSuite {
         |        if (total > 12) {
         |            Turtle.forward(total - limit);
         |        } else {
-        |            Turtle.turnLeft(WorkbookMath.modulo(total, 4));
+        |            Turtle.turnLeft(((total % 4) + 4) % 4);
         |        }""".stripMargin)
     val expected = "[limit: num = 10.0; total: num = 0.0; def grow(value: num, factor: num) -> num [return ((value * factor) + 1)]; " +
       "while [(total < limit)] [total: num = grow(total, 2.0)]; " +
       "if [(total > 12)] [turtle.forward((total - limit))] else [turtle.left((total % 4))]]"
     assertEquals(outlineOf(python), expected)
-    val modulo = it.evadid.vm.conversion.dependencies.KnownDependencies.modulo.definition(Java).get
-    assertEquals(outlineOf(moduleJava(javaSource.toJavaCode + "\n" + modulo)), expected)
+    assertEquals(outlineOf(moduleJava(javaSource.toJavaCode)), expected)
   }
 
   test("Snap builds the same tree, its scene header keeping the variables' types") {
@@ -153,7 +152,7 @@ class ParsedStructureSpec extends FunSuite {
     val expected = "[a: num = 1.0; b: num = 2.0; c: num = 3.0; mix: num = ((a + (b * c)) - (a / (b - c))); power: num = (2.0 ** (3.0 ** 2.0)); " +
       "negated: num = (- (a ** 2.0)); logic: bool = (((not (a < b)) and (b < c)) or (c == a))]"
     assertEquals(outlineOf(python), expected)
-    assertEquals(outlineOf(javaSource), expected.replace("a / (b - c)", "a quotient (b - c)"))
+    assertEquals(outlineOf(javaSource), expected)
   }
 
   test("classes keep their attributes, constructor, methods and bound calls in both languages") {

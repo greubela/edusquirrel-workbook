@@ -89,17 +89,12 @@ class PythonGrammarSpec extends FunSuite {
       "PythonCall(PythonName(print) [PythonLiteral(Integer 1) PythonKeywordArgument(file PythonAttribute(PythonName(sys) stderr))])")
   }
 
-  test("parentheses group without a node of their own; a comma makes a tuple") {
-    assertEquals(shape(statement("(f(1))")), "PythonCall(PythonName(f) [PythonLiteral(Integer 1)])")
+  test("parentheses are read as written, for the Normalized patterns to report those left out; a comma makes a tuple") {
+    assertEquals(shape(statement("(f(1))")), "PythonParenthesized(PythonCall(PythonName(f) [PythonLiteral(Integer 1)]))")
     for source <- Seq("(f(1),)", "(f(1), g(2))", "((f(1)), g(2),)") do assert(statement(source).isInstanceOf[PythonTuple[?]], clue = source)
     assertEquals(shape(statement("(f(1)+g(2))*3")),
-      "PythonBinary(PythonBinary(PythonCall(PythonName(f) [PythonLiteral(Integer 1)]) Plus PythonCall(PythonName(g) [PythonLiteral(Integer 2)])) " +
+      "PythonBinary(PythonParenthesized(PythonBinary(PythonCall(PythonName(f) [PythonLiteral(Integer 1)]) Plus PythonCall(PythonName(g) [PythonLiteral(Integer 2)]))) " +
         "Times PythonLiteral(Integer 3))")
-    val condition = statement("if (java_turtle.compare(\"eq\", n[0], 0.0, True) == False):\n    pass").asInstanceOf[PythonIf[?]].condition
-    assertEquals(condition.asInstanceOf[PythonBinary[?]].operator, PythonBinaryOperator.Equal)
-    assert(condition.asInstanceOf[PythonBinary[?]].left.isInstanceOf[PythonCall[?]])
-    assertEquals(statement("while ((ready()) and (value() > 0)):\n    pass").asInstanceOf[PythonWhile[?]].condition.asInstanceOf[PythonBinary[?]].operator,
-      PythonBinaryOperator.And)
   }
 
   test("operators are enumerations; chained comparisons keep their chain") {

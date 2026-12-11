@@ -29,7 +29,7 @@ class OverloadedMethodsSpec extends FunSuite {
   /** The functions and methods the expression defines, as name and number of parameters. */
   private def defined(state: ProgrammingState): Vector[(String, Int)] = state.toBeExpression.expression.subtree.collect {
     case definition: BeDefineFunction if definition.functionTypeInfo.isNamed.nonEmpty =>
-      definition.functionTypeInfo.displayName.universalInterpretation() -> definition.inputs.size
+      definition.universalName -> definition.inputs.size
   }
 
   private val drawing =

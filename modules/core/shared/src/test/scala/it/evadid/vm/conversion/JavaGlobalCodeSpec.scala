@@ -90,7 +90,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateTextBased]).orThrow.map(_.owner.label),
       Vector("First", "Second"))
     assert(program(state).startSequence.get.body.exists {
-      case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == "main2"
+      case definition: BeDefineFunction => definition.universalName == "main2"
       case _ => false
     }, program(state).toString)
   }

@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog, SnapVocabulary}
 
-import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.*
@@ -13,7 +12,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 
@@ -69,14 +68,16 @@ object SnapControlFlow {
   def passiveOperand(value: BeExpression): Boolean = value match {
     case BeUseValue(_: BeDataValueLiteral | _: BeUseValueReference, _) => true
     case call: BeFunctionCall if isNumberWidening(call) => passiveOperand(call.arguments.head)
-    case call: BeFunctionCall if call.isOperator && OperatorToSnapReporter.contains(operatorSymbol(call)) =>
+    case call: BeFunctionCall if call.operatorSymbol.exists(OperatorToSnapReporter.contains) =>
       call.arguments.forall(passiveOperand)
     case _ => false
   }
 
-  private def supportedOperator(call: BeFunctionCall): Boolean =
-    OperatorToSnapReporter.contains(operatorSymbol(call)) || operatorSymbol(call) == "quotient" ||
-      (operatorSymbol(call) == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
+  private def supportedOperator(call: BeFunctionCall): Boolean = {
+    val symbol = call.funcDef.universalName
+    OperatorToSnapReporter.contains(symbol) || symbol == "//" ||
+      (symbol == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
+  }
 
   def topLevelStatements(expression: BeExpression): List[BeExpression] =
     expression match
@@ -103,6 +104,7 @@ object SnapControlFlow {
       case BeReturn(Some(value)) =>
         isSupportedArgument(value, userFunctions)
       case BeReturn(None) => true
+      case _: BeUseValue => true
       case ifElse: BeIfElse =>
         isSupportedConditionSequence(ifElse.condition, userFunctions) &&
           bodyHasSupported(ifElse.thenBody, userFunctions) &&
@@ -148,6 +150,8 @@ object SnapControlFlow {
         if isSupportedArgument(value, userFunctions) then None
         else Some("return ...")
       case BeReturn(None) => None
+      // A value standing alone: its reporter standing in the script (SnapReporters.renderStandingValue).
+      case _: BeUseValue => None
       case variable: BeDefineVariable =>
         variable.initValue.flatMap(value => describeUnsupportedStatement(BeAssignVariable(variable, value), userFunctions))
       case ifElse: BeIfElse =>
@@ -171,7 +175,7 @@ object SnapControlFlow {
         if BeProgram.isUnusedCode(defn) && (defn.inputs.nonEmpty || defn.outputs.exists(_.variableType != BeDataType.Unit)) then
           Some("unusedCode must have no parameters or return value")
         else if defn.outputs.isEmpty && returnsValue(defn.body) then
-          Some(s"${defn.functionTypeInfo.displayName.universalInterpretation()} returns a value but declares no result type")
+          Some(s"${defn.universalName} returns a value but declares no result type")
         else bodyProblems(defn.body, userFunctions)
       case seq: BeSequence =>
         bodyProblems(seq, userFunctions)
@@ -198,7 +202,7 @@ object SnapControlFlow {
         BeUseValue(BeDataValueLiteral("False"), None)
       case BeUseValue(BeDataValueLiteral("False"), _) =>
         BeUseValue(BeDataValueLiteral("True"), None)
-      case call: BeFunctionCall if isOperatorNamed(call, "not") =>
+      case call: BeFunctionCall if call.operatorSymbol.contains("not") =>
         call.parameterValueMap.values.headOption.getOrElse(BeExpression.pass)
       case other =>
         operatorCall("not", List(other))
@@ -263,9 +267,12 @@ object SnapControlFlow {
   def useVariable(variable: BeDefineVariable): BeUseValue =
     BeUseValue(BeUseValueReference(variable), Some(variable))
 
+  /** The amount of `x = x + amount` that Snap writes as `change x by amount`: a numeric addition only, as `change` adds
+    * numbers; a text join stays `set x to join x amount`.
+    */
   def changeVarAmount(assign: BeAssignVariable): Option[BeExpression] =
     assign.value match
-      case call: BeFunctionCall if isOperatorNamed(call, "+") =>
+      case call: BeFunctionCall if call.operatorSymbol.contains("+") && !isTextJoin(call) =>
         call.arguments match
           case List(BeUseValue(BeUseValueReference(referenced), _), amount)
             if variableName(referenced) == variableName(assign.target) && isSupportedValue(amount) =>
@@ -328,9 +335,6 @@ object SnapControlFlow {
     seen.order.toList.map(name => name -> seen.literals.get(name))
   }
 
-  def operatorSymbol(call: BeFunctionCall): String =
-    call.funcDef.functionTypeInfo.displayName.getNameIn(English, NamingStyle.SnakeCase).trim
-
   def operatorCall(symbol: String, args: List[BeExpression]): BeFunctionCall = {
     val params = args.indices.toList.map { idx =>
       BeDefineVariable(BeEntityName.fromCodeString(s"arg$idx"), BeDataType.AnyType)
@@ -345,7 +349,7 @@ object SnapControlFlow {
   }
 
   /** A `+` that joins text, which Snap writes as `join`. */
-  def isTextJoin(call: BeFunctionCall): Boolean = call.isOperator && operatorSymbol(call) == "+" && call.arguments.exists(isText)
+  def isTextJoin(call: BeFunctionCall): Boolean = call.operatorSymbol.contains("+") && call.arguments.exists(isText)
 
   def isText(value: BeExpression): Boolean = value.staticInformationExpression.staticType == BeDataType.String
 
@@ -354,23 +358,39 @@ object SnapControlFlow {
     */
   val RandomUpperBound: String = "0.9999999999999999"
 
-  /** `sqrt`, `random` and a whole-number truncation `int(x)` of a repeatable number: Snap shows the truncation as
+  /** `sqrt`, `abs`, `random` and a whole-number truncation `int(x)` of a repeatable number: Snap shows the truncation as
     * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.snapcode.SnapBlockLowering]] reads back.
     */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random, BeIntrinsic.RandomInteger, BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp)) || isTruncation(call)
+    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Absolute, BeIntrinsic.Random, BeIntrinsic.RandomInteger,
+      BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp)) || isTruncation(call)
 
+  /** A text's number truncates as well; a text literal does not, since a Snap slot shows `"4"` and `4` alike. */
   def isTruncation(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
-      call.arguments.head.staticInformationExpression.staticType != BeDataType.String
+      (call.arguments.head match {
+        case text @ BeUseValue(_: BeDataValueLiteral, _) => !isText(text)
+        case _ => true
+      })
 
   /** `str(value)`; Snap's `join` converts on its own. */
   def isToText(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
 
-  /** Snap numbers already include whole values; widening needs no visible block. */
+  /** Snap numbers already include whole values; widening needs no visible block where a typed slot or variable takes
+    * the value, as reading widens it again, only where the value is shown as text ([[shownWidening]]).
+    */
   def isNumberWidening(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
       Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType)
+
+  /** A widening whose value `shown` shows as text (printed, converted to text or joined): text shows a decimal's
+    * fraction (`3.0`), so Snap keeps it as a block.
+    */
+  def shownWidening(shown: BeFunctionCall, value: BeExpression): Boolean =
+    (SystemFunctionality.isOutput(shown.funcDef) || isToText(shown) || isTextJoin(shown)) && (value match {
+      case call: BeFunctionCall => isNumberWidening(call)
+      case _ => false
+    })
 
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
   private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend, BeIntrinsic.ListRemoveAt, BeIntrinsic.ListInsert)
@@ -393,8 +413,8 @@ object SnapControlFlow {
   private def shiftedIndex(value: BeExpression, amount: Int): BeExpression = value match {
     case BeUseValue(BeDataValueLiteral(raw), _) if raw.trim.toIntOption.nonEmpty =>
       BeUseValue(BeDataValueLiteral((raw.trim.toInt + amount).toString), None)
-    case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 &&
-        operatorSymbol(call) == (if amount > 0 then "-" else "+") && (call.arguments(1) match {
+    case call: BeFunctionCall if call.arguments.size == 2 &&
+        call.operatorSymbol.contains(if amount > 0 then "-" else "+") && (call.arguments(1) match {
           case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim == amount.abs.toString
           case _ => false
         }) => call.arguments.head
@@ -406,9 +426,12 @@ object SnapControlFlow {
     val name = SnapExpressionSupport.pythonName(call)
     if BeProgram.isUnusedCodeName(name) then
       Some("unusedCode is reserved for detached scripts and cannot be called")
+    // Snap has no block for a widening: it would write its bare operand, which SnapBlockLowering reads as no command.
+    else if isNumberWidening(call) then Some(s"$name(...)")
+    // A reporter standing in a script evaluates its value, as an expression statement does: SnapBlockLowering reads it back as one.
+    else if isSupportedArgument(call, userFunctions) then None
     else if ListFunctionality.isListOperation(call.funcDef) then
-      if !call.funcDef.intrinsic.exists(listCommands) then Some(s"$name(...) reports a value; Snap has no command block for a reporter")
-      else Option.when(!listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
+      Option.when(!call.funcDef.intrinsic.exists(listCommands) || !listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
     // Snap's say and think bubbles show one value each; no block continues a line.
     else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
       Some(s"$name(...) prints without ending the line; Snap has no block for it")
@@ -431,8 +454,6 @@ object SnapControlFlow {
           }
         case None =>
           userFunctions.get(name) match
-            case Some(_) if call.funcDef.outputs.nonEmpty =>
-              Some(s"$name(...) reports a value; Snap has no command block for a reporter")
             case Some(arity) if hasSupportedArguments(call, arity, userFunctions) => None
             case _ => Some(s"$name(...)")
   }
@@ -456,10 +477,6 @@ object SnapControlFlow {
   private def conditionProblems(sequence: BeSequence, userFunctions: Map[String, Int]): Option[String] =
     sequence.body.find(!isSupportedCondition(_, userFunctions)).map(expr => preview(expr.getClass.getSimpleName))
 
-  private def isOperatorNamed(call: BeFunctionCall, symbol: String): Boolean =
-    call.funcDef.functionTypeInfo.funcType match
-      case BeDefineFunction.Operator(_) => operatorSymbol(call) == symbol
-      case _ => false
 
   private def preview(text: String): String =
     val trimmed = text.trim

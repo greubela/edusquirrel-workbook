@@ -85,6 +85,7 @@ private[conversion] object NormalizePython extends PhaseRewrite[PythonModule[Par
     case PythonName(span, name) => PythonName(span, name)
     case PythonList(span, items) => PythonList(span, items.map(expression))
     case PythonTuple(span, items) => PythonTuple(span, items.map(expression))
+    case PythonParenthesized(span, inner) => PythonParenthesized(span, expression(inner))
     case PythonSet(span, items) => PythonSet(span, items.map(expression))
     case PythonDict(span, entries, unpacked) => PythonDict(span, entries.map((key, item) => (expression(key), expression(item))), unpacked.map(expression))
     case PythonAttribute(span, receiver, name) => PythonAttribute(span, expression(receiver), name)

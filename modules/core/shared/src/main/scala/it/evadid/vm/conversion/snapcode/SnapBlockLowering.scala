@@ -27,13 +27,21 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
 
   def withTypes(updated: SnapValueTypes): SnapBlockLowering = SnapBlockLowering(signatures, updated)
 
-  /** A script's commands; values standing alone (a variable or a literal) are no commands, and hats only start scripts. */
-  def statements(blocks: Seq[BlockLike]): Seq[NeutralStatement] = blocks.filterNot(selector(_).contains("receiveGo")).flatMap(block =>
-    lowered(block) match {
-      case Left(statement) => Seq(statement)
-      case Right(_: E.Name | _: E.Literal) => Nil
-      case Right(value) => Seq(S.Evaluate(value))
-    })
+  /** A script's commands, each after the lines of its block's comment; a reporter standing in it is an expression
+    * statement, `script variables` declare their variables there, and hats only start scripts. Snap starts a script
+    * variable at 0: one that the script may read before setting it starts with its type's default value.
+    */
+  def statements(blocks: Seq[BlockLike]): Seq[NeutralStatement] = {
+    val commands = blocks.filterNot(selector(_).contains("receiveGo")).flatMap(block => commentLines(block.comment) ++ (block match {
+      case ScriptVariables(names) => names.map(name => S.Declare(variableName(name), SnapValueTypes.neutral(types.variable(name))))
+      case _ => Seq(lowered(block).fold(identity, S.Evaluate(_)))
+    }))
+    commands.zipWithIndex.map {
+      case (declaration @ S.Declare(name, _, None, _), index) if SnapScopes.mayReadUnset(commands.drop(index + 1), SnapValueTypes.key(name)) =>
+        declaration.copy(initial = Some(E.Literal(it.evadid.vm.conversion.snapexpression.SnapMetaHeader.defaultLiteral(types.variable(name)))))
+      case (statement, _) => statement
+    }
+  }
 
   private def body(script: Option[Script]): Seq[NeutralStatement] = script.fold(Nil)(value => statements(value.blocks))
 
@@ -48,6 +56,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     case Truncation(operand) =>
       val number = input(operand, numeric = false)
       Right(E.Call(Seq("int"), Seq(number)))
+    case FloorDivision(left, right) => Right(E.Binary(NeutralOperator.FloorDivide, input(left, numeric = false), input(right, numeric = false)))
     case SignedRemainder(left, right) =>
       val dividend = input(left, numeric = false)
       Right(E.Binary(NeutralOperator.Fmod, dividend, input(right, numeric = false)))
@@ -82,16 +91,20 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "doChangeVar" =>
         val (name, rest) = assignment(block.inputs.toList)
         Left(S.Assign(name, None, E.Binary(NeutralOperator.Plus, E.Name(name), firstValue(rest).getOrElse(E.Literal("1")))))
-      case "doDeclareVariables" => unexpected("Script variables can be converted at the start of a custom block.")
+      case "doDeclareVariables" => unexpected("Script variables are declarations, not values.")
       case "doStopThis" => block.inputs.toList match {
         case List(Literal("this block")) => Left(S.Return(None))
         case _ => unexpected("Only stop this block can be converted to a function return.")
       }
       case "doReport" => Left(S.Return(block.inputs.headOption.map(input(_, numeric = false))))
       case "reportMonadic" => block.inputs.toList match {
-        case Literal(function) :: operand if function.trim == "sqrt" => Right(E.Call(Seq("sqrt"), expanded(operand)))
-        case Literal(function) :: _ => unexpected(
-          s"Snap's '${function.trim} of' has no translation; only 'sqrt of' has.")
+        case Literal(function) :: operand :: Nil => function.trim match {
+          case "sqrt" | "abs" => Right(E.Call(Seq(function.trim), expanded(List(operand))))
+          case "neg" => Right(E.Unary(NeutralOperator.Minus, input(operand, numeric = true)))
+          // `id of` reports its value: Snap's writer shows a value standing alone in a script with it.
+          case "id" => Right(input(operand, numeric = false))
+          case other => unexpected(s"Snap's '$other of' has no translation.")
+        }
         case _ => unexpected("Snap's function reporter needs a chosen function.")
       }
       case "reportRandom" => block.inputs.toList match {
@@ -124,11 +137,15 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         Right(E.Binary(NeutralOperator.Plus, E.ListOperation(NeutralListOperation.IndexOf, arguments(1), Seq(arguments.head)), E.Literal("1")))
       case "doDeleteFromList" =>
         val arguments = expanded(block.inputs.toList)
-        Left(S.Evaluate(E.ListOperation(NeutralListOperation.RemoveAt, arguments(1), Seq(E.Binary(NeutralOperator.Minus, arguments.head, E.Literal("1"))))))
+        Left(S.Evaluate(E.ListOperation(NeutralListOperation.RemoveAt, arguments(1), Seq(listIndex(arguments.head)))))
       case "doInsertInList" =>
         val arguments = expanded(block.inputs.toList)
-        Left(S.Evaluate(E.ListOperation(NeutralListOperation.Insert, arguments(2), Seq(E.Binary(NeutralOperator.Minus, arguments(1), E.Literal("1")), arguments.head))))
-      case "reportJoinWords" => Right(joined(expanded(block.inputs.toList)))
+        Left(S.Evaluate(E.ListOperation(NeutralListOperation.Insert, arguments(2), Seq(listIndex(arguments(1)), arguments.head))))
+      case "reportJoinWords" => block.inputs.toList.flatMap { case ListLiteral(items) => items; case input => List(input) } match {
+        // The join of one text alone reports exactly that text, also digits, which a slot reads as a number.
+        case List(Literal(text)) => Right(E.Literal(StringLiteral.quote(text)))
+        case _ => Right(joined(expanded(block.inputs.toList)))
+      }
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
       case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {
@@ -232,20 +249,22 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case first :: rest => rest.foldLeft(first)(E.Binary(NeutralOperator.Plus, _, _))
     }
 
-  /** Snap's list blocks, read as the shared list operations; Snap's positions count from 1. */
+  /** The index of a Snap list position, which counts from 1: the inverse of [[SnapControlFlow.listPosition]]. */
+  private def listIndex(position: NeutralExpression): NeutralExpression = position match {
+    case E.Literal(raw) if raw.trim.toIntOption.nonEmpty => E.Literal((raw.trim.toInt - 1).toString)
+    case E.Literal(raw) => unexpected(s"Snap's list position '${raw.trim}' has no translation; only numbers have.")
+    case E.Binary(NeutralOperator.Plus, base, E.Literal(raw)) if raw.trim == "1" => base
+    case other => E.Binary(NeutralOperator.Minus, other, E.Literal("1"))
+  }
+
+  /** Snap's list blocks, read as the shared list operations. */
   private def listBlock(selector: String, inputs: List[NeutralExpression]): Either[NeutralStatement, NeutralExpression] = {
-    def index(position: NeutralExpression) = position match {
-      case E.Literal(raw) if raw.trim.toIntOption.nonEmpty => E.Literal((raw.trim.toInt - 1).toString)
-      case E.Literal(raw) => unexpected(s"Snap's list position '${raw.trim}' has no translation; only numbers have.")
-      case E.Binary(NeutralOperator.Plus, base, E.Literal(raw)) if raw.trim == "1" => base
-      case other => E.Binary(NeutralOperator.Minus, other, E.Literal("1"))
-    }
     (selector, inputs) match {
       case ("reportNewList", items) => Right(E.ListOf(items))
       case ("reportReshape", List(item, length)) => Right(E.ListFilled(length, item))
-      case ("reportListItem", List(position, list)) => Right(E.ListOperation(NeutralListOperation.Get, list, Seq(index(position))))
+      case ("reportListItem", List(position, list)) => Right(E.ListOperation(NeutralListOperation.Get, list, Seq(listIndex(position))))
       case ("doReplaceInList", List(position, list, item)) =>
-        Left(S.Evaluate(E.ListOperation(NeutralListOperation.Set, list, Seq(index(position), item))))
+        Left(S.Evaluate(E.ListOperation(NeutralListOperation.Set, list, Seq(listIndex(position), item))))
       case ("doAddToList", List(item, list)) => Left(S.Evaluate(E.ListOperation(NeutralListOperation.Append, list, Seq(item))))
       case ("reportListAttribute", List(E.Literal(attribute), list)) if StringLiteral.content(attribute).trim == "length" =>
         Right(E.ListOperation(NeutralListOperation.Length, list, Nil))
@@ -271,6 +290,9 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
 }
 
 object SnapBlockLowering {
+  /** A Snap comment's lines as comment statements. */
+  def commentLines(comment: Option[Comment]): Seq[NeutralStatement] = comment.toSeq.flatMap(_.text.linesIterator.map(S.Comment(_)))
+
   /** Snap's list blocks: new list, reshape (a list of n copies), item of, replace item, add and length of. */
   private val ListBlocks: Set[String] = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
 

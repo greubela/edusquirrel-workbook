@@ -17,9 +17,8 @@ class TurtleStitchInputValidationSpec extends FunSuite {
   test("unsupported Snap stop and math choices fail with their contextual explanation") {
     val cases = Seq(
       """<block s="doStopThis"><l>all</l></block>""" -> "stop this block",
-      """<block s="reportMonadic"><l>sin</l><l>30</l></block>""" -> "only 'sqrt of'",
-      """<block s="reportMonadic"/>""" -> "chosen function",
-      """<block s="doDeclareVariables"><list><l>local</l></list></block>""" -> "start of a custom block")
+      """<block s="reportMonadic"><l>sin</l><l>30</l></block>""" -> "Snap's function reporter needs a chosen function",
+      """<block s="reportMonadic"/>""" -> "chosen function")
     cases.foreach { (block, message) =>
       val error = intercept[ProgrammingConversionException](parse(project(block)))
       assert(error.getMessage.contains(message), error.getMessage)

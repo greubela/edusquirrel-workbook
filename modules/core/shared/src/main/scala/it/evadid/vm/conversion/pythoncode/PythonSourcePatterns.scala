@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, PipelineMessage}
 import it.evadid.vm.conversion.layer.Program
@@ -70,4 +71,48 @@ private[conversion] object PrintToErrorStream extends PythonTreePattern("python-
     case PythonKeywordArgument(_, "file", PythonAttribute(_, PythonName(_, "sys"), "stderr")) => true
     case _ => false
   }
+}
+
+/** Parentheses the writers leave out: around a name, literal, call, display or other primary, around a whole value (an
+  * assigned value, argument, condition or index) and around an arithmetic operation that binds tightly enough where it
+  * stands ([[OperatorIntrinsics.bare]]). Elsewhere around an operation they stay. Relevant: written back without them.
+  */
+private[conversion] object RedundantParenthesesLeftOut extends PythonTreePattern("python-redundant-parentheses-left-out", relevant = true,
+    "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.") {
+  private type Expression = PythonExpression[Normalized]
+
+  private def primary(value: Expression): Boolean = value match {
+    case _: PythonLiteral[?] | _: PythonName[?] | _: PythonParenthesized[?] | _: PythonCall[?] | _: PythonAttribute[?] | _: PythonSubscript[?] |
+         _: PythonList[?] | _: PythonTuple[?] | _: PythonSet[?] | _: PythonDict[?] | _: PythonAdjacentStrings[?] => true
+    case _ => false
+  }
+
+  private def alone(value: PythonAstElement[Normalized]): PythonAstElement[Normalized] = value match {
+    case PythonParenthesized(_, inner) => inner
+    case _ => value
+  }
+
+  /** `value` as an operand, of the binary operator `symbol` as argument `index` if `binary` names them. */
+  private def operand(value: Expression, binary: Option[(String, Int)] = None): Expression = value match {
+    case PythonParenthesized(_, inner) if primary(inner) => inner
+    case PythonParenthesized(_, inner @ PythonBinary(_, _, operator, _)) if binary.exists((symbol, index) => OperatorIntrinsics.bare(symbol, index, operator.symbol)) =>
+      inner
+    case _ => value
+  }
+
+  private def leftOut(node: PythonAstElement[Normalized]): PythonAstElement[Normalized] = node match {
+    case value: PythonBinary[Normalized] =>
+      value.copy(left = operand(value.left, Some(value.operator.symbol -> 0)), right = operand(value.right, Some(value.operator.symbol -> 1)))
+    case value: PythonUnary[Normalized] => value.copy(operand = operand(value.operand))
+    case value: PythonConditional[Normalized] =>
+      value.copy(condition = operand(value.condition), whenTrue = operand(value.whenTrue), whenFalse = operand(value.whenFalse))
+    case value: PythonStarred[Normalized] => value.copy(value = operand(value.value))
+    case value: PythonAttribute[Normalized] => value.copy(receiver = operand(value.receiver))
+    case value: PythonCall[Normalized] => value.copy(callee = operand(value.callee), arguments = value.arguments.map(alone(_).asInstanceOf[Expression]))
+    case value: PythonSubscript[Normalized] => value.copy(receiver = operand(value.receiver), indices = value.indices.map(alone(_).asInstanceOf[Expression]))
+    case _ => PythonAstRewrite.children(node, alone)
+  }
+
+  override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] =
+    Function.unlift(node => Some(leftOut(node)).filter(_ != node))
 }

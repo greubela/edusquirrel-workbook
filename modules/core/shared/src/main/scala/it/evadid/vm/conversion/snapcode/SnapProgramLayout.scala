@@ -25,17 +25,23 @@ import it.evadid.vm.types.{BeDataType, StringLiteral}
 private[vm] object SnapProgramLayout {
   import SnapValueTypes.key
 
-  /** A lowered custom block, with the names it owns (its inputs and script variables) by key. */
-  final case class Definition(function: S.FunctionDef, own: Set[String])
+  /** A lowered custom block, with the names it owns (its inputs and script variables) by key and the lines of its
+    * definition's comment.
+    */
+  final case class Definition(function: S.FunctionDef, own: Set[String], comments: Seq[NeutralStatement] = Nil)
 
-  /** A lowered script: its commands, and whether the green flag starts it. */
-  final case class Script(statements: Seq[NeutralStatement], hasReceiveGo: Boolean)
+  /** A lowered script: its commands, each after its block's comment lines, whether the green flag starts it, and the
+    * lines of its hat's comment, which belong to the entry function.
+    */
+  final case class Script(statements: Seq[NeutralStatement], hasReceiveGo: Boolean, hatComments: Seq[NeutralStatement] = Nil)
 
   def apply(project: TurtleStitchProgramModel.Project, meta: SnapStateMetaInformation, definitions: Seq[Definition],
       scripts: Seq[Script]): NeutralProgram = {
     val functions = definitions.map(_.function)
     val (active, detached) = scripts.partition(_.hasReceiveGo)
-    val startup = active.flatMap(_.statements)
+    // Startup's commands without their comments, which stay before their command wherever it is placed.
+    val (startup, commentsBefore) = withoutComments(active.flatMap(_.statements))
+    def commented(statements: Seq[(NeutralStatement, Int)]) = statements.flatMap((statement, index) => commentsBefore.getOrElse(index, Nil) :+ statement)
     val unused = detached.map(_.statements).filter(_.nonEmpty).zipWithIndex.map { (body, index) =>
       S.FunctionDef(BeProgram.unusedCodeName(index + 1).universalInterpretation(), Nil, None, body, NeutralFunctionKind.Function)
     }
@@ -53,16 +59,12 @@ private[vm] object SnapProgramLayout {
     val shared = definitions.flatMap(definition => SnapScopes.names(definition.function) -- definition.own --
       definition.function.parameters.map(parameter => key(parameter.name)) -- SnapScopes.counters(definition.function.body)).toSet ++
       unused.flatMap(SnapScopes.names) ++ SnapMetaHeader.globalVariables(project, meta).map(key)
-    // A variable that only startup uses and that its first statement using it sets (an assignment that does not read
-    // it, or a loop's counter) needs no saved value: the saved value would be assigned twice.
-    def setFirst(name: String) = !shared(name) && startup.find(SnapScopes.mentions(_, name)).exists {
-      case loop: S.For => key(loop.variable) == name && !SnapScopes.reads(loop.start, name) && !SnapScopes.reads(loop.endInclusive, name)
-      case loop: S.ForEach => key(loop.variable) == name && !SnapScopes.reads(loop.collection, name)
-      case S.Assign(target, _, value, _) => key(target) == name && !SnapScopes.mentions(value, name)
-      case _ => false
-    }
+    // A variable that only startup uses and that its first statement using it declares needs no saved value: the
+    // saved value would be assigned twice.
+    def setFirst(name: String) = !shared(name) && SnapScopes.setFirst(startup, name)
     // A program variable that startup sets before anything (a custom block called earlier included) can read it is
-    // declared by that assignment.
+    // declared by that assignment. SnapWritingPatterns.ProgramVariablesStartWithValue mirrors this: it gives a value to
+    // the program variables declared without one that this would not declare without one again.
     val userFunctions = (functions ++ unused).map(_.name).toSet
     def callsUserFunction(statement: NeutralStatement) = SnapScopes.calls(statement).exists(userFunctions)
     val globalSetters: Map[String, Int] = shared.flatMap { name =>
@@ -98,17 +100,16 @@ private[vm] object SnapProgramLayout {
     }
     val (savedShared, savedLocal) = saved.toList.partition(isShared)
     // The program variables' leading literal assignments and those that declare them, in startup's order.
-    val moduleVariables = startup.zipWithIndex.collect {
-      case (statement, index) if hoisted(index) || index < initialCount && isShared(statement) => statement
-    }
-    val localValues = savedLocal ++ startup.take(initialCount).filterNot(isShared)
+    val moduleVariables = commented(startup.zipWithIndex.filter((statement, index) => hoisted(index) || index < initialCount && isShared(statement)))
+    val localValues = savedLocal ++ commented(startup.zipWithIndex.take(initialCount).filterNot((statement, _) => isShared(statement)))
     // Program variables without a value before the green flag (lists, computed values) are declared with their type.
     val valued = (savedShared ++ moduleVariables).collect { case S.Assign(target, _, _, _) => key(target) }.toSet
     val declarations = startup.flatMap(_.subtree.collect { case S.Assign(target, _, _, _) => target })
       .filter(target => shared(key(target)) && !valued(key(target))).distinctBy(key)
       .map(target => S.Declare(target, SnapValueTypes.neutral(typeOf(target)), None))
     val programVariables = SnapScopes.typed(savedShared ++ moduleVariables ++ declarations, _ => true, keyedType)
-    val entryBody = localValues ++ startup.zipWithIndex.drop(initialCount).collect { case (statement, index) if !hoisted(index) => statement }
+    val entryBody = localValues ++ commented(startup.zipWithIndex.drop(initialCount).filterNot((_, index) => hoisted(index))) ++
+      commentsBefore.getOrElse(startup.size, Nil)
     // Functions use the program's variables; a block named main would be shadowed by the entry function, so such a
     // program keeps its green flag at startup.
     def withGlobals(function: S.FunctionDef, own: Set[String]) = {
@@ -122,10 +123,22 @@ private[vm] object SnapProgramLayout {
       else if ownMain then entryStatements
       else {
         val main = withGlobals(S.FunctionDef("main", Nil, None, entryStatements, NeutralFunctionKind.Function), Set.empty)
-        Seq(main, S.Evaluate(E.Call(Seq("main"), Nil)))
+        active.flatMap(_.hatComments) ++ Seq(main, S.Evaluate(E.Call(Seq("main"), Nil)))
       }
-    NeutralProgram(programVariables ++ definitions.map(definition => withGlobals(definition.function, definition.own)) ++
+    NeutralProgram(programVariables ++ definitions.flatMap(definition => definition.comments :+ withGlobals(definition.function, definition.own)) ++
       unused.map(function => withGlobals(function.copy(body = SnapScopes.typed(function.body, _ => false, keyedType)), Set.empty)) ++ entry)
+  }
+
+  /** `statements` without their comment statements, and the comments before each command by its index among them
+    * (those after the last one by the number of commands).
+    */
+  private def withoutComments(statements: Seq[NeutralStatement]): (Seq[NeutralStatement], Map[Int, Seq[NeutralStatement]]) = {
+    val (commands, before, pending) = statements.foldLeft((Vector.empty[NeutralStatement], Map.empty[Int, Seq[NeutralStatement]], Vector.empty[NeutralStatement])) {
+      case ((commands, before, pending), comment: S.Comment) => (commands, before, pending :+ comment)
+      case ((commands, before, pending), command) =>
+        (commands :+ command, if pending.isEmpty then before else before + (commands.size -> pending), Vector.empty)
+    }
+    (commands, if pending.isEmpty then before else before + (commands.size -> pending))
   }
 
   /** The names (as written) of the variables with these keys that `function` uses. */

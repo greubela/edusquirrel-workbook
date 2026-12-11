@@ -31,7 +31,7 @@ object BeProgram {
   def isUnusedCodeName(universalName: String): Boolean = UnusedCodeUniversalName.matches(universalName)
 
   def isUnusedCode(function: BeDefineFunction): Boolean =
-    isUnusedCodeName(function.functionTypeInfo.displayName.universalInterpretation())
+    isUnusedCodeName(function.universalName)
 
   lazy val empty: BeProgram = BeProgram(BeStartProgram(BeExpression.pass))
 

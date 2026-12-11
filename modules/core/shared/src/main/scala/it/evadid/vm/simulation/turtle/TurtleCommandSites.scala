@@ -61,7 +61,7 @@ private[simulation] object TurtleCommandSites {
     case call: BeFunctionCall if call.isOperator =>
       call.arguments match {
         case argument :: Nil =>
-          val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+          val symbol = call.funcDef.universalName
           literal(argument).collect {
             case Left(number) if symbol == "-" => Left(-number)
             case Left(number) if symbol == "+" => Left(number)

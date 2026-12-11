@@ -227,42 +227,6 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(commands(original.toSnapStructured), commands(original))
   }
 
-  test("Java method fragments with returns reject Snap without changing their source") {
-    List(
-      "int value(int n) { return n; } value(2);",
-      "int draw(int n) { while (n > 0) { if (n == 2) { return n; } forward(n); n = n - 1; } return 0; } draw(3);"
-    ).foreach { fragment =>
-      val source = "\r\n" + fragment + "\r\n\t "
-      val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-      val fingerprint = reference(state)
-      val stored = ProgrammingState.serializer.serialize(state)
-      val expression = state.toBeExpression
-      assert(expression.toPythonCode.contains("return"), clue = source)
-      assert(SnapExpressionSupport.validateSubset(expression.expression).isLeft, clue = source)
-      intercept[IllegalArgumentException](state.toSnapXml)
-      assertEquals(reference(state), fingerprint)
-      assertEquals(ProgrammingState.serializer.serialize(state), stored)
-    }
-  }
-
-  test("generic Python reporter functions with untyped outputs reject Snap without mutation") {
-    List(
-      "def value(n):\n    return n\nvalue(2)\n"
-    ).foreach { source =>
-      val raw = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-      val rawFingerprint = reference(raw)
-      val state = raw.toBeExpression
-      val fingerprint = reference(state)
-      val rendered = state.toPythonState
-      assert(rendered.toPythonCode.contains("return"), clue = source)
-      assert(SnapExpressionSupport.validateSubset(state.expression).isLeft, clue = source)
-      intercept[IllegalArgumentException](state.toSnapXml)
-      assertEquals(state.toPythonState, rendered)
-      assertEquals(reference(state), fingerprint)
-      assertEquals(reference(raw), rawFingerprint)
-    }
-  }
-
   test("supported Java method fragments still convert conditionals and loops to Snap") {
     val source = "void draw(int count) { int i = 0; while (i < count) { if (i % 2 == 0) { forward(10); } else { forward(20); } i = i + 1; } } draw(3);"
     val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
@@ -303,7 +267,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), squareCommands(25))
     // `square` is a helper; `main` is the program's entry function, which keeps its locals.
     assertEquals(state.toBeExpression.expression.subtree.collect { case function: it.evadid.vm.code.defining.BeDefineFunction =>
-      function.functionTypeInfo.displayName.universalInterpretation() }.filter(Set("square", "main")).toSet, Set("square", "main"))
+      function.universalName }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)
   }
 

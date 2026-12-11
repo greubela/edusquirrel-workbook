@@ -42,21 +42,36 @@ object SnapExpressionSupport {
       "doForEach"
 
 
-  def isScriptStatement(expression: BeExpression): Boolean =
+  /** Whether Snap shows `expression` as blocks where it stands. A declaration without a value is a `script variables`
+    * block where it stands when it is in `declaredInPlace` ([[declaredInPlace]]); else Snap's project variables declare it.
+    */
+  def isScriptStatement(expression: BeExpression, declaredInPlace: Seq[BeDefineVariable]): Boolean =
     expression match
       case _: BeDefineFunction => false
-      case variable: BeDefineVariable => variable.initValue.nonEmpty
-      // Snap scripts have no comment statements; the Snap writer reports the dropped comments as a loss (SnapWriter.diagnostics).
+      case variable: BeDefineVariable => variable.initValue.nonEmpty || declaredInPlace.exists(_ eq variable)
+      // Snap shows comments on blocks ([[holdsComments]]), not as statements of their own.
       case _: it.evadid.vm.code.errors.BeSingleLineComment => false
       // The green-flag hat is Snap execution metadata, not Python source.
       case call: BeFunctionCall => snapSelectorOf(call) != "receiveGo"
       case _ => true
 
-  def scriptStatements(expressions: List[BeExpression]): List[BeExpression] =
-    expressions.filter(isScriptStatement)
+  /** The declarations without a value in `program` that Snap shows where they stand, as `script variables`: those of
+    * functions' locals (the entry function's included), compared by identity. The program's variables are project
+    * variables, which hold a value from the start.
+    */
+  def declaredInPlace(program: BeExpression): Seq[BeDefineVariable] =
+    program.subtree.collect { case function: BeDefineFunction if !it.evadid.vm.BeProgram.isUnusedCode(function) => function }.toSeq
+      .flatMap(_.body.subtree.collect { case sequence: it.evadid.vm.code.controlStructures.BeSequence => sequence.body.collect {
+        case variable: BeDefineVariable if variable.initValue.isEmpty => variable
+      } }.flatten)
+      .foldLeft(Vector.empty[BeDefineVariable])((found, variable) => if found.exists(_ eq variable) then found else found :+ variable)
 
-  def scriptStatementCount(expressions: List[BeExpression]): Int =
-    scriptStatements(expressions).size
+  /** Whether Snap shows the comments before `statement`: on its first block, or on its block definition (the entry
+    * function's on the green flag). Uncalled code is a script of its own and the entry function's call has no block.
+    */
+  def holdsComments(statement: BeExpression, declaredInPlace: Seq[BeDefineVariable]): Boolean = statement match
+    case function: BeDefineFunction => !it.evadid.vm.BeProgram.isUnusedCode(function)
+    case other => isScriptStatement(other, declaredInPlace)
 
   /** The arity of each user function by its Python name, of overloads the largest: a call passes as many arguments as
     * its overload has parameters.
@@ -106,7 +121,7 @@ object SnapExpressionSupport {
   def snapSelectorOf(call: BeFunctionCall): String = {
     val intrinsic = call.funcDef.intrinsic.collect {
       case output if SystemIntrinsics.sharedName.contains(output) => Seq(pythonName(call))
-      case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.functionTypeInfo.displayName.universalInterpretation())
+      case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.universalName)
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
       .getOrElse(SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))

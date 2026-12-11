@@ -62,7 +62,8 @@ object SnapMetaHeader {
     */
   def kept(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapStateMetaInformation = {
     val project = TurtleStitchModelMapper.toProject(document)
-    val variables = project.variables.map(_.name.trim).toSet
+    // The entry function's locals declared without a value are script variables of the green flag script.
+    val variables = (project.variables.map(_.name.trim) ++ it.evadid.vm.conversion.snapcode.SnapBlockSyntax.ScriptVariables.in(project.scripts.flatMap(_.blocks)).map(_.trim)).toSet
     val blocks = project.customDefinitions.flatMap { definition =>
       val name = SnapTurtleCatalog.pythonNameFromCustomSpec(definition.spec)
       Seq(name, functionKey(name, math.max(definition.inputs.size, SnapTurtleCatalog.arityFromSpec(definition.spec)), overloaded = true))

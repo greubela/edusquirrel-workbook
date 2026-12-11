@@ -10,9 +10,10 @@ import it.evadid.vm.conversion.layer.SourceLines
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
-import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralCountingHead, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
+import it.evadid.vm.conversion.javacode.JavaCountingLoops.{assigned, mentions}
 
 /** A member of a global script, lowered: the name it declares in the namespace global scripts share (`name`), its
   * lowering and what it is when an earlier script declares that name (`declaredBefore`).
@@ -263,11 +264,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def declared(member: JavaStatement[Adjusted], lowered: Seq[NeutralStatement]): JavaScriptMember =
     JavaScriptMember(declaredName(member), lowered, S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
 
-  private def mentions(node: GenericAstElement, name: String): Boolean = node.subtree.exists {
-    case JavaName(_, `name`) => true
-    case _ => false
-  }
-
   private def numericLiteral(e: NeutralExpression): Option[Double] = e match {
     case E.Literal(raw) => raw.toDoubleOption
     case E.Unary(NeutralOperator.Minus, arg) => numericLiteral(arg).map(-_)
@@ -275,14 +271,26 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case _ => None
   }
 
+  /** Java's `%`, whose sign follows the dividend (`math.fmod`); `((a % b) + b) % b`, whose sign follows the divisor, is
+    * Python's `%`, as Java's writer spells it for decimals. A remainder by zero stops the program, as Python's.
+    */
   private def remainder(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
+    def unparenthesized(value: JavaExpression[Adjusted]): JavaExpression[Adjusted] = value match {
+      case JavaParenthesized(_, inner) => unparenthesized(inner)
+      case other => other
+    }
     val divisor = expression(right, scope)
     val operands = Seq(divisionOperand(left, scope), divisionOperand(right, scope))
     if operands.contains(NumericWidth.PossiblyWidened) || operands.contains(NumericWidth.Unknown) then
       E.Unsupported("Java remainder with an unverified numeric range")
-    else if operands.contains(NumericWidth.Floating) && !numericLiteral(divisor).exists(value => value.isFinite && value != 0) then
-      E.Unsupported("Java floating-point remainder whose divisor may be zero")
-    else E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
+    else unparenthesized(left) match {
+      case JavaBinary(_, shifted, JavaBinaryOperator.Plus, added) => unparenthesized(shifted) match {
+        case JavaBinary(_, dividend, JavaBinaryOperator.Remainder, inner) if Set(text(inner), text(added)) == Set(text(right)) =>
+          E.Binary(NeutralOperator.Remainder, expression(dividend, scope), divisor)
+        case _ => E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
+      }
+      case _ => E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
+    }
   }
 
   private def classDef(definition: JavaClassDef[Adjusted]): NeutralStatement = located(definition) {
@@ -483,38 +491,24 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     }
   }
 
-  private val comparisons = Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual, JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)
-
-  private def countingLoop(loop: JavaFor[Adjusted], scope: Scope): Option[Seq[NeutralStatement]] = loop match {
-    case JavaFor(_, Vector(declaration @ JavaVariableDeclaration(_, counter, _, _, Some(start), _, _, _, _)),
-        Some(JavaBinary(_, JavaName(_, compared), comparison, limit)), Vector(update), body)
-        if compared == counter && comparisons(comparison) =>
-      def literal(value: JavaExpression[Adjusted]): Option[Int] = E.wholeNumber(expression(value, scope))
-      val step = update match {
-        case JavaAssignmentExpression(_, JavaName(_, `counter`),
-            JavaBinary(_, JavaName(_, `counter`), operator @ (JavaBinaryOperator.Plus | JavaBinaryOperator.Minus), amount)) =>
-          literal(amount).map(value => if operator == JavaBinaryOperator.Plus then value else -value)
-        case _ => None
-      }
-      val ascending = comparison == JavaBinaryOperator.Less || comparison == JavaBinaryOperator.LessEqual
-      val stable = !assigned(body).exists(name => name == counter || mentions(limit, name))
-      step.filter(value => value != 0 && (value > 0) == ascending && stable).map { value =>
-        val bound = expression(limit, scope)
-        val stop = comparison match {
-          case JavaBinaryOperator.LessEqual => E.offset(bound, 1)
-          case JavaBinaryOperator.GreaterEqual => E.offset(bound, -1)
-          case _ => bound
-        }
-        copiedCounter(counter, body, scope) match {
-          // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
-          case Some((variable, rest)) =>
-            S.countingLoop(variable, expression(start, scope), stop, value, statements(rest, scope), counterObserved = true)
-          case None =>
-            S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.seeing(JavaLocals.inFor(loop))),
-              counterObserved = mentions(body, counter), typeHint = Some(parsedType(declaration.javaType)))
-        }
-      }
-    case _ => None
+  /** A loop Java counts ([[JavaCountingLoops.header]]): its limit becomes the shared tree's exclusive stop. */
+  private def countingLoop(loop: JavaFor[Adjusted], scope: Scope): Option[Seq[NeutralStatement]] = JavaCountingLoops.header(loop).map { head =>
+    val bound = expression(head.limit, scope)
+    val stop = head.comparison match {
+      case JavaBinaryOperator.LessEqual => E.offset(bound, 1)
+      case JavaBinaryOperator.GreaterEqual => E.offset(bound, -1)
+      case _ => bound
+    }
+    val written = Some(NeutralCountingHead(head.exclusive, head.step, JavaCountingLoops.wholeNumber(head.start).contains(0)))
+    copiedCounter(head.counter, loop.body, scope) match {
+      // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
+      case Some((variable, rest)) =>
+        S.countingLoop(variable, expression(head.start, scope), stop, head.step, statements(rest, scope), counterObserved = true, head = written)
+      case None =>
+        S.countingLoop(head.counter, expression(head.start, scope), stop, head.step,
+          block(loop.body, scope.seeing(JavaLocals.inFor(loop))),
+          counterObserved = mentions(loop.body, head.counter), typeHint = Some(parsedType(head.declaration.javaType)), head = written)
+    }
   }
 
   /** A body that starts by copying the counter into a declared variable (`i = i2;`) and uses the counter nowhere else:
@@ -530,24 +524,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case _ => None
     }
 
-  /** The variable a target assigns: `x`, `this.x` and `xs[i]` assign `x`, `x` and `xs`. */
-  private def assignedName(target: JavaExpression[?]): Option[String] = target match {
-    case JavaName(_, name) => Some(name)
-    case JavaFieldAccess(_, _, name) => Some(name)
-    case JavaSubscript(_, receiver, _) => assignedName(receiver)
-    case _ => None
-  }
-
-  /** Names a statement assigns, including increments, also inside its unsupported parts. */
-  private def assigned(node: GenericAstElement): Set[String] = node.subtree.flatMap {
-    case JavaUnsupportedStatement(_, _, original) => assigned(original)
-    case JavaUnsupportedExpression(_, _, original) => assigned(original)
-    case JavaAssignment(_, target, _) => assignedName(target)
-    case JavaAssignmentExpression(_, target, _) => assignedName(target)
-    case JavaUpdate(_, target, _, _) => assignedName(target)
-    case _ => None
-  }.toSet
-
   // Expressions
 
   private def expression(value: JavaExpression[Adjusted], scope: Scope): NeutralExpression = located(value) {
@@ -562,13 +538,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def divisionOperand(value: JavaExpression[Adjusted], scope: Scope): NumericWidth = widths.of(value, scope.locals, scope.owner.map(_.name))
 
   private def division(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
-    def operand(value: JavaExpression[Adjusted]): NeutralExpression = value match {
-      case JavaLiteral(_, JavaLiteralKind.Decimal, raw) if raw.matches("[0-9]+\\.0") => E.Literal(raw.stripSuffix(".0"))
-      case JavaCast(_, JavaType.Primitive.Double, inner) => expression(inner, scope)
-      case other => expression(other, scope)
-    }
-    val dividend = operand(left)
-    val divisor = operand(right)
+    // Binding reads a whole number written as a decimal for Java's sake as that whole number (JavaWholeDivision).
+    val dividend = expression(left, scope)
+    val divisor = expression(right, scope)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
     val knownDivisor = numericLiteral(divisor).orElse(right match {
       case JavaName(_, name) if !scope.reassigned(name) => scope.locals.get(name).flatMap(_.value).collect {
@@ -577,9 +549,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case _ => None
     })
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
-      case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) =>
-        if numericLiteral(divisor).exists(value => value.isFinite && value != 0) then quotient
-        else E.Binary(NeutralOperator.Quotient, dividend, divisor)
+      // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
+      case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
       case (NumericWidth.Int32, NumericWidth.Int32) if knownDivisor.exists(value => value != 0 && value != -1) =>
         E.Call(Seq("int"), Seq(quotient))
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")
