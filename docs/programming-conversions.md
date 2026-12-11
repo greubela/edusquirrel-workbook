@@ -332,16 +332,18 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
 
 - the receiver's steps (names, calls, indexing) come from the tokens before the cursor
   ([`MemberAccess`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberAccess.scala));
-- its type follows declared types only, read by the language
-  ([`Scopes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala): locals in scope by
-  `TextReading.scope`, `JavaLocals` sharing the redeclared-locals walk; written types lowered as the readers lower them,
-  Java's generics erased): locals, `this`/`self`, fields, method results, class names (static members), Python library
-  modules;
+- its type follows declared types only, as reading lowers them (Java's generics erased, `JavaTypeLowering.erased`):
+  the declarations carry them (`declaredType`, `returnedType`, `supertypes`), locals come from
+  [`Scopes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala) through
+  `TextReading.scope` (`JavaLocals` shares the redeclared-locals walk): locals, `this`/`self`, fields, method results,
+  class names (static members), Python library modules;
 - members come from `SourceView` declarations of the program's modules and its libraries' API stubs (bases included,
   private ones only within their class), a built-in value's from the binder's own method tables
-  (`IntrinsicSpellings.methodsOf`), so only operations with a shared form are offered
+  (`IntrinsicSpellings.methodsOf`), so only operations with a shared form are offered, spelled by the language's
+  writer (`JavaNames`, `PythonNames`)
   ([`MemberCompletion`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberCompletion.scala),
-  `CodeCompletionSpec`). An undeclared type offers nothing.
+  `CodeCompletionSpec`). An undeclared type offers nothing. Completion resolves receivers over the declarations, not
+  through binding (`CallBinding.memberAccess`): the code being written does not bind.
 
 ## Conversion analysis
 

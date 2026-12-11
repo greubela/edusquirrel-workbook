@@ -31,13 +31,6 @@ private[conversion] object JavaProgramParser extends ProgramParser[JavaCompilati
       case _: Parsed.Failure => None
     }
 
-  /** The type `text` spells as declarations write it (`List<Server<T>>`), read by the grammar's type rule. */
-  def typeOf(text: String): Option[JavaType] =
-    fastparse.parse(text, context => new JavaGrammar(text, ModuleId.forKind(SourceKind.JavaCompilationUnit)).typeOnly(using context)) match {
-      case Parsed.Success(read, _) => Some(read)
-      case _: Parsed.Failure => None
-    }
-
   override def parseModule(module: ModuleId, text: String): JavaCompilationUnit[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))
     JavaInputLimits.check(text) match {

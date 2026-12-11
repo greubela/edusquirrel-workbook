@@ -8,6 +8,10 @@ import it.evadid.vm.conversion.layer.Phase.Parsed
   * bodies (fields, a local or anonymous class's methods) start without locals; a block's declarations end with it, each
   * switch case is a block of its own. Loose code at the top of a module is read as a method's body. Read for the
   * locals Java does not allow ([[redeclared]]) and the locals in scope at a place ([[inScope]]).
+  *
+  * TODO: [[JavaToNeutral]] tracks the same scopes again while it lowers the Adjusted tree (its `Scope.locals`, for
+  * numeric widths and locals hiding module fields). Lowering should read them from one walk instead; see
+  * tmp/pipeline-refactor/GOALS.md, "Open".
   */
 private[conversion] object JavaLocals {
   /** A local declared at `span` (a variable's name, a lambda parameter), with its type unless a lambda's parameter. */

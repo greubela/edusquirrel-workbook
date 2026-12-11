@@ -26,10 +26,14 @@ object CodeCompletion {
 
 /** The members of the receiver a [[MemberAccess]] writes at a place, read as written: the receiver's type follows its
   * steps through the declared types of locals ([[Scopes.locals]]), fields, method results and classes of the program's
-  * texts and its libraries' API stubs, each read by its language ([[Scopes.typeOf]]). A class's members are those its
-  * declarations hold, its bases' included; a built-in value's are the methods the binder reads for its type
-  * ([[IntrinsicSpellings.methodsOf]]), so only operations with a shared form are offered. A receiver whose type is not
-  * declared has none: nothing is guessed.
+  * texts and its libraries' API stubs, as their declarations read them ([[ParameterDeclaration.declaredType]]). A
+  * class's members are those its declarations hold, its bases' included; a built-in value's are the methods the binder
+  * reads for its type ([[IntrinsicSpellings.methodsOf]]), so only operations with a shared form are offered. A receiver
+  * whose type is not declared has none: nothing is guessed.
+  *
+  * Binding resolves members too ([[it.evadid.vm.conversion.binding.CallBinding.memberAccess]]); completion resolves
+  * them here, over the declarations, because the code at the cursor is still being written and does not bind, and
+  * the rest of the program need not read completely either.
   */
 private[conversion] object MemberCompletion {
   /** A text in reach, as written: its language, its declarations and how they read. */
@@ -72,8 +76,7 @@ private[conversion] object MemberCompletion {
     /** The innermost function the place is in. */
     private val function: Option[FunctionDeclaration] = here.declarations.allFunctions.filter(found => holds(found.span)).maxByOption(_.span.start)
 
-    private def typed(reach: Reach, written: Option[String]): Option[BeDataType] =
-      written.flatMap(reach.scopes.typeOf).map(ParsedProgramBuilder.dataType)
+    private def typed(declared: Option[NeutralType]): Option[BeDataType] = declared.map(ParsedProgramBuilder.dataType)
 
     private def instance(owner: Owner): Receiver = Receiver.Value(BeDataType.ClassType(BeEntityName.fromCodeString(owner.declaration.name)))
 
@@ -88,8 +91,7 @@ private[conversion] object MemberCompletion {
 
     /** A class and the classes it extends and implements, nearest first, each once. */
     private def lineage(owner: Owner): Vector[Owner] = {
-      def bases(of: Owner): List[Owner] = (of.declaration.baseTypes ++ of.declaration.interfaces).toList.flatMap(of.reach.scopes.typeOf)
-        .collect { case NeutralType.Named(name) => name }.flatMap(named)
+      def bases(of: Owner): List[Owner] = of.declaration.supertypes.toList.collect { case NeutralType.Named(name) => name }.flatMap(named)
       @tailrec def walk(pending: List[Owner], seen: Vector[Owner]): Vector[Owner] = pending match {
         case Nil => seen
         case next :: rest if seen.exists(_.declaration.name == next.declaration.name) => walk(rest, seen)
@@ -124,10 +126,10 @@ private[conversion] object MemberCompletion {
     private type Found = Option[Option[Receiver]]
 
     private def field(fields: Vector[(Reach, AttributeDeclaration)], name: String): Found =
-      fields.find(_._2.name == name).map((reach, found) => typed(reach, found.typeText).map(Receiver.Value(_)))
+      fields.find(_._2.name == name).map((_, found) => typed(found.declaredType).map(Receiver.Value(_)))
 
     private def result(methods: Vector[(Reach, FunctionDeclaration)], name: String): Found =
-      methods.find(_._2.name == name).map((reach, found) => typed(reach, found.returnType).map(Receiver.Value(_)))
+      methods.find(_._2.name == name).map((_, found) => typed(found.returnedType).map(Receiver.Value(_)))
 
     private def ofEnclosing[A](members: Owner => Vector[A]): Vector[A] =
       if here.scopes.implicitMembers then enclosing.flatMap(members) else Vector.empty
@@ -200,13 +202,12 @@ private[conversion] object MemberCompletion {
       s"(${parameters.map(_.text).mkString(", ")})" + method.returnType.fold("")(written => s": $written")
     }
 
-    /** A built-in value's attributes and methods, their types spelled in the place's language. */
+    /** A built-in value's attributes and methods, spelled as the place's language writes them. */
     private def builtIn(dataType: BeDataType): Vector[CodeCompletion] = {
-      def spelled(value: BeDataType) = value.formatTypeForDisplay.getInLanguage(here.language)
-      IntrinsicSpellings.attributesOf(here.language, dataType).map((name, value) => CodeCompletion(name, CodeCompletion.Kind.Field, spelled(value))) ++
+      val scopes = here.scopes
+      IntrinsicSpellings.attributesOf(here.language, dataType).map((name, value) => CodeCompletion(name, CodeCompletion.Kind.Field, scopes.typeName(value))) ++
         IntrinsicSpellings.methodsOf(here.language, dataType).map((name, method) => CodeCompletion(name, CodeCompletion.Kind.Method,
-          s"(${method.inputs.map(input => here.scopes.parameter(input.name.spelling(), spelled(input.variableType))).mkString(", ")})" +
-            method.outputs.fold("")(output => s": ${spelled(output.variableType)}")))
+          s"(${method.inputs.map(scopes.parameter).mkString(", ")})" + method.outputs.fold("")(output => s": ${scopes.typeName(output.variableType)}")))
     }
   }
 }

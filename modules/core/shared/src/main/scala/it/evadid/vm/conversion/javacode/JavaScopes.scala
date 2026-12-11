@@ -1,11 +1,14 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.conversion.layer.{FunctionDeclaration, Scopes}
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.neutral.NeutralType
+import it.evadid.vm.types.BeDataType
 
-/** Java's [[Scopes]]: locals as [[JavaLocals]] finds them, types read by the grammar's type rule and lowered as reading
-  * lowers them, generic classes as their class ([[JavaTypeLowering.erased]]).
+/** Java's [[Scopes]]: locals as [[JavaLocals]] finds them, their types lowered as reading lowers them, generic classes as
+  * their class ([[JavaTypeLowering.erased]]).
   */
 private[conversion] object JavaScopes extends Scopes[JavaAstElement[Parsed]] {
   override def locals(source: String, tree: JavaAstElement[Parsed], offset: Int): Vector[(String, Option[NeutralType])] = tree match {
@@ -13,11 +16,14 @@ private[conversion] object JavaScopes extends Scopes[JavaAstElement[Parsed]] {
     case _ => Vector.empty
   }
 
-  override def typeOf(written: String): Option[NeutralType] = JavaProgramParser.typeOf(written).map(JavaTypeLowering.erased)
-
   override def receiver(method: FunctionDeclaration): Option[String] = Option.when(!method.modifiers.isStatic)("this")
 
   override val implicitMembers: Boolean = true
 
-  override def parameter(name: String, typeName: String): String = s"$typeName $name"
+  /** The writer's spellings ([[JavaNames]]); the shared tree's names in the default human language. */
+  private val names = JavaNames(AppLanguage.default())
+
+  override def typeName(dataType: BeDataType): String = names.typeName(dataType)
+
+  override def parameter(variable: BeDefineVariable): String = names.typed(variable)
 }

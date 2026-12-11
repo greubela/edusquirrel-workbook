@@ -558,9 +558,6 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
 
   // Types
 
-  /** The whole text as one type, as written in a declaration ([[JavaProgramParser.typeOf]]). */
-  def typeOnly[$: P]: P[JavaType] = P(ws ~ javaType ~ ws ~ End)
-
   private def javaType[$: P]: P[JavaType] = P(parameterizedOrBaseType ~ (ws ~ "[" ~ ws ~ "]").!.rep).map { (base, suffixes) =>
     suffixes.foldLeft(base)((element, _) => JavaType.ArrayOf(element))
   }

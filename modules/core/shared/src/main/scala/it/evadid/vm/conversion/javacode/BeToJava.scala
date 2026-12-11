@@ -197,7 +197,7 @@ private[vm] object BeToJava {
           case (parts, definition: BeDefineFunction) if unusedCodeApart && BeProgram.isUnusedCode(definition) =>
             parts.copy(unused = parts.unused :+ parts.withComments(node(definition, scope)._1), comments = Vector.empty)
           case (parts, BeAssignVariable(target, value)) =>
-            parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${javaType(target)} ${javaName(target)} = ${values.value(value, scope)};")),
+            parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${typed(target)} = ${values.value(value, scope)};")),
               comments = Vector.empty)
           case (parts, variable: BeDefineVariable) =>
             parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${variableLine(variable, scope)};")), comments = Vector.empty)
@@ -395,7 +395,7 @@ private[vm] object BeToJava {
     // Definitions
 
     private def variableLine(variable: BeDefineVariable, scope: JavaScope): String =
-      variable.initValue.fold(s"${javaType(variable)} ${javaName(variable)}")(initial => s"${javaType(variable)} ${javaName(variable)} = ${asNumber(initial, variable.variableType, scope)}")
+      variable.initValue.fold(typed(variable))(initial => s"${typed(variable)} = ${asNumber(initial, variable.variableType, scope)}")
 
     private def function(function: BeDefineFunction, scope: JavaScope): String = {
       val info = function.functionTypeInfo

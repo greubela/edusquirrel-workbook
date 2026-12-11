@@ -670,9 +670,6 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
   /** A hint as written: one the typed hints read, else [[PythonTypeHint.Other]]. */
   private def typeHint[$: P]: P[PythonTypeHint] = P(disjunction.!).map(text => typedHint(text.trim))
 
-  /** The source as one hint, as written in a declaration ([[PythonProgramParser.hintOf]]). */
-  def hintOnly: PythonTypeHint = typedHint(original.trim)
-
   private def typedHint(text: String): PythonTypeHint =
     fastparse.parse(text, typedHintOnly(using _)) match {
       case Parsed.Success(value, _) => value

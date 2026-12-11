@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.neutral.NeutralType
 /** Java types as the neutral layer's types. `char` and `byte` (also boxed, or as items) have no shared form, as Python has
   * neither type.
   */
-private[javacode] object JavaTypeLowering {
+private[conversion] object JavaTypeLowering {
   /** Why a Java type has no shared form, if it has none. */
   def unsupported(value: JavaType): Option[String] = value match {
     case JavaType.ArrayOf(element) => unsupported(element)
