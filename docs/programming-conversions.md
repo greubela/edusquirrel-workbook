@@ -317,8 +317,9 @@ definition at a structure path, through `TextReading.formatting`:
 - tokens: [`JavaTokens`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaTokens.scala) (also
   `JavaInputLimits`'s counts), [`PythonTokens`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonTokens.scala)
   (also `PythonSourceText`'s brackets and continuations);
-- layout from the Parsed tree: `JavaLayout` (line breaks after blocks and statements, indentation, spacing),
-  `PythonLayout` (indentation and spacing only: Python's line breaks are its syntax); both write through
+- layout from the Parsed tree: `JavaLayout` (an opening brace on its header's line, one statement per line, `}` before
+  `else`/`catch`/`finally`, binary operators spaced, 4-space indent and 8 for continued lines), `PythonLayout` (PEP 8
+  indentation and spacing only: Python's line breaks are its syntax); both write through
   [`SourceLayout`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/SourceLayout.scala);
 - style: [`LayoutStyle`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/LayoutStyle.scala), shared
   with the writers and `PythonStaticRules`, so written code is already formatted (`FormattingSpec`). Line breaks inside
