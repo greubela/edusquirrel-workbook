@@ -28,8 +28,8 @@ is in `docs/` (linked below).
   channel held, so `ModuleMeta` and Java's/Python's meta information are gone. Internal forms may exist where they save
   computing time or ease serialization, but they derive from the text, stay as close as possible to the language as
   written and add no information. What a target language cannot hold, its writer changes through explicit writing
-  patterns (`WritingPattern`: id, English/German description, relevance, a `BeExpression => BeExpression` step) and
-  warns about (listed in [writing patterns](../../docs/programming-conversions.md#writing-patterns)); the change is not undone on the way back. Snap alone keeps
+  patterns (`WritingPattern`: id, English/German description, relevance; a `WritingRewrite` changes the tree as its
+  own step, a change made while writing is reported by the writer's step) and warns about (listed in [writing patterns](../../docs/programming-conversions.md#writing-patterns)); the change is not undone on the way back. Snap alone keeps
   `SnapStateMetaInformation` in its scene header, as Snap lacks too many concepts to lose them all.
 - D10 State model (user, 2026-12-05; [STATE_MODEL.md](STATE_MODEL.md)): a `ProgrammingState` is `TextBased` (Java and
   Python modules with their dependencies), `SnapStructured`, `BeExpression` or `PseudoProgrammingState`; everything

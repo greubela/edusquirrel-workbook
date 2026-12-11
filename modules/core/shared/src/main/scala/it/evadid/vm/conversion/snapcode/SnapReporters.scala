@@ -316,7 +316,7 @@ private[snapcode] object SnapReporters {
   private def checkLiteralRemainder(symbol: String, args: List[BeExpression]): Unit = {
     def number(value: BeExpression): Option[Double] = value match {
       case BeUseValue(BeDataValueLiteral(raw), _) => raw.toDoubleOption
-      case call: BeFunctionCall if call.isOperator && SnapControlFlow.operatorSymbol(call) == "-" && call.arguments.size == 1 =>
+      case call: BeFunctionCall if call.operatorSymbol.contains("-") && call.arguments.size == 1 =>
         number(call.arguments.head).map(-_)
       case _ => None
     }
@@ -333,7 +333,7 @@ private[snapcode] object SnapReporters {
   }
 
   private def renderOperator(call: BeFunctionCall)(using RenderContext): SnapElement = {
-    val op = SnapControlFlow.operatorSymbol(call)
+    val op = call.funcDef.universalName
     val args = call.arguments
     if op == "%" || op == "fmod" then checkLiteralRemainder(op, args)
     op match {

@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.snapexpression
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog, SnapVocabulary}
 
-import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.*
@@ -13,7 +12,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 
@@ -69,14 +68,16 @@ object SnapControlFlow {
   def passiveOperand(value: BeExpression): Boolean = value match {
     case BeUseValue(_: BeDataValueLiteral | _: BeUseValueReference, _) => true
     case call: BeFunctionCall if isNumberWidening(call) => passiveOperand(call.arguments.head)
-    case call: BeFunctionCall if call.isOperator && OperatorToSnapReporter.contains(operatorSymbol(call)) =>
+    case call: BeFunctionCall if call.operatorSymbol.exists(OperatorToSnapReporter.contains) =>
       call.arguments.forall(passiveOperand)
     case _ => false
   }
 
-  private def supportedOperator(call: BeFunctionCall): Boolean =
-    OperatorToSnapReporter.contains(operatorSymbol(call)) || operatorSymbol(call) == "//" ||
-      (operatorSymbol(call) == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
+  private def supportedOperator(call: BeFunctionCall): Boolean = {
+    val symbol = call.funcDef.universalName
+    OperatorToSnapReporter.contains(symbol) || symbol == "//" ||
+      (symbol == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
+  }
 
   def topLevelStatements(expression: BeExpression): List[BeExpression] =
     expression match
@@ -201,7 +202,7 @@ object SnapControlFlow {
         BeUseValue(BeDataValueLiteral("False"), None)
       case BeUseValue(BeDataValueLiteral("False"), _) =>
         BeUseValue(BeDataValueLiteral("True"), None)
-      case call: BeFunctionCall if isOperatorNamed(call, "not") =>
+      case call: BeFunctionCall if call.operatorSymbol.contains("not") =>
         call.parameterValueMap.values.headOption.getOrElse(BeExpression.pass)
       case other =>
         operatorCall("not", List(other))
@@ -271,7 +272,7 @@ object SnapControlFlow {
     */
   def changeVarAmount(assign: BeAssignVariable): Option[BeExpression] =
     assign.value match
-      case call: BeFunctionCall if isOperatorNamed(call, "+") && !isTextJoin(call) =>
+      case call: BeFunctionCall if call.operatorSymbol.contains("+") && !isTextJoin(call) =>
         call.arguments match
           case List(BeUseValue(BeUseValueReference(referenced), _), amount)
             if variableName(referenced) == variableName(assign.target) && isSupportedValue(amount) =>
@@ -334,9 +335,6 @@ object SnapControlFlow {
     seen.order.toList.map(name => name -> seen.literals.get(name))
   }
 
-  def operatorSymbol(call: BeFunctionCall): String =
-    call.funcDef.functionTypeInfo.displayName.getNameIn(English, NamingStyle.SnakeCase).trim
-
   def operatorCall(symbol: String, args: List[BeExpression]): BeFunctionCall = {
     val params = args.indices.toList.map { idx =>
       BeDefineVariable(BeEntityName.fromCodeString(s"arg$idx"), BeDataType.AnyType)
@@ -351,7 +349,7 @@ object SnapControlFlow {
   }
 
   /** A `+` that joins text, which Snap writes as `join`. */
-  def isTextJoin(call: BeFunctionCall): Boolean = call.isOperator && operatorSymbol(call) == "+" && call.arguments.exists(isText)
+  def isTextJoin(call: BeFunctionCall): Boolean = call.operatorSymbol.contains("+") && call.arguments.exists(isText)
 
   def isText(value: BeExpression): Boolean = value.staticInformationExpression.staticType == BeDataType.String
 
@@ -415,8 +413,8 @@ object SnapControlFlow {
   private def shiftedIndex(value: BeExpression, amount: Int): BeExpression = value match {
     case BeUseValue(BeDataValueLiteral(raw), _) if raw.trim.toIntOption.nonEmpty =>
       BeUseValue(BeDataValueLiteral((raw.trim.toInt + amount).toString), None)
-    case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 &&
-        operatorSymbol(call) == (if amount > 0 then "-" else "+") && (call.arguments(1) match {
+    case call: BeFunctionCall if call.arguments.size == 2 &&
+        call.operatorSymbol.contains(if amount > 0 then "-" else "+") && (call.arguments(1) match {
           case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim == amount.abs.toString
           case _ => false
         }) => call.arguments.head
@@ -479,10 +477,6 @@ object SnapControlFlow {
   private def conditionProblems(sequence: BeSequence, userFunctions: Map[String, Int]): Option[String] =
     sequence.body.find(!isSupportedCondition(_, userFunctions)).map(expr => preview(expr.getClass.getSimpleName))
 
-  private def isOperatorNamed(call: BeFunctionCall, symbol: String): Boolean =
-    call.funcDef.functionTypeInfo.funcType match
-      case BeDefineFunction.Operator(_) => operatorSymbol(call) == symbol
-      case _ => false
 
   private def preview(text: String): String =
     val trimmed = text.trim

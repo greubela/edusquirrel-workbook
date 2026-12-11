@@ -77,7 +77,7 @@ object ListFunctionality {
     */
   def commonType(items: Seq[BeExpression]): BeDataType = {
     def typeOf(item: BeExpression): BeDataType = item match {
-      case _ if it.evadid.vm.code.usage.BeUseValue.wholeNumber(item).nonEmpty => BeDataType.Int
+      case _ if BeUseValue.wholeNumber(item).nonEmpty => BeDataType.Int
       case _ => item.staticInformationExpression.staticType
     }
     items.map(typeOf).distinct match {
