@@ -1,0 +1,66 @@
+{
+  "einstiegImage": {
+    "image": "primmPython/01_python_maschinencode.jpg"
+  },
+  "einstiegProgram": {
+    "code": {
+      "Python": "a = 5\nb = 7\nc = a + b\nprint(c)"
+    }
+  },
+  "turtleEinstiegImage": {
+    "image": "primmPython/turtle-beispielgrafik.jpg"
+  },
+  "turtleEinstiegProgram": {
+    "code": {
+      "Python": "from turtle import *\n\npencolor(\"red\")\nforward(100)\nright(90)\npencolor(\"blue\")\nforward(100)\nright(90)\npencolor(\"green\")\nforward(100)\nright(90)\npencolor(\"yellow\")\nforward(100)\nright(90)"
+    }
+  },
+  "turtleWhileImage": {
+    "image": "primmPython/kreisverkehr.jpg"
+  },
+  "turtleWhileProgram": {
+    "code": {
+      "Python": "from turtle import *\n\npencolor(\"blue\")\n\nlaenge = 5\nwhile laenge < 200:\n    forward(laenge)\n    right(90)\n    laenge = laenge + 2"
+    }
+  },
+  "turtleForImage": {
+    "image": "primmPython/treppe.jpg"
+  },
+  "turtleForProgram": {
+    "code": {
+      "Python": "from turtle import *\n\npencolor(\"red\")\npensize(3)\n\nfor i in range(10):\n    left(90)\n    forward(15)\n    write(i)\n    right(90)\n    forward(15)"
+    }
+  },
+  "turtleVerzweigungenImage": {
+    "image": "primmPython/verzweigung.jpg"
+  },
+  "turtleVerzweigungenProgram": {
+    "code": {
+      "Python": "from turtle import *\npenup()\ngoto(-200, -200)\npensize(5)\npendown()\n\nfor i in range(10):\n    if i % 2 == 0:\n        pencolor(\"red\")\n    else:\n        pencolor(\"green\")\n\n    forward(40)\n    left(90)\n    forward(40)\n    right(90)"
+    }
+  },
+  "verzweigungenImage": {
+    "image": "primmPython/bedingungen.jpg"
+  },
+  "verzweigungenProgram": {
+    "code": {
+      "Python": "a = \"Montag\"\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelif a == \"Freitag\":\n    print(\"Fast Wochenende!\")\nelse:\n    print(\"Noch ein Arbeitstag.\")"
+    }
+  },
+  "funktionenImage": {
+    "image": "primmPython/automat.jpg"
+  },
+  "funktionenProgram": {
+    "code": {
+      "Python": "def berechne_preis(getraenk, menge):\n    if getraenk == \"wasser\":\n        preis = 1.00\n    elif getraenk == \"saft\":\n        preis = 1.50\n    elif getraenk == \"cola\":\n        preis = 2.00\n    else:\n        preis = 0\n\n    return preis * menge\n\nprint(berechne_preis(\"wasser\", 2))\nprint(berechne_preis(\"saft\", 1))\nprint(berechne_preis(\"cola\", 3))"
+    }
+  },
+  "listenImage": {
+    "image": "primmPython/flixtrain.jpg"
+  },
+  "listenProgram": {
+    "code": {
+      "Python": "reservierungen = [24, 30, 28, 32, 26]\n\nprint(reservierungen[0])\n\nprint(reservierungen[2:])\n\nreservierungen.insert(3, 18)\nprint(reservierungen)\n\nreservierungen.remove(32)\nprint(reservierungen)\n\nreservierungen.append(29)\nprint(reservierungen[-1])\n\nreservierungen.pop()\nprint(reservierungen)"
+    }
+  }
+}

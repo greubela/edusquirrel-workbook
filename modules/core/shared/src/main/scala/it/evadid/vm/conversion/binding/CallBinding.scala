@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, DictIntrinsics, IntrinsicTheme, ListIntrinsics, SetIntrinsics, TextIntrinsics}
 import it.evadid.vm.conversion.javacode.BeToJava
-import it.evadid.vm.conversion.neutral.NeutralExpression
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.pythoncode.BeToPython
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -102,7 +102,8 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
             val receiverPath = path.init
             val receiver = receiverPath.tail.foldLeft[NeutralExpression](
               if isSelf(receiverPath.head) then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
-            expression(receiver).map(instanceCall(_, name, methodName, arguments, context))
+            expression(receiver).flatMap(instance => pythonRemoval(instance, receiver, methodName, arguments)
+              .getOrElse(ParseStep.pure(instanceCall(instance, name, methodName, arguments, context))))
           case None => moduleFunction(name, arguments)
         }
       case None => moduleFunction(name, arguments)
@@ -113,6 +114,17 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     BeExpressionUnsupported(s"${written(instance)}.$method(${arguments.map(written).mkString(", ")})", Some(language),
       s"This method has no shared form for the receiver's type.")
   }
+
+  /** Python's `xs.remove(v)` and `xs.pop()` on a list ([[ListFunctionality.Removal]]), whose receiver is written as a
+    * name and so can be read twice.
+    */
+  private def pythonRemoval(instance: BeExpression, receiver: NeutralExpression, methodName: String,
+      arguments: List[BeExpression]): Option[ParseStep[BeExpression]] =
+    Option.when(language == Python && instance.staticInformationExpression.staticType.isInstanceOf[ListType])((methodName, arguments) match {
+      case ("remove", List(value)) => Some(ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListIndexOf, instance, List(value))))
+      case ("pop", Nil) => Some(expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal("1"))))
+      case _ => None
+    }).flatten.map(_.map(position => ListFunctionality.call(BeIntrinsic.ListRemoveAt, instance, List(position))))
 
   /** `instance.name(arguments)`. */
   def methodCall(instance: BeExpression, name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =

@@ -16,7 +16,7 @@ const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 // What Java hints need a real browser for: the page flow from a draft typed in the native editor to a hint requested
 // after closing it, and a pending hint outliving the editor. Their logic is tested in sbt: ProgrammingHintScaffolderSpec
 // (the prompt, reuse of a stored hint, rejected replies) and FeedbackControlSpec (pending hints across display-language
-// changes, explicit retries). The tests share one page and run in order.
+// changes, explicit retries, a pending hint not requested twice). The tests share one page and run in order.
 
 let browser, page, inlineHint, pending;
 const errors = [], requests = [], arrivals = [];
@@ -29,9 +29,9 @@ const closeEditor = () => page.locator('.fullscreen-close-button').click();
 const shownHint = text => page.waitForFunction(text => [...document.querySelectorAll('.scaffolding-info')]
   .some(icon => icon.dataset.tooltip?.includes(text)), text);
 
-async function answer(pending, question = 'Wo beginnt dein Programm?', ids = ['source-1']) {
+async function answer(pending, question = 'Wo beginnt dein Programm?') {
   const now = '2026-10-22T12:00:00.000000000Z';
-  const value = JSON.stringify({hints: [{text: question, evidenceIds: ids}]});
+  const value = JSON.stringify({hints: [{text: question, evidenceIds: ['source-1']}]});
   await pending.route.fulfill({headers, contentType: 'application/json', body: JSON.stringify({
     timestamps: {timestampReceived: now, timestampStarted: now, timestampFinished: now},
     result: [1, {json: JSON.stringify(value), classSimpleName: 'String'}],
@@ -107,25 +107,6 @@ test('a hint requested after closing the editor holds the draft typed in it', as
   assert.equal(requests.length, 2);
   assert.equal(requests.at(-1).source.code, draft);
   assert.equal(requests.at(-1).feedbackLanguage, 'German');
-});
-
-test('a pending hint cannot be requested again, also from the reopened editor', async () => {
-  assert(await page.locator('button.scaffolding-info[aria-busy="true"]').first().isDisabled());
-  await openEditor();
-  await page.locator('dialog[open] button.scaffolding-info').waitFor();
-  assert(await page.locator('dialog[open] button.scaffolding-info').isDisabled());
-  await closeEditor();
-});
-
-test('a rejected hint can be retried from the page', async () => {
-  // The reply cites evidence the prompt does not have, so it is rejected.
-  await answer(pending, 'Private diagnostic?', ['unknown-evidence']);
-  const failed = page.locator('button.scaffolding-info.feedback-status--error').first();
-  await failed.waitFor();
-  assert(await failed.isEnabled());
-  pending = await requestAfter(() => failed.click());
-  assert.equal(requests.length, 3);
-  await page.locator('button.scaffolding-info[aria-busy="true"]').first().waitFor();
 });
 
 test('the editor shows the hint completed while it was closed', async () => {

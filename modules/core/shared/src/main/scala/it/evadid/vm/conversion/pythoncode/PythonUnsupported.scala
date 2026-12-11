@@ -12,7 +12,7 @@ private[conversion] object PythonUnsupported {
   val unpackingItems = "Unpacking with * is not supported."
   val severalLoopVariables = "Loops over several variables are not supported."
   private val yieldReason = "yield is not supported."
-  private val sliceReason = "Slices are not supported."
+  val sliceReason = "Slices are only supported as the one index of a list (items[a:b])."
 
   /** A target the shared tree assigns: a name, a dotted name (`self.size`) or one subscript of either (`items[0]`). */
   private def assignable(target: PythonExpression[Normalized]): Boolean = target match {
@@ -81,8 +81,8 @@ private[conversion] object PythonUnsupported {
     case _: PythonLambda[?] => Some("Lambdas are not supported.")
     case _: PythonAwait[?] => Some("await is not supported.")
     case _: PythonYield[?] => Some(yieldReason)
-    case _: PythonSlice[?] => Some(sliceReason)
-    case PythonSubscript(_, _, indices) if indices.exists(index => index.isInstanceOf[PythonSlice[?]]) => Some(sliceReason)
+    case PythonSlice(_, _, _, Some(_)) => Some("Slices with a step are not supported.")
+    case PythonSubscript(_, _, indices) if indices.size > 1 && indices.exists(index => index.isInstanceOf[PythonSlice[?]]) => Some(sliceReason)
     case PythonLiteral(_, PythonLiteralKind.Ellipsis, _) => Some("The ellipsis ... is not supported.")
     case PythonLiteral(_, PythonLiteralKind.Imaginary, _) => Some("Complex numbers are not supported.")
     case PythonLiteral(_, PythonLiteralKind.PrefixedText, _) => Some("String prefixes such as f, r and b are not supported.")

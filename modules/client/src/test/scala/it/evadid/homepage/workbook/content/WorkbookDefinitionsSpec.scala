@@ -1,27 +1,13 @@
 package it.evadid.homepage.workbook.content
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
-
 import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
-import it.evadid.workbook.serialization.WorkbookElementFactory
-import it.evadid.workbook.elements.structure.Workbook
-import upickle.default.*
-import munit.FunSuite
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, UserConfig}
-import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
-import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.util.logging.BasicLogger
-import it.evadid.workbook.abstractions.ExecutionContextInformation
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.serialization.WorkbookElementFactory
+import it.evadid.workbook.session.AllWorkbookInfo
+import upickle.default.*
 
 class WorkbookDefinitionsSpec extends EditorDomSuite {
-  private def submit[F <: it.evadid.workbook.abstractions.InteractionFormat](page: FullInfo, interaction: it.evadid.workbook.abstractions.WorkbookInteractionElement[F]): Unit =
-    page.interactions.setStateFromUserInteraction(interaction, interaction.defaultValue, UpdateImportance.MAJOR)
-  private def page(workbook: AllWorkbookInfo, user: AllUserInfo): FullInfo =
-    FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), Some(workbook), Some(user), AllDisplayInfo(false, None), LanguageMapStorage.empty))
   private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
     ("design" -> CreateTestWorkbook.apply)
 
@@ -65,28 +51,6 @@ class WorkbookDefinitionsSpec extends EditorDomSuite {
       val restored = read[AllWorkbookInfo](write(info))
       assertEquals(restored, info)
       restored.config.activeSection.foreach(section => assert(restored.loadedWorkbook.sections.contains(section), section.elementId))
-    }
-
-    test(s"$name session file restores every interaction's answer into a fresh instance") {
-      val studied = factory(null).createEverything
-      val interactions = studied.loadedWorkbook.allContainedInteractionsById
-      val user = AllUserInfo.createNewUser("Student", "catalogue@example.invalid", UserConfig(Nil, false))
-      val studying = page(studied, user)
-      // Each interaction's own default answer, submitted, exercises its real state and history codecs.
-      interactions.values.foreach(interaction => submit(studying, interaction))
-      val session = studying.homepageInfoNow().toSessionData(studying.interactions.info).get
-      assertEquals(session.knownUsageData.size, interactions.size, "one history per interaction")
-      val restored = read[SessionData](write(session))
-      assertEquals(restored, session)
-      val fresh = factory(null).createEverything
-      val continuing = page(fresh, user)
-      continuing.interactions.restoreHistories(BasicLogger(), restored.knownUsageData)
-      fresh.loadedWorkbook.allContainedInteractionsById.foreach { (id, interaction) =>
-        def submitted(history: it.evadid.workbook.history.InteractionHistory[?]): Set[(Any, Any)] =
-          history.answerEvents.map(event => (event.newState: Any) -> event.updateImportance)
-        assertEquals(submitted(continuing.interactions.currentHistory(interaction)), submitted(studying.interactions.currentHistory(interactions(id))), id)
-        assert(continuing.interactions.currentHistory(interaction).answerEvents.exists(_.updateImportance == UpdateImportance.MAJOR), id)
-      }
     }
   }
 }

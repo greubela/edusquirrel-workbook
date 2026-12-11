@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.{ExercisePreview, ProgrammingExercise}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
@@ -12,8 +12,9 @@ import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorConfig
-import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer
+import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorConfig, EvaEditorLabels}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState, ProgramTraceSource, ProgrammingExecutionPanel}
+import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
@@ -48,6 +49,27 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
         CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
         icon = Some(UiIcon.Compare))
+    }
+
+  /** The console of the exercise's run, which Eva's program output tab shares: the line holds no drafts, so what Run
+    * executes is the answer itself.
+    */
+  private def consoleCard(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): ElementCard = {
+    val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
+    val run = ProgramRunState.of(answer.signal, Val(Some(Seq.empty[StructurePath])), Val(None), ProgramAnalyzer.shared, labels)
+    ElementCard(fullInfo, InteractionEditorLabel.ProgramExecution("Console"),
+      // Eva's colours, without its shell.
+      div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
+        ProgramTraceSource.of(fullInfo.interactions, element, fullInfo.loggerSystemInfo.uiAndDomLogger)).getDomElement()),
+      icon = Some(UiIcon.Console))
+  }
+
+  /** The cards of the line's [[ProgrammingExercise.previews]], in their order. */
+  private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
+    element.previews.flatMap {
+      case ExercisePreview.Turtle => Some(shapeCards(fullInfo, element, answer)).filter(_.nonEmpty).getOrElse(Seq(
+        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), StaticTurtleDrawing(answer.signal).getDomElement())))
+      case ExercisePreview.Console => Seq(consoleCard(fullInfo, element, answer))
     }
 
   private def sideCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
@@ -105,11 +127,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     if element.editorConfig.readOnly then readOnlyRendering(fullInfo, element)
     else {
       val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
-      val shapes = shapeCards(fullInfo, element, answer)
-      val overview = if shapes.nonEmpty then shapes else if element.dataView.nonEmpty then Nil else Seq(
-        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"),
-          StaticTurtleDrawing(answer.signal).getDomElement()))
       ProgrammingExerciseLine(fullInfo, element, answer, config(element), task(element),
-        overviewCards = overview, sideCards = () => sideCards(fullInfo, element, answer))
+        overviewCards = previewCards(fullInfo, element, answer), sideCards = () => sideCards(fullInfo, element, answer))
     }
 }

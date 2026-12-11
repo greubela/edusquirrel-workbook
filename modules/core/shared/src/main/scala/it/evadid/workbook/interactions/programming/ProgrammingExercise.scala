@@ -16,6 +16,7 @@ import upickle.default.*
 /** One answer, editor, feedback pipeline and persisted history for programming tasks in every language.
   * Configuration controls what the palette offers and what the permissions grader accepts; it never rewrites an answer.
   * The deployed recreate-shape format remains the history contract, including its answer and grader reference codecs.
+  * `previews` are what the workbook line shows beside the program ([[ExercisePreview]]).
   */
 final case class ProgrammingExercise(
     override val elementId: String,
@@ -24,7 +25,8 @@ final case class ProgrammingExercise(
     graders: ProgrammingGraders = ProgrammingGraders(),
     instructionText: Option[LanguageMapContentId] = None,
     dataView: Option[ExerciseDataView] = None,
-    providedProject: Option[String] = None
+    providedProject: Option[String] = None,
+    previews: Seq[ExercisePreview] = Seq(ExercisePreview.Turtle)
 ) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   override val defaultValue = initProgram
@@ -67,9 +69,10 @@ object ProgrammingExercise {
   def java(elementId: String, initProgram: ProgrammingState = defaultStartingProgram,
       graders: ProgrammingGraders = ProgrammingGraders(),
       instructionText: Option[LanguageMapContentId] = None, dataView: Option[ExerciseDataView] = None,
-      editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.java): ProgrammingExercise =
+      editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.java,
+      previews: Seq[ExercisePreview] = Seq(ExercisePreview.Turtle)): ProgrammingExercise =
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
-      graders, instructionText, dataView)
+      graders, instructionText, dataView, previews = previews)
 
   /** A provided project opens read-only, with its output and original XML download. */
   def exploreProject(elementId: String, projectPathRelToResources: String): ProgrammingExercise =
@@ -78,7 +81,7 @@ object ProgrammingExercise {
       providedProject = Some(projectPathRelToResources))
 
   val factory: WorkbookElementFactory[ProgrammingExercise] = new WorkbookElementFactory.SimpleWorkbookElementFactory[ProgrammingExercise] {
-    override protected val constructorFieldOrder = List("elementId", "initProgram", "editorConfig", "graders", "instructionText", "dataView", "providedProject")
+    override protected val constructorFieldOrder = List("elementId", "initProgram", "editorConfig", "graders", "instructionText", "dataView", "providedProject", "previews")
     override def finishSerialization(base: WorkbookElementSerializable, element: ProgrammingExercise): WorkbookElementSerializable =
       base.withElementAddedAs("initProgram", element.initProgram)
         .withElementAddedAs("editorConfig", element.editorConfig)
@@ -86,6 +89,7 @@ object ProgrammingExercise {
         .withElementAddedAs("instructionText", element.instructionText)
         .withElementAddedAs("dataView", element.dataView)
         .withElementAddedAs("providedProject", element.providedProject)
+        .withElementAddedAs("previews", element.previews)
     override def finishDeserialization(element: WorkbookElementSerializable): ProgrammingExercise =
       ProgrammingExercise(element.elementId,
         element.getElementAs[ProgrammingState]("initProgram"),
@@ -93,6 +97,7 @@ object ProgrammingExercise {
         element.getElementAs[ProgrammingGraders]("graders"),
         element.getElementAs[Option[LanguageMapContentId]]("instructionText"),
         element.getElementAs[Option[ExerciseDataView]]("dataView"),
-        element.getElementAs[Option[String]]("providedProject"))
+        element.getElementAs[Option[String]]("providedProject"),
+        element.getElementAs[Seq[ExercisePreview]]("previews"))
   }
 }

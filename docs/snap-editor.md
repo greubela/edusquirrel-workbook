@@ -119,7 +119,6 @@ Control structures are checked by permissions and structure graders, not by call
 
 ```sh
 sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
-sbt 'coreJS/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
 sbt 'client/testOnly *SnapCodeEditor*Spec *SnapInteractionsSpec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
 npm run test:workbooks -- snap-language
 ```

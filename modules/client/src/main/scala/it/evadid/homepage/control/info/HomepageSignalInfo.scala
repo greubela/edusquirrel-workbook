@@ -61,6 +61,12 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
     case WorkbookContent.LanguageMapBasedContent(map) =>
       languageSelection.map(selection => map.resolve(selection).getOrElse(LanguageMapContent.plain(map.resolveText(selection)))).distinct
     case WorkbookContent.HardcodedContent(text) => Val(LanguageMapContent.plain(text))
+    // The parts' texts one after another, in their common format (Markdown where they differ).
+    case WorkbookContent.CombinedContent(parts) => Signal.combineSeq(parts.map(contentSignal)).map { contents =>
+      val formats = contents.map { case text: LanguageMapContent.Text => Some(text.format); case _ => None }.distinct
+      LanguageMapContent.Text(contents.map(_.asString).mkString(WorkbookContent.CombinedContent.separator),
+        formats match { case Seq(Some(format)) => format; case _ => LanguageMapContent.TextFormat.Markdown })
+    }.distinct
   }
 
   /** The text of workbook content; see [[contentSignal]]. */

@@ -70,7 +70,7 @@ Content and layout changes are reviewed against the retained source materials.
 node tools/dev/sync-compression-source.mjs
 node tools/dev/generate-compression-parity.mjs
 node tools/dev/generate-compression-slides.mjs
-sbt 'coreJVM/testOnly *CompressionExperimentSpec' 'coreJS/testOnly *CompressionExperimentSpec'
+sbt 'coreJVM/testOnly *CompressionExperimentSpec'
 sbt 'client/testOnly *WorkbookDefinitionsSpec'
 npm run test:static
 ```

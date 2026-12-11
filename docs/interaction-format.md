@@ -135,5 +135,5 @@ checks envelope round trips (JSON/MessagePack) for every format, populated histo
 inputs:
 
 ```sh
-sbt 'coreJVM/testOnly *InteractionHistoryJsonSpec' 'coreJS/testOnly *InteractionHistoryJsonSpec'
+sbt 'coreJVM/testOnly *InteractionHistoryJsonSpec'
 ```

@@ -52,6 +52,15 @@ private[snapcode] object SnapIntrinsicBlocks {
     assign("removed", block("reportListItem")(sum(variable("index"), literal("1")), variable("items"))),
     block("doDeleteFromList")(sum(variable("index"), literal("1")), variable("items")), report(variable("removed"))))
 
+  // Positions count from 0 and the end is exclusive, as in the shared operation.
+  private val slice = Reporter("list slice %'items' %'start' %'end'", Seq("items", "start", "end"), false, Vector(
+    block("doDeclareVariables")(element("list")(Seq("part", "index").map(literal)*)),
+    assign("part", block("reportNewList")(element("list")())), assign("index", variable("start")),
+    until(block("reportNot")(variadic("reportVariadicLessThan")(variable("index"), variable("end"))),
+      block("doAddToList")(block("reportListItem")(sum(variable("index"), literal("1")), variable("items")), variable("part")),
+      increment("index", "1")),
+    report(variable("part"))))
+
   private val contains = Reporter("text contains %'text' %'part'", Seq("text", "part"), true, Vector(
     report(variadic("reportVariadicOr")(
       variadic("reportVariadicEquals")(variable("part"), literal("")),
@@ -78,7 +87,8 @@ private[snapcode] object SnapIntrinsicBlocks {
     report(variable("result"))))
   private val pi = Reporter("pi", Nil, false, Vector(report(literal(math.Pi.toString))))
 
-  private val reporters = Map(BeIntrinsic.TextTrim -> trim, BeIntrinsic.TextContains -> contains, BeIntrinsic.TextSplit -> split, BeIntrinsic.ListRemoveAt -> removeAt, BeIntrinsic.Pi -> pi)
+  private val reporters = Map(BeIntrinsic.TextTrim -> trim, BeIntrinsic.TextContains -> contains, BeIntrinsic.TextSplit -> split, BeIntrinsic.ListRemoveAt -> removeAt,
+    BeIntrinsic.ListSlice -> slice, BeIntrinsic.Pi -> pi)
   def owns(spec: String): Boolean = reporters.values.exists(_.spec == spec)
   def definitions(program: BeExpression): Vector[Node] = program.subtree.collect {
     case call: BeFunctionCall => call.funcDef.intrinsic.flatMap(reporters.get)

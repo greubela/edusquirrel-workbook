@@ -267,6 +267,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
       case (BeIntrinsic.ListContains, Seq(searched)) => s"$list.contains(${item(searched)})"
       case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"
+      case (BeIntrinsic.ListSlice, Seq(start, end)) => s"new ArrayList<>($list.subList(${index(start)}, ${index(end)}))"
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }

@@ -19,6 +19,8 @@ sealed trait TurtleGraphic derives ReadWriter{
   lazy val renderMovements: Seq[TurtleGraphic.Movement] = trace._1
   lazy val renderLines: Seq[Line[Double]] = renderMovements.filterNot(_.jump).map(_.line)
   lazy val renderAngles: Seq[TurtleGraphic.Angle] = trace._2
+  /** Texts the turtle wrote; they are shown, not compared as geometry. */
+  lazy val renderLabels: Seq[TurtleGraphic.Label] = trace._3
 
 }
 
@@ -34,6 +36,8 @@ object TurtleGraphic {
   }
   /** Signed turtle turn, with references to the adjacent nonzero movements. */
   case class Angle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int) derives ReadWriter
+  /** A text written at `position` (SVG coordinates). */
+  case class Label(position: Point[Double], text: String) derives ReadWriter
   private case class PendingAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int)
 
   private def normal(degrees: Double): Double = ((degrees % 360.0) + 360.0) % 360.0
@@ -49,6 +53,7 @@ object TurtleGraphic {
       penDown: Boolean = true,
       movements: Vector[Movement] = Vector.empty,
       angles: Vector[Angle] = Vector.empty,
+      labels: Vector[Label] = Vector.empty,
       lastForwardLine: Option[Int] = None,
       pendingAngle: Option[PendingAngle] = None
   ) {
@@ -69,12 +74,13 @@ object TurtleGraphic {
         case PenUp => copy(penDown = false)
         case PenDown => copy(penDown = true)
         case Home => move(Point(0.0, 0.0), isForward = false).copy(heading = 0.0)
-        case Clear => copy(movements = Vector.empty, angles = Vector.empty).withoutAngleReference
+        case Clear => copy(movements = Vector.empty, angles = Vector.empty, labels = Vector.empty).withoutAngleReference
         case Reset => TraceState()
         case Circle(radius, extent, _) => arc(radius, extent.getOrElse(360.0), left = true)
         case ArcLeft(radius, extent) => arc(radius, extent, left = true)
         case ArcRight(radius, extent) => arc(radius, extent, left = false)
         case Dot(size) => dot(size)
+        case Write(text) => copy(labels = labels :+ Label(position, text))
         case _ => this
       }
     }
@@ -126,14 +132,14 @@ object TurtleGraphic {
     private def dot(size: Double): TraceState = {
       val path = TurtlePathBuilder[Double]().goto(position.x, -position.y).clear().dot(size)
         .svgPathBuilder.furtherCommands.map(_.getPathDString()).mkString(" ")
-      val (outline, _) = trace(convert(s"M ${position.x} ${position.y} $path"))
+      val (outline, _, _) = trace(convert(s"M ${position.x} ${position.y} $path"))
       copy(movements = movements ++ outline.filterNot(_.jump)).withoutAngleReference
     }
   }
 
-  private def trace(program: Seq[TurtleCommand[Double]]): (Seq[Movement], Seq[Angle]) = {
+  private def trace(program: Seq[TurtleCommand[Double]]): (Seq[Movement], Seq[Angle], Seq[Label]) = {
     val traced = program.foldLeft(TraceState())(_.execute(_))
-    (traced.movements.toList, traced.angles.toList)
+    (traced.movements.toList, traced.angles.toList, traced.labels.toList)
   }
 
   /** Whether every surviving pen stroke was drawn during a selected call. */

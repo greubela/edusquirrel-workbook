@@ -47,7 +47,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The Normalized layer of a whole read program, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,
-    localNormalizing :+ ProgramPattern(MoveMainMethodsToGlobalCode.info, MoveMainMethodsToGlobalCode[Normalized](_)))
+    localNormalizing :+ ProgramPattern(MoveMainMethodsToGlobalCode[Normalized]()))
 
   /** The Adjusted layer of a module whose program's other modules have the loose methods `elsewhere`, in order. */
   private def adjustingWith(elsewhere: Set[(String, Int)]): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
@@ -80,8 +80,8 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** A module's rest of the Normalized layer and its Adjusted layer, given what is `elsewhere`. */
   private def inProgram(elsewhere: Elsewhere): SyncPipeline[SourceProgram[JavaCompilationUnit[Normalized]], SourceProgram[JavaCompilationUnit[Adjusted]]] =
-    PipelineSteps.onProgram(PipelineLayer.Normalized)(ProgramPattern(MoveMainMethodsToGlobalCode.info,
-      MoveMainMethodsToGlobalCode[Normalized](_, elsewhere.entries))).andThen(adjustingWith(elsewhere.looseMethods).step)
+    PipelineSteps.onProgram(PipelineLayer.Normalized)(ProgramPattern(
+      MoveMainMethodsToGlobalCode[Normalized](elsewhere.entries))).andThen(adjustingWith(elsewhere.looseMethods).step)
 
   /** [[inProgram]] of each module, kept per module text and what is elsewhere. */
   private val adjustedInProgram: SyncPipeline[(SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere), SourceProgram[JavaCompilationUnit[Adjusted]]] =
@@ -117,11 +117,11 @@ private[conversion] object JavaFrontend extends TextFrontend {
       private val lowered = Pipeline.each(lowering)
       override val steps: Vector[PipelineStepInfo] = adjusted.steps ++ lowered.steps
       override def apply(modules: Vector[SourceProgram[JavaCompilationUnit[Normalized]]]): PipelineResult[Vector[JavaModulePart]] = {
-        val entries = modules.map(read => MoveMainMethodsToGlobalCode.entryNames(read.texts, read.program))
+        val entries = modules.map(read => MoveMainMethodsToGlobalCode.entryNames(read.program))
         val loose = modules.map(read => JavaUnsupported.looseMethods(read.program))
         val elsewhere = modules.indices.map(index => Elsewhere(entries.patch(index, Nil, 1).flatten.toSet, loose.patch(index, Nil, 1).flatten.toSet)).toVector
         Pipeline.continue(adjusted(modules.zip(elsewhere))) { reads =>
-          val facts = reads.map(read => JavaProgramFacts.of(read.texts, read.program)).foldLeft(JavaProgramFacts.empty)(_ ++ _)
+          val facts = reads.map(read => JavaProgramFacts.of(read.program)).foldLeft(JavaProgramFacts.empty)(_ ++ _)
           lowered(reads.lazyZip(elsewhere).map((read, around) => (read, around, facts)))
         }
       }

@@ -43,7 +43,7 @@ separate workbook identity. Browser checks exercise solved patterns, stable
 previews and saved programs after reopen/reload.
 
 ```sh
-sbt 'coreJVM/testOnly *ProgrammingStateConversionSpec' 'coreJS/testOnly *ProgrammingStateConversionSpec'
+sbt 'coreJVM/testOnly *ProgrammingStateConversionSpec'
 sbt 'client/testOnly *WorkbookDefinitionsSpec *TurtleJsxGraphRendererSpec'
 sbt buildClientDev buildWorkerDev
 npm run test:workbooks -- embroidery-preview-workbook

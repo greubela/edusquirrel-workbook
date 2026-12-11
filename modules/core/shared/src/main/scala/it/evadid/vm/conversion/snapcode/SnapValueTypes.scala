@@ -28,11 +28,12 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
     case E.Call(path, arguments) => results.get(path.mkString(".") -> arguments.size).orElse(library(path.mkString("."))).getOrElse(BeDataType.AnyType)
     case E.ListOf(items, _) => BeDataType.ListType(common(items))
     case E.ListFilled(_, item, _) => BeDataType.ListType(common(Seq(item)))
-    case E.ListOperation(NeutralListOperation.Get, list, _) => static(list) match {
+    case E.ListOperation(NeutralListOperation.Get, list, _, _) => static(list) match {
       case BeDataType.ListType(element) => element
       case _ => BeDataType.AnyType
     }
-    case E.ListOperation(NeutralListOperation.Length, _, _) => BeDataType.Int
+    case E.ListOperation(NeutralListOperation.Length, _, _, _) => BeDataType.Int
+    case E.ListOperation(NeutralListOperation.Slice, list, _, _) => static(list)
     case _ => BeDataType.AnyType
   }
 

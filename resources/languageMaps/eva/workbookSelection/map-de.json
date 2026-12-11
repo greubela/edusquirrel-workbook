@@ -32,6 +32,8 @@
   "qrDescription": "Erkunde den Aufbau und die Erzeugung von QR-Codes.",
   "pythonTitle": "Programmiereinstieg mit Python",
   "pythonDescription": "Lerne Python mit Turtle-Beispielen und PRIMM-Aufgaben.",
+  "primmPythonTitle": "Python-Einstieg mit PRIMM (digital)",
+  "primmPythonDescription": "Max' Python-Kurs mit Editor: Code vorhersagen, ausführen, untersuchen, verändern und selbst schreiben.",
   "compressionLabTitle": "Datenkompression: interaktives Lernlabor",
   "compressionLabDescription": "Probiere Kompressionsverfahren im eigenständigen Lernangebot aus.",
   "evacuationTitle": "Evakuierung mit Gitterautomaten",

@@ -10,26 +10,10 @@ const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
 const readMap = file => readFile(path.join(root, 'resources/languageMaps/eva', file), 'utf8').then(JSON.parse);
 
-/* Sample solutions of the Java editor tasks, written as complete classes (see CreateMonksWorkbook.EditorCode). */
-const koch = `
-  static void koch(double laenge, int tiefe) {
-    if (tiefe == 0) { Turtle.forward(laenge); return; }
-    koch(laenge / 3, tiefe - 1); Turtle.turnLeft(60);
-    koch(laenge / 3, tiefe - 1); Turtle.turnRight(120);
-    koch(laenge / 3, tiefe - 1); Turtle.turnLeft(60);
-    koch(laenge / 3, tiefe - 1);
-  }
-`;
-const program = (body, main) => `public class Zeichnung {\n${body}\n  public static void main(String[] args) {\n    ${main}\n  }\n}\n`;
-// Every sample solution is graded in MonksWorkbookSpec; the browser solves one editor task, the snowflake.
-const editorSolutions = {
-  k4: program(koch, 'for (int i = 0; i < 3; i++) { koch(270, 2); Turtle.turnRight(120); }')
-};
-
-// Each interaction type is solved through the UI; grading, hidden tests and the survey's consent are tested in sbt
+// Each interaction type but the editor's is solved through the UI; grading, hidden tests and the survey's consent are tested in sbt
 // (MonksWorkbookSpec, InteractionFeedbackViewsSpec). The tests share one page and solve the sections in order, each
 // ending on the next section.
-let browser, page, labels, editor;
+let browser, page, labels;
 const errors = [];
 
 
@@ -53,7 +37,7 @@ before(async () => {
     catch { await route.fulfill({status:404,body:'Not found'}); }
   });
   await routeCodeMirrorBundle(page);
-  [labels, editor] = await Promise.all(['monksWorkbook/map-de.json', 'interactionEditor/map-de.json'].map(readMap));
+  labels = await readMap('monksWorkbook/map-de.json');
   await page.goto(origin + '/homepage/monksWorkbook/');
   await page.locator('.section-register .login-area').nth(1).locator('button').click();
   await page.locator('.select-language-line > div:has(.flag-fill-german-red)').click();
@@ -114,30 +98,6 @@ const reorder = keys => async id => {
   }
   await check(id);
 };
-const editorTask = task => async id => {
-  await interaction(id).getByRole('button', {name: editor['Editor-OpenEditor'], exact: true}).click();
-  const dialog = page.locator('dialog[open]');
-  await dialog.getByRole('tab', {name: 'Java', exact: true}).click();
-  // These fixtures replace the whole class, the program's only one.
-  await dialog.getByRole('tab', {name: editor['CodeComponentEditor-ModeClass'], exact: true}).click();
-  // The grading is the side panel's first tab.
-  await dialog.locator('.editor-side-panel [role=tab]').first().click();
-  // Wait for native CodeMirror; its temporary fallback can disappear during fill.
-  const code = dialog.locator('.java-function-editor__class .cm-content:visible');
-  const source = editorSolutions[task];
-  await code.fill(source);
-  await page.waitForFunction(expected => {
-    const node = document.querySelector('dialog[open] .java-function-editor__class .cm-editor');
-    const view = node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
-    return view?.state.doc.toString() === expected;
-  }, source);
-  await code.blur();
-  await dialog.locator('button.feedback-action--primary').first().click();
-  await dialog.locator('.feedback-score-chip.feedback-status--correct').first().waitFor();
-  await page.locator('.fullscreen-close-button').click();
-  await solved(id);
-};
-
 // ---- the workbook in navigation order; every gradable interaction of a complete section must be listed here
 const sections = [
   {title: 'welcomeTitle', tasks: {}},
@@ -151,12 +111,12 @@ const sections = [
     'monks-a8b': cells('6'), 'monks-a8c': choice(2),
     'monks-a7': choice(1, 3, 5),
     'monks-a6': choice(1, 3, 5)}},
-  // Section 1 already solves each of these interaction types through the UI, section 4 an editor task.
+  // Section 1 already solves each of these interaction types through the UI. Editor tasks are left to the editor's
+  // own browser tests and to MonksWorkbookSpec, which grades their sample solutions.
   {title: 'sec2Title', partial: true, tasks: {}},
   {title: 'sec3Title', partial: true, tasks: {}},
-  {title: 'sec4Title', tasks: {
-    'monks-k1': cells('1', '270', '4', '90', '16', '30', '64', '10'),
-    'monks-k4': editorTask('k4')}},
+  {title: 'sec4Title', partial: true, tasks: {
+    'monks-k1': cells('1', '270', '4', '90', '16', '30', '64', '10')}},
   {title: 'finishTitle', tasks: {}}
 ];
 

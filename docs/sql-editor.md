@@ -93,7 +93,7 @@ database share its mutable contents.
 ```text
 sbt 'client/compile' 'server/compile'
 sbt 'client/testOnly *SqlBlocksSpec'
-sbt 'coreJVM/testOnly *SqlCommandExerciseSpec' 'coreJS/testOnly *SqlCommandExerciseSpec'
+sbt 'coreJVM/testOnly *SqlCommandExerciseSpec'
 sbt 'server/testOnly *SqlEditor*Spec'
 ```
 

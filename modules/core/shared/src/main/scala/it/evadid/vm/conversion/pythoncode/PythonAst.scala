@@ -450,8 +450,10 @@ private[conversion] final case class PythonYield[P <: UpToNormalized](origin: Or
   override def children: Seq[GenericAstElement] = value.toSeq
 }
 
-/** A slice in a subscript, `xs[lower:upper:step]`, each part optional. */
-private[conversion] final case class PythonSlice[P <: UpToNormalized](origin: Origin, lower: Option[PythonExpression[P]], upper: Option[PythonExpression[P]], step: Option[PythonExpression[P]])
+/** A slice in a subscript, `xs[lower:upper:step]`, each part optional. Adjusted, it is the one index of a subscript and
+  * has no step (a part of a list, `BeIntrinsic.ListSlice`).
+  */
+private[conversion] final case class PythonSlice[P](origin: Origin, lower: Option[PythonExpression[P]], upper: Option[PythonExpression[P]], step: Option[PythonExpression[P]])
     extends PythonExpression[P] {
   override def children: Seq[GenericAstElement] = lower.toSeq ++ upper ++ step
 }

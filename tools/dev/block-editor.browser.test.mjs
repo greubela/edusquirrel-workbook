@@ -9,9 +9,9 @@ const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 
-// What the block editor needs a real browser for: dragging with real pointer events at the drawn positions, and its
-// edits reaching the other editors of the page. Its logic is tested in sbt: BlockProgramEditorSpec (picking, dropping,
-// the value popup, variables) and BeProgramEditingSpec (typed values, computed operators, repeat counts).
+// What the block editor needs a real browser for: dragging with real pointer events at the drawn positions. Its logic
+// is tested in sbt: BlockProgramEditorSpec (picking, dropping, the value popup, variables, the central answer) and
+// BeProgramEditingSpec (typed values, computed operators, repeat counts).
 // The tests share one page and run in order.
 
 /** Drags with real pointer events from the centre of one element to the centre of another. */
@@ -73,14 +73,6 @@ test('a template dragged onto a slot is inserted', async () => {
   await statementCount(initial + 1);
 });
 
-test('a click on a drawn value opens its popup, which applies an expression', async () => {
-  await editor.locator('.block-editor__drawing [data-block-role=value]').first().click();
-  await input.fill('40+2');
-  await input.press('Enter');
-  await popup.waitFor({state:'detached'});
-  await editor.locator('.block-editor__drawing text', {hasText:/^42$/}).waitFor();
-});
-
 test('a program block dragged onto the library is removed', async () => {
   await drag(page, statements.first(), editor.locator('.block-editor__library'));
   await statementCount(initial);
@@ -109,14 +101,5 @@ test('a dropped new variable asks for its name and type', async () => {
   await editor.locator('.block-editor__variable-type').selectOption('decimal');
   await editor.locator('.block-editor__variable-popup .block-editor__popup-apply').click();
   await editor.locator('.block-editor__drawing [data-block-role=target]', {hasText:'steps'}).waitFor();
-});
-
-test('the other editors show the block edits', async () => {
-  await dialog.getByRole('tab', {name:'Python'}).click();
-  await page.waitForFunction(() => {
-    const lines = (document.querySelector('dialog[open] .cm-content')?.innerText ?? '').split('\n').map(line => line.trim());
-    const loop = lines.indexOf('for _ in range(4):');
-    return loop >= 0 && lines[loop + 1]?.endsWith('forward(37)') && lines.some(line => line.startsWith('steps'));
-  });
   assert.deepEqual(errors, []);
 });

@@ -64,6 +64,7 @@ private[conversion] object IntrinsicMeanings {
       case ListIndexOf => at(T.Lists, "position in list", "Position in Liste")
       case ListRemoveAt => at(T.Lists, "remove list item", "Listenelement entfernen")
       case ListInsert => at(T.Lists, "insert list item", "Listenelement einfügen")
+      case ListSlice => at(T.Lists, "part of a list", "Teil einer Liste")
       case SetOf => at(T.Sets, "new set", "neue Menge")
       case SetFrom => at(T.Sets, "new set of the items", "neue Menge der Elemente")
       case SetAdd => at(T.Sets, "add to set", "zur Menge hinzufügen")
