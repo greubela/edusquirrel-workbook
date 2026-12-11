@@ -18,22 +18,21 @@ private[SnapEditor] object SnapInteractionGuard:
     world.asInstanceOf[js.Dynamic].updateDynamic(WorldField)(interactions.asInstanceOf[js.Any])
 
   private def install(): Unit =
-    val global = js.Dynamic.global
     // Morphic asks a morph and then its parents for a menu; WorldMorph overrides the general one.
-    limitMenu(global.Morph.prototype)
-    limitMenu(global.WorldMorph.prototype)
+    limitMenu(js.Dynamic.global.Morph.prototype)
+    limitMenu(js.Dynamic.global.WorldMorph.prototype)
     // Clicking a script or palette block toggles its process; nothing else calls this.
-    guard(global.ThreadManager.prototype, "toggleProcess", RunScripts, (_, block) => block)
-    guardBy(global.StageMorph.prototype, "fireKeyEvent", (stage, _) => stage, key => _.allowsKey(key.toString.toLowerCase))
-    guard(global.SpriteMorph.prototype, "searchBlocks", BlockSearch)
-    guard(global.StageMorph.prototype, "searchBlocks", BlockSearch)
-    guard(global.ScriptsMorph.prototype, "undrop", UndoRedo)
-    guard(global.ScriptsMorph.prototype, "redrop", UndoRedo)
+    guard(js.Dynamic.global.ThreadManager.prototype, "toggleProcess", RunScripts, (_, block) => block)
+    guardBy(js.Dynamic.global.StageMorph.prototype, "fireKeyEvent", (stage, _) => stage, key => _.allowsKey(key.toString.toLowerCase))
+    guard(js.Dynamic.global.SpriteMorph.prototype, "searchBlocks", BlockSearch)
+    guard(js.Dynamic.global.StageMorph.prototype, "searchBlocks", BlockSearch)
+    guard(js.Dynamic.global.ScriptsMorph.prototype, "undrop", UndoRedo)
+    guard(js.Dynamic.global.ScriptsMorph.prototype, "redrop", UndoRedo)
     // Keyboard entry starts from a shift-clicked block or script area, the keyboard button or shift-enter.
-    guard(global.BlockMorph.prototype, "focus", KeyboardEntry)
-    guard(global.ScriptsMorph.prototype, "edit", KeyboardEntry)
-    guard(global.ScriptsMorph.prototype, "toggleKeyboardEntry", KeyboardEntry)
-    guard(global.StageMorph.prototype, "editScripts", KeyboardEntry)
+    guard(js.Dynamic.global.BlockMorph.prototype, "focus", KeyboardEntry)
+    guard(js.Dynamic.global.ScriptsMorph.prototype, "edit", KeyboardEntry)
+    guard(js.Dynamic.global.ScriptsMorph.prototype, "toggleKeyboardEntry", KeyboardEntry)
+    guard(js.Dynamic.global.StageMorph.prototype, "editScripts", KeyboardEntry)
 
   private def limitMenu(proto: js.Dynamic): Unit =
     SnapPrototypePatch.wrap(proto, "contextMenu", PatchKey) { original =>
