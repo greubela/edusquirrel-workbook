@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{PatternId, PipelineLocation, PipelineMessage}
 import it.evadid.vm.conversion.layer.Program
@@ -58,4 +59,52 @@ private[conversion] object TextComparisonsToOperators extends JavaTreePattern("j
       val (left, right) = comparison(call).get
       JavaBinary(call.origin.replacedBy(step), left, JavaBinaryOperator.Equal, right)
   }
+}
+
+/** Parentheses the writers leave out: around a name, literal, call or other primary, around a whole value (an
+  * initializer, argument, condition or index) and around an arithmetic operation that binds tightly enough where it
+  * stands ([[OperatorIntrinsics.bare]]). Elsewhere around an operation they stay. Relevant: written back without them.
+  */
+private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("java-redundant-parentheses-left-out", relevant = true,
+    "Parentheses that change nothing are left out.", "Klammern, die nichts ändern, werden weggelassen.") {
+  private type Expression = JavaExpression[Normalized]
+
+  private def primary(value: Expression): Boolean = value match {
+    case _: JavaLiteral[?] | _: JavaName[?] | _: JavaThis[?] | _: JavaParenthesized[?] | _: JavaMethodCall[?] | _: JavaFieldAccess[?] |
+         _: JavaSubscript[?] | _: JavaNew[?] | _: JavaArrayCreation[?] => true
+    case _ => false
+  }
+
+  private def alone(value: JavaAstElement[Normalized]): JavaAstElement[Normalized] = value match {
+    case JavaParenthesized(_, inner) => inner
+    case _ => value
+  }
+
+  /** `value` as an operand, of the binary operator `symbol` as argument `index` if `binary` names them. */
+  private def operand(value: Expression, binary: Option[(String, Int)] = None): Expression = value match {
+    case JavaParenthesized(_, inner) if primary(inner) => inner
+    case JavaParenthesized(_, inner @ JavaBinary(_, _, operator, _)) if binary.exists((symbol, index) => OperatorIntrinsics.bare(symbol, index, operator.symbol)) =>
+      inner
+    case _ => value
+  }
+
+  private def leftOut(node: JavaAstElement[Normalized]): JavaAstElement[Normalized] = node match {
+    case value: JavaBinary[Normalized] =>
+      value.copy(left = operand(value.left, Some(value.operator.symbol -> 0)), right = operand(value.right, Some(value.operator.symbol -> 1)))
+    case value: JavaUnary[Normalized] => value.copy(operand = operand(value.operand))
+    case value: JavaCast[Normalized] => value.copy(operand = operand(value.operand))
+    case value: JavaUpdate[Normalized] => value.copy(operand = operand(value.operand))
+    case value: JavaInstanceOf[Normalized] => value.copy(value = operand(value.value))
+    case value: JavaConditional[Normalized] =>
+      value.copy(condition = operand(value.condition), whenTrue = operand(value.whenTrue), whenFalse = operand(value.whenFalse))
+    case value: JavaFieldAccess[Normalized] => value.copy(receiver = operand(value.receiver))
+    case value: JavaMethodCall[Normalized] => value.copy(receiver = value.receiver.map(operand(_)), arguments = value.arguments.map(alone(_).asInstanceOf[Expression]))
+    case value: JavaSubscript[Normalized] => value.copy(receiver = operand(value.receiver), index = alone(value.index).asInstanceOf[Expression])
+    case value: JavaCallOnValue[Normalized] => value.copy(callee = operand(value.callee), arguments = value.arguments.map(alone(_).asInstanceOf[Expression]))
+    case value: JavaMethodReference[Normalized] => value.copy(receiver = value.receiver.map(operand(_)))
+    case _ => JavaAstRewrite.children(node, alone)
+  }
+
+  override protected val rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
+    Function.unlift(node => Some(leftOut(node)).filter(_ != node))
 }

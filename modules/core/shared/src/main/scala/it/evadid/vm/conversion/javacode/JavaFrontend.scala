@@ -56,7 +56,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The Adjusted layer of a module whose program's other modules have the loose methods `elsewhere`, in order. */
   private def adjustingWith(elsewhere: Set[(String, Int)]): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
-    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
+    LayerRewrites(Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(TextComparisonsToOperators)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
       Vector.empty)
 
   /** The Adjusted layer, in order. */

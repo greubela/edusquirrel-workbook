@@ -19,16 +19,20 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   /** The arithmetic operators by how tightly Java and Python bind them, all from left to right. */
   private val arithmetic: Map[String, Int] = Map("+" -> 1, "-" -> 1, "*" -> 2, "/" -> 2, "//" -> 2, "%" -> 2)
 
-  /** Whether the writers write `operand`, argument `index` of the binary operator `outer`, without the parentheses they
-    * put around an operator call: a binary arithmetic operation that binds more tightly, or as tightly on the left
-    * (`a - b + c`, `a + b * c`, but `a - (b - c)`). Comparisons, logic, powers and unary operators keep theirs.
+  /** Whether the writers write an operation with the binary operator `inner` as argument `index` of the binary
+    * operator `outer` without the parentheses they put around an operator call: an arithmetic operation that binds more
+    * tightly, or as tightly on the left (`a - b + c`, `a + b * c`, but `a - (b - c)`). Comparisons, logic, powers and
+    * unary operators keep theirs. Java's reading reports the parentheses it leaves out by this rule too.
     */
+  def bare(outer: String, index: Int, inner: String): Boolean = (arithmetic.get(outer), arithmetic.get(inner)) match {
+    case (Some(outside), Some(inside)) => inside > outside || inside == outside && index == 0
+    case _ => false
+  }
+
+  /** Whether the writers write `operand`, argument `index` of the binary operator `outer`, without parentheses. */
   def bare(outer: String, index: Int, operand: BeExpression): Boolean = operand match {
     case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 =>
-      (arithmetic.get(outer), arithmetic.get(call.funcDef.functionTypeInfo.displayName.universalInterpretation())) match {
-        case (Some(outside), Some(inside)) => inside > outside || inside == outside && index == 0
-        case _ => false
-      }
+      bare(outer, index, call.funcDef.functionTypeInfo.displayName.universalInterpretation())
     case _ => false
   }
 

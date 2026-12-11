@@ -15,7 +15,7 @@ private[conversion] object JavaAstRewrite {
     apply[P, T](node) { case expression: JavaExpression[P] @unchecked if rewrite.isDefinedAt(expression) => rewrite(expression) }
 
   /** `node` with each child replaced by `rewritten(that child)`. */
-  private def children[P](node: JavaAstElement[P], rewritten: JavaAstElement[P] => JavaAstElement[P]): JavaAstElement[P] = {
+  def children[P](node: JavaAstElement[P], rewritten: JavaAstElement[P] => JavaAstElement[P]): JavaAstElement[P] = {
     def child[A <: JavaAstElement[P]](value: A): A = rewritten(value).asInstanceOf[A]
     def e(value: JavaExpression[P]): JavaExpression[P] = child(value)
     def s(value: JavaStatement[P]): JavaStatement[P] = child(value)

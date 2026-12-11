@@ -69,7 +69,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
         "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
-      PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
+      PipelineLayer.Adjusted -> Vector("java-redundant-parentheses-left-out", "java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
       PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "java-counting-loop-bound",
         "java-widening-cast-left-out", "java-whole-division-written-otherwise")))
@@ -89,7 +89,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(relevance, Map(
       "java-compound-assignment" -> true, "java-increment" -> true, "java-array-brackets-after-name" -> true,
       "java-lift-nested-methods" -> true, "java-move-main-methods-to-global-code" -> false,
-      "java-text-comparisons-to-operators" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
+      "java-redundant-parentheses-left-out" -> true, "java-text-comparisons-to-operators" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
       "intrinsics-read-java" -> true,
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,

@@ -785,11 +785,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                    |        double h = (double) n / 2 + y / 2;
                    |        for (int i = 0; i <= n - 1; i = i + 1) {
                    |            for (int j = 0; j < 2; j = j + 1) {
-                   |                System.out.println(i + j);
+                   |                System.out.println((i * 2) + (j - 1));
                    |            }
                    |        }
                    |        for (int k = 3; k > 0; k = k - 1) {
-                   |            count = count + k;
+                   |            count = (count + k);
                    |        }
                    |        String s = "x";
                    |        System.out.println("v=" + (double) n);
@@ -809,7 +809,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                     |        double h = n / 2.0 + y / 2;
                     |        for (int i = 0; i < n; i = i + 1) {
                     |            for (int j = 0; j < 2; j = j + 1) {
-                    |                System.out.println(i + j);
+                    |                System.out.println(i * 2 + (j - 1));
                     |            }
                     |        }
                     |        for (int k = 3; k >= 1; k = k - 1) {
@@ -820,7 +820,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                     |        System.out.println(s + n + z + w + h + count);
                     |    }
                     |}""".stripMargin)
-    assertEquals(reports, Vector("whole-literal-to-decimal-literal@6", "conversion-to-own-type-left-out@7", "java-widening-cast-left-out@8",
+    assertEquals(reports, Vector("java-redundant-parentheses-left-out@12", "java-redundant-parentheses-left-out@16",
+      "whole-literal-to-decimal-literal@6", "conversion-to-own-type-left-out@7", "java-widening-cast-left-out@8",
       "java-whole-division-written-otherwise@9", "java-counting-loop-bound@10", "java-counting-loop-bound@15", "snap-program-variables-start-with-value"))
   }
 
