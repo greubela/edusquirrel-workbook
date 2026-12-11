@@ -15,6 +15,7 @@ import it.evadid.vm.analysis.SourceWarning
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionError
 import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.views.CodeCompletion
 import it.evadid.vm.editing.commits.SourceDiff
 import org.scalajs.dom
 import scala.scalajs.js
@@ -48,7 +49,9 @@ case class CodeMirrorEditor(
     /** Whether a name leads to a definition: underlined under the pointer while Ctrl or Cmd is held, and reported in
       * [[definitionClicks]] when clicked so.
       */
-    definitions: Signal[String => Boolean] = Val(_ => false)
+    definitions: Signal[String => Boolean] = Val(_ => false),
+    /** The members offered at an offset of the editor's text after a receiver and a dot ([[EditorConfig.completions]]). */
+    completions: Option[(String, Int) => scala.concurrent.Future[Seq[CodeCompletion]]] = None
 ) extends SimpleWebEditor[String, CodeMirrorEditorConfig] with CodeEditorClicks {
   import CodeMirrorEditor.*
 
@@ -137,7 +140,7 @@ case class CodeMirrorEditor(
                   unwrittenText.set(Some(value)),
                 languageToJs(language), analysis.map(current => (source, heights) =>
                   current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
-                firstLineNumber = lineNumbers.now(), readOnly = true))
+                firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions))
               created.foreach { native =>
                 if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
                 else {

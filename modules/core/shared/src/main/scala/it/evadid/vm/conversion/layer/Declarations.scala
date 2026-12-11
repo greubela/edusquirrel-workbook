@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.javacode.JavaAstElement
+import it.evadid.vm.conversion.neutral.NeutralType
 import it.evadid.vm.conversion.pythoncode.PythonAstElement
 import it.evadid.vm.conversion.views.{JavaDeclarationQueries, PythonDeclarationQueries}
 
@@ -18,8 +19,12 @@ private[conversion] object Declarations {
 final case class DeclarationModifiers(visibility: BeVisibility, isStatic: Boolean = false,
     isAbstract: Boolean = false, isFinal: Boolean = false)
 
-/** All types and parameter/decorator text are spelled as written; no syntax node escapes through these views. */
-final case class ParameterDeclaration(name: String, typeText: Option[String], text: String, isMarker: Boolean = false)
+/** All types and parameter/decorator text are spelled as written; no syntax node escapes through these views. A declared
+  * type is also given as the neutral layer reads it (`declaredType`, `returnedType`, `supertypes`): as far as it has a
+  * form for it, a generic class as its class (Java's [[it.evadid.vm.conversion.javacode.JavaTypeLowering.erased]]).
+  */
+final case class ParameterDeclaration(name: String, typeText: Option[String], declaredType: Option[NeutralType], text: String,
+    isMarker: Boolean = false)
 
 sealed trait MemberDeclaration {
   def owner: Option[String]
@@ -30,12 +35,12 @@ sealed trait MemberDeclaration {
 
 /** `syntaxSpan` excludes surrounding trivia; `span` includes the lines replaced by a member editor. */
 final case class FunctionDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
-    returnType: Option[String], parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
+    returnType: Option[String], returnedType: Option[NeutralType], parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
     syntaxSpan: SourceSpan, span: SourceSpan, code: String, body: Option[SourceSpan] = None, decorators: Vector[String] = Vector.empty,
     nestedFunctions: Vector[FunctionDeclaration] = Vector.empty) extends MemberDeclaration
 
 final case class AttributeDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
-    typeText: Option[String], initializer: Option[String], span: SourceSpan, code: String) extends MemberDeclaration
+    typeText: Option[String], declaredType: Option[NeutralType], initializer: Option[String], span: SourceSpan, code: String) extends MemberDeclaration
 
 enum SourceMemberKind { case Statement, EmptyBody }
 final case class OtherMemberDeclaration(owner: Option[String], span: SourceSpan, code: String,
@@ -46,7 +51,8 @@ final case class OtherMemberDeclaration(owner: Option[String], span: SourceSpan,
 /** `outer` names the immediately enclosing class or function; `None` is module scope. */
 final case class ClassDeclaration(name: String, span: SourceSpan, body: SourceSpan, outer: Option[String],
     members: Vector[MemberDeclaration], modifiers: DeclarationModifiers, isInterface: Boolean = false,
-    library: Boolean = false, baseTypes: Vector[String] = Vector.empty, interfaces: Vector[String] = Vector.empty) {
+    library: Boolean = false, baseTypes: Vector[String] = Vector.empty, interfaces: Vector[String] = Vector.empty,
+    supertypes: Vector[NeutralType] = Vector.empty) {
   def functions: Vector[FunctionDeclaration] = members.collect { case member: FunctionDeclaration => member }
   def attributes: Vector[AttributeDeclaration] = members.collect { case member: AttributeDeclaration => member }
 }

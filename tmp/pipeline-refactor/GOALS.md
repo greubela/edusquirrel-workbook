@@ -45,6 +45,9 @@ is in `docs/` (linked below).
 - D11 Formatting (user, 2026-12-11) is an edit of a module's text, not a converter: only the whitespace between tokens
   changes, laid out from the Parsed tree in the style the writers use (`LayoutStyle`); it fails rather than change
   tokens, comments or the program read. Editors format on Ctrl+Shift+I, without a button for now.
+- D12 Completion (user, 2026-12-11) offers the members of a receiver's declared type, read from the program as
+  written (declarations, library stubs, the binder's built-in method tables); a receiver whose type is not declared
+  offers nothing rather than a guess. It is a view, not a converter.
 - Working rule: callers consolidate on `ProgrammingStateConverter` (extended only with small, reused members) and
   layers stay separate (add a layer or data structure rather than duplicate).
 
@@ -135,6 +138,9 @@ code), the binder's own Java/Python fragment choice for messages.
   modules shows none; main flags carry their module), a Python program of several modules runs as its written
   conversion rather than as written, a class several modules define is drawn and edited from the first, and so is the
   box `Main` of two Java modules with classless loose code.
+- To-do (2026-12-11, user): Java's local scopes are walked twice: `JavaLocals` on the Parsed tree (redeclared locals,
+  completion) and `JavaToNeutral.Scope.locals` while lowering the Adjusted tree (numeric widths, locals hiding module
+  fields). Make lowering read them from one walk, so the scoping rules (JLS 6.3) live in one place; both carry a TODO.
 
 ## Maybe in the future
 

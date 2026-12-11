@@ -19,7 +19,7 @@ function fixture(t) {
   put("homepage/css/main.css", '@font-face { src: url("../../resources/font.woff2"); }');
   put("resources/font.woff2", "font");
   put("resources/programs/20260907MathworldMain/dist/index.html", '<script src="./assets/app.js"></script>');
-  put("resources/programs/20261203CodeMirror/codemirror.mjs", 'export const EditorView = {};');
+  put("resources/programs/20261211CodeMirror/codemirror.mjs", 'export const EditorView = {};');
   put("resources/programs/20260223MaxDrostePrimm/examples.htm", '<script src="content/examples/01_caesar.js"></script>');
   put("artifacts/newest/client.js", 'const resource = "../../resources/keep.json";');
   put("artifacts/newest/worker.js", 'const resource = "../../resources/worker.json";');
@@ -34,7 +34,7 @@ test("Pages keeps source files unchanged and publishes only current browser arti
   put("_site/obsolete.js", "old output");
   const out = assemblePages(root);
   for (const file of ["homepage/index.html", "homepage/feedback-demo/index.html", "homepage/css/main.css",
-    "resources/programs/20260907MathworldMain/dist/index.html", "resources/programs/20261203CodeMirror/codemirror.mjs",
+    "resources/programs/20260907MathworldMain/dist/index.html", "resources/programs/20261211CodeMirror/codemirror.mjs",
     "artifacts/newest/client.js", "artifacts/newest/worker.js"]) {
     assert.deepEqual(readFileSync(join(out, file)), readFileSync(join(root, file)), file);
   }

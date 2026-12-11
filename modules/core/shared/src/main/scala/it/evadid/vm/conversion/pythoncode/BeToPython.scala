@@ -281,7 +281,7 @@ object BeToPython {
         .filter(name => moduleVariables(name) && !parameters(name))
       // Parameters are annotated in the signature; names declared `global` cannot be annotated.
       val inner = PythonScope(parameters ++ globals, scope.classVariables, function.outputs.headOption.map(_.variableType))
-      val explicit = function.inputs.map(input => s"${entityName(input.name)}: ${typeName(input.variableType)}")
+      val explicit = function.inputs.map(typed)
       val withSelf = if info.funcType == BeDefineFunction.Method || info.funcType == BeDefineFunction.Constructor then "self" +: explicit else explicit
       val parameterList = withSelf.mkString("(", ", ", ")")
       val outputType = typeName(function.outputs.map(_.variableType).getOrElse(BeDataType.Unit))

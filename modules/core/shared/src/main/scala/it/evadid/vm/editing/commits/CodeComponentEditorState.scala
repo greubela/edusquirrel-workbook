@@ -96,6 +96,11 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** The shown program's text. */
   def text: String = written.text
 
+  /** The members that can be written at `offset` of the shown text ([[text]]) after a receiver and a dot, read with
+    * all modules as shown ([[ProgrammingStateConverter.completions]]).
+    */
+  def completions(offset: Int): Vector[it.evadid.vm.conversion.views.CodeCompletion] = ProgrammingStateConverter.completions(whole, focus, offset)
+
   /** Whether drafts change the committed text ([[ProgramCommits.pending]]): a commit leaving them is MINOR. */
   lazy val pending: Boolean = ProgramCommits.pending(focused, uncommittedChanges)
 

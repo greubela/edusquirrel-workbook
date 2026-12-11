@@ -34,6 +34,8 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
   def calledName(name: BeEntityName): String = if classes(name.universalInterpretation()) then className(name) else entityName(name)
   def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.SnakeCase), Python)
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
+  /** A variable as a parameter names it with its hint: `count: int`. */
+  def typed(variable: BeDefineVariable): String = s"${entityName(variable.name)}: ${typeName(variable.variableType)}"
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
   /** A name with its visibility's prefix ([[PythonMemberVisibility]]); only class members have a visibility other than
     * public; package-private ones are public by then ([[PythonWritingPatterns.PackageMembersPublic]]).

@@ -3,8 +3,9 @@ package it.evadid.facades.internal
 import com.raquo.airstream.state.Var
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig, Flowchart, FlowchartRow, FlowchartSlice}
 import it.evadid.facades.CodeMirrorSuite
+import it.evadid.vm.conversion.views.CodeCompletion
 import org.scalajs.dom
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
@@ -106,6 +107,29 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         } finally handle.destroy()
       }
       Future.unit
+    }
+  }
+
+  test("a dot typed asks for the members with the editor's text and cursor, and Enter writes the chosen one") {
+    withLibraries { libs =>
+      val parent = host()
+      val asked = js.Array[(String, Int)]()
+      val handle = CodeMirrorRuntime.createEditor(EditorConfig(parent, "box", completions = Some { (text, offset) =>
+        asked.push(text -> offset)
+        Future.successful(Seq(CodeCompletion("grow", CodeCompletion.Kind.Method, "()")))
+      }))
+      val view = viewIn(libs, parent)
+      view.dispatch(js.Dynamic.literal(changes = js.Dynamic.literal(from = 3, insert = "."),
+        selection = js.Dynamic.literal(anchor = 4), userEvent = "input.type"))
+      val shown = Promise[Unit]()
+      js.timers.setTimeout(400)(shown.success(()))
+      shown.future.map { _ =>
+        try {
+          assertEquals(asked.toList, List("box." -> 4))
+          assert(press(libs, view, "Enter"))
+          assertEquals(handle.getDoc(), "box.grow")
+        } finally handle.destroy()
+      }
     }
   }
 

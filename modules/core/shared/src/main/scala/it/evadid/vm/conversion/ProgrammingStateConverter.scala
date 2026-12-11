@@ -271,12 +271,20 @@ object ProgrammingStateConverter {
   def uses(state: ProgrammingStateTextBased, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
     parse(state).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
 
+  /** The members that can be written at `offset` of the module `module` of `state` after a receiver and a dot, read as
+    * written ([[Pipelines.completions]], [[views.MemberCompletion]]): those of the receiver's declared type, a class's
+    * from the program's and its libraries' declarations, a built-in value's those with a shared form. None where the
+    * receiver's type is not declared, or the text before `offset` is no receiver and a dot.
+    */
+  def completions(state: ProgrammingStateTextBased, module: ModuleId, offset: Int): Vector[views.CodeCompletion] =
+    Pipelines.completions((state, module, offset)).toOption.getOrElse(Vector.empty)
+
   /** Where the text of `state` (one Java module) declares a local again while one of that name is in scope, which Java
-    * does not allow and reading takes as assigning the earlier one ([[javacode.JavaRedeclaredLocals]]): each name with
+    * does not allow and reading takes as assigning the earlier one ([[javacode.JavaLocals.redeclared]]): each name with
     * the span it is written at, in source order; none for Python.
     */
   def redeclaredLocals(state: ProgrammingStateTextBased): Vector[(String, SourceSpan)] = parse(state).toOption.fold(Vector.empty) {
-    case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaRedeclaredLocals.of)
+    case ParsedProgram.Java(read) => read.program.classDefinitions.toVector.flatMap(javacode.JavaLocals.redeclared)
     case ParsedProgram.Python(_) => Vector.empty
   }
 

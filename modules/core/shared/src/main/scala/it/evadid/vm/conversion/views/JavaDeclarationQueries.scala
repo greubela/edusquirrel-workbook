@@ -5,6 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.javacode.*
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.layer.Phase.Parsed
+import it.evadid.vm.conversion.neutral.NeutralType
 
 /** Java's Parsed declaration instance; full syntax remains visible independently of executable support. Methods and
   * static fields outside classes (loose code, a `.jsh` module's module code) are the program's functions and
@@ -16,10 +17,14 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
     else if values.contains(JavaModifier.Protected) then BeVisibility.Protected else BeVisibility.Package,
     values.contains(JavaModifier.Static), values.contains(JavaModifier.Abstract), values.contains(JavaModifier.Final))
 
+  /** A declared type as the neutral layer reads it, generic classes as their class. */
+  private def read(written: JavaType): NeutralType = JavaTypeLowering.erased(written)
+
   def apply(source: String, tree: JavaAstElement[Parsed]): ProgramDeclarations = {
     val lines = SourceLines(source)
     def parameter(value: JavaVariableDeclaration[Parsed]): ParameterDeclaration = ParameterDeclaration(value.name,
-      Some(value.javaType.spelling + "[]" * value.bracketsAfterName + (if value.varargs then "..." else "")), value.span.text(source))
+      Some(value.javaType.spelling + "[]" * value.bracketsAfterName + (if value.varargs then "..." else "")),
+      Some(read(JavaType.arrayOf(value.javaType, value.bracketsAfterName + (if value.varargs then 1 else 0)))), value.span.text(source))
     def members(owner: JavaClassDef[Parsed], statement: JavaStatement[Parsed]): Vector[MemberDeclaration] =
       membersOf(Some(owner.name), owner.kind == JavaTypeKind.Interface, statement)
     def membersOf(ownerName: Option[String], isInterface: Boolean, statement: JavaStatement[Parsed]): Vector[MemberDeclaration] = {
@@ -27,11 +32,13 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
       val code = span.text(source)
       def field(value: JavaVariableDeclaration[Parsed]) = AttributeDeclaration(value.name, ownerName,
         flags(if isInterface then (value.modifiers ++ Vector(JavaModifier.Public, JavaModifier.Static, JavaModifier.Final)).distinct else value.modifiers),
-        Some(value.javaType.spelling + "[]" * value.bracketsAfterName), value.value.map(_.span.text(source)), span, code)
+        Some(value.javaType.spelling + "[]" * value.bracketsAfterName), Some(read(JavaType.arrayOf(value.javaType, value.bracketsAfterName))),
+        value.value.map(_.span.text(source)), span, code)
       statement match {
         case method: JavaMethodDef[Parsed] => Vector(FunctionDeclaration(method.name, ownerName,
           flags(if isInterface then (method.modifiers ++ Vector(JavaModifier.Public) ++ Option.when(method.body.isEmpty)(JavaModifier.Abstract)).distinct else method.modifiers),
-          method.returnType.map(_.spelling + "[]" * method.bracketsAfterName), method.parameters.map(parameter), method.body.nonEmpty,
+          method.returnType.map(_.spelling + "[]" * method.bracketsAfterName), method.returnType.map(returned => read(JavaType.arrayOf(returned, method.bracketsAfterName))),
+          method.parameters.map(parameter), method.body.nonEmpty,
           method.returnType.isEmpty, span, span, code, method.body.map(_.span)))
         case value: JavaVariableDeclaration[Parsed] => Vector(field(value))
         case JavaVariableDeclarations(_, values) => values.map(field)
@@ -44,7 +51,8 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
         ClassDeclaration(owner.name, owner.span, lines.span(owner.body.span.start + 1, owner.body.span.end - 1), outer,
           owner.members.flatMap(members(owner, _)), flags(owner.modifiers).copy(isAbstract = owner.kind == JavaTypeKind.Interface || owner.modifiers.contains(JavaModifier.Abstract)),
           owner.kind == JavaTypeKind.Interface, outer.isEmpty && KnownDependencies.ofJavaClass(owner.name).nonEmpty,
-          owner.extendsTypes.map(_.spelling), owner.implementsTypes.map(_.spelling)) +: classesIn(owner.members, Some(owner.name))
+          owner.extendsTypes.map(_.spelling), owner.implementsTypes.map(_.spelling), (owner.extendsTypes ++ owner.implementsTypes).map(read)) +:
+          classesIn(owner.members, Some(owner.name))
       case _ => Vector.empty
     }
     val nodes = tree match {

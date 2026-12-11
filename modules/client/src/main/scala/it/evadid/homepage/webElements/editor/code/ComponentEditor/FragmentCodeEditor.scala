@@ -9,6 +9,7 @@ import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.layer.{SourceSpan, SourceText, StructurePath}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, UncommittedChanges}
+import it.evadid.vm.conversion.views.CodeCompletion
 import it.evadid.vm.naming.BeEntityName
 
 import scala.concurrent.Future
@@ -161,6 +162,20 @@ abstract class FragmentCodeEditor[I](
       shown(selectedRange, next).filter(text => !showsDraft(text, draft)).foreach(local.set)
     }
 
+  /** The members offered at `offset` of the editor's text `draft` ([[CodeComponentEditorState.completions]]), read with
+    * the draft written at the fragment's range as [[write]] writes it.
+    */
+  def completions(draft: String, offset: Int): Future[Seq[CodeCompletion]] = Future {
+    (for {
+      current <- fragment.now()
+      range <- current.range
+      stored <- range.text(state.now())
+      (next, nextRange) <- range.replace(state.now(), store(draft, stored))
+      written <- nextRange.text(next)
+      printed <- nextRange.printedOffset(next, SourceText.reindentedOffset(draft, written, offset))
+    } yield next.completions(printed)).getOrElse(Vector.empty)
+  }
+
   /** The overlay `printed` of the shown program within the fragment, as `local` places each part of it there. */
   private def inFragment[A, B](printed: Signal[A])(local: (CodeComponentEditorState, FragmentRange, A) => Seq[B]): Signal[Seq[B]] =
     state.signal.combineWith(fragment.signal, printed)
@@ -178,7 +193,7 @@ abstract class FragmentCodeEditor[I](
     lineNotes = localized(overlays.lineNotes),
     runFlags = inFragment(overlays.runFlags)((source, range, all) => all.flatMap(flag =>
       range.localize(source, CodeMirrorEditor.Diagnostic(flag.line)).map(local => flag.copy(line = local.line)))),
-    definitions = overlays.definitions)
+    definitions = overlays.definitions, completions = Some(completions))
 
   override def mainRuns: EventStream[StructurePath] = editor.mainRuns
 

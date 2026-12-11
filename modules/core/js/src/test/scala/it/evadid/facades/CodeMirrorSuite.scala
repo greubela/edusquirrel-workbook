@@ -40,7 +40,7 @@ private[evadid] object CodeMirrorSuite {
     * evaluate dynamic imports).
     */
   def loaded(): Future[js.Dynamic] = Future.fromTry(scala.util.Try(cache.now().getOrElse {
-    val module = require(it.evadid.util.JsDom.root + "/resources/programs/20261203CodeMirror/codemirror.mjs")
+    val module = require(it.evadid.util.JsDom.root + "/resources/programs/20261211CodeMirror/codemirror.mjs")
     val libraries = js.Dynamic.literal()
     js.Object.keys(module.asInstanceOf[js.Object]).foreach(key => libraries.updateDynamic(key)(module.selectDynamic(key)))
     cache.set(Some(libraries))

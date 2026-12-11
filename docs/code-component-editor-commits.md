@@ -55,6 +55,9 @@ final case class CodeComponentEditorState(
   module formatted where the editor shows it (`CodeComponentEditorState.formatted`,
   [formatting](programming-conversions.md#formatting)), written as a change of the answer; drafts left or unreadable
   code keep the text as written.
+- **Completion** (after a dot, or Ctrl+Space): commits nothing; `FragmentCodeEditor.completions` writes the typed
+  fragment into a copy of the state as a draft would be written and asks `CodeComponentEditorState.completions`
+  ([completion](programming-conversions.md#completion)).
 - **Sizes** (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible`
   changes how the rest of its owner reads (e.g. an unclosed brace) and never commits.
 - **Warnings:** a commit stores the text as typed, so automatic commits never warn (a draft whose reading applies a

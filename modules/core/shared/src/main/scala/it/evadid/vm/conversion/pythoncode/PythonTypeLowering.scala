@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.neutral.NeutralType
 import it.evadid.vm.conversion.pythoncode.PythonTypeHint.*
 
 /** Python type hints as neutral types; common spellings of other languages (`double`, `string`, …) are read too. */
-private[pythoncode] object PythonTypeLowering {
+private[conversion] object PythonTypeLowering {
   def lowered(hint: PythonTypeHint): NeutralType = hint match {
     case Builtin.Integer => NeutralType.Integer
     case Builtin.Float => NeutralType.Numeric

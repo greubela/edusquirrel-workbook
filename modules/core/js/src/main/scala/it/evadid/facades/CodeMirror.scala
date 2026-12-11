@@ -2,6 +2,7 @@ package it.evadid.facades
 
 import com.raquo.airstream.state.Var
 import it.evadid.facades.internal.CodeMirrorRuntime
+import it.evadid.vm.conversion.views.CodeCompletion
 import org.scalajs.dom
 import upickle.default.ReadWriter
 
@@ -98,6 +99,16 @@ object CodeMirror {
 
       /** The word around `position`, if there is one. */
       def wordAt(position: Int): SelectionRange | Null = js.native
+    }
+
+    /** What a completion source is asked at: the state and the cursor's position in it. */
+    @js.native trait CompletionContext extends js.Object {
+      val state: State = js.native
+      val pos: Int = js.native
+      val explicit: Boolean = js.native
+
+      /** The text before the cursor matching `pattern` (anchored at the cursor) as `{from, to, text}`, if it matches. */
+      def matchBefore(pattern: js.RegExp): SelectionRange | Null = js.native
     }
 
     @js.native trait Transaction extends js.Object {
@@ -240,6 +251,9 @@ object CodeMirror {
       def indentOnInput(): Extension = js.native
 
       def closeBrackets(): Extension = js.native
+
+      /** Completion as typed, from the sources in `config.override`, with its own keymap (Enter, arrows, Escape). */
+      def autocompletion(config: js.Object): Extension = js.native
 
       def bracketMatching(): Extension = js.native
 
@@ -391,7 +405,11 @@ object CodeMirror {
     flowchart: Option[(String, Seq[Double]) => Future[Flowchart]] = None,
     firstLineNumber: Int = 1,
     /** Shows the document without letting the reader change it, until [[CodeMirrorHandle.setReadOnly]] allows it. */
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    /** The members offered at an offset of the document as written (its source, [[CodeMirrorHandle.getDoc]]); offered
+      * as typed and on Ctrl+Space, for the word before the cursor.
+      */
+    completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None
   )
 
   /** Only the external browser API crosses this JavaScript boundary. */
@@ -414,7 +432,7 @@ object CodeMirror {
   }
 
   def preload(): Future[Unit] =
-    loadModules(js.`import`[js.Object](BrowserLoading.resource("programs/20261203CodeMirror/codemirror.mjs")).toFuture)
+    loadModules(js.`import`[js.Object](BrowserLoading.resource("programs/20261211CodeMirror/codemirror.mjs")).toFuture)
 
   /** Imports the libraries with `importing` unless they are available or an import is running. The result fails
     * after `timeoutMillis` (a later consumer then imports again), but libraries that arrive late are still published:

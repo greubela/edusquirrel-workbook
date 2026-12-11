@@ -1,7 +1,9 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
-import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.modules.DictFunctionality
+import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -38,6 +40,11 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
       IntrinsicSpelling(Python, Seq("dict"), Some(0), Some("dict"), _ => Some(E.DictOf(Nil))),
       IntrinsicSpelling(Python, Seq("dict"), Some(1), Some("dict"), arguments => Some(E.CollectionOperation(NeutralCollectionOperation.ToDict, arguments.head, Nil))),
       IntrinsicSpelling(Python, Seq("list"), Some(1), Some("list"), listOf))
+
+  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = receiver match {
+    case BeDataType.DictType(key, value) => Some(DictFunctionality.method(intrinsic, key, value))
+    case _ => None
+  }
 
   override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
     (Java, "get", 1) -> BeIntrinsic.DictGet,
