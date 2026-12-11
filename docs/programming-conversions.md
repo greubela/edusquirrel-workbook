@@ -107,8 +107,8 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).
 - **Parentheses** stand around an arithmetic operand only where precedence needs them, in every writer
-  (`OperatorIntrinsics.bare`); the shared tree holds no other parentheses. Java's reading reports the parentheses
-  written elsewhere (`java-redundant-parentheses-left-out`, by the same rule).
+  (`OperatorIntrinsics.bare`); the shared tree holds no other parentheses. Java's and Python's reading report the
+  parentheses written elsewhere (`*-redundant-parentheses-left-out`, by the same rule).
 - **Names** compare by their parts (`Main` and `main` are one name); capitals keep their spelling
   (`NamingStyle.isConstant`). Snap's types come from its meta information.
 
@@ -258,7 +258,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-redundant-parentheses-left-out`, `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
-| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard` | yes |
+| Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-redundant-parentheses-left-out`, `python-remove-main-guard` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |

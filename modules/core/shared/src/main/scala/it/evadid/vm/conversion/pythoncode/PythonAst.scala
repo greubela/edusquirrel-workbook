@@ -309,6 +309,13 @@ private[conversion] final case class PythonList[P](origin: Origin, items: Vector
   override def children: Seq[GenericAstElement] = items
 }
 
+/** `(a)`: kept by reading until the Normalized patterns leave out those the writers do not write
+  * ([[RedundantParenthesesLeftOut]]); adjusting drops the others, whose operand the tree's shape holds together.
+  */
+private[conversion] final case class PythonParenthesized[P <: UpToNormalized](origin: Origin, expression: PythonExpression[P]) extends PythonExpression[P] {
+  override def children: Seq[GenericAstElement] = Seq(expression)
+}
+
 /** `(a, b)`, `a, b` or `()`. */
 private[conversion] final case class PythonTuple[P](origin: Origin, items: Vector[PythonExpression[P]]) extends PythonExpression[P] {
   override def children: Seq[GenericAstElement] = items

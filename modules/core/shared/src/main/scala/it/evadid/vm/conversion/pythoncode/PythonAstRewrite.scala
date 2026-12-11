@@ -11,7 +11,7 @@ private[conversion] object PythonAstRewrite {
   }
 
   /** `node` with each child replaced by `rewritten(that child)`. */
-  private def children[P](node: PythonAstElement[P], rewritten: PythonAstElement[P] => PythonAstElement[P]): PythonAstElement[P] = {
+  def children[P](node: PythonAstElement[P], rewritten: PythonAstElement[P] => PythonAstElement[P]): PythonAstElement[P] = {
     def child[A <: PythonAstElement[P]](value: A): A = rewritten(value).asInstanceOf[A]
     def e(value: PythonExpression[P]): PythonExpression[P] = child(value)
     def s(value: PythonStatement[P]): PythonStatement[P] = child(value)
@@ -54,6 +54,7 @@ private[conversion] object PythonAstRewrite {
       case value: PythonSlice[p] => value.copy(lower = value.lower.map(e), upper = value.upper.map(e), step = value.step.map(e))
       case value: PythonList[P] => value.copy(items = value.items.map(e))
       case value: PythonTuple[P] => value.copy(items = value.items.map(e))
+      case value: PythonParenthesized[p] => value.copy(expression = e(value.expression))
       case value: PythonSet[P] => value.copy(items = value.items.map(e))
       case value: PythonDict[P] => value.copy(entries = value.entries.map((key, item) => (e(key), e(item))), unpacked = value.unpacked.map(child(_)))
       case value: PythonAttribute[P] => value.copy(receiver = e(value.receiver))

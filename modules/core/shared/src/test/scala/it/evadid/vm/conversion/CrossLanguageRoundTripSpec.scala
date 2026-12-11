@@ -726,7 +726,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                    |def side(n: int, items: list[int]) -> int:
                    |    # forward
                    |    k: int
-                   |    k = -n
+                   |    k = -(n)
                    |    items.insert(1, n)
                    |    forward(abs(k) // 2)
                    |    5
@@ -738,7 +738,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                    |    text: str = "a"
                    |    text = text + "!"
                    |    side(step, [1, 2])
-                   |    total = step + 1
+                   |    total = (step * 2) + (1 - step)
                    |    print(" 3.5 " + label)
                    |    print(text)
                    |
@@ -766,11 +766,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                     |    text: str = "a"
                     |    text = text + "!"
                     |    side(step, [1, 2])
-                    |    total = step + 1
+                    |    total = step * 2 + (1 - step)
                     |    print(" 3.5 " + label)
                     |    print(text)
                     |main()""".stripMargin)
-    assertEquals(reports, Vector("snap-program-variables-start-with-value"))
+    assertEquals(reports, Vector("python-redundant-parentheses-left-out@11", "python-redundant-parentheses-left-out@23", "snap-program-variables-start-with-value"))
   }
 
   test("a Java program comes back from saved Snap with each change reported at its line, its operators without redundant parentheses") {

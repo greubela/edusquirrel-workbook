@@ -69,6 +69,7 @@ private[conversion] object PythonDefinitionOrder {
     case PythonAttribute(_, receiver, _) => head(receiver)
     case PythonCall(_, inner, _) => head(inner)
     case PythonSubscript(_, receiver, _) => head(receiver)
+    case PythonParenthesized(_, inner) => head(inner)
     case _ => None
   }
 
