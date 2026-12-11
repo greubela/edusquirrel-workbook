@@ -13,7 +13,6 @@
   "runEditorTitle": "Code ausführen",
   "todoTitle": "ToDo",
   "todoHints": "Die gestuften Hinweise des Originals zu dieser Teilaufgabe sind noch nicht umgesetzt.",
-  "todoHintChoices": "Antwortmöglichkeiten als letzter Hinweis sind noch nicht umgesetzt.",
   "todoSurvey": "Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.",
   "todoInput": {
     "markdown": "Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt."

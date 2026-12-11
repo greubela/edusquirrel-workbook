@@ -235,7 +235,6 @@ export function importCourse() {
     runEditorTitle: 'Code ausführen',
     todoTitle: 'ToDo',
     todoHints: 'Die gestuften Hinweise des Originals zu dieser Teilaufgabe sind noch nicht umgesetzt.',
-    todoHintChoices: 'Antwortmöglichkeiten als letzter Hinweis sind noch nicht umgesetzt.',
     todoSurvey: 'Die optionale Rückmeldung zu jeder Aufgabe (zwei Einschätzungen und Probleme) ist noch nicht umgesetzt.',
     todoInput: {markdown: 'Diese Teilaufgabe setzt Eingaben mit `input()` voraus, die der Editor noch nicht unterstützt.'},
     inputNote: {markdown: '*Hinweis:* Eingaben mit `input()` sind im Editor noch nicht möglich. Der Wochentag steht deshalb fest in der ersten Zeile. Ändern Sie ihn dort, um andere Tage auszuprobieren.'},
@@ -284,11 +283,6 @@ export function importCourse() {
         // Programming tasks use the editor's AI hints instead of Max's; the others keep theirs for the staged hints.
         const hints = code ? [] : subtask.hints ?? [];
         hints.forEach((hint, index) => put(`${s}Hint${index}`, content(hint)));
-        const hintChoices = subtask.multipleChoice && subtask.answerType !== 'multipleChoice' ? subtask.choices ?? [] : [];
-        hintChoices.forEach((choice, index) => {
-          put(`${s}HintOption${index}`, content(choice.text));
-          if (choice.feedbackText) put(`${s}HintExplanation${index}`, content(choice.feedbackText));
-        });
         let answer;
         switch (subtask.answerType) {
           case 'none': answer = `PrimmAnswer.Instruction(runsProgram = ${runsCode(text)})`; break;
@@ -310,8 +304,7 @@ export function importCourse() {
           case 'code': answer = `PrimmAnswer.Code(${start ? scalaString(start) : 'program'})`; break;
           default: throw new Error(`Unknown answer type ${subtask.answerType} in ${file}`);
         }
-        const todos = [...(hints.length ? ['todoHints'] : []), ...(hintChoices.length ? ['todoHintChoices'] : []),
-          ...(needsInput.has(s) ? ['todoInput'] : [])];
+        const todos = [...(hints.length ? ['todoHints'] : []), ...(needsInput.has(s) ? ['todoInput'] : [])];
         return `PrimmSubtask(${answer}, phrasing = ${!!subtask.phrasingHelpers?.length}, todos = Seq(${todos.map(scalaString).join(', ')}))`;
       });
       return `PrimmTask(description = ${!!task.description}, helpers = ${(task.helpers ?? []).length}, Seq(\n          ${subtasks.join(',\n          ')}))`;

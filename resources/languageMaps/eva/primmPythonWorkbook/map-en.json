@@ -13,7 +13,6 @@
   "runEditorTitle": "Run the code",
   "todoTitle": "ToDo",
   "todoHints": "The original's staged hints for this subtask are not implemented yet.",
-  "todoHintChoices": "Answer options as the last hint are not implemented yet.",
   "todoSurvey": "The optional feedback on each task (two ratings and problems) is not implemented yet.",
   "todoInput": {
     "markdown": "This subtask requires input with `input()`, which the editor does not support yet."

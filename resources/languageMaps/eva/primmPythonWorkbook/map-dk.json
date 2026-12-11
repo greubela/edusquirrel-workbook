@@ -13,7 +13,6 @@
   "runEditorTitle": "Kør koden",
   "todoTitle": "ToDo",
   "todoHints": "Originalens trinvise hints til denne delopgave er endnu ikke implementeret.",
-  "todoHintChoices": "Svarmuligheder som sidste hint er endnu ikke implementeret.",
   "todoSurvey": "Den valgfrie tilbagemelding til hver opgave (to vurderinger og problemer) er endnu ikke implementeret.",
   "todoInput": {
     "markdown": "Denne delopgave kræver input med `input()`, som editoren endnu ikke understøtter."
