@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.uml.{UmlClass, UmlClassDiagram, UmlEntityKey}
 import it.evadid.vm.conversion.{AtomarModules, ProgrammingStateConverter}
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.layer.{PipelineResult, StructurePath}
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.text.{ProgramOwners, PythonMethodEditing}
 import it.evadid.vm.naming.BeEntityName
@@ -196,6 +196,16 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
       case ModuleId.Renaming.Clashing(path) => (focus, Some(path))
     }
   }
+
+  /** This state with the committed focused module formatted where the editor shows it (`currentlyShowing`,
+    * [[ProgrammingStateConverter.formatted]]); only while no draft changes the module (commit them first), else this
+    * state. Fails where that code cannot be formatted.
+    */
+  def formatted: PipelineResult[CodeComponentEditorState] =
+    if pending then PipelineResult.Succeeded(this)
+    else ProgrammingStateConverter.formatted(focused, currentlyShowing).map(module =>
+      copy(fullProgram = fullProgram.copy(modules = fullProgram.modules.updated(focusIndex, module.module)),
+        uncommittedChanges = ProgramCommits.rebased(focused, module, uncommittedChanges)))
 
   /** This state editing the module `id` instead: only while no draft changes the focused module (commit them first). */
   def focusedOn(id: ModuleId): CodeComponentEditorState =

@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{SourceLayout, SourceSpan, SourceText, TokenKind}
 
 import scala.annotation.tailrec
 
@@ -29,15 +29,18 @@ private[pythoncode] final case class PythonSourceText(text: String, offsets: Vec
 }
 
 private[conversion] object PythonSourceText {
-  /** Line endings as `\n` and tabs as four spaces, e.g. for rows that must match the parsed text's. */
+  /** The columns a tab indents, as the grammar reads it. */
+  val tabWidth: Int = 4
+
+  /** Line endings as `\n` and tabs as [[tabWidth]] spaces, e.g. for rows that must match the parsed text's. */
   def withNormalizedLineEndingsAndTabs(source: String): String =
-    source.replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ")
+    SourceText.withNormalizedLineEndings(source).replace("\t", " " * tabWidth)
 
   private[pythoncode] def apply(source: String): PythonSourceText = {
     val normalized = joinLines(source.indices.flatMap { index => source(index) match {
       case '\n' if index > 0 && source(index - 1) == '\r' => Vector.empty
       case '\r' => Vector('\n' -> index)
-      case '\t' => Vector.fill(4)(' ' -> index)
+      case '\t' => Vector.fill(tabWidth)(' ' -> index)
       case char => Vector(char -> index)
     }}.toVector)
     val breaks = normalized.indices.filter(index => normalized(index)._1 == '\n').toVector
@@ -52,8 +55,16 @@ private[conversion] object PythonSourceText {
   }
 
   /** What the scan found: brackets that close, comments, backslash continuations and line breaks inside strings. */
-  private final case class Scan(closed: List[(Int, Int)] = Nil, comments: List[(Int, Int)] = Nil, continuations: List[Int] = Nil,
-      stringBreaks: Set[Int] = Set.empty)
+  private final case class Scan(closed: Seq[(Int, Int)], comments: Seq[(Int, Int)], continuations: Seq[Int], stringBreaks: Set[Int])
+
+  /** The tokens of `text` ([[PythonTokens]]) as the line joining needs them. */
+  private def scan(text: String): Scan = {
+    val tokens = SourceLayout.Tokens(text, PythonTokens.scan(text))
+    def of(kind: TokenKind) = tokens.all.filter(_.kind == kind)
+    Scan(tokens.matching.toSeq.filter(_ < _).map((open, close) => tokens(open).start -> tokens(close).start),
+      of(TokenKind.Comment).map(comment => comment.start -> comment.end), of(TokenKind.Continuation).map(_.start),
+      of(TokenKind.Literal).flatMap(literal => (literal.start until literal.end).filter(text.charAt(_) == '\n')).toSet)
+  }
 
   /** Python's line joining as spaces, so that each logical line is one line of text: line breaks inside brackets that
     * close (with comments there, which would otherwise swallow the joined code) and after a backslash. Breaks inside
@@ -61,7 +72,7 @@ private[conversion] object PythonSourceText {
     */
   private def joinLines(chars: Vector[(Char, Int)]): Vector[(Char, Int)] = {
     val text = chars.map(_._1)
-    val found = scan(text, 0, Nil, None, None, Scan())
+    val found = scan(text.mkString)
     val deltas = found.closed.flatMap((open, close) => Seq((open + 1) -> 1, close -> -1)).groupMapReduce(_._1)(_._2)(_ + _)
     val depth = text.indices.scanLeft(0)((current, index) => current + deltas.getOrElse(index, 0)).tail
     val blanked = found.comments.filter((start, _) => depth(start) > 0).flatMap((start, end) => start until end).toSet ++
@@ -72,37 +83,4 @@ private[conversion] object PythonSourceText {
       else char -> offset
     }
   }
-
-  /** Scans code, strings (`quote`) and comments (from `comment`); `open` are the unclosed brackets, innermost first. */
-  @tailrec
-  private def scan(text: Vector[Char], index: Int, open: List[Int], quote: Option[String], comment: Option[Int], found: Scan): Scan =
-    if index >= text.size then comment.fold(found)(start => found.copy(comments = (start, text.size) :: found.comments))
-    else {
-      val char = text(index)
-      (quote, comment) match {
-        case (_, Some(start)) =>
-          if char == '\n' then scan(text, index, open, None, None, found.copy(comments = (start, index) :: found.comments))
-          else scan(text, index + 1, open, None, comment, found)
-        case (Some(delimiter), _) =>
-          if char == '\\' then scan(text, index + 2, open, quote, None, found.copy(stringBreaks = found.stringBreaks + (index + 1)))
-          else if text.slice(index, index + delimiter.length).mkString == delimiter then scan(text, index + delimiter.length, open, None, None, found)
-          else if char == '\n' && delimiter.length == 1 then scan(text, index + 1, open, None, None, found)
-          else if char == '\n' then scan(text, index + 1, open, quote, None, found.copy(stringBreaks = found.stringBreaks + index))
-          else scan(text, index + 1, open, quote, None, found)
-        case _ => char match {
-          case '#' => scan(text, index + 1, open, None, Some(index), found)
-          case '"' | '\'' =>
-            val delimiter = if text.slice(index, index + 3).forall(_ == char) && index + 2 < text.size then char.toString * 3 else char.toString
-            scan(text, index + delimiter.length, open, Some(delimiter), None, found)
-          case '(' | '[' | '{' => scan(text, index + 1, index :: open, None, None, found)
-          case ')' | ']' | '}' => open match {
-            case start :: rest => scan(text, index + 1, rest, None, None, found.copy(closed = (start, index) :: found.closed))
-            case Nil => scan(text, index + 1, Nil, None, None, found)
-          }
-          case '\\' if text.lift(index + 1).contains('\n') =>
-            scan(text, index + 2, open, None, None, found.copy(continuations = index :: found.continuations))
-          case _ => scan(text, index + 1, open, None, None, found)
-        }
-      }
-    }
 }

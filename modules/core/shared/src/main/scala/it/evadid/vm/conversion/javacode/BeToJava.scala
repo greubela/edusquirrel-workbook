@@ -17,6 +17,7 @@ import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -297,29 +298,33 @@ private[vm] object BeToJava {
     /** A header, the indented body and the closing brace. */
     private def block(header: String, body: BeSequence, scope: JavaScope): (String, JavaScope) = {
       val (text, after) = node(body, scope)
-      s"$header\n${indentBody(text)}\n}" -> after
+      s"$header${indentBody(text)}\n}" -> after
     }
 
-    /** Indents each line of a block body; a line continuing a multi-line literal keeps its text. */
+    /** The lines of a block body after its opening brace, each indented; a line continuing a multi-line literal keeps
+      * its text, an empty body has no line.
+      */
     private def indentBody(text: String): String = {
       val lines = text.split("\n").toIndexedSeq
       val continued = it.evadid.core.util.CodeStringBuilderMutable.continuesLiteral(lines)
-      lines.indices.map(index => if continued(index) then lines(index) else "    " + lines(index)).mkString("\n")
+      if text.isEmpty then ""
+      else lines.indices.map(index => "\n" + (if continued(index) || lines(index).isEmpty then lines(index)
+        else " " * LayoutStyle.java.indent + lines(index))).mkString
     }
 
     private def ifElse(condition: BeSequence, thenBody: BeSequence, elseBody: BeSequence, scope: JavaScope): (String, JavaScope) = {
       val (thenText, afterThen) = node(thenBody, scope)
-      val header = s"if (${conditionText(condition, scope)}) {\n${indentBody(thenText)}"
+      val header = s"if (${conditionText(condition, scope)}) {${indentBody(thenText)}"
       // An else branch holding only another if is written as an else-if chain.
       def branches(otherwise: BeSequence, current: JavaScope): (String, JavaScope) = otherwise.body match {
         case Seq(BeIfElse(nextCondition, nextThen, nextElse)) =>
           val (text, after) = node(nextThen, current)
           val (rest, end) = branches(nextElse, after)
-          s"\n} else if (${conditionText(nextCondition, current)}) {\n${indentBody(text)}$rest" -> end
+          s"\n} else if (${conditionText(nextCondition, current)}) {${indentBody(text)}$rest" -> end
         case Seq() => "\n}" -> current
         case _ =>
           val (text, after) = node(otherwise, current)
-          s"\n} else {\n${indentBody(text)}\n}" -> after
+          s"\n} else {${indentBody(text)}\n}" -> after
       }
       val (rest, after) = branches(elseBody, afterThen)
       (header + rest) -> after
@@ -424,7 +429,7 @@ private[vm] object BeToJava {
         owner.attributes.map(attribute => modifier(attribute.visibility) + variableLine(attribute, inner) + ";")
       val methods = owner.methods.map(function(_, inner))
       val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
-      s"${modifier(owner.visibility)}class ${className(owner.name)} {\n${indent(groups.mkString("\n\n"))}\n}"
+      s"${modifier(owner.visibility)}class ${className(owner.name)} {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}"
     }
 
     /** Java's access modifier, with its space; package-private has none. */

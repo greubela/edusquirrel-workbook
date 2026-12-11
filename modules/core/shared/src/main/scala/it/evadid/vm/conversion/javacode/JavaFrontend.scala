@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
-import it.evadid.vm.conversion.layer.{SourceProgram, TextFrontend}
+import it.evadid.vm.conversion.layer.{SourceProgram, SourceSpan, SourceToken, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.NeutralProgram
 
@@ -41,6 +41,11 @@ private[conversion] object JavaFrontend extends TextFrontend {
     */
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[JavaCompilationUnit[Parsed]]] =
     step("java-syntax", PipelineLayer.Parsed, "Read Java", "Java lesen")(JavaProgramParser.program(_)(units => Program(classDefinitions = units)))
+
+  override def tokens(text: String): Vector[SourceToken] = JavaTokens.scan(text)._1
+
+  override def laidOut(text: String, tree: JavaCompilationUnit[Parsed], within: Option[SourceSpan]): Option[String] =
+    Some(JavaLayout.formatted(text, tree, within))
 
   /** The normalizing patterns a module applies on its own, in order. */
   private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] = Vector(ProgramPattern(LiftNestedMethods[Normalized]()))

@@ -51,6 +51,10 @@ final case class CodeComponentEditorState(
 | Pause in typing (1 s, `ProgramCommits.automatic`) | `Easy` drafts as typed, and parts of the others (`DraftParts`) |
 | Ctrl+S / Cmd+S, commit button, switching mode or diagram entry, language tab, run, grading, unmount, page hidden (`ProgramCommits.forced`) | whole drafts up to `Unreadable` |
 
+- **Formatting** (Ctrl+Shift+I / Cmd+Shift+I, `CodeComponentCommits.format`): a forced commit, then the focused
+  module formatted where the editor shows it (`CodeComponentEditorState.formatted`,
+  [formatting](programming-conversions.md#formatting)), written as a change of the answer; drafts left or unreadable
+  code keep the text as written.
 - **Sizes** (`CommitSize`): `Easy` reads completely; `Unreadable` holds text the grammar cannot read; `Impossible`
   changes how the rest of its owner reads (e.g. an unclosed brace) and never commits.
 - **Warnings:** a commit stores the text as typed, so automatic commits never warn (a draft whose reading applies a

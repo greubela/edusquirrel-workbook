@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.views
 
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{SourceSpan, SourceText}
 import it.evadid.vm.conversion.layer.Origin
 import it.evadid.vm.conversion.layer.{UnparsableAstElement, UnsupportedAstElement}
 
@@ -12,6 +12,12 @@ import it.evadid.vm.conversion.layer.{UnparsableAstElement, UnsupportedAstElemen
 private[conversion] enum LayoutFreeProgram {
   case Node(kind: String, parts: Vector[LayoutFreeProgram])
   case Leaf(value: String)
+
+  /** This program with no whitespace in its texts: equal for texts that differ only between their tokens. */
+  def withoutWhitespace: LayoutFreeProgram = this match {
+    case Node(kind, parts) => Node(kind, parts.map(_.withoutWhitespace))
+    case Leaf(value) => Leaf(SourceText.compact(value))
+  }
 }
 
 private[conversion] object LayoutFreeProgram {
