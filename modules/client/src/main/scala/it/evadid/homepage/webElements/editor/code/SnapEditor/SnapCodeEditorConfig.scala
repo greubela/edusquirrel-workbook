@@ -55,9 +55,12 @@ case class SnapEditorVisuals(
                               CanvasHeight: Int = 520
                             )
 
-/** `groupByCategory` asks the editor to show the blocks of `libraryTabs` in Snap's own categories ([[groupedBy]]). */
+/** `groupByCategory` asks the editor to show the blocks of `libraryTabs` in Snap's own categories ([[groupedBy]]).
+  * `interactions` limits right-click menus, running and other features to building the program by default.
+  */
 case class SnapCodeEditorConfig(
                                  parts: SnapEditorParts = SnapEditorParts(),
+                                 interactions: SnapInteractions = SnapInteractions.Building,
                                  libraryTabs: Seq[LibraryTab] = Nil,
                                  codeRepresentation: CodeRepresentationConfig = CodeRepresentationConfig(Python, English, skipUnparsable = false),
                                  visuals: SnapEditorVisuals = SnapEditorVisuals(),

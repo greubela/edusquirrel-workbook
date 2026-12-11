@@ -65,6 +65,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
       "WorldMorph did not retain the mounted editor canvas used to register input listeners"
     )
     SnapKeyboardFocus.keepInEditor(world, canvas)
+    SnapInteractionGuard.limit(world, config.interactions)
     val ide = createEditor(world, answer.toSnapXml, config)
     layoutEditor(world, ide, canvas)
     // Palette construction calls fixLayout. Install custom templates only

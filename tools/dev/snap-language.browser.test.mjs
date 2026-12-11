@@ -171,6 +171,33 @@ test('exercise permissions also govern search and imported custom-block template
   assert.equal(palette.custom, false, 'a forbidden helper stays in the project but is not offered as a template');
 });
 
+// A point on the forward block's own left edge, beside its label and input slot.
+const forwardBlockEdge = () => page.evaluate(() => {
+  const block = snapLanguageEditor.currentSprite.scripts.allChildren().find(m => m.selector === 'forward');
+  const canvas = snapLanguageWorld.worldCanvas;
+  const rect = canvas.getBoundingClientRect();
+  return {x:rect.left + (block.left() + 3) * rect.width / canvas.width,
+    y:rect.top + block.center().y * rect.height / canvas.height};
+});
+
+test("a block's right-click menu offers building the program, not Snap's other tools", async () => {
+  const edge = await forwardBlockEdge();
+  await page.mouse.click(edge.x, edge.y, {button:'right'});
+  const shown = await (await page.waitForFunction(() => snapLanguageWorld.activeMenu?.items
+    .map(item => Array.isArray(item[0]) ? item[0][1] : item[0]).filter(label => typeof label === 'string'))).jsonValue();
+  const labels = await page.evaluate(() => Object.fromEntries(['duplicate', 'delete', 'help...', 'script pic...', 'export script']
+    .map(key => [key, localize(key)])));
+  await page.evaluate(() => snapLanguageWorld.activeMenu.destroy());
+  assert(shown.includes(labels.duplicate) && shown.includes(labels.delete), JSON.stringify(shown));
+  for (const closed of ['help...', 'script pic...', 'export script']) assert(!shown.includes(labels[closed]), JSON.stringify(shown));
+});
+
+test('clicking a script in the editor does not run it', async () => {
+  const edge = await forwardBlockEdge();
+  await page.mouse.click(edge.x, edge.y);
+  assert.equal(await page.evaluate(() => snapLanguageEditor.stage.threads.processes.length), 0);
+});
+
 test('checking the answer in the editor shows feedback, keeps the editor and saves the Snap! answer', async () => {
   await page.evaluate(() => { window.germanIde = snapLanguageEditor; window.germanWorld = snapLanguageWorld; });
   await page.locator('dialog[open] .grading-info-line').getByRole('button', {name: 'Prüfen', exact: true}).click();

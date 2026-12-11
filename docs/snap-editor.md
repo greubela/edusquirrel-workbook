@@ -35,6 +35,24 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 - Review bundled `gui.js` category/layout patches when upgrading Snap; exercise tabs keep their registration order (Snap sorts custom categories alphabetically).
 - Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.
 
+## Student interactions
+
+`SnapCodeEditorConfig.interactions` ([`SnapInteractions`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapInteractions.scala))
+lists the right-click menu entries (`SnapMenuEntry`) and features (`SnapFeature`: block search, undo, keyboard entry,
+running scripts, project shortcuts) a student may use. The default, `SnapInteractions.Building`, allows building
+the program from blocks (duplicate, delete, rename variables, edit custom blocks, …) and closes running scripts in the
+editor (clicks, ctrl-enter, key hats), exports, pictures, code views and help; Eva's run panel is unaffected.
+
+```scala
+config.copy(interactions = SnapInteractions.Building.copy(
+  menuEntries = SnapInteractions.Building.menuEntries + SnapMenuEntry.AddComment))
+```
+
+Entries are recognised by Snap's English label keys as Snap translates them; entries no case names are never shown,
+and a menu left empty does not open. `SnapInteractionGuard` installs the checks once on Snap's shared prototypes
+(through `SnapPrototypePatch`) and reads the interactions from the morph's world, so previews behave natively.
+Parts of the IDE around the scripts, such as the headline's green flag, belong to `SnapEditorParts`.
+
 ## Exercise permissions and palette
 
 See [programming exercises](programming-exercises.md) for the shared model and authoring examples.
@@ -103,6 +121,6 @@ Control structures are checked by permissions and structure graders, not by call
 ```sh
 sbt 'coreJVM/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
 sbt 'coreJS/testOnly *ProgrammingState*Spec *SnapExpressionSupportSpec *SnapTurtleCatalogSpec'
-sbt 'client/testOnly *SnapCodeEditor*Spec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
+sbt 'client/testOnly *SnapCodeEditor*Spec *SnapInteractionsSpec *SnapProjectBindingSpec *SnapLanguageSpec *EvaEditorSpec'
 npm run test:workbooks -- snap-language
 ```

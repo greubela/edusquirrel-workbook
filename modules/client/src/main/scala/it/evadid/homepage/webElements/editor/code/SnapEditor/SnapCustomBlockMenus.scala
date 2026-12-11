@@ -8,11 +8,6 @@ import scala.scalajs.js
   * finding a block's IDE.
   */
 private[SnapEditor] final class SnapCustomBlockMenus(mountedEditor: () => Option[IDEMorph]):
-  /**
-   * `noOwnBlocks` hides Make-a-Block / Make-a-Category, but Snap also strips
-   * custom-block edit/delete from the context menu. Temporarily clear the flag
-   * during `userMenu` so those items return without restoring palette create UI.
-   */
   /** Snap's three custom block morphs; Scala.js forbids looking these up by name. */
   private def customBlockMorphs: List[js.Dynamic] =
     List(
@@ -21,7 +16,7 @@ private[SnapEditor] final class SnapCustomBlockMenus(mountedEditor: () => Option
       js.Dynamic.global.CustomHatBlockMorph
     )
 
-  private val OriginalUserMenuField = "__eduOriginalUserMenu"
+  private val PatchKey = "customBlockMenus"
 
   /**
    * `noOwnBlocks` hides the Make-a-Block button, but Snap reads the same flag to strip
@@ -31,37 +26,16 @@ private[SnapEditor] final class SnapCustomBlockMenus(mountedEditor: () => Option
    * editable. Each block kind keeps its own menu — they are not interchangeable.
    */
   def wrap(): Unit =
-    customBlockMorphs.foreach(wrapCustomBlockUserMenu)
+    customBlockPrototypes.foreach(proto => SnapPrototypePatch.wrap(proto, "userMenu", PatchKey)(withOwnBlocks))
 
   def restore(): Unit =
-    customBlockMorphs.flatMap(customBlockPrototype).foreach { proto =>
-      val original = proto.selectDynamic(OriginalUserMenuField)
-      if !SnapJs.isAbsent(original) then
-        proto.updateDynamic("userMenu")(original)
-        js.Dynamic.global.Reflect.applyDynamic("deleteProperty")(proto, OriginalUserMenuField)
-    }
+    customBlockPrototypes.foreach(proto => SnapPrototypePatch.restore(proto, "userMenu", PatchKey))
 
-  private def customBlockPrototype(ctor: js.Dynamic): Option[js.Dynamic] =
-    if SnapJs.isAbsent(ctor) then None
-    else
-      val proto = ctor.selectDynamic("prototype")
-      if SnapJs.isAbsent(proto) then None else Some(proto)
+  private def customBlockPrototypes: List[js.Dynamic] =
+    customBlockMorphs.filterNot(SnapJs.isAbsent).flatMap(ctor => SnapJs.present(ctor.selectDynamic("prototype")))
 
-  private def wrapCustomBlockUserMenu(ctor: js.Dynamic): Unit =
-    customBlockPrototype(ctor).foreach(wrapUserMenuOnPrototype)
-
-  private def wrapUserMenuOnPrototype(proto: js.Dynamic): Unit = {
-    val stored = proto.selectDynamic(OriginalUserMenuField)
-    val original =
-      if !SnapJs.isAbsent(stored) then stored
-      else
-        val orig = proto.selectDynamic("userMenu")
-        if SnapJs.isAbsent(orig) then null.asInstanceOf[js.Dynamic]
-        else
-          proto.updateDynamic(OriginalUserMenuField)(orig)
-          orig
-    if SnapJs.isAbsent(original) then return
-    val wrapped: js.ThisFunction0[js.Dynamic, js.Any] = (self: js.Dynamic) => {
+  private def withOwnBlocks(original: js.Dynamic): js.Any =
+    ((self: js.Dynamic) => {
       val config = ideConfigOf(self)
       val hadNoOwnBlocks =
         !SnapJs.isAbsent(config) && {
@@ -71,9 +45,7 @@ private[SnapEditor] final class SnapCustomBlockMenus(mountedEditor: () => Option
       if hadNoOwnBlocks then config.updateDynamic("noOwnBlocks")(false)
       try original.applyDynamic("call")(self)
       finally if hadNoOwnBlocks then config.updateDynamic("noOwnBlocks")(true)
-    }
-    proto.updateDynamic("userMenu")(wrapped)
-  }
+    }): js.ThisFunction0[js.Dynamic, js.Any]
 
   /**
    * The IDE owning a block. Inside the Block Editor dialog the block has no IDE_Morph
