@@ -293,7 +293,8 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   module and facts, so editing a method body rereads only its module (`PipelinesSpec`). Parts are then joined
   (`java-join-modules`, `python-join-modules`), merged across languages (`neutral-merge`) and bound in one context, so
   Java and Python call each other (`CrossLanguageCallsSpec`).
-- **Text details:** one lexer (`layer.CodeLexer`); unfinished text stays as unparsable nodes (`JavaInputLimits` caps
+- **Text details:** one lexer for the grammars (`layer.CodeLexer`) and one token scan per language (`JavaTokens`,
+  `PythonTokens`: input limits, Python's brackets, [formatting](#formatting)); unfinished text stays as unparsable nodes (`JavaInputLimits` caps
   input before the grammar); Python's spans come from `PythonSourceText`'s offset map, never from searching text. The
   structure editors' owners come from `ParsedProgram.classes` (`ProgramOwners`; edits replace only their read range).
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
@@ -302,6 +303,23 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   text as written); `RawProgram` is Layer 0 only.
 
 `SourceViewSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`.
+
+## Formatting
+
+Formatting is an edit of the text, not a converter (D11): it changes only the whitespace between tokens, so the module
+keeps its tokens and comments and reads as the same program; where it would not, or the code there cannot be read, it
+fails and the text stays as written. `ProgrammingStateConverter.formatted(module, path)` formats one module, or the
+definition at a structure path, through `TextReading.formatting`:
+
+- tokens: [`JavaTokens`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/javacode/JavaTokens.scala) (also
+  `JavaInputLimits`'s counts), [`PythonTokens`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/pythoncode/PythonTokens.scala)
+  (also `PythonSourceText`'s brackets and continuations);
+- layout from the Parsed tree: `JavaLayout` (line breaks after blocks and statements, indentation, spacing),
+  `PythonLayout` (indentation and spacing only: Python's line breaks are its syntax); both write through
+  [`SourceLayout`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/SourceLayout.scala);
+- style: [`LayoutStyle`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/LayoutStyle.scala), shared
+  with the writers and `PythonStaticRules`, so written code is already formatted (`FormattingSpec`). Line breaks inside
+  expressions are kept; blank lines are capped (Java 1, none at block edges; Python 2).
 
 ## Conversion analysis
 

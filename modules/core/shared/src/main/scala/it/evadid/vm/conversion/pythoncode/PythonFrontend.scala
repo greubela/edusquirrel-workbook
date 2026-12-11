@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.project.{TextBasedProgramModule, SourceKind}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
-import it.evadid.vm.conversion.layer.{SourceProgram, TextFrontend}
+import it.evadid.vm.conversion.layer.{SourceProgram, SourceSpan, SourceToken, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.NeutralProgram
 
@@ -45,6 +45,11 @@ private[conversion] object PythonFrontend extends TextFrontend {
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[PythonModule[Parsed]]] =
     libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed, "Read Python", "Python lesen")((masked: Vector[TextBasedProgramModule]) =>
       PythonProgramParser.program(masked)(global => Program(globalCode = global))))
+
+  override def tokens(text: String): Vector[SourceToken] = PythonTokens.scan(text)
+
+  override def laidOut(text: String, tree: PythonModule[Parsed], within: Option[SourceSpan]): Option[String] =
+    PythonLayout.formatted(text, tree, within)
 
   /** The Normalized layer, in order. Negative indices count from the end of lists only, which the binder decides from
     * the receiver's type ([[it.evadid.vm.conversion.neutral.NeutralExpression.Index]]).

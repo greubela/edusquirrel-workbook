@@ -93,8 +93,8 @@ case class CodeMirrorEditor(
   override def getDomElement(): L.Element = div(
     cls := "code-mirror-editor-host",
     onBlur.useCapture --> (_ => writeTypedText()),
-    // Before the structure editor commits on Ctrl+S, which reaches it after this element.
-    onKeyDown.filter(isSaveShortcut) --> (_ => writeTypedText()),
+    // Before the structure editor commits on Ctrl+S or formats on Ctrl+Shift+I, which reach it after this element.
+    onKeyDown.filter(event => isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
     // The native gutter renders the flags; their clicks reach this host. A disabled flag runs nothing.
     onClick.compose(_.map(flagLine).collect { case Some(line) => line }.withCurrentValueOf(runFlags)) -->
@@ -180,6 +180,10 @@ object CodeMirrorEditor {
   /** Ctrl+S, or Cmd+S on macOS: the structure editors commit their drafts. */
   def isSaveShortcut(event: dom.KeyboardEvent): Boolean =
     (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase == "s"
+
+  /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
+  def isFormatShortcut(event: dom.KeyboardEvent): Boolean =
+    (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code == "KeyI"
 
   def languageToJs(language: ProgrammingLanguage): String = language.asJsLanguage.getOrElse("python")
 

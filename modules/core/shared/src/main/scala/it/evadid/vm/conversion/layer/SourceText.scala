@@ -19,9 +19,12 @@ object SourceText {
   /** `source` with `[start, end)` replaced by `by`. */
   def replaced(source: String, start: Int, end: Int, by: String): String = replaced(source, Seq((start, end, by)))
 
+  /** `source` with `\r\n` and `\r` line endings as `\n`, as Java and Python read them, in literals too. */
+  def withNormalizedLineEndings(source: String): String = source.replace("\r\n", "\n").replace('\r', '\n')
+
   /** Removes shared leading spaces and tabs; unlike Python's tokenizer it keeps tabs in the text. */
   def dedent(source: String): String = {
-    val lines = source.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1).toVector
+    val lines = withNormalizedLineEndings(source).split("\n", -1).toVector
     val indent = lines.filter(_.trim.nonEmpty).map(_.takeWhile(c => c == ' ' || c == '\t').length).minOption.getOrElse(0)
     lines.map(_.drop(indent)).mkString("\n").trim
   }
@@ -54,7 +57,7 @@ object SourceText {
   }
 
   /** Indents every non-empty line, so blank lines carry no trailing whitespace. */
-  def indent(source: String, spaces: Int = 4): String =
+  def indent(source: String, spaces: Int = LayoutStyle.indentUnit): String =
     source.linesIterator.map(line => if line.isEmpty then line else " " * spaces + line).mkString("\n")
 
   /** `source` with the characters of `ranges` turned into spaces; line breaks and offsets are kept. */
