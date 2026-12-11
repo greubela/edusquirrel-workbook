@@ -20,7 +20,7 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
-import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{AppliedPattern, PatternInfo, PipelineDiagnostic, PipelineLocation, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{BeUnionAllowedTypes, DictType, ListType, SetType}
@@ -204,12 +204,12 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
 
   /** `built` assigned to the variable `name`, which keeps its type. */
   private def assigned(name: String, built: BeExpression): ParseStep[BeExpression] =
-    ParseStep(_.assignVariable(name, inferredType(built))).map { variable =>
+    ParseStep(_.assignVariable(name, inferredType(built))).flatMap { variable =>
       if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
           !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
           !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
-        BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form."))
-      else BeAssignVariable(variable, coerced(built, variable.variableType))
+        ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
+      else coerced(built, variable.variableType).map(BeAssignVariable(variable, _))
     }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
@@ -325,7 +325,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     } yield ListFunctionality.filled(length, value, element)
     case (set: E.SetOf, SetType(element)) if set.element.isEmpty => arguments(set.items).map(SetFunctionality.of(_, element))
     case (dict: E.DictOf, DictType(key, value)) if dict.types.isEmpty => entries(dict.entries).map(DictFunctionality.of(_, key, value))
-    case _ => expression(parsed).map(coerced(_, expected))
+    case _ => expression(parsed).flatMap(coerced(_, expected))
   }
 
   /** Calls and member reads, bound to their definitions. */
@@ -334,14 +334,24 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   /** How the language names the current object. */
   private val selfKeyword: String = if language == Java then "this" else "self"
 
-  /** A numeric slot keeps its decimal type even when its value is a whole number. */
-  private def coerced(value: BeExpression, expected: BeDataType): BeExpression =
+  /** A numeric slot keeps its decimal type even when its value is a whole number: a whole-number literal becomes a
+    * decimal literal (`3` → `3.0`, recorded for [[ParsedProgramBuilder.decimalLiteral]]), another whole number is
+    * converted (`float(n)`).
+    */
+  private def coerced(value: BeExpression, expected: BeDataType): ParseStep[BeExpression] =
     if expected == BeDataType.Numeric && value.staticInformationExpression.staticType == BeDataType.Int then value match {
-      case BeUseValue(BeDataValueLiteral(raw), _) => BeUseValue(BeDataValueLiteral(raw + ".0"), None)
+      case BeUseValue(BeDataValueLiteral(raw), _) =>
+        ParseStep(context => (BeUseValue(BeDataValueLiteral(raw + ".0"), None), context.withSources(_.decimalLiteral)))
       case _ =>
         val function = CoreLibrary.builtinFunctionsByName("float")
-        BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> coerced(value, function.inputs.head.variableType)))
-    } else value
+        ParseStep.pure(BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> value)))
+    } else ParseStep.pure(value)
+
+  /** A call of the operator `function` with `values`: a power's operands are decimals ([[coerced]]). */
+  private def operatorCall(function: BeDefineFunction, operator: NeutralOperator, values: List[BeExpression]): ParseStep[BeExpression] =
+    ParseStep.traverse(function.inputs.zip(values))((parameter, argument) =>
+      (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else ParseStep.pure(argument)).map(parameter -> _))
+      .map(arguments => BeFunctionCall.fromDefinition(function, arguments.toMap))
 
   private def entries(parsed: Seq[(NeutralExpression, NeutralExpression)]): ParseStep[List[(BeExpression, BeExpression)]] =
     ParseStep.traverse(parsed)((key, value) => for {
@@ -455,7 +465,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     case E.Unary(operator, operand) => for {
       value <- expression(operand)
       function <- ParseStep(_.resolveOperator(operator.symbol, 1, List(value)))
-    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> coerced(value, function.inputs.head.variableType)))
+      argument <- coerced(value, function.inputs.head.variableType)
+    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> argument))
     // Operators on values; on collections only Python's set algebra ([[binary]]).
     case E.Binary(operator, left, right) if !collectionOperators(operator) => for {
       first <- expression(left)
@@ -466,8 +477,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       first <- expression(left)
       second <- expression(right)
       function <- ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
-    } yield BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
-            parameter -> (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else argument)).toMap)
+      call <- operatorCall(function, operator, List(first, second))
+    } yield call
     case E.Call(path, values) => arguments(values).flatMap(calls.call(path, _))
     case E.MethodCall(receiver, name, values) => for {
       instance <- expression(receiver)
@@ -507,9 +518,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       }).fold(unsupported, identity))
     else if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
       ParseStep.pure(unsupported(s"The operator ${operator.symbol} does not compute with lists, sets or dictionaries."))
-    else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second)))
-      .map(function => BeFunctionCall.fromDefinition(function, function.inputs.zip(List(first, second)).map((parameter, argument) =>
-        parameter -> (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else argument)).toMap))
+    else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second)))
   }
 
   /** Python's operators on two sets, besides `<=` (the other set's `containsAll`) and `^` (no shared form). */
@@ -613,14 +622,28 @@ private[conversion] object ParsedProgramBuilder {
       sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
       missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String]) {
     /** The program the statements start, with what binding recorded. */
-    def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions)
+    def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions,
+      context.sources.decimalLiterals.map(Some(_)) ++ Vector.fill(context.sources.unlocatedDecimalLiterals)(None))
   }
 
   /** What binding gives the pipeline: the program, where its bound parts come from, which function each source function
     * became, the libraries it calls without depending on them and the functions it calls that nothing defines.
     */
   final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
-      sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String])
+      sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
+      decimalLiterals: Vector[Option[SourceSpan]]) {
+    /** The reports of [[decimalLiteral]], at the statements where binding replaced a literal (unlocated where it knows none). */
+    def decimalLiteralReports: Vector[PipelineDiagnostic] = decimalLiterals.map(_.fold(AppliedPattern.unlocated(decimalLiteral, decimalLiteral.description))(span =>
+      AppliedPattern.diagnostic(decimalLiteral, PipelineLocation(None, span))))
+  }
+
+  /** Relevant: written back, `double x = 3` reads `double x = 3.0` and Python's `x: float = 3` reads `x: float = 3.0`.
+    * Binding replaces a whole-number literal where a decimal is expected (a decimal variable's value, a decimal
+    * parameter's argument, a power's operand) by the decimal literal, as the value is a decimal from then on.
+    */
+  val decimalLiteral: PatternInfo = PatternInfo("whole-literal-to-decimal-literal", relevant = true,
+    "A whole-number literal where a decimal is expected is replaced by a decimal literal: 3 becomes 3.0.",
+    "Ein ganzzahliges Literal, wo eine Dezimalzahl erwartet wird, wird durch ein Dezimalliteral ersetzt: Aus 3 wird 3.0.")
 
   /** The parts of a program, each with the builder of its language, bound as one program in one context: types are
     * inferred over all parts, every part's classes are known to all parts, and each part's statements are bound in

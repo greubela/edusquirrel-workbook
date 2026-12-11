@@ -258,6 +258,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
+| All | Shared tree (binding) | `whole-literal-to-decimal-literal`: a whole-number literal where a decimal is expected becomes a decimal literal (`3` → `3.0`) | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or

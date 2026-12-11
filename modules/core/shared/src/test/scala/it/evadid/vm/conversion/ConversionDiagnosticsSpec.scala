@@ -70,14 +70,16 @@ class ConversionDiagnosticsSpec extends FunSuite {
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
         "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
       PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-counting-loop-bound", "java-widening-cast-left-out", "java-unsupported-statement", "java-unsupported-expression"),
-      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for")))
+      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
+      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
       Vector("python-augmented-assignment", "python-comparison-chain", "python-remove-main-guard", "python-print-to-error-stream"))
     assertEquals(ProgrammingStateConverter.readingPatterns(SnapLanguage).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("snap-variable-getter"),
       PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-comparison-chain",
         "snap-unsupported-block"),
-      PipelineLayer.LanguageIndependent -> Vector("snap-green-flag-scripts-in-order", "intrinsics-read-snap", "neutral-while-to-counting-for")))
+      PipelineLayer.LanguageIndependent -> Vector("snap-green-flag-scripts-in-order", "intrinsics-read-snap", "neutral-while-to-counting-for"),
+      PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal")))
   }
 
   test("every pattern declares whether its change is relevant: all but those whose source looks the same written back") {
@@ -93,7 +95,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "intrinsics-read-python" -> true,
       "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true, "snap-comparison-chain" -> true,
       "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
-      "neutral-while-to-counting-for" -> true))
+      "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
       ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))

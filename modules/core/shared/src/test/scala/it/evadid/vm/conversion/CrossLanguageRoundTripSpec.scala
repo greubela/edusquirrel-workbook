@@ -816,6 +816,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(ProgrammingState.fromRaw(back, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout, "3.0\n")
   }
 
+  test("a whole-number literal where a decimal is expected is reported as replaced by a decimal literal, at its statement") {
+    val source = javaMain("double x = 3;", "x = 4.5;", "System.out.println(x);")
+    assertEquals(reported(source, Java, "whole-literal-to-decimal-literal"), Seq(3))
+    assertEquals(reported(javaMain("double x = 3.0;", "int n = 3;", "System.out.println(x + n);"), Java, "whole-literal-to-decimal-literal"), Nil)
+    assert(viaSnap(source, Java).contains("double x = 3.0;"), viaSnap(source, Java))
+  }
+
   test("Snap changes only numbers by an amount; text appended to a variable is set to a join") {
     val source = "def main():\n    s: str = \"a\"\n    s = s + \"!\"\n    n: int = 1\n    n = n + 2\n    print(s)\n    print(n)\n\nmain()\n"
     val xml = converted(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage).toSnapXml
