@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.SourceLines
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
-import it.evadid.vm.conversion.project.ModuleId
+import it.evadid.vm.conversion.project.{ModuleId, SourceKind}
 import it.evadid.vm.conversion.layer.{Origin, Phase}
 import it.evadid.vm.conversion.layer.ProgramParser
 
@@ -20,6 +20,10 @@ private[conversion] object PythonProgramParser extends ProgramParser[PythonModul
 
   override protected val moduleStepInfo: PipelineStepInfo =
     PipelineStepInfo("python-parse-module", PipelineLayer.Parsed, "Read a Python module", "Python-Modul lesen")
+
+  /** The hint `text` spells as declarations write it (`list[Server]`), read by the grammar's hint rule. */
+  def hintOf(text: String): PythonTypeHint =
+    PythonGrammar(text, PythonSourceText(text), ModuleId.forKind(SourceKind.PythonModule)).hintOnly
 
   override def parseModule(module: ModuleId, text: String): PythonModule[Phase.Parsed] = {
     val whole = Origin.Source(module, SourceLines(text).span(0, text.length))

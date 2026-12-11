@@ -1,7 +1,9 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
-import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.modules.SetFunctionality
+import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -18,6 +20,11 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
         case Seq(collection) => Some(E.CollectionOperation(NeutralCollectionOperation.ToSet, collection, Nil))
         case _ => None
       }))
+
+  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = receiver match {
+    case BeDataType.SetType(element) => Some(SetFunctionality.method(intrinsic, element))
+    case _ => None
+  }
 
   override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
     (Java, "add", 1) -> BeIntrinsic.SetAdd, (Python, "add", 1) -> BeIntrinsic.SetAdd,

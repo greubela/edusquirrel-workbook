@@ -57,7 +57,8 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "Pipelines.parse" -> Pipelines.parse.steps, "Pipelines.textToNeutral" -> Pipelines.textToNeutral.steps, "Pipelines.rawComparable" -> Pipelines.rawComparable.steps,
       "Pipelines.definitionPaths" -> Pipelines.definitionPaths.steps,
       "TextReading.declarations" -> ofReadings(_.declarations), "TextReading.sourceView" -> ofReadings(_.sourceView),
-      "TextReading.formatting" -> ofReadings(_.formatting),
+      "TextReading.formatting" -> ofReadings(_.formatting), "TextReading.scope" -> ofReadings(_.scope),
+      "Pipelines.completions" -> Pipelines.completions.steps,
       "TextReading.umlDiagram" -> ofReadings(_.umlDiagram), "TextReading.normalize" -> ofReadings(_.normalize),
       "TextReading.local" -> ofReadings(_.local), "TextReading.toNeutral" -> ofReadings(_.toNeutral),
       "Pipelines.rawToBe" -> Pipelines.rawToBe.steps, "Pipelines.snapFromParsed" -> Pipelines.snapFromParsed.steps,
@@ -74,7 +75,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
 
   private val reported = (Vector(
     StateConversion.converting.steps, ModuleConversion.converting.steps, ModuleConversion.merging.steps, Pipelines.parse.steps, Pipelines.rawComparable.steps, Pipelines.definitionPaths.steps,
-    MainEntry.starting.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
+    MainEntry.starting.steps, Pipelines.completions.steps, SourceSteps.snapStructure.steps, SourceSteps.snapDocument.steps) ++
     Pipelines.textReadings.flatMap(reading => Vector(reading.sourceView.steps, reading.umlDiagram.steps, reading.formatting.steps)) ++ Vector(
     WritingSteps.javaFragment(English).steps, WritingSteps.pythonFragment(English).steps,
     WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.written(English).steps,

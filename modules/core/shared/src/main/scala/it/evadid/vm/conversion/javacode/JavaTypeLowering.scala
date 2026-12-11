@@ -22,18 +22,24 @@ private[javacode] object JavaTypeLowering {
   }
 
   /** @throws ProgrammingConversionException for a type without a shared form */
-  def lowered(value: JavaType): NeutralType = value match {
-    case JavaType.ArrayOf(element) => NeutralType.ListOf(lowered(element))
-    case JavaType.ListOf(_, element) => NeutralType.ListOf(element.fold(NeutralType.AnyValue)(lowered))
-    case JavaType.SetOf(_, element) => NeutralType.SetOf(element.fold(NeutralType.AnyValue)(lowered))
+  def lowered(value: JavaType): NeutralType =
+    unsupported(value).fold(erased(value))(reason => throw ProgrammingConversionException.unsupported(reason))
+
+  /** `value` as the neutral layer's type as far as it has one: a generic class is its class (`Server<T>` is `Server`),
+    * a type argument and a type without a shared form any value. A type with a shared form is so [[lowered]]; editors
+    * read every type as written so (completion).
+    */
+  def erased(value: JavaType): NeutralType = value match {
+    case JavaType.ArrayOf(element) => NeutralType.ListOf(erased(element))
+    case JavaType.ListOf(_, element) => NeutralType.ListOf(element.fold(NeutralType.AnyValue)(erased))
+    case JavaType.SetOf(_, element) => NeutralType.SetOf(element.fold(NeutralType.AnyValue)(erased))
     case JavaType.MapOf(_, types) => types.fold(NeutralType.DictOf(NeutralType.AnyValue, NeutralType.AnyValue))((key, value) =>
-      NeutralType.DictOf(lowered(key), lowered(value)))
+      NeutralType.DictOf(erased(key), erased(value)))
     case JavaType.Primitive.Short | JavaType.Primitive.Int | JavaType.Primitive.Long => NeutralType.Integer
     case JavaType.Primitive.Float | JavaType.Primitive.Double => NeutralType.Numeric
     case JavaType.Primitive.Boolean => NeutralType.Boolean
     case JavaType.Text => NeutralType.Text
     case JavaType.Void => NeutralType.Unit
-    case other if unsupported(other).nonEmpty => throw ProgrammingConversionException.unsupported(unsupported(other).get)
     case JavaType.Named(name) => name match {
       case "Object" => NeutralType.AnyValue
       case "Void" | "java.lang.Void" => NeutralType.Unit
@@ -44,7 +50,8 @@ private[javacode] object JavaTypeLowering {
       case "Date" | "LocalDate" => NeutralType.Date
       case other => NeutralType.Named(other)
     }
-    case other => throw ProgrammingConversionException.unsupported(unsupported(other).getOrElse(s"The Java type ${other.spelling} is not supported."))
+    case JavaType.Generic(_, name, _) => NeutralType.Named(name)
+    case _ => NeutralType.AnyValue
   }
 
   /** The value Java gives a new array item of `element` type. */

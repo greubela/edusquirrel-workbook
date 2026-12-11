@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -25,6 +26,11 @@ trait IntrinsicTheme {
     * values have the type is known only when binding, so the binder reads these.
     */
   def methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map.empty
+
+  /** The signature of `intrinsic`, one of [[methods]], called on a value of type `receiver`, without the receiver; none
+    * when `receiver` is not of this theme's type. Editors list a value's methods so ([[IntrinsicSpellings.methodsOf]]).
+    */
+  def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = None
 
   /** The operation `language` writes as the method `name` with `arity` arguments of this theme's type, if any. */
   final def method(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = methods.get((language, name, arity))

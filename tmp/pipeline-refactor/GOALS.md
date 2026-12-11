@@ -45,6 +45,9 @@ is in `docs/` (linked below).
 - D11 Formatting (user, 2026-12-11) is an edit of a module's text, not a converter: only the whitespace between tokens
   changes, laid out from the Parsed tree in the style the writers use (`LayoutStyle`); it fails rather than change
   tokens, comments or the program read. Editors format on Ctrl+Shift+I, without a button for now.
+- D12 Completion (user, 2026-12-11) offers the members of a receiver's declared type, read from the program as
+  written (declarations, library stubs, the binder's built-in method tables); a receiver whose type is not declared
+  offers nothing rather than a guess. It is a view, not a converter.
 - Working rule: callers consolidate on `ProgrammingStateConverter` (extended only with small, reused members) and
   layers stay separate (add a layer or data structure rather than duplicate).
 

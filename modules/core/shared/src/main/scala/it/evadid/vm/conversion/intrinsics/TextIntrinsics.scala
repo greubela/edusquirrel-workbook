@@ -27,6 +27,10 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     BeFunctionCall.fromDefinition(definition, definition.inputs.zip(receiver +: arguments).toMap)
   }
 
+  /** A text operation without its first input, the text it is called on. */
+  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] =
+    Option.when(receiver == Text)(byIntrinsic.get(intrinsic)).flatten.map(definition => definition.copy(inputs = definition.inputs.drop(1)))
+
   override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
     (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
     (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,

@@ -302,7 +302,7 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   structure editors' owners come from `ParsedProgram.classes` (`ProgramOwners`; edits replace only their read range).
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
 - **Analyses take states and expose no trees:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`,
-  `redeclaredLocals`, `definitionPaths` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
+  `redeclaredLocals`, `definitionPaths`, `completions` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
   text as written); `RawProgram` is Layer 0 only.
 
 `SourceViewSpec`, `SourceBindingSpec`, `LocatedSourceWarningsSpec`, `SnapSourceSpec`.
@@ -324,6 +324,24 @@ definition at a structure path, through `TextReading.formatting`:
 - style: [`LayoutStyle`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/LayoutStyle.scala), shared
   with the writers and `PythonStaticRules`, so written code is already formatted (`FormattingSpec`). Line breaks inside
   expressions are kept; blank lines are capped (Java 1, none at block edges; Python 2).
+
+## Completion
+
+Editors offer the members of the receiver before the cursor (`servers.`, `self.box.`) from the program as written,
+never by guessing: `ProgrammingStateConverter.completions(state, module, offset)` through `Pipelines.completions` (D12).
+
+- the receiver's steps (names, calls, indexing) come from the tokens before the cursor
+  ([`MemberAccess`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberAccess.scala));
+- its type follows declared types only, read by the language
+  ([`Scopes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala): locals in scope by
+  `TextReading.scope`, `JavaLocals` sharing the redeclared-locals walk; written types lowered as the readers lower them,
+  Java's generics erased): locals, `this`/`self`, fields, method results, class names (static members), Python library
+  modules;
+- members come from `SourceView` declarations of the program's modules and its libraries' API stubs (bases included,
+  private ones only within their class), a built-in value's from the binder's own method tables
+  (`IntrinsicSpellings.methodsOf`), so only operations with a shared form are offered
+  ([`MemberCompletion`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberCompletion.scala),
+  `CodeCompletionSpec`). An undeclared type offers nothing.
 
 ## Conversion analysis
 

@@ -15,10 +15,10 @@ import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.javacode.JavaFrontend
 import it.evadid.vm.conversion.layer.{LanguageFrontend, SourceProgram, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
-import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, NeutralStatement}
+import it.evadid.vm.conversion.neutral.{NeutralPatterns, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
-import it.evadid.vm.conversion.views.{JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, PythonUmlClasses, PythonUmlDiagram}
+import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, PythonUmlClasses, PythonUmlDiagram}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
 
 /** Module 7: the routes, assembled in one place from the language frontends' layer steps
@@ -56,7 +56,7 @@ private[conversion] object Pipelines {
     */
   final class TextReading[F <: TextFrontend & Singleton, U](val frontend: F, umlClasses: SyncPipeline[Declared, U],
       libraryBoxes: (U, LibraryStub) => Vector[UmlClass], val stateDiagram: ProgrammingStateTextBased => UmlClassDiagram)(
-      asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(using Declarations[frontend.Node[Parsed]]) {
+      asParsed: SourceProgram[frontend.Node[Parsed]] => ParsedProgram)(using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]) {
     private val name = frontend.language.name
     private val id = name.toLowerCase
 
@@ -128,6 +128,26 @@ private[conversion] object Pipelines {
         }
     }
 
+    /** How the language's texts read at a place: their locals, declared types and objects' names. */
+    val scopes: Scopes[frontend.Node[Parsed]] = summon[Scopes[frontend.Node[Parsed]]]
+
+    private val scopeInfo = PipelineStepInfo(s"$id-scope", PipelineLayer.Parsed, s"Find the $name locals in scope",
+      s"Die $name-Variablen im Gültigkeitsbereich finden")
+
+    /** The locals in scope at an offset of a text as written, innermost last, with their declared types
+      * ([[Scopes.locals]]), from the text's Parsed layer.
+      */
+    val scope: SyncPipeline[(String, Int), Vector[(String, Option[NeutralType])]] = new SyncPipeline[(String, Int), Vector[(String, Option[NeutralType])]] {
+      override val steps: Vector[PipelineStepInfo] = frontend.parse.steps :+ scopeInfo
+      override def apply(input: (String, Int)): PipelineResult[Vector[(String, Option[NeutralType])]] = {
+        val (text, offset) = input
+        frontend.parse(frontend.single(text)).map { read =>
+          val tree = read.program.children.head
+          scopes.locals(read.textOf(tree), tree, offset)
+        }
+      }
+    }
+
     private val formatInfo = PipelineStepInfo(s"$id-format", PipelineLayer.Raw, s"Format $name", s"$name formatieren")
 
     /** A module's text with only the whitespace between its tokens laid out in the language's style
@@ -186,6 +206,42 @@ private[conversion] object Pipelines {
 
   /** The reading of texts in `language`, if it is a text language. */
   def textReading(language: ProgrammingLanguage): Option[TextReading[?, ?]] = textReadings.find(_.frontend.language == language)
+
+  private val completionInfo = PipelineStepInfo("member-completion", PipelineLayer.Parsed, "List the members of the receiver at the cursor",
+    "Die Elemente des Empfängers an der Schreibmarke auflisten")
+
+  /** The members that can be written at an offset of a module of a text-based state after a receiver and a dot, read
+    * as written ([[MemberCompletion]]): the module's view and its locals there by its reading ([[TextReading.sourceView]],
+    * [[TextReading.scope]]), the views of the program's modules by theirs, and those of its libraries' API stubs in the
+    * module's language ([[KnownDependencies.api]]). None where the text before the offset is no receiver and a dot.
+    */
+  val completions: SyncPipeline[(ProgrammingStateTextBased, ModuleId, Int), Vector[CodeCompletion]] =
+    new SyncPipeline[(ProgrammingStateTextBased, ModuleId, Int), Vector[CodeCompletion]] {
+      override val steps: Vector[PipelineStepInfo] = textReadings.flatMap(reading => reading.sourceView.steps ++ reading.scope.steps).distinct :+ completionInfo
+      override def apply(input: (ProgrammingStateTextBased, ModuleId, Int)): PipelineResult[Vector[CodeCompletion]] = {
+        val (state, id, offset) = input
+        def reach(reading: TextReading[?, ?], text: String): Option[MemberCompletion.Reach] = reading.sourceView(text).toOption
+          .map(view => MemberCompletion.Reach(reading.frontend.language, view.declarations, reading.scopes))
+        state.modules.find(_.id == id).flatMap(module => textReading(module.format.kind.language).map(module -> _)) match {
+          case None => PipelineResult.Failed(completionInfo, PipelineDiagnostic(PipelineMessage("The program has no such text module.",
+            "Das Programm hat kein solches Textmodul.")))
+          case Some((module, reading)) =>
+            val at = offset.max(0).min(module.text.length)
+            val before = module.text.substring(0, at)
+            MemberAccess.of(SourceLayout.Tokens(before, reading.frontend.tokens(before))).fold(PipelineResult.Succeeded(Vector.empty[CodeCompletion])) { access =>
+              Pipeline.continue(reading.sourceView(module.text))(view => Pipeline.continue(reading.scope((module.text, at))) { locals =>
+                val language = reading.frontend.language
+                val libraries = state.availableDependencies.toVector.flatMap(KnownDependencies.api(_, language))
+                  .flatMap(stub => reach(reading, stub.text).map(stub.module -> _))
+                PipelineResult.Succeeded(MemberCompletion(access, MemberCompletion.Place(
+                  MemberCompletion.Reach(language, view.declarations, reading.scopes), at, locals,
+                  state.modules.flatMap(other => textReading(other.format.kind.language).flatMap(reach(_, other.text))),
+                  libraries.map(_._2), libraries.collect { case (Some(name), library) => name -> library }.toMap)))
+              })
+            }
+        }
+      }
+    }
 
   /** Modules 5–6, the language-independent layer: the shared patterns. */
   val neutralReading: SyncPipeline[NeutralProgram, NeutralProgram] =
