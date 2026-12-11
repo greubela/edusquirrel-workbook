@@ -411,6 +411,11 @@ object BeProgramInterpreter {
             val index = number(arguments.head)
             require(index == math.rint(index) && index >= 0 && index <= items.size, "The insertion position is outside the list.")
             grown(Stored.ListItems(items.patch(index.toInt, Vector(arguments(1)), 0)))
+          case BeIntrinsic.ListSlice =>
+            val (start, end) = (number(arguments.head), number(arguments(1)))
+            require(Seq(start, end).forall(bound => bound == math.rint(bound)) && 0 <= start && start <= end && end <= items.size,
+              "The part's bounds are outside the list.")
+            created(Stored.ListItems(items.slice(start.toInt, end.toInt)))
           case BeIntrinsic.ListOf => created(Stored.ListItems(arguments.toVector))
           case BeIntrinsic.ListFilled =>
             val length = number(arguments.head)

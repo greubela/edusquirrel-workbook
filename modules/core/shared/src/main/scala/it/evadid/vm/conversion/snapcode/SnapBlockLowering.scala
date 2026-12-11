@@ -154,6 +154,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     // A missing input is an empty slot; extra inputs have no parameter.
     val arguments = signature.numericSlots.zipWithIndex.map { (numeric, index) => input(block.inputs.lift(index).getOrElse(Literal("")), numeric) }
     if name == "list_remove_at" && arguments.size == 2 then Right(E.ListOperation(NeutralListOperation.RemoveAt, arguments.head, arguments.tail))
+    else if name == "list_slice" && arguments.size == 3 then Right(E.ListOperation(NeutralListOperation.Slice, arguments.head, arguments.tail))
     else Right(E.Call(signature.path, arguments))
   }
 

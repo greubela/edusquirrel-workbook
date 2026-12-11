@@ -511,6 +511,9 @@
 .eva-side-tab:has(> .programming-execution) { grid-template-rows: minmax(0, 1fr); }
 .eva-side-tab > .programming-execution { min-height: 0; grid-template-rows: auto auto minmax(12rem, 1fr); }
 
+/* In a workbook line the console fills its column: as a size container, it has no width of its own. */
+.element-card-content:has(.programming-execution) { justify-self: stretch; text-align: start; }
+
 /* The read-only console: printed output, the error stream and traced calls, in their order. */
 .program-console {
     min-height: 12rem;

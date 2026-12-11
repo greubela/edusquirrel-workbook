@@ -108,9 +108,10 @@ object TurtleJsxGraphRenderer:
 
   /** `marker` shows the turtle's position, e.g. after the current step of a replay. `frame` lists points that
     * stay visible whatever is drawn (e.g. the target drawing), so a partial or empty program does not zoom in.
+    * `texts` are what the turtle wrote.
     */
   final case class Scene(lines: Seq[RenderedLine], angles: Seq[RenderedAngle], marker: Option[Point[Double]] = None,
-      frame: Seq[Point[Double]] = Nil)
+      frame: Seq[Point[Double]] = Nil, texts: Seq[TurtleGraphic.Label] = Nil)
 
   private[turtleStitch] final case class AngleSector(first: Point[Double], last: Point[Double], degrees: Double)
 
@@ -163,7 +164,7 @@ object TurtleJsxGraphRenderer:
     val actual = graphic(program)
     val targets = expected.map(line => TurtleGraphic.Movement(line.start.toDouble, line.end.toDouble, line.jump))
     Scene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, tolerance, gradeJumps)),
-      renderedAngles(actual.renderAngles))
+      renderedAngles(actual.renderAngles), texts = actual.renderLabels)
   }
 
   def buildScene[T: Fractional](program: Seq[TurtleCommand[T]], expected: TurtleGraphic): Scene =
@@ -176,7 +177,7 @@ object TurtleJsxGraphRenderer:
     buildScene(graphic(program), expected, tolerance, gradeJumps)
 
   private[turtleStitch] def buildScene(comparison: TurtleGraphicComparison): Scene =
-    Scene(renderedLines(comparison.difference), renderedAngles(comparison.angles))
+    Scene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = comparison.actual.renderLabels)
 
   private[turtleStitch] def buildScene(actual: TurtleGraphic, expected: TurtleGraphic, tolerance: Double, gradeJumps: Boolean): Scene = {
     val comparison = TurtleGraphicComparison(actual, expected, tolerance, gradeJumps)
@@ -213,7 +214,7 @@ object TurtleJsxGraphRenderer:
 
   /** JSXGraph bounds of the scene; rejects coordinates the board cannot display. */
   private def displayBounds(scene: Scene): Array[Double] =
-    val points = scene.lines.flatMap(line => List(line.start, line.end)) ++ scene.marker ++ scene.frame
+    val points = scene.lines.flatMap(line => List(line.start, line.end)) ++ scene.marker ++ scene.frame ++ scene.texts.map(_.position)
     if points.exists(point => !point.x.isFinite || !point.y.isFinite) then
       throw IllegalArgumentException("The drawing contains non-finite coordinates.")
     val bounds = boundingBox(points.map(toBoard))
@@ -299,6 +300,11 @@ object TurtleJsxGraphRenderer:
       board.create("point", js.Array(position.x, -position.y), js.Dynamic.literal(
         name = "", fixed = true, showInfobox = false, withLabel = false, size = 5,
         cssClass = "turtle-marker", highlightCssClass = "turtle-marker"))
+    }
+
+    scene.texts.foreach { text =>
+      board.create("text", js.Array(text.position.x, -text.position.y, text.text), js.Dynamic.literal(
+        fixed = true, cssClass = "turtle-text", highlightCssClass = "turtle-text"))
     }
 
     val labels = Var(Map.empty[Int, js.Dynamic])

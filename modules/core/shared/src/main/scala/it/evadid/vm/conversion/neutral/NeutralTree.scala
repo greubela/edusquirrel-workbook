@@ -34,7 +34,7 @@ private[conversion] object NeutralTree {
     case E.ListOf(items, _) => items
     case E.ListFilled(length, value, _) => Seq(length, value)
     case E.Index(receiver, index, _, _) => Seq(receiver, index)
-    case E.ListOperation(_, list, arguments) => list +: arguments
+    case E.ListOperation(_, list, arguments, _) => list +: arguments
     case E.SetOf(items, _) => items
     case E.DictOf(entries, _) => entries.flatMap((key, value) => Seq(key, value))
     case E.CollectionOperation(_, collection, arguments) => collection +: arguments
@@ -94,7 +94,7 @@ private[conversion] object NeutralTree {
         case E.ListOf(items, element) => E.ListOf(items.map(expression), element)
         case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element)
         case index: E.Index => index.copy(receiver = expression(index.receiver), index = expression(index.index))
-        case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
+        case value: E.ListOperation => value.copy(list = expression(value.list), arguments = value.arguments.map(expression))
         case E.SetOf(items, element) => E.SetOf(items.map(expression), element)
         case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))), types)
         case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
@@ -150,7 +150,7 @@ private[conversion] object NeutralTree {
       case E.ListOf(items, element) => E.ListOf(items.map(expression), element.map(typed))
       case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
       case index: E.Index => index.copy(receiver = expression(index.receiver), index = expression(index.index))
-      case E.ListOperation(operation, list, arguments) => E.ListOperation(operation, expression(list), arguments.map(expression))
+      case value: E.ListOperation => value.copy(list = expression(value.list), arguments = value.arguments.map(expression))
       case E.SetOf(items, element) => E.SetOf(items.map(expression), element.map(typed))
       case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))),
         types.map((key, value) => (typed(key), typed(value))))

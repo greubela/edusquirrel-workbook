@@ -16,13 +16,10 @@ case class TableCellGrader(index: Int, expected: Seq[String]) extends WorkbookIn
   override val gradingEntity = FeedbackEntity.TestEntity
   override protected def handleGrading(state: TableAnswer, context: ExecutionContextInformation) = Future {
     require(state.values.indices.contains(index), "Stored table dimensions do not match the exercise")
-    GradingResult(this, state, if TableCellGrader.accepts(expected, state.values(index)) then GradingStatus.Correct else GradingStatus.Incorrect)
+    GradingResult(this, state, if AcceptedAnswers.accepts(expected, state.values(index)) then GradingStatus.Correct else GradingStatus.Incorrect)
   }(using context.futureExecutionContext)
 }
 
 object TableCellGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[TableCellGrader] = WorkbookInteractionGrader.codec("TableCellGrader")
-  /** Whether `value` is one of the `expected` spellings; the grade and the marked cells
-    * ([[AnswerTableInteraction.wrongParts]]) both follow it. */
-  def accepts(expected: Seq[String], value: String): Boolean = expected.exists(_.trim == value.trim)
 }

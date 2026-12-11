@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased}
 import it.evadid.vm.conversion.layer.{Origin, Program}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
-import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralListOperation, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.pythoncode.PythonProgramFacts.*
@@ -351,6 +351,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case unsupported: E.Unsupported => unsupported.copy(reason = if unsupported.reason.nonEmpty then unsupported.reason else unsupported.source,
       source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.span)))
     case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.span)))
+    case operation: E.ListOperation => operation.copy(written = operation.written.orElse(Some(value.span.relativeText(source(value)) -> value.span)))
     case other => other
   }
 
@@ -412,9 +413,15 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       }
     case PythonAttribute(_, receiver, name) => E.Member(expression(receiver), name)
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
+    // A slice's missing bounds are the list's start and end.
+    case PythonSubscript(_, receiver, Vector(PythonSlice(_, lower, upper, None))) =>
+      val list = expression(receiver)
+      E.ListOperation(NeutralListOperation.Slice, list, Seq(lower.fold(E.Literal("0"))(expression), upper.fold(E.Call(Seq("len"), Seq(list)))(expression)))
     // Python counts a negative index of a list from its end; the binder knows whether the receiver is one.
     case PythonSubscript(_, receiver, Vector(index)) => E.Index(expression(receiver), expression(index), fromEnd = true)
     case _: PythonSubscript[Adjusted] => E.Unsupported("[...]")
+    // Only a list's one index is a slice; the adjusting step marks the others.
+    case node: PythonSlice[Adjusted] => E.Unsupported(text(node), reason = PythonUnsupported.sliceReason)
     case node: PythonKeywordArgument[Adjusted] => E.Unsupported(text(node))
   }
 

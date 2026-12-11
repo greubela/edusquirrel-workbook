@@ -33,7 +33,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
 
   /** Each unsupported part, reported with its reason. */
   override def rewrite(read: SourceProgram[JavaCompilationUnit[Normalized]]): StepResult[Program[JavaCompilationUnit[Adjusted]]] = {
-    val overloads = JavaUnsupported.overloads(read.program, JavaLibraryClasses.isLibrary(read.texts), elsewhere).map(overload => overload.method.origin -> overload).toMap
+    val overloads = JavaUnsupported.overloads(read.program, JavaLibraryClasses.isLibrary, elsewhere).map(overload => overload.method.origin -> overload).toMap
     val adjusted = read.program.map(Adjusting(overloads).unit)
     def reported(pattern: PatternInfo, origin: Origin, english: String, german: String) =
       AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $english", s"Nicht unterstützt: $german"), PipelineLocation.of(origin))

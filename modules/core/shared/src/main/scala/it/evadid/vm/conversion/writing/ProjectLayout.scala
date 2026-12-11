@@ -218,12 +218,12 @@ private[conversion] object ProjectLayout {
     def noClass = failed("The program has no Java class to export.", "Das Programm hat keine Java-Klasse zum Exportieren.")
     if own.isEmpty then noClass
     else {
-      val defined = own.map(_._1).toSet
       val turtleCalls = own.flatMap((_, text) => turtleCall.findAllMatchIn(text).map(_.group(1))).toSet
       val expression = Try(structured.toBeExpression.expression).orElse(Try(program.toBeExpression.expression)).toOption
       val libraries = expression.toVector.flatMap(KnownDependencies.requiredBy).flatMap { dependency =>
         val source = if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.definition(Java)
-        KnownDependencies.javaClass(dependency).zip(source).filterNot((name, _) => defined(name)).map((name, text) => (dependency, name, text.trim + "\n"))
+        // A class of the program never has a library's name: reading makes it that library (KnownDependencies.ofJavaClass).
+        KnownDependencies.javaClass(dependency).zip(source).map((name, text) => (dependency, name, text.trim + "\n"))
       }
       RawProgram.fromModules((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
         TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet)

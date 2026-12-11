@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.Program
 
 /** What a Java program (after [[MoveMainMethodsToGlobalCode]]) declares, for the lowering's lookups: its classes,
@@ -26,10 +25,10 @@ private[conversion] final case class JavaProgramFacts(classes: Vector[String], g
 private[conversion] object JavaProgramFacts {
   val empty: JavaProgramFacts = JavaProgramFacts(Vector.empty, Map.empty, Map.empty, Vector.empty)
 
-  /** The declarations of `program`, a module or a whole program; `texts` recognize library classes. */
-  def of(texts: Map[ModuleId, String], program: Program[JavaCompilationUnit[?]]): JavaProgramFacts = {
+  /** The declarations of `program`, a module or a whole program, without its library classes. */
+  def of(program: Program[JavaCompilationUnit[?]]): JavaProgramFacts = {
     def inside(statements: Seq[JavaStatement[?]]): Vector[JavaClassDef[?]] = statements.toVector.flatMap {
-      case definition: JavaClassDef[?] if JavaLibraryClasses.isLibrary(texts)(definition) => Vector.empty
+      case definition: JavaClassDef[?] if JavaLibraryClasses.isLibrary(definition) => Vector.empty
       case definition: JavaClassDef[?] => definition +: inside(definition.members)
       case _ => Vector.empty
     }

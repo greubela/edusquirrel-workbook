@@ -43,7 +43,7 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 | --- | --- | --- | --- | --- |
 | `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead |
 | `textShort`, `text`, `textLong` | 62 / 28 | Free text, ungraded | `TextInteraction`; `TextInputWithScaffoldingAndGrading` where LLM feedback is wanted | Supported |
-| `textShortCheckable` | 34 / 7 | One check: trimmed exact match against accepted answers, then locked, shows the answer | Accepted-answer matching exists only per table cell (`TableCellGrader.accepts`) | Grade a single text through that rule; decide whether one try locks |
+| `textShortCheckable` | 34 / 7 | One check: trimmed exact match against accepted answers, then locked, shows the answer | `TextInteraction` with a `TextCheck` (`AcceptedAnswers`, shared with table cells) | Supported; checked as often as wanted |
 | `multipleChoice` | 9 / 2 | One correct option, feedback per option | `WorkbookContentChoiceInteraction` (`feedbackIfChosen`) | Supported |
 | `code` | 62 / 8 | Plain textarea; not run or checked | `ProgrammingExercise`: editor, unit tests, turtle graders, hints | Main gain: run and test modify/make tasks |
 | `canvas` | 0 / 0 | Colour-filled canvas (prototype) | — | Drop |
@@ -55,13 +55,36 @@ line explanations are collapsible content. The optional per-task survey (two 5-p
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
-`BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`), turtle `write` and `mainloop`. Task
+`BeExpression` yet, hence unsupported: `input` (12 uses; `IntrinsicSpellings`) and `mainloop`; turtle `write` is a
+drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry), list slices without a step are
+the list intrinsic `ListSlice`, and `xs.remove(v)` and `xs.pop()` are removals at a computed position. Task
 texts name line numbers and function names per language (`shift_character`/`shiftCharacter`); with Java or Snap
 offered instead of JavaScript they must avoid line numbers or follow the selected language.
 
 Dropped with the migration: sidebar and table of contents, pinning and moving the code, copying/exporting code
 (the editor's own), JSON export and `localStorage` (interaction history), per-subtask time tracking (history
 timestamps; active periods are not recorded). Sheet navigation and `?ws=` become workbook chapters.
+
+### Native Python course
+
+[`CreatePrimmPythonWorkbook`](../modules/client/src/main/scala/it/evadid/homepage/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
+(`homepage/primmPythonWorkbook/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
+section each. [import-primm-worksheets.mjs](../tools/dev/import-primm-worksheets.mjs) generates the German map
+`primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in `workbookresources/primmPython/`, and lists
+every adaptation; change the importer, not its outputs. The English and Danish maps are translated by hand; program
+code, its names and outputs stay German.
+
+- Texts stay word for word, as Markdown. Every instruction to run code gets an editor starting from the sheet's
+  program (`mainloop()` dropped; starter code from a hint becomes the editor's start).
+- Free text → `TextInteraction`; checkable short text → `TextInteraction` with a `TextCheck`; choices →
+  `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
+  editor unless it draws, with the editor's AI hints instead of Max's.
+- The program is a language-map `code` entry; its copy in `PrimmPythonCourse` starts the editors
+  (`PrimmPythonWorkbookSpec` keeps both equal).
+- `TodoLabel`s mark what is missing: Max's staged hints (kept as `<subtask>Hint<n>`, decision pending), the per-task
+  survey and tasks that need `input()` (`Verzweigungen` reads a fixed weekday and says so).
+- Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
+  `index.htm`).
 
 ## Image recognition
 

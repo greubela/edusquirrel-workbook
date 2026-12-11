@@ -57,6 +57,7 @@ object LanguageMapContentView {
     case WorkbookContent.IdBasedContent(id) => fullInfo.signals.languageMapSignal(id).map(codeLanguages)
     case WorkbookContent.LanguageMapBasedContent(map) => Val(codeLanguages(map))
     case WorkbookContent.HardcodedContent(_) => Val(Nil)
+    case WorkbookContent.CombinedContent(_) => Val(Nil)
   }
 
   private def codeLanguages(map: LanguageMap[?]): Seq[ProgrammingLanguage] = {

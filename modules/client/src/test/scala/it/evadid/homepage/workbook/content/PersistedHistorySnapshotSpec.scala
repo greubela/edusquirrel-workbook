@@ -44,7 +44,7 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
       .distinctBy(_.interactionFormat.name)
 
   /** An answer, a grading start and result, and a hint for `interaction`'s default answer, with fixed IDs and times. */
-  private def sample[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): String = {
+  private def history[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] = {
     val format = interaction.interactionFormat
     val answer = interaction.defaultValue
     val base = InteractionHistory.empty(format).addEvent(AnswerChangedEvent[F](answer, time, UpdateImportance.MAJOR, id(1)))
@@ -65,7 +65,12 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
         .addEvent(AnnotationGeneratedEvent[F](AnnotationRecord(reference, annotator.format, AnnotationStatus.Failed("Error"),
           sampleAnnotation(annotator.format), time.plusNanos(5)), eventId = id(6 + 2 * index)))
     }
-    val json = ujson.read(InteractionHistoryJson.fromHistory(format, annotated).serialized)
+    annotated
+  }
+
+  /** `interaction`'s [[history]] as saved, its events ordered by ID. */
+  private def sample[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): String = {
+    val json = ujson.read(InteractionHistoryJson.fromHistory(interaction.interactionFormat, history(interaction)).serialized)
     json("historyJson")("events")("values") = ujson.Arr.from(json("historyJson")("events")("values").arr.sortBy(_("eventId").str))
     json.render(indent = 2) + "\n"
   }
@@ -95,7 +100,13 @@ class PersistedHistorySnapshotSpec extends EditorDomSuite {
       else Option.when(!saved.contains(written))(interaction.interactionFormat.name)
     }
     assertEquals(differences, Nil, "persisted schema changed for these formats; see the spec's comment")
-    samples.foreach(interaction => assertEquals(InteractionHistoryJson.deserialize(sample(interaction)).format, interaction.interactionFormat))
+  }
+
+  test("a saved history of every format reads back as written, its answer included") {
+    samples.foreach { interaction =>
+      val read = InteractionHistoryJson.deserialize(sample(interaction)).typedAs(interaction.interactionFormat)
+      assertEquals(read, history(interaction), interaction.interactionFormat.name)
+    }
   }
 
   test("saved restorations keep their persisted schema beside unchanged answer events") {

@@ -50,11 +50,11 @@ async function run(file) {
 // when a suite's duration changes much. Longest first, each suite goes to the shard with the least time so far, and a
 // shard runs its suites longest first, so that the shards end together and no long suite is left running alone.
 const seconds = {
-  'snap-language': 60, 'account-session': 42, 'program-errors': 40, 'monks-workbook-solution': 33,
-  'block-editor': 33, 'codemirror-loading': 32, 'monks-workbook': 32, 'main-flags': 28, 'code-display': 28,
-  'multi-module-editing': 23, 'gdp-deployed-answer': 23, 'java-method-editing': 10, 'startup-loading': 18,
-  'project-import': 13, 'snap-conversion': 12, 'text-input-feedback': 12, 'java-editor-appearance': 12,
-  'codemirror-flowchart': 11, 'worker-execution': 11
+  'account-session': 68, 'program-errors': 62, 'snap-language': 59, 'block-editor': 58, 'monks-workbook': 56,
+  'main-flags': 42, 'project-import': 34, 'monks-workbook-solution': 30, 'startup-loading': 30, 'multi-module-editing': 29,
+  'gdp-deployed-answer': 26, 'java-editor-appearance': 22, 'programming-project': 22, 'codemirror-loading': 20,
+  'code-display': 20, 'snap-conversion': 17, 'text-input-feedback': 15, 'java-method-editing': 13,
+  'codemirror-flowchart': 13, 'worker-execution': 12
 };
 const estimate = file => seconds[path.basename(file).replace(/(\.browser)?\.test\.mjs$/, '')] ?? 30;
 // WORKBOOK_TEST_SHARD=i/n runs the i-th of n shards.

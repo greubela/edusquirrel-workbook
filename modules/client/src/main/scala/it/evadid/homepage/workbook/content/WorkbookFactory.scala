@@ -87,11 +87,13 @@ trait WorkbookFactory {
   }
 
   /** Text-choice authoring convenience; definitions and saved answers use WorkbookContent. Choices are graded when
-   * the learner checks them, not on every selection. */
+   * the learner checks them, not on every selection; `explanations` (by option index) say why an option is right or
+   * wrong. */
   protected def contentChoice(elementId: String, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
-      allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None): it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction = {
+      allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
+      explanations: Map[Int, LanguageMapContentId] = Map.empty): it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction = {
     import it.evadid.core.datastructures.language.WorkbookContent
-    import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+    import it.evadid.workbook.interactions.choice.{ChoiceGrader, WorkbookContentChoiceInteraction}
     import WorkbookContentChoiceInteraction.*
     import it.evadid.workbook.abstractions.grading.*
     require(expected.forall(indices => indices.distinct == indices && indices.forall(options.indices.contains) && (allowMultiple || indices.size <= 1)),
@@ -101,9 +103,9 @@ trait WorkbookFactory {
         ChoiceOptionWorkbookContent(WorkbookContent(id), expected.map { indices =>
           val correct = indices.contains(index)
           GradingForChoice(if correct then GradingStatus.Correct else GradingStatus.Incorrect,
-            LanguageMapContentId(if correct then "digitalWorkbooks/correct" else "digitalWorkbooks/tryAgain"))
+            if correct then LanguageMapContentId("digitalWorkbooks/correct") else ChoiceGrader.tryAgain)
         })
-      })
+      }, explanations)
   }
 
   /*

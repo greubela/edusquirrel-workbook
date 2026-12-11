@@ -329,7 +329,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   }
 
   /** Calls and member reads, bound to their definitions. */
-  private val calls = CallBinding(language, expression, describe, written, coerced, listOperation)
+  private val calls = CallBinding(language, expression, describe, written, coerced, listOperation(_, _, _, _))
 
   /** How the language names the current object. */
   private val selfKeyword: String = if language == Java then "this" else "self"
@@ -350,10 +350,11 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     } yield (builtKey, builtValue))
 
   /** `intrinsic` on a value that is a list, or the unsupported `source` when it is not known to be one. */
-  private def listOperation(list: BeExpression, intrinsic: BeIntrinsic, arguments: List[BeExpression], source: String): BeExpression =
+  private def listOperation(list: BeExpression, intrinsic: BeIntrinsic, arguments: List[BeExpression], source: String,
+      reason: String = "Only values known to be lists can be indexed."): BeExpression =
     list.staticInformationExpression.staticType match {
       case _: ListType => ListFunctionality.call(intrinsic, list, arguments)
-      case _ => BeExpressionUnsupported(source, Some(language), "Only values known to be lists can be indexed.")
+      case _ => BeExpressionUnsupported(source, Some(language), reason)
     }
 
   /** The position or key `index` of `receiver` (built as `collection`): with `fromEnd` (Python), a negative whole-number
@@ -476,7 +477,17 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     } yield call
     case E.Member(receiver, name) => calls.memberAccess(receiver, name)
     case E.Construct(className, values) => arguments(values).flatMap(calls.construct(className, _))
-    case E.ListOperation(operation, receiver, values) => for {
+    case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written) => for {
+      list <- expression(receiver)
+      from <- indexOf(list, receiver, start, fromEnd = language == Python)
+      to <- indexOf(list, receiver, end, fromEnd = language == Python)
+      built <- listOperation(list, BeIntrinsic.ListSlice, List(from, to), written.fold(s"${describe(receiver)}[...:...]")(_._1),
+        "Only values known to be lists have parts (slices).") match {
+        case unsupported: BeExpressionUnsupported => located(unsupported, written.map(_._2))
+        case call => ParseStep.pure(call)
+      }
+    } yield built
+    case E.ListOperation(operation, receiver, values, _) => for {
       list <- expression(receiver)
       bound <- arguments(values)
     } yield ListFunctionality.call(operation match {
@@ -487,6 +498,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       case NeutralListOperation.IndexOf => BeIntrinsic.ListIndexOf
       case NeutralListOperation.RemoveAt => BeIntrinsic.ListRemoveAt
       case NeutralListOperation.Insert => BeIntrinsic.ListInsert
+      case NeutralListOperation.Slice => BeIntrinsic.ListSlice
     }, list, bound)
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
