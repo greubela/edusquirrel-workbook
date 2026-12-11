@@ -192,7 +192,7 @@ a parameterless `main` startup calls once, last:
 | --- | --- | --- | --- |
 | entry function | `def main()` + final `main()` | `main(String[] args)`; loose `.jsh` code is its body | the green flag script |
 | program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
-| locals of `main` | `main`'s variables | `main`'s variables | other project variables |
+| locals of `main` | `main`'s variables | `main`'s variables | other project variables; those declared without a value are script variables where they stand |
 
 An empty program stays empty everywhere. `ModuleLayout` places definitions in [definition order](#python-definition-order)
 and the rest in `main`; Java writes global code as `public class Main` (`MoveMainMethodsToGlobalCode`); Snap dissolves the
@@ -274,7 +274,7 @@ back ([text is the state](#text-is-the-state)). `writingPatterns(language)` list
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
-| Snap | `snap-comments-dropped` | comments are removed |
+| Snap | `snap-comments-without-block` | comments with no block after them (Snap shows a comment on a block) are removed |
 
 All are relevant (the [conversion analysis](#conversion-analysis) and the switch notice report them).
 `WritingPatternsSpec`, `VisibilityRoundTripSpec`.
@@ -322,6 +322,10 @@ Snap is parsed by `SnapFrontend.parse`, lowered by `SnapToNeutral` (custom block
 function, detached scripts to `unused_code…`, `Owner.member` names to static classes) and bound like every language
 (`Pipelines.snapToBe`). Its state is the lossless document (`SnapScalaModel.Document`); `SnapProgram` adds a program
 view and the meta information; untyped variables take types from assigned values (`SnapVariableTypes`).
+A custom block's leading `script variables` lists its locals; a further `script variables` block declares a local where
+it stands, as the writer shows a local declared without a value (`SnapExpressionSupport.declaredInPlace`), starting at
+its type's default when the script may read it first (Snap starts it at 0). A comment on a block precedes that block's
+statement; a reporter standing in a script is an expression statement.
 
 `vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
 integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text.

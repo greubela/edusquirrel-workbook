@@ -30,8 +30,8 @@ class ProgrammingConversionErrorSpec extends FunSuite {
     assert(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("forward(1)", Python), Cpp).messages.nonEmpty)
   }
 
-  test("Snap has no comment statements, so comments are dropped with a notice rather than failing") {
-    val result = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("# keep\nforward(1)", Python), SnapLanguage)
+  test("a comment Snap has no block to show on is dropped with a notice rather than failing") {
+    val result = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("forward(1)\n# keep", Python), SnapLanguage)
     assert(result.toOption.nonEmpty, result.messages)
     assert(result.notices.exists(_.text.contains("comment")), result.notices)
     assert(!result.losesFunctionality)

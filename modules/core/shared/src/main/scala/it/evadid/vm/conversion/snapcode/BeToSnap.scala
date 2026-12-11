@@ -21,7 +21,7 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
@@ -50,7 +50,7 @@ object BeToSnap {
     SnapExpressionSupport.validateSubset(program.expression).left.foreach(message => throw ProgrammingConversionException.unsupported(message))
     val spelling = SnapSpelling.of(program.expression, humanLanguage)
     (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling,
-      dependencies = program.availableDependencies))),
+      dependencies = program.availableDependencies, humanLanguage = humanLanguage))),
       metaInformation(program.expression, program.availableDependencies, spelling))
   }
 
@@ -126,20 +126,30 @@ object BeToSnap {
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       newBlockCategory: SnapVocabulary.BlockCategory = SnapRendering.DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal,
-      dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty
+      dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty,
+      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English
   ): SnapElement = {
     val program = SnapStaticMembers.flattened(original)
-    val expression = lowered(program)
+    val (entryComments, withoutEntryComments) = this.entryComments(program)
+    val expression = lowered(withoutEntryComments)
     // A block's variable of another name is its own script variable, which hides a project variable of the entry
     // function's of that name.
     val programVariables = ownVariables(program)
     val functionDefs = collectFunctionDefs(expression)
     val plans = planFor(functionDefs, newBlockCategory, spelling)
-    given RenderContext = RenderContext(plans, spelling = spelling)
-    val scripts = scriptsFromExpression(expression, canvasLayout).map(renderScript)
+    val declaredInPlace = SnapExpressionSupport.declaredInPlace(program)
+    given RenderContext = RenderContext(plans, spelling = spelling, humanLanguage = humanLanguage, declaredInPlace = declaredInPlace)
+    val scripts = scriptsFromExpression(expression, canvasLayout, entryComments.map(commentText)).map(renderScript)
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
-    val globalVariables = renderGlobalVariables(sceneVariables, SnapMetaHeader.programVariables(expression).toMap, spelling)
-    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables) ++ SnapIntrinsicBlocks.definitions(expression)
+    // The entry function's locals declared without a value are its script variables, not project variables.
+    val entryScriptVariables = (program match {
+      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start).toSeq.flatMap(SnapExpressionSupport.declaredInPlace)
+      case _ => Nil
+    }).map(SnapControlFlow.variableName).filterNot(programVariables).toSet
+    val globalVariables = renderGlobalVariables(sceneVariables.filterNot((name, _) => entryScriptVariables(name)),
+      SnapMetaHeader.programVariables(expression).toMap, spelling)
+    val blockDefinitions = renderBlockDefinitions(functionDefs, plans, programVariables, definitionComments(expression)) ++
+      SnapIntrinsicBlocks.definitions(expression)
     // The scene's code-mapping headers keep what Snap's variables and blocks cannot: libraries, places and types.
     val headers = element(SnapMetaHeader.Key)(text(SnapMetaHeader.write(metaInformation(original, dependencies, spelling)))*)
     def list(id: String) = element("list", "struct" -> "atomic", "id" -> id)()
@@ -160,26 +170,62 @@ object BeToSnap {
       element("origName")())
   }
 
-  private case class ScriptOut(x: Int, y: Int, statements: List[BeExpression])
+  /** A statement with the comments before it, which Snap shows on the statement's first block. */
+  private case class Commented(comments: Vector[String], statement: BeExpression)
 
-  private def scriptsFromExpression(expression: BeExpression, layout: SnapCanvasLayout): List[ScriptOut] = {
+  private case class ScriptOut(x: Int, y: Int, statements: List[Commented])
+
+  private def commentText(comment: BeSingleLineComment)(using context: RenderContext): String =
+    comment.commentStr.getInLanguage(context.humanLanguage)
+
+  /** `body`'s statements, each with the comments before it ([[SnapWritingPatterns.CommentsWithoutBlock]] removed those
+    * with no statement after them that shows them).
+    */
+  private def commented(body: List[BeExpression])(using RenderContext): List[Commented] =
+    body.foldLeft((List.empty[Commented], Vector.empty[String])) {
+      case ((done, pending), comment: BeSingleLineComment) => (done, pending :+ commentText(comment))
+      case ((done, pending), statement) => (Commented(pending, statement) :: done, Vector.empty)
+    }._1.reverse
+
+  /** The comments before each function definition in `expression`, which Snap shows on its block definition. */
+  private def definitionComments(expression: BeExpression)(using RenderContext): Map[BeDefineFunction, Vector[String]] =
+    expression.subtree.collect { case sequence: BeSequence => commented(sequence.body.toList) }.flatten
+      .collect { case Commented(comments, function: BeDefineFunction) if comments.nonEmpty => function -> comments }.toMap
+
+  /** The comments before the entry function, which Snap shows on the green flag's hat as its script stands for that
+    * function, and `program` without them (lowering it removes the function they precede).
+    */
+  private def entryComments(program: BeExpression): (Vector[BeSingleLineComment], BeExpression) = program match {
+    case start: BeStartProgram => (it.evadid.vm.conversion.printing.EntryFunction.of(start), start.startSequence) match {
+      case (Some(main), Some(sequence)) =>
+        val (before, rest) = sequence.body.splitAt(sequence.body.indexWhere(_ eq main))
+        val comments = before.reverse.takeWhile(_.isInstanceOf[BeSingleLineComment]).reverse.collect { case comment: BeSingleLineComment => comment }
+        (comments.toVector, BeStartProgram(Some(sequence.copy(body = before.dropRight(comments.size) ++ rest))))
+      case _ => (Vector.empty, program)
+    }
+    case other => (Vector.empty, other)
+  }
+
+  private def scriptsFromExpression(expression: BeExpression, layout: SnapCanvasLayout, entryComments: Vector[String])
+      (using context: RenderContext): List[ScriptOut] = {
     val body = expression match {
       case BeStartProgram(Some(sequence)) => sequence.body
       case BeStartProgram(None) => Nil
       case seq: BeSequence => seq.body
       case other => List(other)
     }
-
-    val detached = body.collect { case function: BeDefineFunction if BeProgram.isUnusedCode(function) => function.body.body.toList }
-      .filter(_.nonEmpty).toList
-    val statements = SnapExpressionSupport.scriptStatements(body.toList)
-    if detached.nonEmpty then scriptsWithDetached(statements, detached, layout.scripts.toList)
+    val all = commented(body.toList)
+    val detached = all.collect { case Commented(_, function: BeDefineFunction) if BeProgram.isUnusedCode(function) => commented(function.body.body.toList) }
+      .filter(_.nonEmpty)
+    val statements = all.filter(line => SnapExpressionSupport.isScriptStatement(line.statement, context.declaredInPlace))
+    val start = Commented(entryComments, createReceiveGoCall())
+    if detached.nonEmpty then scriptsWithDetached(start, statements, detached, layout.scripts.toList)
     // The green flag always marks the main program, even when it has no statements yet.
-    else if statements.isEmpty then List(ScriptOut(156, 66, List(createReceiveGoCall())))
+    else if statements.isEmpty then List(ScriptOut(156, 66, List(start)))
     else if layout.isEmpty || !layoutMatches(layout, statements.size) then
-      List(ScriptOut(156, 66, createReceiveGoCall() :: statements))
+      List(ScriptOut(156, 66, start :: statements))
     else
-      splitByLayout(statements, layout.scripts.toList)
+      splitByLayout(start, statements, layout.scripts.toList)
   }
 
   /**
@@ -188,8 +234,9 @@ object BeToSnap {
    * stacked below the main one.
    */
   private def scriptsWithDetached(
-      statements: List[BeExpression],
-      detached: List[List[BeExpression]],
+      start: Commented,
+      statements: List[Commented],
+      detached: List[List[Commented]],
       knownLayout: List[SnapCanvasScript]
   ): List[ScriptOut] =
     if knownLayout.filter(_.hasReceiveGo).map(_.callCount).sum == statements.size &&
@@ -198,14 +245,14 @@ object BeToSnap {
         case ((scripts, startup, loose), script) =>
           if script.hasReceiveGo then
             val (chunk, rest) = startup.splitAt(script.callCount)
-            (scripts :+ ScriptOut(script.x, script.y, createReceiveGoCall() :: chunk), rest, loose)
+            (scripts :+ ScriptOut(script.x, script.y, start :: chunk), rest, loose)
           else (scripts :+ ScriptOut(script.x, script.y, loose.head), startup, loose.tail)
       }
       scripts
     } else {
-      val main = ScriptOut(156, 66, createReceiveGoCall() :: statements)
-      val firstTop = math.max(240, main.y + estimatedHeight(main.statements) + StackedScriptGap)
-      val tops = detached.scanLeft(firstTop)((top, body) => top + estimatedHeight(body) + StackedScriptGap)
+      val main = ScriptOut(156, 66, start :: statements)
+      val firstTop = math.max(240, main.y + estimatedHeight(main.statements.map(_.statement)) + StackedScriptGap)
+      val tops = detached.scanLeft(firstTop)((top, body) => top + estimatedHeight(body.map(_.statement)) + StackedScriptGap)
       main :: detached.zip(tops).map((body, y) => ScriptOut(156, y, body))
     }
 
@@ -226,11 +273,11 @@ object BeToSnap {
   private def layoutMatches(layout: SnapCanvasLayout, totalStatements: Int): Boolean =
     layout.scripts.map(_.callCount).sum == totalStatements && layout.scripts.forall(_.callCount > 0)
 
-  private def splitByLayout(statements: List[BeExpression], scripts: List[SnapCanvasScript]): List[ScriptOut] = {
+  private def splitByLayout(start: Commented, statements: List[Commented], scripts: List[SnapCanvasScript]): List[ScriptOut] = {
     val (rendered, _) = scripts.foldLeft((List.empty[ScriptOut], statements)) { case ((done, remaining), script) =>
       val (chunk, rest) = remaining.splitAt(script.callCount)
       val scriptStatements =
-        if script.hasReceiveGo then createReceiveGoCall() :: chunk
+        if script.hasReceiveGo then start :: chunk
         else chunk
       (done :+ ScriptOut(script.x, script.y, scriptStatements), rest)
     }
@@ -274,7 +321,8 @@ object BeToSnap {
   private def renderBlockDefinitions(
       functionDefs: List[BeDefineFunction],
       plans: CustomBlockPlans,
-      sceneVariables: Set[String]
+      sceneVariables: Set[String],
+      comments: Map[BeDefineFunction, Vector[String]]
   )(using context: RenderContext): Nodes =
     functionDefs
       .flatMap(defn => plans.get(SnapExpressionSupport.pythonNameOf(defn), defn.inputs.size).map(defn -> _))
@@ -287,19 +335,29 @@ object BeToSnap {
               s"Snap cannot preserve the local variable '$name' in '${plan.pythonName}'.")
           literal(name)
         }.toVector))).toVector
-        plan.definition(declarations ++ renderScriptBody(defn.body)(using context.forDefinition(plan)))
+        plan.definition(declarations ++ renderScriptBody(defn.body)(using context.forDefinition(plan)),
+          comments.get(defn).map(SnapRendering.comment))
       }
       .toVector
 
   private def renderScript(script: ScriptOut)(using RenderContext): SnapElement =
-    element("script", "x" -> script.x.toString, "y" -> script.y.toString)(script.statements.toVector.flatMap(renderStatement)*)
+    element("script", "x" -> script.x.toString, "y" -> script.y.toString)(script.statements.toVector.flatMap(renderCommented)*)
+
+  /** `line`'s blocks, the first showing the comments before it. */
+  private def renderCommented(line: Commented)(using RenderContext): Nodes = (renderStatement(line.statement), line.comments) match {
+    case ((first: SnapElement) +: rest, comments) if comments.nonEmpty =>
+      SnapScalaModel.classify(first.element.copy(children = first.element.children :+ SnapRendering.comment(comments), selfClosing = false)) +: rest
+    case (nodes, _) => nodes
+  }
 
   private def renderStatement(expression: BeExpression)(using RenderContext): Nodes = expression match {
     case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt) =>
       Vector(block("doDeleteFromList")(renderArgument(SnapControlFlow.listPosition(call.arguments.head)), renderArgument(call.target.receiver.get)))
     case call: BeFunctionCall => Vector(renderCall(call))
     case assign: BeAssignVariable => Vector(renderAssignment(assign))
-    case variable: BeDefineVariable => variable.initValue.map(value => renderAssignment(BeAssignVariable(variable, value))).toVector
+    case variable: BeDefineVariable => Vector(variable.initValue.fold(
+      // A local declared without a value is a script variable from there on.
+      block("doDeclareVariables")(list(Vector(literal(variableName(variable))))))(value => renderAssignment(BeAssignVariable(variable, value))))
     case ifElse: BeIfElse => Vector(renderIfElse(ifElse))
     case whileExpr: BeWhile => Vector(renderDoUntil(whileExpr))
     case repeat: BeRepeatNr => Vector(renderRepeat(repeat))
@@ -308,6 +366,7 @@ object BeToSnap {
       script(renderScriptBody(loop.body))))
     case BeReturn(None) => Vector(block("doStopThis")(option("this block")))
     case BeReturn(Some(value)) => Vector(block("doReport")(renderReported(value)))
+    case value: BeUseValue => Vector(SnapReporters.renderStandingValue(value))
     case _ => Vector.empty
   }
 
@@ -387,6 +446,7 @@ object BeToSnap {
     block("doUntil")(renderCondition(snapCondition), script(renderScriptBody(whileExpr.body)))
   }
 
-  private[snapcode] def renderScriptBody(sequence: BeSequence)(using RenderContext): Nodes =
-    SnapExpressionSupport.scriptStatements(sequence.body.toList).toVector.flatMap(renderStatement)
+  private[snapcode] def renderScriptBody(sequence: BeSequence)(using context: RenderContext): Nodes =
+    commented(sequence.body.toList).filter(line => SnapExpressionSupport.isScriptStatement(line.statement, context.declaredInPlace))
+      .toVector.flatMap(renderCommented)
 }

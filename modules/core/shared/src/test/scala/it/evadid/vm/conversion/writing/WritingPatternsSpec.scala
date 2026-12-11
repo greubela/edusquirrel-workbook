@@ -25,7 +25,7 @@ class WritingPatternsSpec extends FunSuite {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
     assertEquals(ids(Java), Vector("java-printed-values-joined"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped"))
-    assertEquals(ids(SnapLanguage), Vector("snap-comments-dropped"))
+    assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
     all.flatMap(_.patterns).foreach { pattern =>
@@ -67,12 +67,13 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(python.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
   }
 
-  test("snap-comments-dropped: Snap leaves each comment out, reported with its text") {
-    val python = ProgrammingState.fromRaw("# count to two\nprint(1)\nprint(2)\n", Python)
+  test("snap-comments-without-block: Snap leaves out each comment with no block after it, reported with its text") {
+    val python = ProgrammingState.fromRaw("# count to two\nprint(1)\nprint(2)\n# done\n", Python)
     assertEquals(applied(python, SnapLanguage),
-      Vector("Snap scripts have no comment statements: the comment \"count to two\" is not converted."))
+      Vector("Snap shows a comment on the block after it: the comment \"done\" has none and is not converted."))
     val snap = converted(python, SnapLanguage).orThrow
-    assert(!snap.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeSingleLineComment]), snap.toBeExpression)
+    assertEquals(snap.toBeExpression.expression.subtree.collect { case comment: BeSingleLineComment => comment.commentStr.getInLanguage(English).trim },
+      Vector("count to two"))
     assertEquals(snap.toBeExpression.programExecution.stdout, "1\n2\n")
   }
 

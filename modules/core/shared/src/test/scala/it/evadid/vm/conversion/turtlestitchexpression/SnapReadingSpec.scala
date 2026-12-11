@@ -312,13 +312,6 @@ class SnapReadingSpec extends FunSuite {
     assert(nestedLines.contains("test: float = 0.0"), clue = printed(nestedDerived))
     assert(!nestedLines.contains("test"), clue = printed(nestedDerived))
     assert(!nestedLines.exists(_.contains("0 = test")), clue = printed(nestedDerived))
-
-    val sibling =
-      """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><block s="doSetVar"><l>test</l><l>0</l></block><block var="test"/></script></scripts></sprite></sprites></stage><variables><variable name="test"><l>0</l></variable></variables></scene></scenes></project>"""
-    val siblingDerived = parse(sibling)
-    val siblingLines = nonEmptyLines(printed(siblingDerived))
-    assert(siblingLines.contains("test: float = 0.0"), clue = printed(siblingDerived))
-    assert(!siblingLines.contains("test"), clue = printed(siblingDerived))
   }
 
   test("doWait block roundtrips Snap XML to python and back to Snap") {

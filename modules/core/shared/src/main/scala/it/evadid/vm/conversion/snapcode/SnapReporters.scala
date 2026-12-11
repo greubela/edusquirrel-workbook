@@ -60,10 +60,12 @@ private[snapcode] object SnapRendering {
         case -1 => SnapCustomBlockRules.DefaultSlotType
         case index => slotTypes.lift(index).getOrElse(SnapCustomBlockRules.DefaultSlotType)
 
-    /** The `<block-definition>` with `body` as its script; child order follows Snap's own `CustomBlockDefinition.toXML`. */
-    def definition(body: Vector[SnapScalaModel.Node]): SnapScalaModel.SnapElement =
+    /** The `<block-definition>` with `body` as its script and `comment`; child order follows Snap's own
+      * `CustomBlockDefinition.toXML`.
+      */
+    def definition(body: Vector[SnapScalaModel.Node], comment: Option[SnapScalaModel.SnapElement] = None): SnapScalaModel.SnapElement =
       SnapNodes.element("block-definition", "s" -> spec, "type" -> blockType.xml, "category" -> category.xml)(
-        (Vector(SnapNodes.element("header")(), SnapNodes.element("code")(), SnapNodes.element("translations")(),
+        (comment.toVector ++ Vector(SnapNodes.element("header")(), SnapNodes.element("code")(), SnapNodes.element("translations")(),
           SnapNodes.element("inputs")(slotTypes.map(slotType => SnapNodes.element("input", "type" -> slotType)())*)) ++
           Option.when(body.nonEmpty)(SnapNodes.element("script")(body*)))*)
   }
@@ -128,7 +130,13 @@ private[snapcode] object SnapRendering {
   final case class RenderContext(
       plans: CustomBlockPlans,
       parameterSlots: Map[String, String] = Map.empty,
-      spelling: SnapSpelling = SnapSpelling.universal
+      spelling: SnapSpelling = SnapSpelling.universal,
+      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
+        it.evadid.core.datastructures.language.AppLanguage.English,
+      /** The declarations without a value written as `script variables` where they stand
+        * ([[it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.declaredInPlace]]).
+        */
+      declaredInPlace: Seq[it.evadid.vm.code.defining.BeDefineVariable] = Vector.empty
   ) {
     def forDefinition(plan: CustomBlockPlan): RenderContext = copy(parameterSlots = plan.parameterSlots)
 
@@ -143,6 +151,9 @@ private[snapcode] object SnapRendering {
   def option(value: String): SnapElement = element("l")(element("option")(text(value)*))
   def script(body: Nodes): SnapElement = element("script")(body*)
   def list(items: Nodes): SnapElement = element("list")(items*)
+
+  /** Snap's comment on a block or block definition, at Snap's default width. */
+  def comment(lines: Vector[String]): SnapElement = element("comment", "w" -> "90", "collapsed" -> "false")(text(lines.mkString("\n"))*)
 }
 
 /** Snap's reporters and command calls: calls of functions, custom blocks and intrinsics (text, lists, math), operators,
@@ -244,8 +255,18 @@ private[snapcode] object SnapReporters {
 
   private def monadic(name: String, inner: Node): SnapElement = block("reportMonadic")(option(name), inner)
 
-  /** `sqrt of value`, `pick random` over [0, 1) for `random()`, or `int(x)` as `sign of x × floor of (abs of x)`,
-    * which truncates towards zero like `int`.
+  /** A value standing alone in a script, where a slot cannot stand: a variable or truth value as its block, a text in
+    * `join` and any other literal in `id of`, which [[SnapBlockLowering]] reads back as the value itself.
+    */
+  def renderStandingValue(value: BeUseValue)(using RenderContext): SnapElement = value match {
+    case BeUseValue(BeDataValueLiteral("True" | "False"), _) => renderCondition(value)
+    case BeUseValue(_: BeDataValueLiteral, _) if SnapControlFlow.isText(value) => renderJoin(List(value))
+    case BeUseValue(_: BeDataValueLiteral, _) => monadic("id", renderConditionValue(value))
+    case _ => renderArgument(value)
+  }
+
+  /** `sqrt of value`, `abs of value`, `pick random` over [0, 1) for `random()`, or `int(x)` as
+    * `sign of x × floor of (abs of x)`, which truncates towards zero like `int`.
     */
   private def renderMath(call: BeFunctionCall)(using RenderContext): SnapElement =
     if SnapControlFlow.isTruncation(call) then {
@@ -255,6 +276,7 @@ private[snapcode] object SnapReporters {
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) then SnapIntrinsicBlocks.call(BeIntrinsic.Pi, Nil)
     else if call.funcDef.intrinsic.contains(BeIntrinsic.RoundHalfUp) then block("reportRound")(call.arguments.map(renderConditionValue)*)
     else if call.funcDef.intrinsic.contains(BeIntrinsic.RandomInteger) then block("reportRandom")(call.arguments.map(renderConditionValue)*)
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.Absolute) then monadic("abs", renderConditionValue(call.arguments.head))
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
       block("reportRandom")(literal("0"), literal(SnapControlFlow.RandomUpperBound.toString))
     else block("reportMonadic")((option("sqrt") +: call.arguments.map(renderConditionValue))*)
@@ -291,8 +313,9 @@ private[snapcode] object SnapReporters {
     if op == "%" || op == "fmod" then checkLiteralRemainder(op, args)
     op match {
       case "+" if SnapControlFlow.isTextJoin(call) => renderJoin(args)
-      // Snap's difference reporter is binary; unary minus needs an explicit zero.
-      case "-" if args.size == 1 => block("reportDifference")(literal("0"), renderConditionValue(args.head))
+      case "-" if args.size == 1 => monadic("neg", renderConditionValue(args.head))
+      // Floor division is the floor of the quotient, which SnapBlockLowering reads back as `//`.
+      case "//" => monadic("floor", block("reportQuotient")(args.map(renderConditionValue)*))
       case "not" => block("reportNot")(args.headOption.map(renderCondition).getOrElse(block("reportTrue")()))
       case "quotient" => block("reportQuotient")(args.map(renderConditionValue)*)
       case "fmod" =>

@@ -706,6 +706,50 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     snap.toOption.filterNot(_ => snap.losesFunctionality).foreach(state => assertEquals(rendered(converted(state.toBeExpression, Python), Python), normalized))
   }
 
+  /** `source` written to Snap, saved as Snap XML and read again gives `source`'s text back in its language. */
+  private def assertSurvivesSnap(source: String, language: ProgrammingLanguage): Unit = {
+    val normalized = converted(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, language)
+    val saved = ProgrammingState.fromRaw(converted(normalized.toBeExpression, SnapLanguage).toSnapXml, SnapLanguage, KnownDependencies.libraries)
+    assertEquals(rendered(converted(saved.toBeExpression, language), language), rendered(normalized, language))
+  }
+
+  test("negations, absolute values and floor divisions survive the route through Snap unchanged") {
+    assertSurvivesSnap("def draw(x: int):\n    y: int = -x\n    forward(abs(y) // 2)\n    forward(-(x + 1))\n\ndraw(3)\n", Python)
+  }
+
+  test("the positions of list insertions and removals survive the route through Snap unchanged") {
+    assertSurvivesSnap("def draw(x: int, items: list[int]):\n    items.insert(1, x)\n    items.insert(x, 4)\n    forward(items.pop(0))\n" +
+      "    forward(items.pop(x))\n\ndraw(1, [1, 2, 3])\n", Python)
+  }
+
+  test("a value standing alone as a statement survives the route through Snap unchanged") {
+    assertSurvivesSnap("def draw(x: int, items: list[int], s: str):\n    5\n    x\n    True\n    items\n    s\n    \"ab\"\n    forward(x)\n\n" +
+      "draw(1, [1], \"a\")\n", Python)
+  }
+
+  test("comments survive the route through Snap on the block after them") {
+    assertSurvivesSnap("# the step\nstep: int = 5\n\n# a side\ndef side(n: int):\n    # forward\n    forward(n)\n    if n > 1:\n" +
+      "        # and back\n        back(n)\n\n# start\ndef main():\n    # twice\n    side(step)\n    side(step)\n\nmain()\n", Python)
+    assertSurvivesSnap("class Main {\n    // a side\n    static void side(int n) {\n        // forward\n        Turtle.forward(n);\n    }\n\n" +
+      "    // start\n    public static void main(String[] args) {\n        // once\n        side(3);\n    }\n}\n", Java)
+  }
+
+  test("locals declared without a value stay declared without a value through Snap") {
+    assertSurvivesSnap("def draw(x: int):\n    y: int\n    if x > 1:\n        y = 1\n    else:\n        y = 2\n    forward(y)\n\n" +
+      "def main():\n    z: int\n    z = 3\n    draw(z)\n\nmain()\n", Python)
+    assertSurvivesSnap("class Main {\n    static void draw(int x) {\n        int y;\n        if (x > 1) {\n            y = 1;\n        } else {\n" +
+      "            y = 2;\n        }\n        Turtle.forward(y);\n    }\n\n    public static void main(String[] args) {\n        int z;\n" +
+      "        z = 3;\n        draw(z);\n    }\n}\n", Java)
+  }
+
+  test("a Snap script variable that may be read before it is set starts at 0, as in Snap") {
+    val xml = """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block>""" +
+      """<block s="doDeclareVariables"><list><l>a</l></list></block><block s="forward"><block var="a"/></block>""" +
+      """<block s="doSetVar"><l>a</l><l>5</l></block><block s="forward"><block var="a"/></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val snap = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
+    Seq(Python, Java).foreach(language => assertEquals(commands(converted(snap.toBeExpression, language)), List(forward(0), forward(5)), language))
+  }
+
   /** Java programs of the kinds the shared pipeline must run and convert identically in every language: each draws
     * the commands computed by hand, in Java and after every route through the other languages.
     */

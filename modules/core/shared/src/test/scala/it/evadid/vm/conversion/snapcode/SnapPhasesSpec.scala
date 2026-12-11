@@ -110,7 +110,7 @@ class SnapPhasesSpec extends FunSuite {
     read("<block s=\"reportMonadic\"><l>sin</l><l>2</l></block><block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>") match {
       case failed @ PipelineResult.Failed(step, error, warnings) =>
         assertEquals(step.id.value, "snap-adjust-unsupported")
-        val reasons = Vector("Snap's function reporter needs a chosen function; only 'sqrt of' has a translation.", "Snap random needs two bounds.")
+        val reasons = Vector("Snap's function reporter needs a chosen function; only 'abs of', 'id of', 'neg of', 'sqrt of' and 'floor of' a quotient have a translation.", "Snap random needs two bounds.")
         assertEquals(applied(failed), reasons.map(reason => "snap-unsupported-block" -> s"Not supported: $reason"))
         assertEquals(error.text, s"Not supported: ${reasons.mkString(" ")}")
         assertEquals(error.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.German), s"Nicht unterstützt: ${reasons.mkString(" ")}")

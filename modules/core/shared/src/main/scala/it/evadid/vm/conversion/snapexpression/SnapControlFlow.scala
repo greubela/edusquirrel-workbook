@@ -75,7 +75,7 @@ object SnapControlFlow {
   }
 
   private def supportedOperator(call: BeFunctionCall): Boolean =
-    OperatorToSnapReporter.contains(operatorSymbol(call)) || operatorSymbol(call) == "quotient" ||
+    OperatorToSnapReporter.contains(operatorSymbol(call)) || operatorSymbol(call) == "quotient" || operatorSymbol(call) == "//" ||
       (operatorSymbol(call) == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
 
   def topLevelStatements(expression: BeExpression): List[BeExpression] =
@@ -103,6 +103,7 @@ object SnapControlFlow {
       case BeReturn(Some(value)) =>
         isSupportedArgument(value, userFunctions)
       case BeReturn(None) => true
+      case _: BeUseValue => true
       case ifElse: BeIfElse =>
         isSupportedConditionSequence(ifElse.condition, userFunctions) &&
           bodyHasSupported(ifElse.thenBody, userFunctions) &&
@@ -148,6 +149,8 @@ object SnapControlFlow {
         if isSupportedArgument(value, userFunctions) then None
         else Some("return ...")
       case BeReturn(None) => None
+      // A value standing alone: its reporter standing in the script (SnapReporters.renderStandingValue).
+      case _: BeUseValue => None
       case variable: BeDefineVariable =>
         variable.initValue.flatMap(value => describeUnsupportedStatement(BeAssignVariable(variable, value), userFunctions))
       case ifElse: BeIfElse =>
@@ -354,15 +357,20 @@ object SnapControlFlow {
     */
   val RandomUpperBound: String = "0.9999999999999999"
 
-  /** `sqrt`, `random` and a whole-number truncation `int(x)` of a repeatable number: Snap shows the truncation as
+  /** `sqrt`, `abs`, `random` and a whole-number truncation `int(x)` of a repeatable number: Snap shows the truncation as
     * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.snapcode.SnapBlockLowering]] reads back.
     */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Random, BeIntrinsic.RandomInteger, BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp)) || isTruncation(call)
+    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Absolute, BeIntrinsic.Random, BeIntrinsic.RandomInteger,
+      BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp)) || isTruncation(call)
 
+  /** A text's number truncates as well; a text literal does not, since a Snap slot shows `"4"` and `4` alike. */
   def isTruncation(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
-      call.arguments.head.staticInformationExpression.staticType != BeDataType.String
+      (call.arguments.head match {
+        case text @ BeUseValue(_: BeDataValueLiteral, _) => !isText(text)
+        case _ => true
+      })
 
   /** `str(value)`; Snap's `join` converts on its own. */
   def isToText(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.ToText)

@@ -146,6 +146,9 @@ private[vm] object TurtleStitchProgramModel {
   sealed trait BlockLike {
     def inputs: Vector[InputValue]
 
+    /** The comment Snap shows on this block. */
+    def comment: Option[Comment]
+
     /** This block and every block in its slots, scripts and lists. */
     def withNested: Vector[BlockLike] = this +: inputs.flatMap(_.blocks)
   }

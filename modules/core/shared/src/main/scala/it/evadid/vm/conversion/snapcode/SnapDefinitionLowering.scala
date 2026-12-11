@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
-import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, ListLiteral, Literal, PrimitiveBlock, Script}
+import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{BlockLike, CustomBlockDefinition, Script}
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralParameter, NeutralStatement}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -25,12 +25,20 @@ private[vm] object SnapDefinitionLowering {
 
   /** The names a custom block owns: its inputs and its script variables, which hide project variables of that name. */
   def ownNames(definition: CustomBlockDefinition): Set[String] = {
-    val declared = definition.body.headOption.toSeq.flatMap(_.blocks.takeWhile {
-      case PrimitiveBlock(selector, _, _, _) => selector.contains("doDeclareVariables")
-      case _ => false
-    }).flatMap(_.inputs.collect { case ListLiteral(items) => items.collect { case Literal(name) => name.trim } }.flatten)
+    val declared = definition.body.headOption.toSeq.flatMap(script => script.blocks.flatMap(_.withNested))
+      .flatMap { case SnapBlockSyntax.ScriptVariables(names) => names.map(_.trim); case _ => Nil }
     (declared ++ SnapTurtleCatalog.inputNamesFromSpec(definition.spec)).toSet
   }
+
+  /** A block's leading `script variables` block, which declares its locals, and its commands. */
+  def leading(script: Script): (Option[BlockLike], Vector[BlockLike]) = script.blocks match {
+    case (first @ SnapBlockSyntax.ScriptVariables(_)) +: commands => (Some(first), commands)
+    case commands => (None, commands)
+  }
+
+  /** The script variables `blocks` declare where they stand (after the leading block), nested blocks included. */
+  def declaredInPlace(blocks: Seq[BlockLike]): Vector[String] =
+    blocks.toVector.flatMap(_.withNested).flatMap { case SnapBlockSyntax.ScriptVariables(names) => names; case _ => Vector.empty }.distinct
 
   /** Parameters named by the spec (typed by their slots), else by the declared inputs (`argN` when unnamed); the meta
     * information's types win.
@@ -84,18 +92,20 @@ private[vm] object SnapDefinitionLowering {
   /** The block's body, its script variables declared where they are first bound, and their types. */
   private def body(script: Script, parameters: Seq[(String, BeDataType)], headerTypes: Map[String, BeDataType],
       blocks: SnapBlockLowering, scope: SnapValueTypes): (Seq[NeutralStatement], Seq[(String, BeDataType)]) = {
-    val (declarations, commands) = script.blocks.span {
-      case PrimitiveBlock(selector, _, _, _) => selector.contains("doDeclareVariables")
-      case _ => false
-    }
-    val names = SnapUnsupported.scriptVariableNames(declarations).fold(
+    val (declarations, commands) = leading(script)
+    val leadingNames = SnapUnsupported.scriptVariableNames(declarations.toSeq).fold(
       reason => throw IllegalStateException(s"Unadjusted Snap declaration reached lowering: $reason"), identity)
+    // A local declared where it stands is declared there ([[SnapBlockLowering.statements]]), also when the leading block names it.
+    val inPlaceNames = declaredInPlace(commands)
+    val inPlace = inPlaceNames.toSet
+    val names = (leadingNames ++ inPlaceNames).distinct
     val declaredTypes = names.map(name => name -> headerTypes.getOrElse(name, BeDataType.Numeric))
     def read(locals: Seq[(String, BeDataType)]) = blocks.withTypes(scope.withVariables(locals)).statements(commands)
     val first = read(declaredTypes)
     // Each local's first use: a loop that sets it, an assignment that does not read it, or else a use that needs a value.
     val bindings = declaredTypes.map { (name, dataType) =>
       first.find(SnapScopes.mentions(_, key(name))) match {
+        case _ if inPlace(name) => (name, dataType, false)
         case Some(loop: S.For) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.start, key(name)) && !SnapScopes.reads(loop.endInclusive, key(name)) =>
           (name, dataType, false)
         case Some(loop: S.ForEach) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.collection, key(name)) => (name, dataType, false)
@@ -117,7 +127,7 @@ private[vm] object SnapDefinitionLowering {
       S.Declare(name, SnapValueTypes.neutral(dataType), Some(E.Literal(SnapMetaHeader.defaultLiteral(dataType)))) }
     // A local without a starting value is declared by its first binding; loops over other names count with project
     // variables or with counters of their own.
-    val boundFirst = bindings.collect { case (name, _, false) => key(name) }.toSet
+    val boundFirst = bindings.collect { case (name, _, false) if !inPlace(name) => key(name) }.toSet
     (initialized ++ SnapScopes.typed(typedBody, boundFirst, scope.withVariables(locals).variable), locals)
   }
 

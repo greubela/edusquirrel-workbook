@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{CustomBlockDefinition, PrimitiveBlock, Project}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.neutral.NeutralProgram
+import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement}
 import it.evadid.vm.conversion.snapexpression.SnapMetaHeader
 import it.evadid.workbook.interactions.programming.state.{SnapStateMetaInformation, VariableConfig, VariablePosition}
 import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout, SnapCanvasScript}
@@ -51,16 +51,20 @@ private[vm] object SnapToNeutral {
     val prepared = definitions.map(definition =>
       SnapDefinitionLowering.lowered(definition, functionTypes(definition), blocks, types))
     val functions = definitions.zip(prepared).map((definition, read) => SnapProgramLayout.Definition(
-      read.function, SnapDefinitionLowering.ownNames(definition).map(SnapValueTypes.key)))
+      read.function, SnapDefinitionLowering.ownNames(definition).map(SnapValueTypes.key), SnapBlockLowering.commentLines(definition.comment)))
     val scripts = project.scenes.flatMap(scene => scene.stage.scripts ++ scene.stage.sprites.flatMap(_.scripts)).map { script =>
       val hasReceiveGo = script.blocks.headOption.exists {
         case PrimitiveBlock(selector, _, _, _) => selector.contains("receiveGo")
         case _ => false
       }
-      (script, SnapProgramLayout.Script(blocks.statements(script.blocks), hasReceiveGo))
+      val hatComment = if hasReceiveGo then SnapBlockLowering.commentLines(script.blocks.head.comment) else Nil
+      (script, SnapProgramLayout.Script(blocks.statements(script.blocks), hasReceiveGo, hatComment))
     }
-    val layout = SnapCanvasLayout(scripts.collect { case (script, lowered) if lowered.statements.nonEmpty =>
-      SnapCanvasScript(script.x.map(_.round.toInt).getOrElse(156), script.y.map(_.round.toInt).getOrElse(66), lowered.statements.size, lowered.hasReceiveGo)
+    // A script's layout counts its commands, as the writer does; their comments are no commands.
+    val layout = SnapCanvasLayout(scripts.flatMap { (script, lowered) =>
+      val commands = lowered.statements.count(!_.isInstanceOf[NeutralStatement.Comment])
+      Option.when(commands > 0)(SnapCanvasScript(script.x.map(_.round.toInt).getOrElse(156), script.y.map(_.round.toInt).getOrElse(66), commands,
+        lowered.hasReceiveGo))
     })
     (Lowered(SnapProgramLayout(project, meta, functions, scripts.map(_._2)), layout, prepared.toVector), types)
   }
