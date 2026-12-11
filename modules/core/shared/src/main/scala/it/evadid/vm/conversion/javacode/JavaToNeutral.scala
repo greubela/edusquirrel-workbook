@@ -147,14 +147,21 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * without a shared form (`unsupported`, with the reason): a local hiding a module field, the program's arguments.
     * Their declarations and uses become unsupported parts.
     *
-    * TODO: its locals follow Java's scoping as [[JavaLocals]] does on the Parsed tree; read them from one walk instead
-    * (tmp/pipeline-refactor/GOALS.md, "Open").
+    * Which declarations a construct brings into scope follows Java's rules, read from [[JavaLocals]] (which also says
+    * why this walk is not that one's). The lowering adds its own policies: the variables of loose code are the module's,
+    * which its methods see (as in JShell); a local hiding a module field is unsupported, unless it is a parameter or a
+    * counting loop's counter ([[seeing]]).
     */
   private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration[Adjusted]], reassigned: Set[String] = Set.empty,
       unsupported: Map[String, String] = Map.empty) {
-    def withLocal(declaration: JavaVariableDeclaration[Adjusted]): Scope = hiding(declaration).fold(
-      copy(locals = locals.updated(declaration.name, declaration), unsupported = unsupported - declaration.name))(reason =>
+    def withLocal(declaration: JavaVariableDeclaration[Adjusted]): Scope = hiding(declaration).fold(seeing(Vector(declaration)))(reason =>
       copy(unsupported = unsupported.updated(declaration.name, reason)))
+
+    def withLocals(declarations: Seq[JavaVariableDeclaration[Adjusted]]): Scope = declarations.foldLeft(this)(_.withLocal(_))
+
+    /** `declarations` as locals without the check for [[hiding]]: a method's parameters, a counting loop's counter. */
+    def seeing(declarations: Seq[JavaVariableDeclaration[Adjusted]]): Scope =
+      copy(locals = locals ++ declarations.map(declaration => declaration.name -> declaration), unsupported = unsupported -- declarations.map(_.name))
 
     /** Why `declaration` has no shared form: a local of the module's code hiding a module field. */
     def hiding(declaration: JavaVariableDeclaration[Adjusted]): Option[String] =
@@ -199,10 +206,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         case definition @ (_: S.FunctionDef | _: S.ClassDef) => true -> definition
         case source: S.Unsupported if source.definition.nonEmpty => true -> source
         case other => false -> other
-      }, run.foldLeft(current) {
-        case (next, declaration: JavaVariableDeclaration[Adjusted]) => next.withLocal(declaration)
-        case (next, _) => next
-      })
+      }, current.withLocals(run.flatMap(JavaLocals.declares)))
     }._1
   }
 
@@ -350,8 +354,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def function(method: JavaMethodDef[Adjusted], kind: NeutralFunctionKind, scope: Scope): S.FunctionDef = {
     val parameters = method.parameters.map(parameter => NeutralParameter(parameter.name, Some(parsedType(parameter.javaType))))
-    val inner = scope.copy(locals = scope.locals ++ method.parameters.map(parameter => parameter.name -> parameter), reassigned = assigned(bodyOf(method)),
-      unsupported = scope.unsupported -- method.parameters.map(_.name))
+    // Unlike Java's methods (JavaLocals.inMethod), a method of loose code also sees the locals of that code (Scope).
+    val inner = scope.seeing(JavaLocals.inMethod(method)).copy(reassigned = assigned(bodyOf(method)))
     S.FunctionDef(method.name, parameters, method.returnType.map(parsedType), block(bodyOf(method), inner), kind, Some(method.span))
   }
 
@@ -360,11 +364,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** Declarations extend the scope of the statements that follow them. */
   private def statements(values: Seq[JavaStatement[Adjusted]], scope: Scope): Seq[NeutralStatement] =
     counterDeclarations(values, scope).foldLeft((Vector.empty[NeutralStatement], scope)) { case ((done, current), value) =>
-      val next = value match {
-        case declaration: JavaVariableDeclaration[Adjusted] => current.withLocal(declaration)
-        case _ => current
-      }
-      (done ++ statement(value, current), next)
+      (done ++ statement(value, current), current.withLocals(JavaLocals.declares(value)))
     }._1
 
   /** The printer's declaration of a counter that Python keeps after the loop (`int j = 0;` right before a loop that
@@ -375,10 +375,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case (declaration @ JavaVariableDeclaration(_, name, _, _, Some(initial), _, _, _, _)) +: (loop: JavaFor[Adjusted]) +: rest
         if E.wholeNumber(expression(initial, scope)).contains(0) && copiedInto(loop, scope.withLocal(declaration)).contains(name) =>
       declaration.copy(value = None) +: loop +: counterDeclarations(rest, scope.withLocal(declaration))
-    case first +: rest => first +: counterDeclarations(rest, first match {
-      case declaration: JavaVariableDeclaration[Adjusted] => scope.withLocal(declaration)
-      case _ => scope
-    })
+    case first +: rest => first +: counterDeclarations(rest, scope.withLocals(JavaLocals.declares(first)))
     case _ => Seq.empty
   }
 
@@ -470,10 +467,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     def isUpdate(value: JavaExpression[Adjusted]): Boolean = value.isInstanceOf[JavaAssignmentExpression[Adjusted]]
     countingLoop(loop, scope).getOrElse {
       if loop.update.forall(isUpdate) then {
-        val inner = loop.init.foldLeft(scope) {
-          case (current, declaration: JavaVariableDeclaration[Adjusted]) => current.withLocal(declaration)
-          case (current, _) => current
-        }
+        val inner = scope.withLocals(JavaLocals.inFor(loop))
         S.loopWithUpdate(statements(loop.init, scope), loop.condition.map(expression(_, inner)).getOrElse(E.Literal("True")),
           block(loop.body, inner), loop.update.flatMap(update => statement(JavaExpressionStatement(update.origin, update), inner)))
       } else Seq(S.Unsupported("for (...)", "For-loop updates must be assignments or increments", unparsable = false))
@@ -492,7 +486,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case Some((variable, rest)) => Seq(S.ForEach(variable, collection, statements(rest, scope)))
       case None => unsupportedType(loop.variable.javaType) match {
         case Some(reason) => Seq(S.Unsupported(text(loop.variable), reason, unparsable = false))
-        case None => Seq(S.ForEach(loop.variable.name, collection, block(loop.body, scope.withLocal(loop.variable))))
+        case None => Seq(S.ForEach(loop.variable.name, collection, block(loop.body, scope.withLocals(JavaLocals.inForEach(loop)))))
       }
     }
   }
@@ -512,7 +506,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         S.countingLoop(variable, expression(head.start, scope), stop, head.step, statements(rest, scope), counterObserved = true, head = written)
       case None =>
         S.countingLoop(head.counter, expression(head.start, scope), stop, head.step,
-          block(loop.body, scope.copy(locals = scope.locals.updated(head.counter, head.declaration))),
+          block(loop.body, scope.seeing(JavaLocals.inFor(loop))),
           counterObserved = mentions(loop.body, head.counter), typeHint = Some(parsedType(head.declaration.javaType)), head = written)
     }
   }

@@ -84,6 +84,11 @@ mode and selection following commits, Ctrl/Cmd+click navigation
   unreadable lines) count their identifiers as uses. Revisit only if a rule needs the tree.
 - Snap's block catalog (`SnapTurtleCatalog`: palette, input kinds, Python names of blocks) stays its own table; Snap
   reading lowers blocks to the catalog's Python names, which the binder reads as aliases.
+- Java's local scopes (2026-12-11, user: "Java scoping rules existed twice"): the rules (JLS 6.3) are written once in
+  `JavaLocals` and read by two walks, its own over the Parsed tree (redeclared locals, completion) and the lowering's
+  `JavaToNeutral.Scope` over the Adjusted tree, which lowers as it walks (it synthesizes statements, and adds its own
+  policies: loose code's variables seen by its methods as in JShell, locals hiding module fields unsupported), so it
+  cannot look its locals up from a walk done before.
 - `readingPatterns` and `writingPatterns` have no caller outside `vm/conversion` (the pattern catalogue for the docs and
   specs).
 
@@ -138,9 +143,6 @@ code), the binder's own Java/Python fragment choice for messages.
   modules shows none; main flags carry their module), a Python program of several modules runs as its written
   conversion rather than as written, a class several modules define is drawn and edited from the first, and so is the
   box `Main` of two Java modules with classless loose code.
-- To-do (2026-12-11, user): Java's local scopes are walked twice: `JavaLocals` on the Parsed tree (redeclared locals,
-  completion) and `JavaToNeutral.Scope.locals` while lowering the Adjusted tree (numeric widths, locals hiding module
-  fields). Make lowering read them from one walk, so the scoping rules (JLS 6.3) live in one place; both carry a TODO.
 
 ## Maybe in the future
 
