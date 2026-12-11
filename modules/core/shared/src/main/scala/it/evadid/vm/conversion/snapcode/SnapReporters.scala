@@ -240,7 +240,7 @@ private[snapcode] object SnapReporters {
     argument match {
       // A truth value outside a boolean slot is Snap's true/false reporter, not the text "True".
       case BeUseValue(BeDataValueLiteral("True" | "False"), _) if kind != SnapInputKind.Bool => renderCondition(argument)
-      case text @ BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) && kind == SnapInputKind.String => renderText(value)
+      case text @ BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) && kind == SnapInputKind.String => renderTextLiteral(value)
       case BeUseValue(BeDataValueLiteral(value), _) => SnapInputCodec.literal(kind, value)
       case BeUseValue(BeUseValueReference(variable), _) => renderVariableReporter(variable)
       case sequence: BeSequence => script(BeToSnap.renderScriptBody(sequence))
@@ -264,7 +264,7 @@ private[snapcode] object SnapReporters {
     */
   def renderStandingValue(value: BeUseValue)(using RenderContext): SnapElement = value match {
     case BeUseValue(BeDataValueLiteral("True" | "False"), _) => renderCondition(value)
-    case BeUseValue(_: BeDataValueLiteral, _) if SnapControlFlow.isText(value) => renderJoin(List(value))
+    case BeUseValue(BeDataValueLiteral(raw), _) if SnapControlFlow.isText(value) => joinOf(StringLiteral.content(raw))
     case BeUseValue(_: BeDataValueLiteral, _) => monadic("id", renderConditionValue(value))
     case _ => renderArgument(value)
   }
@@ -360,7 +360,7 @@ private[snapcode] object SnapReporters {
 
   private def renderConditionValue(expression: BeExpression)(using RenderContext): SnapElement = expression match {
     case BeUseValue(BeDataValueLiteral("True" | "False"), _) => renderCondition(expression)
-    case text @ BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) => renderText(value)
+    case text @ BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) => renderTextLiteral(value)
     case BeUseValue(BeDataValueLiteral(value), _) => literal(StringLiteral.content(value))
     case BeUseValue(BeUseValueReference(variable), _) => renderVariableReporter(variable)
     case call: BeFunctionCall => renderCall(call)
@@ -370,14 +370,17 @@ private[snapcode] object SnapReporters {
   /** A text literal. Snap's slots read a number's digits (trimmed) as that number and an empty operator slot as 0: such
     * a text is the join of it alone, which reports exactly the text and [[SnapBlockLowering]] reads back as it.
     */
-  private def renderText(value: String): SnapElement = {
+  private def renderTextLiteral(value: String): SnapElement = {
     val content = StringLiteral.content(value)
-    if joinsText(content) then block("reportJoinWords")(list(Vector(literal(content)))) else literal(content)
+    if joinsText(content) then joinOf(content) else literal(content)
   }
+
+  /** The `join` of the text `content` alone. */
+  private def joinOf(content: String): SnapElement = block("reportJoinWords")(list(Vector(literal(content))))
 
   private def joinsText(content: String): Boolean = content.trim.toDoubleOption.nonEmpty || content.isEmpty
 
-  /** Whether `value` is written as a literal in its slot: a literal, but no text that is written as a join ([[renderText]]). */
+  /** Whether `value` is written as a literal in its slot: a literal, but no text that is written as a join ([[renderTextLiteral]]). */
   def isSlotLiteral(value: BeExpression): Boolean = value match {
     case text @ BeUseValue(BeDataValueLiteral(raw), _) => !(SnapControlFlow.isText(text) && joinsText(StringLiteral.content(raw)))
     case _ => false

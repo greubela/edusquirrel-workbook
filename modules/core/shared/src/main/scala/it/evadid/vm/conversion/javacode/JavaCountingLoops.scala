@@ -58,7 +58,7 @@ private[conversion] object JavaCountingLoops {
   }
 
   /** A whole-number literal of the shared tree, possibly negated. */
-  private def wholeValue(value: BeExpression): Option[Int] = value match {
+  private[javacode] def wholeValue(value: BeExpression): Option[Int] = value match {
     case BeUseValue(BeDataValueLiteral(raw), _) => raw.toIntOption
     case call: BeFunctionCall if operator(call).contains("-") && call.arguments.size == 1 => wholeValue(call.arguments.head).map(-_)
     case _ => None

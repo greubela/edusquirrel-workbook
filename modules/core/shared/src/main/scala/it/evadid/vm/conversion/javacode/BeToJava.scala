@@ -268,17 +268,8 @@ private[vm] object BeToJava {
       * [[JavaWritingPatterns.LoopVariablesKept]], which follows the names declared here.
       */
     private def sequence(sequence: BeSequence, scope: JavaScope): (String, JavaScope) = {
-      def usedAfter(loopVariable: BeDefineVariable, index: Int) = !scope.declared(javaName(loopVariable)) &&
-        !sequence.body.take(index).exists {
-          case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
-          case variable: BeDefineVariable => javaName(variable) == javaName(loopVariable)
-          case _ => false
-        } &&
-        sequence.body.drop(index + 1).exists(_.subtree.exists {
-          case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == javaName(loopVariable)
-          case BeAssignVariable(variable, _) => javaName(variable) == javaName(loopVariable)
-          case _ => false
-        })
+      def usedAfter(loopVariable: BeDefineVariable, index: Int) =
+        JavaWritingPatterns.LoopVariablesKept.usedAfter(sequence.body, index, loopVariable, scope.declared, javaName)
       val body = sequence.body.zipWithIndex.flatMap {
         case (loop: BeFor, index) if usedAfter(loop.variable, index) => Seq(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None)), loop)
         case (loop: BeForEach, index) if usedAfter(loop.variable, index) =>
@@ -367,7 +358,7 @@ private[vm] object BeToJava {
         }
         range(counterType, name, loop.body)
       } else {
-        val counter = Iterator.from(2).map(index => s"$name$index").filterNot(candidate => usedNames(candidate) || scope.declared(candidate)).next()
+        val counter = JavaWritingPatterns.LoopVariablesKept.counter(name, candidate => usedNames(candidate) || scope.declared(candidate))
         val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(loop.variable.copy(name = BeEntityName.fromCodeString(counter),
           initValue = None)), None))
         range("int", counter, loop.body.copy(body = copy +: loop.body.body))
@@ -387,7 +378,7 @@ private[vm] object BeToJava {
       }
       if !scope.declared(name) then block(s"for (${javaType(loop.variable)} $name : $collection) {", loop.body, scope)
       else {
-        val item = Iterator.from(2).map(index => s"$name$index").filterNot(candidate => usedNames(candidate) || scope.declared(candidate)).next()
+        val item = JavaWritingPatterns.LoopVariablesKept.counter(name, candidate => usedNames(candidate) || scope.declared(candidate))
         val itemType = BeForEach.itemType(collectionType).getOrElse(loop.variable.variableType)
         val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(BeDefineVariable(BeEntityName.fromCodeString(item), itemType)), None))
         block(s"for (${typeName(itemType)} $item : $collection) {", loop.body.copy(body = copy +: loop.body.body), scope)

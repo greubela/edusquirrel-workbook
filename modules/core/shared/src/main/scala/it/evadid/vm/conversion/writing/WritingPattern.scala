@@ -3,6 +3,9 @@ package it.evadid.vm.conversion.writing
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.BeDefineVariable
+import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
+import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.conversion.layer.{AppliedPattern, LayerPatterns, PatternId, PatternInfo, Pipeline, PipelineLayer, PipelineResult,
   PipelineStepId, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
@@ -46,6 +49,13 @@ private[conversion] trait WritingPattern {
 }
 
 object WritingPattern {
+  /** Whether `node` reads or assigns the variable a writer names `name` (`naming`). */
+  private[conversion] def mentions(node: BeExpression, name: String, naming: BeDefineVariable => String): Boolean = node.subtree.exists {
+    case BeUseValue(BeUseValueReference(variable), _) => naming(variable) == name
+    case BeAssignVariable(variable, _) => naming(variable) == name
+    case _ => false
+  }
+
   /** A pattern's result: the rewritten tree and one message per change. */
   final case class Rewritten(expression: BeExpression, changes: Vector[LanguageMap[HumanLanguage]])
 

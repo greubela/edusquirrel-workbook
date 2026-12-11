@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{AppliedPattern, LayerPatterns, Pipeline, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo,
+import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo,
   StepResult, SyncPipeline}
 import it.evadid.vm.conversion.SourceSteps
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
@@ -90,9 +90,6 @@ private[vm] object SnapFrontend extends LanguageFrontend {
       "Snap in die gemeinsame Form übersetzen")) { (program: SnapProgram[Adjusted]) =>
       val lowered = SnapToNeutral(program)
       lowered.typeConstraints.foreach(_.validate())
-      val greenFlagScripts = lowered.canvasLayout.scripts.count(_.hasReceiveGo)
-      StepResult.Succeeded(lowered.program, Option.when(greenFlagScripts > 1)(AppliedPattern.unlocated(SnapPatterns.greenFlagScriptsInOrder,
-        PipelineMessage(s"The $greenFlagScripts green-flag scripts run one after another, in the project's order; Snap runs them at the same time.",
-          s"Die $greenFlagScripts Grüne-Flagge-Skripte laufen nacheinander, in der Reihenfolge des Projekts; Snap führt sie gleichzeitig aus."))).toVector)
+      StepResult.Succeeded(lowered.program, SnapPatterns.greenFlagScriptsRunInOrder(lowered.canvasLayout.scripts.count(_.hasReceiveGo)).toVector)
     }.andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
 }

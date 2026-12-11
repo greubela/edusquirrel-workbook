@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapExpressionSu
 import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.editing.tree.BeProgramStructure
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.conversion.layer.PipelineMessage
 import it.evadid.vm.conversion.writing.WritingPattern
 
@@ -86,11 +86,7 @@ private[conversion] object SnapWritingPatterns {
         case call: BeFunctionCall => functions(SnapExpressionSupport.pythonName(call))
         case _ => false
       }
-      def mentions(node: BeExpression, name: String) = node.subtree.exists {
-        case BeUseValue(BeUseValueReference(variable), _) => SnapControlFlow.variableName(variable) == name
-        case assignment: BeAssignVariable => SnapControlFlow.variableName(assignment.target) == name
-        case _ => false
-      }
+      def mentions(node: BeExpression, name: String) = WritingPattern.mentions(node, name, SnapControlFlow.variableName)
       def keptWithoutValue(name: String) = {
         val index = startup.indexWhere(mentions(_, name))
         index >= 0 && !startup.take(index).exists(callsFunction) && (startup(index) match {

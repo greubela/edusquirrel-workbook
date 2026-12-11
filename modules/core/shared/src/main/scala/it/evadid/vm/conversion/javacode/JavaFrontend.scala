@@ -48,7 +48,8 @@ private[conversion] object JavaFrontend extends TextFrontend {
     Some(JavaLayout.formatted(text, tree, within))
 
   /** The normalizing patterns a module applies on its own, in order. */
-  private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] = Vector(ProgramPattern(LiftNestedMethods[Normalized]()))
+  private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] =
+    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
 
   /** The Normalized layer of a whole read program, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,
@@ -56,7 +57,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The Adjusted layer of a module whose program's other modules have the loose methods `elsewhere`, in order. */
   private def adjustingWith(elsewhere: Set[(String, Int)]): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
-    LayerRewrites(Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(TextComparisonsToOperators)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
+    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
       Vector.empty)
 
   /** The Adjusted layer, in order. */

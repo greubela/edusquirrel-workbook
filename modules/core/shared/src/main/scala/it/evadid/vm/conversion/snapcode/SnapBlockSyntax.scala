@@ -40,6 +40,9 @@ private[conversion] object SnapBlockSyntax {
         Some(inputs.collect { case ListLiteral(items) => items.collect { case Literal(name) => name } }.flatten)
       case _ => None
     }
+
+    /** The names the script variables blocks among `blocks` declare, nested blocks included, in order. */
+    def in(blocks: Seq[BlockLike]): Vector[String] = blocks.toVector.flatMap(_.withNested).flatMap(unapply(_).getOrElse(Vector.empty))
   }
 
   /** The functions of Snap's `… of` reporter with a shared form; `floor` has one only as a [[FloorDivision]]. */

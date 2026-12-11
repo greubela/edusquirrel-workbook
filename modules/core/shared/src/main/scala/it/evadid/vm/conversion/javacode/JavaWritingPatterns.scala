@@ -6,12 +6,11 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall}
 import it.evadid.vm.conversion.layer.PipelineMessage
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.WritingPattern
 import it.evadid.vm.modules.SystemFunctionality
-import it.evadid.vm.types.BeUseValueReference
 
 /** What Java cannot hold as the shared tree has it, changed and reported before [[JavaWriter]] writes. */
 private[conversion] object JavaWritingPatterns {
@@ -53,6 +52,22 @@ private[conversion] object JavaWritingPatterns {
         s"Java's loop variable exists only in its loop: $name, also used outside it, is set from the counter $fresh in each pass.",
         s"Javas Schleifenvariable gibt es nur in ihrer Schleife: $name, auch außerhalb genutzt, wird in jedem Durchlauf aus dem Zähler $fresh gesetzt.")))
 
+    /** Whether the loop variable `variable` of `body(index)` is used after the loop while neither `declared` nor
+      * declared before it in `body`: `BeToJava.sequence` then declares it before the loop with a default.
+      */
+    private[javacode] def usedAfter(body: Seq[BeExpression], index: Int, variable: BeDefineVariable, declared: String => Boolean,
+        javaName: BeDefineVariable => String): Boolean = {
+      val name = javaName(variable)
+      !declared(name) && !body.take(index).exists {
+        case BeAssignVariable(assigned, _) => javaName(assigned) == name
+        case defined: BeDefineVariable => javaName(defined) == name
+        case _ => false
+      } && body.drop(index + 1).exists(WritingPattern.mentions(_, name, javaName))
+    }
+
+    /** The fresh counter of a loop over the variable `name` declared before it: `name2`, `name3`, … the first not `taken`. */
+    private[javacode] def counter(name: String, taken: String => Boolean): String = Iterator.from(2).map(index => s"$name$index").filterNot(taken).next()
+
     /** The loops `BeToJava` writes with a fresh counter, as the variable's name and the counter's, in writing order. */
     private def declaredBefore(root: BeExpression, humanLanguage: HumanLanguage): Vector[(String, String)] = {
       val names = JavaNames(humanLanguage)
@@ -63,11 +78,6 @@ private[conversion] object JavaWritingPatterns {
         /** `inner`'s renamings after this walk's. */
         def renaming(inner: Walk): Walk = copy(renamed = renamed ++ inner.renamed)
       }
-      def mentions(statement: BeExpression, name: String) = statement.subtree.exists {
-        case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == name
-        case BeAssignVariable(variable, _) => javaName(variable) == name
-        case _ => false
-      }
       // `BeToJava.sequence`: a loop variable used after the loop is assigned a default before it.
       def sequence(body: Seq[BeExpression], walk: Walk): Walk = body.zipWithIndex.foldLeft(walk) { case (current, (item, index)) =>
         val variable = item match {
@@ -75,17 +85,13 @@ private[conversion] object JavaWritingPatterns {
           case loop: BeForEach => Some(loop.variable)
           case _ => None
         }
-        val keptAfter = variable.map(javaName).filter(name => !walk.declared(name) && !body.take(index).exists {
-          case BeAssignVariable(assigned, _) => javaName(assigned) == name
-          case defined: BeDefineVariable => javaName(defined) == name
-          case _ => false
-        } && body.drop(index + 1).exists(mentions(_, name)))
+        val keptAfter = variable.filter(usedAfter(body, index, _, walk.declared, javaName)).map(javaName)
         node(item, keptAfter.fold(current)(current.declaring))
       }
       def loop(variable: BeDefineVariable, body: BeSequence, walk: Walk): Walk = {
         val name = javaName(variable)
         val counted = if !walk.declared(name) then walk else
-          walk.copy(renamed = walk.renamed :+ (name -> Iterator.from(2).map(index => s"$name$index").find(fresh => !used(fresh) && !walk.declared(fresh)).get))
+          walk.copy(renamed = walk.renamed :+ (name -> counter(name, fresh => used(fresh) || walk.declared(fresh))))
         sequence(body.body, counted)
       }
       def function(definition: BeDefineFunction, walk: Walk): Walk =

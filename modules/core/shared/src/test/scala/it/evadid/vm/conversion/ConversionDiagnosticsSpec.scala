@@ -68,8 +68,8 @@ class ConversionDiagnosticsSpec extends FunSuite {
   test("each frontend lists its patterns per layer in the order they apply") {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
-        "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
-      PipelineLayer.Adjusted -> Vector("java-redundant-parentheses-left-out", "java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
+        "java-redundant-parentheses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
+      PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-unsupported-statement", "java-unsupported-expression"),
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
       PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "java-counting-loop-bound",
         "java-widening-cast-left-out", "java-whole-division-written-otherwise")))

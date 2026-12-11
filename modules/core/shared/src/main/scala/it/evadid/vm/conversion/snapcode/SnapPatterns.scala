@@ -154,4 +154,9 @@ private[snapcode] object SnapPatterns {
   val greenFlagScriptsInOrder: PatternInfo = PatternInfo("snap-green-flag-scripts-in-order", relevant = true,
     "Several green-flag scripts become one program that runs them one after another; Snap runs them at the same time.",
     "Mehrere Grüne-Flagge-Skripte werden ein Programm, das sie nacheinander ausführt; Snap führt sie gleichzeitig aus.")
+
+  /** [[greenFlagScriptsInOrder]] applied to a project with `scripts` green-flag scripts, if several. */
+  def greenFlagScriptsRunInOrder(scripts: Int): Option[PipelineDiagnostic] = Option.when(scripts > 1)(AppliedPattern.unlocated(greenFlagScriptsInOrder,
+    PipelineMessage(s"The $scripts green-flag scripts run one after another, in the project's order; Snap runs them at the same time.",
+      s"Die $scripts Grüne-Flagge-Skripte laufen nacheinander, in der Reihenfolge des Projekts; Snap führt sie gleichzeitig aus.")))
 }

@@ -219,7 +219,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
           !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
           !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
         ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
-      else castReported(built, variable.variableType).flatMap(_ => coerced(built, variable.variableType)).map(BeAssignVariable(variable, _))
+      else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
     }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
@@ -337,7 +337,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     } yield ListFunctionality.filled(length, value, element)
     case (set: E.SetOf, SetType(element)) if set.element.isEmpty => arguments(set.items).map(SetFunctionality.of(_, element))
     case (dict: E.DictOf, DictType(key, value)) if dict.types.isEmpty => entries(dict.entries).map(DictFunctionality.of(_, key, value))
-    case _ => expression(parsed).flatMap(value => castReported(value, expected).flatMap(_ => coerced(value, expected)))
+    case _ => expression(parsed).flatMap(takenAs(_, expected))
   }
 
   /** Calls and member reads, bound to their definitions. */
@@ -354,6 +354,10 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     */
   private def castReported(value: BeExpression, wanted: BeDataType): ParseStep[Unit] =
     if language == Java && JavaImplicitWidening.castLeftOut(value, wanted) then applying(JavaImplicitWidening.castDropped) else ParseStep.pure(())
+
+  /** `value` where a `wanted` value is taken: its left-out cast reported ([[castReported]]) and [[coerced]]. */
+  private def takenAs(value: BeExpression, wanted: BeDataType): ParseStep[BeExpression] =
+    castReported(value, wanted).flatMap(_ => coerced(value, wanted))
 
   /** Reports a Java counting loop, read with `head`, that Java's writer writes with another head
     * ([[JavaCountingLoops.writtenOtherwise]]).
@@ -696,10 +700,6 @@ private[conversion] object ParsedProgramBuilder {
     Vector(decimalLiteral, sameTypeConversion) ++ (if language == Java then Vector(JavaCountingLoops.boundRewritten, JavaImplicitWidening.castDropped,
       JavaWholeDivision.spelledOtherwise) else Vector.empty)
 
-  /** Relevant: written back, `double x = 3` reads `double x = 3.0` and Python's `x: float = 3` reads `x: float = 3.0`.
-    * Binding replaces a whole-number literal where a decimal is expected (a decimal variable's value, a decimal
-    * parameter's argument, a power's operand) by the decimal literal, as the value is a decimal from then on.
-    */
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n`. Binding
     * leaves out a conversion of a value to the type it has, as it changes nothing.
     */
@@ -707,6 +707,10 @@ private[conversion] object ParsedProgramBuilder {
     "A conversion of a value to the type it already has is left out: float(d) of a decimal d becomes d.",
     "Eine Umwandlung eines Werts in den Typ, den er schon hat, entfällt: Aus float(d) einer Dezimalzahl d wird d.")
 
+  /** Relevant: written back, `double x = 3` reads `double x = 3.0` and Python's `x: float = 3` reads `x: float = 3.0`.
+    * Binding replaces a whole-number literal where a decimal is expected (a decimal variable's value, a decimal
+    * parameter's argument, a power's operand) by the decimal literal, as the value is a decimal from then on.
+    */
   val decimalLiteral: PatternInfo = PatternInfo("whole-literal-to-decimal-literal", relevant = true,
     "A whole-number literal where a decimal is expected is replaced by a decimal literal: 3 becomes 3.0.",
     "Ein ganzzahliges Literal, wo eine Dezimalzahl erwartet wird, wird durch ein Dezimalliteral ersetzt: Aus 3 wird 3.0.")

@@ -25,8 +25,7 @@ private[vm] object SnapDefinitionLowering {
 
   /** The names a custom block owns: its inputs and its script variables, which hide project variables of that name. */
   def ownNames(definition: CustomBlockDefinition): Set[String] = {
-    val declared = definition.body.headOption.toSeq.flatMap(script => script.blocks.flatMap(_.withNested))
-      .flatMap { case SnapBlockSyntax.ScriptVariables(names) => names.map(_.trim); case _ => Nil }
+    val declared = definition.body.headOption.toSeq.flatMap(script => SnapBlockSyntax.ScriptVariables.in(script.blocks)).map(_.trim)
     (declared ++ SnapTurtleCatalog.inputNamesFromSpec(definition.spec)).toSet
   }
 
@@ -38,7 +37,7 @@ private[vm] object SnapDefinitionLowering {
 
   /** The script variables `blocks` declare where they stand (after the leading block), nested blocks included. */
   def declaredInPlace(blocks: Seq[BlockLike]): Vector[String] =
-    blocks.toVector.flatMap(_.withNested).flatMap { case SnapBlockSyntax.ScriptVariables(names) => names; case _ => Vector.empty }.distinct
+    SnapBlockSyntax.ScriptVariables.in(blocks).distinct
 
   /** Parameters named by the spec (typed by their slots), else by the declared inputs (`argN` when unnamed); the meta
     * information's types win.
@@ -102,14 +101,12 @@ private[vm] object SnapDefinitionLowering {
     val declaredTypes = names.map(name => name -> headerTypes.getOrElse(name, BeDataType.Numeric))
     def read(locals: Seq[(String, BeDataType)]) = blocks.withTypes(scope.withVariables(locals)).statements(commands)
     val first = read(declaredTypes)
-    // Each local's first use: a loop that sets it, an assignment that does not read it, or else a use that needs a value.
+    // Each local is set by its first use (SnapScopes.setFirst), typed by its assignments, or else needs a starting value.
     val bindings = declaredTypes.map { (name, dataType) =>
       first.find(SnapScopes.mentions(_, key(name))) match {
         case _ if inPlace(name) => (name, dataType, false)
-        case Some(loop: S.For) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.start, key(name)) && !SnapScopes.reads(loop.endInclusive, key(name)) =>
-          (name, dataType, false)
-        case Some(loop: S.ForEach) if key(loop.variable) == key(name) && !SnapScopes.reads(loop.collection, key(name)) => (name, dataType, false)
-        case Some(S.Assign(target, _, value, _)) if key(target) == key(name) && !SnapScopes.reads(value, key(name)) =>
+        case _ if !SnapScopes.setFirst(first, key(name)) => (name, dataType, true)
+        case Some(S.Assign(_, _, value, _)) =>
           val localScope = scope.withVariables(declaredTypes)
           val assignedTypes = first.flatMap(_.subtree.collect {
             case S.Assign(target, _, assigned, _) if key(target) == key(name) => localScope.reported(assigned)
@@ -118,7 +115,7 @@ private[vm] object SnapDefinitionLowering {
             (if assignedTypes.contains(BeDataType.Numeric) then BeDataType.Numeric else BeDataType.Int)
           else localScope.reported(value)
           (name, if headerTypes.contains(name) then dataType else inferred, false)
-        case _ => (name, dataType, true)
+        case _ => (name, dataType, false)
       }
     }
     val locals = bindings.map((name, dataType, _) => name -> dataType)
