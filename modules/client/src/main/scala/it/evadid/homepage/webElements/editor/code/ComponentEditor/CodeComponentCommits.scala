@@ -18,7 +18,8 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The commits of a [[CodeComponentEditor]]'s drafts ([[ProgramCommits]]) into the central `answer`, independent of its
   * views: automatically `commitDelay` after the drafts last changed, for what reads completely (as typed: what reading it
-  * changes matters only where the program is converted or run, which warn of it), and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S, the commit button, `commitRequests` (running,
+  * changes matters only where the program is converted or run, which warn of it), and forced ([[forceCommit]]), up to unreadable statements, on Ctrl+S
+  * (and before formatting on Ctrl+Shift+I, [[format]]), the commit button, `commitRequests` (running,
   * grading, switching languages), hiding the page and unmounting. A commit is written as `answer` (MAJOR) when no drafts
   * are left, else as `partialAnswer` (MINOR), and only while the answer is still the one the drafts were made on; an
   * outside change of the answer rebases the drafts. An opened Python answer is written once in definition order as
@@ -122,6 +123,15 @@ final class CodeComponentCommits(
     case _ => ()
   }))
 
+  /** Formats what the editor shows once its drafts are committed as on Ctrl+S ([[CodeComponentEditorState.formatted]]),
+    * computed in a Future and written as a change of the answer while the editor's state and the answer are still those
+    * it was computed from; code that cannot be formatted (drafts left, unreadable code) stays as written.
+    */
+  def format(): Future[Unit] = forceCommitSoon().flatMap { _ =>
+    val from = state.now()
+    Future(from.formatted).map(_.toOption.foreach(next => if state.now() == from && answer.now() == from.fullProgram then update(from, next)))
+  }
+
   /** Keeps the drafts a forced commit left as a TEMPORARY pseudo answer of the editor's state, while the central answer
     * is the program the editor shows (not a part of one of several languages).
     */
@@ -175,6 +185,7 @@ final class CodeComponentCommits(
     commitRequests --> (_ => forceCommit()),
     documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => forceCommitSoon().foreach(_ => keepDrafts())),
     onKeyDown.filter(CodeMirrorEditor.isSaveShortcut) --> { event => event.preventDefault(); save() },
+    onKeyDown.filter(CodeMirrorEditor.isFormatShortcut) --> { event => event.preventDefault(); format() },
     onUnmountCallback { _ =>
       mounted.set(false)
       forceCommitSoon().foreach { _ =>

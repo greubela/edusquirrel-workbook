@@ -10,6 +10,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
@@ -206,7 +207,7 @@ object BeToPython {
     private def indented(text: String): String = {
       val lines = text.split("\n").toIndexedSeq
       val continued = CodeStringBuilderMutable.continuesLiteral(lines)
-      lines.indices.map(index => if continued(index) || lines(index).isEmpty then lines(index) else "    " + lines(index)).mkString("\n")
+      lines.indices.map(index => if continued(index) || lines(index).isEmpty then lines(index) else " " * LayoutStyle.python.indent + lines(index)).mkString("\n")
     }
 
     private def block(header: String, body: BeExpression, scope: PythonScope): (String, PythonScope) = {

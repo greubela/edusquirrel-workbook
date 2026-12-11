@@ -1,5 +1,6 @@
 package it.evadid.vm.editing.commits
 
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
@@ -37,6 +38,17 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val committed = edited.committed(edited.forcedCommit)
     assertEquals(committed.fullProgram.modules.map(_.text), Vector(helper("Helper").text.replace("2 * x", "x + x"), main.text))
     assertEquals(names(committed), Vector("Helper.java", "Main.java"))
+  }
+
+  test("formatting lays out the focused module as committed, keeps the other modules and waits for drafts to be committed") {
+    val focused = CodeComponentEditorState.of(program(main, helper("Helper"))).focusedOn(path("Helper.java"))
+    val formatted = focused.formatted.toOption.getOrElse(fail("the helper formats"))
+    val laidOut = ProgrammingStateConverter.formatted(focused.focused).toOption.getOrElse(fail("the helper formats")).text
+    assertNotEquals(laidOut, helper("Helper").text)
+    assertEquals(formatted.fullProgram.modules.map(_.text), Vector(main.text, laidOut))
+    assertEquals(formatted.focus, focused.focus)
+    val drafted = focused.withText(focused.text.replace("2 * x", "x + x"))
+    assertEquals(drafted.formatted.toOption, Some(drafted), "drafts changing the module are committed first")
   }
 
   test("renaming a class renames its module in place, one module: a derived path or a UUID follows, a path of its own stays") {

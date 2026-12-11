@@ -42,6 +42,9 @@ is in `docs/` (linked below).
   module («Convert and display», a MINOR change through `convertModule`; «Show in original language», Eva's tab switch
   with the module selected; «Cancel» where Eva has no such tab). Editors receive an `EditorMode` (`Standalone` or
   `InExercise`, with the owner's `switchLanguageCallback` per language) at construction.
+- D11 Formatting (user, 2026-12-11) is an edit of a module's text, not a converter: only the whitespace between tokens
+  changes, laid out from the Parsed tree in the style the writers use (`LayoutStyle`); it fails rather than change
+  tokens, comments or the program read. Editors format on Ctrl+Shift+I, without a button for now.
 - Working rule: callers consolidate on `ProgrammingStateConverter` (extended only with small, reused members) and
   layers stay separate (add a layer or data structure rather than duplicate).
 

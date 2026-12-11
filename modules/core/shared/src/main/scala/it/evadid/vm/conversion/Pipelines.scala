@@ -127,6 +127,45 @@ private[conversion] object Pipelines {
             module.format.kind -> (if module.format.kind.holdsModuleCode then view.moduleCodeDefinitions else view.definitions))))
         }
     }
+
+    private val formatInfo = PipelineStepInfo(s"$id-format", PipelineLayer.Raw, s"Format $name", s"$name formatieren")
+
+    /** A module's text with only the whitespace between its tokens laid out in the language's style
+      * ([[TextFrontend.laidOut]]): within the definition at a path ([[definitionPaths]]), whose first line stays where it
+      * is, or all of it for [[StructurePath.program]]; line endings as `\n`. Kept per input. It fails where the text
+      * cannot be read there or would not keep its tokens and read as the same program as written.
+      */
+    val formatting: SyncPipeline[(TextBasedProgramModule, StructurePath), String] = new SyncPipeline[(TextBasedProgramModule, StructurePath), String] {
+      override val steps: Vector[PipelineStepInfo] = (definitionPaths.steps ++ frontend.parse.steps).distinct :+ formatInfo
+      override def apply(input: (TextBasedProgramModule, StructurePath)): PipelineResult[String] = {
+        val (written, at) = input
+        val module = written.copy(text = SourceText.withNormalizedLineEndings(written.text))
+        def read(text: String) = frontend.parse(Vector(module.copy(text = text)))
+        def failed(english: String, german: String) = PipelineResult.Failed(formatInfo, PipelineDiagnostic(PipelineMessage(english, german)))
+        def same(before: SourceProgram[frontend.Node[Parsed]], after: SourceProgram[frontend.Node[Parsed]], text: String) =
+          SourceLayout.sameTokens(SourceLayout.Tokens(module.text, frontend.tokens(module.text)), SourceLayout.Tokens(text, frontend.tokens(text))) &&
+            LayoutFreeProgram.of(before.program, before.texts).withoutWhitespace == LayoutFreeProgram.of(after.program, after.texts).withoutWhitespace
+        def laidOut(within: Option[SourceSpan]) = Pipeline.continue(read(module.text)) { before =>
+          val tree = before.program.children.head
+          val unreadable = tree.subtree.exists {
+            case node: UnparsableAstElement => within.forall(span => node.span.start < span.end && span.start < node.span.end)
+            case _ => false
+          }
+          if unreadable then failed("Only readable code can be formatted.", "Nur lesbarer Code kann formatiert werden.")
+          else frontend.laidOut(module.text, tree, within).fold(failed("The indentation cannot be read as blocks.",
+            "Die Einrückung lässt sich nicht als Blöcke lesen.")) { text =>
+            Pipeline.continue(read(text))(after =>
+              if same(before, after, text) then PipelineResult.Succeeded(text)
+              else failed("Formatting would change the program, so it is left as written.",
+                "Das Formatieren würde das Programm ändern, daher bleibt es, wie es ist."))
+          }
+        }
+        if at.isProgram then laidOut(None)
+        else Pipeline.continue(definitionPaths(Vector(module)))(found =>
+          found.get(module.id).flatMap(_._2.find(_.path == at)).fold(failed("The module has no such definition.",
+            "Das Modul hat keine solche Definition."))(defined => laidOut(Some(defined.span))))
+      }
+    }.cached(Some(32))
   }
 
   val java: TextReading[JavaFrontend.type, UmlClassDiagram] =

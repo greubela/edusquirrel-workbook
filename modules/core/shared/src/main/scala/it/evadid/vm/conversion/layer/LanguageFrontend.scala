@@ -72,6 +72,14 @@ private[conversion] trait TextFrontend extends LanguageFrontend {
   /** The module a single text is read as. */
   final def module: ModuleId = ModuleId.forKind(kind)
 
+  /** The tokens of a module's text, comments included ([[SourceLayout]]). */
+  def tokens(text: String): Vector[SourceToken]
+
+  /** `text`, read as `tree`, with the whitespace between its tokens laid out in the language's [[LayoutStyle]] within
+    * `within` (the whole text without one); `None` where the text's layout cannot be read.
+    */
+  def laidOut(text: String, tree: Node[Phase.Parsed], within: Option[SourceSpan]): Option[String]
+
   /** A single text as the one module it is read as. */
   final def single(text: String): Vector[TextBasedProgramModule] = Vector(TextBasedProgramModule(module, ModuleFormat(kind, ModuleEncoding.Source), text))
 }

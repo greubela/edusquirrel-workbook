@@ -151,6 +151,18 @@ object ProgrammingStateConverter {
   def definitionPaths(state: ProgrammingStateTextBased): PipelineResult[Map[ModuleId, (SourceKind, Vector[StructurePath.Defined])]] =
     Pipelines.definitionPaths(state.raw)
 
+  /** `module` with only the whitespace between its tokens laid out in its language's [[it.evadid.vm.conversion.layer.LayoutStyle]]
+    * ([[Pipelines.TextReading.formatting]]): the definition at `at` (its first line stays where it is) or, for
+    * [[StructurePath.program]], the whole module. Formatting edits the text and converts nothing: the module keeps its
+    * tokens and comments and reads as the same program. Fails where the code there cannot be read.
+    */
+  def formatted(module: ProgrammingStateTextBased.SingleModule, at: StructurePath = StructurePath.program)
+      : PipelineResult[ProgrammingStateTextBased.SingleModule] =
+    Pipelines.textReading(module.associatedLanguage).fold[PipelineResult[ProgrammingStateTextBased.SingleModule]](
+      PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"${module.associatedLanguage} source cannot be formatted.",
+        s"${module.associatedLanguage}-Quelltext lässt sich nicht formatieren."))))(
+      _.formatting((module.module, at)).map(module.withModuleText))
+
   /** The main methods of `state` ([[MainEntry]]), in the order the program has them: a run starts at the first one
     * unless another one is chosen ([[withEntry]]). Java: each class's start method (`static void main(String[])`, as
     * reading moves it to a global script); Python: the function its module code starts (`main()` or `Main.main()`, at
