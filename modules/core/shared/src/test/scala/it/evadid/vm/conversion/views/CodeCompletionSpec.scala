@@ -62,6 +62,11 @@ class CodeCompletionSpec extends FunSuite {
     assertEquals(inHasher(s"Server<T> first = servers.get(0);\n        first.$cursor").toSet, Set("getName", "getValue"))
   }
 
+  test("a Java local declared with brackets after its name offers its array's members, not its items'") {
+    val names = inHasher(s"Server<T> all[] = null;\n        all.$cursor").toSet
+    assert(!names.contains("getName") && names == inHasher(s"Server<T>[] all = null;\n        all.$cursor").toSet, names)
+  }
+
   test("this offers the class's own members, private ones included within it") {
     val names = inHasher(s"this.$cursor").toSet
     assert(Set("servers", "count", "add").subsetOf(names), names)
