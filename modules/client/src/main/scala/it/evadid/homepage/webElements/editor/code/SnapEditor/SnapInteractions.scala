@@ -1,8 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
-/** What a student may do in the mounted Snap editor besides dragging blocks: the right-click menu entries Snap
-  * shows and the features reachable by clicks and keys. A menu entry no [[SnapMenuEntry]] or allowed [[SnapFeature]]
-  * names is never shown, and a menu left empty does not open. [[SnapInteractionGuard]] enforces it.
+/** What a student may do in the mounted Snap editor besides dragging blocks. Menu entries nothing allowed names are
+  * never shown; a menu left empty does not open.
   */
 final case class SnapInteractions(menuEntries: Set[SnapMenuEntry], features: Set[SnapFeature]):
   def allows(feature: SnapFeature): Boolean = features(feature)

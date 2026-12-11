@@ -38,20 +38,17 @@ operations. Live handles and scheduling state belong to one `Var[SnapSessionReso
 ## Student interactions
 
 `SnapCodeEditorConfig.interactions` ([`SnapInteractions`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapInteractions.scala))
-lists the right-click menu entries (`SnapMenuEntry`) and features (`SnapFeature`: block search, undo, keyboard entry,
-running scripts, project shortcuts) a student may use. The default, `SnapInteractions.Building`, allows building
-the program from blocks (duplicate, delete, rename variables, edit custom blocks, …) and closes running scripts in the
-editor (clicks, ctrl-enter, key hats), exports, pictures, code views and help; Eva's run panel is unaffected.
+allow-lists the right-click menu entries (`SnapMenuEntry`) and features (`SnapFeature`) a student may use. The
+default, `SnapInteractions.Building`, allows only building the program from blocks; running scripts in the editor,
+exports, code views and help stay closed (Eva's run panel is unaffected).
 
 ```scala
 config.copy(interactions = SnapInteractions.Building.copy(
   menuEntries = SnapInteractions.Building.menuEntries + SnapMenuEntry.AddComment))
 ```
 
-Entries are recognised by Snap's English label keys as Snap translates them; entries no case names are never shown,
-and a menu left empty does not open. `SnapInteractionGuard` installs the checks once on Snap's shared prototypes
-(through `SnapPrototypePatch`) and reads the interactions from the morph's world, so previews behave natively.
-Parts of the IDE around the scripts, such as the headline's green flag, belong to `SnapEditorParts`.
+`SnapInteractionGuard` enforces them per Morphic world on Snap's shared prototypes, so previews behave natively.
+The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`.
 
 ## Exercise permissions and palette
 
