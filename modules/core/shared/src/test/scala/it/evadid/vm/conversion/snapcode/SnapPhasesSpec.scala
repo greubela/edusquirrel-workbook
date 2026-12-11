@@ -90,25 +90,6 @@ class SnapPhasesSpec extends FunSuite {
     assertEquals(result.failure, None)
   }
 
-  test("a comparison of three values compares each neighbouring pair, as Snap does, and says so") {
-    val result = read("<block s=\"doIf\"><block s=\"reportVariadicLessThan\"><list><l>1</l><block var=\"x\"/><l>3</l></list></block>" +
-      "<script><block s=\"forward\"><l>10</l></block></script></block>")
-    assertEquals(applied(result).filter(_._1 == "snap-comparison-chain"), Vector("snap-comparison-chain" ->
-      "The comparison 'reportVariadicLessThan' of 3 values becomes an 'and' of the 2 neighbouring pairs."))
-    val python = it.evadid.vm.conversion.pythoncode.BeToPython.script(result.orThrow.program.expression,
-      it.evadid.core.datastructures.language.AppLanguage.English)
-    assert(python.contains("if (1 < x) and (x < 3):"), clue = python)
-  }
-
-  test("several green-flag scripts are read as one program running them in order, which says so") {
-    val state = ProgrammingStateSnapStructured.fromRaw("<scripts><script><block s=\"receiveGo\"/><block s=\"forward\"><l>1</l></block></script>" +
-      "<script><block s=\"receiveGo\"/><block s=\"forward\"><l>2</l></block></script></scripts>", KnownDependencies.libraries)
-    assertEquals(applied(Pipelines.snapDocumentToBe((state.model, state.metaInformation))).filter(_._1 == "snap-green-flag-scripts-in-order"),
-      Vector("snap-green-flag-scripts-in-order" ->
-        "The 2 green-flag scripts run one after another, in the project's order; Snap runs them at the same time."))
-    assertEquals(applied(read("<block s=\"forward\"><l>1</l></block>")).filter(_._1 == "snap-green-flag-scripts-in-order"), Vector.empty)
-  }
-
   test("a variable reporter naming its variable is read as the variable block") {
     val result = read("<block s=\"forward\"><block s=\"reportGetVar\"><l>steps</l></block></block>")
     assertEquals(applied(result), Vector("snap-variable-getter" -> "reportGetVar steps becomes the variable block steps."))

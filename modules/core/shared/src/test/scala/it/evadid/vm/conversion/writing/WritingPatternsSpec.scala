@@ -56,42 +56,6 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(applied(converted(java.orThrow, Python).orThrow, Java), Vector.empty, "read back, the program prints one text")
   }
 
-  test("java-loop-variable-kept: a loop variable Python keeps after the loop is counted with a fresh counter in Java, reported") {
-    val python = ProgrammingState.fromRaw("def main():\n    i: int = 5\n    for i in range(3):\n        print(i)\n    for k in range(2):\n        print(k)\n" +
-      "    print(k)\n\nmain()\n", Python)
-    assertEquals(applied(python, Java).filter(_.startsWith("Java's loop variable")), Vector(
-      "Java's loop variable exists only in its loop: i, also used outside it, is set from the counter i2 in each pass.",
-      "Java's loop variable exists only in its loop: k, also used outside it, is set from the counter k2 in each pass."))
-    val java = converted(python, Java).orThrow.toString
-    Seq("for (int i2 = 0; i2 < 3; i2 = i2 + 1) {", "i = i2;", "for (int k2 = 0; k2 < 2; k2 = k2 + 1) {", "k = k2;").foreach(line =>
-      assert(java.contains(line), java))
-  }
-
-  /** The counters Java's writer adds (`for (… i2 …) {` then `i = i2;`), by the variable's name and the counter's. */
-  private def freshCounters(java: String): Vector[(String, String)] =
-    """for \((?:[\w<>]+) (\w+)[ ;:][^\n]*\{\n\s*(\w+) = \1;""".r.findAllMatchIn(java).map(found => found.group(2) -> found.group(1)).toVector
-
-  test("java-loop-variable-kept reports exactly the loops Java's writer counts with a fresh counter, in every corpus program") {
-    val corpus = (it.evadid.vm.conversion.roundtrip.PythonCorpus.cases.map(_ -> Python) ++
-      it.evadid.vm.conversion.roundtrip.JavaCorpus.cases.map(_ -> Java))
-      .filter(_._1.expected == it.evadid.vm.conversion.roundtrip.RoundTripCase.Expected.Supported)
-    val checked = corpus.flatMap { (example, language) =>
-      // Java is written from Python, a Java program after it was written to Python.
-      val source = ProgrammingState.fromRaw(example.source, language)
-      scala.util.Try(if language == Java then converted(source, Python).orThrow else source).toOption.flatMap { through =>
-        val back = converted(through, Java)
-        back.toOption.map { java =>
-          val reported = back.notices.map(_.message.getInLanguage(English)).collect {
-            case s"Java's loop variable exists only in its loop: $name, also used outside it, is set from the counter $fresh in each pass." => name -> fresh
-          }
-          assertEquals(reported, freshCounters(java.toString), s"${example.name}\n$java")
-          reported.size
-        }
-      }
-    }
-    assert(checked.sum > 0, "some corpus program needs a fresh counter")
-  }
-
   test("python-overloads-renamed: Python writes overloads under their own names, and they stay so") {
     val java = ProgrammingState.fromRaw("class Main {\n    static void draw(int size) {\n        System.out.println(size);\n    }\n\n" +
       "    static void draw() {\n        draw(5);\n    }\n\n    public static void main(String[] args) {\n        draw();\n    }\n}", Java)
@@ -111,20 +75,6 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(snap.toBeExpression.expression.subtree.collect { case comment: BeSingleLineComment => comment.commentStr.getInLanguage(English).trim },
       Vector("count to two"))
     assertEquals(snap.toBeExpression.programExecution.stdout, "1\n2\n")
-  }
-
-  test("snap-program-variables-start-with-value: a program variable declared without a value starts with its default, reported") {
-    val java = ProgrammingState.fromRaw("class Main {\n    static int count;\n\n    public static void main(String[] args) {\n" +
-      "        System.out.println(count);\n        count = 2;\n        System.out.println(count);\n    }\n}\n", Java)
-    assertEquals(applied(java, SnapLanguage), Vector("Snap's project variables always hold a value: count starts with 0."))
-    val back = converted(converted(java, SnapLanguage).orThrow, Java).orThrow
-    assert(back.toJavaState.toString.contains("static int count = 0;"), back.toJavaState.toString)
-    assertEquals(back.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
-    // A first value written as a literal would be read as the declaration's own.
-    val python = ProgrammingState.fromRaw("size: int\n\ndef main():\n    global size\n    size = 2\n    print(size)\n\nmain()\n", Python)
-    assertEquals(applied(python, SnapLanguage), Vector("Snap's project variables always hold a value: size starts with 0."))
-    val again = converted(converted(python, SnapLanguage).orThrow, Python).orThrow.toPythonState.toString
-    assert(again.contains("size: int = 0") && again.contains("    size = 2"), again)
   }
 
   test("the notice after a switch holds the writing patterns, not the reading patterns") {

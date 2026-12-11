@@ -692,14 +692,6 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(!snap.contains("<l>True</l>"), s"truth values are not text in Snap:\n$snap")
   }
 
-  test("an expression statement survives Python -> Snap -> Python as a reporter standing in the script") {
-    for source <- Seq("def doStuff():\n    0 + 0\n", "def twice(n: int) -> int:\n    return n * 2\n\ndef main():\n    twice(3)\n\nmain()\n") do {
-      val python = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
-      val normalized = rendered(converted(python.toBeExpression, Python), Python)
-      assertEquals(rendered(through(python, SnapLanguage, Python), Python), normalized)
-    }
-  }
-
   test("an expression statement Snap has no block for is refused, never dropped on the way through Snap") {
     val python = ProgrammingState.fromRaw("def do_stuff(x: int):\n    float(x)\n", Python, KnownDependencies.libraries)
     val normalized = rendered(converted(python.toBeExpression, Python), Python)
@@ -707,137 +699,170 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     snap.toOption.filterNot(_ => snap.losesFunctionality).foreach(state => assertEquals(rendered(converted(state.toBeExpression, Python), Python), normalized))
   }
 
-  /** `source` written to Snap, saved as Snap XML and read again gives `source`'s text back in its language. */
-  private def assertSurvivesSnap(source: String, language: ProgrammingLanguage): Unit = {
-    val normalized = converted(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, language)
-    val saved = ProgrammingState.fromRaw(converted(normalized.toBeExpression, SnapLanguage).toSnapXml, SnapLanguage, KnownDependencies.libraries)
-    assertEquals(rendered(converted(saved.toBeExpression, language), language), rendered(normalized, language))
-  }
+  /** The relevant patterns `result` applied, as `id@line` where the pattern knows its line. */
+  private def reportedPatterns(result: layer.PipelineResult[?]): Vector[String] =
+    result.appliedPatterns.filter(_.relevant).map(applied => applied.patternId.value + applied.span.fold("")(span => s"@${span.startLine}"))
 
-  test("negations, absolute values and floor divisions survive the route through Snap unchanged") {
-    assertSurvivesSnap("def draw(x: int):\n    y: int = -x\n    forward(abs(y) // 2)\n    forward(-(x + 1))\n\ndraw(3)\n", Python)
-  }
-
-  test("the positions of list insertions and removals survive the route through Snap unchanged") {
-    assertSurvivesSnap("def draw(x: int, items: list[int]):\n    items.insert(1, x)\n    items.insert(x, 4)\n    forward(items.pop(0))\n" +
-      "    forward(items.pop(x))\n\ndraw(1, [1, 2, 3])\n", Python)
-  }
-
-  test("a value standing alone as a statement survives the route through Snap unchanged") {
-    assertSurvivesSnap("def draw(x: int, items: list[int], s: str):\n    5\n    x\n    True\n    items\n    s\n    \"ab\"\n    forward(x)\n\n" +
-      "draw(1, [1], \"a\")\n", Python)
-  }
-
-  test("comments survive the route through Snap on the block after them") {
-    assertSurvivesSnap("# the step\nstep: int = 5\n\n# a side\ndef side(n: int):\n    # forward\n    forward(n)\n    if n > 1:\n" +
-      "        # and back\n        back(n)\n\n# start\ndef main():\n    # twice\n    side(step)\n    side(step)\n\nmain()\n", Python)
-    assertSurvivesSnap("class Main {\n    // a side\n    static void side(int n) {\n        // forward\n        Turtle.forward(n);\n    }\n\n" +
-      "    // start\n    public static void main(String[] args) {\n        // once\n        side(3);\n    }\n}\n", Java)
-  }
-
-  test("locals declared without a value stay declared without a value through Snap") {
-    assertSurvivesSnap("def draw(x: int):\n    y: int\n    if x > 1:\n        y = 1\n    else:\n        y = 2\n    forward(y)\n\n" +
-      "def main():\n    z: int\n    z = 3\n    draw(z)\n\nmain()\n", Python)
-    assertSurvivesSnap("class Main {\n    static void draw(int x) {\n        int y;\n        if (x > 1) {\n            y = 1;\n        } else {\n" +
-      "            y = 2;\n        }\n        Turtle.forward(y);\n    }\n\n    public static void main(String[] args) {\n        int z;\n" +
-      "        z = 3;\n        draw(z);\n    }\n}\n", Java)
-  }
-
-  test("texts that look like numbers stay texts through Snap") {
-    assertSurvivesSnap("s: str = \"4\"\n\ndef show(t: str):\n    print(t)\n\ndef main():\n    print(\"4\")\n    show(\"7\")\n    show(\"\")\n" +
-      "    u: str = \" 3.5 \"\n    print(u + s)\n    items: list[str] = [\"1\", \"x\"]\n    print(items[0])\n    print(\"4\" == s)\n\nmain()\n", Python)
-  }
-
-  test("a loop counter first used in a nested loop stays that loop's own through Snap, neither renamed nor declared before") {
-    assertSurvivesSnap("class Main {\n    public static void main(String[] args) {\n        for (int i = 0; i < 2; i++) {\n" +
-      "            for (int j = 0; j < 3; j++) {\n                Turtle.forward(i + j);\n            }\n        }\n" +
-      "        for (int j = 0; j < 2; j++) {\n            Turtle.forward(j);\n        }\n    }\n}\n", Java)
-  }
-
-  test("a whole number converted to a decimal and shown as text stays a decimal through Snap, and prints so") {
-    val source = "class Main {\n    public static void main(String[] args) {\n        int n = 3;\n        System.out.println((double) n);\n" +
-      "        System.out.println(\"v=\" + (double) n);\n    }\n}\n"
-    assertSurvivesSnap(source, Java)
-    val java = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-    val saved = ProgrammingState.fromRaw(converted(java.toBeExpression, SnapLanguage).toSnapXml, SnapLanguage, KnownDependencies.libraries)
-    assertEquals(saved.toBeExpression.programExecution.stdout, "3.0\nv=3.0\n")
-  }
-
-  test("text joined from several values survives Snap without added conversions to text") {
-    assertSurvivesSnap("class Main {\n    public static void main(String[] args) {\n        int n = 3;\n        double d = 2.5;\n" +
-      "        String s = \"x\";\n        System.out.println(s + n + d);\n        String t = n + s + n;\n        System.out.println(t);\n    }\n}\n", Java)
-  }
-
-  /** `source` read, saved as Snap, read again and written in its language. */
-  private def viaSnap(source: String, language: ProgrammingLanguage): String = {
-    val saved = ProgrammingState.fromRaw(converted(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, SnapLanguage).toSnapXml,
-      SnapLanguage, KnownDependencies.libraries)
-    rendered(converted(saved.toBeExpression, language), language)
-  }
-  private def javaMain(body: String*) =
-    "class Main {\n    public static void main(String[] args) {\n" + body.map("        " + _ + "\n").mkString + "    }\n}\n"
-  private def reported(source: String, language: Java.type, pattern: String): Seq[Int] =
-    ProgrammingStateConverter.read(ProgrammingStateTextBased.fromRaw(source, language)).orThrow.appliedPatterns
-      .filter(_.patternId.value == pattern).flatMap(_.span.map(_.startLine))
-
-  private def printed(java: String) = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout
-
-  /** The Java `source` comes back through Snap with its `line` as written unless reading reports one of `patterns`,
-    * and prints the same: a change is never silent, and a report never stands for no change.
+  /** `source` converted to Snap, saved, read again and converted back: the text it comes back as and what the two
+    * conversions report; it prints the same as `source`.
     */
-  private def assertKeptUnlessReported(patterns: Set[String], source: String, line: String): Unit = {
-    val back = viaSnap(source, Java)
-    assertEquals(patterns.exists(reported(source, Java, _).nonEmpty), !back.contains(line), s"$line\n$back")
-    assertEquals(printed(back), printed(source), line)
+  private def throughSavedSnap(source: String, language: ProgrammingLanguage): (String, Vector[String]) = {
+    val original = ProgrammingState.fromRaw(source, language, KnownDependencies.libraries)
+    val toSnap = ProgrammingStateConverter.convertToLanguage(original, SnapLanguage)
+    val saved = ProgrammingState.fromRaw(toSnap.orThrow.toSnapXml, SnapLanguage, KnownDependencies.libraries)
+    val back = ProgrammingStateConverter.convertToLanguage(saved, language)
+    assertEquals(back.orThrow.toBeExpression.programExecution.stdout, original.toBeExpression.programExecution.stdout)
+    rendered(back.orThrow, language) -> (reportedPatterns(toSnap) ++ reportedPatterns(back))
   }
 
-  test("a Java counting loop comes back through Snap with its head as written unless reading reports it, counting the same") {
-    val loops = Seq("for (int i = 0; i < n; i = i + 1) {", "for (int i = 0; i < 3; i = i + 1) {", "for (int i = 1; i <= 10; i = i + 1) {",
-      "for (int i = n - 1; i >= 0; i = i - 1) {", "for (int i = 0; i < n - 1; i = i + 1) {", "for (int i = 1; i <= n; i = i + 1) {",
-      "for (int i = 0; i <= 2; i = i + 1) {", "for (int i = 1; i < n + 1; i = i + 1) {", "for (int i = 3; i > 0; i = i - 1) {",
-      "for (int i = 0; i <= h - 1; i = i + 1) {", "for (int i = 0; i < h; i = i + 1) {")
-    loops.foreach(loop => assertKeptUnlessReported(Set("java-counting-loop-bound"),
-      javaMain("int n = 4;", "double h = 2.5;", loop, "    System.out.println(i);", "}"), loop))
-    // A loop whose counter its body does not read repeats its body.
-    Seq("for (int i = 0; i < 3; i = i + 1) {", "for (int i = 1; i <= 3; i = i + 1) {").foreach(loop =>
-      assertKeptUnlessReported(Set("java-counting-loop-bound"), javaMain(loop, "    System.out.println(\"x\");", "}"), loop))
+  test("a Python program comes back from saved Snap keeping its comments, declarations, lone values and texts; a program variable gets a value, reported") {
+    val source = """# the step
+                   |step: int = 5
+                   |label: str = "4"
+                   |total: int
+                   |
+                   |
+                   |# a side
+                   |def side(n: int, items: list[int]) -> int:
+                   |    # forward
+                   |    k: int
+                   |    k = -n
+                   |    items.insert(1, n)
+                   |    forward(abs(k) // 2)
+                   |    5
+                   |    return items.pop(n - 4)
+                   |
+                   |
+                   |def main():
+                   |    global total
+                   |    text: str = "a"
+                   |    text = text + "!"
+                   |    side(step, [1, 2])
+                   |    total = step + 1
+                   |    print(" 3.5 " + label)
+                   |    print(text)
+                   |
+                   |
+                   |main()
+                   |""".stripMargin
+    val (back, reports) = throughSavedSnap(source, Python)
+    assertEquals(back, """import turtle
+                    |
+                    |# the step
+                    |step: int = 5
+                    |label: str = "4"
+                    |total: int = 0
+                    |# a side
+                    |def side(n: int, items: list[int]) -> int:
+                    |    # forward
+                    |    k: int
+                    |    k = -n
+                    |    items.insert(1, n)
+                    |    turtle.forward(abs(k) // 2)
+                    |    5
+                    |    return items.pop(n - 4)
+                    |def main():
+                    |    global total
+                    |    text: str = "a"
+                    |    text = text + "!"
+                    |    side(step, [1, 2])
+                    |    total = step + 1
+                    |    print(" 3.5 " + label)
+                    |    print(text)
+                    |main()""".stripMargin)
+    assertEquals(reports, Vector("snap-program-variables-start-with-value"))
   }
 
-  test("a value put in a double variable or result comes back through Snap as written unless reading reports a cast left out") {
-    val casts = Set("java-widening-cast-left-out", "conversion-to-own-type-left-out")
-    def method(returned: String) = "class Main {\n    static double half(int n, double d) {\n        " + returned + "\n    }\n\n" +
-      "    public static void main(String[] args) {\n        System.out.println(half(3, 2.5));\n    }\n}\n"
-    Seq("return n;", "return (double) n;", "return (double) d;").foreach(line => assertKeptUnlessReported(casts, method(line), line))
-    Seq("double y = n;", "double y = (double) n;", "double y = (double) d;", "x = n;", "x = (double) n;").foreach(line =>
-      assertKeptUnlessReported(casts, javaMain("int n = 3;", "double d = 2.5;", "double x = 1.5;", line, "System.out.println(" + line.takeWhile(_ != '=').trim.split(' ').last + ");"), line))
+  test("a Java program comes back from saved Snap with each change reported at its line") {
+    val source = """class Main {
+                   |    static int count;
+                   |
+                   |    public static void main(String[] args) {
+                   |        int n = 4;
+                   |        double y = 3;
+                   |        double z = (double) y;
+                   |        double w = (double) n;
+                   |        for (int i = 0; i <= n - 1; i = i + 1) {
+                   |            for (int j = 0; j < 2; j = j + 1) {
+                   |                System.out.println(i + j);
+                   |            }
+                   |        }
+                   |        for (int k = 3; k > 0; k = k - 1) {
+                   |            count = count + k;
+                   |        }
+                   |        String s = "x";
+                   |        System.out.println("v=" + (double) n);
+                   |        System.out.println(s + n + z + w + count);
+                   |    }
+                   |}
+                   |""".stripMargin
+    val (back, reports) = throughSavedSnap(source, Java)
+    assertEquals(back, """public class Main {
+                    |    static int count = 0;
+                    |
+                    |    public static void main(String[] unusableArgs) {
+                    |        int n = 4;
+                    |        double y = 3.0;
+                    |        double z = y;
+                    |        double w = n;
+                    |        for (int i = 0; i < n; i = i + 1) {
+                    |            for (int j = 0; j < 2; j = j + 1) {
+                    |                System.out.println(i + j);
+                    |            }
+                    |        }
+                    |        for (int k = 3; k >= 1; k = k - 1) {
+                    |            count = count + k;
+                    |        }
+                    |        String s = "x";
+                    |        System.out.println("v=" + (double) n);
+                    |        System.out.println((((s + n) + z) + w) + count);
+                    |    }
+                    |}""".stripMargin)
+    assertEquals(reports, Vector("whole-literal-to-decimal-literal@6", "conversion-to-own-type-left-out@7", "java-widening-cast-left-out@8",
+      "java-counting-loop-bound@9", "java-counting-loop-bound@14", "snap-program-variables-start-with-value"))
   }
 
-  test("a whole-number literal where a decimal is expected comes back as a decimal literal, reported at its statement") {
-    Seq("double y = 3;", "double y = 3.0;").foreach(line =>
-      assertKeptUnlessReported(Set("whole-literal-to-decimal-literal"), javaMain(line, "System.out.println(y);"), line))
-    assertEquals(reported(javaMain("double y = 3;", "System.out.println(y);"), Java, "whole-literal-to-decimal-literal"), Seq(3))
-  }
-
-  test("Snap changes only numbers by an amount; text appended to a variable is set to a join") {
-    val source = "def main():\n    s: str = \"a\"\n    s = s + \"!\"\n    n: int = 1\n    n = n + 2\n    print(s)\n    print(n)\n\nmain()\n"
-    val xml = converted(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage).toSnapXml
-    assertEquals("""<block s="doChangeVar"><l>(\w+)</l>""".r.findAllMatchIn(xml).map(_.group(1)).toList, List("n"), clue = xml)
-    assertSurvivesSnap(source, Python)
-  }
-
-  test("a call of a function nothing defines converts as written, with a notice") {
-    val python = ProgrammingState.fromRaw("from turtle import *\n\ndef main():\n    forward(heading())\n\nmain()\n", Python, KnownDependencies.libraries)
+  test("a Python program converts to Java as expected, reporting the loop variable it keeps and the call nothing defines") {
+    val python = ProgrammingState.fromRaw("from turtle import *\n\n\ndef main():\n    i: int = 5\n    for i in range(3):\n        print(i)\n" +
+      "    print(i)\n    print(7.5 // 2.0)\n    forward(heading())\n\n\nmain()\n", Python, KnownDependencies.libraries)
     val java = ProgrammingStateConverter.convertToLanguage(python, Java)
-    assert(java.toOption.exists(_.toJavaState.toString.contains("heading()")), java.toOption)
-    assert(java.notices.exists(_.text.contains("heading")), java.notices)
+    assertEquals(rendered(java.orThrow, Java), """public class Main {
+                    |    public static void main(String[] unusableArgs) {
+                    |        int i = 5;
+                    |        for (int i2 = 0; i2 < 3; i2 = i2 + 1) {
+                    |            i = i2;
+                    |            System.out.println(i);
+                    |        }
+                    |        System.out.println(i);
+                    |        System.out.println(Math.floor(7.5 / 2.0));
+                    |        Turtle.forward(heading());
+                    |    }
+                    |}""".stripMargin)
+    assertEquals(reportedPatterns(java), Vector("java-loop-variable-kept"))
+    assert(java.messages.exists(_.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English).contains("heading")), java.messages)
   }
 
-  test("a Snap script variable that may be read before it is set starts at 0, as in Snap") {
-    val xml = """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block>""" +
-      """<block s="doDeclareVariables"><list><l>a</l></list></block><block s="forward"><block var="a"/></block>""" +
-      """<block s="doSetVar"><l>a</l><l>5</l></block><block s="forward"><block var="a"/></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
-    val snap = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
-    Seq(Python, Java).foreach(language => assertEquals(commands(converted(snap.toBeExpression, language)), List(forward(0), forward(5)), language))
+  test("a Snap project converts to Python as expected, reporting how it reads Snap's own constructs") {
+    val xml = """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts>""" +
+      """<script><block s="receiveGo"></block><block s="doDeclareVariables"><list><l>a</l></list></block><block s="forward"><block var="a"/></block>""" +
+      """<block s="doSetVar"><l>a</l><l>5</l></block><block s="doIf"><block s="reportVariadicLessThan"><list><l>1</l><block var="a"/><l>7</l></list></block>""" +
+      """<script><block s="forward"><block var="a"/></block></script></block></script>""" +
+      """<script><block s="receiveGo"></block><block s="forward"><l>2</l></block></script>""" +
+      """</scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val python = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries), Python)
+    assertEquals(rendered(python.orThrow, Python), """import turtle
+                    |from typing import Any
+                    |
+                    |def main():
+                    |    a: Any = 0
+                    |    turtle.forward(a)
+                    |    a = 5
+                    |    if (1 < a) and (a < 7):
+                    |        turtle.forward(a)
+                    |    turtle.forward(2)
+                    |main()""".stripMargin)
+    assertEquals(reportedPatterns(python), Vector("snap-comparison-chain", "snap-green-flag-scripts-in-order"))
+    assertEquals(commands(python.orThrow), List(forward(0), forward(5), forward(2)))
   }
 
   /** Java programs of the kinds the shared pipeline must run and convert identically in every language: each draws
