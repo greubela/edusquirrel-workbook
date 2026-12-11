@@ -164,7 +164,11 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 - **Loops:** `NeutralStatement.countingLoop` lowers both languages alike (`BeRepeatNr`, inclusive `BeFor`, else
   `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. Where Python's
   loop variable is used after the loop, Java copies a fresh counter into it (`for (int j2 = 0; …) { j = j2; … }`), which
-  reads back as the loop over `j` (`CountingLoopSpec`).
+  reads back as the loop over `j` (`CountingLoopSpec`). The shared tree keeps a loop's last value, not its form of bound:
+  Java writes the usual form (`i < n`, `i < 10` from 0, `i <= 10` from 1, `i >= 0` down; `JavaCountingLoops.exclusive`),
+  and its reader reports a loop written back otherwise (`java-counting-loop-bound`). Likewise a whole number in a
+  `double` variable or result is written without its cast, as Java widens it there (`JavaImplicitWidening`;
+  `java-widening-cast-left-out`).
 - **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
   `Object`). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
@@ -248,7 +252,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-text-comparisons-to-operators`, `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |

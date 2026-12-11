@@ -175,7 +175,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     val pythonText = converted(pythonCounters, Python).toString
     assertEquals(converted(converted(pythonCounters, Java), Python).toString, pythonText)
     val viaJava = converted(pythonCounters, Java).toString
-    assert(viaJava.contains("int j = 0;\n        for (int j2 = 0; j2 <= n - 1; j2 = j2 + 1) {\n            j = j2;"), viaJava)
+    assert(viaJava.contains("int j = 0;\n        for (int j2 = 0; j2 < n; j2 = j2 + 1) {\n            j = j2;"), viaJava)
     assert(untypedSnapLoop.toString.contains("static double i") && !untypedSnapLoop.toString.contains("Object"), untypedSnapLoop.toString)
     assertEquals(lengths("untyped Snap loop"), List(1L, 2L, 3L))
   }

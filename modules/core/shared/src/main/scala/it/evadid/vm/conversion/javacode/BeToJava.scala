@@ -101,7 +101,7 @@ private[vm] object BeToJava {
     val initialScope: JavaScope = JavaScope(Set.empty, insideMain = false, None, Set.empty, 0, None)
 
     private val values = JavaValues(names, humanLanguage, if loose then Set.empty else moduleFunctions, loopCounters, node)
-    import values.{asNumber, isJavaInt, operand, truthValue, value}
+    import values.{asNumber, assignedNumber, isJavaInt, operand, truthValue, value}
 
     // Programs
 
@@ -240,7 +240,7 @@ private[vm] object BeToJava {
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))
       case BeAssignVariable(target, value) => assignment(target, value, scope)
       case BeReturn(value) => value.fold("return;")(result =>
-        s"return ${if scope.returnType.contains(BeDataType.Int) && result.staticInformationExpression.staticType != BeDataType.Int then s"(int) ${operand(result, scope)}" else scope.returnType.filter(_ == BeDataType.Numeric).fold(values.value(result, scope))(asNumber(result, _, scope))};") -> scope
+        s"return ${if scope.returnType.contains(BeDataType.Int) && result.staticInformationExpression.staticType != BeDataType.Int then s"(int) ${operand(result, scope)}" else scope.returnType.filter(_ == BeDataType.Numeric).fold(values.value(result, scope))(assignedNumber(result, _, scope))};") -> scope
       case other => value(other, scope) -> scope
     }
 
@@ -336,6 +336,28 @@ private[vm] object BeToJava {
       case BeFor.Direction.Either => start.toIntOption.zip(end.toIntOption).exists(_ > _)
     }
 
+    /** The shape of a loop's last value `end` (written `endText`) and the bound one `step` past it, written: a whole
+      * number, or a whole-number expression with a whole number added, moved as the shared tree folds it
+      * ([[JavaCountingLoops.EndShape.moved]]; `n - 1` past by 1 is `n`).
+      */
+    private def boundPast(end: BeExpression, endText: String, step: Int, scope: JavaScope): (JavaCountingLoops.EndShape, String) =
+      (endText.toIntOption, end) match {
+        case (Some(value), _) => JavaCountingLoops.EndShape.Whole(value) -> (value + step).toString
+        case (_, call: BeFunctionCall) if call.isOperator && call.arguments.size == 2 &&
+            call.arguments.head.staticInformationExpression.staticType == BeDataType.Int =>
+          val added = (call.funcDef.functionTypeInfo.displayName.universalInterpretation(), call.arguments(1)) match {
+            case ("+", BeUseValue(BeDataValueLiteral(raw), _)) => raw.toIntOption
+            case ("-", BeUseValue(BeDataValueLiteral(raw), _)) => raw.toIntOption.map(-_)
+            case _ => None
+          }
+          added.fold(JavaCountingLoops.EndShape.Other -> "") { amount =>
+            val base = value(call.arguments.head, scope).replaceAll("\n", "").trim
+            val past = amount + step
+            JavaCountingLoops.EndShape.Offset(amount) -> (if past == 0 then base else if past > 0 then s"$base + $past" else s"$base - ${-past}")
+          }
+        case _ => JavaCountingLoops.EndShape.Other -> ""
+      }
+
     /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
       * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
       * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. Reported by
@@ -346,10 +368,12 @@ private[vm] object BeToJava {
       val start = value(loop.start, scope).replaceAll("\n", "").trim
       val end = value(loop.end, scope).replaceAll("\n", "").trim
       val down = countsDown(start, end, loop.direction)
+      val step = if down then -1 else 1
       def range(counterType: String, counter: String, body: BeSequence): (String, JavaScope) = {
-        val header = if down then s"for ($counterType $counter = $start; $counter >= $end; $counter = $counter - 1) {"
-          else s"for ($counterType $counter = $start; $counter <= $end; $counter = $counter + 1) {"
-        block(header, body, scope)
+        val (shape, past) = boundPast(loop.end, end, step, scope)
+        val bound = if JavaCountingLoops.exclusive(shape, !down, start == "0", counterType == "int") then (if down then s"> $past" else s"< $past")
+          else if down then s">= $end" else s"<= $end"
+        block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, scope)
       }
       if !scope.declared(name) then {
         val counterType = loop.variable.variableType match {
@@ -388,7 +412,7 @@ private[vm] object BeToJava {
     // Definitions
 
     private def variableLine(variable: BeDefineVariable, scope: JavaScope): String =
-      variable.initValue.fold(s"${javaType(variable)} ${javaName(variable)}")(initial => s"${javaType(variable)} ${javaName(variable)} = ${asNumber(initial, variable.variableType, scope)}")
+      variable.initValue.fold(s"${javaType(variable)} ${javaName(variable)}")(initial => s"${javaType(variable)} ${javaName(variable)} = ${assignedNumber(initial, variable.variableType, scope)}")
 
     private def function(function: BeDefineFunction, scope: JavaScope): String = {
       val info = function.functionTypeInfo
@@ -450,7 +474,7 @@ private[vm] object BeToJava {
       val name = javaName(target)
       val targetType = javaType(target)
       val written = if targetType == "int" && !isJavaInt(assigned) && isJavaInt(assigned, wholeRemainder = true) then s"(int) ${operand(assigned, scope)}"
-        else asNumber(assigned, target.variableType, scope)
+        else assignedNumber(assigned, target.variableType, scope)
       (if scope.declared(name) then s"$name = $written" else s"$targetType $name = $written") -> scope.declaring(name)
     }
   }

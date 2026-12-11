@@ -768,6 +768,54 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       "        String s = \"x\";\n        System.out.println(s + n + d);\n        String t = n + s + n;\n        System.out.println(t);\n    }\n}\n", Java)
   }
 
+  /** `source` read, saved as Snap, read again and written in its language. */
+  private def viaSnap(source: String, language: ProgrammingLanguage): String = {
+    val saved = ProgrammingState.fromRaw(converted(ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression, SnapLanguage).toSnapXml,
+      SnapLanguage, KnownDependencies.libraries)
+    rendered(converted(saved.toBeExpression, language), language)
+  }
+  private def javaMain(body: String*) =
+    "class Main {\n    public static void main(String[] args) {\n" + body.map("        " + _ + "\n").mkString + "    }\n}\n"
+  private def reported(source: String, language: Java.type, pattern: String): Seq[Int] =
+    ProgrammingStateConverter.read(ProgrammingStateTextBased.fromRaw(source, language)).orThrow.appliedPatterns
+      .filter(_.patternId.value == pattern).flatMap(_.span.map(_.startLine))
+
+  private val usualLoops = Seq("for (int a = 0; a < n; a = a + 1) {", "for (int b = 0; b < 3; b = b + 1) {", "for (int c = 1; c <= 10; c = c + 1) {",
+    "for (int d = n - 1; d >= 0; d = d - 1) {", "for (int e = 0; e < n - 1; e = e + 1) {", "for (int f = 1; f <= n; f = f + 1) {")
+
+  test("Java's usual counting loop bounds survive Snap unchanged, without a report".tag(it.evadid.workbook.support.DesignDecision)) {
+    val source = javaMain(("int n = 4;" +: usualLoops.flatMap(loop => Seq(loop, s"    System.out.println(${loop.charAt(9)});", "}")))*)
+    val back = viaSnap(source, Java)
+    usualLoops.foreach(loop => assert(back.contains(loop), back))
+    assertEquals(reported(source, Java, "java-counting-loop-bound"), Nil)
+  }
+
+  test("a Java loop bound in its other form is reported and written back in the usual form, counting the same values") {
+    val source = javaMain("int n = 4;", "for (int i = 0; i <= 2; i = i + 1) {", "    System.out.println(i);", "}",
+      "for (int j = 1; j < n + 1; j = j + 1) {", "    System.out.println(j);", "}")
+    assertEquals(reported(source, Java, "java-counting-loop-bound"), Seq(4, 7))
+    val back = viaSnap(source, Java)
+    Seq("for (int i = 0; i < 3; i = i + 1) {", "for (int j = 1; j <= n; j = j + 1) {").foreach(loop => assert(back.contains(loop), back))
+    assertEquals(ProgrammingState.fromRaw(back, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout, "0\n1\n2\n1\n2\n3\n4\n")
+  }
+
+  test("Java writes a whole number in a double variable or result without a cast, as Java widens it there".tag(it.evadid.workbook.support.DesignDecision)) {
+    val source = "class Main {\n    static double half(int n) {\n        return n;\n    }\n\n    public static void main(String[] args) {\n" +
+      "        int n = 3;\n        double x = n;\n        x = n;\n        System.out.println(x);\n        System.out.println(half(n));\n    }\n}\n"
+    val back = viaSnap(source, Java)
+    Seq("double x = n;", "x = n;", "return n;").foreach(line => assert(back.contains(line), back))
+    assert(!back.contains("(double)"), back)
+    assertEquals(reported(source, Java, "java-widening-cast-left-out"), Nil)
+  }
+
+  test("a cast to double that Java does by itself is reported and written back without it, printing the same") {
+    val source = javaMain("int n = 3;", "double x = (double) n;", "System.out.println(x);")
+    assertEquals(reported(source, Java, "java-widening-cast-left-out"), Seq(4))
+    val back = viaSnap(source, Java)
+    assert(back.contains("double x = n;"), back)
+    assertEquals(ProgrammingState.fromRaw(back, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout, "3.0\n")
+  }
+
   test("Snap changes only numbers by an amount; text appended to a variable is set to a join") {
     val source = "def main():\n    s: str = \"a\"\n    s = s + \"!\"\n    n: int = 1\n    n = n + 2\n    print(s)\n    print(n)\n\nmain()\n"
     val xml = converted(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage).toSnapXml

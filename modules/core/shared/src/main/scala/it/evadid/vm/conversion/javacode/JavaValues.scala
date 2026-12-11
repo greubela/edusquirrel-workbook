@@ -344,6 +344,12 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case other => other.staticInformationExpression.staticType == BeDataType.Int
   }
 
+  /** `expression` as the value of a variable or result of type `wanted`: a whole number converted to a decimal without
+    * its cast, as Java widens it there by itself ([[JavaImplicitWidening]]), else [[asNumber]].
+    */
+  def assignedNumber(expression: BeExpression, wanted: BeDataType, scope: JavaScope): String =
+    JavaImplicitWidening.widened(expression, wanted).fold(asNumber(expression, wanted, scope))(value(_, scope))
+
   /** `expression` as a Java `int` or `double` where `wanted` is one; other values are written unchanged. */
   def asNumber(expression: BeExpression, wanted: BeDataType, scope: JavaScope): String = {
     val written = value(expression, scope)

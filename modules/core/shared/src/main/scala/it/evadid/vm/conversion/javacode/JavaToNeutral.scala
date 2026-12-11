@@ -13,6 +13,7 @@ import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
+import it.evadid.vm.conversion.javacode.JavaCountingLoops.{assigned, mentions}
 
 /** A member of a global script, lowered: the name it declares in the namespace global scripts share (`name`), its
   * lowering and what it is when an earlier script declares that name (`declaredBefore`).
@@ -256,11 +257,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def declared(member: JavaStatement[Adjusted], lowered: Seq[NeutralStatement]): JavaScriptMember =
     JavaScriptMember(declaredName(member), lowered, S.Unsupported(text(member), "The static member is declared in several classes with a main method.", unparsable = false))
 
-  private def mentions(node: GenericAstElement, name: String): Boolean = node.subtree.exists {
-    case JavaName(_, `name`) => true
-    case _ => false
-  }
-
   private def numericLiteral(e: NeutralExpression): Option[Double] = e match {
     case E.Literal(raw) => raw.toDoubleOption
     case E.Unary(NeutralOperator.Minus, arg) => numericLiteral(arg).map(-_)
@@ -498,38 +494,23 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     }
   }
 
-  private val comparisons = Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual, JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)
-
-  private def countingLoop(loop: JavaFor[Adjusted], scope: Scope): Option[Seq[NeutralStatement]] = loop match {
-    case JavaFor(_, Vector(declaration @ JavaVariableDeclaration(_, counter, _, _, Some(start), _, _, _, _)),
-        Some(JavaBinary(_, JavaName(_, compared), comparison, limit)), Vector(update), body)
-        if compared == counter && comparisons(comparison) =>
-      def literal(value: JavaExpression[Adjusted]): Option[Int] = E.wholeNumber(expression(value, scope))
-      val step = update match {
-        case JavaAssignmentExpression(_, JavaName(_, `counter`),
-            JavaBinary(_, JavaName(_, `counter`), operator @ (JavaBinaryOperator.Plus | JavaBinaryOperator.Minus), amount)) =>
-          literal(amount).map(value => if operator == JavaBinaryOperator.Plus then value else -value)
-        case _ => None
-      }
-      val ascending = comparison == JavaBinaryOperator.Less || comparison == JavaBinaryOperator.LessEqual
-      val stable = !assigned(body).exists(name => name == counter || mentions(limit, name))
-      step.filter(value => value != 0 && (value > 0) == ascending && stable).map { value =>
-        val bound = expression(limit, scope)
-        val stop = comparison match {
-          case JavaBinaryOperator.LessEqual => E.offset(bound, 1)
-          case JavaBinaryOperator.GreaterEqual => E.offset(bound, -1)
-          case _ => bound
-        }
-        copiedCounter(counter, body, scope) match {
-          // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
-          case Some((variable, rest)) =>
-            S.countingLoop(variable, expression(start, scope), stop, value, statements(rest, scope), counterObserved = true)
-          case None =>
-            S.countingLoop(counter, expression(start, scope), stop, value, block(body, scope.copy(locals = scope.locals.updated(counter, declaration))),
-              counterObserved = mentions(body, counter), typeHint = Some(parsedType(declaration.javaType)))
-        }
-      }
-    case _ => None
+  /** A loop Java counts ([[JavaCountingLoops.header]]): its limit becomes the shared tree's exclusive stop. */
+  private def countingLoop(loop: JavaFor[Adjusted], scope: Scope): Option[Seq[NeutralStatement]] = JavaCountingLoops.header(loop).map { head =>
+    val bound = expression(head.limit, scope)
+    val stop = head.comparison match {
+      case JavaBinaryOperator.LessEqual => E.offset(bound, 1)
+      case JavaBinaryOperator.GreaterEqual => E.offset(bound, -1)
+      case _ => bound
+    }
+    copiedCounter(head.counter, loop.body, scope) match {
+      // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
+      case Some((variable, rest)) =>
+        S.countingLoop(variable, expression(head.start, scope), stop, head.step, statements(rest, scope), counterObserved = true)
+      case None =>
+        S.countingLoop(head.counter, expression(head.start, scope), stop, head.step,
+          block(loop.body, scope.copy(locals = scope.locals.updated(head.counter, head.declaration))),
+          counterObserved = mentions(loop.body, head.counter), typeHint = Some(parsedType(head.declaration.javaType)))
+    }
   }
 
   /** A body that starts by copying the counter into a declared variable (`i = i2;`) and uses the counter nowhere else:
@@ -544,24 +525,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         Some((variable, rest))
       case _ => None
     }
-
-  /** The variable a target assigns: `x`, `this.x` and `xs[i]` assign `x`, `x` and `xs`. */
-  private def assignedName(target: JavaExpression[?]): Option[String] = target match {
-    case JavaName(_, name) => Some(name)
-    case JavaFieldAccess(_, _, name) => Some(name)
-    case JavaSubscript(_, receiver, _) => assignedName(receiver)
-    case _ => None
-  }
-
-  /** Names a statement assigns, including increments, also inside its unsupported parts. */
-  private def assigned(node: GenericAstElement): Set[String] = node.subtree.flatMap {
-    case JavaUnsupportedStatement(_, _, original) => assigned(original)
-    case JavaUnsupportedExpression(_, _, original) => assigned(original)
-    case JavaAssignment(_, target, _) => assignedName(target)
-    case JavaAssignmentExpression(_, target, _) => assignedName(target)
-    case JavaUpdate(_, target, _, _) => assignedName(target)
-    case _ => None
-  }.toSet
 
   // Expressions
 

@@ -63,7 +63,7 @@ class WritingPatternsSpec extends FunSuite {
       "Java's loop variable exists only in its loop: i, also used outside it, is set from the counter i2 in each pass.",
       "Java's loop variable exists only in its loop: k, also used outside it, is set from the counter k2 in each pass."))
     val java = converted(python, Java).orThrow.toString
-    Seq("for (int i2 = 0; i2 <= 2; i2 = i2 + 1) {", "i = i2;", "for (int k2 = 0; k2 <= 1; k2 = k2 + 1) {", "k = k2;").foreach(line =>
+    Seq("for (int i2 = 0; i2 < 3; i2 = i2 + 1) {", "i = i2;", "for (int k2 = 0; k2 < 2; k2 = k2 + 1) {", "k = k2;").foreach(line =>
       assert(java.contains(line), java))
   }
 
