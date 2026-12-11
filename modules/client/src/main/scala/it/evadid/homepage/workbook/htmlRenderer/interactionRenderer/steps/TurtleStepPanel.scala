@@ -65,19 +65,19 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
 object TurtleStepPanel {
   /** Strokes of the first `step` commands, with the strokes of command `step` highlighted and later ones faint. */
   def scene(commands: Seq[TurtleCommand[Double]], step: Int): Scene = {
-    def movements(count: Int) = TurtleGraphic.TurtleGraphicProgram(commands.take(count)).renderMovements
-    val drawn = movements(step)
-    val before = if step == 0 then Nil else movements(step - 1)
+    def graphic(count: Int) = TurtleGraphic.TurtleGraphicProgram(commands.take(count))
+    val done = graphic(step)
+    val drawn = done.renderMovements
+    val before = if step == 0 then Nil else graphic(step - 1).renderMovements
     val newFrom = if drawn.startsWith(before) then before.size else drawn.size
     val all = TurtleGraphic.TurtleGraphicProgram(commands).renderMovements
     val upcoming = if all.startsWith(drawn) then all.drop(drawn.size) else Nil
     val lines = drawn.zipWithIndex.map { (movement, index) =>
       RenderedLine(movement.start, movement.end, if index >= newFrom then LineResult.Current else LineResult.Neutral, movement.jump)
     } ++ upcoming.map(movement => RenderedLine(movement.start, movement.end, LineResult.Upcoming, movement.jump))
-    val angles = TurtleGraphic.TurtleGraphicProgram(commands.take(step)).renderAngles.map(angle =>
+    val angles = done.renderAngles.map(angle =>
       RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter))
-    Scene(lines, angles, Some(drawn.lastOption.fold(Point(0.0, 0.0))(_.end)),
-      texts = TurtleGraphic.TurtleGraphicProgram(commands.take(step)).renderLabels)
+    Scene(lines, angles, Some(drawn.lastOption.fold(Point(0.0, 0.0))(_.end)), texts = done.renderLabels)
   }
 
   def describe(command: TurtleCommand[Double]): String = {

@@ -16,8 +16,7 @@ import it.evadid.vm.conversion.javacode.JavaProgramParser
   * A program's state carries its dependencies; binding resolves library calls against them ([[provides]]): a call of a
   * library the program does not depend on belongs to its unknown dependency. A dependency is required when the program
   * calls a function with its intrinsic. Printers add the required definitions; the parsing pipeline's first step masks a
-  * library class by its name ([[ofJavaClass]]), whatever its body: students do not re-implement library behaviour (the
-  * editor shows library classes read-only), so a program holding an older or changed copy gets the current library.
+  * library class by its name ([[ofJavaClass]]), whatever its body ([[it.evadid.vm.conversion.javacode.JavaLibraryClasses]]).
   */
 object KnownDependencies {
   /** Python's `turtle` module; Java gets a generated class with the same static methods. */

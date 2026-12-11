@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{SourceProgram, SourceText}
-import it.evadid.vm.conversion.project.ModuleId
 
 /** Classes a Java program holds from a library (the generated `Turtle`, …): they are their library's, not the
   * program's. They are recognized by their name ([[KnownDependencies.ofJavaClass]]), so an older or changed copy is

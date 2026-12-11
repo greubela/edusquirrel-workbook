@@ -204,11 +204,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
           case BeUseValue(BeDataValueLiteral("0"), _) => ""
           case _ => arguments.head
         }
-        val end = call.arguments(1) match {
-          case length: BeFunctionCall if length.funcDef.intrinsic.contains(BeIntrinsic.ListLength) &&
-              length.target.receiver == call.target.receiver => ""
-          case _ => arguments(1)
-        }
+        val end = if ListFunctionality.isLengthOfReceiver(call.arguments(1), call) then "" else arguments(1)
         s"$list[$start:$end]"
       case other => throw IllegalArgumentException(s"$other is not a list operation")
     }

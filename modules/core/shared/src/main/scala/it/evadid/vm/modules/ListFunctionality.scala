@@ -143,10 +143,17 @@ object ListFunctionality {
       Removal.First(index.arguments.head)
     case last: BeFunctionCall if last.isOperator && last.funcDef.functionTypeInfo.displayName.universalInterpretation() == "-" &&
         (last.arguments match {
-          case Seq(length: BeFunctionCall, BeUseValue(BeDataValueLiteral("1"), _)) =>
-            length.funcDef.intrinsic.contains(BeIntrinsic.ListLength) && length.target.receiver == call.target.receiver
+          case Seq(length, BeUseValue(BeDataValueLiteral("1"), _)) => isLengthOfReceiver(length, call)
           case _ => false
         }) => Removal.Last
+  }
+
+  /** Whether `expression` is the length of the list `call` is on: what Python leaves out (the end of `xs[a:]`, the
+    * position of `xs.pop()`).
+    */
+  def isLengthOfReceiver(expression: BeExpression, call: BeFunctionCall): Boolean = expression match {
+    case length: BeFunctionCall => length.funcDef.intrinsic.contains(BeIntrinsic.ListLength) && length.target.receiver == call.target.receiver
+    case _ => false
   }
 
   /** The value a new item of `element` type starts with, as Java initializes array items; `None` when the type has

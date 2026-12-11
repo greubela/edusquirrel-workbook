@@ -39,18 +39,13 @@ private[conversion] trait PhaseRewrite[From <: GenericAstElement, To <: GenericA
   /** The kinds of change the rewrite reports, in the order its documentation lists them. */
   def patterns: Vector[PatternInfo]
 
-  /** The rewritten program; the module texts are for rewrites that recognize code by its text (library classes). */
+  /** The rewritten program; the module texts are for rewrites that read the written source (its spans). */
   def rewrite(read: SourceProgram[From]): StepResult[Program[To]]
 }
 
-/** A same-layer pattern on a read program's trees, as a layer lists it; `of` gives the pattern for the program's
-  * module texts, which most patterns ignore ([[ProgramPattern.apply]]).
-  */
-private[conversion] final case class ProgramPattern[T <: GenericAstElement](info: PatternInfo, of: Map[it.evadid.vm.conversion.project.ModuleId, String] => SameTypePattern[Program[T]])
-
-private[conversion] object ProgramPattern {
-  /** A pattern that needs no module texts. */
-  def apply[T <: GenericAstElement](pattern: SameTypePattern[Program[T]]): ProgramPattern[T] = ProgramPattern(pattern.info, _ => pattern)
+/** A same-layer pattern on a read program's trees, as a layer lists it. */
+private[conversion] final case class ProgramPattern[T <: GenericAstElement](pattern: SameTypePattern[Program[T]]) {
+  def info: PatternInfo = pattern.info
 }
 
 /** One layer of a text frontend as one ordered list: the same-layer patterns on the previous layer's trees

@@ -21,12 +21,11 @@ case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple
   def persistedType: String = ChoiceGrader.codec.persistedType
   // Without explanations the identity leaves them out, so saved checks of choices authored before explanations existed
   // (the deployed Monks workbook) still find their grader.
-  override protected def identityContent: ujson.Value =
-    if explanations.isEmpty then {
-      import it.evadid.core.util.crypto.ContentIdentity.json
-      ujson.Obj("type" -> persistedType, "parameters" -> ujson.Obj("options" -> json(options), "allowMultiple" -> json(allowMultiple),
-        "runningBehavior" -> json(runningBehavior)))
-    } else super.identityContent
+  override protected def identityContent: ujson.Value = {
+    val identity = super.identityContent
+    if explanations.isEmpty then identity("parameters").obj.remove("explanations")
+    identity
+  }
   override val importance = GradingImportance.REQUIRED_TEST
   override val gradingEntity = FeedbackEntity.TestEntity
   override protected def handleGrading(state: ChoiceState, context: ExecutionContextInformation): Future[GradingResult[ChoiceState, Unit]] = Future {
