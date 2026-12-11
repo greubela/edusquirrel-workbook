@@ -179,7 +179,8 @@ private[snapcode] object SnapReporters {
     // The block of the overload the call binds to.
     val plan = context.plans.get(SnapExpressionSupport.pythonName(call), call.funcDef.inputs.size)
     if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleFunctionality.isTurtleMethod(call.funcDef) || plan.isEmpty) then
-      block(selector)(renderInputs(arguments, kinds)*)
+      block(selector)(arguments.zipWithIndex.map((argument, index) =>
+        renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String))))*)
     else
       val pythonName = SnapExpressionSupport.pythonName(call)
       val arity = plan.map(_.slotNames.size).getOrElse(arguments.size)
@@ -291,8 +292,24 @@ private[snapcode] object SnapReporters {
       case call: BeFunctionCall if SnapControlFlow.isTextJoin(call) => call.arguments.flatMap(joined)
       case other => Seq(other)
     }
-    block("reportJoinWords")(list(items.toVector.flatMap(joined).map(renderConditionValue)))
+    // Each item is shown as text: a widening among them is the `float` block.
+    block("reportJoinWords")(list(items.toVector.flatMap(joined).map {
+      case call: BeFunctionCall if SnapControlFlow.isNumberWidening(call) => renderWidening(call)
+      case item => renderConditionValue(item)
+    }))
   }
+
+  /** `value` as `shown` shows it: a widening it shows as text as the `float` block ([[SnapControlFlow.shownWidening]]),
+    * any other value as `render` writes it.
+    */
+  private def renderShown(shown: BeFunctionCall, value: BeExpression, render: BeExpression => SnapElement)(using RenderContext): SnapElement =
+    value match {
+      case call: BeFunctionCall if SnapControlFlow.shownWidening(shown, call) => renderWidening(call)
+      case other => render(other)
+    }
+
+  private def renderWidening(call: BeFunctionCall)(using RenderContext): SnapElement =
+    SnapIntrinsicBlocks.call(BeIntrinsic.ToNumber, Seq(renderConditionValue(call.arguments.head)))
 
   private def checkLiteralRemainder(symbol: String, args: List[BeExpression]): Unit = {
     def number(value: BeExpression): Option[Double] = value match {

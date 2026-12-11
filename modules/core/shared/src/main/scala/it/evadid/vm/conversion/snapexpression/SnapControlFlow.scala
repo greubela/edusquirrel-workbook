@@ -378,10 +378,21 @@ object SnapControlFlow {
   /** `str(value)`; Snap's `join` converts on its own. */
   def isToText(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
 
-  /** Snap numbers already include whole values; widening needs no visible block. */
+  /** Snap numbers already include whole values; widening needs no visible block where a typed slot or variable takes
+    * the value, as reading widens it again, only where the value is shown as text ([[shownWidening]]).
+    */
   def isNumberWidening(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
       Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType)
+
+  /** A widening whose value `shown` shows as text (printed, converted to text or joined): text shows a decimal's
+    * fraction (`3.0`), so Snap keeps it as a block.
+    */
+  def shownWidening(shown: BeFunctionCall, value: BeExpression): Boolean =
+    (SystemFunctionality.isOutput(shown.funcDef) || isToText(shown) || isTextJoin(shown)) && (value match {
+      case call: BeFunctionCall => isNumberWidening(call)
+      case _ => false
+    })
 
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
   private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend, BeIntrinsic.ListRemoveAt, BeIntrinsic.ListInsert)

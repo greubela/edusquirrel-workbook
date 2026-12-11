@@ -77,11 +77,17 @@ private[snapcode] object SnapIntrinsicBlocks {
         block("reportLetter")(variable("first"), variable("text"))))), increment("first", "1")),
     report(variable("result"))))
   private val pi = Reporter("pi", Nil, false, Vector(report(literal(math.Pi.toString))))
+  /** A decimal shown as text ([[it.evadid.vm.conversion.snapexpression.SnapControlFlow.shownWidening]]); Snap's numbers
+    * are the same.
+    */
+  private val float = Reporter("float %'value'", Seq("value"), false, Vector(report(variable("value"))))
 
-  private val reporters = Map(BeIntrinsic.TextTrim -> trim, BeIntrinsic.TextContains -> contains, BeIntrinsic.TextSplit -> split, BeIntrinsic.ListRemoveAt -> removeAt, BeIntrinsic.Pi -> pi)
+  private val reporters = Map(BeIntrinsic.TextTrim -> trim, BeIntrinsic.TextContains -> contains, BeIntrinsic.TextSplit -> split,
+    BeIntrinsic.ListRemoveAt -> removeAt, BeIntrinsic.Pi -> pi, BeIntrinsic.ToNumber -> float)
   def owns(spec: String): Boolean = reporters.values.exists(_.spec == spec)
   def definitions(program: BeExpression): Vector[Node] = program.subtree.collect {
-    case call: BeFunctionCall => call.funcDef.intrinsic.flatMap(reporters.get)
+    case call: BeFunctionCall if call.arguments.exists(it.evadid.vm.conversion.snapexpression.SnapControlFlow.shownWidening(call, _)) => Some(float)
+    case call: BeFunctionCall if !call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) => call.funcDef.intrinsic.flatMap(reporters.get)
   }.flatten.toVector.flatMap(reporter => if reporter == contains then Vector(split, reporter) else Vector(reporter)).distinct.map(_.definition)
   def call(intrinsic: BeIntrinsic, arguments: Seq[Node]): SnapElement =
     custom(reporters(intrinsic).spec.replaceAll("%'[^']+'", "%s"), arguments*)

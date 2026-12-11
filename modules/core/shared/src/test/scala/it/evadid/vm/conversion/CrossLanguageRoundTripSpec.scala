@@ -754,6 +754,15 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       "        for (int j = 0; j < 2; j++) {\n            Turtle.forward(j);\n        }\n    }\n}\n", Java)
   }
 
+  test("a whole number converted to a decimal and shown as text stays a decimal through Snap, and prints so") {
+    val source = "class Main {\n    public static void main(String[] args) {\n        int n = 3;\n        System.out.println((double) n);\n" +
+      "        System.out.println(\"v=\" + (double) n);\n    }\n}\n"
+    assertSurvivesSnap(source, Java)
+    val java = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+    val saved = ProgrammingState.fromRaw(converted(java.toBeExpression, SnapLanguage).toSnapXml, SnapLanguage, KnownDependencies.libraries)
+    assertEquals(saved.toBeExpression.programExecution.stdout, "3.0\nv=3.0\n")
+  }
+
   test("text joined from several values survives Snap without added conversions to text") {
     assertSurvivesSnap("class Main {\n    public static void main(String[] args) {\n        int n = 3;\n        double d = 2.5;\n" +
       "        String s = \"x\";\n        System.out.println(s + n + d);\n        String t = n + s + n;\n        System.out.println(t);\n    }\n}\n", Java)

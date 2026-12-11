@@ -333,7 +333,10 @@ it stands, as the writer shows a local declared without a value (`SnapExpression
 its type's default when the script may read it first (Snap starts it at 0). A comment on a block precedes that block's
 statement; a reporter standing in a script is an expression statement.
 A text literal a slot would read as a number (`"4"`, `" 3.5 "`) or as 0 (`""`) is written as the `join` of it alone,
-which reports exactly that text and reads back as it (`SnapReporters.renderText`).
+which reports exactly that text and reads back as it (`SnapReporters.renderText`). Joined text is one `join` of all its
+items, read back as text without added conversions. Snap's numbers have no type, so a widening (`float(n)`,
+`(double) n`) is left out where a typed slot or variable takes it, as reading widens it again, and kept as the helper
+block `float` where it is shown as text (printed, joined), so `3.0` stays `3.0` (`SnapControlFlow.shownWidening`).
 
 `vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
 integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text.
