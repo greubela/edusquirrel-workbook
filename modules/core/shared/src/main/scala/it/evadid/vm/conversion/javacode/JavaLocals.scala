@@ -8,10 +8,13 @@ import it.evadid.vm.conversion.layer.Phase.Parsed
   * anonymous class's methods) start without locals; a block's declarations end with it, each switch case is a block of
   * its own. Loose code at the top of a module is read as a method's body.
   *
-  * The rules are written once here ([[declares]], [[inFor]], [[inForEach]], [[inMethod]], [[inTry]], [[inCatch]]) and
-  * read by both walks that track locals: this one, over the Parsed tree, for the locals Java does not allow
-  * ([[redeclared]]) and those in scope at a place ([[inScope]]); and the lowering's over the Adjusted tree
-  * ([[JavaToNeutral]]'s `Scope`), which lowers as it walks and so cannot look its locals up from a walk done before.
+  * Shared: the rules of which declarations a construct brings into scope, and for which of its parts, are written once
+  * here ([[declares]], [[inFor]], [[inForEach]], [[inMethod]], [[inTry]], [[inCatch]]) and read by both walks that
+  * track locals. Not shared: the walks. This one, over the Parsed tree, notes Java's scopes for the locals Java does
+  * not allow ([[redeclared]]) and those in scope at a place ([[inScope]]). The lowering's ([[JavaToNeutral]]'s `Scope`)
+  * walks the Adjusted tree, whose nodes it needs (values, types) and partly makes itself (a loop's updates as
+  * statements, a counter's declaration without its value), and its scopes are not Java's (its own policies, see
+  * there), so a table from this walk would neither match its nodes nor answer its questions.
   */
 private[conversion] object JavaLocals {
   /** The locals `value` declares into the statements after it in its block. */

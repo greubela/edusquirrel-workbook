@@ -2,127 +2,117 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
 /** The members offered after a receiver and a dot ([[ProgrammingStateConverter.completions]]): those of the receiver's
-  * declared type, nothing for a receiver whose type is not declared.
+  * declared type, nothing for a receiver whose type is not declared. One program per language marks each kind of
+  * receiver («name», at the cursor); each marker reports on its own.
   */
 class CodeCompletionSpec extends FunSuite {
-  private val cursor = "@"
+  private val marker = "«(\\w+)»".r
 
-  /** The names offered at the cursor of `marked` as the only module of a state. */
-  private def offered(language: ProgrammingLanguage, marked: String, libraries: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty): Vector[String] = {
-    val state = ProgrammingStateTextBased.single(language, marked.replace(cursor, ""), libraries)
-    ProgrammingStateConverter.completions(state, state.modules.head.id, marked.indexOf(cursor)).map(_.name)
+  /** What is offered at each marker of `marked`, read without its markers as the only module of a state. */
+  private def offered(language: ProgrammingLanguage, marked: String, libraries: Set[BeDependency]): Map[String, Vector[CodeCompletion]] = {
+    val state = ProgrammingStateTextBased.single(language, marker.replaceAllIn(marked, ""), libraries)
+    val offsets = marker.findAllMatchIn(marked).foldLeft((Map.empty[String, Int], 0)) { case ((found, removed), at) =>
+      (found.updated(at.group(1), at.start - removed), removed + at.matched.length)
+    }._1
+    offsets.map((name, offset) => name -> ProgrammingStateConverter.completions(state, state.modules.head.id, offset))
   }
 
-  private val hasher =
-    """import java.util.*;
-      |
-      |interface Server<T> {
-      |    String getName();
-      |    T getValue();
-      |}
-      |
-      |class Hasher<T> {
-      |    private List<Server<T>> servers = new ArrayList<>();
-      |    private int count;
-      |
-      |    void add(Server<T> server) {
-      |        BODY
-      |    }
-      |
-      |    private static int spread(int key) { return key; }
-      |}
-      |""".stripMargin
-
-  private def inHasher(body: String) = offered(Java, hasher.replace("BODY", body))
-
-  test("a Java field of a generic list type offers the list's methods") {
-    val names = inHasher(s"servers.$cursor")
-    assert(Set("add", "get", "size").subsetOf(names.toSet), names)
+  /** The markers whose names fail their check, with what was offered there. */
+  private def failing(found: Map[String, Vector[CodeCompletion]], checks: Map[String, Set[String] => Boolean]): Map[String, Set[String]] = {
+    assertEquals(checks.keySet, found.keySet)
+    checks.collect { case (name, check) if !check(found(name).map(_.name).toSet) => name -> found(name).map(_.name).toSet }
   }
 
-  test("a Java parameter of an interface type offers the interface's methods") {
-    assertEquals(inHasher(s"server.$cursor").toSet, Set("getName", "getValue"))
+  private def exactly(names: String*): Set[String] => Boolean = _ == names.toSet
+  private def including(names: String*): Set[String] => Boolean = names.toSet.subsetOf(_)
+
+  test("each kind of Java receiver offers the members of its declared type") {
+    val program =
+      """import java.util.*;
+        |
+        |interface Server<T> {
+        |    String getName();
+        |    T getValue();
+        |}
+        |
+        |class Hasher<T> {
+        |    private List<Server<T>> servers = new ArrayList<>();
+        |    private int count;
+        |
+        |    void add(Server<T> server) {
+        |        servers.«field»add(server);
+        |        String name = server.«parameter»getName() + servers.get(0).«chained»getName();
+        |        Server<T> first = servers.get(0);
+        |        Server<T> all[] = null;
+        |        Server<T>[] same = all;
+        |        count = servers.si«written»ze() + Hasher.«statics»spread(count) + «none»1;
+        |        this.«self»count = first.«local»getName().length() + all.«brackets»length + same.«array»length;
+        |    }
+        |
+        |    private static int spread(int key) { return key; }
+        |}
+        |
+        |class User {
+        |    void use(Hasher<String> hasher) {
+        |        hasher.«outside»add(null);
+        |        System.out.«library»println("used");
+        |    }
+        |}
+        |""".stripMargin
+    val found = offered(Java, program, Set(KnownDependencies.system))
+    val array = found("array").map(_.name).toSet
+    assertEquals(failing(found, Map(
+      "field" -> including("add", "get", "size"),
+      "parameter" -> exactly("getName", "getValue"),
+      "chained" -> exactly("getName", "getValue"),
+      // The name being written after the dot is left to the editor to filter.
+      "written" -> including("add", "size"),
+      "statics" -> exactly("spread"),
+      "none" -> exactly(),
+      // Within its class, private members are offered too.
+      "self" -> including("servers", "count", "add"),
+      "local" -> exactly("getName", "getValue"),
+      // An array offers its own members, not its items'; `[]` after a local's name belongs to its type.
+      "array" -> (names => !names.contains("getName")),
+      "brackets" -> (_ == array),
+      "outside" -> exactly("add"),
+      "library" -> exactly("print", "println")
+    )), Map.empty[String, Set[String]])
   }
 
-  test("a Java receiver chains through method results and element types") {
-    assertEquals(inHasher(s"servers.get(0).$cursor").toSet, Set("getName", "getValue"))
-  }
-
-  test("the name being written after the dot leaves the members offered to the editor to filter") {
-    assert(Set("add", "size").subsetOf(inHasher(s"servers.si$cursor").toSet))
-  }
-
-  test("a Java local declared before the cursor offers its type's members") {
-    assertEquals(inHasher(s"Server<T> first = servers.get(0);\n        first.$cursor").toSet, Set("getName", "getValue"))
-  }
-
-  test("a Java local declared with brackets after its name offers its array's members, not its items'") {
-    val names = inHasher(s"Server<T> all[] = null;\n        all.$cursor").toSet
-    assert(!names.contains("getName") && names == inHasher(s"Server<T>[] all = null;\n        all.$cursor").toSet, names)
-  }
-
-  test("this offers the class's own members, private ones included within it") {
-    val names = inHasher(s"this.$cursor").toSet
-    assert(Set("servers", "count", "add").subsetOf(names), names)
-  }
-
-  test("private members are hidden outside their class") {
-    val text = hasher.replace("BODY", "") + s"\nclass User {\n    void use(Hasher<String> hasher) {\n        hasher.$cursor\n    }\n}\n"
-    assertEquals(offered(Java, text).toSet, Set("add"))
-  }
-
-  test("a class name offers its static members") {
-    assertEquals(inHasher(s"Hasher.$cursor"), Vector("spread"))
-  }
-
-  test("library classes offer the members of their API stubs") {
-    val text = s"class Main {\n    public static void main(String[] args) {\n        System.out.$cursor\n    }\n}\n"
-    assertEquals(offered(Java, text, Set(KnownDependencies.system)).toSet, Set("print", "println"))
-  }
-
-  test("a Python parameter with a type hint offers its class's methods, self excluded from their signatures") {
-    val text =
-      s"""class Server:
-         |    def __init__(self, name: str):
-         |        self.name: str = name
-         |
-         |    def rename(self, name: str) -> None:
-         |        self.name = name
-         |
-         |def show(server: Server):
-         |    server.$cursor
-         |""".stripMargin
-    val state = ProgrammingStateTextBased.single(Python, text.replace(cursor, ""), Set.empty)
-    val found = ProgrammingStateConverter.completions(state, state.modules.head.id, text.indexOf(cursor))
-    assertEquals(found.find(_.name == "rename").map(_.detail), Some("(name: str): None"))
-    assert(found.exists(_.name == "name"), found)
-  }
-
-  test("self offers the attributes a Python class declares") {
-    val text = s"class Box:\n    def __init__(self, size: int):\n        self.size: int = size\n\n    def grow(self):\n        self.$cursor\n"
-    assert(Set("size", "grow").subsetOf(offered(Python, text).toSet))
-  }
-
-  test("a Python list offers the list operations the shared tree has a form for") {
-    val names = offered(Python, s"def total(values: list[int]):\n    values.$cursor\n")
-    assert(Set("append", "pop").subsetOf(names.toSet), names)
-  }
-
-  test("a library module offers its functions") {
-    assert(offered(Python, s"import math\n\nmath.$cursor\n", Set(KnownDependencies.squareRoot)).contains("sqrt"))
-  }
-
-  test("a receiver whose type is not declared offers nothing") {
-    assertEquals(offered(Python, s"def show(server):\n    server.$cursor\n"), Vector.empty)
-  }
-
-  test("text that is no receiver and a dot offers nothing") {
-    assertEquals(inHasher(s"count + $cursor"), Vector.empty)
+  test("each kind of Python receiver offers the members of its declared type") {
+    val program =
+      """import math
+        |
+        |class Server:
+        |    def __init__(self, name: str):
+        |        self.name: str = name
+        |
+        |    def rename(self, name: str) -> None:
+        |        self.«self»name = name
+        |
+        |def show(server: Server, values: list[int], other):
+        |    server.«hinted»rename("x")
+        |    values.«list»append(1)
+        |    root = math.«module»sqrt(2)
+        |    other.«untyped»rename("y")
+        |""".stripMargin
+    val found = offered(Python, program, Set(KnownDependencies.squareRoot))
+    assertEquals(failing(found, Map(
+      "self" -> including("name", "rename"),
+      "hinted" -> including("name", "rename"),
+      "list" -> including("append", "pop"),
+      "module" -> including("sqrt"),
+      "untyped" -> exactly()
+    )), Map.empty[String, Set[String]])
+    // A method's signature leaves out self.
+    assertEquals(found("hinted").find(_.name == "rename").map(_.detail), Some("(name: str): None"))
   }
 }

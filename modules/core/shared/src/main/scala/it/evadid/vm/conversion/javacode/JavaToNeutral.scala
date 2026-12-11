@@ -146,9 +146,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     * without a shared form (`unsupported`, with the reason): a local hiding a module field, the program's arguments.
     * Their declarations and uses become unsupported parts.
     *
-    * Which declarations are in scope where follows Java's rules, read from [[JavaLocals]]; the lowering adds its own
-    * policies: the variables of loose code are the module's, which its methods see (as in JShell), and a local hiding a
-    * module field is unsupported.
+    * Which declarations a construct brings into scope follows Java's rules, read from [[JavaLocals]] (which also says
+    * why this walk is not that one's). The lowering adds its own policies: the variables of loose code are the module's,
+    * which its methods see (as in JShell); a local hiding a module field is unsupported, unless it is a parameter or a
+    * counting loop's counter ([[seeing]]).
     */
   private final case class Scope(owner: Option[Owner], locals: Map[String, JavaVariableDeclaration[Adjusted]], reassigned: Set[String] = Set.empty,
       unsupported: Map[String, String] = Map.empty) {
