@@ -169,9 +169,9 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   loop variable is used after the loop, Java copies a fresh counter into it (`for (int j2 = 0; …) { j = j2; … }`), which
   reads back as the loop over `j` (`CountingLoopSpec`). The shared tree keeps a loop's last value, not its form of bound:
   Java writes the usual form (`i < n`, `i < 10` from 0, `i <= 10` from 1, `i >= 0` down; `JavaCountingLoops.exclusive`),
-  and its reader reports a loop written back otherwise (`java-counting-loop-bound`). Likewise a whole number in a
-  `double` variable or result is written without its cast, as Java widens it there (`JavaImplicitWidening`;
-  `java-widening-cast-left-out`).
+  and binding, which knows the types, reports a loop written back otherwise (`java-counting-loop-bound`; the reader
+  keeps the head as written in `NeutralCountingHead`). Likewise a whole number in a `double` variable or result is
+  written without its cast, as Java widens it there (`JavaImplicitWidening`; `java-widening-cast-left-out`).
 - **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
   `Object`). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
@@ -255,13 +255,14 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-text-comparisons-to-operators`, `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out` | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
-| All | Shared tree (binding) | `whole-literal-to-decimal-literal`: a whole-number literal where a decimal is expected becomes a decimal literal (`3` → `3.0`) | yes |
+| All | Shared tree (binding) | `whole-literal-to-decimal-literal`: a whole-number literal where a decimal is expected becomes a decimal literal (`3` → `3.0`); `conversion-to-own-type-left-out`: a conversion to the type a value has is left out (`float(d)` of a decimal → `d`) | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or

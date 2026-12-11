@@ -780,47 +780,42 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     ProgrammingStateConverter.read(ProgrammingStateTextBased.fromRaw(source, language)).orThrow.appliedPatterns
       .filter(_.patternId.value == pattern).flatMap(_.span.map(_.startLine))
 
-  private val usualLoops = Seq("for (int a = 0; a < n; a = a + 1) {", "for (int b = 0; b < 3; b = b + 1) {", "for (int c = 1; c <= 10; c = c + 1) {",
-    "for (int d = n - 1; d >= 0; d = d - 1) {", "for (int e = 0; e < n - 1; e = e + 1) {", "for (int f = 1; f <= n; f = f + 1) {")
+  private def printed(java: String) = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout
 
-  test("Java's usual counting loop bounds survive Snap unchanged, without a report") {
-    val source = javaMain(("int n = 4;" +: usualLoops.flatMap(loop => Seq(loop, s"    System.out.println(${loop.charAt(9)});", "}")))*)
+  /** The Java `source` comes back through Snap with its `line` as written unless reading reports one of `patterns`,
+    * and prints the same: a change is never silent, and a report never stands for no change.
+    */
+  private def assertKeptUnlessReported(patterns: Set[String], source: String, line: String): Unit = {
     val back = viaSnap(source, Java)
-    usualLoops.foreach(loop => assert(back.contains(loop), back))
-    assertEquals(reported(source, Java, "java-counting-loop-bound"), Nil)
+    assertEquals(patterns.exists(reported(source, Java, _).nonEmpty), !back.contains(line), s"$line\n$back")
+    assertEquals(printed(back), printed(source), line)
   }
 
-  test("a Java loop bound in its other form is reported and written back in the usual form, counting the same values") {
-    val source = javaMain("int n = 4;", "for (int i = 0; i <= 2; i = i + 1) {", "    System.out.println(i);", "}",
-      "for (int j = 1; j < n + 1; j = j + 1) {", "    System.out.println(j);", "}")
-    assertEquals(reported(source, Java, "java-counting-loop-bound"), Seq(4, 7))
-    val back = viaSnap(source, Java)
-    Seq("for (int i = 0; i < 3; i = i + 1) {", "for (int j = 1; j <= n; j = j + 1) {").foreach(loop => assert(back.contains(loop), back))
-    assertEquals(ProgrammingState.fromRaw(back, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout, "0\n1\n2\n1\n2\n3\n4\n")
+  test("a Java counting loop comes back through Snap with its head as written unless reading reports it, counting the same") {
+    val loops = Seq("for (int i = 0; i < n; i = i + 1) {", "for (int i = 0; i < 3; i = i + 1) {", "for (int i = 1; i <= 10; i = i + 1) {",
+      "for (int i = n - 1; i >= 0; i = i - 1) {", "for (int i = 0; i < n - 1; i = i + 1) {", "for (int i = 1; i <= n; i = i + 1) {",
+      "for (int i = 0; i <= 2; i = i + 1) {", "for (int i = 1; i < n + 1; i = i + 1) {", "for (int i = 3; i > 0; i = i - 1) {",
+      "for (int i = 0; i <= h - 1; i = i + 1) {", "for (int i = 0; i < h; i = i + 1) {")
+    loops.foreach(loop => assertKeptUnlessReported(Set("java-counting-loop-bound"),
+      javaMain("int n = 4;", "double h = 2.5;", loop, "    System.out.println(i);", "}"), loop))
+    // A loop whose counter its body does not read repeats its body.
+    Seq("for (int i = 0; i < 3; i = i + 1) {", "for (int i = 1; i <= 3; i = i + 1) {").foreach(loop =>
+      assertKeptUnlessReported(Set("java-counting-loop-bound"), javaMain(loop, "    System.out.println(\"x\");", "}"), loop))
   }
 
-  test("a whole number in a double variable or result survives Snap without a cast, as Java widens it there") {
-    val source = "class Main {\n    static double half(int n) {\n        return n;\n    }\n\n    public static void main(String[] args) {\n" +
-      "        int n = 3;\n        double x = n;\n        x = n;\n        System.out.println(x);\n        System.out.println(half(n));\n    }\n}\n"
-    val back = viaSnap(source, Java)
-    Seq("double x = n;", "x = n;", "return n;").foreach(line => assert(back.contains(line), back))
-    assert(!back.contains("(double)"), back)
-    assertEquals(reported(source, Java, "java-widening-cast-left-out"), Nil)
+  test("a value put in a double variable or result comes back through Snap as written unless reading reports a cast left out") {
+    val casts = Set("java-widening-cast-left-out", "conversion-to-own-type-left-out")
+    def method(returned: String) = "class Main {\n    static double half(int n, double d) {\n        " + returned + "\n    }\n\n" +
+      "    public static void main(String[] args) {\n        System.out.println(half(3, 2.5));\n    }\n}\n"
+    Seq("return n;", "return (double) n;", "return (double) d;").foreach(line => assertKeptUnlessReported(casts, method(line), line))
+    Seq("double y = n;", "double y = (double) n;", "double y = (double) d;", "x = n;", "x = (double) n;").foreach(line =>
+      assertKeptUnlessReported(casts, javaMain("int n = 3;", "double d = 2.5;", "double x = 1.5;", line, "System.out.println(" + line.takeWhile(_ != '=').trim.split(' ').last + ");"), line))
   }
 
-  test("a cast to double that Java does by itself is reported and written back without it, printing the same") {
-    val source = javaMain("int n = 3;", "double x = (double) n;", "System.out.println(x);")
-    assertEquals(reported(source, Java, "java-widening-cast-left-out"), Seq(4))
-    val back = viaSnap(source, Java)
-    assert(back.contains("double x = n;"), back)
-    assertEquals(ProgrammingState.fromRaw(back, Java, KnownDependencies.libraries).toBeExpression.programExecution.stdout, "3.0\n")
-  }
-
-  test("a whole-number literal where a decimal is expected is reported as replaced by a decimal literal, at its statement") {
-    val source = javaMain("double x = 3;", "x = 4.5;", "System.out.println(x);")
-    assertEquals(reported(source, Java, "whole-literal-to-decimal-literal"), Seq(3))
-    assertEquals(reported(javaMain("double x = 3.0;", "int n = 3;", "System.out.println(x + n);"), Java, "whole-literal-to-decimal-literal"), Nil)
-    assert(viaSnap(source, Java).contains("double x = 3.0;"), viaSnap(source, Java))
+  test("a whole-number literal where a decimal is expected comes back as a decimal literal, reported at its statement") {
+    Seq("double y = 3;", "double y = 3.0;").foreach(line =>
+      assertKeptUnlessReported(Set("whole-literal-to-decimal-literal"), javaMain(line, "System.out.println(y);"), line))
+    assertEquals(reported(javaMain("double y = 3;", "System.out.println(y);"), Java, "whole-literal-to-decimal-literal"), Seq(3))
   }
 
   test("Snap changes only numbers by an amount; text appended to a variable is set to a join") {

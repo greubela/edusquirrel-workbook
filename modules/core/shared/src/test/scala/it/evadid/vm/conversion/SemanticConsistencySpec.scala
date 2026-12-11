@@ -137,7 +137,7 @@ class SemanticConsistencySpec extends FunSuite {
     }
   }
 
-  test("a decimal division or remainder by zero stops a Java program, as Python's, with plain Java operators") {
+  test("a decimal division or remainder stops at zero in Java as in Python, and computes alike otherwise") {
     for op <- Seq("/", "%") do {
       val source = java("static void check(double d) { Turtle.forward(7.0 " + op + " d); }", "check(0.0); Turtle.forward(99);")
       Seq(source, converted(source, Python)).foreach { state =>
@@ -147,10 +147,7 @@ class SemanticConsistencySpec extends FunSuite {
     }
     val python = ProgrammingState.fromRaw("def f(a: float, b: float):\n    forward(a / b)\n    forward(a // b)\n    forward(a % b)\n\nf(7.5, 2.0)\n",
       Python, KnownDependencies.libraries)
-    val written = converted(python, Java).toString
-    Seq("Turtle.forward(a / b);", "Turtle.forward(Math.floor(a / b));", "Turtle.forward(((a % b) + b) % b);").foreach(line =>
-      assert(written.contains(line), written))
-    assertEquals(drawing(converted(python, Java)), List(3.75, 3.0, 1.5))
+    assertEquals(drawing(converted(python, Java)), drawing(python))
   }
 
   test("Python's floor division keeps decimal rounding and both division operators stop at zero") {

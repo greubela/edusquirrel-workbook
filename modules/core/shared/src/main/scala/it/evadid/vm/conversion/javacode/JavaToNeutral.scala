@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.SourceLines
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
-import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
+import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralCountingHead, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.javacode.JavaCountingLoops.{assigned, mentions}
@@ -502,14 +502,15 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case JavaBinaryOperator.GreaterEqual => E.offset(bound, -1)
       case _ => bound
     }
+    val written = Some(NeutralCountingHead(head.exclusive, head.step, JavaCountingLoops.wholeNumber(head.start).contains(0)))
     copiedCounter(head.counter, loop.body, scope) match {
       // The printer's form of a loop over a variable declared before it, which keeps its last value afterwards.
       case Some((variable, rest)) =>
-        S.countingLoop(variable, expression(head.start, scope), stop, head.step, statements(rest, scope), counterObserved = true)
+        S.countingLoop(variable, expression(head.start, scope), stop, head.step, statements(rest, scope), counterObserved = true, head = written)
       case None =>
         S.countingLoop(head.counter, expression(head.start, scope), stop, head.step,
           block(loop.body, scope.copy(locals = scope.locals.updated(head.counter, head.declaration))),
-          counterObserved = mentions(loop.body, head.counter), typeHint = Some(parsedType(head.declaration.javaType)))
+          counterObserved = mentions(loop.body, head.counter), typeHint = Some(parsedType(head.declaration.javaType)), head = written)
     }
   }
 

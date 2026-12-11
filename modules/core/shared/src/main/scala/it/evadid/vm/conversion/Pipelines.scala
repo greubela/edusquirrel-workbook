@@ -180,7 +180,7 @@ private[conversion] object Pipelines {
       }
       StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
-        program.decimalLiteralReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(PipelineMessage(
+        program.patternReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => PipelineDiagnostic(PipelineMessage(
           s"The program calls $name, which neither it nor its libraries define: the call is kept as written.",
           s"Das Programm ruft $name auf, das weder es selbst noch seine Bibliotheken definieren: Der Aufruf bleibt, wie er geschrieben ist."))))
   })
@@ -232,7 +232,7 @@ private[conversion] object Pipelines {
     */
   def readingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] =
     LayerPatterns.joined(readings.map(_._1).filter(_.language == language).flatMap(_.patterns) :+ NeutralPatterns.patterns :+
-      LayerPatterns(PipelineLayer.BeExpression, Vector(ParsedProgramBuilder.decimalLiteral)))
+      LayerPatterns(PipelineLayer.BeExpression, ParsedProgramBuilder.patterns(language)))
 
   /** The frontends that read a program's modules, each with its route to the neutral layer. */
   private val readings: Vector[(LanguageFrontend, SyncPipeline[Vector[TextBasedProgramModule], NeutralProgram])] =

@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
-import it.evadid.vm.conversion.javacode.BeToJava
+import it.evadid.vm.conversion.javacode.{BeToJava, JavaCountingLoops, JavaImplicitWidening}
 import it.evadid.vm.conversion.pythoncode.BeToPython
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -159,21 +159,25 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       test <- expression(condition)
       repeated <- body(loopBody)
     } yield BeWhile(BeSequence.conditionalBody(List(test)), repeated)
-    case S.Repeat(times, loopBody, _) => for {
+    case S.Repeat(times, loopBody, _, head) => for {
       count <- expression(times)
       repeated <- body(loopBody)
-    } yield BeRepeatNr(count, repeated)
-    case S.For(variable, start, end, loopBody, direction, typeHint, _) => for {
+      loop = BeRepeatNr(count, repeated)
+      _ <- headReported(head, loop)
+    } yield loop
+    case S.For(variable, start, end, loopBody, direction, typeHint, _, head) => for {
       first <- expression(start)
       last <- expression(end)
       // The variable of the loop's own scope; a new one has the declared type, else Python's `range` counts with whole numbers.
       counter <- ParseStep(_.localVariable(variable, typeHint.fold(BeDataType.Int)(dataType)))
       repeated <- body(loopBody)
-    } yield BeFor(counter, first, last, repeated, direction match {
-      case NeutralCountDirection.Up => BeFor.Direction.Up
-      case NeutralCountDirection.Down => BeFor.Direction.Down
-      case NeutralCountDirection.Either => BeFor.Direction.Either
-    })
+      loop = BeFor(counter, first, last, repeated, direction match {
+        case NeutralCountDirection.Up => BeFor.Direction.Up
+        case NeutralCountDirection.Down => BeFor.Direction.Down
+        case NeutralCountDirection.Either => BeFor.Direction.Either
+      })
+      _ <- headReported(head, loop)
+    } yield loop
     case S.ForEach(variable, collection, loopBody, origin) => expression(collection).flatMap { items =>
       BeForEach.itemType(items.staticInformationExpression.staticType) match {
         // The variable of the loop's own scope, else a new one of the items' type.
@@ -192,7 +196,11 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
           else s"for $variable in ${describe(collection)}:", Some(language), "Only lists, sets and dictionaries can be iterated."), origin)
       }
     }
-    case S.Return(value, _) => ParseStep.traverse(value.toList)(expression).map(values => BeReturn(values.headOption))
+    case S.Return(value, _) => for {
+      values <- ParseStep.traverse(value.toList)(expression)
+      result <- ParseStep.inspect(_.result)
+      _ <- ParseStep.traverse(values)(returned => result.fold(ParseStep.pure(()))(castReported(returned, _)))
+    } yield BeReturn(values.headOption)
     case S.Evaluate(value, _) => expression(value)
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
@@ -209,18 +217,19 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
           !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
           !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
         ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
-      else coerced(built, variable.variableType).map(BeAssignVariable(variable, _))
+      else castReported(built, variable.variableType).flatMap(_ => coerced(built, variable.variableType)).map(BeAssignVariable(variable, _))
     }
 
   /** Parameters and locals live in the function's own scope; its signature is known to its body for recursion. */
   private def buildFunction(definition: S.FunctionDef): ParseStep[BeDefineFunction] = for {
-    _ <- ParseStep.update(_.pushScope)
+    outer <- ParseStep.inspect(_.result)
+    _ <- ParseStep.update(_.pushScope.copy(result = result(definition.returnType).map(_.variableType)))
     parameters <- ParseStep.traverse(definition.parameters)(defineParameter)
     signature = BeDefineFunction(parameters, result(definition.returnType), BeExpression.pass,
       BeDefineFunction.functionInfo(BeEntityName.fromCodeString(definition.name)))
     _ <- ParseStep.update(_.declareFunction(definition.name, signature))
     built <- body(definition.body).map(code => signature.copy(body = code))
-    _ <- ParseStep.update(_.popScope.registerFunction(definition.name, built)
+    _ <- ParseStep.update(_.popScope.copy(result = outer).registerFunction(definition.name, built)
       .withSources(sources => definition.origin.fold(sources)(sources.function(_, built))))
   } yield built
 
@@ -300,7 +309,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     val owner = signatures.copy(methods = Nil)
     val classContext = context.child().registerClass(definition.name, signatures)
     val (methods, sources) = definition.methods.foldLeft((Vector.empty[BeDefineFunction], fieldSources)) { case ((done, sources), method) =>
-      val methodContext = withParameters(classContext.child(Option.when(kind(method) != StaticMethod)(owner)).withSources(_ => sources), method.parameters)
+      val methodContext = withParameters(classContext.child(Option.when(kind(method) != StaticMethod)(owner)).withSources(_ => sources)
+        .copy(result = result(method.returnType).map(_.variableType)), method.parameters)
       val (code, after) = body(method.body).run(methodContext)
       val built = methodSignature(owner, method).copy(body = code)
       (done :+ built, method.origin.fold(after.sources)(after.sources.function(_, built)))
@@ -325,7 +335,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     } yield ListFunctionality.filled(length, value, element)
     case (set: E.SetOf, SetType(element)) if set.element.isEmpty => arguments(set.items).map(SetFunctionality.of(_, element))
     case (dict: E.DictOf, DictType(key, value)) if dict.types.isEmpty => entries(dict.entries).map(DictFunctionality.of(_, key, value))
-    case _ => expression(parsed).flatMap(coerced(_, expected))
+    case _ => expression(parsed).flatMap(value => castReported(value, expected).flatMap(_ => coerced(value, expected)))
   }
 
   /** Calls and member reads, bound to their definitions. */
@@ -334,6 +344,21 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   /** How the language names the current object. */
   private val selfKeyword: String = if language == Java then "this" else "self"
 
+  /** `pattern` applied to the statement being built, which locates it ([[ParsedSources.applying]]). */
+  private def applying(pattern: PatternInfo): ParseStep[Unit] = ParseStep.update(_.withSources(_.applying(pattern)))
+
+  /** Reports a Java cast to a decimal that Java's writer leaves out where `value` is taken as a `wanted` value (a
+    * variable's value, a function's result; [[JavaImplicitWidening.castLeftOut]]).
+    */
+  private def castReported(value: BeExpression, wanted: BeDataType): ParseStep[Unit] =
+    if language == Java && JavaImplicitWidening.castLeftOut(value, wanted) then applying(JavaImplicitWidening.castDropped) else ParseStep.pure(())
+
+  /** Reports a Java counting loop, read with `head`, that Java's writer writes with another head
+    * ([[JavaCountingLoops.writtenOtherwise]]).
+    */
+  private def headReported(head: Option[NeutralCountingHead], loop: BeExpression): ParseStep[Unit] =
+    if language == Java && head.exists(JavaCountingLoops.writtenOtherwise(_, loop)) then applying(JavaCountingLoops.boundRewritten) else ParseStep.pure(())
+
   /** A numeric slot keeps its decimal type even when its value is a whole number: a whole-number literal becomes a
     * decimal literal (`3` → `3.0`, recorded for [[ParsedProgramBuilder.decimalLiteral]]), another whole number is
     * converted (`float(n)`).
@@ -341,7 +366,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   private def coerced(value: BeExpression, expected: BeDataType): ParseStep[BeExpression] =
     if expected == BeDataType.Numeric && value.staticInformationExpression.staticType == BeDataType.Int then value match {
       case BeUseValue(BeDataValueLiteral(raw), _) =>
-        ParseStep(context => (BeUseValue(BeDataValueLiteral(raw + ".0"), None), context.withSources(_.decimalLiteral)))
+        applying(ParsedProgramBuilder.decimalLiteral).map(_ => BeUseValue(BeDataValueLiteral(raw + ".0"), None))
       case _ =>
         val function = CoreLibrary.builtinFunctionsByName("float")
         ParseStep.pure(BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> value)))
@@ -635,7 +660,7 @@ private[conversion] object ParsedProgramBuilder {
       missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String]) {
     /** The program the statements start, with what binding recorded. */
     def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions,
-      context.sources.decimalLiterals.map(Some(_)) ++ Vector.fill(context.sources.unlocatedDecimalLiterals)(None))
+      context.sources.applied.map((pattern, span) => pattern -> Some(span)) ++ context.sources.pending.map(_ -> None))
   }
 
   /** What binding gives the pipeline: the program, where its bound parts come from, which function each source function
@@ -643,16 +668,30 @@ private[conversion] object ParsedProgramBuilder {
     */
   final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
       sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String],
-      decimalLiterals: Vector[Option[SourceSpan]]) {
-    /** The reports of [[decimalLiteral]], at the statements where binding replaced a literal (unlocated where it knows none). */
-    def decimalLiteralReports: Vector[PipelineDiagnostic] = decimalLiterals.map(_.fold(AppliedPattern.unlocated(decimalLiteral, decimalLiteral.description))(span =>
-      AppliedPattern.diagnostic(decimalLiteral, PipelineLocation(None, span))))
+      applied: Vector[(PatternInfo, Option[SourceSpan])]) {
+    /** The reports of the patterns binding applied ([[patterns]]), at the statements they changed (unlocated where it knows none). */
+    def patternReports: Vector[PipelineDiagnostic] = applied.map((pattern, span) =>
+      span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, PipelineLocation(None, at))))
   }
+
+  /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]]; for Java the forms its writer
+    * writes otherwise, as binding knows the types they depend on (loop heads, `JavaCountingLoops.writtenOtherwise`; widening
+    * casts, `JavaImplicitWidening.castLeftOut`).
+    */
+  def patterns(language: ProgrammingLanguage): Vector[PatternInfo] =
+    Vector(decimalLiteral, sameTypeConversion) ++ (if language == Java then Vector(JavaCountingLoops.boundRewritten, JavaImplicitWidening.castDropped) else Vector.empty)
 
   /** Relevant: written back, `double x = 3` reads `double x = 3.0` and Python's `x: float = 3` reads `x: float = 3.0`.
     * Binding replaces a whole-number literal where a decimal is expected (a decimal variable's value, a decimal
     * parameter's argument, a power's operand) by the decimal literal, as the value is a decimal from then on.
     */
+  /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n`. Binding
+    * leaves out a conversion of a value to the type it has, as it changes nothing.
+    */
+  val sameTypeConversion: PatternInfo = PatternInfo("conversion-to-own-type-left-out", relevant = true,
+    "A conversion of a value to the type it already has is left out: float(d) of a decimal d becomes d.",
+    "Eine Umwandlung eines Werts in den Typ, den er schon hat, entfällt: Aus float(d) einer Dezimalzahl d wird d.")
+
   val decimalLiteral: PatternInfo = PatternInfo("whole-literal-to-decimal-literal", relevant = true,
     "A whole-number literal where a decimal is expected is replaced by a decimal literal: 3 becomes 3.0.",
     "Ein ganzzahliges Literal, wo eine Dezimalzahl erwartet wird, wird durch ein Dezimalliteral ersetzt: Aus 3 wird 3.0.")

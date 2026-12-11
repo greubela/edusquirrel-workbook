@@ -1,14 +1,16 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
-import it.evadid.vm.conversion.layer.{GenericAstElement, PipelineLocation, PipelineMessage, Program, SameTypePattern}
-import it.evadid.vm.conversion.layer.Phase.Normalized
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.{BeFor, BeRepeatNr}
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
+import it.evadid.vm.conversion.layer.{GenericAstElement, PatternInfo}
+import it.evadid.vm.conversion.neutral.NeutralCountingHead
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
 /** Java's counting loops, `for (int i = start; i < limit; i = i + 1)` once [[NormalizeJava]] has written out `i++`:
-  * which loops the reader counts ([[header]]), how the writer bounds a loop ([[exclusive]]), and where reading and
-  * writing differ ([[CountingLoopBounds]]). The shared tree counts to an inclusive end, so Java's two forms of a bound
-  * (`i < 10`, `i <= 9`) read alike and are written in one.
+  * which loops the reader counts ([[header]]), how the writer bounds a loop ([[writtenExclusive]]), and where reading
+  * and writing differ ([[writtenOtherwise]], reported by binding with the reader's head). The shared tree counts to an
+  * inclusive end, so Java's two forms of a bound (`i < 10`, `i <= 9`) read alike and are written in one.
   */
 private[conversion] object JavaCountingLoops {
   /** A counting loop's head: the counter's declaration and start, the comparison with its limit and the whole-number step. */
@@ -41,33 +43,71 @@ private[conversion] object JavaCountingLoops {
     case _ => None
   }
 
-  /** The shape of a loop's last value: a whole number, an expression with a whole number added (`n - 1` adds -1), or
-    * another expression.
+  /** Relevant: written back, `i <= 9` reads `i < 10`. Reported by binding ([[writtenOtherwise]]), which knows the types. */
+  val boundRewritten: PatternInfo = PatternInfo("java-counting-loop-bound", relevant = true,
+    "A counting loop keeps the values it counts, not the form of its head: Java writes it back in its usual form (i <= 9 as i < 10, i < n + 1 as i <= n).",
+    "Eine Zählschleife behält die Werte, die sie zählt, nicht die Form ihres Kopfes: Java schreibt sie in ihrer üblichen Form zurück (i <= 9 als i < 10, i < n + 1 als i <= n).")
+
+  /** The shape of a loop's last value: a whole number, a whole-number expression `base` with a whole number added
+    * (`n - 1` adds -1), or another expression.
     */
   enum EndShape {
     case Whole(value: Int)
-    case Offset(amount: Int)
+    case Offset(base: BeExpression, amount: Int)
     case Other
-
-    /** This end moved by `amount`, folded as the shared tree folds it (`n + 1` moved by -1 is `n`). */
-    def moved(amount: Int): EndShape = this match {
-      case Whole(value) => Whole(value + amount)
-      case Offset(added) => if added + amount == 0 then Other else Offset(added + amount)
-      case Other => if amount == 0 then Other else Offset(amount)
-    }
   }
 
-  /** Whether Java writes a loop over a whole-number counter to a last value of `shape` with the bound one step past it
-    * (`i < stop`, `i > stop` down) rather than with the last value (`i <= end`, `i >= end`). As Java usually counts: up
-    * from 0 below a whole number (`i < 10`), and below or above an expression that then adds less (`i < n` for the last
-    * value n - 1, `i > n` down for n + 1); otherwise to the last value (`i <= 10` from 1, `i <= n`, `i >= 0`). A decimal
-    * counter is always written to its last value, as the two forms differ for it.
+  /** A whole-number literal of the shared tree, possibly negated. */
+  private def wholeValue(value: BeExpression): Option[Int] = value match {
+    case BeUseValue(BeDataValueLiteral(raw), _) => raw.toIntOption
+    case call: BeFunctionCall if operator(call).contains("-") && call.arguments.size == 1 => wholeValue(call.arguments.head).map(-_)
+    case _ => None
+  }
+
+  private def operator(call: BeFunctionCall): Option[String] =
+    Option.when(call.isOperator)(call.funcDef.functionTypeInfo.displayName.universalInterpretation())
+
+  def endShape(end: BeExpression): EndShape = (wholeValue(end), end) match {
+    case (Some(value), _) => EndShape.Whole(value)
+    case (_, call: BeFunctionCall) if call.arguments.size == 2 && call.arguments.head.staticInformationExpression.staticType == BeDataType.Int =>
+      (operator(call), wholeValue(call.arguments(1))) match {
+        case (Some("+"), Some(amount)) => EndShape.Offset(call.arguments.head, amount)
+        case (Some("-"), Some(amount)) => EndShape.Offset(call.arguments.head, -amount)
+        case _ => EndShape.Other
+      }
+    case _ => EndShape.Other
+  }
+
+  /** Whether Java writes `loop` counting down: Snap's two-way `for` can only be decided for whole-number bounds; with
+    * computed bounds it counts up.
     */
-  def exclusive(shape: EndShape, up: Boolean, fromZero: Boolean, wholeCounter: Boolean): Boolean = wholeCounter && (shape match {
-    case EndShape.Whole(_) => up && fromZero
-    case EndShape.Offset(amount) => if up then amount < 0 else amount > 0
+  def down(loop: BeFor): Boolean = loop.direction match {
+    case BeFor.Direction.Up => false
+    case BeFor.Direction.Down => true
+    case BeFor.Direction.Either => wholeValue(loop.start).zip(wholeValue(loop.end)).exists(_ > _)
+  }
+
+  /** Whether Java writes `loop` with the bound one step past its last value (`i < stop`, `i > stop` down) rather than
+    * with the last value (`i <= end`, `i >= end`). As Java usually counts: up from 0 below a whole number (`i < 10`), and
+    * below or above an expression that then adds less (`i < n` for the last value n - 1, `i > n` down for n + 1);
+    * otherwise to the last value (`i <= 10` from 1, `i <= n`, `i >= 0`). A decimal counter is always written to its
+    * last value, as the two forms differ for it.
+    */
+  def writtenExclusive(loop: BeFor): Boolean = loop.variable.variableType == BeDataType.Int && (endShape(loop.end) match {
+    case EndShape.Whole(_) => !down(loop) && wholeValue(loop.start).contains(0)
+    case EndShape.Offset(_, amount) => if down(loop) then amount > 0 else amount < 0
     case EndShape.Other => false
   })
+
+  /** Whether Java writes the loop `bound` from a head written as `head` otherwise: a counting loop with the other form
+    * of bound ([[writtenExclusive]]), a repetition (whose counter its body does not read) other than from 0 below the
+    * number of passes by 1.
+    */
+  def writtenOtherwise(head: NeutralCountingHead, bound: BeExpression): Boolean = bound match {
+    case _: BeRepeatNr => !(head.step == 1 && head.fromZero && head.exclusive)
+    case loop: BeFor => head.exclusive != writtenExclusive(loop)
+    case _ => false
+  }
 
   /** The value of a whole-number literal, possibly negated or parenthesized. */
   def wholeNumber(value: JavaExpression[?]): Option[Int] = value match {
@@ -76,15 +116,6 @@ private[conversion] object JavaCountingLoops {
     case JavaUnary(_, JavaUnaryOperator.Plus, operand) => wholeNumber(operand)
     case JavaParenthesized(_, inner) => wholeNumber(inner)
     case _ => None
-  }
-
-  /** The shape of `limit` as written. */
-  def shape(limit: JavaExpression[?]): EndShape = (limit, wholeNumber(limit)) match {
-    case (_, Some(value)) => EndShape.Whole(value)
-    case (JavaParenthesized(_, inner), _) => shape(inner)
-    case (JavaBinary(_, _, operator @ (JavaBinaryOperator.Plus | JavaBinaryOperator.Minus), JavaLiteral(_, JavaLiteralKind.Integer, raw)), _)
-        if raw.toIntOption.nonEmpty => EndShape.Offset(if operator == JavaBinaryOperator.Plus then raw.toInt else -raw.toInt)
-    case _ => EndShape.Other
   }
 
   def mentions(node: GenericAstElement, name: String): Boolean = node.subtree.exists {
@@ -109,42 +140,4 @@ private[conversion] object JavaCountingLoops {
     case JavaUpdate(_, target, _, _) => assignedName(target)
     case _ => None
   }.toSet
-
-  /** Whether Java writes `loop` back with another head: the shared tree keeps a loop's last value, not its form of bound
-    * ([[exclusive]]), and repeats a loop whose counter its body does not read ([[it.evadid.vm.conversion.neutral.NeutralStatement.countingLoop]]),
-    * which Java writes counting from 0 below the number of passes. Steps other than ±1 become while loops, not
-    * considered here. An expression's whole-number type is not known here: a limit `n - 1` counts as whole.
-    */
-  def writtenOtherwise[P](loop: JavaFor[P]): Boolean = header(loop).exists { head =>
-    val fromZero = wholeNumber(head.start).contains(0)
-    val end = if head.exclusive then shape(head.limit).moved(-head.step) else shape(head.limit)
-    val passesKnown = wholeNumber(head.start).nonEmpty && end.isInstanceOf[EndShape.Whole]
-    val repeated = !mentions(loop.body, head.counter) && (passesKnown || (head.step == 1 && fromZero))
-    if repeated then !(head.step == 1 && fromZero && head.comparison == JavaBinaryOperator.Less)
-    else head.step.abs == 1 &&
-      head.exclusive != exclusive(end, head.up, fromZero, JavaNumericWidths.isIntegral(head.declaration.javaType))
-  }
-}
-
-/** Reports the counting loops Java writes back with another head ([[JavaCountingLoops.writtenOtherwise]]): `i <= 9`
-  * as `i < 10`, `i < n + 1` as `i <= n`, a loop whose counter its body does not read from 0. Relevant: written back.
-  * The tree stays as it is; the reader reads both forms alike.
-  */
-private[conversion] object CountingLoopBounds extends SameTypePattern[Program[JavaCompilationUnit[Normalized]]] {
-  override val id = "java-counting-loop-bound"
-  override val relevant = true
-  override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
-    "A counting loop keeps its last value, not the form of its bound: Java writes it back in its usual form (i <= 9 as i < 10, i < n + 1 as i <= n).",
-    "Eine Zählschleife behält ihren letzten Wert, nicht die Form ihrer Grenze: Java schreibt sie in ihrer üblichen Form zurück (i <= 9 als i < 10, i < n + 1 als i <= n).")
-
-  private def loops(ast: Program[JavaCompilationUnit[Normalized]]): Seq[JavaFor[Normalized]] = ast.subtree.collect {
-    case loop: JavaFor[Normalized] @unchecked if JavaCountingLoops.writtenOtherwise(loop) => loop
-  }.toSeq
-
-  override def matchesPattern(ast: Program[JavaCompilationUnit[Normalized]]): Boolean = loops(ast).nonEmpty
-
-  override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] = in
-
-  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[PipelineLocation] =
-    loops(ast).map(loop => PipelineLocation.of(loop.origin))
 }

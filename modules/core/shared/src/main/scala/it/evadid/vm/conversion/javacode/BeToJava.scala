@@ -327,36 +327,17 @@ private[vm] object BeToJava {
       case _ => node(condition, scope)._1.replaceAll("\n", "").stripSuffix(";")
     }
 
-    /** Whether a counting loop counts down. Snap's two-way `for` can only be decided for literal bounds; with computed
-      * bounds it counts up.
+    /** The bound one `step` past the last value `end`, written, where Java writes it ([[JavaCountingLoops.writtenExclusive]]):
+      * after a whole number, or after a whole-number expression with a whole number added (`n - 1` past by 1 is `n`).
       */
-    private def countsDown(start: String, end: String, direction: BeFor.Direction): Boolean = direction match {
-      case BeFor.Direction.Up => false
-      case BeFor.Direction.Down => true
-      case BeFor.Direction.Either => start.toIntOption.zip(end.toIntOption).exists(_ > _)
+    private def boundPast(end: BeExpression, step: Int, scope: JavaScope): String = JavaCountingLoops.endShape(end) match {
+      case JavaCountingLoops.EndShape.Whole(value) => (value + step).toString
+      case JavaCountingLoops.EndShape.Offset(base, amount) =>
+        val written = value(base, scope).replaceAll("\n", "").trim
+        val past = amount + step
+        if past == 0 then written else if past > 0 then s"$written + $past" else s"$written - ${-past}"
+      case JavaCountingLoops.EndShape.Other => value(end, scope)
     }
-
-    /** The shape of a loop's last value `end` (written `endText`) and the bound one `step` past it, written: a whole
-      * number, or a whole-number expression with a whole number added, moved as the shared tree folds it
-      * ([[JavaCountingLoops.EndShape.moved]]; `n - 1` past by 1 is `n`).
-      */
-    private def boundPast(end: BeExpression, endText: String, step: Int, scope: JavaScope): (JavaCountingLoops.EndShape, String) =
-      (endText.toIntOption, end) match {
-        case (Some(value), _) => JavaCountingLoops.EndShape.Whole(value) -> (value + step).toString
-        case (_, call: BeFunctionCall) if call.isOperator && call.arguments.size == 2 &&
-            call.arguments.head.staticInformationExpression.staticType == BeDataType.Int =>
-          val added = (call.funcDef.functionTypeInfo.displayName.universalInterpretation(), call.arguments(1)) match {
-            case ("+", BeUseValue(BeDataValueLiteral(raw), _)) => raw.toIntOption
-            case ("-", BeUseValue(BeDataValueLiteral(raw), _)) => raw.toIntOption.map(-_)
-            case _ => None
-          }
-          added.fold(JavaCountingLoops.EndShape.Other -> "") { amount =>
-            val base = value(call.arguments.head, scope).replaceAll("\n", "").trim
-            val past = amount + step
-            JavaCountingLoops.EndShape.Offset(amount) -> (if past == 0 then base else if past > 0 then s"$base + $past" else s"$base - ${-past}")
-          }
-        case _ => JavaCountingLoops.EndShape.Other -> ""
-      }
 
     /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
       * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
@@ -367,11 +348,10 @@ private[vm] object BeToJava {
       val name = javaName(loop.variable)
       val start = value(loop.start, scope).replaceAll("\n", "").trim
       val end = value(loop.end, scope).replaceAll("\n", "").trim
-      val down = countsDown(start, end, loop.direction)
+      val down = JavaCountingLoops.down(loop)
       val step = if down then -1 else 1
       def range(counterType: String, counter: String, body: BeSequence): (String, JavaScope) = {
-        val (shape, past) = boundPast(loop.end, end, step, scope)
-        val bound = if JavaCountingLoops.exclusive(shape, !down, start == "0", counterType == "int") then (if down then s"> $past" else s"< $past")
+        val bound = if JavaCountingLoops.writtenExclusive(loop) then (if down then s"> ${boundPast(loop.end, step, scope)}" else s"< ${boundPast(loop.end, step, scope)}")
           else if down then s">= $end" else s"<= $end"
         block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, scope)
       }

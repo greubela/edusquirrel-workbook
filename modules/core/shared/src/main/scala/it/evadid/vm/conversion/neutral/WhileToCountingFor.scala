@@ -103,7 +103,7 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
   private def assigned(statement: NeutralStatement): Seq[String] = (statement match {
     case S.Assign(name, _, _, _) => Seq(name)
     case S.Declare(name, _, _, _) => Seq(name)
-    case S.For(variable, _, _, _, _, _, _) => Seq(variable)
+    case S.For(variable, _, _, _, _, _, _, _) => Seq(variable)
     case S.ForEach(variable, _, _, _) => Seq(variable)
     case _ => Nil
   }) ++ statement.children.collect { case nested: NeutralStatement => nested }.flatMap(assigned)

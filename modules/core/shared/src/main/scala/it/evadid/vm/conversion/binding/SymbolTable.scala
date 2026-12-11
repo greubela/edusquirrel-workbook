@@ -10,7 +10,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.SystemFunctionality
-import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
+import it.evadid.vm.conversion.layer.{PatternInfo, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 
@@ -112,6 +112,7 @@ private[conversion] object SymbolTable {
     * @param sources               where built definitions and placeholders came from in the source
     * @param overloaded            declared functions of one name and several numbers of parameters: a call binds to the
     *                              one of its number of arguments ([[resolveFunction]])
+    * @param result                the type the function whose body is read returns, if any
     */
   final case class ParseContext(
       structures: CurrentlyKnownStructures,
@@ -125,7 +126,8 @@ private[conversion] object SymbolTable {
       dependencies: Set[BeDependency],
       sources: ParsedSources,
       readsSnap: Boolean = false,
-      overloaded: Set[String] = Set.empty) {
+      overloaded: Set[String] = Set.empty,
+      result: Option[BeDataType] = None) {
 
     /** A fresh context on what this one knows so far, with the same declared names, dependencies and recorded
       * sources, e.g. for a class or method body.
@@ -363,28 +365,27 @@ private[conversion] object SymbolTable {
     * of their declaration; placeholders, unsupported or unreadable code, and each statement and field value read from a
     * text, by identity, for located diagnostics and notes), and the libraries the program calls without depending on them
     * (their calls are part of its unknown dependency), the functions it calls that neither it nor a library defines, and
-    * the statements in which a whole-number literal became a decimal literal (those not yet or never located counted).
+    * the patterns binding applied, at the statements they changed (`pending` until that statement is built; those never
+    * located stay there).
     */
   final case class ParsedSources(functions: Map[SourceSpan, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], SourceSpan],
       missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty,
-      decimalLiterals: Vector[SourceSpan] = Vector.empty, unlocatedDecimalLiterals: Int = 0) {
+      applied: Vector[(PatternInfo, SourceSpan)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
     /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
       * locates it where reading knows one (a placeholder the statement is need not be another warning).
       */
     def statement(value: BeExpression, origin: SourceSpan): ParsedSources = {
-      val located = copy(decimalLiterals = decimalLiterals ++ Vector.fill(unlocatedDecimalLiterals)(origin), unlocatedDecimalLiterals = 0)
+      val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty)
       value match {
         case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => located
         case _ if origins.contains(SourceIdentity(value)) => located
         case _ => located.origin(value, origin)
       }
     }
-    /** A whole-number literal written as a decimal literal ([[it.evadid.vm.conversion.binding.ParsedProgramBuilder.decimalLiteral]]),
-      * located at the statement it is part of once that has been built ([[statement]]).
-      */
-    def decimalLiteral: ParsedSources = copy(unlocatedDecimalLiterals = unlocatedDecimalLiterals + 1)
+    /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */
+    def applying(pattern: PatternInfo): ParsedSources = copy(pending = pending :+ pattern)
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
     def undefined(function: String): ParsedSources =
       if undefinedFunctions.contains(function) then this else copy(undefinedFunctions = undefinedFunctions :+ function)

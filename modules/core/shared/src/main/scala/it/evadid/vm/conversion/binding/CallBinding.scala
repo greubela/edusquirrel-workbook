@@ -202,7 +202,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
       builtinStep(name, arguments)(coerced(value, BeDataType.Numeric))
     case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int ||
         name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric =>
-      builtin(name, arguments)(value)
+      builtinStep(name, arguments)(ParseStep.update(_.withSources(_.applying(ParsedProgramBuilder.sameTypeConversion))).map(_ => value))
     case List(list, item) if name == "index_of" && language == Python =>
       builtin(name, arguments)(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)"))
     case List(text) if name == "len" && language == Python && text.staticInformationExpression.staticType == BeDataType.String =>

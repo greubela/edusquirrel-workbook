@@ -160,8 +160,11 @@ private[conversion] object NeutralStatement {
   /** A while loop; `origin` is where a loop written as `while` stands in its source (a lowered `for` loop has none). */
   final case class While(condition: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None) extends NeutralStatement
 
-  /** A counting loop whose counter is not observable; `times` is any numeric expression. */
-  final case class Repeat(times: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None) extends NeutralStatement
+  /** A counting loop whose counter is not observable; `times` is any numeric expression. `head` is how the source's
+    * counting loop was written, where it had one ([[countingLoop]]).
+    */
+  final case class Repeat(times: NeutralExpression, body: Seq[NeutralStatement], origin: Option[SourceSpan] = None,
+      head: Option[NeutralCountingHead] = None) extends NeutralStatement
 
   /** A counting loop with an inclusive end that counts by one in its `direction`: `Up` and `Down` make no pass when
     * the bounds point the other way, like Python's `range` and Java's counting `for`; `Either` counts towards the end,
@@ -170,8 +173,8 @@ private[conversion] object NeutralStatement {
     * `for (double d = 0; …)`), else with a new `int` one, as Python's `range` counts with whole numbers.
     */
   final case class For(variable: String, start: NeutralExpression, endInclusive: NeutralExpression, body: Seq[NeutralStatement],
-      direction: NeutralCountDirection = NeutralCountDirection.Up, typeHint: Option[NeutralType] = None, origin: Option[SourceSpan] = None)
-      extends NeutralStatement
+      direction: NeutralCountDirection = NeutralCountDirection.Up, typeHint: Option[NeutralType] = None, origin: Option[SourceSpan] = None,
+      head: Option[NeutralCountingHead] = None) extends NeutralStatement
 
   /** A loop that runs `update` after each pass, as Java's general `for` and Python's stepped `range`:
     * the initialisation, then a while loop whose body ends with the update. The shared tree has no
@@ -189,21 +192,23 @@ private[conversion] object NeutralStatement {
     *  - otherwise the counter's initialisation and a while loop that ends with the step.
     *
     * The caller decides whether the counter is observed: Java counters live only in the loop, while
-    * a Python counter remains visible after it.
+    * a Python counter remains visible after it. A language whose writer writes a loop's head in one of several forms
+    * (Java) gives the `head` as written, which the loop keeps.
     */
   def countingLoop(variable: String, start: NeutralExpression, stop: NeutralExpression, step: Int,
-      body: Seq[NeutralStatement], counterObserved: Boolean, typeHint: Option[NeutralType] = None): Seq[NeutralStatement] = {
+      body: Seq[NeutralStatement], counterObserved: Boolean, typeHint: Option[NeutralType] = None,
+      head: Option[NeutralCountingHead] = None): Seq[NeutralStatement] = {
     require(step != 0, "A counting loop needs a nonzero step.")
     val passes = (NeutralExpression.wholeNumber(start), NeutralExpression.wholeNumber(stop)) match {
       case (Some(first), Some(last)) => Some(math.max(0, if step > 0 then (last - first + step - 1) / step else (first - last - step - 1) / -step))
       case _ => None
     }
     passes match {
-      case Some(times) if !counterObserved || times == 0 => Seq(Repeat(NeutralExpression.Literal(times.toString), body))
+      case Some(times) if !counterObserved || times == 0 => Seq(Repeat(NeutralExpression.Literal(times.toString), body, head = head))
       // `range(n)` with an unobserved counter repeats n times, also when n is computed.
-      case None if !counterObserved && step == 1 && NeutralExpression.wholeNumber(start).contains(0) => Seq(Repeat(stop, body))
+      case None if !counterObserved && step == 1 && NeutralExpression.wholeNumber(start).contains(0) => Seq(Repeat(stop, body, head = head))
       case _ if step.abs == 1 => Seq(For(variable, start, NeutralExpression.offset(stop, -step), body,
-        if step > 0 then NeutralCountDirection.Up else NeutralCountDirection.Down, typeHint))
+        if step > 0 then NeutralCountDirection.Up else NeutralCountDirection.Down, typeHint, head = head))
       case _ =>
         val (comparison, change) = if step > 0 then (NeutralOperator.Less, NeutralOperator.Plus) else (NeutralOperator.Greater, NeutralOperator.Minus)
         loopWithUpdate(Seq(Assign(variable, typeHint, start)), NeutralExpression.Binary(comparison, NeutralExpression.Name(variable), stop), body,
@@ -343,6 +348,13 @@ private[conversion] object NeutralExpression {
     }
   }
 }
+
+/** How a counting loop's head is written in its source: whether its bound is one step past the last value (`i < n`)
+  * rather than the last value (`i <= n - 1`), its step and whether it counts from 0. The shared tree keeps only the
+  * values counted; a language whose writer writes a head in one of several forms reports a head it writes otherwise
+  * (Java: [[it.evadid.vm.conversion.javacode.JavaCountingLoops.writtenOtherwise]]).
+  */
+private[conversion] final case class NeutralCountingHead(exclusive: Boolean, step: Int, fromZero: Boolean)
 
 /** The operators with a shared meaning, by the symbols the shared tree's operator definitions use. Source operators
   * outside this set (Python's `@`, Java's `>>>`, …) have no shared form: their front ends read them as
