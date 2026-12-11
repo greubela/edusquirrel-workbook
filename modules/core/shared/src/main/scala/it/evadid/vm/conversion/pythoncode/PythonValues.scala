@@ -246,7 +246,6 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     val joinsText = symbol == "+" && call.arguments.exists(isText)
     val arguments = call.arguments.map(argument => if joinsText && !isText(argument) then s"str(${value(argument, scope)})" else operand(argument, scope))
     symbol match {
-      case "quotient" => s"ieee_divide(${arguments.mkString(", ")})"
       case "fmod" =>
         val remainder = s"math.fmod(${arguments.mkString(", ")})"
         if call.staticInformationExpression.staticType == BeDataType.Int then s"int($remainder)" else remainder

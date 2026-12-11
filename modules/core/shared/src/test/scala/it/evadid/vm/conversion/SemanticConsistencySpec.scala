@@ -5,6 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.ProgrammingConversionKind
 import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.workbook.support.DesignDecision
 import munit.FunSuite
 
 /** Programs keep their meaning in every language, including where the languages' rules differ:
@@ -129,13 +130,28 @@ class SemanticConsistencySpec extends FunSuite {
     assertEquals(text(converted(java("", "Turtle.forward(-7 % 3);"), Python)).linesIterator.count(line => line.startsWith("def ") && !line.startsWith("def main(")), 0)
   }
 
-  test("saved arithmetic and exported Python retain Java's signed rest and IEEE division at zero") {
-    val source = java("static void check(double d) { if (7.0 / d > 0) { Turtle.forward(1); } else { Turtle.forward(2); } " +
-      "if (0.0 / d != 0.0 / d) { Turtle.forward(3); } }", "check(0.0); check(-0.0); check(2.0); Turtle.forward(-7 % 3);")
+  test("saved arithmetic and exported Python retain Java's signed rest and decimal division") {
+    val source = java("static void check(double d) { Turtle.forward(7.0 / d); Turtle.forward(-7.5 % d); }", "check(2.0); Turtle.forward(-7 % 3);")
     val saved = upickle.default.read[ProgrammingState](upickle.default.write[ProgrammingState](source.toBeExpression))
     Seq(source, saved, converted(saved, Python), converted(saved, Java)).foreach { state =>
-      assertEquals(drawing(state), List(1.0, 3.0, 2.0, 3.0, 1.0, -1.0), state.toString)
+      assertEquals(drawing(state), List(3.5, -1.5, -1.0), state.toString)
     }
+  }
+
+  test("a decimal division or remainder by zero stops a Java program, as Python's, with plain Java operators".tag(DesignDecision)) {
+    for op <- Seq("/", "%") do {
+      val source = java("static void check(double d) { Turtle.forward(7.0 " + op + " d); }", "check(0.0); Turtle.forward(99);")
+      Seq(source, converted(source, Python)).foreach { state =>
+        val run = state.toBeExpression.programExecution
+        assert(!run.completed && run.status.toString.contains("zero"), s"$op: ${run.status}")
+      }
+    }
+    val python = ProgrammingState.fromRaw("def f(a: float, b: float):\n    forward(a / b)\n    forward(a // b)\n    forward(a % b)\n\nf(7.5, 2.0)\n",
+      Python, KnownDependencies.libraries)
+    val written = converted(python, Java).toString
+    Seq("Turtle.forward(a / b);", "Turtle.forward(Math.floor(a / b));", "Turtle.forward(((a % b) + b) % b);").foreach(line =>
+      assert(written.contains(line), written))
+    assertEquals(drawing(converted(python, Java)), List(3.75, 3.0, 1.5))
   }
 
   test("Python's floor division keeps decimal rounding and both division operators stop at zero") {

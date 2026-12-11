@@ -268,14 +268,26 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case _ => None
   }
 
+  /** Java's `%`, whose sign follows the dividend (`math.fmod`); `((a % b) + b) % b`, whose sign follows the divisor, is
+    * Python's `%`, as Java's writer spells it for decimals. A remainder by zero stops the program, as Python's.
+    */
   private def remainder(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
+    def unparenthesized(value: JavaExpression[Adjusted]): JavaExpression[Adjusted] = value match {
+      case JavaParenthesized(_, inner) => unparenthesized(inner)
+      case other => other
+    }
     val divisor = expression(right, scope)
     val operands = Seq(divisionOperand(left, scope), divisionOperand(right, scope))
     if operands.contains(NumericWidth.PossiblyWidened) || operands.contains(NumericWidth.Unknown) then
       E.Unsupported("Java remainder with an unverified numeric range")
-    else if operands.contains(NumericWidth.Floating) && !numericLiteral(divisor).exists(value => value.isFinite && value != 0) then
-      E.Unsupported("Java floating-point remainder whose divisor may be zero")
-    else E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
+    else unparenthesized(left) match {
+      case JavaBinary(_, shifted, JavaBinaryOperator.Plus, added) => unparenthesized(shifted) match {
+        case JavaBinary(_, dividend, JavaBinaryOperator.Remainder, inner) if Set(text(inner), text(added)) == Set(text(right)) =>
+          E.Binary(NeutralOperator.Remainder, expression(dividend, scope), divisor)
+        case _ => E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
+      }
+      case _ => E.Binary(NeutralOperator.Fmod, expression(left, scope), divisor)
+    }
   }
 
   private def classDef(definition: JavaClassDef[Adjusted]): NeutralStatement = located(definition) {
@@ -580,9 +592,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       case _ => None
     })
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
-      case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) =>
-        if numericLiteral(divisor).exists(value => value.isFinite && value != 0) then quotient
-        else E.Binary(NeutralOperator.Quotient, dividend, divisor)
+      // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
+      case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
       case (NumericWidth.Int32, NumericWidth.Int32) if knownDivisor.exists(value => value != 0 && value != -1) =>
         E.Call(Seq("int"), Seq(quotient))
       case _ => E.Unsupported("Java division with an unverified divisor or numeric range")

@@ -75,7 +75,7 @@ object SnapControlFlow {
   }
 
   private def supportedOperator(call: BeFunctionCall): Boolean =
-    OperatorToSnapReporter.contains(operatorSymbol(call)) || operatorSymbol(call) == "quotient" || operatorSymbol(call) == "//" ||
+    OperatorToSnapReporter.contains(operatorSymbol(call)) || operatorSymbol(call) == "//" ||
       (operatorSymbol(call) == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
 
   def topLevelStatements(expression: BeExpression): List[BeExpression] =

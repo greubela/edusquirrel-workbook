@@ -103,7 +103,10 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   Java `char` and `byte` are unsupported.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
 - **Division:** Java keeps integer division (known 32-bit operands, constant divisor other than `0`/`-1`); true division
-  of whole numbers is `(double) a / b`. `int` overflow is not preserved (documented, not reported).
+  of whole numbers is `(double) a / b`. Decimal operations are plain Java: `a / b`, `Math.floor(a / b)` for `//`,
+  `((a % b) + b) % b` for Python's `%` and `a % b` for `math.fmod`, read back as those operations. A division or
+  remainder by zero stops the program in every language, as Python's (Java's own decimal one gives an infinity).
+  `int` overflow is not preserved (documented, not reported).
 - **Names** compare by their parts (`Main` and `main` are one name); capitals keep their spelling
   (`NamingStyle.isConstant`). Snap's types come from its meta information.
 

@@ -22,7 +22,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
   * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
   */
 private[conversion] object ParsedTypeInference {
-  private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "quotient", "**")
+  private val arithmetic = Set("+", "-", "*", "/", "//", "%", "fmod", "**")
   private val logic = Set("<", "<=", ">", ">=", "==", "!=", "and", "or", "&&", "||", "not", "!")
 
   def infer(program: NeutralProgram): NeutralProgram = {
@@ -158,7 +158,7 @@ private[conversion] object ParsedTypeInference {
         (typeOf(left, locals, functions), typeOf(right, locals, functions)) match {
           case (Some(a), Some(b)) if isNumber(a) && isNumber(b) =>
             Some(if a == NeutralType.Integer && b == NeutralType.Integer &&
-              !Set(NeutralOperator.Divide, NeutralOperator.Quotient)(operator) &&
+              operator != NeutralOperator.Divide &&
               (operator != NeutralOperator.Power || E.wholeNumber(right).exists(_ >= 0)) then NeutralType.Integer else NeutralType.Numeric)
           case (Some(NeutralType.Text), _) | (_, Some(NeutralType.Text)) if operator == NeutralOperator.Plus => Some(NeutralType.Text)
           case _ => None

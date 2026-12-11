@@ -318,7 +318,6 @@ private[snapcode] object SnapReporters {
       // Floor division is the floor of the quotient, which SnapBlockLowering reads back as `//`.
       case "//" => monadic("floor", block("reportQuotient")(args.map(renderConditionValue)*))
       case "not" => block("reportNot")(args.headOption.map(renderCondition).getOrElse(block("reportTrue")()))
-      case "quotient" => block("reportQuotient")(args.map(renderConditionValue)*)
       case "fmod" =>
         val List(left, right) = args: @unchecked
         def absolute(arg: BeExpression) = monadic("abs", renderConditionValue(arg))

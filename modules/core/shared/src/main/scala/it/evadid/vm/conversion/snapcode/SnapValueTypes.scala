@@ -74,7 +74,7 @@ object SnapValueTypes {
   val numbers: Set[BeDataType] = Set(BeDataType.Int, BeDataType.Numeric)
 
   private val arithmeticOperators: Set[NeutralOperator] = Set(NeutralOperator.Plus, NeutralOperator.Minus, NeutralOperator.Times,
-    NeutralOperator.Divide, NeutralOperator.FloorDivide, NeutralOperator.Remainder, NeutralOperator.Fmod, NeutralOperator.Quotient,
+    NeutralOperator.Divide, NeutralOperator.FloorDivide, NeutralOperator.Remainder, NeutralOperator.Fmod,
     NeutralOperator.Power)
   private val logicOperators: Set[NeutralOperator] = Set(NeutralOperator.Less, NeutralOperator.LessEqual, NeutralOperator.Greater,
     NeutralOperator.GreaterEqual, NeutralOperator.Equal, NeutralOperator.NotEqual, NeutralOperator.And, NeutralOperator.Or)

@@ -820,7 +820,6 @@ object BeProgramInterpreter {
       case "/" =>
         val denom = args.drop(1).headOption.getOrElse(1.0)
         if denom == 0 then throw ArithmeticException("Division by zero.") else args.headOption.getOrElse(0.0) / denom
-      case "quotient" => args.head / args(1)
       case "fmod" =>
         if args(1) == 0 then throw ArithmeticException("Remainder by zero.") else args.head % args(1)
       case "%" =>

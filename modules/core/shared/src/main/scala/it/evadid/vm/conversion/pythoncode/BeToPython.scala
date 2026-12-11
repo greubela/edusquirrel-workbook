@@ -23,7 +23,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   * here: `str()` in text `+`, `global` declarations, `ClassVar` statics, annotations on first assignment.
   *
   * A program's startup runs as `def main():` called at the end of the module ([[entryPoint]]); its leading imports
-  * (libraries, type names) and helpers (`ieee_divide`) come first. States hold each top-level class apart from the rest
+  * (libraries, type names) and helpers come first. States hold each top-level class apart from the rest
   * of the module ([[program]]); execution runs the module as one text ([[script]]).
   */
 object BeToPython {
@@ -147,11 +147,6 @@ object BeToPython {
         .mkString("\n")
       // Single-line dependency definitions are imports and lead the module; helpers follow them.
       val (dependencyImports, helpers) = KnownDependencies.definitionsFor(root, Python).partition(!_.contains('\n'))
-      if helpers.contains(KnownDependencies.ieeeDivide.definition(Python).get) && root.subtree.exists {
-        case function: BeDefineFunction => pythonNameOf(function) == "ieee_divide"
-        case variable: BeDefineVariable => variable.name == KnownDependencies.ieeeDivide.structureName
-        case _ => false
-      } then throw ProgrammingConversionException.unsupported("The name ieee_divide conflicts with the floating-point division helper.")
       val imports = dependencyImports ++ List(
         "Any" -> "from typing import Any",
         "ClassVar" -> "from typing import ClassVar",

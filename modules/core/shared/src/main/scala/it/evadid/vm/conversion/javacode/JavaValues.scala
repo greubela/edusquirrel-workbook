@@ -204,7 +204,6 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
         case (expression, _) => operand(expression, scope)
       }
     (symbol, values) match {
-      case ("fmod", Seq(_, _)) if values.forall(isJavaInt(_, wholeRemainder = true)) => s"${arguments.head} % ${arguments(1)}"
       case ("==" | "!=", Seq(_, _)) if values.exists {
         case BeUseValue(BeDataValueUnit(), _) => true
         case _ => false
@@ -213,9 +212,11 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
         s"Math.floorDiv(${arguments.mkString(", ")})"
       case ("%", Seq(_, _)) if call.staticInformationExpression.staticType == BeDataType.Int =>
         s"Math.floorMod(${arguments.mkString(", ")})"
-      case (_, Seq(_, _)) if OperatorIntrinsics.javaArithmeticHelper(call).nonEmpty =>
-        s"${OperatorIntrinsics.javaArithmeticClass}.${OperatorIntrinsics.javaArithmeticHelper(call).get}(${arguments.mkString(", ")})"
-      case ("quotient", Seq(_, _)) => s"(double) ${arguments.head} / ${arguments(1)}"
+      // Decimals: floor division is the floor of the quotient, Python's remainder (its sign follows the divisor) is Java's
+      // shifted by the divisor, and `math.fmod` is Java's `%`; JavaToNeutral reads each back.
+      case ("//", Seq(_, _)) => s"Math.floor(${arguments.head} / ${arguments(1)})"
+      case ("%", Seq(_, _)) => s"((${arguments.head} % ${arguments(1)}) + ${arguments(1)}) % ${arguments(1)}"
+      case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
       case ("/", Seq(_, _)) =>
         val divisor = arguments(1)
         // Division is true division; with two whole-number operands Java would truncate.

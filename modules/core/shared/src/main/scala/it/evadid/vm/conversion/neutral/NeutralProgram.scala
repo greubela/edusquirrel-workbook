@@ -365,8 +365,6 @@ private[conversion] enum NeutralOperator(val symbol: String) {
   case Remainder extends NeutralOperator("%")
   /** The remainder whose sign follows the dividend (Java's `%`, Python's `math.fmod`). */
   case Fmod extends NeutralOperator("fmod")
-  /** Division truncated towards zero (Java's `/` of whole numbers). */
-  case Quotient extends NeutralOperator("quotient")
   case Power extends NeutralOperator("**")
   case BitAnd extends NeutralOperator("&")
   case BitOr extends NeutralOperator("|")

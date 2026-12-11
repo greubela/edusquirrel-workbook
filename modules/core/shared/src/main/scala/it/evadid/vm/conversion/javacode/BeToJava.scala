@@ -97,11 +97,6 @@ private[vm] object BeToJava {
         case _ => false
       } then throw ProgrammingConversionException.unsupported(
       "A user class named Turtle conflicts with the Java turtle library. Rename the class before conversion.")
-    if statements.exists {
-        case definition: BeDefineClass => className(definition.name) == OperatorIntrinsics.javaArithmeticClass
-        case _ => false
-      } && KnownDependencies.requiredBy(root).contains(KnownDependencies.modulo) then
-      throw ProgrammingConversionException.unsupported("The class WorkbookMath conflicts with the Java arithmetic helper.")
 
     val initialScope: JavaScope = JavaScope(Set.empty, insideMain = false, None, Set.empty, 0, None)
 
@@ -209,7 +204,7 @@ private[vm] object BeToJava {
           case (done, (true, field)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + field))
           case (done, member) => done :+ member
         }.map(_._2)
-        // Libraries (Turtle, WorkbookMath, …) are dependencies, not classes of the program: the state lists them in its
+        // Libraries (Turtle, WorkbookText, …) are dependencies, not classes of the program: the state lists them in its
         // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
         val unusedCode = Option.when(parts.unused.nonEmpty) {
           val name = className(BeProgram.unusedCodeName(1))

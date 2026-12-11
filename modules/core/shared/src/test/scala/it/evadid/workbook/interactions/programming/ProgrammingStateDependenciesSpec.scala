@@ -25,7 +25,7 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
   }
 
   test("a library class a downloaded project contains is its dependency, also when the program does not call it") {
-    Seq(turtle, fetchText, KnownDependencies.modulo).foreach { dependency =>
+    Seq(turtle, fetchText, KnownDependencies.textSplit).foreach { dependency =>
       val source = "class Main { }\n\n" + dependency.definition(Java).get
       val state = ProgrammingStateTextBased.fromRaw(source, Java)
       assert(state.availableDependencies.contains(dependency), s"${dependency.structureName}: ${state.availableDependencies}")
