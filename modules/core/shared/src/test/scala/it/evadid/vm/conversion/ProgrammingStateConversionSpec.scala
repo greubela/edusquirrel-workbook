@@ -267,7 +267,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), squareCommands(25))
     // `square` is a helper; `main` is the program's entry function, which keeps its locals.
     assertEquals(state.toBeExpression.expression.subtree.collect { case function: it.evadid.vm.code.defining.BeDefineFunction =>
-      function.functionTypeInfo.displayName.universalInterpretation() }.filter(Set("square", "main")).toSet, Set("square", "main"))
+      function.universalName }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)
   }
 

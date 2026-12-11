@@ -31,6 +31,9 @@ case class BeDefineFunction(
   toSnapPattern
    */
 
+  /** The function's name as the shared tree spells it, an operator's symbol (`+`, `and`). */
+  def universalName: String = functionTypeInfo.displayName.universalInterpretation()
+
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
     /*
         if (!body.canEvaluateTo.exists(curPossibleReturnValue => BeDataType.validForType(body.canEvaluateTo, curPossibleReturnValue))) {

@@ -105,7 +105,7 @@ object BeToPython {
     val (rest, entryBody) = EntryFunction.split(program)
     if EntryFunction.entryClass(program).nonEmpty then program
     else if rest.startSequence.exists(_.body.exists {
-      case definition: BeDefineFunction => definition.functionTypeInfo.displayName.universalInterpretation() == mainName.universalInterpretation()
+      case definition: BeDefineFunction => definition.universalName == mainName.universalInterpretation()
       case definition: BeDefineClass => definition.name.universalInterpretation() == mainName.universalInterpretation()
       case _ => false
     }) then program

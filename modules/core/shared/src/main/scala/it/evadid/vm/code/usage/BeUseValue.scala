@@ -29,3 +29,12 @@ case class BeUseValue(value: BeDataValue, contextIfKnown: Option[BeDefineVariabl
   }
 
 }
+
+object BeUseValue {
+  /** The whole number `value` is when it is a whole-number literal, possibly negated (`-1`, as the front ends read it). */
+  def wholeNumber(value: BeExpression): Option[Int] = value match {
+    case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.toIntOption
+    case call: BeFunctionCall if call.operatorSymbol.contains("-") && call.arguments.size == 1 => wholeNumber(call.arguments.head).map(-_)
+    case _ => None
+  }
+}

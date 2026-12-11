@@ -8,7 +8,7 @@ import munit.FunSuite
 
 class BeFreeScriptsSpec extends FunSuite {
   private def parse(source: String) = ReadText.pythonProgram(source)
-  private def names(program: BeProgram) = BeFreeScripts.of(program).map(_._2.functionTypeInfo.displayName.universalInterpretation())
+  private def names(program: BeProgram) = BeFreeScripts.of(program).map(_._2.universalName)
   private val main = BeFreeScripts.main
 
   test("detached statements become numbered unused_code functions that empty ones leave") {

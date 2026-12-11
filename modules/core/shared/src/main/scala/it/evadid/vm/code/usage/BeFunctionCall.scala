@@ -21,6 +21,9 @@ case class BeFunctionCall(target: BeCallTarget, parameterValueMap: Map[BeDefineV
 
   def isOperator: Boolean = funcDef.functionTypeInfo.funcType.isInstanceOf[Operator]
 
+  /** The operator this call applies (`+`, `and`), if it is an operator call. */
+  def operatorSymbol: Option[String] = Option.when(isOperator)(funcDef.universalName)
+
   private lazy val parameterWithValues: List[(BeDefineVariable, Option[BeExpression])] = funcDef.inputs.map(curInput => (curInput, parameterValueMap.get(curInput)))
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {

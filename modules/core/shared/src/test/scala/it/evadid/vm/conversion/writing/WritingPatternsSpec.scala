@@ -3,7 +3,6 @@ package it.evadid.vm.conversion.writing
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.javacode.JavaWritingPatterns
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer}
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
@@ -32,18 +31,21 @@ class WritingPatternsSpec extends FunSuite {
       assert(pattern.relevant, pattern)
       assertNotEquals(pattern.description.getInLanguage(German), pattern.description.getInLanguage(English), pattern.id)
     }
-    // Each pattern is a step of its writer, before the writing step.
+    // Each rewrite is a step of its writer, before the writing step; Java's writer reports its own changes.
     assertEquals(LanguageWriter.forLanguage(Python).get.written(English).steps.map(_.id.value),
       Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped", "be-to-python"))
+    assertEquals(LanguageWriter.forLanguage(Java).get.written(English).steps.map(_.id.value), Vector("be-to-java"))
   }
 
   test("a pattern without its subject changes nothing and reports nothing") {
-    val plain = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python).toBeExpression.expression
-    (JavaWritingPatterns.all ++ PythonWritingPatterns.all ++ SnapWritingPatterns.all).foreach { pattern =>
+    val python = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python)
+    val plain = python.toBeExpression.expression
+    (PythonWritingPatterns.all ++ SnapWritingPatterns.all).foreach { pattern =>
       val rewritten = pattern.rewrite(plain, English)
       assert(rewritten.expression eq plain, pattern.id)
       assertEquals(rewritten.changes, Vector.empty, pattern.id)
     }
+    assertEquals(applied(python, Java), Vector.empty, "Java's writer reports nothing either")
   }
 
   test("java-printed-values-joined: Java joins printed values into one text, reported, and it stays one text") {

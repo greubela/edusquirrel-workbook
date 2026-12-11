@@ -13,7 +13,7 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.editing.tree.BeProgramStructure
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.conversion.layer.PipelineMessage
-import it.evadid.vm.conversion.writing.WritingPattern
+import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
 
 /** What Snap cannot hold as the shared tree has it, changed and reported before [[SnapWriter]] writes. */
 private[conversion] object SnapWritingPatterns {
@@ -21,7 +21,7 @@ private[conversion] object SnapWritingPatterns {
     * comments with none after them in their sequence (at its end, before uncalled code or the entry function's call)
     * are removed.
     */
-  object CommentsWithoutBlock extends WritingPattern {
+  object CommentsWithoutBlock extends WritingRewrite {
     override val id = "snap-comments-without-block"
     override val relevant = true
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -63,7 +63,7 @@ private[conversion] object SnapWritingPatterns {
     * it, before calling any of the program's functions. That condition mirrors [[SnapProgramLayout]]'s declarations of
     * program variables (a value written as a literal is the variable's own); a change to one changes the other.
     */
-  object ProgramVariablesStartWithValue extends WritingPattern {
+  object ProgramVariablesStartWithValue extends WritingRewrite {
     override val id = "snap-program-variables-start-with-value"
     override val relevant = true
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -118,5 +118,5 @@ private[conversion] object SnapWritingPatterns {
   }
 
   /** Snap's patterns in the order the writer applies them. */
-  val all: Vector[WritingPattern] = Vector(CommentsWithoutBlock, ProgramVariablesStartWithValue)
+  val all: Vector[WritingRewrite] = Vector(CommentsWithoutBlock, ProgramVariablesStartWithValue)
 }

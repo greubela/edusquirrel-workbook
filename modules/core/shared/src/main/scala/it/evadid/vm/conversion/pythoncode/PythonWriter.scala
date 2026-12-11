@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo}
+import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
 import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WritingPattern, WrittenPart, WrittenProgram}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
 
@@ -21,12 +21,12 @@ private[conversion] object PythonWriter extends LanguageWriter {
   override private[conversion] val patterns: Vector[WritingPattern] = PythonWritingPatterns.all
 
   /** Apart, the unused code is the module `unused_code` of the functions, as the module code would hold them. */
-  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): WrittenProgram = {
+  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] = {
     val (classes, script, classesAt, unused) = BeToPython.program(program.expression, humanLanguage, unusedCodeApart)
     val unusedName = BeProgram.unusedCodeName(1).universalInterpretation()
-    WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
+    StepResult.Succeeded(WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
       (classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString("main"), "main", script)) ++
-        unused.map(WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(unusedName), unusedName, _)), classesAt)
+        unused.map(WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(unusedName), unusedName, _)), classesAt))
   }
 
   /** With the module code, its text with the classes where the writer placed them ([[WrittenProgram.classesAt]]);

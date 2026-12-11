@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.BeUseValueReference
 import it.evadid.vm.conversion.layer.PipelineMessage
-import it.evadid.vm.conversion.writing.WritingPattern
+import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
 
 /** What Python cannot hold as the shared tree has it, changed and reported before [[PythonWriter]] writes. Each change
@@ -19,7 +19,7 @@ private[conversion] object PythonWritingPatterns {
     * number of parameters. Of the functions (or one class's methods) of one name, the one with the fewest parameters
     * keeps it, each other one is `name_<count>` (a name the program does not use otherwise), its calls too.
     */
-  object OverloadsRenamed extends WritingPattern {
+  object OverloadsRenamed extends WritingRewrite {
     override val id = "python-overloads-renamed"
     override val relevant = true
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -86,13 +86,13 @@ private[conversion] object PythonWritingPatterns {
     /** An overload's identity: its class, its name and its number of parameters. */
     private def key(definition: BeDefineFunction): (Option[String], String, Int) =
       (definition.functionTypeInfo.isMethodInClass.map(_.name.universalInterpretation()),
-        definition.functionTypeInfo.displayName.universalInterpretation(), definition.inputs.size)
+        definition.universalName, definition.inputs.size)
   }
 
   /** Python shows a member's visibility by its name (`_x` protected, `__x` private, [[PythonMemberVisibility]]); a
     * package-private member has no prefix, so it becomes public, as reading the written text gives it.
     */
-  object PackageMembersPublic extends WritingPattern {
+  object PackageMembersPublic extends WritingRewrite {
     override val id = "python-package-members-public"
     override val relevant = true
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -119,7 +119,7 @@ private[conversion] object PythonWritingPatterns {
   /** Python shows no class visibility: a class other than package-private (Java's `public class`) becomes
     * package-private, as reading the written text gives it.
     */
-  object ClassVisibilityDropped extends WritingPattern {
+  object ClassVisibilityDropped extends WritingRewrite {
     override val id = "python-class-visibility-dropped"
     override val relevant = true
     override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
@@ -137,7 +137,7 @@ private[conversion] object PythonWritingPatterns {
   }
 
   /** Python's patterns in the order the writer applies them. */
-  val all: Vector[WritingPattern] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
+  val all: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
 
   /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, wherever the
     * tree holds a definition: the definitions themselves, calls, member reads and assignments, and the classes a

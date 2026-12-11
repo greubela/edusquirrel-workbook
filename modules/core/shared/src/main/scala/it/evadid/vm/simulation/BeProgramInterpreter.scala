@@ -206,7 +206,7 @@ object BeProgramInterpreter {
     def callEntry(name: String, arguments: Seq[ProgramArgument], initial: State): State = {
       val wanted = BeEntityName.fromCodeString(name).universalInterpretation()
       // Of overloads, the one of as many parameters as the test passes values.
-      val named = initial.defs.values.filter(_.functionTypeInfo.displayName.universalInterpretation() == wanted)
+      val named = initial.defs.values.filter(_.universalName == wanted)
       val definition = named.find(_.inputs.size == arguments.size).orElse(named.headOption)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
       if definition.inputs.size != arguments.size then
@@ -498,7 +498,7 @@ object BeProgramInterpreter {
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
           case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, state)
-          case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.functionTypeInfo.displayName.universalInterpretation()}")
+          case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.universalName}")
         }
       }
     }

@@ -28,7 +28,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       .recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope()))
     tree.values.collect { case BeExpressionReference(_, call: BeFunctionCall) => call }.toList
   }
-  private def name(call: BeFunctionCall): String = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+  private def name(call: BeFunctionCall): String = call.funcDef.universalName
 
   private def method(name: String): Option[BeDefineFunction] = IntrinsicSpellings.named(name).flatMap(_.definition)
 
@@ -50,7 +50,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     assert(KnownBeDefineStructures.byName("turtle").collectFirst { case c: BeDefineClass => c }.get eq cls)
     assert(cls.staticInformationExpression.syntaxErrors.isEmpty)
     cls.methods.foreach { turtleMethod =>
-      assert(method(turtleMethod.functionTypeInfo.displayName.universalInterpretation()).get eq turtleMethod)
+      assert(method(turtleMethod.universalName).get eq turtleMethod)
       assert(turtleMethod.functionTypeInfo.isMethodInClass.nonEmpty)
     }
     assert(TurtleCommand.Forward(1).name eq IntrinsicSpellings.named("fd").get.name)

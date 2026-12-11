@@ -13,11 +13,11 @@ import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 import it.evadid.vm.conversion.project.SourceKind
-import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
+import it.evadid.vm.conversion.writing.{PartRole, WritingPattern, WrittenPart}
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.conversion.layer.LayoutStyle
+import it.evadid.vm.conversion.layer.{LayoutStyle, PipelineDiagnostic}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -40,22 +40,25 @@ private[vm] object BeToJava {
     * As loose code (`kind` [[SourceKind.JavaStatements]], JShell's `.jsh`), `Main`'s members stand outside any class,
     * followed by the body of its `main` as statements, and the unused code is its static methods alone: the reader
     * reads static fields and methods outside a class as module code and the other statements as `main`'s body.
+    *
+    * Also the changes written as Java writes them ([[JavaWritingPatterns]]), in writing order.
     */
   def program(program: BeExpression, humanLanguage: HumanLanguage, kind: SourceKind = SourceKind.JavaCompilationUnit,
-      unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart]) = {
+      unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart], Vector[PipelineDiagnostic]) = {
     val whole = program match {
       case start: BeStartProgram => start
       case sequence: BeSequence => BeStartProgram(Some(sequence))
       case other => BeStartProgram(Some(BeSequence.optionalBody(List(other))))
     }
     val writer = new Writer(whole, humanLanguage, kind == SourceKind.JavaStatements)
-    (writer.imports(whole), writer.classes(whole, unusedCodeApart))
+    val (parts, reported) = writer.classes(whole, unusedCodeApart)
+    (writer.imports(whole), parts, reported)
   }
 
   /** One statement or value as Java, e.g. for labels and messages. A whole program is its classes' texts. */
   def fragment(expression: BeExpression, humanLanguage: HumanLanguage): String = expression match {
     case whole: BeStartProgram =>
-      val (imports, parts) = program(whole, humanLanguage)
+      val (imports, parts, _) = program(whole, humanLanguage)
       JavaWriter.module(imports, parts)
     case other =>
       val writer = new Writer(other, humanLanguage, loose = false)
@@ -87,7 +90,7 @@ private[vm] object BeToJava {
       case _ => Nil
     }
     private val moduleFunctions: Set[String] = statements.collect {
-      case definition: BeDefineFunction if definition.functionTypeInfo.isMethodInClass.isEmpty => definition.functionTypeInfo.displayName.universalInterpretation()
+      case definition: BeDefineFunction if definition.functionTypeInfo.isMethodInClass.isEmpty => definition.universalName
     }.toSet
 
     if statements.exists {
@@ -107,7 +110,7 @@ private[vm] object BeToJava {
     // Programs
 
     /** Object classes, then `public class Main` (global code is public) with static fields and methods and the `main` entry point. */
-    def classes(whole: BeStartProgram, unusedCodeApart: Boolean): Vector[WrittenPart] = EntryFunction.entryClass(whole) match {
+    def classes(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = EntryFunction.entryClass(whole) match {
       case entry @ Some(_) => classesOnly(whole, initialScope.copy(entryClass = entry), withEntryCall = false)
       case None => moduleClass(whole, unusedCodeApart)
     }
@@ -141,18 +144,18 @@ private[vm] object BeToJava {
     /** A program of classes only; `withEntryCall` keeps its last statement (which then is no start). Comments stay with
       * the class after them; comments after the last class stay with that class.
       */
-    private def classesOnly(whole: BeStartProgram, scope: JavaScope, withEntryCall: Boolean): Vector[WrittenPart] = {
+    private def classesOnly(whole: BeStartProgram, scope: JavaScope, withEntryCall: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = {
       val body = whole.startSequence.toSeq.flatMap(_.body)
-      val items = (if withEntryCall then body else body.dropRight(1)).map(item => node(item, scope)._1 -> item)
+      val items = (if withEntryCall then body else body.dropRight(1)).map(item => node(item, scope) -> item)
       val (grouped, trailing) = items.foldLeft((Vector.empty[WrittenPart], Vector.empty[String])) {
-        case ((done, comments), (text, _: BeSingleLineComment)) => (done, comments :+ text)
-        case ((done, comments), (text, item)) => (done :+ part(Some(item), (comments :+ text).mkString("\n")), Vector.empty)
+        case ((done, comments), ((text, _), _: BeSingleLineComment)) => (done, comments :+ text)
+        case ((done, comments), ((text, _), item)) => (done :+ part(Some(item), (comments :+ text).mkString("\n")), Vector.empty)
       }
-      if trailing.isEmpty || grouped.isEmpty then grouped
-      else grouped.init :+ grouped.last.copy(text = (grouped.last.text +: trailing).mkString("\n"))
+      (if trailing.isEmpty || grouped.isEmpty then grouped
+        else grouped.init :+ grouped.last.copy(text = (grouped.last.text +: trailing).mkString("\n")), items.flatMap(_._1._2.reported).toVector)
     }
 
-    private def moduleClass(whole: BeStartProgram, unusedCodeApart: Boolean): Vector[WrittenPart] = {
+    private def moduleClass(whole: BeStartProgram, unusedCodeApart: Boolean): (Vector[WrittenPart], Vector[PipelineDiagnostic]) = {
       // The entry function is Java's `main`: its body runs after startup's other statements, its variables stay locals.
       val (program, entryBody) = EntryFunction.split(whole)
       // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function is
@@ -178,8 +181,13 @@ private[vm] object BeToJava {
           case variable: BeDefineVariable => javaName(variable)
         }.toSet)
         final case class Parts(classes: Vector[WrittenPart] = Vector.empty, members: Vector[(Boolean, String)] = Vector.empty,
-            unused: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty) {
+            unused: Vector[String] = Vector.empty, comments: Vector[String] = Vector.empty, reported: Vector[PipelineDiagnostic] = Vector.empty) {
           def withComments(text: String): String = (comments :+ text).mkString("\n")
+          /** `item` written in `itemScope`, its reports added. */
+          def written(item: BeExpression, itemScope: JavaScope): (String, Parts) = {
+            val (text, after) = node(item, itemScope)
+            text -> copy(reported = reported ++ after.reported)
+          }
         }
         // Comments stay with the item that follows them.
         val parts = layout.module.foldLeft(Parts()) {
@@ -187,19 +195,22 @@ private[vm] object BeToJava {
           case (parts, source @ BeExpressionUnsupported.OfClass(_)) =>
             parts.copy(classes = parts.classes :+ part(Some(source), parts.withComments(source.sourceFor(Java))), comments = Vector.empty)
           case (parts, definition: BeDefineClass) =>
-            parts.copy(classes = parts.classes :+ part(Some(definition),
-              parts.withComments(node(definition, scope.copy(insideMain = false))._1)), comments = Vector.empty)
+            val (text, next) = parts.written(definition, scope.copy(insideMain = false))
+            next.copy(classes = parts.classes :+ part(Some(definition), parts.withComments(text)), comments = Vector.empty)
           case (parts, definition: BeDefineFunction) if unusedCodeApart && BeProgram.isUnusedCode(definition) =>
-            parts.copy(unused = parts.unused :+ parts.withComments(node(definition, scope)._1), comments = Vector.empty)
+            val (text, next) = parts.written(definition, scope)
+            next.copy(unused = parts.unused :+ parts.withComments(text), comments = Vector.empty)
           case (parts, BeAssignVariable(target, value)) =>
             parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${typed(target)} = ${values.value(value, scope)};")),
               comments = Vector.empty)
           case (parts, variable: BeDefineVariable) =>
             parts.copy(members = parts.members :+ (true -> parts.withComments(s"static ${variableLine(variable, scope)};")), comments = Vector.empty)
           case (parts, other) =>
-            parts.copy(members = parts.members :+ (false -> parts.withComments(node(other, scope)._1)), comments = Vector.empty)
+            val (text, next) = parts.written(other, scope)
+            next.copy(members = parts.members :+ (false -> parts.withComments(text)), comments = Vector.empty)
         }
-        val body = node(BeSequence.optionalBody((layout.main ++ entryBody).toList), scope)._1.trim
+        val (mainText, afterMain) = node(BeSequence.optionalBody((layout.main ++ entryBody).toList), scope)
+        val body = mainText.trim
         // Members in the module's order; consecutive fields form one group.
         val members = parts.members.foldLeft(Vector.empty[(Boolean, String)]) {
           case (done, (true, field)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + field))
@@ -214,7 +225,7 @@ private[vm] object BeToJava {
         }
         val global = if loose then (members ++ Option.when(body.nonEmpty)(body)).mkString("\n\n")
           else s"public class Main {\n${indent((members :+ s"public static void main(String[] unusableArgs) {\n${indent(body)}\n}").mkString("\n\n"))}\n}"
-        (parts.classes :+ part(None, global)) ++ unusedCode
+        ((parts.classes :+ part(None, global)) ++ unusedCode, parts.reported ++ afterMain.reported)
       }
     }
 
@@ -236,12 +247,13 @@ private[vm] object BeToJava {
       case loop: BeFor => countingLoop(loop, scope)
       case loop: BeForEach => forEach(loop, scope)
       case dependency: BeDependency => dependency.definition(Java).getOrElse("") -> scope
-      case function: BeDefineFunction => this.function(function, scope) -> scope
-      case owner: BeDefineClass => defineClass(owner, scope) -> scope
+      case function: BeDefineFunction => this.function(function, scope)
+      case owner: BeDefineClass => defineClass(owner, scope)
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))
       case BeAssignVariable(target, value) => assignment(target, value, scope)
       case BeReturn(value) => value.fold("return;")(result =>
         s"return ${if scope.returnType.contains(BeDataType.Int) && result.staticInformationExpression.staticType != BeDataType.Int then s"(int) ${operand(result, scope)}" else scope.returnType.filter(_ == BeDataType.Numeric).fold(values.value(result, scope))(assignedNumber(result, _, scope))};") -> scope
+      case call: BeFunctionCall if values.joinsPrinted(call) => value(call, scope) -> scope.reporting(JavaWritingPatterns.PrintedValuesJoined.joined(call.arguments.size))
       case other => value(other, scope) -> scope
     }
 
@@ -264,12 +276,17 @@ private[vm] object BeToJava {
       }
 
     /** A sequence; a loop whose variable later statements read, which Python keeps after the loop, gets that variable
-      * declared before it with a default (Java requires a value), and the loop copies into it. Reported by
-      * [[JavaWritingPatterns.LoopVariablesKept]], which follows the names declared here.
+      * declared before it with a default (Java requires a value), and the loop copies into it ([[countingLoop]]).
       */
     private def sequence(sequence: BeSequence, scope: JavaScope): (String, JavaScope) = {
-      def usedAfter(loopVariable: BeDefineVariable, index: Int) =
-        JavaWritingPatterns.LoopVariablesKept.usedAfter(sequence.body, index, loopVariable, scope.declared, javaName)
+      def usedAfter(loopVariable: BeDefineVariable, index: Int) = {
+        val name = javaName(loopVariable)
+        !scope.declared(name) && !sequence.body.take(index).exists {
+          case BeAssignVariable(assigned, _) => javaName(assigned) == name
+          case defined: BeDefineVariable => javaName(defined) == name
+          case _ => false
+        } && sequence.body.drop(index + 1).exists(WritingPattern.mentions(_, name, javaName))
+      }
       val body = sequence.body.zipWithIndex.flatMap {
         case (loop: BeFor, index) if usedAfter(loop.variable, index) => Seq(BeAssignVariable(loop.variable, BeUseValue(BeDataValueLiteral("0"), None)), loop)
         case (loop: BeForEach, index) if usedAfter(loop.variable, index) =>
@@ -337,8 +354,8 @@ private[vm] object BeToJava {
 
     /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
       * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
-      * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. Reported by
-      * [[JavaWritingPatterns.LoopVariablesKept]], which follows the names declared here (`JavaScope.declared`).
+      * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. Reported
+      * as [[JavaWritingPatterns.LoopVariablesKept]].
       */
     private def countingLoop(loop: BeFor, scope: JavaScope): (String, JavaScope) = {
       val name = javaName(loop.variable)
@@ -346,28 +363,31 @@ private[vm] object BeToJava {
       val end = value(loop.end, scope).replaceAll("\n", "").trim
       val down = JavaCountingLoops.down(loop)
       val step = if down then -1 else 1
-      def range(counterType: String, counter: String, body: BeSequence): (String, JavaScope) = {
+      def range(counterType: String, counter: String, body: BeSequence, inner: JavaScope): (String, JavaScope) = {
         val bound = if JavaCountingLoops.writtenExclusive(loop) then (if down then s"> ${boundPast(loop.end, step, scope)}" else s"< ${boundPast(loop.end, step, scope)}")
           else if down then s">= $end" else s"<= $end"
-        block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, scope)
+        block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, inner)
       }
       if !scope.declared(name) then {
         val counterType = loop.variable.variableType match {
           case BeDataType.Int => "int"
           case _ => "double"
         }
-        range(counterType, name, loop.body)
+        range(counterType, name, loop.body, scope)
       } else {
-        val counter = JavaWritingPatterns.LoopVariablesKept.counter(name, candidate => usedNames(candidate) || scope.declared(candidate))
+        val counter = freshCounter(name, scope)
         val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(loop.variable.copy(name = BeEntityName.fromCodeString(counter),
           initValue = None)), None))
-        range("int", counter, loop.body.copy(body = copy +: loop.body.body))
+        range("int", counter, loop.body.copy(body = copy +: loop.body.body), scope.reporting(JavaWritingPatterns.LoopVariablesKept.counted(name, counter)))
       }
     }
 
+    /** The fresh counter of a loop over the variable `name` declared before it: `name2`, `name3`, … the first unused. */
+    private def freshCounter(name: String, scope: JavaScope): String =
+      Iterator.from(2).map(index => s"$name$index").filterNot(candidate => usedNames(candidate) || scope.declared(candidate)).next()
+
     /** `for (T x : c)` over a list or set, `for (K k : d.keySet())` over a dictionary's keys. As for counting loops, a
-      * variable declared before the loop is set from a fresh one at the start of each pass (reported by
-      * [[JavaWritingPatterns.LoopVariablesKept]]).
+      * variable declared before the loop is set from a fresh one at the start of each pass.
       */
     private def forEach(loop: BeForEach, scope: JavaScope): (String, JavaScope) = {
       val name = javaName(loop.variable)
@@ -378,10 +398,11 @@ private[vm] object BeToJava {
       }
       if !scope.declared(name) then block(s"for (${javaType(loop.variable)} $name : $collection) {", loop.body, scope)
       else {
-        val item = JavaWritingPatterns.LoopVariablesKept.counter(name, candidate => usedNames(candidate) || scope.declared(candidate))
+        val item = freshCounter(name, scope)
         val itemType = BeForEach.itemType(collectionType).getOrElse(loop.variable.variableType)
         val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(BeDefineVariable(BeEntityName.fromCodeString(item), itemType)), None))
-        block(s"for (${typeName(itemType)} $item : $collection) {", loop.body.copy(body = copy +: loop.body.body), scope)
+        block(s"for (${typeName(itemType)} $item : $collection) {", loop.body.copy(body = copy +: loop.body.body),
+          scope.reporting(JavaWritingPatterns.LoopVariablesKept.counted(name, item)))
       }
     }
 
@@ -390,7 +411,8 @@ private[vm] object BeToJava {
     private def variableLine(variable: BeDefineVariable, scope: JavaScope): String =
       variable.initValue.fold(typed(variable))(initial => s"${typed(variable)} = ${assignedNumber(initial, variable.variableType, scope)}")
 
-    private def function(function: BeDefineFunction, scope: JavaScope): String = {
+    /** The function's text, with `scope` and what writing it reported. */
+    private def function(function: BeDefineFunction, scope: JavaScope): (String, JavaScope) = {
       val info = function.functionTypeInfo
       if info.isNamed.isEmpty && info.funcType != BeDefineFunction.Constructor then
         throw UnsupportedOperationException("Anonymous function declarations have no Java form.")
@@ -413,16 +435,22 @@ private[vm] object BeToJava {
         case BeDefineFunction.Function if scope.insideMain => "static " + plain
         case _ => plain
       }
-      block(header, function.body, inner)._1
+      val (text, after) = block(header, function.body, inner)
+      text -> scope.reportedIn(after)
     }
 
-    private def defineClass(owner: BeDefineClass, scope: JavaScope): String = {
+    /** The class's text, with `scope` and what writing its methods reported. */
+    private def defineClass(owner: BeDefineClass, scope: JavaScope): (String, JavaScope) = {
       val inner = scope.copy(declared = owner.attributes.map(javaName).toSet, ownClass = Some(owner.name))
       val fields = owner.staticAttributes.map(attribute => modifier(attribute.visibility) + "static " + variableLine(attribute, inner) + ";") ++
         owner.attributes.map(attribute => modifier(attribute.visibility) + variableLine(attribute, inner) + ";")
-      val methods = owner.methods.map(function(_, inner))
+      val (methods, after) = owner.methods.foldLeft((Vector.empty[String], inner)) { case ((done, current), method) =>
+        val (text, next) = function(method, current)
+        (done :+ text, next)
+      }
       val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
-      s"${modifier(owner.visibility)}class ${className(owner.name)} {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}"
+      s"${modifier(owner.visibility)}class ${className(owner.name)} {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}" ->
+        scope.reportedIn(after)
     }
 
     /** Java's access modifier, with its space; package-private has none. */

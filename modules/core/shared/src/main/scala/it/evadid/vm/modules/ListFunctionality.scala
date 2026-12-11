@@ -77,10 +77,7 @@ object ListFunctionality {
     */
   def commonType(items: Seq[BeExpression]): BeDataType = {
     def typeOf(item: BeExpression): BeDataType = item match {
-      case it.evadid.vm.code.usage.BeUseValue(it.evadid.vm.types.BeDataValueLiteral(raw), _) if raw.trim.matches("-?[0-9]+") => BeDataType.Int
-      // A negated whole number, as the front ends read `-1`.
-      case call: BeFunctionCall if call.isOperator && call.arguments.size == 1 &&
-          call.funcDef.functionTypeInfo.displayName.universalInterpretation() == "-" && typeOf(call.arguments.head) == BeDataType.Int => BeDataType.Int
+      case _ if it.evadid.vm.code.usage.BeUseValue.wholeNumber(item).nonEmpty => BeDataType.Int
       case _ => item.staticInformationExpression.staticType
     }
     items.map(typeOf).distinct match {
@@ -141,7 +138,7 @@ object ListFunctionality {
     call.arguments.head).collect {
     case index: BeFunctionCall if index.funcDef.intrinsic.contains(BeIntrinsic.ListIndexOf) && index.target.receiver == call.target.receiver =>
       Removal.First(index.arguments.head)
-    case last: BeFunctionCall if last.isOperator && last.funcDef.functionTypeInfo.displayName.universalInterpretation() == "-" &&
+    case last: BeFunctionCall if last.operatorSymbol.contains("-") &&
         (last.arguments match {
           case Seq(length, BeUseValue(BeDataValueLiteral("1"), _)) => isLengthOfReceiver(length, call)
           case _ => false

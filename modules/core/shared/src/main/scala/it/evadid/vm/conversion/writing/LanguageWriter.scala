@@ -49,30 +49,33 @@ trait LanguageWriter {
   /** The step that writes this kind's text, the writer's last ([[written]]). */
   def stepInfo: PipelineStepInfo
 
-  /** What the language cannot hold as the shared tree has it, changed before writing, in the order applied. */
+  /** What the language cannot hold as the shared tree has it, changed before writing ([[WritingRewrite]]s, in the order
+    * applied) or as the writer writes (which [[writePrepared]] reports).
+    */
   private[conversion] def patterns: Vector[WritingPattern] = Vector.empty
 
-  /** `program` with [[patterns]] applied, names spelled in `humanLanguage`; each pattern is a step reporting where it
-    * applied.
+  /** `program` with the [[WritingRewrite]]s among [[patterns]] applied, names spelled in `humanLanguage`; each is a
+    * step reporting where it applied.
     */
   private[conversion] final def prepared(humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, ProgrammingStateBeExpression] =
-    WritingPattern.steps(patterns, humanLanguage)
+    WritingPattern.steps(patterns.collect { case rewrite: WritingRewrite => rewrite }, humanLanguage)
 
   /** A program the [[patterns]] were applied to as this writer's parts, names spelled in `humanLanguage`; with
     * `unusedCodeApart`, the program's unused code is a part of its own ([[PartRole.UnusedCode]]) that a module of it
     * alone holds (Java's class `UnusedCode`, Python's module `unused_code`), and that reading such a module gives back
     * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]). A writer whose module holds the whole program
-    * (Snap's detached scripts) keeps it in place.
+    * (Snap's detached scripts) keeps it in place. The result reports the changes the writer made as it wrote
+    * ([[WritingPattern.applied]]).
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
     */
-  protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): WrittenProgram
+  protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram]
 
   /** [[prepared]], then the writing steps, ending with [[stepInfo]]: one step, unless the writer writes through an
     * earlier layer (Snap's document).
     */
   private[conversion] def written(humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
     prepared(humanLanguage).andThen(Pipeline.syncFromFunction(stepInfo)((program: ProgrammingStateBeExpression) =>
-      StepResult.Succeeded(writePrepared(program, humanLanguage, unusedCodeApart))))
+      writePrepared(program, humanLanguage, unusedCodeApart)))
 
   /** `program` as this writer's parts ([[written]]), names spelled in `humanLanguage`.
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind

@@ -80,7 +80,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     * with that many arguments cannot bind to ([[bind]]).
     */
   private def findMethod(owner: BeDefineClass, sourceName: String, arity: Int): Option[BeDefineFunction] = {
-    val overloads = owner.methods.filter(_.functionTypeInfo.displayName.universalInterpretation() ==
+    val overloads = owner.methods.filter(_.universalName ==
       it.evadid.vm.naming.BeEntityName.fromCodeString(sourceName).universalInterpretation())
     overloads.find(_.inputs.size == arity).orElse(overloads.headOption)
   }

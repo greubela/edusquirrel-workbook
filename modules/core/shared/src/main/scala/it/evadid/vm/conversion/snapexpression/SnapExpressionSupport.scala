@@ -121,7 +121,7 @@ object SnapExpressionSupport {
   def snapSelectorOf(call: BeFunctionCall): String = {
     val intrinsic = call.funcDef.intrinsic.collect {
       case output if SystemIntrinsics.sharedName.contains(output) => Seq(pythonName(call))
-      case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.functionTypeInfo.displayName.universalInterpretation())
+      case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.universalName)
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
       .getOrElse(SnapTurtleCatalog.snapSelectorByPythonName.getOrElse(pythonName(call), pythonName(call)))

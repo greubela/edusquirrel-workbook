@@ -124,7 +124,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     val (values, end) =
       if !SystemFunctionality.inline(intrinsic) then (call.arguments, None)
       else call.arguments.lastOption match {
-        case Some(joined: BeFunctionCall) if joined.isOperator && joined.funcDef.functionTypeInfo.displayName.universalInterpretation() == "+" =>
+        case Some(joined: BeFunctionCall) if joined.operatorSymbol.contains("+") =>
           joined.arguments match {
             case Seq(text, BeUseValue(BeDataValueLiteral(raw), _)) if StringLiteral.isQuoted(raw) &&
                 !Set("", "\n")(StringLiteral.content(raw)) && !isToText(text) =>
@@ -169,7 +169,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     val name = entityName(definition.functionTypeInfo.displayName)
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
     if TurtleFunctionality.isTurtleMethod(definition) then
-      spelled(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), call.arguments.size)
+      spelled(Seq("turtle", definition.universalName), call.arguments.size)
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
     else call.target match {
       case BeCallTarget.Function(_) => calledName(definition.functionTypeInfo.displayName)
@@ -253,7 +253,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     call.arguments.head.staticInformationExpression.staticType.isInstanceOf[BeDataType.SetType]
 
   private def operator(call: BeFunctionCall, scope: PythonScope): String = {
-    val declaredSymbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+    val declaredSymbol = call.funcDef.universalName
     val symbol = if Set("==", "!=")(declaredSymbol) && call.arguments.exists(_.staticInformationExpression.staticType == BeDataType.Unit) then
       (if declaredSymbol == "==" then "is" else "is not") else declaredSymbol
     def isText(expression: BeExpression) = expression.staticInformationExpression.staticType == BeDataType.String

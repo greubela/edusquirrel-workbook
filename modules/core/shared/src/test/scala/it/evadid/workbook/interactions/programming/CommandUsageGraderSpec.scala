@@ -18,7 +18,7 @@ class CommandUsageGraderSpec extends FunSuite {
     "def step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n",
     Python, KnownDependencies.libraries)
   private val step = BeCallableReference.of(state.toBeExpression.expression.subtree.collectFirst {
-    case definition: BeDefineFunction if definition.functionTypeInfo.displayName.universalInterpretation() == "step" => definition
+    case definition: BeDefineFunction if definition.universalName == "step" => definition
   }.get)
 
   test("the shared interpreter counts nested user calls without counting unused definitions or evaluating twice") {
@@ -69,7 +69,7 @@ class CommandUsageGraderSpec extends FunSuite {
     val print = BeCallableReference.of(it.evadid.vm.modules.SystemFunctionality.function(it.evadid.vm.code.defining.BeIntrinsic.Print, 3))
     assertEquals(execution.executedCalls(print), 2)
     val tick = program.toBeExpression.expression.subtree.collectFirst {
-      case definition: BeDefineFunction if definition.functionTypeInfo.displayName.universalInterpretation() == "tick" => BeCallableReference.of(definition)
+      case definition: BeDefineFunction if definition.universalName == "tick" => BeCallableReference.of(definition)
     }.get
     assertEquals(execution.executedCalls(tick), 1)
     assertEquals(execution.executedCalls.getOrElse(BeCallableReference.turtle("forward"), 0), 0)
@@ -86,7 +86,7 @@ class CommandUsageGraderSpec extends FunSuite {
   test("recursive calls retain one callable identity and count each invocation") {
     val recursive = ProgrammingState.fromRaw("def recurse(n):\n    if n > 0:\n        recurse(n - 1)\n\nrecurse(3)\n", Python)
     val reference = recursive.toBeExpression.expression.subtree.collectFirst {
-      case definition: BeDefineFunction if definition.functionTypeInfo.displayName.universalInterpretation() == "recurse" =>
+      case definition: BeDefineFunction if definition.universalName == "recurse" =>
         BeCallableReference.of(definition)
     }.get
     val execution = recursive.toBeExpression.programExecution

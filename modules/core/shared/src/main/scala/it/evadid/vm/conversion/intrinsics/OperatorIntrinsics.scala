@@ -31,8 +31,7 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
 
   /** Whether the writers write `operand`, argument `index` of the binary operator `outer`, without parentheses. */
   def bare(outer: String, index: Int, operand: BeExpression): Boolean = operand match {
-    case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 =>
-      bare(outer, index, call.funcDef.functionTypeInfo.displayName.universalInterpretation())
+    case call: BeFunctionCall if call.arguments.size == 2 => call.operatorSymbol.exists(bare(outer, index, _))
     case _ => false
   }
 

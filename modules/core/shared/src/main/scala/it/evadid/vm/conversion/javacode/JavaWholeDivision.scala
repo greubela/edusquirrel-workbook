@@ -23,7 +23,7 @@ private[conversion] object JavaWholeDivision {
     else (Spelling.Cast, Spelling.Plain)
 
   /** Whether `value` is a whole-number literal, not negated (Java writes it with `.0`). */
-  def wholeLiteral(value: BeExpression): Boolean = JavaCountingLoops.wholeValue(value).exists(_ >= 0)
+  def wholeLiteral(value: BeExpression): Boolean = BeUseValue.wholeNumber(value).exists(_ >= 0)
 
   /** The whole number `value` writes, and how: itself, a whole number cast to `double` or a whole decimal literal. */
   private def whole(value: BeExpression): Option[(BeExpression, Spelling)] = value match {

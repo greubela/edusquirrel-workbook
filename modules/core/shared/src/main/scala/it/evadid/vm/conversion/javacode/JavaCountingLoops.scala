@@ -57,20 +57,10 @@ private[conversion] object JavaCountingLoops {
     case Other
   }
 
-  /** A whole-number literal of the shared tree, possibly negated. */
-  private[javacode] def wholeValue(value: BeExpression): Option[Int] = value match {
-    case BeUseValue(BeDataValueLiteral(raw), _) => raw.toIntOption
-    case call: BeFunctionCall if operator(call).contains("-") && call.arguments.size == 1 => wholeValue(call.arguments.head).map(-_)
-    case _ => None
-  }
-
-  private def operator(call: BeFunctionCall): Option[String] =
-    Option.when(call.isOperator)(call.funcDef.functionTypeInfo.displayName.universalInterpretation())
-
-  def endShape(end: BeExpression): EndShape = (wholeValue(end), end) match {
+  def endShape(end: BeExpression): EndShape = (BeUseValue.wholeNumber(end), end) match {
     case (Some(value), _) => EndShape.Whole(value)
     case (_, call: BeFunctionCall) if call.arguments.size == 2 && call.arguments.head.staticInformationExpression.staticType == BeDataType.Int =>
-      (operator(call), wholeValue(call.arguments(1))) match {
+      (call.operatorSymbol, BeUseValue.wholeNumber(call.arguments(1))) match {
         case (Some("+"), Some(amount)) => EndShape.Offset(call.arguments.head, amount)
         case (Some("-"), Some(amount)) => EndShape.Offset(call.arguments.head, -amount)
         case _ => EndShape.Other
@@ -84,7 +74,7 @@ private[conversion] object JavaCountingLoops {
   def down(loop: BeFor): Boolean = loop.direction match {
     case BeFor.Direction.Up => false
     case BeFor.Direction.Down => true
-    case BeFor.Direction.Either => wholeValue(loop.start).zip(wholeValue(loop.end)).exists(_ > _)
+    case BeFor.Direction.Either => BeUseValue.wholeNumber(loop.start).zip(BeUseValue.wholeNumber(loop.end)).exists(_ > _)
   }
 
   /** Whether Java writes `loop` with the bound one step past its last value (`i < stop`, `i > stop` down) rather than
@@ -94,7 +84,7 @@ private[conversion] object JavaCountingLoops {
     * last value, as the two forms differ for it.
     */
   def writtenExclusive(loop: BeFor): Boolean = loop.variable.variableType == BeDataType.Int && (endShape(loop.end) match {
-    case EndShape.Whole(_) => !down(loop) && wholeValue(loop.start).contains(0)
+    case EndShape.Whole(_) => !down(loop) && BeUseValue.wholeNumber(loop.start).contains(0)
     case EndShape.Offset(_, amount) => if down(loop) then amount > 0 else amount < 0
     case EndShape.Other => false
   })

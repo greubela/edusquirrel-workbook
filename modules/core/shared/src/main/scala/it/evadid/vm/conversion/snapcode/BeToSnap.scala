@@ -143,7 +143,10 @@ object BeToSnap {
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     // The entry function's locals declared without a value are its script variables, not project variables.
     val entryScriptVariables = (program match {
-      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start).toSeq.flatMap(SnapExpressionSupport.declaredInPlace)
+      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start).toSeq.flatMap { entry =>
+        val inEntry = entry.subtree
+        declaredInPlace.filter(variable => inEntry.exists(_ eq variable))
+      }
       case _ => Nil
     }).map(SnapControlFlow.variableName).filterNot(programVariables).toSet
     val globalVariables = renderGlobalVariables(sceneVariables.filterNot((name, _) => entryScriptVariables(name)),

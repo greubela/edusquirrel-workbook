@@ -138,7 +138,7 @@ object KnownBeDefineStructures {
 
   private def structureName(structure: BeDefineStructure): String = structure match {
     case cls: BeDefineClass => cls.name.universalInterpretation()
-    case fn: BeDefineFunction => fn.functionTypeInfo.displayName.universalInterpretation()
+    case fn: BeDefineFunction => fn.universalName
     case variable: BeDefineVariable => variable.name.universalInterpretation()
     case _ => ""
   }

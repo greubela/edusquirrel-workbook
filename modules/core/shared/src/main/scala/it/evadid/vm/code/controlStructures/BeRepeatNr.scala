@@ -17,10 +17,7 @@ import it.evadid.vm.types.BeScope.InSequenceScope
 case class BeRepeatNr(amount: BeExpression, body: BeSequence) extends BeControlStructure{
 
   /** The amount when it is a whole-number literal. */
-  def fixedAmount: Option[Int] = amount match {
-    case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.toIntOption
-    case _ => None
-  }
+  def fixedAmount: Option[Int] = BeUseValue.wholeNumber(amount)
 
   override def allPossibleBodies: Seq[BeExpression] = List(body)
 

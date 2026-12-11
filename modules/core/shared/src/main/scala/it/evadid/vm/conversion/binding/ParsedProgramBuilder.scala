@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
-import it.evadid.vm.conversion.javacode.{BeToJava, JavaCountingLoops, JavaImplicitWidening, JavaWholeDivision}
+import it.evadid.vm.conversion.javacode.BeToJava
 import it.evadid.vm.conversion.pythoncode.BeToPython
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -349,21 +349,24 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   /** `pattern` applied to the statement being built, which locates it ([[ParsedSources.applying]]). */
   private def applying(pattern: PatternInfo): ParseStep[Unit] = ParseStep.update(_.withSources(_.applying(pattern)))
 
-  /** Reports a Java cast to a decimal that Java's writer leaves out where `value` is taken as a `wanted` value (a
-    * variable's value, a function's result; [[JavaImplicitWidening.castLeftOut]]).
+  /** The forms the language's writer writes otherwise, which binding reports. */
+  private val forms = WrittenForms.of(language)
+
+  /** `pattern`, if any, applied to the statement being built ([[applying]]). */
+  private def applyingAny(pattern: Option[PatternInfo]): ParseStep[Unit] = pattern.fold(ParseStep.pure(()))(applying)
+
+  /** Reports `value`, taken as a `wanted` value (a variable's value, a function's result), as written otherwise
+    * ([[WrittenForms.taken]]).
     */
-  private def castReported(value: BeExpression, wanted: BeDataType): ParseStep[Unit] =
-    if language == Java && JavaImplicitWidening.castLeftOut(value, wanted) then applying(JavaImplicitWidening.castDropped) else ParseStep.pure(())
+  private def castReported(value: BeExpression, wanted: BeDataType): ParseStep[Unit] = applyingAny(forms.taken(value, wanted))
 
   /** `value` where a `wanted` value is taken: its left-out cast reported ([[castReported]]) and [[coerced]]. */
   private def takenAs(value: BeExpression, wanted: BeDataType): ParseStep[BeExpression] =
     castReported(value, wanted).flatMap(_ => coerced(value, wanted))
 
-  /** Reports a Java counting loop, read with `head`, that Java's writer writes with another head
-    * ([[JavaCountingLoops.writtenOtherwise]]).
-    */
+  /** Reports a counting loop, read with `head`, as written otherwise ([[WrittenForms.loop]]). */
   private def headReported(head: Option[NeutralCountingHead], loop: BeExpression): ParseStep[Unit] =
-    if language == Java && head.exists(JavaCountingLoops.writtenOtherwise(_, loop)) then applying(JavaCountingLoops.boundRewritten) else ParseStep.pure(())
+    applyingAny(head.flatMap(forms.loop(_, loop)))
 
   /** A numeric slot keeps its decimal type even when its value is a whole number: a whole-number literal becomes a
     * decimal literal (`3` → `3.0`, recorded for [[ParsedProgramBuilder.decimalLiteral]]), another whole number is
@@ -546,13 +549,12 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 
-  /** The operands of a Java division of two whole numbers, one written as a decimal for Java's sake, as the two whole
-    * numbers, reporting a spelling written back otherwise ([[JavaWholeDivision]]); other operands as they are.
+  /** The operands a division divides, where the source spells them otherwise for the language's sake, reporting a
+    * division written otherwise ([[WrittenForms.division]]); other operands as they are.
     */
   private def wholeDivision(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[(BeExpression, BeExpression)] =
-    (if language == Java && operator == NeutralOperator.Divide then JavaWholeDivision.operands(first, second) else None) match {
-      case Some((dividend, divisor, otherwise)) =>
-        (if otherwise then applying(JavaWholeDivision.spelledOtherwise) else ParseStep.pure(())).map(_ => dividend -> divisor)
+    (if operator == NeutralOperator.Divide then forms.division(first, second) else None) match {
+      case Some((dividend, divisor, otherwise)) => applyingAny(otherwise).map(_ => dividend -> divisor)
       case None => ParseStep.pure(first -> second)
     }
 
@@ -692,13 +694,10 @@ private[conversion] object ParsedProgramBuilder {
       span.fold(AppliedPattern.unlocated(pattern, pattern.description))(at => AppliedPattern.diagnostic(pattern, PipelineLocation(None, at))))
   }
 
-  /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]]; for Java the forms its writer
-    * writes otherwise, as binding knows the types they depend on (loop heads, `JavaCountingLoops.writtenOtherwise`; widening
-    * casts, `JavaImplicitWidening.castLeftOut`; whole-number divisions, `JavaWholeDivision.operands`).
+  /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]], and
+    * the forms the language's writer writes otherwise ([[WrittenForms]]).
     */
-  def patterns(language: ProgrammingLanguage): Vector[PatternInfo] =
-    Vector(decimalLiteral, sameTypeConversion) ++ (if language == Java then Vector(JavaCountingLoops.boundRewritten, JavaImplicitWidening.castDropped,
-      JavaWholeDivision.spelledOtherwise) else Vector.empty)
+  def patterns(language: ProgrammingLanguage): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion) ++ WrittenForms.of(language).patterns
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n`. Binding
     * leaves out a conversion of a value to the type it has, as it changes nothing.

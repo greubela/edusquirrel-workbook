@@ -35,9 +35,9 @@ private[vm] object SnapWriter extends LanguageWriter {
       ProgrammingStateSnapStructured(document, meta).projectXml)))
 
   /** A program the patterns were applied to as project XML; the unused code stays in place (detached scripts). */
-  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): WrittenProgram = {
+  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] = {
     val (document, meta) = documented(humanLanguage)(program).orThrow
-    project(document, meta)
+    StepResult.Succeeded(project(document, meta))
   }
 
   /** [[document]], then its XML. */

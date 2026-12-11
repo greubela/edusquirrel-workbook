@@ -264,7 +264,9 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`) | yes |
 
 A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
-the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`).
+the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
+binder asks the source language's `WrittenForms` (`JavaWrittenForms`; none for the others) rather than checking the
+language.
 
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or
 written back; unsupported parts are relevant. The [conversion analysis](#conversion-analysis) keeps only relevant
@@ -277,11 +279,11 @@ German). `ConversionDiagnosticsSpec`, `SnapPhasesSpec`.
 
 The writer's counterpart of reading patterns: what a target cannot hold is changed explicitly before writing and
 reported. A [`WritingPattern`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala)
-has a stable id, English and German descriptions and `rewrite: BeExpression => BeExpression` with a message per change;
-each is its own Writing-layer step before the writer (`LanguageWriter.patterns`, `prepared`), reporting unlocated
-`AppliedPattern`s. `java-printed-values-joined` and `java-loop-variable-kept` keep the tree: `BeToJava` writes the
-change and they only report. Changes are not undone on reading
-back ([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
+has a stable id and English and German descriptions, and reports unlocated `AppliedPattern`s (`applied`). A
+`WritingRewrite` changes the tree (`rewrite`, a message per change) as its own Writing-layer step before the writer
+(`LanguageWriter.patterns`, `prepared`). A change the writer makes as it writes is reported by the writer's own step:
+`BeToJava` reports Java's two as it writes them (`JavaScope.reported`). Changes are not undone on reading back
+([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
 
 | Writer | Pattern | Change, with a warning |
 | --- | --- | --- |

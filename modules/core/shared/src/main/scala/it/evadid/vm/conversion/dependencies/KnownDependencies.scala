@@ -160,7 +160,7 @@ object KnownDependencies {
   /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators need. */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
-    val operators = calls.filter(_.isOperator).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()).toSet
+    val operators = calls.flatMap(_.operatorSymbol).toSet
     calledIn(expression) ++
       Option.when(operators("fmod"))(signedRemainderImport)
   }

@@ -174,7 +174,7 @@ object SnapControlFlow {
         if BeProgram.isUnusedCode(defn) && (defn.inputs.nonEmpty || defn.outputs.exists(_.variableType != BeDataType.Unit)) then
           Some("unusedCode must have no parameters or return value")
         else if defn.outputs.isEmpty && returnsValue(defn.body) then
-          Some(s"${defn.functionTypeInfo.displayName.universalInterpretation()} returns a value but declares no result type")
+          Some(s"${defn.universalName} returns a value but declares no result type")
         else bodyProblems(defn.body, userFunctions)
       case seq: BeSequence =>
         bodyProblems(seq, userFunctions)

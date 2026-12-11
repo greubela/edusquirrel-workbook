@@ -14,6 +14,7 @@ import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsic
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.conversion.layer.PipelineDiagnostic
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -21,11 +22,15 @@ import scala.collection.immutable.VectorMap
 
 /** What the writer knows where it writes: names declared so far, whether it writes `Main`'s members, the class being
   * written (whose static members its code names without the class) and the current method's parameters and locals
-  * (which hide those members), and how deeply repetitions nest.
+  * (which hide those members), how deeply repetitions nest, and the changes it reported so far, in writing order
+  * ([[JavaWritingPatterns]]).
   */
 private[javacode] final case class JavaScope(declared: Set[String], insideMain: Boolean, ownClass: Option[BeEntityName], localNames: Set[String],
-    repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None) {
+    repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None, reported: Vector[PipelineDiagnostic] = Vector.empty) {
   def declaring(name: String): JavaScope = copy(declared = declared + name)
+  def reporting(change: PipelineDiagnostic): JavaScope = copy(reported = reported :+ change)
+  /** This scope with what `written`, a scope written from it, reported since. */
+  def reportedIn(written: JavaScope): JavaScope = copy(reported = written.reported)
 }
 
 /** How Java spells the program's names: entities in the human language, types and classes. */
@@ -96,7 +101,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
     case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
     case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.isEmpty => s"${printer(call)}(\"\")"
-    case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.size > 1 =>
+    case _ if joinsPrinted(call) =>
       // Joining is left-associative, just like the shared text + operator read from this source.
       val terms = call.arguments.zipWithIndex.map((argument, index) => operandOf("+", index min 1, argument, scope))
       s"${printer(call)}(${terms.mkString(" + \" \" + ")})"
@@ -143,7 +148,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   private def builtin(call: BeFunctionCall, scope: JavaScope): String = {
     val arguments = call.arguments
     def spelled = {
-      val name = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      val name = call.funcDef.universalName
       val path = IntrinsicSpellings.spelling(Java, Seq(name), arguments.size)
         .getOrElse(throw ProgrammingConversionException.unsupported(s"$name takes a different number of values in Java."))
       s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})"
@@ -161,6 +166,9 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     }
   }
 
+  /** Whether `call` prints several values, which Java joins into one text ([[JavaWritingPatterns.PrintedValuesJoined]]). */
+  def joinsPrinted(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.exists(SystemFunctionality.intrinsics) && call.arguments.size > 1
+
   /** `System.out.println`, `System.err.print`, …, as the intrinsic table spells console output. */
   private def printer(call: BeFunctionCall): String = spelled(Seq(SystemIntrinsics.sharedName(call.funcDef.intrinsic.get)), 1)
 
@@ -176,10 +184,10 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case None if call.target.isInstanceOf[BeCallTarget.StaticMethod] && scope.ownClass.exists(own =>
           definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => printer(call)
-      case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.functionTypeInfo.displayName.universalInterpretation()), call.arguments.size)
+      case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.universalName), call.arguments.size)
       case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
       case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&
-          moduleFunctions(definition.functionTypeInfo.displayName.universalInterpretation()) => "Main." + name
+          moduleFunctions(definition.universalName) => "Main." + name
       case _ => call.target match {
         case BeCallTarget.Function(_) => name
         case BeCallTarget.InstanceMethod(receiver, _) => operand(receiver, scope) + "." + name
@@ -195,7 +203,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   }
 
   private def operator(call: BeFunctionCall, scope: JavaScope): String = {
-    val symbol = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+    val symbol = call.funcDef.universalName
     val values = call.arguments
     // Java compares text by content with equals, and only booleans are truth values.
     def truth(expression: BeExpression) = {
@@ -347,11 +355,11 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     * sums, differences and products.
     */
   def isJavaInt(expression: BeExpression, wholeRemainder: Boolean = false): Boolean = expression match {
-    case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.matches("-?[0-9]+")
+    case literal @ BeUseValue(_: BeDataValueLiteral, _) => BeUseValue.wholeNumber(literal).nonEmpty
     case BeUseValue(BeUseValueReference(variable), _) => loopCounters(variable) || variable.variableType == BeDataType.Int
     case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) => true
     case call: BeFunctionCall if call.isOperator =>
-      val operator = call.funcDef.functionTypeInfo.displayName.universalInterpretation()
+      val operator = call.funcDef.universalName
       (Set("+", "-", "*")(operator) || wholeRemainder && operator == "fmod") &&
         call.arguments.nonEmpty && call.arguments.forall(isJavaInt(_, wholeRemainder))
     case other => other.staticInformationExpression.staticType == BeDataType.Int

@@ -29,7 +29,7 @@ class BeModulesSpec extends FunSuite {
   }
 
   test("an expression lists the calls of one module's functions in source order") {
-    assertEquals(mixed.expression.moduleCalls(BeModules.Turtle).map(_.funcDef.functionTypeInfo.displayName.universalInterpretation()),
+    assertEquals(mixed.expression.moduleCalls(BeModules.Turtle).map(_.funcDef.universalName),
       Vector("forward", "right"))
     val java = ProgrammingState.fromRaw("public class Main {\n  static void f() { Turtle.forward(5); }\n  public static void main(String[] args) { f(); }\n}", Java, KnownDependencies.libraries)
     assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.Turtle).size, 1, "calls inside functions count too")
