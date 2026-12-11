@@ -266,12 +266,13 @@ The writer's counterpart of reading patterns: what a target cannot hold is chang
 reported. A [`WritingPattern`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala)
 has a stable id, English and German descriptions and `rewrite: BeExpression => BeExpression` with a message per change;
 each is its own Writing-layer step before the writer (`LanguageWriter.patterns`, `prepared`), reporting unlocated
-`AppliedPattern`s. A change the writer's syntax makes (Java's joining) only reports. Changes are not undone on reading
+`AppliedPattern`s. A change the writer's syntax makes (Java's joining, its loop counters) only reports. Changes are not undone on reading
 back ([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
 
 | Writer | Pattern | Change, with a warning |
 | --- | --- | --- |
 | Java | `java-printed-values-joined` | printing several values prints one text joined with spaces |
+| | `java-loop-variable-kept` | a loop variable also used outside its loop is set from a fresh counter (`i = i2;`), which Java's reader reads back as the loop over it |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |

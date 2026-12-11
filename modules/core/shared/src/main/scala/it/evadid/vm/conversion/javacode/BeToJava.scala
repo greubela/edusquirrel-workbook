@@ -268,7 +268,8 @@ private[vm] object BeToJava {
       }
 
     /** A sequence; a loop whose variable later statements read, which Python keeps after the loop, gets that variable
-      * declared before it with a default (Java requires a value), and the loop copies into it.
+      * declared before it with a default (Java requires a value), and the loop copies into it. Reported by
+      * [[JavaWritingPatterns.LoopVariablesKept]], which follows the names declared here.
       */
     private def sequence(sequence: BeSequence, scope: JavaScope): (String, JavaScope) = {
       def usedAfter(loopVariable: BeDefineVariable, index: Int) = !scope.declared(javaName(loopVariable)) &&
@@ -342,7 +343,8 @@ private[vm] object BeToJava {
 
     /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
       * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
-      * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back.
+      * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. Reported by
+      * [[JavaWritingPatterns.LoopVariablesKept]], which follows the names declared here (`JavaScope.declared`).
       */
     private def countingLoop(loop: BeFor, scope: JavaScope): (String, JavaScope) = {
       val name = javaName(loop.variable)
@@ -369,7 +371,8 @@ private[vm] object BeToJava {
     }
 
     /** `for (T x : c)` over a list or set, `for (K k : d.keySet())` over a dictionary's keys. As for counting loops, a
-      * variable declared before the loop is set from a fresh one at the start of each pass.
+      * variable declared before the loop is set from a fresh one at the start of each pass (reported by
+      * [[JavaWritingPatterns.LoopVariablesKept]]).
       */
     private def forEach(loop: BeForEach, scope: JavaScope): (String, JavaScope) = {
       val name = javaName(loop.variable)

@@ -208,12 +208,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(!xml.contains("reportJoinWords"), xml)
     val back = through(python, SnapLanguage, Python).toPythonState.toString
     Seq("    doubled: int = n * 2", "    later: int = 0", "    inner: int = 0", "    k: int = count * 2",
-      "    total: int = twice(3)", "    ok: bool = total > 2", "    nested: int = 0", "    looped: int = 0",
+      "    total: int = twice(3)", "    ok: bool = total > 2", "    nested: int = 0", "        looped: int = i * 2",
       "return (doubled + later) + len(items)")
       .foreach(line => assert(back.contains(line), s"$line through Snap:\n$back"))
-    // A variable set by its first use (an assignment or a loop) gets no starting value of its own; one first set inside
-    // a branch or loop (nested, looped) starts with its type's default, as Snap gives every variable a value.
-    assert(!back.contains("j: int = 0") && !back.contains("i: int = 0") && !back.contains("ok: bool = False"), back)
+    // A variable set by its first use (an assignment or a loop, also in a loop's body) gets no starting value of its
+    // own; one first set inside a branch (nested) starts with its type's default, as Snap gives every variable a value.
+    assert(!back.contains("j: int = 0") && !back.contains("i: int = 0") && !back.contains("looped: int = 0") &&
+      !back.contains("ok: bool = False"), back)
     assert(!back.contains("Any") && !back.contains("float =") && !back.contains("str("), back)
     // Each pass through Snap reads its guarded loop back as the loop, so the text is stable after one pass.
     assertEquals(through(through(python, SnapLanguage, Python), SnapLanguage, Python).toPythonState.toString, back)
@@ -745,6 +746,12 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   test("texts that look like numbers stay texts through Snap") {
     assertSurvivesSnap("s: str = \"4\"\n\ndef show(t: str):\n    print(t)\n\ndef main():\n    print(\"4\")\n    show(\"7\")\n    show(\"\")\n" +
       "    u: str = \" 3.5 \"\n    print(u + s)\n    items: list[str] = [\"1\", \"x\"]\n    print(items[0])\n    print(\"4\" == s)\n\nmain()\n", Python)
+  }
+
+  test("a loop counter first used in a nested loop stays that loop's own through Snap, neither renamed nor declared before") {
+    assertSurvivesSnap("class Main {\n    public static void main(String[] args) {\n        for (int i = 0; i < 2; i++) {\n" +
+      "            for (int j = 0; j < 3; j++) {\n                Turtle.forward(i + j);\n            }\n        }\n" +
+      "        for (int j = 0; j < 2; j++) {\n            Turtle.forward(j);\n        }\n    }\n}\n", Java)
   }
 
   test("Snap changes only numbers by an amount; text appended to a variable is set to a join") {

@@ -36,6 +36,21 @@ private[vm] object SnapScopes {
     case loop: S.ForEach => key(loop.variable)
   }.toSet
 
+  /** Whether the first of `statements` mentioning the variable `name` (a key) declares it: an assignment that does not
+    * mention it, a loop counting with it, or a loop not reading it whose body's first statement mentioning it does
+    * (a nested loop's counter belongs to that loop).
+    */
+  def setFirst(statements: Seq[NeutralStatement], name: String): Boolean = statements.find(mentions(_, name)).exists {
+    case loop: S.For if key(loop.variable) == name => !reads(loop.start, name) && !reads(loop.endInclusive, name)
+    case loop: S.ForEach if key(loop.variable) == name => !reads(loop.collection, name)
+    case S.Assign(target, _, value, _) => key(target) == name && !mentions(value, name)
+    case loop: S.For => !reads(loop.start, name) && !reads(loop.endInclusive, name) && setFirst(loop.body, name)
+    case loop: S.ForEach => !reads(loop.collection, name) && setFirst(loop.body, name)
+    case loop: S.While => !reads(loop.condition, name) && setFirst(loop.body, name)
+    case loop: S.Repeat => !reads(loop.times, name) && setFirst(loop.body, name)
+    case _ => false
+  }
+
   /** Whether `statements` may read the variable `name` (a key) before they set it. */
   def mayReadUnset(statements: Seq[NeutralStatement], name: String): Boolean =
     statements.iterator.map(firstUse(_, name)).collectFirst { case Some(set) => set }.contains(false)

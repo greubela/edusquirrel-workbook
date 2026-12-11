@@ -59,14 +59,9 @@ private[vm] object SnapProgramLayout {
     val shared = definitions.flatMap(definition => SnapScopes.names(definition.function) -- definition.own --
       definition.function.parameters.map(parameter => key(parameter.name)) -- SnapScopes.counters(definition.function.body)).toSet ++
       unused.flatMap(SnapScopes.names) ++ SnapMetaHeader.globalVariables(project, meta).map(key)
-    // A variable that only startup uses and that its first statement using it sets (an assignment that does not read
-    // it, or a loop's counter) needs no saved value: the saved value would be assigned twice.
-    def setFirst(name: String) = !shared(name) && startup.find(SnapScopes.mentions(_, name)).exists {
-      case loop: S.For => key(loop.variable) == name && !SnapScopes.reads(loop.start, name) && !SnapScopes.reads(loop.endInclusive, name)
-      case loop: S.ForEach => key(loop.variable) == name && !SnapScopes.reads(loop.collection, name)
-      case S.Assign(target, _, value, _) => key(target) == name && !SnapScopes.mentions(value, name)
-      case _ => false
-    }
+    // A variable that only startup uses and that its first statement using it declares needs no saved value: the
+    // saved value would be assigned twice.
+    def setFirst(name: String) = !shared(name) && SnapScopes.setFirst(startup, name)
     // A program variable that startup sets before anything (a custom block called earlier included) can read it is
     // declared by that assignment. SnapWritingPatterns.ProgramVariablesStartWithValue mirrors this: it gives a value to
     // the program variables declared without one that this would not declare without one again.
