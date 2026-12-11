@@ -2,7 +2,8 @@ package it.evadid.vm.conversion.snapcode
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineLayer, PipelineResult, PipelineStepInfo, SyncPipeline}
+import it.evadid.vm.conversion.layer.{AppliedPattern, LayerPatterns, Pipeline, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo,
+  StepResult, SyncPipeline}
 import it.evadid.vm.conversion.SourceSteps
 import it.evadid.vm.conversion.layer.PipelineSteps.{pattern, step}
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
@@ -21,8 +22,10 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
   *
   *  - Normalized: [[NormalizeSnap]], then the variable getter's one spelling ([[SnapPatterns.VariableGetter]]).
   *  - Adjusted: the writer's helper definitions dropped ([[SnapPatterns.IntrinsicHelperDefinitions]]), say and think
-  *    without a duration ([[SnapPatterns.TimedSpeech]]), then [[AdjustSnapUnsupported]].
-  *  - Lowered: [[SnapToNeutral]] with its type constraints checked, then Snap's spellings of built-ins ([[ReadIntrinsicCalls]]).
+  *    without a duration ([[SnapPatterns.TimedSpeech]]), comparisons of more than two values as pairs
+  *    ([[SnapPatterns.ComparisonChain]]), then [[AdjustSnapUnsupported]].
+  *  - Lowered: [[SnapToNeutral]] with its type constraints checked, several green-flag scripts reported as one program
+  *    ([[SnapPatterns.greenFlagScriptsInOrder]]), then Snap's spellings of built-ins ([[ReadIntrinsicCalls]]).
   */
 private[vm] object SnapFrontend extends LanguageFrontend {
   type Input = (SnapScalaModel.Document, SnapStateMetaInformation)
@@ -67,6 +70,7 @@ private[vm] object SnapFrontend extends LanguageFrontend {
   val adjust: SyncPipeline[SnapProgram[Normalized], SnapProgram[Adjusted]] =
     pattern(PipelineLayer.Adjusted)(SnapPatterns.IntrinsicHelperDefinitions)
       .andThen(pattern(PipelineLayer.Adjusted)(SnapPatterns.TimedSpeech))
+      .andThen(pattern(PipelineLayer.Adjusted)(SnapPatterns.ComparisonChain))
       .andThen(Pipeline.syncFromFunction(PipelineStepInfo("snap-adjust-unsupported", PipelineLayer.Adjusted, "Check Snap support",
         "Snap-Unterstützung prüfen"))(AdjustSnapUnsupported(_)))
 
@@ -75,16 +79,20 @@ private[vm] object SnapFrontend extends LanguageFrontend {
   override val patterns: Vector[LayerPatterns] = Vector(
     LayerPatterns(PipelineLayer.Normalized, Vector(SnapPatterns.VariableGetter.info)),
     LayerPatterns(PipelineLayer.Adjusted, Vector(SnapPatterns.IntrinsicHelperDefinitions.info, SnapPatterns.TimedSpeech.info,
-      SnapPatterns.unsupportedBlock)),
-    LayerPatterns(PipelineLayer.LanguageIndependent, Vector(intrinsics.info)))
+      SnapPatterns.ComparisonChain.info, SnapPatterns.unsupportedBlock)),
+    LayerPatterns(PipelineLayer.LanguageIndependent, Vector(SnapPatterns.greenFlagScriptsInOrder, intrinsics.info)))
 
   /** Lowering, then the lowered project's local type constraints are checked; Snap's canvas layout has no shared form
     * and stays with its project.
     */
   val lower: SyncPipeline[SnapProgram[Adjusted], NeutralProgram] =
-    step("snap-lowering", PipelineLayer.LanguageIndependent, "Translate Snap to the shared form", "Snap in die gemeinsame Form übersetzen") { (program: SnapProgram[Adjusted]) =>
+    Pipeline.syncFromFunction(PipelineStepInfo("snap-lowering", PipelineLayer.LanguageIndependent, "Translate Snap to the shared form",
+      "Snap in die gemeinsame Form übersetzen")) { (program: SnapProgram[Adjusted]) =>
       val lowered = SnapToNeutral(program)
       lowered.typeConstraints.foreach(_.validate())
-      lowered.program
+      val greenFlagScripts = lowered.canvasLayout.scripts.count(_.hasReceiveGo)
+      StepResult.Succeeded(lowered.program, Option.when(greenFlagScripts > 1)(AppliedPattern.unlocated(SnapPatterns.greenFlagScriptsInOrder,
+        PipelineMessage(s"The $greenFlagScripts green-flag scripts run one after another, in the project's order; Snap runs them at the same time.",
+          s"Die $greenFlagScripts Grüne-Flagge-Skripte laufen nacheinander, in der Reihenfolge des Projekts; Snap führt sie gleichzeitig aus."))).toVector)
     }.andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
 }

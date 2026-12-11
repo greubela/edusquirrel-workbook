@@ -249,7 +249,8 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
-| | Adjusted | `snap-timed-speech`, `snap-unsupported-block` | yes |
+| | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
+| | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or

@@ -66,9 +66,9 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("the reading route lists every frontend phase once, each layer's patterns as their own steps") {
-    assertEquals(Pipelines.snapDocumentToBe.steps.map(_.id.value).take(7),
+    assertEquals(Pipelines.snapDocumentToBe.steps.map(_.id.value).take(8),
       Vector("snap-syntax", "snap-normalize", "snap-variable-getter", "snap-intrinsic-helper-definitions", "snap-timed-speech",
-        "snap-adjust-unsupported", "snap-lowering"))
+        "snap-comparison-chain", "snap-adjust-unsupported", "snap-lowering"))
   }
 
   private def read(blocks: String) = {
@@ -88,6 +88,25 @@ class SnapPhasesSpec extends FunSuite {
       "snap-timed-speech" -> "'think … for … secs' becomes 'think …'; its duration is dropped."))
     assertEquals(result.byLayer.find(_._1 == PipelineLayer.Adjusted).toVector.flatMap(_._2.map(_.step.id.value)), Vector("snap-timed-speech"))
     assertEquals(result.failure, None)
+  }
+
+  test("a comparison of three values compares each neighbouring pair, as Snap does, and says so") {
+    val result = read("<block s=\"doIf\"><block s=\"reportVariadicLessThan\"><list><l>1</l><block var=\"x\"/><l>3</l></list></block>" +
+      "<script><block s=\"forward\"><l>10</l></block></script></block>")
+    assertEquals(applied(result).filter(_._1 == "snap-comparison-chain"), Vector("snap-comparison-chain" ->
+      "The comparison 'reportVariadicLessThan' of 3 values becomes an 'and' of the 2 neighbouring pairs."))
+    val python = it.evadid.vm.conversion.pythoncode.BeToPython.script(result.orThrow.program.expression,
+      it.evadid.core.datastructures.language.AppLanguage.English)
+    assert(python.contains("if (1 < x) and (x < 3):"), clue = python)
+  }
+
+  test("several green-flag scripts are read as one program running them in order, which says so") {
+    val state = ProgrammingStateSnapStructured.fromRaw("<scripts><script><block s=\"receiveGo\"/><block s=\"forward\"><l>1</l></block></script>" +
+      "<script><block s=\"receiveGo\"/><block s=\"forward\"><l>2</l></block></script></scripts>", KnownDependencies.libraries)
+    assertEquals(applied(Pipelines.snapDocumentToBe((state.model, state.metaInformation))).filter(_._1 == "snap-green-flag-scripts-in-order"),
+      Vector("snap-green-flag-scripts-in-order" ->
+        "The 2 green-flag scripts run one after another, in the project's order; Snap runs them at the same time."))
+    assertEquals(applied(read("<block s=\"forward\"><l>1</l></block>")).filter(_._1 == "snap-green-flag-scripts-in-order"), Vector.empty)
   }
 
   test("a variable reporter naming its variable is read as the variable block") {

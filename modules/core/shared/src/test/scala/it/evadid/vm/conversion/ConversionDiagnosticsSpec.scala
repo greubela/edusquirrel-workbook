@@ -75,8 +75,9 @@ class ConversionDiagnosticsSpec extends FunSuite {
       Vector("python-augmented-assignment", "python-comparison-chain", "python-remove-main-guard", "python-print-to-error-stream"))
     assertEquals(ProgrammingStateConverter.readingPatterns(SnapLanguage).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("snap-variable-getter"),
-      PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-unsupported-block"),
-      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-snap", "neutral-while-to-counting-for")))
+      PipelineLayer.Adjusted -> Vector("snap-intrinsic-helper-definitions", "snap-timed-speech", "snap-comparison-chain",
+        "snap-unsupported-block"),
+      PipelineLayer.LanguageIndependent -> Vector("snap-green-flag-scripts-in-order", "intrinsics-read-snap", "neutral-while-to-counting-for")))
   }
 
   test("every pattern declares whether its change is relevant: all but those whose source looks the same written back") {
@@ -90,8 +91,8 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
       "intrinsics-read-python" -> true,
-      "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true,
-      "snap-unsupported-block" -> true, "intrinsics-read-snap" -> true,
+      "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true, "snap-comparison-chain" -> true,
+      "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
       "neutral-while-to-counting-for" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
       ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)

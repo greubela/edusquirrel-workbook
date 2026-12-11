@@ -266,9 +266,12 @@ object SnapControlFlow {
   def useVariable(variable: BeDefineVariable): BeUseValue =
     BeUseValue(BeUseValueReference(variable), Some(variable))
 
+  /** The amount of `x = x + amount` that Snap writes as `change x by amount`: a numeric addition only, as `change` adds
+    * numbers; a text join stays `set x to join x amount`.
+    */
   def changeVarAmount(assign: BeAssignVariable): Option[BeExpression] =
     assign.value match
-      case call: BeFunctionCall if isOperatorNamed(call, "+") =>
+      case call: BeFunctionCall if isOperatorNamed(call, "+") && !isTextJoin(call) =>
         call.arguments match
           case List(BeUseValue(BeUseValueReference(referenced), _), amount)
             if variableName(referenced) == variableName(assign.target) && isSupportedValue(amount) =>

@@ -747,6 +747,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       "    u: str = \" 3.5 \"\n    print(u + s)\n    items: list[str] = [\"1\", \"x\"]\n    print(items[0])\n    print(\"4\" == s)\n\nmain()\n", Python)
   }
 
+  test("Snap changes only numbers by an amount; text appended to a variable is set to a join") {
+    val source = "def main():\n    s: str = \"a\"\n    s = s + \"!\"\n    n: int = 1\n    n = n + 2\n    print(s)\n    print(n)\n\nmain()\n"
+    val xml = converted(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage).toSnapXml
+    assertEquals("""<block s="doChangeVar"><l>(\w+)</l>""".r.findAllMatchIn(xml).map(_.group(1)).toList, List("n"), clue = xml)
+    assertSurvivesSnap(source, Python)
+  }
+
   test("a call of a function nothing defines converts as written, with a notice") {
     val python = ProgrammingState.fromRaw("from turtle import *\n\ndef main():\n    forward(heading())\n\nmain()\n", Python, KnownDependencies.libraries)
     val java = ProgrammingStateConverter.convertToLanguage(python, Java)

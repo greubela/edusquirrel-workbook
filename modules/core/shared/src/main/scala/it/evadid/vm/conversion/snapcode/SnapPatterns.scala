@@ -88,6 +88,32 @@ private[snapcode] object SnapPatterns {
     }
   }
 
+  /** Adjusted: a comparison of more than two values compares each neighbouring pair, as Snap does
+    * (`reportSequentialComparison`): `a < b < c` becomes `(a < b) and (b < c)`. Relevant: written back, the middle values
+    * are compared twice, in two blocks.
+    */
+  object ComparisonChain extends BlockPattern {
+    override val id: String = "snap-comparison-chain"
+
+    override val relevant: Boolean = true
+
+    override val patternDescription: LanguageMap[HumanLanguage] = PipelineMessage(
+      "A comparison of more than two values, a < b < c, becomes (a < b) and (b < c).",
+      "Ein Vergleich von mehr als zwei Werten, a < b < c, wird (a < b) und (b < c).")
+
+    private val comparisons = Set("reportVariadicLessThan", "reportVariadicGreaterThan", "reportVariadicEquals",
+      "reportVariadicLessThanOrEquals", "reportVariadicGreaterThanOrEquals", "reportVariadicNotEquals")
+
+    override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
+      case primitive @ PrimitiveBlock(Some(selector), _, Vector(ListLiteral(items)), _) if comparisons(selector) && items.size > 2 =>
+        val pairs = items.sliding(2).toVector.map(pair => NestedBlock(PrimitiveBlock(Some(selector), inputs = Vector(ListLiteral(pair)))))
+        Some(primitive.copy(selector = Some("reportVariadicAnd"), inputs = Vector(ListLiteral(pairs))) -> PipelineMessage(
+          s"The comparison '$selector' of ${items.size} values becomes an 'and' of the ${items.size - 1} neighbouring pairs.",
+          s"Der Vergleich '$selector' von ${items.size} Werten wird ein 'und' der ${items.size - 1} benachbarten Paare."))
+      case _ => None
+    }
+  }
+
   /** Adjusted: the definitions of the helper blocks Snap's writer adds for shared operations ([[SnapIntrinsicBlocks]]) are
     * dropped; reading takes their calls as the operations themselves. Not relevant: the writer adds them again for the
     * calls.
@@ -120,4 +146,12 @@ private[snapcode] object SnapPatterns {
   val unsupportedBlock: PatternInfo = PatternInfo("snap-unsupported-block", relevant = true,
     "A block without a shared form is reported with its reason; a project with one has no shared form.",
     "Ein Block ohne gemeinsame Form wird mit seinem Grund gemeldet; ein Projekt mit einem solchen hat keine gemeinsame Form.")
+
+  /** Lowered: the green-flag scripts are one program, their commands in the project's order ([[SnapProgramLayout]]);
+    * the canvas layout keeps them apart for Snap. Relevant: Snap runs them at the same time, the program one after
+    * another.
+    */
+  val greenFlagScriptsInOrder: PatternInfo = PatternInfo("snap-green-flag-scripts-in-order", relevant = true,
+    "Several green-flag scripts become one program that runs them one after another; Snap runs them at the same time.",
+    "Mehrere Grüne-Flagge-Skripte werden ein Programm, das sie nacheinander ausführt; Snap führt sie gleichzeitig aus.")
 }
