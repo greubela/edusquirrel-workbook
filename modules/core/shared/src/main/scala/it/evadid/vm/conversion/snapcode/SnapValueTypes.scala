@@ -33,6 +33,8 @@ final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map
       case _ => BeDataType.AnyType
     }
     case E.ListOperation(NeutralListOperation.Length, _, _) => BeDataType.Int
+    // A join: `+` with a text joins text.
+    case E.Binary(NeutralOperator.Plus, left, right) if static(left) == BeDataType.String || static(right) == BeDataType.String => BeDataType.String
     case _ => BeDataType.AnyType
   }
 

@@ -754,6 +754,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       "        for (int j = 0; j < 2; j++) {\n            Turtle.forward(j);\n        }\n    }\n}\n", Java)
   }
 
+  test("text joined from several values survives Snap without added conversions to text") {
+    assertSurvivesSnap("class Main {\n    public static void main(String[] args) {\n        int n = 3;\n        double d = 2.5;\n" +
+      "        String s = \"x\";\n        System.out.println(s + n + d);\n        String t = n + s + n;\n        System.out.println(t);\n    }\n}\n", Java)
+  }
+
   test("Snap changes only numbers by an amount; text appended to a variable is set to a join") {
     val source = "def main():\n    s: str = \"a\"\n    s = s + \"!\"\n    n: int = 1\n    n = n + 2\n    print(s)\n    print(n)\n\nmain()\n"
     val xml = converted(ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage).toSnapXml

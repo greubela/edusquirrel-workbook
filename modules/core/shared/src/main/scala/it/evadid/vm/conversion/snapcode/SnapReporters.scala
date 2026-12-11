@@ -282,12 +282,17 @@ private[snapcode] object SnapReporters {
       block("reportRandom")(literal("0"), literal(SnapControlFlow.RandomUpperBound.toString))
     else block("reportMonadic")((option("sqrt") +: call.arguments.map(renderConditionValue))*)
 
-  /** Snap's `join`, which converts its items to text; `str(value)` items are their value. */
-  private def renderJoin(items: List[BeExpression])(using RenderContext): SnapElement =
-    block("reportJoinWords")(list(items.toVector.flatMap {
-      case call: BeFunctionCall if SnapControlFlow.isToText(call) => call.arguments.map(renderConditionValue)
-      case item => Seq(renderConditionValue(item))
-    }))
+  /** Snap's `join`, which converts its items to text; `str(value)` items are their value, and a join's items are this
+    * join's.
+    */
+  private def renderJoin(items: List[BeExpression])(using RenderContext): SnapElement = {
+    def joined(item: BeExpression): Seq[BeExpression] = item match {
+      case call: BeFunctionCall if SnapControlFlow.isToText(call) => call.arguments
+      case call: BeFunctionCall if SnapControlFlow.isTextJoin(call) => call.arguments.flatMap(joined)
+      case other => Seq(other)
+    }
+    block("reportJoinWords")(list(items.toVector.flatMap(joined).map(renderConditionValue)))
+  }
 
   private def checkLiteralRemainder(symbol: String, args: List[BeExpression]): Unit = {
     def number(value: BeExpression): Option[Double] = value match {
