@@ -121,9 +121,9 @@ What a test checks:
 - **The contract, not the regression.** A bug fix gets a test of the general rule it broke, not of the exact steps or
   timings that once exposed it. Don't pin incidental details (intermediate states, exact counts of internal calls,
   log texts) unless they are the contract.
-- **Few, broad tests.** The suites are slow: rather than many single-feature cases, check a program of about 15 lines
-  exactly (the text it converts to, the warnings with their lines, what it prints), each program covering what the
-  others do not; extend such a program before adding a test.
+- **Few, broad tests.** The suites are slow: extend an existing broad case before adding one. For conversions, check a
+  program of about 15 lines exactly (the text it converts to, the warnings with their lines, what it prints), each
+  program covering what the others do not ([core tests](docs/core-package-unit-tests.md)).
 - **Named after what it checks.** Browser tests may share a page (`before`/`after`, `describe` with
   `concurrency: false`) when each test leaves it as it found it.
 - **No duplicates.** Before adding a browser test, check the sbt specs; a behaviour tested in sbt is not tested again

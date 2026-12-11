@@ -103,7 +103,7 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   Java `char` and `byte` are unsupported.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
 - **Division:** Java keeps integer division (known 32-bit operands, constant divisor other than `0`/`-1`); true division
-  of whole numbers is `7.0 / n`, `n / 2.0` or `(double) n / m` (`JavaWholeDivision`), of a decimal as written; decimal
+  of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `JavaWholeDivision`); decimal
   `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
   language. `int` overflow is not preserved (documented, not reported).
 - **Parentheses** stand around an arithmetic operand only where precedence needs them, in every writer
@@ -167,12 +167,9 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 ## Loops, functions and the interpreter
 
 - **Loops:** `NeutralStatement.countingLoop` lowers both languages alike (`BeRepeatNr`, inclusive `BeFor`, else
-  `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. Where Python's
-  loop variable is used after the loop, Java copies a fresh counter into it (`for (int j2 = 0; …) { j = j2; … }`), which
-  reads back as the loop over `j` (`CountingLoopSpec`). Java writes loop bounds in the usual form (`i < n`) and
-  widenings without a cast (`JavaCountingLoops`, `JavaImplicitWidening`); binding reports a source written otherwise.
-  Such a writer's form that depends on types has one rule in a `javacode` object, used by the writer and by binding,
-  which reports a source written otherwise at its statement (`ParsedSources.applying`).
+  `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. A Python loop
+  variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
+  (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
 - **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
   `Object`). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
@@ -203,7 +200,7 @@ a parameterless `main` startup calls once, last:
 | --- | --- | --- | --- |
 | entry function | `def main()` + final `main()` | `main(String[] args)`; loose `.jsh` code is its body | the green flag script |
 | program variables | module variables | static fields of `Main` | project variables marked `VariablePosition.Program` |
-| locals of `main` | `main`'s variables | `main`'s variables | other project variables (script variables where declared without a value) |
+| locals of `main` | `main`'s variables | `main`'s variables | other project variables |
 
 An empty program stays empty everywhere. `ModuleLayout` places definitions in [definition order](#python-definition-order)
 and the rest in `main`; Java writes global code as `public class Main` (`MoveMainMethodsToGlobalCode`); Snap dissolves the
@@ -266,6 +263,9 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`) | yes |
 
+A Java form that depends on types (`JavaCountingLoops`, `JavaImplicitWidening`, `JavaWholeDivision`) has one rule, used by
+the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`).
+
 **Relevance** (`ReplacementPattern.relevant`): whether the change alters how the student's source looks once committed or
 written back; unsupported parts are relevant. The [conversion analysis](#conversion-analysis) keeps only relevant
 applications: gutter notes show what could change later; buttons warn only of what that action changes now; forced
@@ -279,7 +279,8 @@ The writer's counterpart of reading patterns: what a target cannot hold is chang
 reported. A [`WritingPattern`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala)
 has a stable id, English and German descriptions and `rewrite: BeExpression => BeExpression` with a message per change;
 each is its own Writing-layer step before the writer (`LanguageWriter.patterns`, `prepared`), reporting unlocated
-`AppliedPattern`s. A change the writer's syntax makes (Java's joining, its loop counters) only reports. Changes are not undone on reading
+`AppliedPattern`s. `java-printed-values-joined` and `java-loop-variable-kept` keep the tree: `BeToJava` writes the
+change and they only report. Changes are not undone on reading
 back ([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
 
 | Writer | Pattern | Change, with a warning |
@@ -377,11 +378,9 @@ Snap is parsed by `SnapFrontend.parse`, lowered by `SnapToNeutral` (custom block
 function, detached scripts to `unused_code…`, `Owner.member` names to static classes) and bound like every language
 (`Pipelines.snapToBe`). Its state is the lossless document (`SnapScalaModel.Document`); `SnapProgram` adds a program
 view and the meta information; untyped variables take types from assigned values (`SnapVariableTypes`).
-A local declared without a value is a `script variables` block where it stands (`SnapExpressionSupport.declaredInPlace`);
-a comment belongs to the statement of its block; a reporter standing in a script is an expression statement. Text a slot
-would read as a number is written as a one-item `join` (`SnapReporters.renderText`); joined text is one `join`. Snap's
-numbers have no type: a widening is left out where a typed slot takes it and kept as the `float` block where it is shown
-as text (`SnapControlFlow.shownWidening`).
+Snap's writer keeps what the shared tree holds: a local declared without a value is a `script variables` block where it
+stands, a reporter in a script is an expression statement, text a slot would read as a number is a one-item `join`, and
+a widening shown as text keeps its `float` block (`SnapExpressionSupport`, `SnapReporters`, `SnapControlFlow.shownWidening`).
 
 `vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
 integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text.
