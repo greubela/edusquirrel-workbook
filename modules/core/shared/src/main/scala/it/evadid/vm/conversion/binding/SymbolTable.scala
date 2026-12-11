@@ -216,7 +216,10 @@ private[conversion] object SymbolTable {
         else functionsByName.get(name).map(_ -> this).getOrElse {
           val function = newFunction(name, arity)
           val missing = Option.unless(hasSourceBinding(name))(missingLibrary(name)).flatten
-          (function, copy(functionsByName = functionsByName.updated(name, function)).withSources(sources => missing.fold(sources)(sources.missing)))
+          // Neither the source nor a library (one it depends on or not) defines the name: the call stays as written.
+          val undefined = !hasSourceBinding(name) && missing.isEmpty && libraryNamed(name).isEmpty
+          (function, copy(functionsByName = functionsByName.updated(name, function)).withSources(sources =>
+            if undefined then sources.undefined(name) else missing.fold(sources)(sources.missing)))
         }
       // print/println accepts zero or several arguments; one call must not fix later calls' arity.
       resolved.intrinsic match {
@@ -230,14 +233,16 @@ private[conversion] object SymbolTable {
       * program does not depend on stays the written, undefined name.
       */
     private def newFunction(name: String, arity: Int): BeDefineFunction = {
-      val named = Option.unless(hasSourceBinding(name))(IntrinsicSpellings.named(name)).flatten
-        .filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
+      val named = Option.unless(hasSourceBinding(name))(libraryNamed(name)).flatten
       named.flatMap(_.definition).map { method =>
         // Preserve the class signature while binding only the arguments supplied by this call.
         if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
       }.getOrElse(BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
         BeDefineFunction.functionInfo(named.fold(BeEntityName.fromCodeString(name))(_.name)), named.flatMap(_.intrinsic)))
     }
+
+    /** The intrinsic a call of `name` binds to by name, from a library the program depends on. */
+    private def libraryNamed(name: String) = IntrinsicSpellings.named(name).filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
 
     /** The library a call of `name` would bind to if the program depended on it, when it does not. */
     private def missingLibrary(name: String): Option[BeDependency] = {
@@ -357,10 +362,10 @@ private[conversion] object SymbolTable {
   /** What binding recorded about the source: where built definitions and parts came from (functions by the span
     * of their declaration; placeholders, unsupported or unreadable code, and each statement and field value read from a
     * text, by identity, for located diagnostics and notes), and the libraries the program calls without depending on them
-    * (their calls are part of its unknown dependency).
+    * (their calls are part of its unknown dependency), and the functions it calls that neither it nor a library defines.
     */
   final case class ParsedSources(functions: Map[SourceSpan, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], SourceSpan],
-      missingLibraries: Set[BeDependency] = Set.empty) {
+      missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
     /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
@@ -372,6 +377,8 @@ private[conversion] object SymbolTable {
       case _ => this.origin(value, origin)
     }
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
+    def undefined(function: String): ParsedSources =
+      if undefinedFunctions.contains(function) then this else copy(undefinedFunctions = undefinedFunctions :+ function)
   }
 
   object ParsedSources {

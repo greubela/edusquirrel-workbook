@@ -141,7 +141,11 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "doInsertInList" =>
         val arguments = expanded(block.inputs.toList)
         Left(S.Evaluate(E.ListOperation(NeutralListOperation.Insert, arguments(2), Seq(listIndex(arguments(1)), arguments.head))))
-      case "reportJoinWords" => Right(joined(expanded(block.inputs.toList)))
+      case "reportJoinWords" => block.inputs.toList.flatMap { case ListLiteral(items) => items; case input => List(input) } match {
+        // The join of one text alone reports exactly that text, also digits, which a slot reads as a number.
+        case List(Literal(text)) => Right(E.Literal(StringLiteral.quote(text)))
+        case _ => Right(joined(expanded(block.inputs.toList)))
+      }
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
       case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {

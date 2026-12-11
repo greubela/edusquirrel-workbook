@@ -742,6 +742,18 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       "        z = 3;\n        draw(z);\n    }\n}\n", Java)
   }
 
+  test("texts that look like numbers stay texts through Snap") {
+    assertSurvivesSnap("s: str = \"4\"\n\ndef show(t: str):\n    print(t)\n\ndef main():\n    print(\"4\")\n    show(\"7\")\n    show(\"\")\n" +
+      "    u: str = \" 3.5 \"\n    print(u + s)\n    items: list[str] = [\"1\", \"x\"]\n    print(items[0])\n    print(\"4\" == s)\n\nmain()\n", Python)
+  }
+
+  test("a call of a function nothing defines converts as written, with a notice") {
+    val python = ProgrammingState.fromRaw("from turtle import *\n\ndef main():\n    forward(heading())\n\nmain()\n", Python, KnownDependencies.libraries)
+    val java = ProgrammingStateConverter.convertToLanguage(python, Java)
+    assert(java.toOption.exists(_.toJavaState.toString.contains("heading()")), java.toOption)
+    assert(java.notices.exists(_.text.contains("heading")), java.notices)
+  }
+
   test("a Snap script variable that may be read before it is set starts at 0, as in Snap") {
     val xml = """<project><scenes select="1"><scene><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block>""" +
       """<block s="doDeclareVariables"><list><l>a</l></list></block><block s="forward"><block var="a"/></block>""" +

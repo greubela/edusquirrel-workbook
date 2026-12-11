@@ -25,7 +25,7 @@ class WritingPatternsSpec extends FunSuite {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
     assertEquals(ids(Java), Vector("java-printed-values-joined"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped"))
-    assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block"))
+    assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
     all.flatMap(_.patterns).foreach { pattern =>
@@ -75,6 +75,20 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(snap.toBeExpression.expression.subtree.collect { case comment: BeSingleLineComment => comment.commentStr.getInLanguage(English).trim },
       Vector("count to two"))
     assertEquals(snap.toBeExpression.programExecution.stdout, "1\n2\n")
+  }
+
+  test("snap-program-variables-start-with-value: a program variable declared without a value starts with its default, reported") {
+    val java = ProgrammingState.fromRaw("class Main {\n    static int count;\n\n    public static void main(String[] args) {\n" +
+      "        System.out.println(count);\n        count = 2;\n        System.out.println(count);\n    }\n}\n", Java)
+    assertEquals(applied(java, SnapLanguage), Vector("Snap's project variables always hold a value: count starts with 0."))
+    val back = converted(converted(java, SnapLanguage).orThrow, Java).orThrow
+    assert(back.toJavaState.toString.contains("static int count = 0;"), back.toJavaState.toString)
+    assertEquals(back.toBeExpression.programExecution.stdout, java.toBeExpression.programExecution.stdout)
+    // A first value written as a literal would be read as the declaration's own.
+    val python = ProgrammingState.fromRaw("size: int\n\ndef main():\n    global size\n    size = 2\n    print(size)\n\nmain()\n", Python)
+    assertEquals(applied(python, SnapLanguage), Vector("Snap's project variables always hold a value: size starts with 0."))
+    val again = converted(converted(python, SnapLanguage).orThrow, Python).orThrow.toPythonState.toString
+    assert(again.contains("size: int = 0") && again.contains("    size = 2"), again)
   }
 
   test("the notice after a switch holds the writing patterns, not the reading patterns") {

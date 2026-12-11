@@ -606,19 +606,21 @@ private[conversion] object ParsedProgramBuilder {
       case (name, definitions) if definitions.map(_.parameters.size).distinct.size > 1 => name
     }.toSet
 
-  /** A bound program with where its parts came from and the libraries it calls without depending on them. */
+  /** A bound program with where its parts came from, the libraries it calls without depending on them and the functions
+    * it calls that nothing defines.
+    */
   final case class Result(expression: BeSequence, context: ParseContext,
       sourceFunctions: Map[SourceSpan, BeDefineFunction], sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
-      missingLibraries: Set[BeDependency]) {
+      missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String]) {
     /** The program the statements start, with what binding recorded. */
-    def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries)
+    def bound: Bound = Bound(BeStartProgram(expression), sourceOrigins, sourceFunctions, missingLibraries, undefinedFunctions)
   }
 
   /** What binding gives the pipeline: the program, where its bound parts come from, which function each source function
-    * became, and the libraries it calls without depending on them.
+    * became, the libraries it calls without depending on them and the functions it calls that nothing defines.
     */
   final case class Bound(program: BeStartProgram, sourceOrigins: Map[SourceIdentity[BeExpression], SourceSpan],
-      sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency])
+      sourceFunctions: Map[SourceSpan, BeDefineFunction], missingLibraries: Set[BeDependency], undefinedFunctions: Vector[String])
 
   /** The parts of a program, each with the builder of its language, bound as one program in one context: types are
     * inferred over all parts, every part's classes are known to all parts, and each part's statements are bound in
@@ -646,6 +648,6 @@ private[conversion] object ParsedProgramBuilder {
     // A definition a language's arrangement leaves out (Python's empty entry function) is no source function.
     val left = blocks.flatMap((block, kept) => if block.size == kept.size then Nil else block.filterNot(statement => kept.exists(_ eq statement)))
     Result(BeSequence.optionalBody(blocks.flatMap(_._2)), context, context.sources.functions.filterNot((_, definition) => left.exists(_ eq definition)),
-      context.sources.origins, context.sources.missingLibraries)
+      context.sources.origins, context.sources.missingLibraries, context.sources.undefinedFunctions)
   }
 }

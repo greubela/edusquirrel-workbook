@@ -275,6 +275,7 @@ back ([text is the state](#text-is-the-state)). `writingPatterns(language)` list
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
 | Snap | `snap-comments-without-block` | comments with no block after them (Snap shows a comment on a block) are removed |
+| | `snap-program-variables-start-with-value` | a program variable declared without a value starts with its type's default, as a project variable always holds one |
 
 All are relevant (the [conversion analysis](#conversion-analysis) and the switch notice report them).
 `WritingPatternsSpec`, `VisibilityRoundTripSpec`.
@@ -326,6 +327,8 @@ A custom block's leading `script variables` lists its locals; a further `script 
 it stands, as the writer shows a local declared without a value (`SnapExpressionSupport.declaredInPlace`), starting at
 its type's default when the script may read it first (Snap starts it at 0). A comment on a block precedes that block's
 statement; a reporter standing in a script is an expression statement.
+A text literal a slot would read as a number (`"4"`, `" 3.5 "`) or as 0 (`""`) is written as the `join` of it alone,
+which reports exactly that text and reads back as it (`SnapReporters.renderText`).
 
 `vm/conversion/intrinsics` fixes shared semantics: positions count from zero, missing list searches return `-1`, random
 integer bounds are inclusive, rounding is `floor(x + 0.5)`, `None` is distinct from zero and empty text.

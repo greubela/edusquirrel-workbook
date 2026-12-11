@@ -68,7 +68,8 @@ private[vm] object SnapProgramLayout {
       case _ => false
     }
     // A program variable that startup sets before anything (a custom block called earlier included) can read it is
-    // declared by that assignment.
+    // declared by that assignment. SnapWritingPatterns.ProgramVariablesStartWithValue mirrors this: it gives a value to
+    // the program variables declared without one that this would not declare without one again.
     val userFunctions = (functions ++ unused).map(_.name).toSet
     def callsUserFunction(statement: NeutralStatement) = SnapScopes.calls(statement).exists(userFunctions)
     val globalSetters: Map[String, Int] = shared.flatMap { name =>
