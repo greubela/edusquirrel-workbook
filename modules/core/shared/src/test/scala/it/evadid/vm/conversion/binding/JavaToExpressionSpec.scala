@@ -146,7 +146,7 @@ class JavaToExpressionSpec extends FunSuite {
 
   test("Math methods map to Python built-ins or stay explicit placeholders instead of unimported math calls") {
     val code = python(program("Turtle.forward(Math.abs(-3) + Math.max(1, 2) + Math.min(4, 5) + java.lang.Math.abs(-1));\nTurtle.forward(Math.pow(2, 3) + Math.floor(7.0 / 2) + Math.sqrt(16) + Math.random());"))
-    assertContainsAll(code, "abs(-3)", "max(1, 2)", "min(4, 5)", "abs(-1)", "2.0 ** 3.0", "7 // 2", "sqrt(16)", "random()")
+    assertContainsAll(code, "abs(-3)", "max(1, 2)", "min(4, 5)", "abs(-1)", "2.0 ** 3.0", "7.0 // 2", "sqrt(16)", "random()")
     assert(!code.contains("math.") && code.contains("from math import sqrt") && code.contains("from random import random"), code)
     assertEquals(drawn(program("Turtle.forward(Math.abs(-3) + Math.max(1, 2));")), List(5.0))
     for method <- Seq("ceil(2.1)", "sin(0)") do {

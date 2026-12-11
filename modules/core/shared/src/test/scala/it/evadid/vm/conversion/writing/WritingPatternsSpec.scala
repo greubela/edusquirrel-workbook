@@ -51,7 +51,7 @@ class WritingPatternsSpec extends FunSuite {
     val java = converted(python, Java)
     assertEquals(applied(python, Java),
       Vector("Java prints one value per call: the 2 printed values are written as one text joined with spaces and stay so."))
-    assert(java.orThrow.toString.contains("System.out.println((a + \" \") + \"b\");"), java.orThrow.toString)
+    assert(java.orThrow.toString.contains("System.out.println(a + \" \" + \"b\");"), java.orThrow.toString)
     assertEquals(java.notices.map(_.message.getInLanguage(English)), applied(python, Java))
     assertEquals(applied(converted(java.orThrow, Python).orThrow, Java), Vector.empty, "read back, the program prints one text")
   }

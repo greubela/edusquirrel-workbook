@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
-import it.evadid.vm.conversion.javacode.{BeToJava, JavaCountingLoops, JavaImplicitWidening}
+import it.evadid.vm.conversion.javacode.{BeToJava, JavaCountingLoops, JavaImplicitWidening, JavaWholeDivision}
 import it.evadid.vm.conversion.pythoncode.BeToPython
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
@@ -497,7 +497,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     case E.Binary(operator, left, right) if !collectionOperators(operator) => for {
       first <- expression(left)
       second <- expression(right)
-      built <- binary(operator, first, second)
+      operands <- wholeDivision(operator, first, second)
+      built <- binary(operator, operands._1, operands._2)
     } yield built
     case E.Binary(operator, left, right) => for {
       first <- expression(left)
@@ -538,6 +539,16 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     }, list, bound)
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
+
+  /** The operands of a Java division of two whole numbers, one written as a decimal for Java's sake, as the two whole
+    * numbers, reporting a spelling written back otherwise ([[JavaWholeDivision]]); other operands as they are.
+    */
+  private def wholeDivision(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[(BeExpression, BeExpression)] =
+    (if language == Java && operator == NeutralOperator.Divide then JavaWholeDivision.operands(first, second) else None) match {
+      case Some((dividend, divisor, otherwise)) =>
+        (if otherwise then applying(JavaWholeDivision.spelledOtherwise) else ParseStep.pure(())).map(_ => dividend -> divisor)
+      case None => ParseStep.pure(first -> second)
+    }
 
   /** `operator` of two values that are no collections or of two sets (Python's set algebra, decided by their types:
     * values of unknown type compute as before). Other collections (list concatenation `xs + ys`) have no shared form.
@@ -676,10 +687,11 @@ private[conversion] object ParsedProgramBuilder {
 
   /** The patterns binding a part in `language` reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]]; for Java the forms its writer
     * writes otherwise, as binding knows the types they depend on (loop heads, `JavaCountingLoops.writtenOtherwise`; widening
-    * casts, `JavaImplicitWidening.castLeftOut`).
+    * casts, `JavaImplicitWidening.castLeftOut`; whole-number divisions, `JavaWholeDivision.operands`).
     */
   def patterns(language: ProgrammingLanguage): Vector[PatternInfo] =
-    Vector(decimalLiteral, sameTypeConversion) ++ (if language == Java then Vector(JavaCountingLoops.boundRewritten, JavaImplicitWidening.castDropped) else Vector.empty)
+    Vector(decimalLiteral, sameTypeConversion) ++ (if language == Java then Vector(JavaCountingLoops.boundRewritten, JavaImplicitWidening.castDropped,
+      JavaWholeDivision.spelledOtherwise) else Vector.empty)
 
   /** Relevant: written back, `double x = 3` reads `double x = 3.0` and Python's `x: float = 3` reads `x: float = 3.0`.
     * Binding replaces a whole-number literal where a decimal is expected (a decimal variable's value, a decimal

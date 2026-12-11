@@ -79,7 +79,7 @@ class LiftNestedMethodsSpec extends FunSuite {
     val written = java(koch)
     assert(written.indexOf("static void mainKoch(double laenge, int tiefe)") >= 0, written)
     assert(written.indexOf("static void mainKoch(") < written.indexOf("static void main("), written)
-    assert(written.contains("mainKoch(laenge / 3.0, tiefe - 1);") && written.contains("mainKoch(27.0, 2);"), written)
+    assert(written.contains("mainKoch(laenge / 3, tiefe - 1);") && written.contains("mainKoch(27.0, 2);"), written)
     assert(written.contains("static void other() {\n        koch(1.0, 9);"), written)
   }
 

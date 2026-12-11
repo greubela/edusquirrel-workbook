@@ -58,6 +58,12 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     }
   }
 
+  /** Argument `index` of the binary operator `outer`: an operand, without parentheses where precedence makes them
+    * redundant ([[OperatorIntrinsics.bare]]).
+    */
+  private def operandOf(outer: String, index: Int, expression: BeExpression, scope: JavaScope): String =
+    if OperatorIntrinsics.bare(outer, index, expression) then value(expression, scope) else operand(expression, scope)
+
   def value(expression: BeExpression, scope: JavaScope): String = expression match {
     case source: BeExpressionUnparsable => source.sourceFor(Java)
     case source: BeExpressionUnsupported => source.sourceFor(Java)
@@ -90,9 +96,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.isEmpty => s"${printer(call)}(\"\")"
     case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.size > 1 =>
       // Joining is left-associative, just like the shared text + operator read from this source.
-      val terms = call.arguments.map(operand(_, scope)).flatMap(argument => Seq("\" \"", argument)).drop(1)
-      val joined = terms.reduceLeft((left, right) => s"($left + $right)")
-      s"${printer(call)}(${joined.drop(1).dropRight(1)})"
+      val terms = call.arguments.zipWithIndex.map((argument, index) => operandOf("+", index min 1, argument, scope))
+      s"${printer(call)}(${terms.mkString(" + \" \" + ")})"
     case Some(intrinsic) if builtins(intrinsic) => builtin(call, scope)
     case _ if call.isOperator => operator(call, scope)
     case _ =>
@@ -200,8 +205,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     def joinedText(index: Int) = symbol == "+" && values.zipWithIndex.exists((other, at) => at != index && isText(other) && !isToText(other))
     val arguments = if Set("and", "or", "not")(symbol) then values.map(truth)
       else values.zipWithIndex.map {
-        case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => operand(call.arguments.head, scope)
-        case (expression, _) => operand(expression, scope)
+        case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => operandOf(symbol, index, call.arguments.head, scope)
+        case (expression, index) => if values.size == 2 then operandOf(symbol, index, expression, scope) else operand(expression, scope)
       }
     (symbol, values) match {
       case ("==" | "!=", Seq(_, _)) if values.exists {
@@ -217,13 +222,18 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case ("//", Seq(_, _)) => s"Math.floor(${arguments.head} / ${arguments(1)})"
       case ("%", Seq(_, _)) => s"((${arguments.head} % ${arguments(1)}) + ${arguments(1)}) % ${arguments(1)}"
       case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
-      case ("/", Seq(_, _)) =>
-        val divisor = arguments(1)
-        // Division is true division; with two whole-number operands Java would truncate.
-        if arguments.head.matches("[0-9]+") then s"${arguments.head}.0 / $divisor"
-        else if divisor.matches("[0-9]+") then s"${arguments.head} / $divisor.0"
-        else if values.forall(_.staticInformationExpression.staticType == BeDataType.Int) then s"(double) ${arguments.head} / $divisor"
-        else s"${arguments.head} / $divisor"
+      // Division is true division: with a decimal operand as written, with two whole numbers one written as a decimal,
+      // as Java would truncate (JavaWholeDivision).
+      case ("/", Seq(dividend, divisor)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) =>
+        arguments.mkString(" / ")
+      case ("/", Seq(dividend, divisor)) =>
+        def spelled(spelling: JavaWholeDivision.Spelling, expression: BeExpression, written: String) = spelling match {
+          case JavaWholeDivision.Spelling.Plain => written
+          case JavaWholeDivision.Spelling.Cast => s"(double) ${operand(expression, scope)}"
+          case JavaWholeDivision.Spelling.Decimal => s"$written.0"
+        }
+        val (first, second) = JavaWholeDivision.written(JavaWholeDivision.wholeLiteral(dividend), JavaWholeDivision.wholeLiteral(divisor))
+        s"${spelled(first, dividend, arguments.head)} / ${spelled(second, divisor, arguments(1))}"
       case ("*", Seq(left, right)) if isText(left) => s"${operand(left, scope)}.repeat(Math.max(0, ${asNumber(right, BeDataType.Int, scope)}))"
       case ("*", Seq(left, right)) if isText(right) => s"${operand(right, scope)}.repeat(Math.max(0, ${asNumber(left, BeDataType.Int, scope)}))"
       case ("<" | "<=" | ">" | ">=", Seq(left, right)) if isText(left) && isText(right) =>

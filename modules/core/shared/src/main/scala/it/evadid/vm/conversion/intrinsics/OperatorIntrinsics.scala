@@ -1,6 +1,8 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -13,6 +15,22 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
 
   /** How Java writes the shared operator `symbol`. */
   def javaOperator(symbol: String): String = (javaOperators.map(_.swap) ++ Map("is" -> "==", "is not" -> "!=")).getOrElse(symbol, symbol)
+
+  /** The arithmetic operators by how tightly Java and Python bind them, all from left to right. */
+  private val arithmetic: Map[String, Int] = Map("+" -> 1, "-" -> 1, "*" -> 2, "/" -> 2, "//" -> 2, "%" -> 2)
+
+  /** Whether the writers write `operand`, argument `index` of the binary operator `outer`, without the parentheses they
+    * put around an operator call: a binary arithmetic operation that binds more tightly, or as tightly on the left
+    * (`a - b + c`, `a + b * c`, but `a - (b - c)`). Comparisons, logic, powers and unary operators keep theirs.
+    */
+  def bare(outer: String, index: Int, operand: BeExpression): Boolean = operand match {
+    case call: BeFunctionCall if call.isOperator && call.arguments.size == 2 =>
+      (arithmetic.get(outer), arithmetic.get(call.funcDef.functionTypeInfo.displayName.universalInterpretation())) match {
+        case (Some(outside), Some(inside)) => inside > outside || inside == outside && index == 0
+        case _ => false
+      }
+    case _ => false
+  }
 
   import IntrinsicTheme.binary
 

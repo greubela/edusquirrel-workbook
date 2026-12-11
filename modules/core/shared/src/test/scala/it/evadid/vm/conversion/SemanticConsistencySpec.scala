@@ -92,7 +92,7 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("print with several values joins them with spaces in Java, and Python converts non-text operands") {
     val python = ProgrammingState.fromRaw("x = 3\nprint(\"x is\", x)\n", Python, KnownDependencies.libraries)
-    assert(text(converted(python, Java)).contains("System.out.println((\"x is\" + \" \") + x);"), text(converted(python, Java)))
+    assert(text(converted(python, Java)).contains("System.out.println(\"x is\" + \" \" + x);"), text(converted(python, Java)))
     val fromJava = java("", "        double n = 3;\n        System.out.println(\"n=\" + n);")
     assert(text(converted(fromJava, Python)).contains("print(\"n=\" + str(n))"), text(converted(fromJava, Python)))
   }

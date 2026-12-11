@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, SourceNames}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.pythonNameOf
 import it.evadid.vm.modules.{BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -257,7 +257,11 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     def isText(expression: BeExpression) = expression.staticInformationExpression.staticType == BeDataType.String
     // Python joins text only with text, so other values in a text `+` are converted with str().
     val joinsText = symbol == "+" && call.arguments.exists(isText)
-    val arguments = call.arguments.map(argument => if joinsText && !isText(argument) then s"str(${value(argument, scope)})" else operand(argument, scope))
+    val arguments = call.arguments.zipWithIndex.map {
+      case (argument, _) if joinsText && !isText(argument) => s"str(${value(argument, scope)})"
+      case (argument, index) if call.arguments.size == 2 && OperatorIntrinsics.bare(symbol, index, argument) => value(argument, scope)
+      case (argument, _) => operand(argument, scope)
+    }
     symbol match {
       case "fmod" =>
         val remainder = s"math.fmod(${arguments.mkString(", ")})"

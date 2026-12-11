@@ -103,8 +103,11 @@ constructors apart). Every language is drawn by the BeExpression interpreter and
   Java `char` and `byte` are unsupported.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
 - **Division:** Java keeps integer division (known 32-bit operands, constant divisor other than `0`/`-1`); true division
-  of whole numbers is `(double) a / b`; decimal `//` and `%` are written with plain Java operators (`BeToJava`). A
-  division or remainder by zero stops the program in every language. `int` overflow is not preserved (documented, not reported).
+  of whole numbers is `7.0 / n`, `n / 2.0` or `(double) n / m` (`JavaWholeDivision`), of a decimal as written; decimal
+  `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
+  language. `int` overflow is not preserved (documented, not reported).
+- **Parentheses** stand around an arithmetic operand only where precedence needs them, in every writer
+  (`OperatorIntrinsics.bare`); the shared tree holds no other parentheses.
 - **Names** compare by their parts (`Main` and `main` are one name); capitals keep their spelling
   (`NamingStyle.isConstant`). Snap's types come from its meta information.
 
@@ -167,6 +170,8 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   loop variable is used after the loop, Java copies a fresh counter into it (`for (int j2 = 0; …) { j = j2; … }`), which
   reads back as the loop over `j` (`CountingLoopSpec`). Java writes loop bounds in the usual form (`i < n`) and
   widenings without a cast (`JavaCountingLoops`, `JavaImplicitWidening`); binding reports a source written otherwise.
+  Such a writer's form that depends on types has one rule in a `javacode` object, used by the writer and by binding,
+  which reports a source written otherwise at its statement (`ParsedSources.applying`).
 - **Untyped functions:** `ParsedTypeInference` combines call-site and usage evidence; conflicts stay `Any` (Java
   `Object`). Annotate list parameters of functions only a test calls.
 - **Results** round-trip; Snap uses reporter/predicate blocks (`ReturningFunctionConversionSpec`).
@@ -251,7 +256,7 @@ the output or the failing step, with each step's diagnostics (`Message`, `Loss`,
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators`, `java-unsupported-statement`, `java-unsupported-expression` | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out` | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-remove-main-guard` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |

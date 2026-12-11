@@ -53,7 +53,7 @@ class InlinePrintingSpec extends FunSuite {
     assert(java.contains("System.out.print(\"-\");"), java)
     // Java joins several values to one text and prints at least the empty text, as for print.
     val throughJava = ProgrammingState.fromRaw(java, Java).toBeExpression.toPythonCode
-    assert(throughJava.contains("print(x, end=\" \")\n    print((\"a\" + \" \") + (str(x) + \", \"), end=\"\")\n    print(\"\", end=\"\")\n"), throughJava)
+    assert(throughJava.contains("print(x, end=\" \")\n    print(\"a\" + \" \" + (str(x) + \", \"), end=\"\")\n    print(\"\", end=\"\")\n"), throughJava)
     assertEquals(python(throughJava).toPythonCode, throughJava)
   }
 

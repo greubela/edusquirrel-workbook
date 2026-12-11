@@ -306,9 +306,9 @@ class PythonParserSpec extends FunSuite {
           |x += 1
           |""".stripMargin,
       expectedNormalized = Some(
-        """a: int = 1 + (2 * 3)
+        """a: int = 1 + 2 * 3
           |b: int = 1 * (2 + 3)
-          |c: int = (1 * 2) + 3
+          |c: int = 1 * 2 + 3
           |x: int = 0
           |x = x + 1""".stripMargin
       )

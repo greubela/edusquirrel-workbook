@@ -541,13 +541,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def divisionOperand(value: JavaExpression[Adjusted], scope: Scope): NumericWidth = widths.of(value, scope.locals, scope.owner.map(_.name))
 
   private def division(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
-    def operand(value: JavaExpression[Adjusted]): NeutralExpression = value match {
-      case JavaLiteral(_, JavaLiteralKind.Decimal, raw) if raw.matches("[0-9]+\\.0") => E.Literal(raw.stripSuffix(".0"))
-      case JavaCast(_, JavaType.Primitive.Double, inner) => expression(inner, scope)
-      case other => expression(other, scope)
-    }
-    val dividend = operand(left)
-    val divisor = operand(right)
+    // Binding reads a whole number written as a decimal for Java's sake as that whole number (JavaWholeDivision).
+    val dividend = expression(left, scope)
+    val divisor = expression(right, scope)
     val quotient = E.Binary(NeutralOperator.Divide, dividend, divisor)
     val knownDivisor = numericLiteral(divisor).orElse(right match {
       case JavaName(_, name) if !scope.reassigned(name) => scope.locals.get(name).flatMap(_.value).collect {

@@ -15,15 +15,18 @@ private[conversion] object JavaImplicitWidening {
   /** The whole number that `value`, in a place that takes a `wanted` value, is or converts to a decimal: Java writes it
     * there as the whole number, without a cast. A whole-number literal is written as a decimal instead (`3.0`).
     */
-  def widened(value: BeExpression, wanted: BeDataType): Option[BeExpression] = {
-    def whole(expression: BeExpression) = expression.staticInformationExpression.staticType == BeDataType.Int
-    (value, wanted) match {
-      case (BeUseValue(_: BeDataValueLiteral, _), _) => None
-      case (call: BeFunctionCall, BeDataType.Numeric) if call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
-          whole(call.arguments.head) => widened(call.arguments.head, wanted).orElse(call.arguments.headOption)
-      case (other, BeDataType.Numeric) if whole(other) => Some(other)
-      case _ => None
-    }
+  def widened(value: BeExpression, wanted: BeDataType): Option[BeExpression] = (value, wanted) match {
+    case (BeUseValue(_: BeDataValueLiteral, _), _) => None
+    case (_, BeDataType.Numeric) => converted(value).map(whole => widened(whole, wanted).getOrElse(whole))
+      .orElse(Some(value).filter(_.staticInformationExpression.staticType == BeDataType.Int))
+    case _ => None
+  }
+
+  /** The whole number that `value` converts to a decimal explicitly (`float(n)`, Java's `(double) n`), if it does. */
+  def converted(value: BeExpression): Option[BeExpression] = value match {
+    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
+        call.arguments.head.staticInformationExpression.staticType == BeDataType.Int => call.arguments.headOption
+    case _ => None
   }
 
   /** Relevant: written back, `double x = (double) n` reads `double x = n`. */
@@ -34,8 +37,5 @@ private[conversion] object JavaImplicitWidening {
   /** Whether `value`, put where a `wanted` value is taken, converts a whole number to a decimal explicitly and is
     * written back without the conversion ([[widened]]).
     */
-  def castLeftOut(value: BeExpression, wanted: BeDataType): Boolean = value match {
-    case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && widened(call, wanted).nonEmpty
-    case _ => false
-  }
+  def castLeftOut(value: BeExpression, wanted: BeDataType): Boolean = converted(value).nonEmpty && widened(value, wanted).nonEmpty
 }

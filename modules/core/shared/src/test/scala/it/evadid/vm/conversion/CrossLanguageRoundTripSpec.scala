@@ -209,7 +209,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     val back = through(python, SnapLanguage, Python).toPythonState.toString
     Seq("    doubled: int = n * 2", "    later: int = 0", "    inner: int = 0", "    k: int = count * 2",
       "    total: int = twice(3)", "    ok: bool = total > 2", "    nested: int = 0", "        looped: int = i * 2",
-      "return (doubled + later) + len(items)")
+      "return doubled + later + len(items)")
       .foreach(line => assert(back.contains(line), s"$line through Snap:\n$back"))
     // A variable set by its first use (an assignment or a loop, also in a loop's body) gets no starting value of its
     // own; one first set inside a branch (nested) starts with its type's default, as Snap gives every variable a value.
@@ -773,7 +773,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(reports, Vector("snap-program-variables-start-with-value"))
   }
 
-  test("a Java program comes back from saved Snap with each change reported at its line") {
+  test("a Java program comes back from saved Snap with each change reported at its line, its operators without redundant parentheses") {
     val source = """class Main {
                    |    static int count;
                    |
@@ -782,6 +782,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                    |        double y = 3;
                    |        double z = (double) y;
                    |        double w = (double) n;
+                   |        double h = (double) n / 2 + y / 2;
                    |        for (int i = 0; i <= n - 1; i = i + 1) {
                    |            for (int j = 0; j < 2; j = j + 1) {
                    |                System.out.println(i + j);
@@ -792,7 +793,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                    |        }
                    |        String s = "x";
                    |        System.out.println("v=" + (double) n);
-                   |        System.out.println(s + n + z + w + count);
+                   |        System.out.println(s + n + z + w + h + count);
                    |    }
                    |}
                    |""".stripMargin
@@ -805,6 +806,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                     |        double y = 3.0;
                     |        double z = y;
                     |        double w = n;
+                    |        double h = n / 2.0 + y / 2;
                     |        for (int i = 0; i < n; i = i + 1) {
                     |            for (int j = 0; j < 2; j = j + 1) {
                     |                System.out.println(i + j);
@@ -815,11 +817,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                     |        }
                     |        String s = "x";
                     |        System.out.println("v=" + (double) n);
-                    |        System.out.println((((s + n) + z) + w) + count);
+                    |        System.out.println(s + n + z + w + h + count);
                     |    }
                     |}""".stripMargin)
     assertEquals(reports, Vector("whole-literal-to-decimal-literal@6", "conversion-to-own-type-left-out@7", "java-widening-cast-left-out@8",
-      "java-counting-loop-bound@9", "java-counting-loop-bound@14", "snap-program-variables-start-with-value"))
+      "java-whole-division-written-otherwise@9", "java-counting-loop-bound@10", "java-counting-loop-bound@15", "snap-program-variables-start-with-value"))
   }
 
   test("a Python program converts to Java as expected, reporting the loop variable it keeps and the call nothing defines") {
