@@ -126,56 +126,62 @@
 
 /* HEADER --> SECTION */
 
+/* Each section shows its number in the grid cell its workbook's SectionLayout gives it; its title, the button's
+   accessible name, appears below the line on hover or keyboard focus without moving anything. */
 .section-overview {
-    display: flex;
-    flex-direction: row;
+    position: relative;
+    display: grid;
     justify-content: center;
-    gap: var(--space-lg);
-    flex-wrap: wrap;
-
-    justify-items: center;
+    gap: var(--space-md);
 }
 
-.section-block {
-    flex: 1 1 0;
+.section-overview .section-block {
+    box-sizing: border-box;
     display: flex;
-    flex-direction: row;
-    cursor: pointer;
-
-    width: 100%;
-
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    font-size: 1.25rem;
+    background: var(--color-background-workarea-display);
     border: var(--space-borders) solid var(--color-background-colored-accented);
     border-radius: var(--space-lg);
-    overflow: hidden;
 }
 
-.section-block.active{
-    border: var(--space-borders) solid var(--color-background-colored-accented-strong);
+.section-overview .section-block.active {
+    border-color: var(--color-background-colored-accented-strong);
     font-weight: 600;
 }
 
-.section-block-part {
-    display: inline-flex;
-    align-items: center;
-    text-align: center;
-    justify-content: center;
-    padding: var(--space-md);
-}
-
-.section-block-number {
-    font-size: 48px;
-    width: 25%;
+.section-overview .section-block:hover,
+.section-overview .section-block:focus-visible {
     background: var(--color-background-colored);
+    border-color: var(--color-background-colored-accented-strong);
 }
 
-.section-block-description {
-    font-size: 16px;
-    width: 75%;
-    background: var(--color-background-workarea-display);
+.section-overview .section-block-description {
+    position: absolute;
+    top: calc(100% + var(--space-sm));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(30rem, 90vw);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    background: var(--color-background-inverted);
+    color: var(--textcolor-background-inverted);
+    font-size: 0.9rem;
+    font-weight: normal;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
 }
 
-.section-block:hover{
-    border: var(--space-borders) solid var(--color-background-colored-accented-strong);
+/* A hovered section's title wins over a focused one's, so only one shows. */
+.section-overview .section-block:hover > .section-block-description,
+.section-overview:not(:hover) .section-block:focus-visible > .section-block-description {
+    opacity: 1;
 }
 
 /* HEADER -> NAVIGATION */

@@ -6,9 +6,13 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.workbook.elements.structure.WorkbookSection
 
 
+/** The header's section overview: each section as its number, placed by the workbook's `SectionLayout`; its title is
+  * the button's accessible name and shows as a popup on hover or focus.
+  */
 private case class SectionSelectionLine(fullInfo: FullInfo, workbook: AllWorkbookInfo) extends HtmlAppElement {
 
   private def sections: Seq[WorkbookSection] = workbook.loadedWorkbook.sections
@@ -24,31 +28,25 @@ private case class SectionSelectionLine(fullInfo: FullInfo, workbook: AllWorkboo
   }
 
   private def sectionToElement(nr: Int, section: WorkbookSection): Element = {
-    div(
-      cls <-- isSectionActiveSignal(section).map(isSectionShowing => if (isSectionShowing) {
-        "section-block active"
-      } else {
-        "section-block"
-      }),
-      div(
-        cls := "section-block-part section-block-number",
-        text <-- Signal.fromValue(nr.toString)
-      ),
-      div(
-        cls := "section-block-part section-block-description",
-        text <-- fullInfo.signals.textSignal(section.metadata.sectionTitle)
-      ),
-      onClick --> { event => selectSection(section) },
+    val title = fullInfo.signals.textSignal(section.metadata.sectionTitle)
+    val cell = workbook.loadedWorkbook.metadata.sectionLayout.cellOf(section, nr)
+    val active = isSectionActiveSignal(section)
+    button(
+      typ := "button",
+      cls := "section-block",
+      cls("active") <-- active,
+      aria.current <-- active.map(isActive => if isActive then "step" else "false"),
+      aria.label <-- title.map(text => s"$nr $text"),
+      cell.map(at => styleAttr := s"grid-column: ${at.column}; grid-row: ${at.row}"),
+      span(cls := "section-block-number", nr.toString),
+      span(cls := "section-block-description", text <-- title),
+      onClick --> { _ => selectSection(section) },
     )
   }
 
-  def sectionsToDom(sectionsWithIndex: Seq[(WorkbookSection, Int)]): Seq[Element] = {
-    if (sectionsWithIndex.length <= 1) List(div())
-    else sectionsWithIndex.map(cur => sectionToElement(cur._2, cur._1))
-  }
-
-  override def getDomElement(): L.Element = div(
+  override def getDomElement(): L.Element = navTag(
     cls := "section-overview",
-    children <-- Var(sectionsToDom(sections.zipWithIndex)).signal
+    aria.label <-- fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections")),
+    if (sections.length <= 1) Seq.empty[Element] else sections.zipWithIndex.map((section, nr) => sectionToElement(nr, section))
   )
 }

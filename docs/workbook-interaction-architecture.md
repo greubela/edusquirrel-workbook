@@ -146,6 +146,11 @@ Feedback views derive everything from the history; nothing is stored separately:
   fixed at the page's left edge, lists the current section's `exerciseContainers` and jumps to the first
   interaction in `Workbook.interactionsInReadingOrder` whose report is not `finished` (answered, and all authored
   tests passed), switching section if needed. Renderers mark jump targets with `data-element-id`.
+- [`SectionSelectionLine`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/SectionSelectionLine.scala),
+  the header's section overview, shows each section as its number, with its title as accessible name and hover popup.
+  Positions come only from `WorkbookMetadata.sectionLayout`
+  ([`SectionLayout`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionLayout.scala)):
+  `Line` (default) or `Grid` cells per section id, room for drawing section dependencies later.
 
 ```scala
 val reporters = fullInfo.reporters.reportersFor(exercise)
