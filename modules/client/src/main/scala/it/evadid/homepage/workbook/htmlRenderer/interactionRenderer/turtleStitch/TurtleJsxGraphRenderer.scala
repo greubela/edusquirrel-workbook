@@ -98,7 +98,7 @@ object TurtleJsxGraphRenderer:
 
 
   enum LineResult:
-    case Correct, Unexpected, Missing, Neutral
+    case Correct, Unexpected, Duplicate, Missing, Neutral
     /** Step-by-step replay: the segment drawn by the current step, and segments of later steps. */
     case Current, Upcoming
 
@@ -152,6 +152,7 @@ object TurtleJsxGraphRenderer:
       case TurtleLineStatus.CORRECT => LineResult.Correct
       case TurtleLineStatus.EXPECTED_BUT_MISSING => LineResult.Missing
       case TurtleLineStatus.EXISTING_BUT_UNEXPECTED => LineResult.Unexpected
+      case TurtleLineStatus.DUPLICATE => LineResult.Duplicate
     RenderedLine(graded.line.start, graded.line.end, result, graded.jump)
   }
 
@@ -361,6 +362,7 @@ object TurtleJsxGraphRenderer:
     val resultClass = line.result match
       case LineResult.Correct => "turtle-line--correct"
       case LineResult.Unexpected => "turtle-line--unexpected"
+      case LineResult.Duplicate => "turtle-line--duplicate"
       case LineResult.Missing => "turtle-line--missing"
       case LineResult.Neutral => "turtle-line--neutral"
       case LineResult.Current => "turtle-line--current"
