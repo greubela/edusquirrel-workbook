@@ -7,6 +7,8 @@
   "JumpRail-Navigation": "Exercise navigation",
   "JumpRail-ToExercise": "Jump to an exercise in this section",
   "JumpRail-NoExercises": "This section has no exercises.",
+  "JumpRail-ToPreviousTask": "Go to the previous exercise",
+  "JumpRail-ToNextTask": "Go to the next exercise",
   "JumpRail-ToNextOpen": "Go to the next unfinished exercise",
   "JumpRail-AllFinished": "All exercises are finished",
   "UserMenu-DownloadEverything": "Download progress",
