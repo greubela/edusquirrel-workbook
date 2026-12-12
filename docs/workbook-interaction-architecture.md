@@ -143,7 +143,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   instructions are never displayed.
 
 - [`WorkbookJumpRail`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
-  fixed at the page's left edge, lists the current section's `exerciseContainers` and jumps to the first
+  fixed at the page's left edge, lists the current section's `exerciseContainers` by number (title on hover) and jumps to the first
   interaction in `Workbook.interactionsInReadingOrder` whose report is not `finished` (answered, and all authored
   tests passed), switching section if needed. Renderers mark jump targets with `data-element-id`.
 
