@@ -69,14 +69,19 @@ final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary,
       BlockDrawing.image(logger, libraryPanel.preview(dragging, config, caption))))
   }
 
-  /** The bodies to edit: `main`, then the functions and methods, as `f` or `Class.m`. */
+  /** The bodies to edit: `main` (shown as the main program in the page's language), then the functions and methods,
+    * as `f` or `Class.m`.
+    */
   private val bodies: Signal[Seq[(String, BeFocus)]] = program.signal.map(current => ("main" -> BeFocus.Main) +:
     BeProgramStructure.definitions(current).map(definition =>
       definition.owner.fold(definition.name)(owner => s"${owner.name.spelling()}.${definition.name}") -> BeFocus.Function(definition.path)))
 
   private def bodyChooser: Element = select(cls := "block-editor__focus",
     aria.label <-- labels.program,
-    children <-- bodies.map(_.map((name, _) => option(value := name, name))),
+    children <-- bodies.map(_.map {
+      case (name, BeFocus.Main) => option(value := name, child.text <-- labels.mainProgram)
+      case (name, _) => option(value := name, name)
+    }),
     // After the options, so that the chosen one exists.
     value <-- bodies.combineWith(focus).map((all, at) => all.find(_._2 == at).fold("main")(_._1)),
     onChange.mapToValue.compose(_.withCurrentValueOf(bodies)) --> { (name, all) => all.find(_._1 == name).foreach((_, body) => chosen.set(body)) })

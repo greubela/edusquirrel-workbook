@@ -135,6 +135,7 @@
   "BlockEditor-Library": "Blocks",
   "BlockEditor-LibraryHint": "Drag a block into the program. Drag a program block back here to remove it.",
   "BlockEditor-Program": "Program",
+  "BlockEditor-MainProgram": "Main program",
   "BlockEditor-Placeholders": "Show placeholders",
   "BlockEditor-ControlFlow": "Control flow",
   "BlockEditor-FlowHidden": "Hide control flow",

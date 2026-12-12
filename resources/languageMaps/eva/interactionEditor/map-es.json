@@ -34,6 +34,7 @@
   "BlockEditor-Library": "Bloques",
   "BlockEditor-LibraryHint": "Arrastra un bloque al programa. Arrastra un bloque del programa de vuelta aquí para eliminarlo.",
   "BlockEditor-Program": "Programa",
+  "BlockEditor-MainProgram": "Programa principal",
   "BlockEditor-Placeholders": "Mostrar marcadores de posición",
   "BlockEditor-ControlFlow": "Flujo de control",
   "BlockEditor-FlowHidden": "Ocultar el flujo de control",

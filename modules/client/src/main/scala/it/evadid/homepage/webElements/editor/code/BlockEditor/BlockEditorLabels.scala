@@ -14,6 +14,7 @@ final case class BlockEditorLabels(
     library: Signal[String],
     libraryHint: Signal[String],
     program: Signal[String],
+    mainProgram: Signal[String],
     placeholders: Signal[String],
     controlFlow: Signal[String],
     controlFlowOption: ControlFlowDisplay => Signal[String],
@@ -43,6 +44,7 @@ object BlockEditorLabels {
       library = text(InteractionEditorLabel.BlockEditor("Library")),
       libraryHint = text(InteractionEditorLabel.BlockEditor("LibraryHint")),
       program = text(InteractionEditorLabel.BlockEditor("Program")),
+      mainProgram = text(InteractionEditorLabel.BlockEditor("MainProgram")),
       placeholders = text(InteractionEditorLabel.BlockEditor("Placeholders")),
       controlFlow = text(InteractionEditorLabel.BlockEditor("ControlFlow")),
       controlFlowOption = {
