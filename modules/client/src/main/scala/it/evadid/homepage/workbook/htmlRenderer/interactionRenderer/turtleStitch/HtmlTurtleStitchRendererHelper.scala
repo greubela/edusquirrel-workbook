@@ -49,7 +49,7 @@ object HtmlTurtleStitchRendererHelper {
       projectFromFile.loadData().onComplete {
         case Success(projectData) => fullInfo.contentControl.downloadToDisc.downloadFile(desiredFilename, projectData.data)
         case Failure(err) => println("HtmlTurtleStitchRendererHelper::downloadButton error: " + err.getMessage)
-      }(using ExecutionContext.global), HtmlButtonElement.stdConfig).getDomElement()
+      }(using ExecutionContext.global)).getDomElement()
   }
 
   /** Downloads the uploaded project as Snap XML; nothing before an upload. */
@@ -57,7 +57,7 @@ object HtmlTurtleStitchRendererHelper {
     val desiredFilename: String = InfoUtil.downloadName("TurtleStitch " + workbookInteraction.elementId) + ".xml"
     HtmlButtonElement.withTextLabel(fullInfo, label, event =>
       uploaded(fullInfo.interactions.currentValue(workbookInteraction), workbookInteraction).foreach(project =>
-        fullInfo.contentControl.downloadToDisc.downloadFile(desiredFilename, project.toSnapXml)), HtmlButtonElement.stdConfig).getDomElement()
+        fullInfo.contentControl.downloadToDisc.downloadFile(desiredFilename, project.toSnapXml))).getDomElement()
   }
 
   /** The uploaded project of `answer`, as readers read it ([[ProgrammingState.readable]]); none before an upload. */

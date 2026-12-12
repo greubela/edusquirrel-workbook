@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.basic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.{HtmlAppElement, UiDomSuite}
-import it.evadid.homepage.webElements.basic.HtmlButtonElement.ButtonConfig
 
 class BasicElementsSpec extends UiDomSuite {
   test("a dropdown menu lists its labels and items; choosing an item runs its action") {
@@ -27,26 +26,48 @@ class BasicElementsSpec extends UiDomSuite {
     }
   }
 
-  test("buttons show their label or content, follow their configuration and report clicks") {
-    val config = Var(HtmlButtonElement.stdConfig)
+  test("buttons show their label or content, report clicks and hide while their state is invisible") {
+    val visible = Var(true)
     val clicks = Var(0)
-    val labeled = HtmlButtonElement.withTextLabel(pageInfo, "basic/save", _ => clicks.update(_ + 1), config.signal)
+    val labeled = HtmlButtonElement.withTextLabel(pageInfo, LanguageMapContentId("basic/save"), _ => clicks.update(_ + 1),
+      visible.signal.map(v => ButtonState(visible = v)))
     val icon = HtmlButtonElement.withSvgContent(svg.svg(svg.cls := "icon"), _ => clicks.update(_ + 10))
-    val fixed = HtmlButtonElement.withTextLabel(pageInfo, LanguageMapContentId("basic/open"), _ => (), ButtonConfig(false, List("wide")))
-    mounted(div(labeled.getDomElement(), icon.getDomElement(), fixed.getDomElement(), HtmlButtonElement.withTextLabel(pageInfo, "basic/plain").getDomElement())) { root =>
-      val List(save, svgButton, open, plain) = all(root, "button"): @unchecked
+    mounted(div(labeled.getDomElement(), icon.getDomElement())) { root =>
+      val List(save, svgButton) = all(root, "button"): @unchecked
       assert(save.textContent.contains(loadingText("basic/save")))
-      assertEquals(save.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "visible")
-      config.set(ButtonConfig(isVisible = false, List("primary", "large")))
-      assertEquals(save.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "hidden")
-      assert(save.classList.contains("primary") && save.classList.contains("large"))
       click(save)
       click(svgButton)
-      click(plain)
       assertEquals(clicks.now(), 11)
       assertEquals(all(svgButton, "svg.icon").size, 1)
-      assert(open.classList.contains("wide"))
-      assertEquals(open.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "hidden")
+      visible.set(false)
+      assertEquals(save.asInstanceOf[org.scalajs.dom.html.Button].style.visibility, "hidden")
+    }
+  }
+
+  test("a button follows its state: clickable when enabled and not loading, busy with the loading icon while loading") {
+    val state = Var(ButtonState(Some("check")))
+    val presses = Var(0)
+    val button = HtmlButtonElement[String](state.signal, name => span(dataAttr("icon") := name), Some(() => span(dataAttr("icon") := "loading")),
+      _ => presses.update(_ + 1), span("Check"))
+    mounted(button.getDomElement()) { root =>
+      def icons = all(root, "[data-icon]").map(_.getAttribute("data-icon"))
+      assertEquals(icons, List("check"))
+      click(root)
+      assertEquals(presses.now(), 1)
+
+      state.set(ButtonState(Some("check"), loading = true))
+      assertEquals(root.getAttribute("aria-busy"), "true")
+      assert(isDisabled(root))
+      assertEquals(icons, List("loading"))
+      click(root)
+      assertEquals(presses.now(), 1, "a loading button takes no click")
+
+      state.set(ButtonState(None, enabled = false))
+      assertEquals(root.getAttribute("aria-busy"), "false")
+      assert(isDisabled(root))
+      assertEquals(icons, Nil)
+      click(root)
+      assertEquals(presses.now(), 1, "a disabled button takes no click")
     }
   }
 

@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, StatefulButton}
+import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HtmlButtonElement}
 import com.raquo.laminar.codecs.BooleanAsIsCodec
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
@@ -86,7 +86,7 @@ object FeedbackPanels {
   private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element = {
       val state = view.grading.map(_.pending).combineWith(view.gradingRequestable, view.disabled).map((pending, requestable, disabled) =>
         ButtonState(Some(FeedbackIcon.Check), enabled = requestable && !disabled, loading = pending))
-      StatefulButton(state, createFeedbackIcon, () => createFeedbackIcon(FeedbackIcon.Pending), () => { onGrading(); view.requestGrading() },
+      HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => { onGrading(); view.requestGrading() },
         cls := "feedback-action feedback-action--primary",
         title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
         span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")))).getDomElement()
@@ -102,7 +102,7 @@ object FeedbackPanels {
         val state = status.combineWith(view.disabled).map((current, disabled) => ButtonState(
           Some(if current == ScaffoldingReport.Status.Error then FeedbackIcon.Error else FeedbackIcon.Hint),
           enabled = !disabled, loading = current == ScaffoldingReport.Status.Pending))
-        StatefulButton(state, createFeedbackIcon, () => createFeedbackIcon(FeedbackIcon.Pending), () => view.requestScaffolding(),
+        HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => view.requestScaffolding(),
           tone(status.map(_.tone), "feedback-action scaffolding-info"),
           title <-- view.scaffoldingText,
           span(cls := "feedback-button-label", aria.live := "polite", child.text <-- actionText),

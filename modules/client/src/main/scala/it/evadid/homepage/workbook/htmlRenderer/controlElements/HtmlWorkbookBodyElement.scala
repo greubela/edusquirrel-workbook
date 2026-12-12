@@ -13,7 +13,7 @@ import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.user.AllUserInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
-import it.evadid.homepage.webElements.basic.HtmlButtonElement.ButtonConfig
+import it.evadid.homepage.webElements.basic.ButtonState
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom.HTMLDivElement
@@ -43,8 +43,8 @@ case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo
     val prevSection: Option[WorkbookSection] = if (sectionIndex > 0) Some(workbook.sections(sectionIndex - 1)) else None
     val nextSection: Option[WorkbookSection] = if (sectionIndex < workbook.sections.size - 1) Some(workbook.sections(sectionIndex + 1)) else None
 
-    val buttonPrev: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.WorkbookNavigation("PreviousSection"), _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = prevSection)), ButtonConfig(prevSection.nonEmpty, List()))
-    val buttonNext: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.WorkbookNavigation("NextSection"), _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = nextSection)), ButtonConfig(nextSection.nonEmpty, List()))
+    val buttonPrev: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.WorkbookNavigation("PreviousSection"), _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = prevSection)), Val(ButtonState(visible = prevSection.nonEmpty)))
+    val buttonNext: HtmlButtonElement = HtmlButtonElement.withTextLabel(fullInfo, WorkbookLabel.WorkbookNavigation("NextSection"), _ => fullInfo.workbookNavigationControl.updateWorkbookConfig(_.copy(activeSection = nextSection)), Val(ButtonState(visible = nextSection.nonEmpty)))
 
     List(
       div(
