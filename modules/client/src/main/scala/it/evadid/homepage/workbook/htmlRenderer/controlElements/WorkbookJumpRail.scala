@@ -42,14 +42,19 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     dom.window.requestAnimationFrame(_ => candidates.view.flatMap(renderedElement).headOption.foreach(reveal))
   }
 
-  private def containerItem(section: WorkbookSection, container: ExerciseContainer): Element = button(
-    typ := "button", role := "menuitem", cls := "workbook-jump-rail__item",
-    text <-- fullInfo.signals.textSignal(container.containerTitle),
-    onClick --> (_ => goTo(Target(section, container)))
-  )
+  /** A compact item showing the container's position in the section; its title is the tooltip and accessible name. */
+  private def containerItem(section: WorkbookSection, container: ExerciseContainer, number: Int): Element = {
+    val title = fullInfo.signals.textSignal(container.containerTitle)
+    button(
+      typ := "button", role := "menuitem", cls := "workbook-jump-rail__item",
+      aria.label <-- title, L.title <-- title,
+      number.toString,
+      onClick --> (_ => goTo(Target(section, container)))
+    )
+  }
 
   private def containerItems(section: Option[WorkbookSection]): Seq[Element] = {
-    val items = section.toSeq.flatMap(current => current.exerciseContainers.map(containerItem(current, _)))
+    val items = section.toSeq.flatMap(current => current.exerciseContainers.zipWithIndex.map((container, index) => containerItem(current, container, index + 1)))
     if items.nonEmpty then items else Seq(div(cls := "workbook-jump-rail__empty", text <-- label(WorkbookLabel.JumpRail("NoExercises"))))
   }
 

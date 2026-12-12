@@ -264,10 +264,14 @@
     position: absolute;
     left: calc(100% + var(--space-sm));
     top: 0;
+    /* Compact: one numbered button per exercise; the exercise's title is its tooltip. */
     display: flex;
-    flex-direction: column;
-    min-width: 14rem;
-    max-width: min(24rem, calc(100vw - 72px));
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    /* Not fit-content: positioned beside the narrow rail, that would shrink the menu to one column. */
+    width: max-content;
+    /* At most five numbers per row (2.5rem each, plus gaps and padding). */
+    max-width: min(calc(12.5rem + 6 * var(--space-xs) + 2px), calc(100vw - 72px));
     max-height: 70vh;
     overflow-y: auto;
     padding: var(--space-xs);
@@ -283,10 +287,13 @@
 }
 
 .workbook-jump-rail .workbook-jump-rail__item[type]:is(button, :hover, :focus) {
-    display: block;
-    width: 100%;
-    padding: var(--space-sm) var(--space-md);
-    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
     background: transparent;
     border: none;
     border-radius: var(--radius-sm);
