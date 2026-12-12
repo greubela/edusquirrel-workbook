@@ -28,9 +28,11 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     val syncLogger = SyncLogger(BasicLogger())
     val underlyingDefinition = SyncDestinationDefinition.defaultBrowserHistory
     def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = {
-      assert(!prohibitReads, "reset must not decode saved records")
+      assert(!prohibitReads, "must not read every saved record")
       Future.successful(values.now())
     }
+    override def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
+      Future.successful(values.now().view.filterKeys(keys).toMap)
     def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.successful(values.now()(key))
     def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
       updateElement(key, previous => value -> SyncSuccess.written(key, previous, value))
@@ -74,6 +76,23 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }
   }
 
+
+  test("single and range reads look up only their own records, leaving out absent, malformed and foreign ones") {
+    val invalid = context.toSyncContext("invalid_history")
+    val foreign = key.copy(userId = "other")
+    val handler = new Destination(Map(SyncContext.serializer.serialize(key) -> history,
+      SyncContext.serializer.serialize(invalid) -> write("not JSON"), SyncContext.serializer.serialize(foreign) -> history),
+      prohibitReads = true).forHistory()
+    for {
+      ranged <- handler.readHistoriesInRange(context, Seq(key, invalid, foreign, context.toSyncContext("absent")),
+        java.time.Instant.MIN, java.time.Instant.MAX, it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING)
+      single <- handler.readHistory(key)
+    } yield {
+      assertEquals(ranged.keySet, Set(key))
+      assertEquals(ranged(key).toTyped.timestampLastChanged, Some(at))
+      assertEquals(single.asMap, Map(key -> InteractionHistoryJson.deserialize(history)))
+    }
+  }
 
   test("separate and concurrent local deltas merge instead of overwriting saved answer events") {
     import it.evadid.workbook.history.events.*

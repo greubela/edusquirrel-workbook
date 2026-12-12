@@ -62,6 +62,18 @@ case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefini
       }
     }
 
+  /** One transaction looks up every key; unreadable records are left out like absent ones. */
+  override def readElementsRaw(logger: SyncLogger, keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
+    if keys.isEmpty then Future.successful(Map.empty) else
+      inTransaction(IDBTransactionMode.readonly, "IndexedDB read transaction aborted") { (_, store) =>
+        Future.sequence(keys.toSeq.map(key => onResult(store.get(key)) { result =>
+          if js.isUndefined(result) then None else readRecord(result).fold(error => {
+            logger.logExceptionWarn("Ignored an unreadable IndexedDB record", error)
+            None
+          }, Some(_))
+        })).map(_.flatten.toMap)
+      }
+
   override def underlyingDefinition: SyncDestinationDefinition = definition
 
   override def readDestinationRaw(logger: SyncLogger)(implicit ec: ExecutionContext): Future[Map[String, String]] =
