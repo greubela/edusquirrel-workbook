@@ -82,12 +82,16 @@ object FeedbackPanels {
       Option.when(view.interaction.scaffoldingElement.nonEmpty)(hintButton(view)),
       toggle)
 
-  private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element =
+  /** While grading runs, the button shows the pending spinner in place of its icon, so a click is answered at once. */
+  private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element = {
+      val pending = view.grading.map(_.pending).distinct
       button(typ := "button", cls := "feedback-action feedback-action--primary",
-        title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
-        createFeedbackIcon(FeedbackIcon.Check), span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest"))),
+        title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")), aria.busy <-- pending,
+        child <-- pending.map(busy => createFeedbackIcon(if busy then FeedbackIcon.Pending else FeedbackIcon.Check)),
+        span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest"))),
         disabled <-- view.gradingRequestable.combineWith(view.disabled).map((requestable, disabled) => disabled || !requestable),
         onClick --> { _ => onGrading(); view.requestGrading() })
+  }
 
   private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
         val status = view.scaffolding.map(_.status).distinct
