@@ -104,6 +104,12 @@ there is no whole-program text view. Parts with one concern each:
   (`UmlStructureSelector.MainFlags`, the accessible one) and in the gutter (`CodeMirrorEditor.RunFlag`). A click
   force-commits and runs that main (`EvaEditorContext.runMain`, `AnnotationRequest.RunMain`), following Run's
   [state](program-analysis-and-execution.md#run-state).
+- **Function reset:** a function that the exercise's starting answer (`EvaEditorEnvironment.startingAnswer`) defines
+  differently at the same definition path has a reset button in its diagram row (`UmlStructureSelector.Resets`),
+  before a main's flag; a row's buttons sit at its right end. A click force-commits, then writes the template's
+  function in its place as a MINOR change, unlike the console's reset of the whole answer
+  ([commits](code-component-editor-commits.md#commits)). The template in the tab's language is
+  `TemplateFunctions.of` (another language's start converted through the shared tree).
 
 Labels are in the [interaction-editor map](language-maps.md#interaction-editor-labels) (`LabelSelection`,
 `CodeComponentLabels.select`); styles in dedicated CSS (`generic/controls.css`, `--editor-*` tokens in `colors.css`).

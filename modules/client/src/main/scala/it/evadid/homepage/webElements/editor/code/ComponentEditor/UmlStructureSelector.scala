@@ -23,8 +23,9 @@ import it.evadid.vm.conversion.layer.StructurePath
   * analysis that finds them runs, and their implied members are marked. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
   * to its title without changing selection. While not `editable` (e.g. while the source has unfinished brackets), the
-  * entries cannot be chosen. With `mainFlags`, each main method's row ends in a green flag running it, also then, as
-  * far as what running executes can run.
+  * entries cannot be chosen. A function's row ends in its buttons, at the right of its box: with `resets`, one
+  * resetting the function to the exercise's template where it differs, and with `mainFlags`, a main method's green flag
+  * running it, also then, as far as what running executes can run.
   */
 case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     selection: Signal[Option[UmlEntityKey]],
@@ -41,7 +42,8 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     information: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
     unknown: Signal[UmlStructureSelector.Unknown] = Val(UmlStructureSelector.Unknown.none),
     editable: Signal[Boolean] = Val(true),
-    mainFlags: Option[UmlStructureSelector.MainFlags] = None) extends HtmlAppElement {
+    mainFlags: Option[UmlStructureSelector.MainFlags] = None,
+    resets: Option[UmlStructureSelector.Resets] = None) extends HtmlAppElement {
   import UmlRelationLayout.*
   private val root = Var(Option.empty[dom.Element])
   private val boxes = Var(Map.empty[String, Box])
@@ -147,12 +149,26 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 
   private def compartment(origin: UmlClassOrigin, className: String, members: Signal[Seq[UmlMember]]): Element = ul(
     cls := s"uml-class__compartment $className",
-    children <-- members.split(member => (member.key, member.implied))((key, _, member) => li(
+    children <-- members.split(member => (member.key, member.implied))((key, _, member) => li(cls := "uml-class__member",
       if key._2 then span(cls := "uml-entry uml-entry--readonly uml-entry--implied", title <-- labels.impliedHint, child.text <-- member.map(_.label))
       else entry(origin, member.map(_.key), member.map(_.label),
         cls("uml-entry--static") <-- member.map(_.isStatic),
         cls("uml-entry--abstract") <-- member.map(_.isAbstract)),
-      if key._2 || !origin.editable then emptyMod else mainFlag(member.map(_.path)))))
+      if key._2 || !origin.editable then emptyMod else Seq(reset(member), mainFlag(member.map(_.path))))))
+
+  /** A function's button resetting it to the exercise's template, while it differs from it: before a main's flag, at the
+    * far right of its row. A click resets it without choosing the row; it waits while the entries do (`editable`).
+    */
+  private def reset(member: Signal[UmlMember]): Modifier[HtmlElement] = resets.fold(emptyMod) { found =>
+    val named = member.map(value => value.key -> value.path.fold(value.name)(_.label))
+    child.maybe <-- named.combineWith(found.entries).map((key, name, offered) => Option.when(offered(key))(key -> name)).distinct
+      .map(_.map { (key, name) =>
+        button(tpe := "button", cls := "uml-entry__reset", UiIcon.ResetFunction.element,
+          disabled <-- editable.map(!_),
+          title <-- labels.resetFunction, aria.label <-- labels.resetFunction.map(text => s"$text: $name"),
+          onClick.stopPropagation --> (_ => found.reset.onNext(key)))
+      })
+  }
 
   /** A main method's green flag at the far right of its row, after the return type: a click runs that main without
     * choosing the row. Like Run, it follows the run state: it warns (sign, tooltip, description) while running changes
@@ -207,6 +223,9 @@ object UmlStructureSelector {
   final case class MainFlags(paths: Signal[Set[StructurePath]], run: Observer[StructurePath],
       state: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)))
 
+  /** The functions whose rows end in a button resetting them to the exercise's template, and what a click resets. */
+  final case class Resets(entries: Signal[Set[UmlEntityKey]], reset: Observer[UmlEntityKey])
+
   /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
     * `ClassDiagram` entry of the interaction-editor map.
     */
@@ -224,5 +243,7 @@ object UmlStructureSelector {
     def collapseClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("CollapseClass"))
     /** A main method's green flag. */
     def runMain: Signal[String] = text(InteractionEditorLabel.ClassDiagram("RunMain"))
+    /** A function's button resetting it to the exercise's template. */
+    def resetFunction: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ResetFunction"))
   }
 }
