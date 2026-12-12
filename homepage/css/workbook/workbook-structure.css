@@ -310,7 +310,12 @@ dialog {
 }
 
 /* The check bar closes the side panel and sticks to the bottom of its scroll area, so Check stays in view however
-   long the task, previews and hints are. */
+   long the task, previews and hints are. Each card above is its own stacking context, so layers inside a card (such as
+   the graph's navigation buttons) scroll below the bar. */
+.grading-side-panel > :not(.side-panel-check-bar) {
+    isolation: isolate;
+}
+
 .grading-side-panel > .side-panel-check-bar {
     position: sticky;
     bottom: calc(-1 * var(--space-md));
