@@ -57,6 +57,7 @@ The [database guide](docs/database/README.md) links the authoritative SQL setup 
 | Architecture, migration decisions and maintained task inventories | `docs/`; link relevant guides from this README |
 | Deliberately retained extracts used as migration references | An appropriate subject directory inside `tmp/` |
 | Ad hoc ZIP extracts, logs, screenshots, analysis, drafts and disposable scripts | `tmp/work/<subject>/`; use `integration/` for cross-workbook checks; do not commit these files |
+| Screenshots embedded in a pull request description | `tmp/pr-screenshots/<branch-topic>/`, committed and deleted again in the next commit ([how](AGENTS.md#screenshots-for-ui-changes)) |
 
 Reuse these locations and existing subject/package directories. Do not create a new directory at the repository root unless no existing directory can serve the purpose and there is a strong architectural or tooling necessity. Explain that necessity and update this directory guide when such an exception is required. Agent instructions are in [AGENTS.md](AGENTS.md).
 
