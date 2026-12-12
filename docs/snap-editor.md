@@ -47,6 +47,10 @@ config.copy(interactions = SnapInteractions.Building.copy(
   menuEntries = SnapInteractions.Building.menuEntries + SnapMenuEntry.AddComment))
 ```
 
+Existing custom block definitions stay editable (`edit...`, `delete block definition...`) in every exercise, also where
+`ProgramStructure.Functions` is not allowed and the palette offers no Make-a-Block button
+([`SnapCustomBlockMenus`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/SnapEditor/SnapCustomBlockMenus.scala)).
+
 Menu entries no case names stay hidden, a menu left empty does not open, esc always stops scripts and keys no
 feature names count as running scripts ("when key pressed"). `SnapInteractionGuard` enforces this per Morphic world on
 Snap's shared prototypes, so previews behave natively.
