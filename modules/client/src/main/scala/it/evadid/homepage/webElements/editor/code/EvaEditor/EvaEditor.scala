@@ -50,8 +50,6 @@ final case class EvaEditor(
 
   /** The structure editors' part of the configuration, which they observe and change while they are shown. */
   private val fractionalConfig = config.zoomLazy(_.fractionalConfig)((current, fractional) => current.copy(fractionalConfig = fractional))
-  /** Snap's part, which its settings change; a change rebuilds the tabs and so the Snap editor. */
-  private val snapConfig = config.zoomLazy(_.snapConfig)((current, snap) => current.copy(snapConfig = snap))
 
   private def tabsFor(current: EvaEditorConfig): Seq[EvaEditorTab] =
     choices.getOrElse(EvaEditorConfig.tabs(current.enabledLanguages, current.snapConfig)).distinctBy(_.language)
@@ -99,7 +97,7 @@ final case class EvaEditor(
   private val pseudoDialog = EvaPseudoDialog(underlyingVar, environment.labels.stateDialogs, environment.humanLanguage)
 
   private val languageTabs = HtmlTabbedElement[EvaEditorTab.Binding, EvaEditorTab](
-    tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, snapConfig, context), selected, choose, environment.labels.languages,
+    tabsSignal, EvaEditorTab.Binding(underlyingVar, fractionalConfig, context), selected, choose, environment.labels.languages,
     availability = tab => conversion.target(tab.language).combineWith(conversion.analysed, environment.labels.conversion, environment.humanLanguage)
       .map((target, analysed, texts, human) => texts.availability(target, human, change => analysed.flatMap(_.code(change)))).distinct,
     placeholder = () => div(child.text <-- environment.labels.unavailable))

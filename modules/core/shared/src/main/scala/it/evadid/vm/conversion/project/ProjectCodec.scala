@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.project
 
 import it.evadid.core.util.InfoUtil
+import it.evadid.core.util.io.zip.{ZipArchive, ZipArchiveError}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -33,14 +34,14 @@ private[conversion] object ProjectCodec {
   }
   private def dependencies(values: Set[BeDependency]): Vector[BeDependency] = values.toVector.sortBy(value => write(value))
   private def bounded(bytes: Array[Byte]): Array[Byte] = {
-    check(bytes.length <= ZipDirectory.MaxFileBytes, "A project file exceeds 16 MiB.")
+    check(bytes.length <= ZipArchive.Limits.Projects.maxFileBytes, "A project file exceeds 16 MiB.")
     bytes
   }
 
   /** Both ordinary files and ZIPs cross the same asynchronous, non-throwing read boundary. */
   def readProject(bytes: Array[Byte], format: ProgrammingProjectFormat)(using ExecutionContext): Future[Either[ProjectError, RawProgram]] = {
     val input = Try {
-      check(bytes.length <= ZipDirectory.MaxArchiveBytes, "The project exceeds 64 MiB.")
+      check(bytes.length <= ZipArchive.Limits.Projects.maxArchiveBytes, "The project exceeds 64 MiB.")
       bytes.clone()
     }
     Future.fromTry(input).flatMap { copied => format match {
@@ -56,19 +57,10 @@ private[conversion] object ProjectCodec {
 
   /** A ZIP's files, decompressed and checksum-checked, by their archive paths. */
   private def archiveFiles(bytes: Array[Byte])(using ExecutionContext): Future[Vector[(ModuleIdPathBased, Array[Byte])]] =
-    Future(ZipDirectory.read(bytes)).flatMap(_.foldLeft(Future.successful(Vector.empty[(ModuleIdPathBased, Array[Byte])])) { (previous, entry) =>
-      previous.flatMap { files =>
-        val expanded = if entry.method == 0 then Future.successful(entry.compressed)
-          else ProjectInflater.inflate(entry.compressed, entry.size)
-        expanded.recoverWith { case NonFatal(error) =>
-          Future.failed(ProjectError(s"Cannot decompress ${entry.id.path}: ${description(error)}", Some(entry.id), Some(error)))
-        }.map { content =>
-          if content.length != entry.size || ZipDirectory.crc32(content) != entry.checksum then
-            throw ProjectError(s"ZIP size or checksum disagrees for ${entry.id.path}", Some(entry.id))
-          files :+ (entry.id -> content)
-        }
-      }
-    })
+    ZipArchive.files(bytes, ZipArchive.Limits.Projects).map(_.map((path, content) => ModuleIdPathBased(path) -> content)).recoverWith {
+      case failure: ZipArchiveError =>
+        Future.failed(ProjectError(failure.message, failure.path.map(ModuleIdPathBased(_)), failure.underlying))
+    }
 
   def readSingle(bytes: Array[Byte], format: ModuleFormat): RawProgram = {
     val text = ProjectText.decode(bounded(bytes))
@@ -157,11 +149,11 @@ private[conversion] object ProjectCodec {
   }
 
   private def zipped(files: Vector[(String, Array[Byte])], modified: Instant): Array[Byte] = {
-    check(files.size <= ZipDirectory.MaxEntries, "Too many project modules.")
+    check(files.size <= ZipArchive.Limits.Projects.maxEntries, "Too many project modules.")
     files.foreach((path, _) => check(ProjectText.encode(path).length <= 65535, s"ZIP path is too long: ${path.take(80)}"))
-    check(files.map(_._2.length.toLong).sum <= ZipDirectory.MaxArchiveBytes, "Expanded project size exceeds 64 MiB.")
-    val result = ZipDirectory.write(files, modified)
-    check(result.length <= ZipDirectory.MaxArchiveBytes, "The project archive exceeds 64 MiB.")
+    check(files.map(_._2.length.toLong).sum <= ZipArchive.Limits.Projects.maxArchiveBytes, "Expanded project size exceeds 64 MiB.")
+    val result = ZipArchive.write(files, modified)
+    check(result.length <= ZipArchive.Limits.Projects.maxArchiveBytes, "The project archive exceeds 64 MiB.")
     result
   }
 

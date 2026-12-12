@@ -10,6 +10,10 @@
 
 .turtle-gradig-panel .turtle-line--correct { stroke: var(--color-green-6); }
 .turtle-gradig-panel .turtle-line--unexpected { stroke: var(--color-accent-error); }
+/* A stroke repeating a target line already drawn: its own colour, apart from strokes matching no target line. */
+.turtle-gradig-panel .turtle-line--duplicate { stroke: var(--color-blue-4); }
+/* Target lines not drawn yet: faint and wide, so they read as a guide behind the drawing rather than as drawn strokes. */
+.turtle-gradig-panel .turtle-line--missing { stroke: var(--color-gray-6); stroke-opacity: 0.45; stroke-width: calc(var(--space-xs) * 2.2); }
 .turtle-gradig-panel .turtle-line--neutral { stroke: var(--color-gray-12); }
 .turtle-gradig-panel--unavailable { padding: var(--space-lg); color: var(--color-accent-error); }
 .turtle-gradig-panel .turtle-line--jump { stroke-dasharray: var(--space-sm) var(--space-sm); }
@@ -116,3 +120,9 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
 .custom-tooltip-target[data-tooltip]:hover::after {
     opacity: 1;
 }
+
+/* Legend of the comparison's line colours, below the board. */
+/* It carries turtle-gradig-panel for the line colours only, not that panel's square shape. */
+.turtle-gradig-panel.turtle-legend { aspect-ratio: auto; display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--space-md); margin-top: var(--space-xs); font-size: 0.8rem; line-height: 1.3; }
+.turtle-legend__item { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.turtle-legend__line { width: 1.5rem; height: 0.5rem; overflow: visible; }

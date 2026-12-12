@@ -1,0 +1,96 @@
+package it.evadid.workbook.review
+
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
+import it.evadid.workbook.abstractions.grading.{GradedState, WorkbookInteractionGrader}
+import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, GdpDeployedData, ProgrammingState,
+  ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState}
+import it.evadid.workbook.reports.{CheckReport, GradingSummary, SubmittedInteraction}
+import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.sync.UpdateImportance
+
+import java.time.Instant
+import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
+
+/** A learner's submitted session file under review, read with [[SessionData.readFile]] against the current definition
+  * of its workbook, which the session then holds. `fileName` identifies it among the reviewed files.
+  */
+final case class Submission(fileName: String, session: SessionData) {
+  def submitted: Instant = session.timestampStorage
+
+  /** Each interaction of the workbook with its submitted answer, by element id. */
+  lazy val interactions: Map[String, InteractionReview[?]] =
+    SubmittedInteraction.all(session, session.workbookInfo.loadedWorkbook).map(submitted =>
+      submitted.interaction.elementId -> InteractionReview(submitted)).toMap
+
+  def interaction(id: String): Option[InteractionReview[?]] = interactions.get(id)
+
+  /** The answer of the interaction `id` if it is of `format`, whose state type the answer then has. */
+  def answer[F <: InteractionFormat](format: F, id: String): Option[InteractionFormat.State[F]] =
+    interaction(id).filter(_.interaction.interactionFormat == format).map(_.answer.asInstanceOf[InteractionFormat.State[F]])
+
+  /** Whether the learner worked in the version deployed for the GdP course before the update: an answer of an
+    * interaction is held unconverted as that version wrote it ([[GdpDeployedData.isDeployed]]).
+    */
+  lazy val writtenBeforeUpdate: Boolean =
+    interactions.values.exists(_.history.toOption.exists(_.answerEvents.exists(event => GdpDeployedData.isDeployed(event.newState))))
+}
+
+/** The submitted answer of one interaction: its latest answer ([[InteractionHistory.latestAnswer]]), how its recorded
+  * gradings judged it and how many checks failed before it passed ([[CheckReport]]). An unreadable history reviews
+  * as the interaction's default answer; [[history]] keeps the failure.
+  */
+final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedInteraction[F]) {
+  def interaction = submitted.interaction
+  def history: Try[InteractionHistory[F]] = submitted.history
+  private lazy val readable: InteractionHistory[F] = history.getOrElse(InteractionHistory.empty(interaction.interactionFormat))
+
+  lazy val answer: InteractionFormat.State[F] = readable.latestAnswer.fold(interaction.defaultValue)(_.value)
+  def answered: Boolean = readable.interacted
+
+  lazy val recordedGrading: GradingSummary = submitted.recordedGrading(readable, answer)
+  /** Answered and judged correct by every authored grader, as the page reports it. */
+  def finished: Boolean = recordedGrading.finished(answered)
+  lazy val failedChecks: Int = CheckReport(interaction, readable).failedChecks
+
+  lazy val answerText: AnswerText = AnswerText.of(answer, submitted.serialized(answer))
+
+  /** The answer graded again by those of the interaction's current graders that `select` picks, as the check button
+    * does ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
+    */
+  def regrade(select: WorkbookInteractionGrader[?, ?] => Boolean, context: ExecutionContextInformation): Future[GradingSummary] = {
+    given ExecutionContext = context.futureExecutionContext
+    val graders = interaction.gradingElements.filter(select)
+    val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
+    Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context))).map(results =>
+      GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))
+  }
+}
+
+/** An answer as reviewers read it: a program's source (`language`), else its saved JSON, indented. */
+final case class AnswerText(text: String, language: Option[ProgrammingLanguage])
+
+object AnswerText {
+  def of(answer: Any, serialized: => String): AnswerText = answer match {
+    case program: ProgrammingState => programText(program)
+    case text: String => AnswerText(text, None)
+    case _ => AnswerText(Try(ujson.write(ujson.read(serialized), indent = 2)).getOrElse(serialized), None)
+  }
+
+  /** Java and Python as written, a deployed answer as that version held it, Snap and trees as their Java conversion. */
+  private def programText(program: ProgrammingState): AnswerText = program match {
+    case text: ProgrammingStateTextBased => AnswerText(text.toString, Some(text.associatedLanguage))
+    case PseudoProgrammingState(legacy: ConvertibleToProgrammingState.LegacyProgrammingState, _) => legacy.source match {
+      case ConvertibleToProgrammingState.LegacySource.Text(text, language) => AnswerText(text, Some(language))
+      case ConvertibleToProgrammingState.LegacySource.Tree(_) => converted(program)
+    }
+    case snap: ProgrammingStateSnapStructured => Try(converted(snap)).getOrElse(AnswerText(snap.projectXml, Some(snap.associatedLanguage)))
+    case other => converted(other)
+  }
+
+  private def converted(program: ProgrammingState): AnswerText =
+    Try(AnswerText(program.toJavaCode, Some(it.evadid.core.datastructures.language.AppLanguage.Java)))
+      .getOrElse(AnswerText(program.toString, None))
+}

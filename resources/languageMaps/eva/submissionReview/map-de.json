@@ -1,0 +1,104 @@
+{
+  "title": "Korrekturmodus",
+  "introduction": "Lade .eva-Abgaben oder ein .zip mit ihnen hoch. Automatisch prüfbare Kriterien werden ausgefüllt, die übrigen bleiben leer, bis du sie als richtig oder falsch markierst. Alles bleibt in diesem Browser; neu laden verwirft die Markierungen.",
+  "loadFiles": "Abgaben hochladen (.zip / .eva)",
+  "downloadOds": "Tabelle herunterladen (ODS, auch für Excel)",
+  "downloadCsv": "Tabelle herunterladen (CSV)",
+  "reading": {
+    "template": "Lese _ Datei(en) …"
+  },
+  "regrading": {
+    "template": "Bewerte _ Antwort(en) neu …"
+  },
+  "submission": "Abgabe",
+  "criterion": "Kriterium",
+  "previous": "◀",
+  "next": "▶",
+  "nextOpen": {
+    "template": "Nächste manuelle Eingabe (_ offen)"
+  },
+  "noneOpen": "Keine manuelle Eingabe offen",
+  "points": {
+    "template": "_ BE"
+  },
+  "automatic": {
+    "template": "Automatisch: _"
+  },
+  "met": "richtig",
+  "notMet": "falsch",
+  "undecided": "offen",
+  "markMet": "Richtig",
+  "markNotMet": "Falsch",
+  "markAutomatic": "Automatisch",
+  "finished": "erledigt",
+  "notFinished": "nicht erledigt",
+  "failedChecks": {
+    "template": "Fehlversuche: _"
+  },
+  "gradedAgain": {
+    "template": "Neu bewertet: _ bestanden"
+  },
+  "gradingAgain": "Wird neu bewertet …",
+  "unreadableHistory": {
+    "template": "Verlauf nicht lesbar: _"
+  },
+  "notAnswered": "Nicht bearbeitet",
+  "note": "Hinweis zur Korrektur",
+  "noSubmissions": "Noch keine Abgaben geladen.",
+  "problems": "Nicht übernommene Dateien",
+  "problemUnreadable": {
+    "template": "nicht lesbar (_)"
+  },
+  "problemNoScheme": {
+    "template": "Für das Arbeitsheft _ gibt es kein Bewertungsschema"
+  },
+  "problemOtherWorkbook": {
+    "template": "gehört zu einem anderen Arbeitsheft (_)"
+  },
+  "columnName": "Name",
+  "columnMail": "Mail",
+  "columnSubmitted": "Abgabe",
+  "columnUpdate": "Update",
+  "columnTotal": "Summe",
+  "columnDetails": "Umfrage",
+  "columnNote": "Hinweis zur Korrektur",
+  "columnFile": "Datei",
+  "rowPoints": "Angabe",
+  "beforeUpdate": "davor",
+  "afterUpdate": "danach",
+  "monksStorySection": "Mönche",
+  "monksStoryMost": "Min. 7 erledigt",
+  "monksStoryAll": "Alle 9 erledigt",
+  "monksStoryTries": "Max. 4 Fehler",
+  "monksTowerSection": "Turm",
+  "monksTowerMost": "Min. 3 erledigt",
+  "monksTowerAll": "Alle 5 erledigt",
+  "monksTowerTries": "Max. 2 Fehler",
+  "monksEditorSection": "Editor",
+  "monksEditorMost": "Min. 3x grün",
+  "monksEditorAll": "Alles grün",
+  "monksEditorJump": "Springe → Stift hoch",
+  "monksEditorTower": "Turm → Rekursiv",
+  "monksEditorPyramid": "Pyramide → Stil",
+  "monksEditorStairs": "Treppe → Stil",
+  "monksKochSection": "Schneeflocke",
+  "monksKochTable": "Tabelle",
+  "monksKochTries": "Max. 2 Versuche",
+  "monksKochDrawing": "Grafik stimmt",
+  "monksKochRecursive": "Rekursiv",
+  "monksKochGeneral": "Allgemein stimmt",
+  "monksConsent": "Einwilligung",
+  "monksSurvey0": "Spaß gemacht",
+  "monksSurvey1": "Rekursion verstanden",
+  "monksSurvey2": "Verständnis verbessert",
+  "monksSurvey3": "Theorieaufgaben Allg.",
+  "monksSurvey4": "Theorieaufgaben Hier",
+  "monksSurvey5": "Geschichte zu albern",
+  "monksSurvey6": "Integrierte IDE",
+  "monksSurvey7": "Lieber klassische IDE",
+  "monksSurvey8": "LLM-Hinweise",
+  "monksSurvey9": "Mehrsprachig (DE)",
+  "monksSurvey10": "Mehrsprachig (Py)",
+  "monksSurveyFlowchart": "Flowchart",
+  "monksFeedback": "Anmerkungen"
+}

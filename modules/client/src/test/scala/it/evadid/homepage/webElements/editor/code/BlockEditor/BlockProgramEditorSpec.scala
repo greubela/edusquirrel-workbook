@@ -197,7 +197,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
     val unmount = mount(tab.content(it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab.Binding(state,
-      Var(it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.Default), Var(it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig.Testing), 
+      Var(it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.Default),
       it.evadid.homepage.webElements.editor.code.EvaEditor.EvaTestContext(
         it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey))))).getDomElement())
     try {

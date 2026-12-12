@@ -262,7 +262,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
     assertEquals(TurtleJsxGraphRenderer.buildScene(split, expected).lines.map(_.result),
       List(LineResult.Unexpected, LineResult.Unexpected, LineResult.Missing))
     assertEquals(TurtleJsxGraphRenderer.buildScene(repeated, expected).lines.map(_.result),
-      List(LineResult.Correct, LineResult.Unexpected, LineResult.Unexpected))
+      List(LineResult.Correct, LineResult.Duplicate, LineResult.Duplicate))
   }
 
   test("coverage grading ignores pen-up movement and accepts reversed strokes") {
@@ -406,6 +406,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
           case TurtleLineStatus.CORRECT => LineResult.Correct
           case TurtleLineStatus.EXPECTED_BUT_MISSING => LineResult.Missing
           case TurtleLineStatus.EXISTING_BUT_UNEXPECTED => LineResult.Unexpected
+          case TurtleLineStatus.DUPLICATE => LineResult.Duplicate
         }
         assertEquals(rendered.result, result)
       }

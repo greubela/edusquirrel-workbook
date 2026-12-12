@@ -44,4 +44,8 @@ object DigitalWorkbookCatalog {
 
   def nativeWorkbook(containerId: String): Option[NativeWorkbook] =
     entries.flatMap(_.native).find(_.containerId == containerId)
+
+  /** The factory of the native workbook `workbookId`, which gives its current definition. */
+  def factory(workbookId: String, fullInfo: FullInfo): Option[WorkbookFactory] =
+    entries.flatMap(_.native).map(_.factory(fullInfo)).find(_.workbookId == workbookId)
 }
