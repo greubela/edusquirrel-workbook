@@ -72,7 +72,9 @@ instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a t
 each custom block's definition under its prototype hat below the scripts (as Snap's block editor shows it), reads each
 block's number from its comment, takes the marks off and draws the image with each numbered block's bounds as fractions
 of it. The picker marks the hovered and the chosen block with an absolutely placed background over the image, so
-nothing moves. No live Snap editor is needed.
+nothing moves. No live Snap editor is needed. Like `SnapPreviewEditor`, it keeps the height of the tab it replaces until
+its image is drawn (`CodeView`'s panel height), so a view at the end of the page does not shrink for a moment and make
+the browser scroll the page up.
 
 ## Out of scope (follow-ups)
 

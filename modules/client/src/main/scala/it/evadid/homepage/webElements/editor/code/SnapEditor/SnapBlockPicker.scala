@@ -27,11 +27,14 @@ final case class BlockPicking(numberIn: String => Option[Int], withoutNumber: St
     choose: Int => Unit, locked: Signal[Boolean])
 
 /** The project `xml` as an image of its scripts and custom block definitions whose blocks are chosen by clicking them
-  * (`picking`); the hovered and the chosen block are marked by a background over the image, which moves nothing.
+  * (`picking`); the hovered and the chosen block are marked by a background over the image, which moves nothing. Until
+  * the first image is drawn it keeps `reservedHeight`, as [[SnapPreviewEditor]] does.
   */
 final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, config: SnapCodeEditorConfig,
-    humanLanguage: Signal[HumanLanguage] = Val(English)) extends HtmlAppElement {
+    humanLanguage: Signal[HumanLanguage] = Val(English), reservedHeight: Option[Double] = None) extends HtmlAppElement {
   private val session = SnapMorphicSession()
+  /** Whether an image (or its error) has been drawn, which ends the reservation. */
+  private val drawn = Var(false)
   private val regions = Var(Vector.empty[SnapBlockRegion])
   private val renderingError = Var(Option.empty[String])
   /** The block under the pointer, while it is over the image. */
@@ -56,12 +59,14 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
       session.whenReadyToPreview(language, () => if active.now() then {
         renderingError.set(None)
         session.changeLanguage(language)
-        regions.set(session.renderBlocksInto(project, ctx.thisNode.ref, config, picking.numberIn, picking.withoutNumber))
-      }, error => if active.now() then renderingError.set(Some(s"Block preview unavailable: ${error.getMessage}")))
+        Var.set(regions -> session.renderBlocksInto(project, ctx.thisNode.ref, config, picking.numberIn, picking.withoutNumber),
+          drawn -> true)
+      }, error => if active.now() then Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true))
     })
 
   override def getDomElement(): Element = div(
     cls := "be-program-snap-renderer snap-block-picker",
+    SnapPreviewEditor.reserving(reservedHeight, drawn.signal),
     child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
     div(cls := "snap-block-picker__surface",
       cls("snap-block-picker__surface--picking") <-- picking.locked.map(!_),
