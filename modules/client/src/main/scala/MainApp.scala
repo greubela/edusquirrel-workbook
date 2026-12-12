@@ -2,7 +2,7 @@
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.renderOnDomContentLoaded
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
-import it.evadid.homepage.control.startup.HomepageStartupLogic
+import it.evadid.homepage.control.startup.{HomepageStartupLogic, SubmissionReviewStartup}
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ui.FeedbackDemoElement
 
 import org.scalajs.dom
@@ -23,8 +23,8 @@ private def startBrowserApp(): Unit = {
   HomepageStartupLogic.preheat()
   if (dom.document.getElementById("feedbackDemoRoot") != null) {
     demoStartupLogic()
-  } else if (dom.document.getElementById(HomepageStartupLogic.SubmissionReviewRoot) != null) {
-    HomepageStartupLogic.initSubmissionReview()
+  } else if (SubmissionReviewStartup.isThisPage) {
+    SubmissionReviewStartup.init()
   } else {
     HomepageStartupLogic.initHomepage()
   }
