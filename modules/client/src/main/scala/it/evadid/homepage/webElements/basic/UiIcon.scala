@@ -48,6 +48,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Compare extends UiIcon("compare")
   case Steps extends UiIcon("steps")
   case Data extends UiIcon("data")
+  /** A magnifier with a plus: shows something enlarged, such as a matching task's drawing. */
+  case Zoom extends UiIcon("zoom")
   /** Back to the start: the exercise's default code. */
   case Reset extends UiIcon("reset")
   /** A turning arrow around a function sign: one function back to the exercise's template. */

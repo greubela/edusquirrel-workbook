@@ -13,7 +13,7 @@ import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingInteraction}
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
@@ -148,7 +148,12 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
         }
       })
 
+    /** An item whose content can be enlarged shares a cell with its enlarge button, which lies over the item's corner. */
+    def withEnlarge(view: MatchingContentView.View, item: Element): Element =
+      view.enlarge.fold(item)(enlarge => div(cls := "matching-cell", item, enlarge))
+
     val leftItems = e.left.zipWithIndex.map { (content, index) =>
+      val view = MatchingContentView(fullInfo, content)
       div(cls := "matching-row",
         // Placed before the item so the line leaving the item's right edge never crosses it. Always rendered,
         // so connecting does not change the item width and move the anchors.
@@ -159,11 +164,11 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           title <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("Remove"))),
           onClick --> (_ => connect(index, None)),
           "×"),
-        button(typ := "button", cls := "matching-item matching-item--left",
+        withEnlarge(view, button(typ := "button", cls := "matching-item matching-item--left",
           itemControls(End(Side.Left, index)),
           cls("matching-item--connected") <-- connectionOf(index).map(_.nonEmpty),
           cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
-          MatchingContentView(fullInfo, content),
+          view.content,
           // Screen readers hear the current connection; sighted users see the line.
           child.maybe <-- connectionOf(index).map(_.map { rightIndex =>
             span(cls := "sr-only",
@@ -171,14 +176,15 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
                 .combineWith(fullInfo.signals.textSignal(e.right(rightIndex).label))
                 .map((prefix, category) => s" ($prefix: $category)"))
           }),
-          span(cls := "matching-dot", aria.hidden := true)))
+          span(cls := "matching-dot", aria.hidden := true))))
     }
 
     val rightItems = e.right.zipWithIndex.map { (content, index) =>
-      button(typ := "button", cls := "matching-item matching-item--right",
+      val view = MatchingContentView(fullInfo, content)
+      withEnlarge(view, button(typ := "button", cls := "matching-item matching-item--right",
         itemControls(End(Side.Right, index)),
         span(cls := "matching-dot", aria.hidden := true),
-        MatchingContentView(fullInfo, content))
+        view.content))
     }
 
     val lines = svg.svg(svg.cls := "matching-lines",
