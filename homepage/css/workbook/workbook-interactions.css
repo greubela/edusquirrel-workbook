@@ -1144,6 +1144,8 @@ textarea.workbook-interaction {
     display: block;
     width: 100%;
     height: min(280px, 30vh);
+    /* Keeps the board's navigation bar, which JSXGraph raises with its own z-index, below the zoom. */
+    isolation: isolate;
 }
 
 /* Hovering an item shows its drawing at full size above its neighbours; nothing in the layout moves. */
