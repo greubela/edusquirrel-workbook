@@ -18,10 +18,13 @@ private[matching] object MatchingContentView {
           fullInfo.homepage.programmingLanguage.signal.map(language => Seq(language)),
           fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage))
     case MatchingContent.Drawing(label, graphic) =>
+      val title = fullInfo.signals.textSignal(label).distinct
+      def board(css: String) = div(cls := css,
+        child <-- title.map(text => TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(graphic), text)))
+      // The drawing shrinks with the window; the zoom, a second board at full size, appears over it while its item
+      // is hovered. A resized board would keep its zoomed-out bounding box, so the board is not enlarged itself.
       div(cls := "matching-content matching-content--drawing",
         span(cls := "matching-content__label", child.text <-- fullInfo.signals.textSignal(label)),
-        div(cls := "matching-drawing",
-          child <-- fullInfo.signals.textSignal(label).distinct.map(title =>
-            TurtleJsxGraphRenderer.render(TurtleDrawingGrading.targetScene(graphic), title))))
+        div(cls := "matching-drawing-frame", board("matching-drawing"), board("matching-drawing-zoom").amend(aria.hidden := true)))
   }
 }

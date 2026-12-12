@@ -1146,7 +1146,34 @@ textarea.workbook-interaction {
     height: min(280px, 30vh);
 }
 
-.matching-drawing .turtle-gradig-panel {
+/* Hovering an item shows its drawing at full size above its neighbours; nothing in the layout moves. */
+.matching-drawing-frame {
+    position: relative;
+}
+
+.matching-drawing-zoom {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 280px;
+    transform: translateY(-50%);
+    visibility: hidden;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    box-shadow: var(--shadow-soft);
+}
+
+@media (hover: hover) {
+    .matching-item:hover .matching-drawing-zoom {
+        visibility: visible;
+    }
+}
+
+.matching-drawing .turtle-gradig-panel,
+.matching-drawing-zoom .turtle-gradig-panel {
     width: 100%;
     height: 100%;
     min-height: 0;
