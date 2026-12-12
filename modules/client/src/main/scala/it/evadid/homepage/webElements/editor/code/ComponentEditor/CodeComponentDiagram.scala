@@ -11,8 +11,9 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 /** UML Mode's class diagram of a [[CodeComponentEditor]] ([[UmlStructureSelector]]): every module's classes and module
   * code as `state` shows them, drafts included, with the «library» boxes of the answer's own dependencies (also while
-  * the program does not read) and the analysis's «unknown» ones; the notes and information of `marking`, and the main
-  * methods' green flags (`mainFlags`). It highlights `highlighted` and reports choices to `choose`.
+  * the program does not read) and the analysis's «unknown» ones; the notes and information of `marking`, the main
+  * methods' green flags (`mainFlags`) and the buttons resetting functions to the exercise's template (`resets`). It
+  * highlights `highlighted` and reports choices to `choose`.
   *
   * With the configured structure buttons (`umlConfig`), each class offers the `structure` dialogs' buttons, acting on
   * its module once its drafts are committed (`focusOn`), and the selected function's; adding a class is offered with
@@ -31,7 +32,8 @@ final class CodeComponentDiagram(
     umlConfig: Signal[UmlDisplayConfig],
     marking: UncommittedMarks,
     analysis: CodeComponentAnalysis,
-    mainFlags: Option[UmlStructureSelector.MainFlags]) {
+    mainFlags: Option[UmlStructureSelector.MainFlags],
+    resets: UmlStructureSelector.Resets) {
   private val model = state.map(_.diagram)
   /** The «library» boxes of the answer's own dependencies. */
   private val libraryClasses = state.map(_.availableDependencies).distinct.map(ProgrammingStateConverter.libraryUmlDiagram(language, _))
@@ -65,7 +67,8 @@ final class CodeComponentDiagram(
     information = marking.diagramInformation,
     unknown = analysis.unknownClasses,
     editable = structureReady,
-    mainFlags = mainFlags)
+    mainFlags = mainFlags,
+    resets = Some(resets))
 
   /** UML Mode's class diagram, its classes side by side; choosing an entry opens it in Class or Function Mode. */
   def element: Element =

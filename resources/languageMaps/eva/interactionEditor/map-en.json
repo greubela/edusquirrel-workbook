@@ -327,6 +327,7 @@
   "ClassDiagram-ExpandClass": "Expand class",
   "ClassDiagram-CollapseClass": "Minimize class",
   "ClassDiagram-RunMain": "Run this main method",
+  "ClassDiagram-ResetFunction": "Reset this function to the template",
   "ProjectImport-Button": "Import",
   "ProjectImport-Title": "Import a program",
   "ProjectImport-FileHeading": "Upload a file",

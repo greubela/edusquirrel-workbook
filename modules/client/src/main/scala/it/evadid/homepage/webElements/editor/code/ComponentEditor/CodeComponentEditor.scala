@@ -76,7 +76,11 @@ final class CodeComponentEditor(
     /** The definition to select once shown (`StructurePath.program`: the whole program), e.g. after its owner showed
       * the answer in this language for «Show in original language».
       */
-    target: Signal[Option[StructurePath]] = Val(None)
+    target: Signal[Option[StructurePath]] = Val(None),
+    /** The exercise's starting program in this language ([[it.evadid.vm.editing.commits.TemplateFunctions.of]]), to
+      * which the diagram resets each function that differs from it, as a MINOR change; without one, nothing is reset.
+      */
+    template: Signal[Option[ProgrammingStateTextBased]] = Val(None)
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaCommitControls {
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
@@ -125,9 +129,16 @@ final class CodeComponentEditor(
   private val structure = language.structure(state, navigation.choose.contramap(key => state.now().inDiagram(key)),
     umlConfig.map(_.showStructureButtons).distinct, commits.addModule)
 
+  /** The diagram's requests to reset a function to the template, which the editor's binders commit. */
+  private val resetRequests = EventBus[UmlEntityKey]()
+  /** The diagram's functions that the template defines differently, as shown (drafts included). */
+  private val templateResets = UmlStructureSelector.Resets(
+    state.signal.distinctBy(_.whole).combineWith(template).map((current, found) => found.fold(Set.empty[UmlEntityKey])(current.differingFrom)).distinct,
+    resetRequests.writer)
+
   private val diagram = CodeComponentDiagram(state.signal, sources.language, labels, navigation.highlighted, selection.choose,
     structure, focusOn = _.module.foreach(commits.focusOn), structureReady, umlConfig, marking, analysis,
-    runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)))
+    runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)), templateResets)
 
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */
   private val codeEditors: Seq[CodeEditorClicks] = Seq(functionEditor, classEditor)
@@ -228,6 +239,8 @@ final class CodeComponentEditor(
     commits.binders,
     selection.binders,
     runMain.fold(emptyMod)(run => EventStream.merge(codeEditors.map(_.mainRuns)*) --> (run(_))),
+    resetRequests.events.withCurrentValueOf(template).collect { case (key, Some(found)) => (key, found) } -->
+      ((key, found) => commits.resetFunction(found, key)),
     selection.shown --> (_.foreach(open)),
     selection.targeting,
     // Ctrl/Cmd+click on a name chooses its definition, as a click in the diagram does.

@@ -327,6 +327,7 @@
   "ClassDiagram-ExpandClass": "Klasse aufklappen",
   "ClassDiagram-CollapseClass": "Klasse minimieren",
   "ClassDiagram-RunMain": "Diese main-Methode ausführen",
+  "ClassDiagram-ResetFunction": "Diese Funktion auf die Vorlage zurücksetzen",
   "ProjectImport-Button": "Importieren",
   "ProjectImport-Title": "Programm importieren",
   "ProjectImport-FileHeading": "Datei hochladen",

@@ -400,9 +400,9 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       value.zoomLazy[ProgrammingStateTextBased](current => current)((_, next) => { writes.update(_ :+ importance); next })
     val major: Var[ProgrammingStateTextBased] = written(UpdateImportance.MAJOR)
     val minor: Var[ProgrammingStateTextBased] = written(UpdateImportance.MINOR)
-    def editor(commitRequests: EventStream[Unit] = EventStream.empty): CodeComponentEditor =
+    def editor(commitRequests: EventStream[Unit] = EventStream.empty, template: Option[ProgrammingStateTextBased] = None): CodeComponentEditor =
       CodeComponentEditor(JavaComponentLanguage(labels), logger, major, Val("Loading"), config = allShown,
-        partialAnswer = Some(minor), commitRequests = commitRequests, commitDelay = commitDelay)
+        partialAnswer = Some(minor), commitRequests = commitRequests, commitDelay = commitDelay, template = Val(template))
     /** The committed class `Main`. */
     def main: String = value.now().definedClasses(BeEntityName.fromCodeString("Main"))
   }
@@ -441,6 +441,26 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assertEquals(component.state.now().uncommittedChanges, Map.empty)
         assert(isDisabled(commitButton(root)))
       }
+    }
+  }
+
+  test("a function's reset in the diagram writes the template's function as a MINOR change; the other functions stay") {
+    val central = Central()
+    val template = central.value.now()
+    val changedMain = mainClass.replace("forward(10);", "forward(20);").replace("return x * 2;", "return x + x;")
+    central.value.set(read(changedMain + "\n\n" + helperClass.replace("void other() {}", "void other() { size = 4; }")))
+    val component = central.editor(template = Some(template))
+    mountedAsync(view(component)) { root =>
+      def resets = { diagram(root); all(root, ".uml-entry__reset") }
+      val reset = english("classdiagram-resetfunction")
+      assertEquals(resets.map(_.getAttribute("aria-label")),
+        List(s"$reset: Main.main(String[])", s"$reset: Main.twice(int)", s"$reset: Helper.other()"))
+      click(resets(1))
+      assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "resetting a function is a step of the answer's history")
+      assertEquals(central.main, mainClass.replace("forward(10);", "forward(20);"))
+      assert(central.value.now().definedClasses(BeEntityName.fromCodeString("Helper")).contains("size = 4;"), "the other class stays")
+      eventually(resets.size == 2, "the reset function is the template's").map(_ =>
+        assertEquals(resets.map(_.getAttribute("aria-label")), List(s"$reset: Main.main(String[])", s"$reset: Helper.other()")))
     }
   }
 
