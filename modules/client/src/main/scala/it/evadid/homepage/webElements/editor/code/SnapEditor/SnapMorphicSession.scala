@@ -34,6 +34,18 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     Snap.preloadLanguage(language).map(_ => render()).failed.foreach(onError)
 
+  /** Previews wait for their turn: each draws in a browser task of its own after the previous one, so a page of
+    * previews (all redrawn when the human language changes) neither freezes the page nor delays the texts.
+    */
+  override def whenReadyToPreview(language: AppLanguage.HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    SnapMorphicSession.previewTurn.update(_
+      .flatMap(_ => Snap.preloadLanguage(language))
+      .flatMap(_ => SnapMorphicSession.nextBrowserTask())
+      .map(_ => render())
+      .recover { case scala.util.control.NonFatal(error) => onError(error) }
+      .recover { case scala.util.control.NonFatal(_) => () })
+
   private val humanLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
   private val renderedLanguage = Var[AppLanguage.HumanLanguage](AppLanguage.English)
   private val languageRefresh = Var(Option.empty[(AnyRef, AppLanguage.HumanLanguage)])
@@ -233,3 +245,13 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
             languageRefresh.set(None)
             throw error
       }
+
+object SnapMorphicSession:
+  /** Completes when the last requested preview has drawn (or failed); see `whenReadyToPreview`. */
+  private val previewTurn = Var(scala.concurrent.Future.unit)
+
+  /** Completes in a later browser task, after the browser could paint and handle input. */
+  private def nextBrowserTask(): scala.concurrent.Future[Unit] =
+    val next = scala.concurrent.Promise[Unit]()
+    dom.window.setTimeout(() => next.success(()), 0)
+    next.future
