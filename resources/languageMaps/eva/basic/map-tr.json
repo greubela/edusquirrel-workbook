@@ -5,6 +5,8 @@
   "JumpRail-Navigation": "Alıştırma gezintisi",
   "JumpRail-ToExercise": "Bu bölümdeki bir alıştırmaya git",
   "JumpRail-NoExercises": "Bu bölümde alıştırma yok.",
+  "JumpRail-ToPreviousTask": "Önceki alıştırmaya git",
+  "JumpRail-ToNextTask": "Sonraki alıştırmaya git",
   "JumpRail-ToNextOpen": "Bitmemiş sonraki alıştırmaya git",
   "JumpRail-AllFinished": "Tüm alıştırmalar tamamlandı",
   "UserMenu-ResetAllData": "Tüm cevapları sıfırla",

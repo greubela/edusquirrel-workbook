@@ -7,6 +7,8 @@
   "JumpRail-Navigation": "Opgavenavigation",
   "JumpRail-ToExercise": "Gå til en opgave i dette afsnit",
   "JumpRail-NoExercises": "Dette afsnit har ingen opgaver.",
+  "JumpRail-ToPreviousTask": "Gå til den forrige opgave",
+  "JumpRail-ToNextTask": "Gå til den næste opgave",
   "JumpRail-ToNextOpen": "Gå til den næste ufærdige opgave",
   "JumpRail-AllFinished": "Alle opgaver er færdige",
   "UserMenu-DownloadEverything": "Download fremskridt",
