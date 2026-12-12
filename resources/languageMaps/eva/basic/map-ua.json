@@ -27,5 +27,6 @@
   "GradingStatus-Pending": "Не завершено",
   "GradingStatus-ExecutionError": "Помилка виконання",
   "GradingStatus-NotRequested": "Не запитано",
-  "ScaffoldingStatus-Ready": "Готово"
+  "ScaffoldingStatus-Ready": "Готово",
+  "LanguageFlags-PartlyTranslated": {"template": "Перекладено частково (_ %)"}
 }

@@ -27,5 +27,6 @@
   "GradingStatus-Pending": "Sin terminar",
   "GradingStatus-ExecutionError": "Error de ejecución",
   "GradingStatus-NotRequested": "No solicitado",
-  "ScaffoldingStatus-Ready": "Listo"
+  "ScaffoldingStatus-Ready": "Listo",
+  "LanguageFlags-PartlyTranslated": {"template": "Traducido parcialmente (_ %)"}
 }
