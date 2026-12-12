@@ -268,7 +268,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-xs);
-    width: fit-content;
+    /* Not fit-content: positioned beside the narrow rail, that would shrink the menu to one column. */
+    width: max-content;
     /* At most five numbers per row (2.5rem each, plus gaps and padding). */
     max-width: min(calc(12.5rem + 6 * var(--space-xs) + 2px), calc(100vw - 72px));
     max-height: 70vh;
