@@ -399,8 +399,8 @@ textarea.workbook-interaction {
 }
 
 .matching-board {
-    /* A drawing's height and its label's line, which also place the drawing's enlarge button. */
-    --matching-drawing-height: min(280px, 30vh);
+    /* A preview's largest height and its label's line, which also places the enlarge button. */
+    --matching-preview-height: min(280px, 30vh);
     --matching-label-line: 1.5rem;
     position: relative;
     display: grid;
@@ -1137,34 +1137,46 @@ textarea.workbook-interaction {
     margin-bottom: var(--space-sm);
 }
 
-.matching-content--program .code-view {
-    width: 100%;
+/* A program's preview shows at most a drawing's height and its item's width; one it cuts off fades out at the end. */
+.matching-program {
+    max-height: var(--matching-preview-height);
     overflow: hidden;
+}
+
+.matching-program--clipped {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
+}
+
+/* The code keeps its own width, so the preview, not the code view, cuts long lines off. */
+.matching-program .code-view,
+.matching-program-zoom .code-view {
+    width: max-content;
+    min-width: 100%;
     text-align: left;
+}
+
+.matching-program .code-mirror-display,
+.matching-program-zoom .code-mirror-display {
+    overflow: visible;
 }
 
 /* At most 30% of the window's height, so a matching task's drawings and their partners fit on smaller screens. */
 .matching-drawing {
     display: block;
     width: 100%;
-    height: var(--matching-drawing-height);
+    height: var(--matching-preview-height);
     /* Keeps the board's navigation bar, which JSXGraph raises with its own z-index, below the zoom. */
     isolation: isolate;
 }
 
-/* Hovering an item shows its drawing at full size above its neighbours; nothing in the layout moves. */
-.matching-drawing-frame {
+/* Hovering an item shows its whole content above its neighbours; nothing in the layout moves. */
+.matching-preview-frame {
     position: relative;
 }
 
-.matching-drawing-zoom {
+.matching-zoom {
     position: absolute;
     z-index: 3;
-    top: 50%;
-    left: 0;
-    right: 0;
-    height: 280px;
-    transform: translateY(-50%);
     visibility: hidden;
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-sm);
@@ -1172,14 +1184,38 @@ textarea.workbook-interaction {
     box-shadow: var(--shadow-soft);
 }
 
+.matching-drawing-zoom {
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 280px;
+    transform: translateY(-50%);
+}
+
+/* A program's zoom starts where its preview starts and grows towards the board's middle. */
+.matching-program-zoom {
+    top: -1px;
+    left: -1px;
+    width: max-content;
+    min-width: calc(100% + 2px);
+    max-width: min(900px, 80vw);
+    max-height: calc(100dvh - 2 * var(--space-lg));
+    overflow: hidden;
+    padding: 0;
+}
+
+.matching-item--right .matching-program-zoom {
+    left: auto;
+    right: -1px;
+}
+
 @media (hover: hover) {
-    .matching-item:hover .matching-drawing-zoom {
+    .matching-item:hover .matching-zoom {
         visibility: visible;
     }
 }
 
-/* A drawing's item and its enlarge button (MatchingContentView.enlarge). The item centres its content, so the button
-   meets the label's line at half the content's height above the centre. */
+/* An item and its enlarge button (MatchingContentView), which sits on the line of the item's label. */
 .matching-cell {
     position: relative;
     display: flex;
@@ -1190,7 +1226,7 @@ textarea.workbook-interaction {
 .matching-enlarge__button {
     position: absolute;
     z-index: 4;
-    top: calc(50% - (var(--matching-label-line) + var(--space-sm) + var(--matching-drawing-height)) / 2 - 3px);
+    top: calc(1px + var(--space-sm) + (var(--matching-label-line) - 30px) / 2);
     right: var(--space-md);
     display: inline-flex;
     align-items: center;
@@ -1260,6 +1296,12 @@ textarea.workbook-interaction {
 .matching-enlarged__drawing {
     flex: 1 1 auto;
     min-height: 0;
+}
+
+.matching-enlarged__program {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
 }
 
 .matching-drawing .turtle-gradig-panel,
