@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer
 
+import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile}
@@ -42,22 +43,28 @@ final case class LaminarRenderHelper(fullInfo: FullInfo) {
 
   /* Create Fileupload Helper */
 
-  def sessionFileUploadInput(logger: Logger, onNewUploadFileSelected: LoadedFile => Any): ReactiveHtmlElement[HTMLInputElement] = {
+  def sessionFileUploadInput(logger: Logger, onNewUploadFileSelected: LoadedFile => Any): ReactiveHtmlElement[HTMLInputElement] =
+    fileUploadInput(logger, ".eva,application/json", multiple = false, _.foreach(onNewUploadFileSelected))
+
+  /** A hidden file input: `onSelected` receives the chosen files, read in their order. */
+  def fileUploadInput(logger: Logger, accepted: String, multiple: Boolean, onSelected: Seq[LoadedFile] => Any): ReactiveHtmlElement[HTMLInputElement] =
     input(
       hidden := true,
       typ := "file",
-      accept := ".eva,application/json",
+      accept := accepted,
+      L.multiple := multiple,
       onChange --> { event =>
         val inputElement = event.target.asInstanceOf[org.scalajs.dom.html.Input]
-        if (inputElement.files.length > 0) {
-          val file: File = inputElement.files.item(0)
-          val fd = fullInfo.contentControl.fileFactory.fromFile(file, CopyrightInfo.unknownCopyrightInfo)
-          fd.loadData().foreach(onNewUploadFileSelected)(using ExecutionContext.global)
-        } else {
-          logger.logInfo("Closed File Upload Button without selecting a file!")
+        val files = (0 until inputElement.files.length).map(inputElement.files.item(_))
+        if files.isEmpty then logger.logInfo("Closed File Upload Button without selecting a file!")
+        else {
+          given ExecutionContext = ExecutionContext.global
+          scala.concurrent.Future.sequence(files.map(file =>
+            fullInfo.contentControl.fileFactory.fromFile(file, CopyrightInfo.unknownCopyrightInfo).loadData())).foreach(onSelected)
         }
+        // Choosing the same files again reads them again.
+        inputElement.value = ""
       }
     )
-  }
 
 }

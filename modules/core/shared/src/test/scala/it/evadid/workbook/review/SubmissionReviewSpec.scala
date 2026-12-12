@@ -1,0 +1,106 @@
+package it.evadid.workbook.review
+
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.core.datastructures.user.User
+import it.evadid.core.util.io.zip.ZipArchive
+import it.evadid.workbook.abstractions.InteractionFormat.MatchingInteractionFormat
+import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
+import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingInteraction, MatchingInteractionState}
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
+import it.evadid.workbook.interactions.programming.state.{GdpDeployedFixtures, ProgrammingState}
+import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
+import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.workbook.sync.{SyncContext, UpdateImportance}
+import munit.FunSuite
+
+import java.nio.charset.StandardCharsets.UTF_8
+import java.time.Instant
+import scala.concurrent.ExecutionContext.Implicits.global
+
+/** A submitted session under review: what its answers tell, how a scheme and the reviewer's marks decide its points,
+  * and the sheet it is downloaded as.
+  */
+class SubmissionReviewSpec extends FunSuite {
+  private def id(key: String) = LanguageMapContentId(s"test/$key")
+  private def at(minute: Int) = java.time.LocalDateTime.of(2026, 11, 30, 10, minute).toInstant(java.time.ZoneOffset.UTC)
+
+  private val matching = MatchingInteraction("monks-a4-match", None, Seq(id("a"), id("b")).map(MatchingContent.Text.apply),
+    Seq(id("x"), id("y")).map(MatchingContent.Text.apply), Some(Seq(0, 1)))
+  private val program = ProgrammingExercise.recreateTurtleShape("monks-e1", ProgrammingState.fromRaw("class Zeichnung {}", Java), TurtleGraphic(List.empty[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]]))
+  private val workbook = Workbook("MonksWorkbook", WorkbookMetadata(Set.empty, Set.empty, id("workbook"), LanguageConfig(List(English))),
+    List(WorkbookSection("section", WorkbookSectionMetadata(id("section")), List(matching, program))))
+  private val info = AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty)
+  private val user = User("Alex Muster", "alex", "alex@example.invalid")
+
+  private def checked(answers: (Seq[Int], GradingStatus, Int)*): InteractionHistory[MatchingInteractionFormat.type] =
+    answers.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) { case (history, (rights, status, minute)) =>
+      val state = MatchingInteractionState(rights.map(Some(_)))
+      history.addState(InteractionState(state, UpdateImportance.MAJOR, at(minute)))
+        .addGrading(GradingResult(matching.gradingElements.head, state, status, None, Some(0), at(minute)))
+    }
+
+  private def session(history: InteractionHistory[MatchingInteractionFormat.type]): SessionData =
+    SessionData(at(30), Map(SyncContext("edusquirrel", "MonksWorkbook", user.id, matching.keyForSerialization) ->
+      InteractionHistoryJson.fromHistory(MatchingInteractionFormat, history)), user, None, info)
+
+  private val scheme = ReviewScheme(Seq(ReviewSection(id("story"), Seq(
+    ReviewCriterion("done", id("done"), 2, Nil, facts => Some(facts.finished(Seq(matching.elementId)) == 1)),
+    ReviewCriterion("tries", id("tries"), 1, Nil, facts => Some(facts.failedChecks(Seq(matching.elementId)) <= 1)),
+    ReviewCriterion("style", id("style"), 1, Seq(program.elementId), _ => None)))),
+    Seq(ReviewDetail(id("first"), _.answer(MatchingInteractionFormat, matching.elementId).flatMap(_.selectedRightIndicesByLeftIndex.head)
+      .map(index => ReviewValue.Number(index + 1)))), Map.empty)
+
+  test("a submission's answers tell what is finished, how often a check failed, and its points with the reviewer's marks") {
+    val history = checked((Seq(1, 1), GradingStatus.PartiallyCorrect, 1), (Seq(1, 0), GradingStatus.Incorrect, 2), (Seq(0, 1), GradingStatus.Correct, 3))
+    val text = upickle.default.write(session(history))
+    val submission = Submission("alex.eva", SessionData.readFile(text, _ => None).get)
+    val answer = submission.interaction(matching.elementId).get
+    assert(answer.finished)
+    assertEquals(answer.failedChecks, 2)
+    assertEquals(answer.answerText, AnswerText("{\n  \"selectedRightIndicesByLeftIndex\": [\n    0,\n    1\n  ]\n}", None))
+    assert(!submission.writtenBeforeUpdate)
+    assertEquals(submission.interaction(program.elementId).map(_.answerText.language), Some(Some(Java)), "the starting program")
+
+    val reviewed = ReviewedSubmission(ReviewFacts(submission, Map.empty), scheme)
+    assertEquals(reviewed.automatic, Map("done" -> Some(true), "tries" -> Some(false), "style" -> None))
+    assertEquals(reviewed.open(ReviewDecisions.empty).map(_.id), Seq("style"))
+    val decisions = ReviewDecisions.empty.marked("alex.eva", "style", Some(true)).marked("alex.eva", "tries", Some(true))
+      .noted("alex.eva", "Rekursion; sauber")
+    assertEquals(reviewed.total(decisions), 4)
+    assertEquals(reviewed.total(decisions.marked("alex.eva", "tries", None)), 3, "an unmarked criterion is decided by the scheme again")
+
+    val labels = Map("story" -> "Mönche", "done" -> "Erledigt", "tries" -> "Versuche", "style" -> "Stil", "first" -> "Erste")
+    val rows = ReviewSheet.rows(scheme, Seq(reviewed), decisions, content => labels.getOrElse(content.entryKey, content.fullId))
+    assertEquals(new String(ReviewSheet.csv(rows), UTF_8),
+      "\uFEFFsubmissionreview/columnname;submissionreview/columnmail;submissionreview/columnsubmitted;submissionreview/columnupdate;" +
+        "submissionreview/columntotal;Mönche;;;submissionreview/columndetails;submissionreview/columnnote;submissionreview/columnfile\r\n" +
+        ";;;;;Erledigt;Versuche;Stil;Erste\r\n" +
+        "submissionreview/rowpoints;;;;4;2;1;1\r\n" +
+        s"Alex Muster;alex@example.invalid;${it.evadid.core.util.InfoUtil.datetimeFormattedForMail(at(30))};submissionreview/afterupdate;" +
+        "4;2;1;1;1;\"Rekursion; sauber\";alex.eva\r\n")
+
+    ZipArchive.files(ReviewSheet.ods(rows, at(30)), ZipArchive.Limits.Projects).map { files =>
+      assertEquals(files.map(_._1), Vector("mimetype", "META-INF/manifest.xml", "content.xml"), "the media type comes first")
+      val content = new String(files.last._2, UTF_8)
+      assert(content.contains("""table:formula="of:=SUM([.F4:.H4])" office:value-type="float" office:value="4""""), content)
+      assert(content.contains("<text:p>Rekursion; sauber</text:p>"), content)
+    }
+  }
+
+  test("a session file the version deployed for the GdP course wrote is a submission from before the update") {
+    val submission = Submission("deployed.eva",
+      SessionData.readFile(GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json"), _ => Some(info)).get)
+    assert(submission.writtenBeforeUpdate)
+    val e1 = submission.interaction(program.elementId).get
+    assert(e1.answered)
+    assertEquals(e1.answerText.language, Some(Java))
+    assert(e1.answerText.text.contains("class"), e1.answerText.text)
+    assert(SessionData.readFile("{}", _ => Some(info)).isFailure)
+  }
+}

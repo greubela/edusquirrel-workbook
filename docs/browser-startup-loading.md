@@ -3,6 +3,10 @@
 Workbook HTML loads `artifacts/newest/client.js` through a native module script
 marked `data-eva-client`. `MainApp` mounts after DOM readiness. Asset paths derive
 from that script URL, supporting both local preview and repository-prefixed sites.
+It picks the page's startup by its container: the feedback demo, the grading page
+(`SubmissionReviewStartup`, no workbook or sign-in) or `HomepageStartupLogic.initHomepage()`,
+which share `HomepageStartupLogic`'s preheating, mounting (`renderElementIntoApp`) and
+language startup (`startLanguages`).
 
 `HomepageStartupLogic.preheat()` starts CodeMirror, Algebrite and configuration
 loading before rendering, independently of editor creation. Turtle pages also

@@ -3,6 +3,8 @@ package it.evadid.homepage.workbook.content
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
 import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent}
+import it.evadid.workbook.review.{ReviewDecisions, ReviewFacts, ReviewedSubmission, Submission}
+import it.evadid.workbook.session.SessionData
 import munit.FunSuite
 
 import scala.scalajs.js
@@ -40,5 +42,17 @@ class GdpDeployedSessionSpec extends FunSuite {
     }
     assertEquals(session.knownUsageData.values.map(_.toTyped.size).sum,
       saved.map(_(1)("historyJson")("events")("values").arr.size).sum)
+  }
+
+  test("the Monks grading scheme reviews a deployed session: written before the update, the reviewer's criteria open") {
+    val session = SessionData.readFile(json, id => Option.when(id == monks.workbookId)(monks.createEverything)).get
+    val scheme = monks.reviewScheme.getOrElse(fail("the Monks workbook has no grading scheme"))
+    val reviewed = ReviewedSubmission(ReviewFacts(Submission("deployed.eva", session), Map.empty), scheme)
+    assert(reviewed.submission.writtenBeforeUpdate)
+    // Before the editor tasks and the snowflake are graded again, only the questions and the table are decided.
+    val decided = scheme.criteria.filter(criterion => reviewed.automatic(criterion.id).isDefined).map(_.id)
+    assertEquals(decided, Seq("storyMost", "storyAll", "storyTries", "towerMost", "towerAll", "towerTries", "kochTable", "kochTries"))
+    assertEquals(reviewed.open(ReviewDecisions.empty).size, scheme.criteria.size - decided.size)
+    assertEquals(scheme.points, 20)
   }
 }

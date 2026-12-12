@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.project
 
 import it.evadid.vm.conversion.ProgrammingStateConverter.*
+import it.evadid.core.util.io.zip.ZipArchive
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -33,7 +34,7 @@ class ProjectCodecSpec extends FunSuite {
 
   test("corrupt compressed data yields a located error rather than a failed Future") {
     val bytes = decode(deflated)
-    val compressed = ZipDirectory.read(bytes).head
+    val compressed = ZipArchive.entries(bytes, ZipArchive.Limits.Projects).head
     val data = bytes.indices.find(index => bytes.slice(index, index + compressed.compressed.length).sameElements(compressed.compressed)).get
     bytes(data) = 0xff.toByte
     readProject(bytes, archive).map { result =>
@@ -53,7 +54,7 @@ class ProjectCodecSpec extends FunSuite {
   }
 
   test("stored content is checksum checked too") {
-    val bytes = ZipDirectory.write(Seq("script.py" -> ProjectText.encode("print(1)")), ProjectCodec.fixedTime)
+    val bytes = ZipArchive.write(Seq("script.py" -> ProjectText.encode("print(1)")), ProjectCodec.fixedTime)
     bytes(30 + "script.py".length) = 'x'.toByte
     readProject(bytes, archive).map(result => assert(result.swap.toOption.exists(_.message.contains("checksum"))))
   }
@@ -73,7 +74,7 @@ class ProjectCodecSpec extends FunSuite {
     for {
       wrongVersion <- readProject(future, ProgrammingProjectFormat.SingleFile(source.copy(encoding = ModuleEncoding.Annotated)))
       wrongKind <- readProject(valid, ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Annotated)))
-      missing <- readProject(ZipDirectory.write(Seq("project.json" -> ProjectText.encode("{}")), ProjectCodec.fixedTime), archive)
+      missing <- readProject(ZipArchive.write(Seq("project.json" -> ProjectText.encode("{}")), ProjectCodec.fixedTime), archive)
     } yield assert(Seq(wrongVersion, wrongKind, missing).forall(_.isLeft))
   }
 
@@ -85,9 +86,9 @@ class ProjectCodecSpec extends FunSuite {
   }
 
   test("an archive or BlueJ project without modules holds no program") {
-    val bluejOnly = ZipDirectory.write(Seq("Empty/package.bluej" -> ProjectText.encode("#BlueJ package file\n")), ProjectCodec.fixedTime)
+    val bluejOnly = ZipArchive.write(Seq("Empty/package.bluej" -> ProjectText.encode("#BlueJ package file\n")), ProjectCodec.fixedTime)
     for {
-      empty <- readProject(ZipDirectory.write(Nil, ProjectCodec.fixedTime), archive)
+      empty <- readProject(ZipArchive.write(Nil, ProjectCodec.fixedTime), archive)
       withoutClasses <- readProject(bluejOnly, ProgrammingProjectFormat.BlueJ("Empty"))
     } yield assertEquals((empty, withoutClasses), (Left(ProjectError.NoProgram), Left(ProjectError.NoProgram)))
   }
@@ -107,7 +108,7 @@ class ProjectCodecSpec extends FunSuite {
   test("a BlueJ project is one folder of classes with package.bluej and a README naming its library classes") {
     val modified = it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 20, 13, 45, 30))
     val bytes = writeProject(classes, blueJ, modified)
-    assertEquals(ZipDirectory.read(bytes).map(_.id.name), Vector("Hunde_und_Katzen/Main.java", "Hunde_und_Katzen/Web.java",
+    assertEquals(ZipArchive.entries(bytes, ZipArchive.Limits.Projects).map(_.path), Vector("Hunde_und_Katzen/Main.java", "Hunde_und_Katzen/Web.java",
       "Hunde_und_Katzen/package.bluej", "Hunde_und_Katzen/README.TXT"))
     val text = files(bytes)
     assertEquals(text("Main.java"), "public class Main {\n}\n")
@@ -123,7 +124,7 @@ class ProjectCodecSpec extends FunSuite {
 
   /** A BlueJ archive's files by their path in its folder. */
   private def files(bytes: Array[Byte]): Map[String, String] =
-    ZipDirectory.read(bytes).map(entry => entry.id.name.substring(entry.id.name.indexOf('/') + 1) -> ProjectText.decode(entry.compressed)).toMap
+    ZipArchive.entries(bytes, ZipArchive.Limits.Projects).map(entry => entry.path.substring(entry.path.indexOf('/') + 1) -> ProjectText.decode(entry.compressed)).toMap
 
   test("a BlueJ project reads back as its classes; it keeps libraries only as classes") {
     readProject(writeProject(classes, blueJ), blueJ).map(result => assertEquals(result, Right(classesAlone)))

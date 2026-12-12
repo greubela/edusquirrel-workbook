@@ -1,0 +1,76 @@
+package it.evadid.workbook.review
+
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
+import it.evadid.workbook.reports.GradingSummary
+
+/** How submissions of a workbook are graded (its factory names its scheme): sections of criteria worth points, further answers reported as columns
+  * (such as a survey), and the interactions whose answers are graded again before deciding ([[regrade]]).
+  */
+final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewDetail],
+                              regrade: Map[String, WorkbookInteractionGrader[?, ?] => Boolean]) {
+  lazy val criteria: Seq[ReviewCriterion] = sections.flatMap(_.criteria)
+  lazy val points: Int = criteria.map(_.points).sum
+  require(criteria.map(_.id).distinct.size == criteria.size, "Criteria need distinct ids")
+}
+
+final case class ReviewSection(label: LanguageMapContentId, criteria: Seq[ReviewCriterion])
+
+/** A criterion is met or not; met, it gives `points`. `decide` tells from the facts of a submission where it can,
+  * the reviewer decides the others reading the answers of the interactions `shows` names.
+  */
+final case class ReviewCriterion(id: String, label: LanguageMapContentId, points: Int, shows: Seq[String],
+                                 decide: ReviewFacts => Option[Boolean])
+
+/** A further column: a value read from a submission, `None` where it holds none. */
+final case class ReviewDetail(label: LanguageMapContentId, value: Submission => Option[ReviewValue])
+
+enum ReviewValue {
+  case Number(value: Double)
+  case Text(value: String)
+}
+
+/** What criteria decide from: a submission and the summaries of its answers graded again ([[ReviewScheme.regrade]]). */
+final case class ReviewFacts(submission: Submission, regraded: Map[String, GradingSummary]) {
+  def interactions(ids: Seq[String]): Seq[InteractionReview[?]] = ids.flatMap(submission.interaction)
+  /** How many of `ids` are finished ([[InteractionReview.finished]]). */
+  def finished(ids: Seq[String]): Int = interactions(ids).count(_.finished)
+  /** The failed checks of `ids` together ([[InteractionReview.failedChecks]]). */
+  def failedChecks(ids: Seq[String]): Int = interactions(ids).map(_.failedChecks).sum
+  /** Whether the graders `select` picks passed when `id` was graded again; `None` if it was not, or none ran. */
+  def passedAgain(id: String, select: WorkbookInteractionGrader[?, ?] => Boolean): Option[Boolean] =
+    regraded.get(id).map(_.entries.filter(entry => select(entry.grader))).filter(entries => entries.nonEmpty && entries.forall(_.executed))
+      .map(_.forall(_.group == GradingSummary.Group.Correct))
+}
+
+/** The reviewer's decisions: criteria marked met or not by submission and criterion, and a note per submission. A
+  * marked criterion overrides what the scheme decided.
+  */
+final case class ReviewDecisions(marks: Map[(String, String), Boolean], notes: Map[String, String]) {
+  def mark(submission: String, criterion: String): Option[Boolean] = marks.get(submission -> criterion)
+  def marked(submission: String, criterion: String, met: Option[Boolean]): ReviewDecisions =
+    copy(marks = met.fold(marks - (submission -> criterion))(value => marks.updated(submission -> criterion, value)))
+  def note(submission: String): String = notes.getOrElse(submission, "")
+  def noted(submission: String, text: String): ReviewDecisions =
+    copy(notes = if text.trim.isEmpty then notes - submission else notes.updated(submission, text))
+}
+
+object ReviewDecisions {
+  val empty: ReviewDecisions = ReviewDecisions(Map.empty, Map.empty)
+}
+
+/** A submission with the scheme's decisions: what it can decide alone, and the points of each criterion with the
+  * reviewer's marks.
+  */
+final case class ReviewedSubmission(facts: ReviewFacts, scheme: ReviewScheme) {
+  def submission: Submission = facts.submission
+  def key: String = submission.fileName
+  lazy val automatic: Map[String, Option[Boolean]] = scheme.criteria.map(criterion => criterion.id -> criterion.decide(facts)).toMap
+  def met(criterion: ReviewCriterion, decisions: ReviewDecisions): Option[Boolean] =
+    decisions.mark(key, criterion.id).orElse(automatic(criterion.id))
+  def points(criterion: ReviewCriterion, decisions: ReviewDecisions): Option[Int] =
+    met(criterion, decisions).map(if _ then criterion.points else 0)
+  def total(decisions: ReviewDecisions): Int = scheme.criteria.flatMap(points(_, decisions)).sum
+  /** The criteria neither the scheme nor the reviewer decided. */
+  def open(decisions: ReviewDecisions): Seq[ReviewCriterion] = scheme.criteria.filter(met(_, decisions).isEmpty)
+}

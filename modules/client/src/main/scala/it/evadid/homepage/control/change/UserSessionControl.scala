@@ -77,34 +77,19 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     tryServerLoginWith(mail, Left(singleAccessToken))
   }
 
-  /** Continues a session file; one the version deployed for the GdP course wrote continues in the current definition of
-    * its workbook ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.session]]).
-    */
+  /** Continues a session file ([[SessionData.readFile]]). */
   def tryContinueWithSessionFile(loadedFile: LoadedFile): Future[Unit] =
-    Future(complete(scala.util.Try(read[SessionData](loadedFile.fileDataAsUtf8String)).map(complete).fold(failure =>
-      it.evadid.workbook.interactions.programming.state.GdpDeployedData.session(loadedFile.fileDataAsUtf8String, workbookOf)
-        .getOrElse(throw failure), identity))).transformWith {
+    Future(SessionData.readFile(loadedFile.fileDataAsUtf8String, workbookOf)).flatMap(Future.fromTry).transformWith {
       case Success(session) => continueWithSession(session)
       case Failure(error) =>
         logger.logExceptionWarn("The selected file is not a readable session file", error)
         Future.failed(error)
     }
 
-  /** upickle reads a JSON `null` as a null reference: a session file with one where a part is expected is not
-    * readable, so that no null reaches the page.
-    */
-  private def complete(session: SessionData): SessionData = {
-    require(session != null && session.userInfo != null && session.knownUsageData != null && session.workbookInfo != null &&
-      session.userConfig != null && !session.knownUsageData.exists((key, history) => key == null || history == null),
-      "The session file has missing parts")
-    session
-  }
-
   /** The current definition of the workbook `id`: the open one, else the catalog's. */
   private def workbookOf(id: String): Option[AllWorkbookInfo] =
     fullInfo.current.workbookInfo.filter(_.loadedWorkbook.workbookId == id).orElse(
-      it.evadid.homepage.workbook.content.DigitalWorkbookCatalog.entries.flatMap(_.native).map(_.factory(fullInfo))
-        .find(_.workbookId == id).map(_.createEverything))
+      it.evadid.homepage.workbook.content.DigitalWorkbookCatalog.factory(id, fullInfo).map(_.createEverything))
 
   /** Signs in as the session's user if needed, opens the session's workbook and restores its answers into it.
     * The returned future completes once the answers are restored.
