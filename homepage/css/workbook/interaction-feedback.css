@@ -43,12 +43,14 @@
 }
 
 .feedback-icon-slot { display: inline-flex; }
-.feedback-icon-spin { transform-origin: 12px 12px; animation: feedback-spin 1s linear infinite; }
+/* The pending icon spins as a whole: rotating the <svg> box around its centre works alike in every browser, unlike a
+   transform origin on an SVG child, whose reference box browsers resolve differently. */
+.feedback-icon--pending { animation: feedback-spin 1s linear infinite; }
 
 @keyframes feedback-spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-    .feedback-icon-spin { animation: none; }
+    .feedback-icon--pending { animation: none; }
 }
 
 /* Action bar: request buttons followed by status chips. */
