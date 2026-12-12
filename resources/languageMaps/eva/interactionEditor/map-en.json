@@ -100,6 +100,8 @@
   "SortSteps-TestList": "Sorts {list}",
   "MatchingEditor-Hint": "Drag an item to the matching item on the other side. Or click an item first and then the matching one on the other side.",
   "MatchingEditor-Remove": "Remove connection",
+  "MatchingEditor-Enlarge": "Enlarge drawing",
+  "MatchingEditor-CloseEnlarged": "Close",
   "MatchingEditor-ConnectedTo": "connected to",
   "MatchingEditor-GraderDescription": "Check the connections",
   "MatchingEditor-GraderCount": "{correct} of {total} connections are correct.",
