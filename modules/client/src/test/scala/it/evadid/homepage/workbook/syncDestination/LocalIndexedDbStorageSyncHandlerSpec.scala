@@ -37,15 +37,24 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
     malformed.foreach((key, value) => db.put(definition.dbName, definition.storeName, key, value))
   }
 
-  test("a full read skips records of another layout with a warning and returns the others unchanged") {
+  test("full and keyed reads skip records of another layout with a warning and return the others unchanged") {
     InMemoryIndexedDb.installedDuring { db =>
       withMalformed(db)
-      val logger = BasicLogger()
-      LocalIndexedDbStorageSyncHandler(definition).readDestinationRaw(SyncLogger(logger)).map { read =>
-        assertEquals(read, Map("good" -> "kept"))
-        assertEquals(logger.getOut().split("Recovered from exception by: Ignored an unreadable IndexedDB record", -1).length - 1,
-          malformed.size, logger.getOut())
-        assertEquals(db.records(definition.dbName, definition.storeName).size, malformed.size + 1, "reading deletes nothing")
+      db.put(definition.dbName, definition.storeName, "unrequested", record("unrequested", "left"))
+      val handler = LocalIndexedDbStorageSyncHandler(definition)
+      def warnings(logger: BasicLogger): Int =
+        logger.getOut().split("Recovered from exception by: Ignored an unreadable IndexedDB record", -1).length - 1
+      val fullLogger = BasicLogger()
+      val keyedLogger = BasicLogger()
+      for {
+        full <- handler.readDestinationRaw(SyncLogger(fullLogger))
+        keyed <- handler.readElementsRaw(SyncLogger(keyedLogger), malformed.map(_._1).toSet + "good" + "absent")
+      } yield {
+        assertEquals(full, Map("good" -> "kept", "unrequested" -> "left"))
+        assertEquals(warnings(fullLogger), malformed.size, fullLogger.getOut())
+        assertEquals(keyed, Map("good" -> "kept"))
+        assertEquals(warnings(keyedLogger), malformed.size, keyedLogger.getOut())
+        assertEquals(db.records(definition.dbName, definition.storeName).size, malformed.size + 2, "reading deletes nothing")
       }
     }
   }

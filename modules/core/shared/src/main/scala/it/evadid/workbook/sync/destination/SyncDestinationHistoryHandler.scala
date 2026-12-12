@@ -125,6 +125,25 @@ object SyncDestinationHistoryHandler {
           })
         })
 
+      /** The readable records of `keys` alone: every entry reads its own record on each synchronization, so reading the
+        * whole store there would cost the number of entries times the size of all their histories.
+        */
+      private def readRecords(keys: Seq[SyncContext])(using ExecutionContext): Future[Map[SyncContext, InteractionHistoryJson]] = {
+        val byText = keys.map(key => SyncContext.serializer.serialize(key) -> key).toMap
+        basic.readElements(byText.keySet).map(_.flatMap((text, json) => decoded(json, syncLogger).map(byText(text) -> _)))
+      }
+
+      override def readHistory(syncContext: SyncContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] =
+        readRecords(Seq(syncContext)).map(FetchResponse.fromMap(Instant.now(), _))
+
+      override def readHistoriesInRange(usageContext: UsageContext, keys: Seq[SyncContext], starting: Instant,
+          until: Instant, strategy: EventSyncStrategy)(using ec: ExecutionContext): Future[Map[SyncContext, InteractionHistoryJson]] = {
+        require(!until.isBefore(starting), "History range end must not precede its start")
+        readRecords(keys.filter(_.toUsageContext == usageContext)).map(found => InteractionHistoryJson.readable(found)(
+          identity, strategy, starting, until,
+          (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)))
+      }
+
       override def readHistories(usageContext: UsageContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] =
         typed.readFullStore.map(stored => FetchResponse.fromMap(Instant.now(), stored.collect {
           case (context, json) if context.toUsageContext == usageContext => decoded(json, syncLogger).map(context -> _)

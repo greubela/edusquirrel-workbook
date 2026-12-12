@@ -64,6 +64,10 @@ case class LocalStorageSyncHandler(localStorageSyncDefinition: LocalStorageSyncD
     case Failure(err) => Future.failed(SerializedException(s"Error while reading local storage: ${err.getMessage}", err))
   }
 
+  override def readElementsRaw(logger: SyncLogger, keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] = Future {
+    keys.flatMap(key => Option(storage.getItem(key)).map(key -> _)).toMap
+  }
+
   override def readDestinationRaw(logger: SyncLogger)(implicit ec: ExecutionContext): Future[Map[String, String]] = Future {
     LocalStorageSyncHandler.fetchAllRawSync()
   }(using ec)
