@@ -1139,10 +1139,11 @@ textarea.workbook-interaction {
     text-align: left;
 }
 
+/* At most 30% of the window's height, so a matching task's drawings and their partners fit on smaller screens. */
 .matching-drawing {
     display: block;
     width: 100%;
-    height: 280px;
+    height: min(280px, 30vh);
 }
 
 .matching-drawing .turtle-gradig-panel {
