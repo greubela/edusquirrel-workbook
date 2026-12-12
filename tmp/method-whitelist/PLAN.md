@@ -93,7 +93,7 @@ Grob 7 bis 9 Arbeitstage, in drei PRs. Phase 1 allein deckt den Testlauf-Wunsch 
 ## Offene Fragen an Andre
 
 - [ ] Whitelist oder Blacklist? Entschieden: beides, als Fälle von `AllowedChanges`, dazu `NonModuleMethods` (Andre, 12.12.). Gelesen als „nur der Modulcode ist gesperrt“; bitte bestätigen.
-- [ ] Dürfen Lernende neue Hilfsfunktionen anlegen (`newFunctions`)? Entschieden: ja, neue Hilfsfunktionen sind erlaubt (Andre, 12.12.).
+- [ ] Dürfen Lernende neue Hilfsfunktionen anlegen? Entschieden: ja, neue Hilfsfunktionen sind erlaubt (Andre, 12.12.).
 - [ ] Ist bei freien Funktionen auch die Signatur frei, oder nur der Rumpf?
 - [ ] Gehören Klassenattribute, Imports und Pythons Modulcode zur Sperre?
 - [ ] Snap: echte Sperre wie im Text (Phase 3), oder reichen dort Grader und Markierung?
