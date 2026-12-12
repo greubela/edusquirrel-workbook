@@ -119,6 +119,10 @@ publish screenshots through the branch:
 1. Commit the PNGs to `tmp/pr-screenshots/<branch-topic>/` (small, cropped images only) and push.
 2. Embed them by the commit's SHA, which keeps the link stable after the files are gone (the repository is public):
    `![after](https://raw.githubusercontent.com/greubela/edusquirrel-workbook/<sha>/tmp/pr-screenshots/<branch-topic>/after.png)`.
+   Where the session's GitHub access turns embedded images into plain text (cloud sessions do), list the same URLs
+   bare instead, one per line (`- After: https://raw.githubusercontent.com/…/after.png`); GitHub makes them
+   clickable. If even those arrive as code, name the commit's SHA: GitHub links it, and the commit's view shows the
+   images.
 3. Delete the directory again in the next commit, so the merged tree holds no screenshots. GitHub keeps the commit
    reachable through the pull request (`refs/pull/<n>/head`), so the images keep rendering.
 
