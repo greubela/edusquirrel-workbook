@@ -47,6 +47,7 @@ private[SnapEditor] object SnapPreviewRenderer:
     })
 
   private def createPreviewEditor(world: WorldMorph, xml: String): IDEMorph =
+    installPrimitiveTableAdditions()
     val ide = Snap.editor(js.Dynamic.literal(
       noUserSettings = true,
       noAutoFill = true,
@@ -55,7 +56,6 @@ private[SnapEditor] object SnapPreviewRenderer:
       preserveTitle = true
     )).createLoadedInstance()
     ide.openIn(world)
-    restorePrimitiveBlockDictionary()
     val project = canonicalXml(xml)
     ide.rawOpenProjectString(project)
     ensureMissingGlobalVariables(ide, project, refreshPalette = false)

@@ -125,6 +125,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
 
   private def createEditor(world: WorldMorph, xml: String, config: SnapCodeEditorConfig): IDEMorph =
     val hasLibraryTabs = config.libraryTabs.nonEmpty
+    installPrimitiveTableAdditions()
     val ide = Snap.editor(js.Dynamic.literal(
       noUserSettings = true,
       noAutoFill = true,
@@ -144,7 +145,6 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     ide.openIn(world)
     if hasLibraryTabs then
       palette.registerCustomCategoryTabs(config.libraryTabs)
-    restorePrimitiveBlockDictionary()
     val project = canonicalXml(xml)
     ide.rawOpenProjectString(project)
     repairCustomBlockParameterBindings(ide)
