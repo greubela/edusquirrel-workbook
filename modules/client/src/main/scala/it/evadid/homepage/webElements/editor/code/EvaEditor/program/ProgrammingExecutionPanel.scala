@@ -15,9 +15,10 @@ import it.evadid.workbook.abstractions.annotation.{AnnotationRequest, Annotation
   * answer. Run follows `run`, whether what a run executes can run
   * ([[ProgramRunState]], shared with the green flags): disabled while it is analysed, disabled with the reason (also
   * the status) while it cannot run, and with a warning icon beside its own while running changes code (converting it to
-  * Python); the reason or the changes are its tooltip and description. The status names the main method the
-  * shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are links that
-  * select them in the editor. The action bar starts with further `actions` (such as the answer history's reset),
+  * Python); the reason or the changes are its tooltip and description. Every request answers in the status: an
+  * unchanged program's completed run is shown again, not run again, and the status says so. The status names the
+  * main method the shown run executed ([[ProgramTrace.main]]), `Main.main()`; with `reveal`, its class and method are
+  * links that select them in the editor. The action bar starts with further `actions` (such as the answer history's reset),
   * then holds two per row: the `transfers` (project download and import), then Run (or Stop) and Debug, which has no
   * function yet.
   */
@@ -45,12 +46,18 @@ final class ProgrammingExecutionPanel(
     val stopButton = button(typ := "button", hidden <-- pending.map(!_), title <-- labels.stop, UiIcon.Stop.element,
       span(child.text <-- labels.stop), onClick --> (_ => trace.stop()))
 
-    /** Running, stopped, or why the program cannot run. */
-    val state = trace.annotation.combineWith(run.map(_.reason), labels.running, labels.stopped).map {
-      case (Some(_: (AnnotationState.Running[?] | AnnotationState.Requested[?])), _, runningText, _) => runningText
-      case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _, stoppedText) => stoppedText
-      case (_, Some(reason), _, _) => reason
-      case _ => ""
+    /** Running, stopped, why the program cannot run, or finished (without output when the console stays empty). A
+      * completed trace recorded before the latest request answered it unchanged ([[ProgramTraceSource.requested]]): the
+      * status says so before it.
+      */
+    val state: Signal[String] = trace.annotation.combineWith(trace.requested, run.map(_.reason)).flatMapSwitch {
+      case (Some(_: (AnnotationState.Running[?] | AnnotationState.Requested[?])), _, _) => labels.running
+      case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _) => labels.stopped
+      case (_, _, Some(reason)) => Val(reason)
+      case (shown @ Some(AnnotationState.Generated(AnnotationStatus.Completed, _, at)), requested, _) =>
+        val finished = if lines(shown).isEmpty then labels.finishedWithoutOutput else labels.finished
+        if requested.exists(_.isAfter(at)) then labels.unchanged.combineWith(finished).map(_ + " " + _) else finished
+      case _ => Val("")
     }
 
     sectionTag(cls := "programming-execution", aria.label <-- labels.console,
@@ -63,7 +70,10 @@ final class ProgrammingExecutionPanel(
         val (from, to) = if now then (runButton, stopButton) else (stopButton, runButton)
         if org.scalajs.dom.document.activeElement == from.ref then to.ref.focus()
       },
-      p(cls := "programming-execution__status", role := "status", child.text <-- state,
+      p(cls := "programming-execution__status", role := "status",
+        // Each request shows the status anew, so Run visibly answers even when it shows the recorded run again.
+        child <-- trace.requested.map(time => span(cls := "programming-execution__state",
+          cls("programming-execution__state--requested") := time.nonEmpty, child.text <-- state)),
         child.maybe <-- trace.annotation.map(_.flatMap(ProgrammingExecutionPanel.traceOf).flatMap(_.main)).distinct
           .combineWith(labels.executedMethod).map((main, text) => main.map(executedMethod(text, _, reveal)))),
       // Read-only log: output as printed, errors and traced calls in their own colours.

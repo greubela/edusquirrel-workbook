@@ -15,6 +15,11 @@ final case class ProgrammingExecutionLabels(
     debugUnavailable: Signal[String],
     running: Signal[String],
     stopped: Signal[String],
+    /** A completed run, with or without printed output. */
+    finished: Signal[String],
+    finishedWithoutOutput: Signal[String],
+    /** Before those, when Run showed the unchanged program's recorded run again instead of running it. */
+    unchanged: Signal[String],
     unavailable: Signal[String],
     download: Signal[String],
     /** Before the main method the shown run executed, which follows it as links to its class and method. */
@@ -32,6 +37,9 @@ object ProgrammingExecutionLabels {
     debugUnavailable = text(InteractionEditorLabel.ProgramExecution("DebugUnavailable")),
     running = text(InteractionEditorLabel.ProgramExecution("Running")),
     stopped = text(InteractionEditorLabel.ProgramExecution("Stopped")),
+    finished = text(InteractionEditorLabel.ProgramExecution("Finished")),
+    finishedWithoutOutput = text(InteractionEditorLabel.ProgramExecution("FinishedWithoutOutput")),
+    unchanged = text(InteractionEditorLabel.ProgramExecution("Unchanged")),
     unavailable = text(InteractionEditorLabel.ProgramExecution("Unavailable")),
     download = text(InteractionEditorLabel.ProgramExecution("DownloadProject")),
     executedMethod = text(InteractionEditorLabel.ProgramExecution("ExecutedMethod")),
