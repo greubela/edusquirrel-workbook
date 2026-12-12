@@ -135,6 +135,7 @@
   "BlockEditor-Library": "Blokke",
   "BlockEditor-LibraryHint": "Træk en blok ind i programmet. Træk en programblok tilbage hertil for at fjerne den.",
   "BlockEditor-Program": "Program",
+  "BlockEditor-MainProgram": "Hovedprogram",
   "BlockEditor-Placeholders": "Vis pladsholdere",
   "BlockEditor-ControlFlow": "Kontrolflow",
   "BlockEditor-FlowHidden": "Skjul kontrolflow",

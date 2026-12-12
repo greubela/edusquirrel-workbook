@@ -134,6 +134,7 @@
   "BlockEditor-Library": "Blöcke",
   "BlockEditor-LibraryHint": "Ziehe einen Block ins Programm. Ziehe einen Programmblock hierher zurück, um ihn zu entfernen.",
   "BlockEditor-Program": "Programm",
+  "BlockEditor-MainProgram": "Hauptprogramm",
   "BlockEditor-Placeholders": "Platzhalter anzeigen",
   "BlockEditor-ControlFlow": "Kontrollfluss",
   "BlockEditor-FlowHidden": "Kontrollfluss ausblenden",
