@@ -43,7 +43,7 @@ case class SnapPreviewEditor(
         val active = Var(true)
         new Subscription(ctx.owner, () => active.set(false))
         val canvas: Canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
-        impl.whenReady(language, () => {
+        impl.whenReadyToPreview(language, () => {
           if active.now() then
             renderingError.set(None)
             impl.changeLanguage(language)

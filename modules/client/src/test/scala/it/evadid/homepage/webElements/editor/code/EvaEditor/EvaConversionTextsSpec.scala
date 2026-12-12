@@ -33,7 +33,7 @@ class EvaConversionTextsSpec extends FunSuite {
     def change(message: String, path: Option[StructurePath]) = ConversionChange(PipelineLayer.Normalized, PipelineStepId("spec"),
       PipelineDiagnosticKind.Message, LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> message, German -> s"$message (de)")), path)
     val draw = StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"), StructureDefinition(StructureType.Function, "draw", Some(Vector("int")))))
-    assertEquals(german.availability(Status.Pending, German), Availability.Disabled("Wird geprüft …"))
+    assertEquals(german.availability(Status.Pending, German), Availability.Pending("Wird geprüft …"))
     assertEquals(german.availability(Status.Ready(TargetConversion.Lossless), German), Availability.Available)
     assertEquals(german.availability(Status.Failed("no worker"), German), Availability.Available, "a switch then reports its own failure")
     assertEquals(german.availability(Status.Ready(TargetConversion.Blocked(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct,

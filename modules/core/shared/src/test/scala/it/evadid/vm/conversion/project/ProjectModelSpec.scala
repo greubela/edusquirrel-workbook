@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.project
 
+import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -77,7 +78,7 @@ class ProjectModelSpec extends FunSuite {
     val id = ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000002"))
     val raw = RawProgram.of(module, Vector(TextBasedProgramModule(id, python, "print(2)\n")))
     val bytes = ProjectCodec.writeProject(raw, archive, ProjectCodec.fixedTime)
-    val read = ZipDirectory.read(bytes).map(_.id.name)
+    val read = ZipArchive.entries(bytes, ZipArchive.Limits.Projects).map(_.path)
     assert(read.contains("00000000-0000-4000-8000-000000000002.py"), read)
   }
 
@@ -134,19 +135,19 @@ class ProjectModelSpec extends FunSuite {
   test("the project manifest pins the persisted layout and archive entry order") {
     val raw = RawProgram.of(module, dependencies = Set(KnownDependencies.turtle))
     val bytes = ProgrammingStateConverter.writeProject(raw, archive)
-    val entries = ZipDirectory.read(bytes)
-    assertEquals(entries.map(_.id.name), Vector("project.json", "main.py"))
+    val entries = ZipArchive.entries(bytes, ZipArchive.Limits.Projects)
+    assertEquals(entries.map(_.path), Vector("project.json", "main.py"))
     assertEquals(ProjectText.decode(entries.head.compressed),
       """{"schema":"edusquirrel-project","version":1,"modules":[{"path":"main.py","format":{"kind":"python-module","encoding":"source"}}],"dependencies":["Turtle"]}""")
-    assertEquals(ProjectCodec.readArchive(entries.map(entry => entry.id -> entry.compressed)), raw)
+    assertEquals(ProjectCodec.readArchive(entries.map(entry => ModuleIdPathBased(entry.path) -> entry.compressed)), raw)
   }
 
   test("archive layout never causes storage to parse, omit or translate modules") {
     val snap = TextBasedProgramModule(ModuleIdPathBased("stage.xml"), ModuleFormat(SourceKind.SnapProject, ModuleEncoding.Annotated), "<broken")
     val raw = RawProgram.of(module, Vector(snap))
     val layout = ArchiveLayout.default.copy(unusedCode = None)
-    val entries = ZipDirectory.read(ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.Archive(layout)))
-    assertEquals(ProjectCodec.readArchive(entries.map(entry => entry.id -> entry.compressed)), raw)
+    val entries = ZipArchive.entries(ProgrammingStateConverter.writeProject(raw, ProgrammingProjectFormat.Archive(layout)), ZipArchive.Limits.Projects)
+    assertEquals(ProjectCodec.readArchive(entries.map(entry => ModuleIdPathBased(entry.path) -> entry.compressed)), raw)
     assertEquals(raw.languages, Set[ProgrammingLanguage](Python, SnapLanguage))
   }
 
@@ -155,40 +156,5 @@ class ProjectModelSpec extends FunSuite {
     assertEquals(raw.modules.map(_.format.kind), Vector(SourceKind.JavaStatements, SourceKind.PythonModule))
     intercept[ProjectError](ProjectCodec.readArchive(Vector(ModuleIdPathBased("README.md") -> ProjectText.encode("text"))))
     intercept[Exception](ProjectCodec.readArchive(Vector(ModuleIdPathBased("project.json") -> ProjectText.encode("{}"))))
-  }
-
-  test("truncated archives, unsafe names and encrypted entries fail at the ZIP boundary") {
-    val bytes = ZipDirectory.write(Seq("x.py" -> ProjectText.encode("x")), ProjectCodec.fixedTime)
-    for size <- Seq(0, 3, 21, bytes.length - 1) do intercept[ProjectError](ZipDirectory.read(bytes.take(size)))
-    val bad = bytes.clone()
-    bad(30) = '/'.toByte
-    val central = (0 until bytes.length - 4).find(i => bytes.slice(i, i + 4).sameElements(Array[Byte](0x50, 0x4b, 1, 2))).get
-    bad(central + 46) = '/'.toByte
-    intercept[IllegalArgumentException](ZipDirectory.read(bad))
-    val encrypted = bytes.clone()
-    encrypted(central + 8) = (encrypted(central + 8) | 1).toByte
-    intercept[ProjectError](ZipDirectory.read(encrypted))
-  }
-
-  test("CRC-32 matches the standard check value and written archives read back entry by entry") {
-    assertEquals(ZipDirectory.crc32(ProjectText.encode("123456789")), 0xCBF43926)
-    assertEquals(ZipDirectory.crc32(Array.emptyByteArray), 0)
-    val archive = ZipDirectory.write(Seq("p/" -> Array.emptyByteArray, "p/Grüße.py" -> ProjectText.encode("äöü\n")), ProjectCodec.fixedTime)
-    assertEquals(ZipDirectory.read(archive).map(entry => (entry.id.name, entry.method, ProjectText.decode(entry.compressed))),
-      Vector(("p/Grüße.py", 0, "äöü\n")), "the directory entry is no file")
-    intercept[IllegalArgumentException](ZipDirectory.write(Seq("a" -> Array[Byte](1), "a" -> Array[Byte](2)), ProjectCodec.fixedTime))
-    Seq("../escape", "/absolute").foreach(path => intercept[IllegalArgumentException](ZipDirectory.write(Seq(path -> Array.emptyByteArray), ProjectCodec.fixedTime)))
-  }
-
-  test("archives store the modification time as the viewer's local time and are reproducible") {
-    val entries = Seq("a.txt" -> ProjectText.encode("a"))
-    val time = it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 20, 13, 45, 30))
-    val bytes = ZipDirectory.write(entries, time)
-    def u16(at: Int) = (bytes(at) & 0xFF) | ((bytes(at + 1) & 0xFF) << 8)
-    assertEquals(u16(10), (13 << 11) | (45 << 5) | 15)
-    assertEquals(u16(12), ((2026 - 1980) << 9) | (11 << 5) | 20)
-    assertEquals(ZipDirectory.write(entries, time).toSeq, bytes.toSeq)
-    val early = ZipDirectory.write(entries, java.time.LocalDateTime.of(1970, 1, 1, 0, 0).toInstant(java.time.ZoneOffset.UTC))
-    assertEquals((early(12) & 0xFF) | ((early(13) & 0xFF) << 8), (1 << 5) | 1, "dates before 1980 become 1980-01-01")
   }
 }

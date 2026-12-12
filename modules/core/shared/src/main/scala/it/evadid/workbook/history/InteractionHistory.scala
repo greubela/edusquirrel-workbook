@@ -87,6 +87,9 @@ case class InteractionHistory[F <: InteractionFormat](
       (gradingEvents ++ scaffoldingEvents ++ annotationEvents).filter(event => states(stateOf(event)))
   }
 
+  /** Whether the learner answered: the latest answer is not the interaction's default. */
+  def interacted: Boolean = latestAnswer.exists(_.updateImportance != it.evadid.workbook.sync.UpdateImportance.DEFAULT)
+
   def timestampLastChanged: Option[Instant] = events.timestampLastChanged
   def size: Int = events.values.size
 

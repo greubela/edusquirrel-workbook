@@ -8,7 +8,7 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, SnapLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaEditorTab}
+import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom
@@ -21,12 +21,8 @@ case class SnapCodeEditor(
                            impl: SnapCodeEditorImpl,
                            loadingLabel: Signal[String],
                            humanLanguage: Signal[HumanLanguage] = Val(English),
-                           conversionMarked: Signal[Boolean] = Val(false),
-                           settings: Option[SnapEditorSettings] = None
-                         ) extends HtmlAppElement with EvaConfigControls {
-
-  /** Within Eva, which parts of the IDE it shows. */
-  override def configControls: Element = settings.fold(div())(_.controls)
+                           conversionMarked: Signal[Boolean] = Val(false)
+                         ) extends HtmlAppElement {
 
   /** The answer as the Snap project this editor shows; `None` while the answer is not shown as Snap (e.g. after a
     * language switch, before Laminar unmounts this editor), and writes are then dropped.
@@ -139,8 +135,7 @@ object SnapCodeEditor {
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       val context = binding.context
       SnapCodeEditor(context.logger, binding.answer, config, SnapMorphicSession(), context.loading,
-        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined),
-        Some(SnapEditorSettings(binding.snapConfig, context.environment.labels.snap)))
+        context.environment.humanLanguage, context.conversionMarker.map(_.isDefined))
     }
   }
 }

@@ -57,6 +57,7 @@ The [database guide](docs/database/README.md) links the authoritative SQL setup 
 | Architecture, migration decisions and maintained task inventories | `docs/`; link relevant guides from this README |
 | Deliberately retained extracts used as migration references | An appropriate subject directory inside `tmp/` |
 | Ad hoc ZIP extracts, logs, screenshots, analysis, drafts and disposable scripts | `tmp/work/<subject>/`; use `integration/` for cross-workbook checks; do not commit these files |
+| Screenshots embedded in a pull request description | `tmp/pr-screenshots/<branch-topic>/`, committed and deleted again in the next commit ([how](AGENTS.md#screenshots-for-ui-changes)) |
 
 Reuse these locations and existing subject/package directories. Do not create a new directory at the repository root unless no existing directory can serve the purpose and there is a strong architectural or tooling necessity. Explain that necessity and update this directory guide when such an exception is required. Agent instructions are in [AGENTS.md](AGENTS.md).
 
@@ -104,6 +105,7 @@ into workbooks. See the
 | [phishingWorkbook](homepage/phishingWorkbook/index.html) | Mail simulator, warning/domain/Unicode analysis, attachment risks and checklist; partial adaptation |
 | [plantWorkshop](homepage/plantWorkshop/index.html) | Plant-workshop HTML entry page; use the native catalogue for workbook navigation |
 | [feedback-demo](homepage/feedback-demo/index.html) | Feedback demonstration |
+| [submissionReview](homepage/submissionReview/index.html) | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
 
 See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
 

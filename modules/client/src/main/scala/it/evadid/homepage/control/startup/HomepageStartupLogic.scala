@@ -25,7 +25,7 @@ object HomepageStartupLogic {
       val count = config.get("EDUSQUIRREL_BACKEND_MODULE_WORKERS").flatMap(_.toIntOption).filter(_ >= 0).getOrElse(1)
       Workers.preheat(count, ClientRuntimeConfig.workerUrl)
     }
-    val turtlePages = List("workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks")
+    val turtlePages = List("workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks", SubmissionReviewStartup.Root)
     if turtlePages.exists(id => dom.document.getElementById(id) != null) then {
       Snap.preload().failed.foreach(_ => ())
       JSXGraph.preload().failed.foreach(_ => ())
@@ -33,7 +33,7 @@ object HomepageStartupLogic {
   }
 
   private val tryToLoad: Seq[String] =
-    Seq("landingPage", "loginPage", "plantWorkshopApp", "workbookTest") ++
+    Seq("landingPage", "loginPage", "plantWorkshopApp", "workbookTest", SubmissionReviewStartup.Root) ++
       DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.containerId))
   /** Known container ids present on the current page. */
   private def canLoad: Seq[String] = tryToLoad.filter(id => dom.document.getElementById(id) != null)
@@ -62,13 +62,17 @@ object HomepageStartupLogic {
 
     // Mount first. Cache restoration and remote language refresh update its signals later.
     renderElementIntoApp(logger, HtmlFullWorkbookApp.getDomElement())
-    fullInfo.contentControl.languageStorage.ensureStartup(CONTINUE_IMMEDIATELY).failed.foreach { err =>
-      logger.logExceptionWarn("Language startup unavailable", err)
-    }
+    startLanguages(logger)
     fullInfo.userSessionControl.tryAutoLogin().failed.foreach { err =>
       logger.logWarn(s"auto login was not possible: ${err.getMessage}")
     }
   }
+
+  /** Restores the cached language maps and refreshes them remotely; a mounted page's signals follow. */
+  def startLanguages(logger: Logger): Unit =
+    HtmlFullWorkbookApp.fullInfo.contentControl.languageStorage.ensureStartup(CONTINUE_IMMEDIATELY).failed.foreach { err =>
+      logger.logExceptionWarn("Language startup unavailable", err)
+    }
 
   def loadWorkbookById(workbookId: String): Option[AllWorkbookInfo] =
     if (workbookId == "workbookTest") Some(CreateTestWorkbook(HtmlFullWorkbookApp.fullInfo).createEverything)

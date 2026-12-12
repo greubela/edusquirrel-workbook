@@ -10,8 +10,11 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Tur
  * Stroke subdivision is deliberately significant (two halves are not one segment).
  */
 object TurtleGradingLogic {
+  /** DUPLICATE: a stroke drawn again over a target line that an earlier stroke already matched; like an unexpected
+    * stroke it keeps the drawing from being correct, but it is shown apart from strokes that match no target line.
+    */
   enum TurtleLineStatus {
-    case CORRECT, EXPECTED_BUT_MISSING, EXISTING_BUT_UNEXPECTED
+    case CORRECT, EXPECTED_BUT_MISSING, EXISTING_BUT_UNEXPECTED, DUPLICATE
   }
 
   /** expectedIndex identifies the matched or missing target movement, including duplicates. */
@@ -70,7 +73,10 @@ object TurtleGradingLogic {
         val index = unmatched.indexWhere { (target, _) =>
           movement.jump == target.jump && sameLine(movement.line, target.line, tolerance)
         }
-        if index < 0 then GradingLine(movement.line, TurtleLineStatus.EXISTING_BUT_UNEXPECTED, movement.jump)
+        if index < 0 then {
+          val repeated = expected.exists(target => movement.jump == target.jump && sameLine(movement.line, target.line, tolerance))
+          GradingLine(movement.line, if repeated then TurtleLineStatus.DUPLICATE else TurtleLineStatus.EXISTING_BUT_UNEXPECTED, movement.jump)
+        }
         else {
           val (_, expectedIndex) = unmatched.remove(index)
           GradingLine(movement.line, TurtleLineStatus.CORRECT, movement.jump, Some(expectedIndex))

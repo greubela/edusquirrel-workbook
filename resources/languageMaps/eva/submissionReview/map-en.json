@@ -1,0 +1,104 @@
+{
+  "title": "Grading mode",
+  "introduction": "Upload .eva submissions or a .zip of them. Criteria that can be checked automatically are filled in; the others stay empty until you mark them right or wrong. Everything stays in this browser; reloading discards the marks.",
+  "loadFiles": "Upload submissions (.zip / .eva)",
+  "downloadOds": "Download table (ODS, also for Excel)",
+  "downloadCsv": "Download table (CSV)",
+  "reading": {
+    "template": "Reading _ file(s) …"
+  },
+  "regrading": {
+    "template": "Grading _ answer(s) again …"
+  },
+  "submission": "Submission",
+  "criterion": "Criterion",
+  "previous": "◀",
+  "next": "▶",
+  "nextOpen": {
+    "template": "Next manual input (_ open)"
+  },
+  "noneOpen": "No manual input open",
+  "points": {
+    "template": "_ pts"
+  },
+  "automatic": {
+    "template": "Automatic: _"
+  },
+  "met": "right",
+  "notMet": "wrong",
+  "undecided": "open",
+  "markMet": "Right",
+  "markNotMet": "Wrong",
+  "markAutomatic": "Automatic",
+  "finished": "finished",
+  "notFinished": "not finished",
+  "failedChecks": {
+    "template": "Failed checks: _"
+  },
+  "gradedAgain": {
+    "template": "Graded again: _ passed"
+  },
+  "gradingAgain": "Grading again …",
+  "unreadableHistory": {
+    "template": "History unreadable: _"
+  },
+  "notAnswered": "Not answered",
+  "note": "Grading note",
+  "noSubmissions": "No submissions loaded yet.",
+  "problems": "Files not taken",
+  "problemUnreadable": {
+    "template": "unreadable (_)"
+  },
+  "problemNoScheme": {
+    "template": "The workbook _ has no grading scheme"
+  },
+  "problemOtherWorkbook": {
+    "template": "belongs to another workbook (_)"
+  },
+  "columnName": "Name",
+  "columnMail": "Mail",
+  "columnSubmitted": "Submitted",
+  "columnUpdate": "Update",
+  "columnTotal": "Total",
+  "columnDetails": "Survey",
+  "columnNote": "Grading note",
+  "columnFile": "File",
+  "rowPoints": "Points",
+  "beforeUpdate": "before",
+  "afterUpdate": "after",
+  "monksStorySection": "Monks",
+  "monksStoryMost": "At least 7 finished",
+  "monksStoryAll": "All 9 finished",
+  "monksStoryTries": "At most 4 failures",
+  "monksTowerSection": "Tower",
+  "monksTowerMost": "At least 3 finished",
+  "monksTowerAll": "All 5 finished",
+  "monksTowerTries": "At most 2 failures",
+  "monksEditorSection": "Editor",
+  "monksEditorMost": "At least 3 green",
+  "monksEditorAll": "All green",
+  "monksEditorJump": "Jump → pen up",
+  "monksEditorTower": "Tower → recursive",
+  "monksEditorPyramid": "Pyramid → style",
+  "monksEditorStairs": "Stairs → style",
+  "monksKochSection": "Snowflake",
+  "monksKochTable": "Table",
+  "monksKochTries": "At most 2 tries",
+  "monksKochDrawing": "Drawing matches",
+  "monksKochRecursive": "Recursive",
+  "monksKochGeneral": "Correct in general",
+  "monksConsent": "Consent",
+  "monksSurvey0": "Enjoyed",
+  "monksSurvey1": "Understood recursion before",
+  "monksSurvey2": "Understanding improved",
+  "monksSurvey3": "Theory tasks in general",
+  "monksSurvey4": "Theory tasks here",
+  "monksSurvey5": "Stories too silly",
+  "monksSurvey6": "Integrated IDE",
+  "monksSurvey7": "Prefer classic IDE",
+  "monksSurvey8": "LLM hints",
+  "monksSurvey9": "Multilingual (DE/EN)",
+  "monksSurvey10": "Multilingual (programming)",
+  "monksSurveyFlowchart": "Flowchart",
+  "monksFeedback": "Comments"
+}

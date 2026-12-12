@@ -24,6 +24,12 @@ trait SyncDestinationHandler {
 
   def readElementRaw(logger: SyncLogger, key: String)(using ec: ExecutionContext): Future[String]
 
+  /** The stored values of `keys`; absent keys are left out. Stores that can look keys up override this, so that
+    * reading a few records does not read every record.
+    */
+  def readElementsRaw(logger: SyncLogger, keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
+    readDestinationRaw(logger).map(_.view.filterKeys(keys).toMap)
+
   def readDestinationRaw(logger: SyncLogger)(implicit ec: ExecutionContext): Future[Map[String, String]]
 
   def underlyingDefinition: SyncDestinationDefinition

@@ -73,14 +73,14 @@ class HtmlTabbedElementSpec extends UiDomSuite {
     }
   }
 
-  test("an owner-controlled selection disables tabs with their reason and marks warned ones; disabled tabs cannot be chosen") {
+  test("an owner-controlled selection disables pending and blocked tabs with their reason and marks warned ones; disabled tabs cannot be chosen") {
     import HtmlTabbedElement.Availability
     val created = Var(Vector.empty[String])
     val mountedTabs = Var(Set.empty[String])
     val tabs = Seq("ready", "warned", "blocked").map(Recording(_, created, mountedTabs))
     val chosen = Var(Option.empty[Recording])
     val requested = Var(Vector.empty[String])
-    val blockedState = Var[Availability](Availability.Disabled("Checking"))
+    val blockedState = Var[Availability](Availability.Pending("Checking"))
     val tabbed = HtmlTabbedElement[String, Recording](Val(tabs), "Tab", chosen.signal, tab => { requested.update(_ :+ tab.tabKey); chosen.set(Some(tab)) },
       Val("Owned"), availability = tab => tab.tabKey match {
         case "warned" => Val(Availability.Warned("Changes:\n• a loop"))

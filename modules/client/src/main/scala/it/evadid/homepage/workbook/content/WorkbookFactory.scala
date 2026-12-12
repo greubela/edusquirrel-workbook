@@ -56,6 +56,9 @@ trait WorkbookFactory {
 
   def workbookId: String
 
+  /** How submissions of this workbook are graded on the review page ([[it.evadid.homepage.webElements.review.SubmissionReviewPage]]). */
+  def reviewScheme: Option[it.evadid.workbook.review.ReviewScheme] = None
+
   /*
   Control
    */

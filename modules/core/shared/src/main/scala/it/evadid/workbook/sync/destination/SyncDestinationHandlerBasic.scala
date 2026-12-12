@@ -24,6 +24,10 @@ trait SyncDestinationHandlerBasic {
 
   def readAll(implicit ec: ExecutionContext): Future[Map[String, String]]
 
+  /** The stored values of `keys`; absent keys are left out ([[SyncDestinationHandler.readElementsRaw]]). */
+  def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
+    readAll.map(_.view.filterKeys(keys).toMap)
+
   def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]]
 
   def underlyingDefinition: SyncDestinationDefinition
@@ -79,6 +83,9 @@ object SyncDestinationHandlerBasic {
     }
 
     def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = basicHandler.readDestinationRaw(syncLogger)(using ec)
+
+    override def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
+      basicHandler.readElementsRaw(syncLogger, keys)
 
     // Raw
     def withReplacedSyncLogger(newLogger: SyncLogger): SyncDestinationHandlerBasic = SyncDestinationHandlerBasic(basicHandler, newLogger)

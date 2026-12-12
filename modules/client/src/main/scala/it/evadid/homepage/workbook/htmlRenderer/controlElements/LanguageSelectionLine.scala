@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.elements.structure.Workbook
 
-private case class LanguageSelectionLine(fullInfo: FullInfo) extends HtmlAppElement {
+private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo) extends HtmlAppElement {
 
   private def createDomForLanguageSelectionFlag(currentLanguage: HumanLanguage): Element = div(
     onClick --> { _ => fullInfo.displayControl.changeHumanLanguage(currentLanguage) },

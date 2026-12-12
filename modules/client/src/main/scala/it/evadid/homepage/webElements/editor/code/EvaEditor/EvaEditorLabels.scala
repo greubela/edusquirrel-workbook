@@ -8,7 +8,6 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.Jav
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgrammingExecutionLabels, SourceWarningLabels}
 import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockEditorLabels
-import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapEditorSettings
 
 /** UI strings for Eva; supply via [[fromContent]] from a workbook renderer. */
 final case class EvaEditorLabels(
@@ -32,7 +31,6 @@ final case class EvaEditorLabels(
     projectImport: it.evadid.homepage.webElements.download.ProjectImportLabels,
     sourceWarnings: SourceWarningLabels,
     blocks: BlockEditorLabels,
-    snap: SnapEditorSettings.Labels,
     python: PythonEditorLabels,
     java: JavaEditorLabels
 )
@@ -58,7 +56,6 @@ object EvaEditorLabels {
     projectImport = it.evadid.homepage.webElements.download.ProjectImportLabels.fromContent(text),
     sourceWarnings = SourceWarningLabels(text),
     blocks = BlockEditorLabels.fromContent(text),
-    snap = SnapEditorSettings.Labels.fromContent(text),
     python = PythonEditorLabels(text),
     java = JavaEditorLabels(text)
   )

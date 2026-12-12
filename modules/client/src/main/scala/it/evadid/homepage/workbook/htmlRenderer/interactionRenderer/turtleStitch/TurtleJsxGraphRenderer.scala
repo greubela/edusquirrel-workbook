@@ -98,7 +98,7 @@ object TurtleJsxGraphRenderer:
 
 
   enum LineResult:
-    case Correct, Unexpected, Missing, Neutral
+    case Correct, Unexpected, Duplicate, Missing, Neutral
     /** Step-by-step replay: the segment drawn by the current step, and segments of later steps. */
     case Current, Upcoming
 
@@ -152,6 +152,7 @@ object TurtleJsxGraphRenderer:
       case TurtleLineStatus.CORRECT => LineResult.Correct
       case TurtleLineStatus.EXPECTED_BUT_MISSING => LineResult.Missing
       case TurtleLineStatus.EXISTING_BUT_UNEXPECTED => LineResult.Unexpected
+      case TurtleLineStatus.DUPLICATE => LineResult.Duplicate
     RenderedLine(graded.line.start, graded.line.end, result, graded.jump)
   }
 
@@ -201,7 +202,9 @@ object TurtleJsxGraphRenderer:
       title = Option(title).map(_.trim).filter(_.nonEmpty).getOrElse("Turtle drawing"),
       renderer = "svg", boundingbox = js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), axis = true,
       defaultAxes = js.Dynamic.literal(x = axisOptions, y = axisOptions),
-      keepaspectratio = true, showCopyright = false
+      keepaspectratio = true, showCopyright = false,
+      // The mouse wheel zooms without a modifier key; dragging pans as by default.
+      zoom = js.Dynamic.literal(wheel = true, needShift = false)
     )).createLoadedInstance()
     try {
       draw(board, scene, bounds)
@@ -361,6 +364,7 @@ object TurtleJsxGraphRenderer:
     val resultClass = line.result match
       case LineResult.Correct => "turtle-line--correct"
       case LineResult.Unexpected => "turtle-line--unexpected"
+      case LineResult.Duplicate => "turtle-line--duplicate"
       case LineResult.Missing => "turtle-line--missing"
       case LineResult.Neutral => "turtle-line--neutral"
       case LineResult.Current => "turtle-line--current"

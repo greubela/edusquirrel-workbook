@@ -91,7 +91,8 @@ submissions stay out of the account and history tables.
 [SessionSubmission](../modules/server/src/main/scala/it/evadid/server/events/submission/SessionSubmission.scala),
 which accepts each mail address once per minute ([backend contracts](backend-server.md#contracts)):
 
-1. derives a [SimpleSubmission](../modules/server/src/main/scala/it/evadid/server/events/submission/SimpleSubmission.scala):
+1. derives a [SimpleSubmission](../modules/server/src/main/scala/it/evadid/server/events/submission/SimpleSubmission.scala)
+   from the session's [SubmittedInteraction](../modules/core/shared/src/main/scala/it/evadid/workbook/reports/SubmittedInteraction.scala)s:
    the claimed user and request address, plus the latest answer and combined authored-grader
    status of each answered interaction of the session's own workbook, in workbook order
    (DEFAULT answers are not answers), and the numbers of the workbook's interactions and of those
@@ -108,3 +109,25 @@ roughly tenfold. Commands may be up to 100 MB once decoded; logging a session la
 database's `max_allowed_packet` only warns, and the mails are still sent.
 
 Coverage: `HtmlSubmissionFormSpec`, `SessionSubmissionSpec`, `BackendCommandHttpSpec` and `UserAccountMysqlSpec`.
+
+## Grading submissions
+
+The grading page [homepage/submissionReview](../homepage/submissionReview/index.html)
+([SubmissionReviewPage](../modules/client/src/main/scala/it/evadid/homepage/webElements/review/SubmissionReviewPage.scala))
+reads submitted `.eva` files, ZIP archives of them and the archive mails' `.eva.zip` attachments in the browser, each with
+`SessionData.readFile` (deployed GdP files included) and continued in the current definition of its workbook. A workbook
+is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewScheme.scala)
+(Monks: [MonksReviewScheme](../modules/client/src/main/scala/it/evadid/homepage/workbook/content/MonksReviewScheme.scala)):
+
+- [SubmissionReview](../modules/core/shared/src/main/scala/it/evadid/workbook/review/SubmissionReview.scala) gives per
+  interaction the latest answer, whether it is finished (`GradingSummary.finished`, as the workbook page reports it), the
+  failed checks before it passed (`CheckReport`) and the answer as text (programs as source, other answers as JSON). A
+  submission was written before the update when an answer is still held as the deployed version wrote it
+  (`GdpDeployedData.isDeployed`).
+- Criteria decide from these facts where they can; answers whose grader references changed with the update are graded
+  again with current graders first (`ReviewScheme.regrade`). The others stay open for the reviewer, who steps through
+  submissions and criteria or jumps to the next open one and marks them met or not.
+- [ReviewSheet](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewSheet.scala) writes the table as
+  ODS (with a sum formula) or CSV. Marks and notes live only in the page.
+
+Coverage: `SubmissionReviewSpec`, `ZipArchiveSpec` and `GdpDeployedSessionSpec`.

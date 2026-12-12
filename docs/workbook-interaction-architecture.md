@@ -108,7 +108,8 @@ grading was requested (the check button) or when its `runningBehavior` (`RUN_ALW
 `RUN_ON_AT_LEAST_MINOR`, `RUN_ONLY_MANUALLY`) accepts the answer's `UpdateImportance`.
 Choices, table cells, matchings and reorder tasks are graded on request; slideshow visits
 automatically. LLM grading and hints run only on explicit request; each LLM grader assesses
-one criterion. Programming exercises share `ProgrammingHintScaffolder`.
+one criterion. Programming exercises share `ProgrammingHintScaffolder`. The check button is offered only while
+`GradingReporter.Report.gradingRequestable`: for a changed answer without a result (failed runs may be retried).
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from
 that value and the exercise's initial answer; it is not persisted in the

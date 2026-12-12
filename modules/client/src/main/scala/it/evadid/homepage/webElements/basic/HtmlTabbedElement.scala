@@ -58,7 +58,7 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
       aria.describedBy := reasonId,
       tabIndex <-- active.map(key => if key.contains(tab.tabKey) then 0 else -1),
       tab.icon.element,
-      child.maybe <-- state.map(_.warned).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := "html-tabs__warning"))),
+      child.maybe <-- state.map(sign).distinct.map(_.map((icon, css) => icon.element.amend(cls := css))),
       span(cls := "html-tabs__caption", child.text <-- caption),
       span(idAttr := reasonId, cls := "sr-only", child.text <-- state.map(_.explanation.getOrElse(""))),
       onKeyDown.compose(_.withCurrentValueOf(active)) --> { (event, key) =>
@@ -72,6 +72,19 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
         }
       },
       onClick.compose(_.sample(state).filterNot(_.disabled)) --> (_ => select(tab)))
+  }
+
+  /** The sign beside a tab's caption: a tab that is warned about, waits or cannot be selected shows that it has an
+    * explanation (its tooltip), not only a greyed caption.
+    */
+  private def sign(state: HtmlTabbedElement.Availability): Option[(UiIcon, String)] = {
+    import HtmlTabbedElement.Availability.*
+    state match {
+      case Available => None
+      case Warned(_) => Some(UiIcon.Warning -> "html-tabs__warning")
+      case Pending(_) => Some(UiIcon.Analysing -> "html-tabs__pending")
+      case Disabled(_) => Some(UiIcon.Warning -> "html-tabs__blocked")
+    }
   }
 
   /** The width the tab list needs with every caption, measured while it was too narrow for them; `None` while they fit. */
@@ -142,11 +155,13 @@ object HtmlTabbedElement {
     case Available
     /** Selectable, with `warnings` about what selecting it does. */
     case Warned(warnings: String)
-    /** Not selectable: `reason` says why (for now, or for good). */
+    /** Not selectable yet: `reason` says what it waits for. */
+    case Pending(reason: String)
+    /** Not selectable: `reason` says why. */
     case Disabled(reason: String)
 
     def disabled: Boolean = this match {
-      case Disabled(_) => true
+      case Pending(_) | Disabled(_) => true
       case _ => false
     }
 
@@ -158,6 +173,7 @@ object HtmlTabbedElement {
     def explanation: Option[String] = this match {
       case Available => None
       case Warned(warnings) => Some(warnings)
+      case Pending(reason) => Some(reason)
       case Disabled(reason) => Some(reason)
     }
   }

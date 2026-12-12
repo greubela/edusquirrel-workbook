@@ -33,9 +33,9 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(difference.map(_.expectedIndex), List(Some(1), Some(0)))
   }
 
-  test("each expected occurrence is consumed once and extra strokes remain unexpected") {
+  test("each expected occurrence is consumed once; further copies of a target stroke are duplicates") {
     val difference = TurtleGradingLogic.compareLines(List(stroke, stroke, stroke), List(stroke, stroke))
-    assertEquals(difference.map(_.status), List(CORRECT, CORRECT, EXISTING_BUT_UNEXPECTED))
+    assertEquals(difference.map(_.status), List(CORRECT, CORRECT, DUPLICATE))
     assertEquals(difference.map(_.expectedIndex), List(Some(0), Some(1), None))
   }
 

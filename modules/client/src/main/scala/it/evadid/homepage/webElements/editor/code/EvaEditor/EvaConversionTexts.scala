@@ -32,7 +32,7 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     */
   def availability(target: Status[TargetConversion], human: HumanLanguage,
       code: ConversionChange => Option[String] = _ => None): Availability = target match {
-    case Status.Pending => Availability.Disabled(pending)
+    case Status.Pending => Availability.Pending(pending)
     case Status.Failed(_) | Status.Ready(TargetConversion.Lossless) => Availability.Available
     case Status.Ready(TargetConversion.Blocked(error, message)) => Availability.Disabled(describe(EvaConversionFailure(error, message), human))
     case Status.Ready(TargetConversion.WithChanges(found)) => Availability.Warned(listed(found, human, code))

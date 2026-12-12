@@ -1,0 +1,104 @@
+{
+  "title": "Rettetilstand",
+  "introduction": "Upload .eva-afleveringer eller en .zip med dem. Kriterier, der kan kontrolleres automatisk, udfyldes; de øvrige forbliver tomme, indtil du markerer dem som rigtige eller forkerte. Alt bliver i denne browser; genindlæsning kasserer markeringerne.",
+  "loadFiles": "Upload afleveringer (.zip / .eva)",
+  "downloadOds": "Download tabel (ODS, også til Excel)",
+  "downloadCsv": "Download tabel (CSV)",
+  "reading": {
+    "template": "Læser _ fil(er) …"
+  },
+  "regrading": {
+    "template": "Bedømmer _ svar igen …"
+  },
+  "submission": "Aflevering",
+  "criterion": "Kriterium",
+  "previous": "◀",
+  "next": "▶",
+  "nextOpen": {
+    "template": "Næste manuelle indtastning (_ åbne)"
+  },
+  "noneOpen": "Ingen manuelle indtastninger åbne",
+  "points": {
+    "template": "_ point"
+  },
+  "automatic": {
+    "template": "Automatisk: _"
+  },
+  "met": "rigtigt",
+  "notMet": "forkert",
+  "undecided": "åben",
+  "markMet": "Rigtigt",
+  "markNotMet": "Forkert",
+  "markAutomatic": "Automatisk",
+  "finished": "udført",
+  "notFinished": "ikke udført",
+  "failedChecks": {
+    "template": "Mislykkede forsøg: _"
+  },
+  "gradedAgain": {
+    "template": "Bedømt igen: _ bestået"
+  },
+  "gradingAgain": "Bedømmes igen …",
+  "unreadableHistory": {
+    "template": "Historik kan ikke læses: _"
+  },
+  "notAnswered": "Ikke besvaret",
+  "note": "Bemærkning til rettelsen",
+  "noSubmissions": "Ingen afleveringer indlæst endnu.",
+  "problems": "Filer, der ikke blev overtaget",
+  "problemUnreadable": {
+    "template": "kan ikke læses (_)"
+  },
+  "problemNoScheme": {
+    "template": "Arbejdshæftet _ har intet bedømmelsesskema"
+  },
+  "problemOtherWorkbook": {
+    "template": "hører til et andet arbejdshæfte (_)"
+  },
+  "columnName": "Navn",
+  "columnMail": "Mail",
+  "columnSubmitted": "Aflevering",
+  "columnUpdate": "Opdatering",
+  "columnTotal": "Sum",
+  "columnDetails": "Spørgeskema",
+  "columnNote": "Bemærkning til rettelsen",
+  "columnFile": "Fil",
+  "rowPoints": "Point",
+  "beforeUpdate": "før",
+  "afterUpdate": "efter",
+  "monksStorySection": "Munke",
+  "monksStoryMost": "Mindst 7 udført",
+  "monksStoryAll": "Alle 9 udført",
+  "monksStoryTries": "Højst 4 fejl",
+  "monksTowerSection": "Tårn",
+  "monksTowerMost": "Mindst 3 udført",
+  "monksTowerAll": "Alle 5 udført",
+  "monksTowerTries": "Højst 2 fejl",
+  "monksEditorSection": "Editor",
+  "monksEditorMost": "Mindst 3 grønne",
+  "monksEditorAll": "Alle grønne",
+  "monksEditorJump": "Hop → pen op",
+  "monksEditorTower": "Tårn → rekursiv",
+  "monksEditorPyramid": "Pyramide → stil",
+  "monksEditorStairs": "Trappe → stil",
+  "monksKochSection": "Snefnug",
+  "monksKochTable": "Tabel",
+  "monksKochTries": "Højst 2 forsøg",
+  "monksKochDrawing": "Grafik stemmer",
+  "monksKochRecursive": "Rekursiv",
+  "monksKochGeneral": "Korrekt generelt",
+  "monksConsent": "Samtykke",
+  "monksSurvey0": "Sjovt",
+  "monksSurvey1": "Forstod rekursion i forvejen",
+  "monksSurvey2": "Forståelse forbedret",
+  "monksSurvey3": "Teoriopgaver generelt",
+  "monksSurvey4": "Teoriopgaver her",
+  "monksSurvey5": "Historier for fjollede",
+  "monksSurvey6": "Integreret IDE",
+  "monksSurvey7": "Hellere klassisk IDE",
+  "monksSurvey8": "LLM-hints",
+  "monksSurvey9": "Flersproget (DE/EN)",
+  "monksSurvey10": "Flersproget (programmering)",
+  "monksSurveyFlowchart": "Flowchart",
+  "monksFeedback": "Bemærkninger"
+}

@@ -39,8 +39,16 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   /** The content of `id` for the current languages: the entry's text or code, a placeholder while its map loads. */
   def contentSignal(id: LanguageMapContentId): Signal[LanguageMapContent] =
-    Signal.combine(languageMapSignal(id), languageSelection)
-      .map((map, selection) => map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))).distinct
+    Signal.combine(languageMapSignal(id), languageSelection).map((map, selection) => resolved(id, map, selection)).distinct
+
+  private def resolved(id: LanguageMapContentId, map: LanguageMap[HumanAndProgrammingLanguage], selection: LanguageSelection): LanguageMapContent =
+    map.resolve(selection).getOrElse(LanguageMapContent.plain(s"[${id.fullId}]"))
+
+  /** The text of any id for the current languages, as [[textSignal]] gives it: for texts used together, such as a
+    * download's.
+    */
+  lazy val texts: StrictSignal[LanguageMapContentId => String] = baseSignal.mapLazy(info => id =>
+    resolved(id, info.languageMapStore.languageMaps.getOrElse(id, LanguageMapStorage.languageMapLoading(id)), info.languageSelection).asString)
 
   /** All languages' entries of `id`, a placeholder while its map loads; see [[contentSignal]] for the current one. */
   def languageMapSignal(id: LanguageMapContentId): Signal[LanguageMap[HumanAndProgrammingLanguage]] =
@@ -50,9 +58,12 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
   def textSignal(id: LanguageMapContentId): Signal[String] = contentSignal(id).map(_.asString)
 
   /** The text of `id` with a template's underscores filled in with `values` in order. */
-  def textSignal(id: LanguageMapContentId, values: Seq[String]): Signal[String] = contentSignal(id).map {
-    case text: LanguageMapContent.Text => text.filledIn(values)
-    case other => other.asString
+  def textSignal(id: LanguageMapContentId, values: Seq[String]): Signal[String] = textSignal(id, Signal.fromValue(values))
+
+  /** The text of `id` with a template's underscores filled in with the current `values` in order. */
+  def textSignal(id: LanguageMapContentId, values: Signal[Seq[String]]): Signal[String] = Signal.combine(contentSignal(id), values).map {
+    case (text: LanguageMapContent.Text, filled) => text.filledIn(filled)
+    case (other, _) => other.asString
   }
 
   /** The content of workbook content, which names a language-map entry or holds its own translations. */
