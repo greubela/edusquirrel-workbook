@@ -104,6 +104,26 @@ GitHub CI run the full suites. Wait for CI at the end, not the beginning: before
 a notification for when the PR's CI completes (in cloud sessions `subscribe_pr_activity`; elsewhere a scheduled
 check-in), read the results and keep fixing what fails until CI is green on the head.
 
+Fill in the [pull request template](.github/pull_request_template.md).
+
+### Screenshots for UI changes
+
+A pull request that changes what users see (pages, editors, dialogs, styles, texts) shows screenshots in its
+description: before → after, or at least after. Take them with Playwright at `deviceScaleFactor: 2`, cropped to the
+changed area (`locator.screenshot()`); take the "before" one from a build of the base branch. Leave the section out
+for changes without visible effect.
+
+GitHub has no API for uploading images into a description, so agents that cannot drag and drop in the web editor
+publish screenshots through the branch:
+
+1. Commit the PNGs to `tmp/pr-screenshots/<branch-topic>/` (small, cropped images only) and push.
+2. Embed them by the commit's SHA, which keeps the link stable after the files are gone (the repository is public):
+   `![after](https://raw.githubusercontent.com/greubela/edusquirrel-workbook/<sha>/tmp/pr-screenshots/<branch-topic>/after.png)`.
+3. Delete the directory again in the next commit, so the merged tree holds no screenshots. GitHub keeps the commit
+   reachable through the pull request (`refs/pull/<n>/head`), so the images keep rendering.
+
+People editing in the browser can paste or drop images into the description instead.
+
 ## Where tests belong
 
 Write a test as a unit test in the sbt project wherever it can be (core first, then client), not as a browser test or
