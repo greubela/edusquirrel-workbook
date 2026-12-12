@@ -337,10 +337,10 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       else point(cleared.lines.head.end, 10, 20)
   }
 
-  test("expected segments match once in either direction and missing segments have correct coordinates") {
+  test("expected segments match once in either direction, repeats are duplicates and missing segments have correct coordinates") {
     val expected = List(LineToRender(Point(10.0, 0.0), Point(0.0, 0.0)), LineToRender(Point(10.0, 0.0), Point(10.0, 10.0)), LineToRender(Point(2.0, 3.0), Point(4.0, 5.0)))
     val scene = buildScene(List(cmd("forward", 10), cmd("backward", 10), cmd("forward", 10), cmd("right", 90), cmd("forward", 10)), expected)
-    assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Unexpected, LineResult.Unexpected, LineResult.Correct, LineResult.Missing))
+    assertEquals(scene.lines.map(_.result), List(LineResult.Correct, LineResult.Duplicate, LineResult.Duplicate, LineResult.Correct, LineResult.Missing))
     point(scene.lines.last.start, 2, 3)
     point(scene.lines.last.end, 4, 5)
     val graph = new Graph
