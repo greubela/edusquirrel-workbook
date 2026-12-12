@@ -145,7 +145,7 @@ object TurtleDrawingComparison {
     if segments.isEmpty then Double.PositiveInfinity
     else segments.map(segment => pointToSegment(point, segment)).min
 
-  private def pointToSegment(point: Point[Double], segment: Segment): Double = {
+  private[svg] def pointToSegment(point: Point[Double], segment: Segment): Double = {
     val dx = segment.to.x - segment.from.x
     val dy = segment.to.y - segment.from.y
     val len2 = dx * dx + dy * dy
@@ -163,6 +163,6 @@ object TurtleDrawingComparison {
       case (false, true) => b
       case _ => 0.0
 
-  private def distance(a: Point[Double], b: Point[Double]): Double =
+  private[svg] def distance(a: Point[Double], b: Point[Double]): Double =
     math.hypot(a.x - b.x, a.y - b.y)
 }

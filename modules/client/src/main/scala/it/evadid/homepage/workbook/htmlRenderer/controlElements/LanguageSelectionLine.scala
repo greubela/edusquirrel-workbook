@@ -6,20 +6,32 @@ import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.{TranslationCoverage, TranslationStatus}
+import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.workbook.elements.structure.Workbook
 
+/** One flag per offered human language. A partly translated language stays selectable but is greyed out and names its
+  * coverage; one without any translation is not offered (see [[TranslationCoverage]]).
+  */
 private[homepage] case class LanguageSelectionLine(fullInfo: FullInfo) extends HtmlAppElement {
 
-  private def createDomForLanguageSelectionFlag(currentLanguage: HumanLanguage): Element = div(
-    onClick --> { _ => fullInfo.displayControl.changeHumanLanguage(currentLanguage) },
-    LanguageSelectionLine.flagImgMap(fullInfo, 30)(currentLanguage)
-  )
-
+  private def createDomForLanguageSelectionFlag(language: HumanLanguage, coverage: TranslationCoverage): Element = {
+    val partlyTranslated = coverage.status == TranslationStatus.Partial
+    div(
+      onClick --> { _ => fullInfo.displayControl.changeHumanLanguage(language) },
+      cls("select-language-line__partly-translated") := partlyTranslated,
+      Option.when(partlyTranslated)(title <-- fullInfo.signals.textSignal(WorkbookLabel.LanguageFlags("PartlyTranslated"), Seq(coverage.percent.toString))),
+      LanguageSelectionLine.flagImgMap(fullInfo, 30)(language)
+    )
+  }
 
   private val domElement = div(
     cls := "select-language-line",
-    children <-- fullInfo.signals.availableLanguages.map(_.map(createDomForLanguageSelectionFlag))
+    children <-- fullInfo.signals.availableLanguages.combineWith(fullInfo.signals.translationCoverage).map((languages, coverage) =>
+      languages.map(language => language -> coverage(language)).collect {
+        case (language, languageCoverage) if languageCoverage.status != TranslationStatus.Unsupported =>
+          createDomForLanguageSelectionFlag(language, languageCoverage)
+      })
   )
 
   override def getDomElement(): L.Element = domElement

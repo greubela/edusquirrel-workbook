@@ -69,7 +69,7 @@ case class SessionCredentialsEditor(fullInfo: FullInfo, close: () => Unit) exten
     child.maybe <-- llmEnabled.signal.map(enabled => Option.when(enabled)(div(
       field("Chat completion URL", endpoint), field("Model", model), field("API key (optional for local services)", apiKey, true), field("Maximum output tokens (optional)", tokens)))),
     p(role := "status", child.text <-- message.signal),
-    button(typ := "button", "Apply", disabled <-- saving.signal, onClick --> (_ => applyChanges())),
-    button(typ := "button", "Cancel", disabled <-- saving.signal, onClick --> (_ => close()))
+    HtmlButtonElement.withLabel(Val("Apply"), _ => applyChanges(), saving.signal.map(busy => ButtonState(loading = busy))).getDomElement(),
+    HtmlButtonElement.withLabel(Val("Cancel"), _ => close(), saving.signal.map(busy => ButtonState(enabled = !busy))).getDomElement()
   )
 }

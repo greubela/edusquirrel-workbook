@@ -26,6 +26,9 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   // Workbook navigation
   case Outline extends UiIcon("outline")
   case NextTask extends UiIcon("next-task")
+  /** The previous or the following task in reading order. */
+  case ArrowUp extends UiIcon("arrow-up")
+  case ArrowDown extends UiIcon("arrow-down")
   // Side panel
   case Task extends UiIcon("task")
   case Settings extends UiIcon("settings")

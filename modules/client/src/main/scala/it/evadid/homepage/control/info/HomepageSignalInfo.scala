@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Progra
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.AllUserInfo
 import it.evadid.homepage.control.model.*
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.elements.structure.WorkbookSection
 
 case class HomepageSignalInfo(fullInfo: FullInfo) {
@@ -27,6 +28,14 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
     LanguageConfig(fullInfo.defaults.defaultLanguagesAvailable))(_.loadedWorkbook.metadata.languages))
 
   lazy val availableLanguages: StrictSignal[Seq[HumanLanguage]] = languageConfig.mapLazy(_.availableHumanLanguages)
+
+  /** How completely each human language is translated in the language maps the page shows: the workbook chrome's,
+    * the editors', the login's and the open workbook's own (that of its title).
+    */
+  lazy val translationCoverage: Signal[Map[HumanLanguage, TranslationCoverage]] =
+    baseSignal.map(info => (info.languageMapStore.parsedTriples, info.workbookInfo.map(_.loadedWorkbook.metadata.workbookTitle.languageMapId)))
+      .distinctByFn { case ((triples, area), (otherTriples, otherArea)) => (triples eq otherTriples) && area == otherArea }
+      .map((triples, area) => TranslationCoverage.of(triples, Set(WorkbookLabel.languageMapId, InteractionEditorLabel.languageMapId, "login") ++ area))
 
   /** Empty without an open workbook, so no programming language can be chosen there. */
   lazy val availableProgrammingLanguages: StrictSignal[Seq[ProgrammingLanguage]] =

@@ -124,6 +124,12 @@
     gap: var(--space-md);
 }
 
+/* A partly translated language stays selectable but is greyed out; its tooltip names the share. */
+.select-language-line__partly-translated {
+    filter: grayscale(1);
+    opacity: 0.55;
+}
+
 /* HEADER --> SECTION */
 
 /* Each section shows its number in the grid cell its workbook's SectionLayout gives it; its title, the button's
