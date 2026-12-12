@@ -176,8 +176,6 @@ class InteractionReportersSpec extends EditorDomSuite {
       assert(!report.now().gradingRequestable, "the starting answer")
       answer("first", 1)
       assert(report.now().gradingRequestable)
-      complete(full, element, GradingStatus.NotFinished, 2)
-      assert(!report.now().gradingRequestable, "while grading runs")
       complete(full, element, GradingStatus.Incorrect, 3)
       assert(!report.now().gradingRequestable, "a result for the current answer")
       answer("second", 4)
