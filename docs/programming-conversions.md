@@ -313,9 +313,8 @@ Outside `vm/conversion`, text is read only through `ProgrammingStateConverter`: 
   (`java-join-modules`, `python-join-modules`), merged across languages (`neutral-merge`) and bound in one context, so
   Java and Python call each other (`CrossLanguageCallsSpec`).
 - **Text details:** one lexer for the grammars (`layer.CodeLexer`) and one token scan per language (`JavaTokens`,
-  `PythonTokens`: input limits, Python's brackets, [formatting](#formatting)); unfinished text stays as unparsable nodes (`JavaInputLimits` caps
-  input before the grammar); Python's spans come from `PythonSourceText`'s offset map, never from searching text. The
-  structure editors' owners come from `ParsedProgram.classes` (`ProgramOwners`; edits replace only their read range).
+  `PythonTokens`); unfinished text stays as unparsable nodes; Python's spans come from `PythonSourceText`'s offset map,
+  never from searching text.
 - **Snap's reader** (`snapcode.SourceParsing`) keeps one lazy `SnapSource` per text; DTDs are never resolved.
 - **Analyses take states and expose no trees:** `read`, `parse`, `mainEntries`, `withEntry`, `uses`, `unsupportedParts`,
   `redeclaredLocals`, `definitionPaths`, `completions` take a `ProgrammingStateTextBased` (`controlFlow`, for flowchart gutters, the
@@ -344,22 +343,19 @@ definition at a structure path, through `TextReading.formatting`:
 ## Completion
 
 Editors offer the members of the receiver before the cursor (`servers.`, `self.box.`) from the program as written,
-never by guessing: `ProgrammingStateConverter.completions(state, module, offset)` through `Pipelines.completions` (D12).
+never by guessing: `ProgrammingStateConverter.completions(state, module, offset)` (D12,
+[`MemberCompletion`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberCompletion.scala),
+`CodeCompletionSpec`).
 
-- the receiver's steps (names, calls, indexing) come from the tokens before the cursor
-  ([`MemberAccess`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberAccess.scala));
-- its type follows declared types only, as reading lowers them (Java's generics erased, `JavaTypeLowering.erased`):
-  the declarations carry them (`declaredType`, `returnedType`, `supertypes`), locals come from
-  [`Scopes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala) through
-  `TextReading.scope` (`JavaLocals` shares the redeclared-locals walk): locals, `this`/`self`, fields, method results,
-  class names (static members), Python library modules;
-- members come from `SourceView` declarations of the program's modules and its libraries' API stubs (bases included,
-  private ones only within their class), a built-in value's from the binder's own method tables
-  (`IntrinsicSpellings.methodsOf`), so only operations with a shared form are offered, spelled by the language's
-  writer (`JavaNames`, `PythonNames`)
-  ([`MemberCompletion`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberCompletion.scala),
-  `CodeCompletionSpec`). An undeclared type offers nothing. Completion resolves receivers over the declarations, not
-  through binding (`CallBinding.memberAccess`): the code being written does not bind.
+- The receiver's steps come from the tokens before the cursor
+  ([`MemberAccess`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberAccess.scala)); its type
+  follows declared types only, as reading lowers them (Java generics erased), through locals
+  ([`Scopes`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala)), `this`/`self`,
+  fields, method results, class names and Python library modules. An undeclared type offers nothing.
+- Members come from the declarations of the program's modules and its libraries' API stubs (bases included, private
+  ones only within their class); a built-in value's from the binder's method tables (`IntrinsicSpellings.methodsOf`), so
+  only operations with a shared form are offered, spelled by the language's writer.
+- Receivers resolve over the declarations, not through binding: the code being written does not bind.
 
 ## Conversion analysis
 

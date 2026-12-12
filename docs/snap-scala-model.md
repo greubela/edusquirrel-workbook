@@ -2,13 +2,11 @@
 
 `ProgrammingStateSnapStructured` represents the complete **saved Snap project**, independently of the smaller executable Turtle subset, together with its [meta information](programming-state-meta-information.md), kept in the project's scene header. XML enters through `ProgrammingState.fromRaw(xml, SnapLanguage)` (or `ProgrammingStateSnapStructured.fromRaw`) in [ProgrammingState.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/ProgrammingState.scala) and leaves through `projectXml` (`toSnapXml` from any state).
 
-All project node types live in
-[SnapScalaModel.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapScalaModel.scala).
-They model the bundled Snap/TurtleStitch serializer vocabulary as immutable data.
-This is a persistence model: it does not create Morphic objects, execute scripts
-or expand cyclic references.
-
-Each Snap node has one authoritative `Element` containing ordered attributes and child nodes. Its typed accessors expose numbers, booleans, geometry, scripts and other domain values. Optional accessors distinguish absent values from explicit values; they do not invent defaults or overwrite unrecognized attribute values. `Extension` retains unknown/version-specific elements and dynamic code-mapping tags. New native Snap fields therefore survive before Scala-specific accessors are added.
+[SnapScalaModel.scala](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapScalaModel.scala)
+models the bundled Snap/TurtleStitch serializer vocabulary as immutable persistence data: no Morphic objects, script
+execution or expanded cyclic references. Each node has one authoritative `Element` (ordered attributes and children);
+typed accessors read it without inventing defaults (`Option` for absent values) or overwriting unrecognized values, and
+`Extension` keeps unknown or version-specific elements, so new native fields survive before accessors exist.
 
 ## Closed vocabularies
 
@@ -43,28 +41,25 @@ val changed = typed.copy(model = typed.model.transform {
 val savedXml: String = changed.toSnapXml
 ```
 
-`transform` visits nodes from children to parents. Copies preserve the other nodes, assets, identities and extension content. To author a tree directly, construct typed nodes around `Element`, for example `Project(Element("project", selfClosing = true))` and `Document(Vector(project))`. Attribute edits accept decoded values and escape them for XML.
+`transform` visits children before parents and keeps all other nodes, assets and extension content. Trees can also be
+built directly (`Document(Vector(Project(Element("project", selfClosing = true))))`); attribute edits take decoded
+values and escape them.
 
 Malformed input is an error, never an incomplete project: `ProgrammingStateConverter.snapDocument` returns it, `fromRaw` throws it. The reader ([`SnapSource`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapSource.scala), [`SnapDocumentStep`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/snapcode/SnapDocumentStep.scala)) is shared Scala, with no browser DOM or XML-library dependency. Input limits are 64 MiB, one million nodes and 256 levels of nesting. DOCTYPE declarations and unknown DTD entities remain opaque: the reader never fetches external resources or expands entities.
 
 ## Round-trip contract
 
-XML → typed model → XML preserves project content, ordering, references, assets
-and unknown metadata. Numeric and predefined XML entities expose decoded values
-without recursively decoding escaped text. Opaque native data remains intact.
-
-Formatting identity is **not a required contract**. The current reader also retains source spelling and whitespace, but callers should depend on preservation of content and metadata. Whitespace inside text, literals and CSV can carry meaning and must remain intact.
-
-- Document/node codecs retain the complete XML tree.
-- The `ProgrammingStateSnapStructured` codec excludes generated thumbnails and pen trails from JSON/MessagePack history. Authored costumes, sounds and opaque data remain.
-- XML → model conversion remains lossless. Python/Java conversion uses the checked executable subset and may reject valid native Snap programs.
-- Opaque legacy floating data is retained. Schema changes remove saved answers (no migration readers).
+- XML → model → XML keeps content, order, references, assets, unknown metadata and opaque native data; the document
+  codecs keep the whole tree. Entities read decoded, never recursively. Formatting identity is **not** a contract (the
+  reader happens to keep spelling and whitespace), but whitespace inside text, literals and CSV is.
+- The `ProgrammingStateSnapStructured` codec leaves generated thumbnails and pen trails out of histories; authored
+  costumes, sounds and opaque data stay.
+- Conversion to Python or Java uses the checked executable subset and may reject valid native Snap programs.
 
 ## Checks
 
 ```sh
 sbt 'coreJVM/testOnly *ProgrammingStateSnapStructuredSpec *NativeSnapFormatSpec'
-sbt 'coreJVM/testOnly *ProgrammingStateSnapStructuredSpec'
 sbt 'client/testOnly *EvaEditorSpec *SnapCodeEditorSyncSpec'
 ```
 

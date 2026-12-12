@@ -1,14 +1,11 @@
 # QR creation interaction
 
-For the shared model/renderer/editor responsibilities and dependency direction, see [Interaction architecture](workbook-interaction-architecture.md).
-
-`CreateQrCodeInteraction` follows the existing turtle interaction: a card line shows
-an editor button, the saved symbol and requirement feedback. Its fullscreen
-`QrCodeEditor` takes text and regenerates a scannable SVG as the learner types.
-The Test workbook contains a sample exercise requiring at least 32 payload bytes.
+`CreateQrCodeInteraction` follows the [interaction architecture](workbook-interaction-architecture.md) (its renderer is
+the example there): a card shows the saved symbol, requirement feedback and a button opening the fullscreen
+`QrCodeEditor`, which regenerates a scannable SVG as the learner types. The test workbook holds a sample requiring at
+least 32 payload bytes.
 
 ```scala
-import it.evadid.workbook.interactions.qr.*
 import it.evadid.workbook.interactions.qr.*
 
 CreateQrCodeInteraction(
@@ -18,61 +15,43 @@ CreateQrCodeInteraction(
 )
 ```
 
-Requirements can also specify a maximum byte count, an exact version, an exact
-mask and a minimum correction level. `evaluate` returns individual criteria;
-`isSatisfiedBy` and the interaction's `isPassed` expose aggregate completion.
-Shared interactions have generic grader/scaffolder contracts, but this interaction
-currently exposes its own requirement evaluator and renders feedback directly.
-Its requirement results are not automatically attached to `gradingElements`; see
-[the current grading integration](workbook-interaction-architecture.md#grading-and-scaffolding).
+Requirements may also fix a maximum byte count, a version, a mask and a minimum correction level. `evaluate` returns the
+individual criteria, `isSatisfiedBy` and the interaction's `isPassed` the aggregate. The interaction renders this
+feedback itself; it is not attached to `gradingElements` ([grading](workbook-interaction-architecture.md#grading-and-scaffolding)).
 
 ## Shared model
 
-The model under `it.evadid.workbook.interactions.qr` implements ISO/IEC 18004 QR Model 2
-byte mode, versions 1–40 and correction levels L/M/Q/H, without a runtime QR
-library. Other compression modes, Micro QR and structured append are outside
-this model.
+[`it.evadid.workbook.interactions.qr`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/qr/QrCode.scala)
+implements ISO/IEC 18004 QR Model 2 byte mode, versions 1–40 and correction levels L/M/Q/H, without a runtime QR
+library; other modes, Micro QR and structured append are out of scope.
 
-`QrCode.content` returns a defensive copy of the payload bytes. Value equality
-and hashing include the bytes and resolved configuration. Persistence stores the
-payload and configuration, not redundant module matrices. Serialization rejects
-invalid configurations and oversized payloads.
+- Persistence stores payload and configuration, not module matrices; serialization rejects invalid configurations and
+  oversized payloads. Equality covers bytes and resolved configuration.
+- Encoding chooses version and mask automatically or keeps an explicit configuration. Text is UTF-8 with an ECI marker;
+  byte requirements count the payload only, without headers or correction data.
+- `QrCode.regions` / `regionAt(x, y)` give each module's purpose independently of mask and styling (header bits tracked
+  through interleaving); the mask covers all non-function modules rather than an area of its own.
 
-Encoding can select version/mask automatically or preserve an explicit
-configuration. Text uses UTF-8 with an ECI marker; byte requirements count the
-payload, excluding encoding headers and correction data.
+## Editor
 
-The editor's version/mask selectors default to automatic selection. Feedback
-always shows the resolved version and mask. Oversized drafts show an error and
-hide the stale preview; they never replace the last valid saved interaction value.
-Closing and reopening restores that saved value. SVG includes the required
-four-module quiet zone and CSS uses dark region colors on a light background. The legend distinguishes structure, mask/correction metadata, encoding headers, payload/padding and parity.
-UI labels are in the existing English/German basic language maps; layout, color
-and dimension rules are CSS-based and use the shared tokens.
+Version and mask selectors default to automatic; feedback always shows the resolved ones. An oversized draft shows an
+error and hides the stale preview but never replaces the last valid saved value, which reopening restores. The SVG keeps
+the four-module quiet zone. Region colours are tokens in `homepage/css/generic/colors.css`, shared by SVG paths and
+legend swatches (structure, mask/correction metadata, headers, payload/padding, parity); keep them dark on the light
+background so codes stay scannable, or use the common dark token for a monochrome display. Labels are in the basic
+language maps.
 
-## Verification and reference interaction
+## Verification
 
-The reference interaction is exercise 1 at [LucasQR, Zusammenfassung](https://evadid.it/LucasQR/#zusammenfassung). The implementation provides the requested text-to-finished-code interaction on the current turtle/editor architecture. Exact visual and behavioral parity with the legacy page has not been verified.
+`tools/dev/generate-qr-fixtures.py` generates the fixtures with test-only python-qrcode 8.2 and qrcodegen 1.8.0:
+complete matrix checksums for every version/correction combination, full-capacity payloads at the length-field
+boundaries (versions 1, 9/10, 26/27, 40) and UTF-8 automatic-mask examples. Tests also check that region styling covers
+the symbol and the rendered result still decodes.
 
-The fixture generator `tools/dev/generate-qr-fixtures.py` uses test-only
-python-qrcode 8.2 and qrcodegen 1.8.0. Committed fixtures compare complete matrix
-checksums for every version/correction combination, full-capacity payloads at the
-length-field boundaries (versions 1, 9/10, 26/27 and 40) and
-UTF-8 automatic-mask examples. Runtime Scala uses neither reference library.
-Run `coreJVM/testOnly *QrCodeSpec` and
-`client/testOnly *QrCode*Spec *WorkbookDefinitionsSpec` for targeted checks.
+```sh
+sbt 'coreJVM/testOnly *QrCodeSpec'
+sbt 'client/testOnly *QrCode*Spec *WorkbookDefinitionsSpec'
+```
 
-
-## Region colors
-
-`QrCode.regions` and `regionAt(x, y)` identify each module's semantic purpose,
-independent of mask choice and styling. Header bits are tracked through block
-interleaving, including bytes shared by header and payload. Format information
-stores the selected mask and error-correction level; the mask is applied to all
-non-function modules rather than occupying a separate rectangular area.
-
-Region colors are CSS tokens in `homepage/css/generic/colors.css`, shared by
-SVG paths and legend swatches. Override them there; use the common dark token
-for a monochrome display. Keep high contrast against light modules and preserve
-the quiet zone so codes remain scannable. Tests verify that region styling covers
-the symbol and that the rendered result still decodes.
+The reference is exercise 1 of [LucasQR, Zusammenfassung](https://evadid.it/LucasQR/#zusammenfassung); exact parity
+with that page has not been verified.

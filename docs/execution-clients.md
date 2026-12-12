@@ -1,10 +1,8 @@
 # Execution clients and backend selection
 
-`ExecutionClient` is the common command interface for local, HTTP server and
-browser-worker execution. Shared input/output types and `ExecutionCommandFactory`
-live in `modules/core/shared`; handlers live where their dependencies are available.
-The [generic worker backend](worker-execution-backend.md) is implemented, including
-request correlation, typed decoding, pooling and failure cleanup.
+`ExecutionClient` is the common command interface for local, HTTP server and browser-worker
+([worker backend](worker-execution-backend.md)) execution. Command types and `ExecutionCommandFactory` live in
+`modules/core/shared`; handlers live where their dependencies are available.
 
 ## Choose an executor explicitly
 
@@ -15,17 +13,13 @@ request correlation, typed decoding, pooling and failure cleanup.
 | `WebWorkerExecutionClient` via `fullInfo.defaults.workerExecuter` | Dedicated browser worker | Registered DOM-independent CPU jobs without occupying the GUI event loop |
 | `ExecutionClientPool` | Delegates to its member clients | Combining supported command handlers or executors |
 
-A Scala.js `Future` on the main execution context is asynchronous scheduling, not
-another CPU thread. Large parsing/calculation work can still block the GUI if run
-locally. A worker has a separate event loop and cannot access the document, Laminar
-or client UI services. A JVM backend can access only the services installed there.
-Choosing an executor does not automatically make an arbitrary command supported.
+A Scala.js `Future` on the main context is scheduling, not another thread: heavy local work still blocks the GUI. A
+worker has its own event loop but no document, Laminar or UI services; a backend only the services installed there. An
+executor runs only the commands registered with it.
 
-`backendExecutor` captures the current signed token when the client is created.
-Use `backendExecutorWithCredentials(token)` to bind a specific session; outstanding
-requests keep that token after a user switch. Credentials are not transferred to
-the generic worker. Do not
-substitute worker/local execution for commands requiring server authorization.
+`backendExecutor` captures the signed token when created (`backendExecutorWithCredentials(token)` binds a specific
+session); outstanding requests keep it after a user switch. Workers receive no credentials, so commands needing server
+authorization never run locally or in a worker.
 
 ## Define a typed command
 
@@ -47,11 +41,9 @@ val result: Future[SquareResponse] =
   square.sendCommandTo(local, SquareRequest(7)).map(_.result)
 ```
 
-`sendCommandTo` returns `Future[ExecutionInfo.ExecutionSuccess[O]]`; command errors
-fail that future. The lower-level `handleCommand[O]` returns `ExecutionInfo[O]`,
-which can be `ExecutionSuccess` or `ExecutionFailure`. The wire response is
-`ExecutionClientResponse`, with serialized result/exception, timestamps and logs.
-Keep request and response codecs available on both sides of the transport.
+`sendCommandTo` fails its future on command errors; `handleCommand[O]` returns `ExecutionInfo[O]`
+(`ExecutionSuccess` or `ExecutionFailure`). On the wire, `ExecutionClientResponse` carries the serialized result or
+exception, timestamps and logs, so both sides need the request and response codecs.
 
 ## Progress before the result
 
@@ -72,11 +64,10 @@ val local = counting.toReportingLocalExecutionClient((to, _, progress) => {
 counting.sendCommandTo(local, 3, progress = ExecutionProgress.of[Int](println)) // prints 1, 2, 3
 ```
 
-Register transport factories in `ExecutionCommandFactory.knownCommands`. For HTTP
-execution, register the handler in the appropriate authenticated or
-public server command pool. For generic worker execution, register it in
-`WorkerCommandHandler` and advertise the name in `WorkerCommands.supportedCommands`.
-Declaring a factory alone does not register a remote handler.
+Declaring a factory registers no remote handler: add transport factories to `ExecutionCommandFactory.knownCommands`,
+server handlers to [`BackendCommandHandler`](../modules/server/src/main/scala/it/evadid/server/commands/BackendCommandHandler.scala)'s
+table (with their [access rule](backend-server.md#contracts)), worker handlers to `WorkerCommandHandler` and their names
+to `WorkerCommands.supportedCommands`.
 
 ## Call a backend command
 
@@ -104,18 +95,10 @@ def mailAnswersToMe(fullInfo: FullInfo, answersCsv: String, picked: dom.File): F
   }
 ```
 
-Mail requests are delivered only to the requester's own address, and the command
-body is limited to 100 MB (decoded). Each attachment travels as file name, declared media type,
-copyright and Base64 bytes, never its source location. Requests fail with an
-explicit message instead of falling back: nameless attachments (name `data:` URL
-content explicitly), names with control characters and invalid declared media
-types are rejected. Without a declared type, the type follows from the file name.
-
-## Call a worker job
-
-Worker jobs, their Python runtime semantics and examples are described in the
-[worker guide](worker-execution-backend.md). Choosing worker execution does not move
-DOM-dependent rendering, an editor or a grader there.
+Mail goes only to the requester's own address; the decoded body is limited to 100 MB. An attachment travels as name,
+declared media type, copyright and Base64 bytes, never its source location. Nameless attachments (name `data:` URL
+content explicitly), names with control characters and invalid media types fail with a message; without a declared
+type the file name decides.
 
 ## Build and verify
 
@@ -126,5 +109,3 @@ sbt 'coreJS/testOnly *WorkerExecutionTest'
 sbt 'worker/testOnly *BackendWorkerTest'
 npm run test:workbooks -- worker-execution
 ```
-
-Serve both generated bundles through the repository's normal preview/deployment layout.
