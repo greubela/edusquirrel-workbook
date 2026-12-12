@@ -80,9 +80,11 @@
   "sec6Ex1Title": "Oups...",
   "sec6Ex1Instr1": "Le cahier d’exercices numérique n’est pas encore tout à fait terminé. Veuillez demander à l’un des superviseurs le cahier d’exercices imprimé.",
   "sec7Title": "Section 7 : Conclusion",
+  "sec1Ex1Instr1Scaffolding": "L’exercice montre aussi une image de blocs de code dans Snap avec des commandes de déplacement inspirées de la tortue. Le but de cet exercice est que l’apprenant comprenne que le programme décrit le déplacement d’une figure. Ce premier programme est très simple (le résultat est une ligne), mais ne donne surtout pas le résultat à l’élève !",
   "sec7Ex1Title": "Votre chef-d'œuvre",
   "sec7Ex1Instr1": {"html": "Dans les tâches précédentes, vous avez découvert diverses techniques de programmation de modèles. Votre créativité est désormais requise - tant dans la conception que dans la programmation : créez un magnifique motif et téléchargez-le ensuite ici."},
   "sec7Ex1Instr2": {"html": "Pour que le motif soit brodé, il doit répondre aux propriétés suivantes :"},
   "sec7Ex1Instr3": {"html": "<div><ol>\n\t<li>Il peut avoir une taille maximale de 20x20 cm</li>\n\t<li>Le motif ne peut utiliser qu'une seule couleur (noir, rouge, vert, bleu) </li>\n\t<li> Les points ne doivent pas être trop éloignés ou trop rapprochés. Si nécessaire, faites attention aux avertissements du programme ou demandez à un superviseur de les examiner.</li>\n<ol></div>"},
-  "sec7Ex1Instr4": {"html": "L'un des superviseurs se fera un plaisir de vous aider à broder le motif dans un sac à provisions. Si le patron n'est pas prêt à temps, nous le broderons après l'atelier et l'enverrons à votre école !"}
+  "sec7Ex1Instr4": {"html": "L'un des superviseurs se fera un plaisir de vous aider à broder le motif dans un sac à provisions. Si le patron n'est pas prêt à temps, nous le broderons après l'atelier et l'enverrons à votre école !"},
+  "downloadWorkbookButton": "Télécharger le cahier"
 }
