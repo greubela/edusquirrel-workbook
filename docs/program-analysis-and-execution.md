@@ -39,7 +39,9 @@ else can stop it.
   only requests, stops and shows it through
   [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala).
   Stop takes Run's place while a run is requested or running, since a run ends by itself only at its time limit
-  (`ProgramTraceAnnotator.defaultTimeout`, 2 minutes). Its status names the executed main method (`Main.main()`),
+  (`ProgramTraceAnnotator.defaultTimeout`, 2 minutes). Its status answers every request: running, stopped, finished
+  (with or without output) and, when Run reuses the unchanged answer's recorded run, that it shows it again
+  (`ProgramTraceSource.requested` is later than the record). It names the executed main method (`Main.main()`),
   whose class and method select their definition in the editor (`EvaEditor.showLanguage`):
 
 ```scala
