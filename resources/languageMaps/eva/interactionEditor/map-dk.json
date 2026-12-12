@@ -100,6 +100,8 @@
   "ChatEditor-InputPlaceholder": "Skriv dit spørgsmål her",
   "MatchingEditor-Hint": "Træk et element fra venstre til det matchende element til højre. Eller klik først på elementet til venstre og derefter på elementet til højre.",
   "MatchingEditor-Remove": "Fjern forbindelse",
+  "MatchingEditor-Enlarge": "Forstør tegning",
+  "MatchingEditor-CloseEnlarged": "Luk",
   "MatchingEditor-ConnectedTo": "forbundet med",
   "MatchingEditor-GraderDescription": "Kontrollér forbindelserne",
   "MatchingEditor-GraderCount": "{correct} af {total} forbindelser er korrekte.",

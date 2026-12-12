@@ -99,6 +99,8 @@
   "SortSteps-TestList": "Sortiert {list}",
   "MatchingEditor-Hint": "Ziehe einen Eintrag zum passenden Eintrag auf der anderen Seite. Oder klicke erst einen Eintrag und dann den passenden auf der anderen Seite.",
   "MatchingEditor-Remove": "Verbindung lösen",
+  "MatchingEditor-Enlarge": "Zeichnung vergrößern",
+  "MatchingEditor-CloseEnlarged": "Schließen",
   "MatchingEditor-ConnectedTo": "verbunden mit",
   "MatchingEditor-GraderDescription": "Zuordnungen prüfen",
   "MatchingEditor-GraderCount": "{correct} von {total} Zuordnungen stimmen.",

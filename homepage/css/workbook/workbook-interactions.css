@@ -399,6 +399,9 @@ textarea.workbook-interaction {
 }
 
 .matching-board {
+    /* A drawing's height and its label's line, which also place the drawing's enlarge button. */
+    --matching-drawing-height: min(280px, 30vh);
+    --matching-label-line: 1.5rem;
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(40px, 12%, 120px) minmax(0, 1fr);
@@ -1130,6 +1133,7 @@ textarea.workbook-interaction {
 .matching-content__label {
     display: block;
     font-weight: 600;
+    line-height: var(--matching-label-line);
     margin-bottom: var(--space-sm);
 }
 
@@ -1139,13 +1143,128 @@ textarea.workbook-interaction {
     text-align: left;
 }
 
+/* At most 30% of the window's height, so a matching task's drawings and their partners fit on smaller screens. */
 .matching-drawing {
     display: block;
     width: 100%;
-    height: 280px;
+    height: var(--matching-drawing-height);
+    /* Keeps the board's navigation bar, which JSXGraph raises with its own z-index, below the zoom. */
+    isolation: isolate;
 }
 
-.matching-drawing .turtle-gradig-panel {
+/* Hovering an item shows its drawing at full size above its neighbours; nothing in the layout moves. */
+.matching-drawing-frame {
+    position: relative;
+}
+
+.matching-drawing-zoom {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 280px;
+    transform: translateY(-50%);
+    visibility: hidden;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    box-shadow: var(--shadow-soft);
+}
+
+@media (hover: hover) {
+    .matching-item:hover .matching-drawing-zoom {
+        visibility: visible;
+    }
+}
+
+/* A drawing's item and its enlarge button (MatchingContentView.enlarge). The item centres its content, so the button
+   meets the label's line at half the content's height above the centre. */
+.matching-cell {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.matching-enlarge__button {
+    position: absolute;
+    z-index: 4;
+    top: calc(50% - (var(--matching-label-line) + var(--space-sm) + var(--matching-drawing-height)) / 2 - 3px);
+    right: var(--space-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    cursor: zoom-in;
+}
+
+.matching-enlarge__button:hover {
+    background: var(--color-surface-muted);
+}
+
+.matching-enlarged::backdrop {
+    background: var(--color-backdrop);
+}
+
+.matching-enlarged {
+    flex-direction: column;
+    gap: var(--space-sm);
+    width: min(1000px, calc(100vw - 32px));
+    height: min(800px, calc(100dvh - 32px));
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+}
+
+.matching-enlarged[open] {
+    display: flex;
+}
+
+.matching-enlarged__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    font-weight: 600;
+}
+
+.matching-enlarged__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: inherit;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.matching-enlarged__close:hover {
+    background: var(--color-surface-muted);
+}
+
+.matching-enlarged__drawing {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.matching-drawing .turtle-gradig-panel,
+.matching-drawing-zoom .turtle-gradig-panel,
+.matching-enlarged__drawing .turtle-gradig-panel {
     width: 100%;
     height: 100%;
     min-height: 0;
