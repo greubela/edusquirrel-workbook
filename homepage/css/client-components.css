@@ -121,6 +121,6 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
 
 /* Legend of the comparison's line colours, below the board. */
 /* It carries turtle-gradig-panel for the line colours only, not that panel's square shape. */
-.turtle-gradig-panel.turtle-legend { aspect-ratio: auto; display: flex; flex-wrap: wrap; gap: 0 var(--space-sm); margin-top: var(--space-xs); font-size: 0.8rem; line-height: 1.3; }
+.turtle-gradig-panel.turtle-legend { aspect-ratio: auto; display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--space-md); margin-top: var(--space-xs); font-size: 0.8rem; line-height: 1.3; }
 .turtle-legend__item { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .turtle-legend__line { width: 1.5rem; height: 0.5rem; overflow: visible; }

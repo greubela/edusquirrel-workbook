@@ -49,7 +49,8 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
         legend))
   }
 
-  /** What the line colours of the comparison mean, each beside a stroke drawn as the board draws it. */
+  /** What the line colours of the comparison mean, each beside a stroke drawn as the board draws it, in a 2×2 grid
+   * read row by row: correct and unexpected strokes, then missing and duplicate ones. */
   private def legend: Element = {
     def item(lineClass: String, label: LanguageMapContentId): Element =
       span(cls := "turtle-legend__item",
@@ -59,8 +60,8 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
     div(cls := "turtle-gradig-panel turtle-legend",
       item("turtle-line--correct", InteractionEditorLabel.TurtleStitch("LegendCorrect")),
       item("turtle-line--unexpected", InteractionEditorLabel.TurtleStitch("LegendUnexpected")),
-      item("turtle-line--duplicate", InteractionEditorLabel.TurtleStitch("LegendDuplicate")),
-      item("turtle-line--missing", InteractionEditorLabel.TurtleStitch("LegendMissing")))
+      item("turtle-line--missing", InteractionEditorLabel.TurtleStitch("LegendMissing")),
+      item("turtle-line--duplicate", InteractionEditorLabel.TurtleStitch("LegendDuplicate")))
   }
 
   override def getDomElement(): L.Element =
