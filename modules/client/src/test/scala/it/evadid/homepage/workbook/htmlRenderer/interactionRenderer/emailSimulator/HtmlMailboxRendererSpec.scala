@@ -33,7 +33,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
         assert(!fullscreen.dismissOnOutsideClick)
         mountedAsync(fullscreen.getDomElement()) { root =>
           assertEquals(all(root, ".mail-simulator .feedback-panel").size, 0, "grading is not the mailbox's concern")
-          assertEquals(all(root, ".feedback-panel").size, 1)
+          assertEquals(all(root, ".feedback-panel .feedback-action--primary").size, 1, "one check request")
           // The first example is phishing: archiving it is wrong.
           click(all(root, ".mail-list-item").head)
           click(buttonNamed(one(root, ".mail-toolbar"), loadingText("interactionEditor/MailEditor-Archive")))

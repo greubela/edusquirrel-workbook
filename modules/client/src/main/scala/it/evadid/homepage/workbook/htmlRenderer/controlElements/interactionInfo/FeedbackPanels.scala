@@ -40,12 +40,15 @@ object FeedbackPanels {
       p(tone(view.scaffolding.map(_.status.tone), "feedback-text feedback-hint-text interaction-hint-panel"),
         child.text <-- view.scaffoldingText)))
 
-  /** The sidebar's grading part: the request, the overall result and every check; `None` without graders. */
-  private[interactionInfo] def sidebarGrading[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Seq[Element]] =
-    Option.when(view.interaction.gradingElements.nonEmpty)(Seq(
+  /** The sidebar's check bar: the request and the overall result; `None` without graders. */
+  private[interactionInfo] def sidebarCheckBar[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
+    Option.when(view.interaction.gradingElements.nonEmpty)(
       div(cls := barCss, div(cls := "feedback-actions", gradingButton(view)),
-        div(cls := "feedback-status-line", role := "status", aria.live := "polite", scoreChips(view), groupChips(view))),
-      gradingEntries(view)))
+        div(cls := "feedback-status-line", role := "status", aria.live := "polite", scoreChips(view), groupChips(view))))
+
+  /** The sidebar's checks, each with its result; `None` without graders. */
+  private[interactionInfo] def sidebarChecks[F <: InteractionFormat](view: InteractionFeedbackView[F]): Option[Element] =
+    Option.when(view.interaction.gradingElements.nonEmpty)(gradingEntries(view))
 
   /** Action bar, grading results and hint card for one interaction. */
   private[interactionInfo] def panel[F <: InteractionFormat](view: InteractionFeedbackView[F], placement: Placement): Seq[Element] =
