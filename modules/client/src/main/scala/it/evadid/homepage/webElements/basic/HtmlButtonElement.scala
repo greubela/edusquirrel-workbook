@@ -5,6 +5,7 @@ import com.raquo.laminar.nodes.ReactiveSvgElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
+import org.scalajs.dom
 import org.scalajs.dom.{MouseEvent, SVGSVGElement}
 
 /** What a button offers at one moment; a signal of it drives an [[HtmlButtonElement]].
@@ -22,7 +23,7 @@ final case class ButtonState[+C](content: Option[C] = None, enabled: Boolean = t
 
 /** A button whose content, clickability, busy state and visibility follow a signal of [[ButtonState]]: the one DOM
   * construction of every button made by the factories in the companion. A click runs `onPress` only while the state is
-  * clickable; further label, tooltip and styling come as `modifiers` after the content.
+  * clickable (the button is not `disabled`); further label, tooltip and styling come as `modifiers` after the content.
   */
 final class HtmlButtonElement private (state: Signal[ButtonState[Any]], sign: Signal[Option[Element]],
     onPress: MouseEvent => Any, modifiers: Seq[Modifier[Button]]) extends HtmlAppElement {
@@ -34,7 +35,9 @@ final class HtmlButtonElement private (state: Signal[ButtonState[Any]], sign: Si
     disabled <-- current.map(!_.clickable),
     visibility <-- current.map(s => if s.visible then "" else "hidden"),
     child.maybe <-- sign,
-    onClick.compose(_.withCurrentValueOf(current).collect { case (event, s) if s.clickable => event }) --> (event => onPress(event)),
+    // The action runs right in the DOM listener, gated by the button's own `disabled`: routed through an Airstream
+    // stream it would run inside a transaction, which defers the state changes it makes until after it returns.
+    onClick.filter(event => !event.currentTarget.asInstanceOf[dom.html.Button].disabled) --> (event => onPress(event)),
     modifiers)
 
   override def getDomElement(): Element = element

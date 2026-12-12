@@ -71,6 +71,16 @@ class BasicElementsSpec extends UiDomSuite {
     }
   }
 
+  test("a button's action sees the state changes it makes at once") {
+    val answer = Var(0)
+    val seen = Var(List.empty[Int])
+    val button = HtmlButtonElement.withLabel(Val("Apply"), _ => { answer.set(1); seen.update(_ :+ answer.now()) }, Val(ButtonState()))
+    mounted(button.getDomElement()) { root =>
+      click(root)
+      assertEquals(seen.now(), List(1))
+    }
+  }
+
   test("wrapping a DOM element keeps it and closes on outside clicks by default") {
     val element = div("content")
     val app = HtmlAppElement(element)
