@@ -5,6 +5,8 @@
   "JumpRail-Navigation": "Навігація вправами",
   "JumpRail-ToExercise": "Перейти до вправи в цьому розділі",
   "JumpRail-NoExercises": "У цьому розділі немає вправ.",
+  "JumpRail-ToPreviousTask": "Перейти до попередньої вправи",
+  "JumpRail-ToNextTask": "Перейти до наступної вправи",
   "JumpRail-ToNextOpen": "Перейти до наступної незавершеної вправи",
   "JumpRail-AllFinished": "Усі вправи завершено",
   "UserMenu-ResetAllData": "Скинути всі відповіді",
@@ -27,5 +29,6 @@
   "GradingStatus-Pending": "Не завершено",
   "GradingStatus-ExecutionError": "Помилка виконання",
   "GradingStatus-NotRequested": "Не запитано",
-  "ScaffoldingStatus-Ready": "Готово"
+  "ScaffoldingStatus-Ready": "Готово",
+  "LanguageFlags-PartlyTranslated": {"template": "Перекладено частково (_ %)"}
 }

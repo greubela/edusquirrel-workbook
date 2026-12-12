@@ -11,8 +11,7 @@ import it.evadid.core.datastructures.chat.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.InfoUtil
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.HtmlButtonElement
-import it.evadid.homepage.webElements.basic.HtmlButtonElement.ButtonConfig
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.homepage.webElements.editor.SimpleChatEditor.{ChatEditorConfig, defaultConfig}
 import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
@@ -46,7 +45,8 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
     children <-- answer.signal.map(_.orderedMessages.map(renderMessage))
   )
 
-  private lazy val sendButton: HtmlAppElement = HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.ChatEditor("SendButton"), _ => sendCurrentMessage(), ButtonConfig(true, List("messenger-send-button")))
+  private lazy val sendButton: Element = HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.ChatEditor("SendButton"), _ => sendCurrentMessage(),
+    Val(ButtonState()), cls := "messenger-send-button").getDomElement()
   private lazy val textEditorConfig: TextEditorConfig = TextEditorConfig(false, 2, 80, InteractionEditorLabel.ChatEditor("InputPlaceholder"), List("messenger-input"))
   private lazy val inputEditor: SimpleTextEditor = SimpleTextEditor(fullInfo, messageInput, Var(textEditorConfig))
 
@@ -54,7 +54,7 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
     div(
       cls := "messenger-composer",
       inputEditor.getDomElement(),
-      sendButton.getDomElement()
+      sendButton
     )
   }
   private def renderMessage(message: Message): Element = try {

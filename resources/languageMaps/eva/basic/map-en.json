@@ -7,6 +7,8 @@
   "JumpRail-Navigation": "Exercise navigation",
   "JumpRail-ToExercise": "Jump to an exercise in this section",
   "JumpRail-NoExercises": "This section has no exercises.",
+  "JumpRail-ToPreviousTask": "Go to the previous exercise",
+  "JumpRail-ToNextTask": "Go to the next exercise",
   "JumpRail-ToNextOpen": "Go to the next unfinished exercise",
   "JumpRail-AllFinished": "All exercises are finished",
   "UserMenu-DownloadEverything": "Download progress",
@@ -59,5 +61,6 @@
   "SyncIcon-TooltipWarning": {"template": "Synced to none of the _ sources"},
   "InteractionInfo-Attempt": "attempt",
   "InteractionInfo-Attempts": "attempts",
-  "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}"
+  "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}",
+  "LanguageFlags-PartlyTranslated": {"template": "Partly translated (_ %)"}
 }

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.emailSimulator.*
@@ -27,8 +27,8 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
     toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), statusLine)
   override def dismissOnOutsideClick: Boolean = false
 
-  private def action(label: LanguageMapContentId, enabled: Signal[Boolean])(run: => Unit): Element = button(
-    typ := "button", text <-- labelText(label), disabled <-- enabled.map(!_), onClick --> (_ => run))
+  private def action(label: LanguageMapContentId, enabled: Signal[Boolean])(run: => Unit): Element =
+    HtmlButtonElement.withLabel(labelText(label), _ => run, enabled.map(e => ButtonState(enabled = e))).getDomElement()
   private val hasSelection = selected.map(_.isDefined)
   /** Moves the selected message; a message cannot move into the folder it is shown in. */
   private def moveAction(label: LanguageMapContentId, target: MailFolder): Element =

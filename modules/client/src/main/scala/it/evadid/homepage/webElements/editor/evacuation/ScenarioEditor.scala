@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.evacuation.eva2.control.modes.ScenarioEditorMode
 import it.evadid.evacuation.eva2.model.EvaFloorMap
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -29,12 +30,12 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
     Some(EvacuationFloorPlan.maxDimension))
   mode.selectSprite(EvacuationFloorAdapter.floor)
 
-  private def resize(key: String, horizontal: Boolean, add: Boolean): Element = button(typ := "button",
-    text <-- textFor(key), disabled <-- locked.combineWith(floorMap.signal).map((disabled, map) => {
+  private def resize(key: String, horizontal: Boolean, add: Boolean): Element = HtmlButtonElement.withLabel(textFor(key),
+    _ => if (add) mode.handleExtend(false, false, !horizontal, horizontal) else mode.handleShrink(false, false, !horizontal, horizontal),
+    locked.combineWith(floorMap.signal).map((disabled, map) => {
       val size = if (horizontal) map.floorMatrix.dim.cols else map.floorMatrix.dim.rows
-      disabled || (if (add) size >= EvacuationFloorPlan.maxDimension else size <= 1)
-    }), onClick --> (_ => if (add) mode.handleExtend(false, false, !horizontal, horizontal)
-      else mode.handleShrink(false, false, !horizontal, horizontal)))
+      ButtonState(enabled = !disabled && (if (add) size < EvacuationFloorPlan.maxDimension else size > 1))
+    })).getDomElement()
 
   override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()),cls := "evacuation-editor",
     onMountCallback(ctx => {

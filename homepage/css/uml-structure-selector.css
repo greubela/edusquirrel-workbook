@@ -338,20 +338,20 @@
     height: 100%;
 }
 
-/* A main method's row ends in a green flag (after the return type) that runs it, as Snap's green flag starts a
-   program; the flag keeps its own colours. */
-.uml-class__member--main {
+/* A member's row: its entry, then its buttons at the far right of the box (a function's reset to the template, a
+   main method's green flag running it, as Snap's green flag starts a program; the flag keeps its own colours). */
+.uml-class__member {
     display: flex;
     align-items: center;
 }
 
-.uml-class__member--main > .uml-entry {
+.uml-class__member > .uml-entry {
     flex: 1;
     min-width: 0;
 }
 
-.uml-structure-selector .uml-entry__run,
-.uml-structure-selector .uml-entry__run:is(:hover, :focus, :active) {
+.uml-structure-selector :is(.uml-entry__run, .uml-entry__reset),
+.uml-structure-selector :is(.uml-entry__run, .uml-entry__reset):is(:hover, :focus, :active) {
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -361,20 +361,26 @@
     border: 0;
     border-radius: 0;
     background: transparent;
+    color: var(--uml-ink);
     transform: none;
     cursor: pointer;
 }
 
-.uml-structure-selector .uml-entry__run:hover:not(:disabled) {
+.uml-structure-selector :is(.uml-entry__run, .uml-entry__reset):hover:not(:disabled) {
     background: var(--uml-hover);
 }
 
-.uml-structure-selector .uml-entry__run:focus-visible {
+.uml-structure-selector :is(.uml-entry__run, .uml-entry__reset):focus-visible {
     outline: 2px solid var(--uml-focus);
     outline-offset: -2px;
 }
 
-.uml-entry__run > .ui-icon {
+.uml-structure-selector .uml-entry__reset:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+:is(.uml-entry__run, .uml-entry__reset) > .ui-icon {
     width: 1.2em;
     height: 1.2em;
 }

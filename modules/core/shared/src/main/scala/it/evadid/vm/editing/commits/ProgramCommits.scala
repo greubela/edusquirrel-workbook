@@ -184,6 +184,18 @@ object ProgramCommits {
       this.drafts(after, shown(after, kept))
     }
 
+  /** The methods of `program`'s owners, the definitions method drafts replace, with their committed text, in program
+    * order; a method whose path another method of its owner has (a redefinition) is none.
+    */
+  def methods(program: SingleModule): Vector[(StructurePath, String)] =
+    program.owners.flatMap { (owner, text) =>
+      val at = ownerPath(owner)
+      outline(program.associatedLanguage, at, text).toVector.flatMap { found =>
+        val definitions = found.methods.map(_._1)
+        found.methods.collect { case (definition, span) if definitions.count(_ == definition) == 1 => (at / definition) -> span.text(text) }
+      }
+    }
+
   /** The committed text of the owner or method at `path`. */
   private def definitionText(program: SingleModule, path: StructurePath): Option[String] =
     program.owners.find((owner, _) => path.startsWith(ownerPath(owner))).flatMap { (owner, text) =>

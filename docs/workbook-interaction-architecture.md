@@ -80,7 +80,12 @@ side panel touch; their tab panes fill them below the tabs, the structure editor
 their heading line (no inner card), and the side panel spaces its cards by `--space-md`. Everything that expands and collapses (cards, instructions,
 feedback details, the navigation, the classes of Eva's class diagram) uses
 [`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
-a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. The side
+a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. Buttons whose content,
+availability or busy state follow the answer or a request (Check, Hint, login, mailbox actions) are
+[`HtmlButtonElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlButtonElement.scala)s,
+driven by a signal of `ButtonState` (content, enabled, loading, visible): one DOM construction behind the factories
+`apply` (icon content, optional loading icon), `withLabel`, `withTextLabel` and `withSvgContent`. While loading a button
+is `aria-busy`, shows its loading icon if it has one and accepts no click. The side
 panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
 tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
 `--radius-md`, the controls inside them `--radius-sm`.
@@ -145,7 +150,10 @@ Feedback views derive everything from the history; nothing is stored separately:
 - [`WorkbookJumpRail`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
   fixed at the page's left edge, lists the current section's `exerciseContainers` and jumps to the first
   interaction in `Workbook.interactionsInReadingOrder` whose report is not `finished` (answered, and all authored
-  tests passed), switching section if needed. Renderers mark jump targets with `data-element-id`.
+  tests passed), switching section if needed. Its arrow buttons, and Alt+↑/Alt+↓ outside fields, editors and dialogs,
+  step to the previous or following interaction in that order; the current one is the last jump's target while the
+  page stays on that jump's way, else the last whose top has passed the line below the header. Renderers mark jump
+  targets with `data-element-id`.
 
 ```scala
 val reporters = fullInfo.reporters.reportersFor(exercise)

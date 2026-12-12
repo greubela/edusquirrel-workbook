@@ -34,8 +34,7 @@ object HtmlSortingInteractionRenderer extends LineBasedRenderingFactory[SortingI
           cls := "sorting-interaction__controls",
           HtmlButtonElement.withTextLabel(
             fullInfo, interaction.openButtonLabel,
-            _ => fullInfo.displayControl.setFullscreen(HtmlSortingExerciseFullscreenElement(fullInfo, interaction)),
-            HtmlButtonElement.stdConfig
+            _ => fullInfo.displayControl.setFullscreen(HtmlSortingExerciseFullscreenElement(fullInfo, interaction))
           ).getDomElement(),
           span(
             cls := "sorting-interaction__error-count",

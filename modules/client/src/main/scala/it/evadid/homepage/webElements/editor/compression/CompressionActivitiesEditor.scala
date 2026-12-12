@@ -5,7 +5,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, LabelSelection}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.interactions.compression.*
@@ -16,8 +16,8 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
   private val lockedValue = Var(false)
   import CompressionExperimentView.{localized, format}
   private def src(key: String): Signal[String] = localized(fullInfo, CompressionExperimentView.sourceKey(key))
-  private def action(key: String)(run: => Unit): Element = button(typ := "button", disabled <-- locked,
-    text <-- src(key), onClick --> (_ => run))
+  private def action(key: String)(run: => Unit): Element =
+    HtmlButtonElement.withLabel(src(key), _ => run, locked.map(l => ButtonState(enabled = !l))).getDomElement()
   private def size(bytes: Long): String = if bytes >= 1024L * 1024 * 1024 then f"${bytes.toDouble / (1024L * 1024 * 1024)}%.2f GiB"
     else if bytes >= 1024 * 1024 then f"${bytes.toDouble / (1024 * 1024)}%.2f MiB" else s"$bytes Bytes"
   private def formattedDocument(v: FileInspection): Element = v.formattedContent match {

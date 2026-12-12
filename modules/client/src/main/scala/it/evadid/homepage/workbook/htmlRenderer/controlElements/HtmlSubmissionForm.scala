@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.user.{AllUserInfo, User}
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, SubmitSessionResponse}
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -72,8 +73,8 @@ final class HtmlSubmissionForm(val fullInfo: FullInfo, sessionFor: User => Optio
         p(text <-- label("login/submissionExplanation")),
         field(name, "login/insertNamePlaceholder", "text", "login-name-input"),
         field(mail, "login/enterMail", "email", "login-email-input"),
-        button(typ := "button", text <-- label("login/buttonSubmit"),
-          disabled <-- status.signal.map(_ == Status.Pending), onClick --> (_ => send())),
+        HtmlButtonElement.withLabel(label("login/buttonSubmit"), _ => send(),
+          status.signal.map(current => ButtonState(loading = current == Status.Pending))).getDomElement(),
         div(
           cls := "login-status", role := "status",
           cls("login-status-error") <-- status.signal.map(_.isInstanceOf[Status.Failed]),

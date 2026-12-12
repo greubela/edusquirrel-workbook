@@ -4,12 +4,16 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaEditorContext, EvaEditorTab, ProgrammingStateView}
-import it.evadid.vm.editing.commits.CodeComponentEditorState
+import it.evadid.vm.editing.commits.{CodeComponentEditorState, TemplateFunctions}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
+
+import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** The Eva tab of a [[CodeComponentEditor]]'s language (Java or Python): it edits Eva's answer's modules of that
   * language ([[shownModules]]) with the language's [[CodeComponentLanguage]], and writes commits that leave drafts to
-  * the same view of Eva's partial answer.
+  * the same view of Eva's partial answer. The exercise's starting answer in that language, computed in a Future, is the
+  * template the diagram resets functions to ([[TemplateFunctions.of]]).
   */
 object CodeComponentEvaTab {
   /** The modules of `language` in `state`: a text-based answer's, or those of the committed program of an editor's
@@ -50,7 +54,9 @@ object CodeComponentEvaTab {
         mode = context.mode,
         central = Some(CodeComponentEditor.Central(binding.answer, environment.partialAnswer, environment.temporaryAnswer,
           context.labels.stateDialogs)),
-        target = context.target.map(_.collect { case EvaEditorContext.ShownIn(language, path) if language == tabLanguage => path }))
+        target = context.target.map(_.collect { case EvaEditorContext.ShownIn(language, path) if language == tabLanguage => path }),
+        template = environment.startingAnswer.fold(Val(Option.empty[ProgrammingStateTextBased]))(start =>
+          EventStream.fromFuture(Future(TemplateFunctions.of(start, tabLanguage))).toSignal(None)))
     }
   }
 }
