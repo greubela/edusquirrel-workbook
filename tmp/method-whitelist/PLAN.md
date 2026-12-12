@@ -2,43 +2,52 @@
 
 Vorläufiger Stand vom 12.12.2026. Arbeitsfassung: [Claude Doc](https://claude.ai/artifact/HEyXXm6orCZfnTVikyvYQb).
 
-Empfehlung: Die Whitelist wird ein sprachneutrales Feld `editableFunctions` in `ProgrammingEditorConfig`. Daraus leitet `ProgrammingExercise` automatisch einen Grader ab (Vergleich wie in PR #860), und jeder Editor sperrt die übrigen Funktionen der Startvorgabe. Der Grader bleibt die verbindliche Prüfung, die Editorsperre ist das „härtere Blockieren“ aus dem Testlauf. Phase 1 (Kern, Grader, Java/Python-Text) reicht für den Testlauf; Snap folgt in Phase 2.
+Empfehlung: Erlaubte Änderungen werden ein sprachneutrales Feld `allowedChanges: AllowedChanges` in `ProgrammingEditorConfig`, mit den Fällen `WhitelistedMethods`, `BlacklistedMethods` und `NonModuleMethods`. Daraus leitet `ProgrammingExercise` automatisch einen Grader ab (Vergleich wie in PR #860), und jeder Editor sperrt die gesperrten Funktionen der Startvorgabe. Der Grader bleibt die verbindliche Prüfung, die Editorsperre ist das „härtere Blockieren“ aus dem Testlauf. Phase 1 (Kern, Grader, Java/Python-Text) reicht für den Testlauf; Snap folgt danach.
 
 ## Konfiguration
 
 Die Regeln einer Aufgabe stehen schon in `ProgrammingEditorConfig` (Sprachen, Bibliotheken, Strukturen, `readOnly`). Ein `InteractionConfig` gibt es für Programmieraufgaben nicht; die Whitelist gehört deshalb dorthin, als weiteres sprachneutrales Feld mit Default „alles editierbar“:
 
 ```scala
-/** Which functions of the starting program students may change. */
-enum EditableFunctions derives ReadWriter {
+/** Which functions of the starting program students may change; new helper functions are always allowed. */
+enum AllowedChanges derives ReadWriter {
+  /** Everything may change (today's behaviour, the default). */
   @key("Everything") case Everything
-  @key("Only") case Only(functions: Set[FunctionRef], newFunctions: Boolean = true)
+  /** Only these functions of the starting program may change; all others are locked. */
+  @key("WhitelistedMethods") case WhitelistedMethods(methods: Set[FunctionRef])
+  /** All functions may change except these, e.g. `main`. */
+  @key("BlacklistedMethods") case BlacklistedMethods(methods: Set[FunctionRef])
+  /** All functions and methods may change; the module code (Python's top level, Snap's green-flag scripts,
+    * a `.jsh`'s loose statements) is locked. */
+  @key("NonModuleMethods") case NonModuleMethods
 }
 /** A function named as in every language: `main`, or `Main.draw` for a method. */
 final case class FunctionRef(name: String, owner: Option[String] = None) derives ReadWriter
 
 final case class ProgrammingEditorConfig(
   ...,
-  editableFunctions: EditableFunctions = EditableFunctions.Everything)
+  allowedChanges: AllowedChanges = AllowedChanges.Everything)
 ```
 
 Beispiel aus dem Testlauf, `main` gesperrt und nur `zeichneHaus` frei:
 
 ```scala
-ProgrammingEditorConfig.java.copy(editableFunctions =
-  EditableFunctions.Only(Set(FunctionRef("zeichneHaus")), newFunctions = true))
+ProgrammingEditorConfig.java.copy(allowedChanges =
+  AllowedChanges.WhitelistedMethods(Set(FunctionRef("zeichneHaus"))))
+// or, only main locked:
+ProgrammingEditorConfig.java.copy(allowedChanges = AllowedChanges.BlacklistedMethods(Set(FunctionRef("main"))))
 ```
 
-- **Referenz ist `initProgram`.** Gesperrt ist jede Funktion der Startvorgabe, die nicht auf der Liste steht. Ein zweites Referenzprogramm wie in #860 entfällt.
+- **Referenz ist `initProgram`.** Gesperrt sind Funktionen der Startvorgabe, je nach Fall: alle außer der Whitelist, nur die der Blacklist, oder der Modulcode. Neue Hilfsfunktionen sind immer frei. Ein zweites Referenzprogramm wie in #860 entfällt.
 - **Sprachneutral per Name.** Zuordnung wie in #860 über `universalName` bzw. `pythonNameOf`, damit dieselbe Regel nach einem Sprachwechsel greift. Java-Überladungen unterscheidet optional die Parameterzahl.
 - **Prüfung beim Bau.** `require`: Jede `FunctionRef` existiert in `initProgram` (oder ist als neue Funktion gemeint), sonst schlägt das Workbook schon beim Erzeugen fehl.
 - **Was gesperrt heißt:** Signatur und Rumpf. Klassenköpfe, Attribute, Imports und Pythons Modulcode bleiben in Phase 1 frei (siehe offene Fragen).
 
 ## Grading und Verhältnis zu PR #860
 
-Der Grader ist die verbindliche Durchsetzung, weil er auch Antworten prüft, die an der Editorsperre vorbeikommen (nicht lesbarer Text, importierte oder alte Antworten, Sprachwechsel). Er wird wie `ProgrammingPermissionsGrader` automatisch in `ProgrammingExercise.gradingElements` ergänzt, wenn `editableFunctions` nicht `Everything` ist.
+Der Grader ist die verbindliche Durchsetzung, weil er auch Antworten prüft, die an der Editorsperre vorbeikommen (nicht lesbarer Text, importierte oder alte Antworten, Sprachwechsel). Er wird wie `ProgrammingPermissionsGrader` automatisch in `ProgrammingExercise.gradingElements` ergänzt, wenn `allowedChanges` nicht `Everything` ist.
 
-- **`ProtectedFunctionsGrader`** prüft je gesperrter Funktion: vorhanden, gleiche Parameter, gleicher Rumpf als `BeExpression`. Mit `newFunctions = false` darf es außerdem keine zusätzlichen Definitionen geben.
+- **`ProtectedFunctionsGrader`** prüft je gesperrter Funktion: vorhanden, gleiche Parameter, gleicher Rumpf als `BeExpression`. Zusätzliche Hilfsfunktionen sind immer erlaubt.
 - **Ein Vergleich, ein Ort.** Die Vergleichslogik aus #860 (`definitionsNamed`, `callsBySignature`) zieht in ein eigenes `FunctionComparison` im Paket `programmingExerciseTurtle`. Sonst gäbe es zwei Implementierungen derselben Regel, was AGENTS.md verbietet.
 - **Feedback pro Funktion.** Das Ergebnis nennt die geänderte Funktion („`main` wurde verändert“), mit Texten in der Language-Map.
 - **Hinweise.** Wie die Palettenrechte zählt der Grader nicht als Lösungsnachweis für die Hinweis-KI.
@@ -47,7 +56,7 @@ Der Grader ist die verbindliche Durchsetzung, weil er auch Antworten prüft, die
 
 ## Durchsetzung in den Editoren
 
-Die Editoren verhindern Änderungen an gesperrten Funktionen, statt sie zurückzuschreiben. Das passt zur Regel in `docs/programming-exercises.md`, dass ein Editor nie Code löscht oder umschreibt: eine Eingabe wird abgelehnt, bestehender Text bleibt unberührt. Alle Editoren lesen die Sperre aus derselben Kernfunktion `EditableFunctions.lockedIn(state)`, die die gesperrten Definitionen eines Programms liefert.
+Die Editoren verhindern Änderungen an gesperrten Funktionen, statt sie zurückzuschreiben. Das passt zur Regel in `docs/programming-exercises.md`, dass ein Editor nie Code löscht oder umschreibt: eine Eingabe wird abgelehnt, bestehender Text bleibt unberührt. Alle Editoren lesen die Sperre aus derselben Kernfunktion `AllowedChanges.lockedIn(state)`, die die gesperrten Definitionen eines Programms liefert.
 
 | Editor | Umsetzung | Ansatzpunkt im Code | Risiko |
 | --- | --- | --- | --- |
@@ -83,7 +92,7 @@ Grob 7 bis 9 Arbeitstage, in drei PRs. Phase 1 allein deckt den Testlauf-Wunsch 
 
 ## Offene Fragen an Andre
 
-- [ ] Whitelist (nur Gelistetes ist frei) oder umgekehrt eine Sperrliste (nur `main` gesperrt)? Der Plan nimmt die Whitelist wie gewünscht.
+- [ ] Whitelist oder Blacklist? Entschieden: beides, als Fälle von `AllowedChanges`, dazu `NonModuleMethods` (Andre, 12.12.). Gelesen als „nur der Modulcode ist gesperrt“; bitte bestätigen.
 - [ ] Dürfen Lernende neue Hilfsfunktionen anlegen (`newFunctions`)? Entschieden: ja, neue Hilfsfunktionen sind erlaubt (Andre, 12.12.).
 - [ ] Ist bei freien Funktionen auch die Signatur frei, oder nur der Rumpf?
 - [ ] Gehören Klassenattribute, Imports und Pythons Modulcode zur Sperre?
