@@ -59,5 +59,6 @@
   "SyncIcon-TooltipWarning": {"template": "Ikke synkroniseret med nogen af de_ kilder"},
   "InteractionInfo-Attempt": "forsøg",
   "InteractionInfo-Attempts": "forsøg",
-  "InteractionInfo-AttemptsTooltip": "Løst. Kontrollerede svar indtil den korrekte løsning: {count}"
+  "InteractionInfo-AttemptsTooltip": "Løst. Kontrollerede svar indtil den korrekte løsning: {count}",
+  "LanguageFlags-PartlyTranslated": {"template": "Delvist oversat (_ %)"}
 }

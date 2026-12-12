@@ -59,5 +59,6 @@
   "SyncIcon-TooltipWarning": {"template": "Synchronisé avec aucune des _ sources"},
   "InteractionInfo-Attempt": "essai",
   "InteractionInfo-Attempts": "essais",
-  "InteractionInfo-AttemptsTooltip": "Résolu. Réponses vérifiées jusqu’à la bonne solution : {count}"
+  "InteractionInfo-AttemptsTooltip": "Résolu. Réponses vérifiées jusqu’à la bonne solution : {count}",
+  "LanguageFlags-PartlyTranslated": {"template": "Partiellement traduit (_ %)"}
 }

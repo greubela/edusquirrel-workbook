@@ -59,5 +59,6 @@
   "SyncIcon-TooltipWarning": {"template": "Synced to none of the _ sources"},
   "InteractionInfo-Attempt": "attempt",
   "InteractionInfo-Attempts": "attempts",
-  "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}"
+  "InteractionInfo-AttemptsTooltip": "Solved. Checked answers until the correct solution: {count}",
+  "LanguageFlags-PartlyTranslated": {"template": "Partly translated (_ %)"}
 }

@@ -90,6 +90,12 @@ a selection field, a key type and its `LanguageKey`.
   shows tabs that set it, and the Eva editor converts the answer to it and sets it
   from its own tabs, so one choice applies everywhere. Both use the shared
   `HtmlTabbedElement` with a `ProgrammingLanguageTab` (icon and untranslated name).
+- The flags offer only languages with some translation; a partly translated one is
+  greyed out and names its share. [TranslationCoverage](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/TranslationCoverage.scala)
+  defines this once: a language's entries among English's (the fallback) in the
+  groups the page shows (`HomepageSignalInfo.translationCoverage`: `basic`,
+  `interactionEditor`, `login` and the open workbook's title group); complete
+  from 95 %.
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
   `textSignal(id)` (`textSignal(id, values)` fills a template).
 - [LanguageMapContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/LanguageMapContentView.scala)
