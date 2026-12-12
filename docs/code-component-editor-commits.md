@@ -55,6 +55,10 @@ final case class CodeComponentEditorState(
   module formatted where the editor shows it (`CodeComponentEditorState.formatted`,
   [formatting](programming-conversions.md#formatting)), written as a change of the answer; drafts left or unreadable
   code keep the text as written.
+- **Function reset** (diagram button, `CodeComponentCommits.resetFunction`): a forced commit, then the function
+  replaced by the template's text as a method draft would be (`CodeComponentEditorState.withTemplateFunction`,
+  `TemplateFunctions`), its drafts dropped; always written as MINOR. Offered where the shown function
+  (`differingFrom`) differs from the template's at the same path.
 - **Completion** (after a dot, or Ctrl+Space): commits nothing; `FragmentCodeEditor.completions` writes the typed
   fragment into a copy of the state as a draft would be written and asks `CodeComponentEditorState.completions`
   ([completion](programming-conversions.md#completion)).
@@ -124,7 +128,7 @@ drafts never change them.
 ## Key code
 
 - Core (`vm/editing/commits`, `vm/editing/text`): `ProgramCommits`, `DraftParts`, `CodeComponentEditorState`,
-  `ProgramOwners`; tests `ProgramCommitsSpec`, `DraftPartsSpec`, `CodeComponentEditorStateSpec`, `ProgramOwnersSpec`.
+  `TemplateFunctions`, `ProgramOwners`; tests `ProgramCommitsSpec`, `DraftPartsSpec`, `CodeComponentEditorStateSpec`, `ProgramOwnersSpec`.
 - Client: `ComponentEditor/CodeComponentCommits.scala` (commits, status, focus); other parts under
   [structure editors](eva-editor-programming-state.md#structure-editors); behaviour in `JavaCodeComponentEditorSpec`,
   `PythonCodeComponentEditorSpec`, `MultiModuleEditorSpec`.

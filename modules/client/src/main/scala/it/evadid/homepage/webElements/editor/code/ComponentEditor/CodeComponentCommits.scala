@@ -7,6 +7,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CommitPreview, EvaCommitControls}
+import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId
@@ -65,23 +66,31 @@ final class CodeComponentCommits(
   }
 
   /** Sets the editor's state `next` and writes its program when it changed `from`'s: MAJOR when no drafts are left,
-    * else MINOR.
+    * else, or when `minor`, MINOR.
     */
-  private def update(from: CodeComponentEditorState, next: CodeComponentEditorState): Unit = {
+  private def update(from: CodeComponentEditorState, next: CodeComponentEditorState, minor: Boolean = false): Unit = {
     state.set(next)
-    if next.fullProgram != from.fullProgram then (if next.pending then partialAnswer.getOrElse(answer) else answer).set(next.fullProgram)
+    if next.fullProgram != from.fullProgram then
+      (if minor || next.pending then partialAnswer.getOrElse(answer) else answer).set(next.fullProgram)
   }
 
   /** `change` of the editor's state once its drafts are committed as a forced commit commits them (while the answer is
     * the one they were made on), written as [[update]] writes it; the state it sets.
     */
-  private def settled(change: CodeComponentEditorState => CodeComponentEditorState): CodeComponentEditorState = {
+  private def settled(change: CodeComponentEditorState => CodeComponentEditorState, minor: Boolean = false): CodeComponentEditorState = {
     val from = state.now()
     val committed = if from.uncommittedChanges.isEmpty || answer.now() != from.fullProgram then from else from.committed(from.forcedCommit)
     val next = change(committed)
-    if next != from then update(from, next)
+    if next != from then update(from, next, minor)
     next
   }
+
+  /** Resets the function of the diagram's entry `key` to `template`'s once the drafts are committed
+    * ([[CodeComponentEditorState.withTemplateFunction]]), written as a MINOR change of the answer: a step of its history,
+    * unlike resetting the whole answer to the exercise's start.
+    */
+  def resetFunction(template: ProgrammingStateTextBased, key: UmlEntityKey): Unit =
+    settled(_.withTemplateFunction(template, key), minor = true)
 
   /** Edits the module `module` (its drafts committed first; one left uncommitted keeps the editor on its module): the
     * state it then has.

@@ -47,6 +47,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Data extends UiIcon("data")
   /** Back to the start: the exercise's default code. */
   case Reset extends UiIcon("reset")
+  /** A turning arrow around a function sign: one function back to the exercise's template. */
+  case ResetFunction extends UiIcon("reset-function")
   /** A check mark: a structure editor has nothing left to commit. */
   case Commit extends UiIcon("commit")
   /** An arrow into a tray: a structure editor's drafts are ready to commit. */

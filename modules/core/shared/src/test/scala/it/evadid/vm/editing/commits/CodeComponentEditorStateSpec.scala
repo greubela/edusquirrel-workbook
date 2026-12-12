@@ -85,6 +85,38 @@ class CodeComponentEditorStateSpec extends FunSuite {
     assertEquals(rebased.fullProgram, outside)
   }
 
+  test("a function the template defines differently resets to the template's text alone; drafts count, the rest stays") {
+    import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+    val template = program(main, helper("Helper"))
+    // Main's main and Helper's twice differ from the template; Helper's half is not the template's.
+    val changed = program(main.copy(text = main.text.replace("twice(2)", "twice(5)")), module(path("Helper.java"), java,
+      "class Helper {\n    static int twice(int x) { return x + x; }\n\n    static int half(int x) { return x / 2; }\n}\n"))
+    val state = CodeComponentEditorState.of(changed)
+    def function(owner: String, name: String) = state.diagram.classes.find(_.name == owner).flatMap(_.functions.find(_.name == name)).get.key
+    assertEquals(state.differingFrom(template), Set(function("Main", "main"), function("Helper", "twice")))
+    val reset = state.withTemplateFunction(template, function("Helper", "twice"))
+    assertEquals(reset.fullProgram.moduleTexts, Vector(changed.modules(0).text,
+      "class Helper {\n    static int twice(int x) { return 2 * x; }\n\n    static int half(int x) { return x / 2; }\n}\n"))
+    assertEquals(reset.differingFrom(template), Set(function("Main", "main")))
+    assertEquals(reset.withTemplateFunction(template, function("Helper", "half")), reset, "a function the template lacks stays")
+    // A draft is what the editor shows: one differing from the template is offered, and the reset drops it.
+    val drafted = CodeComponentEditorState.of(template).withText(main.text.replace("twice(2)", "twice(7)"))
+    assertEquals(drafted.differingFrom(template), Set(function("Main", "main")))
+    val undone = drafted.withTemplateFunction(template, function("Main", "main"))
+    assertEquals((undone.fullProgram, undone.uncommittedChanges), (template, Map.empty))
+    // Python's module functions are compared as well; the module code's statements are no function.
+    val script = ProgrammingStateTextBased.fromRaw("def twice(x):\n    return 2 * x\n\nprint(twice(2))\n", Python)
+    val scriptChanged = ProgrammingStateTextBased.fromRaw("def twice(x):\n    return x + x\n\nprint(twice(3))\n", Python)
+    val Seq(twice) = TemplateFunctions.differing(scriptChanged, script).keys.toSeq: @unchecked
+    assertEquals(TemplateFunctions.reset(scriptChanged, script, twice).map(_.moduleTexts),
+      Some(Vector("def twice(x):\n    return 2 * x\n\nprint(twice(3))")))
+    // A template of another language converts through the shared tree, as the program converted from it does.
+    val converted = TemplateFunctions.of(script, Java).getOrElse(fail("the template converts"))
+    assertEquals(converted.associatedLanguages, Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage](Java))
+    assertEquals(TemplateFunctions.differing(script.toJavaState, converted), Map.empty)
+    assertEquals(TemplateFunctions.of(template, Java), Some(template))
+  }
+
   test("Python: each module holding module code has its box, the script module's named __main__; classes of every module are drawn") {
     val box = module(path("Box.py"), python, "class Box:\n    side = 1\n")
     val script = module(path("main.py"), python, "from Box import Box\n\nprint(Box().side)\n")

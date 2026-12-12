@@ -327,6 +327,7 @@
   "ClassDiagram-ExpandClass": "Udvid klasse",
   "ClassDiagram-CollapseClass": "Minimer klasse",
   "ClassDiagram-RunMain": "Kør denne main-metode",
+  "ClassDiagram-ResetFunction": "Nulstil denne funktion til skabelonen",
   "ProjectImport-Button": "Importér",
   "ProjectImport-Title": "Importér et program",
   "ProjectImport-FileHeading": "Upload en fil",

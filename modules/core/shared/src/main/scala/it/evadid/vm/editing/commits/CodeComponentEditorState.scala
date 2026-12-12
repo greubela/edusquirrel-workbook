@@ -202,6 +202,31 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     }
   }
 
+  /** The functions of [[diagram]] (drafts included) that `template`, an exercise's starting program, defines
+    * differently ([[TemplateFunctions.differing]]).
+    */
+  def differingFrom(template: ProgrammingStateTextBased): Set[UmlEntityKey] = {
+    val differing = TemplateFunctions.differing(whole, template).keySet
+    diagram.classes.flatMap(_.functions.map(_.key)).filter(key => located(key).exists(differing)).toSet
+  }
+
+  /** This state with the function of [[diagram]]'s entry `key` reset to `template`'s in the committed program
+    * ([[TemplateFunctions.reset]]): the function's drafts are dropped, the others rebased ([[rebasedOn]]). Commit the
+    * drafts first, so that a draft of its owner keeps the owner's other changes.
+    */
+  def withTemplateFunction(template: ProgrammingStateTextBased, key: UmlEntityKey): CodeComponentEditorState =
+    located(key).fold(this) { at =>
+      val undrafted = if at.module == focus then copy(uncommittedChanges = uncommittedChanges.filterNot(_._1.startsWith(at.path))) else this
+      TemplateFunctions.reset(fullProgram, template, at).fold(undrafted)(undrafted.rebasedOn)
+    }
+
+  /** Where the entry `key` of [[diagram]] is defined. */
+  private def located(key: UmlEntityKey): Option[TemplateFunctions.Location] = for {
+    box <- diagram.classes.find(_.name == key.className)
+    module <- box.module
+    path <- diagram.pathOf(key)
+  } yield TemplateFunctions.Location(module, path)
+
   /** This state with the committed focused module formatted where the editor shows it (`currentlyShowing`,
     * [[ProgrammingStateConverter.formatted]]); only while no draft changes the module (commit them first), else this
     * state. Fails where that code cannot be formatted.

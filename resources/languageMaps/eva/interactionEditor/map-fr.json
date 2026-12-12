@@ -326,6 +326,7 @@
   "ClassDiagram-ExpandClass": "Développer la classe",
   "ClassDiagram-CollapseClass": "Réduire la classe",
   "ClassDiagram-RunMain": "Exécuter cette méthode main",
+  "ClassDiagram-ResetFunction": "Réinitialiser cette fonction selon le modèle",
   "ProjectImport-Button": "Importer",
   "ProjectImport-Title": "Importer un programme",
   "ProjectImport-FileHeading": "Téléverser un fichier",
