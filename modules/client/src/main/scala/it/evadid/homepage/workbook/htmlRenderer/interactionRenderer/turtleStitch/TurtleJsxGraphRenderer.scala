@@ -202,7 +202,9 @@ object TurtleJsxGraphRenderer:
       title = Option(title).map(_.trim).filter(_.nonEmpty).getOrElse("Turtle drawing"),
       renderer = "svg", boundingbox = js.Array(bounds(0), bounds(1), bounds(2), bounds(3)), axis = true,
       defaultAxes = js.Dynamic.literal(x = axisOptions, y = axisOptions),
-      keepaspectratio = true, showCopyright = false
+      keepaspectratio = true, showCopyright = false,
+      // The mouse wheel zooms without a modifier key; dragging pans as by default.
+      zoom = js.Dynamic.literal(wheel = true, needShift = false)
     )).createLoadedInstance()
     try {
       draw(board, scene, bounds)
