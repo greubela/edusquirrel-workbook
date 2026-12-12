@@ -80,7 +80,11 @@ side panel touch; their tab panes fill them below the tabs, the structure editor
 their heading line (no inner card), and the side panel spaces its cards by `--space-md`. Everything that expands and collapses (cards, instructions,
 feedback details, the navigation, the classes of Eva's class diagram) uses
 [`Collapsible`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/Collapsible.scala):
-a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. The side
+a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. A button whose action
+runs for a while or that is not always available (Check, Hint) is a
+[`StatefulButton`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/StatefulButton.scala)
+driven by a signal of `ButtonState` (icon, enabled, loading): while loading it shows the spinner, is
+`aria-busy` and accepts no click. The side
 panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
 tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
 `--radius-md`, the controls inside them `--radius-sm`.
