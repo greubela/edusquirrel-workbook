@@ -20,6 +20,10 @@ trait SnapCodeEditorImpl {
   def whenReady(language: HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =
     whenReady(render, onError)
 
+  /** Like `whenReady(language, …)`, for a preview: the native session lets the page respond between previews. */
+  def whenReadyToPreview(language: HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =
+    whenReady(language, render, onError)
+
   def changeLanguage(humanLanguage: HumanLanguage): Unit
 
   /** Mount the complete interactive Snap editor bound to `project` ([[SnapProjectBinding]]) until `owner` ends, and

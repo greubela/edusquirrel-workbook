@@ -59,7 +59,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
                 val accepted = ujson.write(ujson.Obj("hints" -> ujson.Arr.from(hints.map(_.toJson))))
                 val info = Some(AdditionalInfoLlmScaffolding(MessengerModel(List(Message(accepted, MessengerModel.pAgent)))))
                 hints.headOption match {
-                  case Some(hint) => Future.successful(hintResult(currentState, locale, s"1. ${hint.text}", scaffoldingEntity, info))
+                  case Some(hint) => Future.successful(hintResult(currentState, locale, hint.text, scaffoldingEntity, info))
                   case None => noHint(FeedbackEntity.SystemEntity, info)
                 }
               }

@@ -135,7 +135,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
       assertEquals(result.forState, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries): ProgrammingState)
       assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(
-        German -> "1. What does sum return when a is smaller than b?"))), "identifier backticks are removed")
+        German -> "What does sum return when a is smaller than b?"))), "identifier backticks are removed")
       val accepted = ujson.read(result.additionalInformation.get.completeHistory.messages.head.text)
       assertEquals(accepted("hints")(0)("evidenceIds").arr.map(_.str).toList, List("source-3", "task"))
     }
@@ -181,7 +181,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       val checks = backend.prompts.head("checks").arr.toList
       assertEquals(checks, List(ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "incorrect")))
       assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(
-        English -> "1. Which result does check one report for this method?"))))
+        English -> "Which result does check one report for this method?"))))
     }
   }
 
@@ -305,7 +305,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     element.hint(context(backend, language = English)).map { result =>
       assertEquals(backend.prompts.head("checks")(0)("feedback").str, "The result was negative.")
       assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(
-        LanguageMap.mapBasedLanguageMap(Map(English -> "1. Trace the two arguments through the return expression."))))
+        LanguageMap.mapBasedLanguageMap(Map(English -> "Trace the two arguments through the return expression."))))
     }
   }
 
@@ -324,7 +324,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a reply with several grounded observations displays and saves only its first hint") {
     val backend = new LlmBackend(hints("Look at the first line." -> "source-1", "Trace the return." -> "source-3", "Read the task again." -> "task"))
     exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)).hint(context(backend)).map { result =>
-      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(German -> "1. Look at the first line."))))
+      assertEquals(result.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(German -> "Look at the first line."))))
       val saved = ujson.read(result.additionalInformation.get.completeHistory.messages.head.text)
       assertEquals(saved("hints").arr.map(_("text").str).toList, List("Look at the first line."))
     }

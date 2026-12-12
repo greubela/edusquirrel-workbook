@@ -27,7 +27,13 @@ final class GradingReporter private (
 
 object GradingReporter {
   final case class Report(grading: GradingSummary, scaffolding: ScaffoldingReport, interacted: Boolean, checks: CheckReport) {
+    /** Answered, and every authored test of the current answer passed ([[GradingSummary.finished]]). */
     def finished: Boolean = grading.finished(interacted)
+
+    /** Check is offered for a changed answer that has no result yet: not for the starting answer, not while grading
+      * runs and not once every test has a result for it (until the answer changes). Failed runs may be retried.
+      */
+    def gradingRequestable: Boolean = interacted && !grading.pending && (grading.notRequested > 0 || grading.errors > 0)
   }
 
   /** Capture F here; views receive format-independent summaries without casts. */

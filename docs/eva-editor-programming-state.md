@@ -34,8 +34,9 @@ Answer kinds and what converts to them: [states](programming-conversions.md#stat
 **Language tabs.** `EvaConversionController` has the page's analysis worker analyse the answer as a forced commit
 writes it (`CommitPreview.written`, `ProgramAnalyzer.conversionStatusOf`,
 [conversion analysis](programming-conversions.md#conversion-analysis)); a newer answer supersedes a pending analysis.
-While analysing, the other tabs are disabled (`aria-disabled`). A blocked language stays disabled with its reason; one
-converting with changes shows a warning icon listing each change with definition, line and quoted code
+While analysing, the other tabs are disabled (`aria-disabled`) and show an hourglass. A blocked language stays disabled
+with its reason and a sign in the error colour (`HtmlTabbedElement.Availability`); one converting with changes shows a
+warning icon listing each change with definition, line and quoted code
 (`EvaConversionTexts.availability`, `Analysed.code`), e.g.
 `Main.main(String[]), line 4: n++; – An increment i++ becomes i = i + 1.` Without a worker tabs are available and a
 switch reports its own failure.

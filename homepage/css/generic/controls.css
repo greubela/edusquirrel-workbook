@@ -95,6 +95,11 @@
     color: var(--editor-warning-ink, currentColor);
 }
 
+/* A tab that cannot be selected keeps a sign in the error colour, so the greyed tab visibly has a reason (its tooltip). */
+.html-tabs__list[role] .html-tabs__blocked {
+    color: var(--color-accent-error);
+}
+
 /* Tabs are folder tabs: the selected one takes the panel's surface, joins the panel below it and is underlined. */
 .html-tabs__list[role] :is(button, button:hover, button:focus) {
     margin-bottom: -1px;

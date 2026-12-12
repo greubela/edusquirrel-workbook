@@ -10,8 +10,10 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeRepeatNr, BeWhil
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.tree.BeExpressionReference
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
-import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeScope}
+import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataType, BeScope}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
@@ -29,6 +31,11 @@ enum ProgramStructureRequirement derives ReadWriter {
   case OnlyCommands(commands: Seq[String])
   @upickle.implicits.key("DefinesFunction")
   case DefinesFunction(name: String, parameters: Seq[String] = Seq.empty)
+  /** The function `name` (e.g. the program's `main`) is defined as in `reference`, usually the exercise's starting
+    * program: its parameters and body are the same `BeExpression`, whatever language either is written in.
+    */
+  @upickle.implicits.key("FunctionUnchanged")
+  case FunctionUnchanged(name: String, reference: ProgrammingState)
 }
 
 case class ProgramStructureGrader(
@@ -72,6 +79,18 @@ case class ProgramStructureGrader(
     }
   }
 
+  /** The definitions of the function `name` in `expression`, its entry function included, as parameters and body. The
+    * body is compared as its persisted `BeExpression` (data types hold functions, which case-class equality compares by
+    * identity).
+    */
+  private def definitionsNamed(expression: BeExpression, name: String): Seq[(Seq[String], String)] =
+    nodesOf(expression).collect {
+      case function: BeDefineFunction if !BeProgram.isUnusedCode(function) &&
+          (function.universalName == name || SnapExpressionSupport.pythonNameOf(function) == name) =>
+        (function.inputs.map(_.name.universalInterpretation()),
+          upickle.default.write[BeExpression](ProgramStructureGrader.callsBySignature(function.body)))
+    }
+
   private def satisfies(expression: BeExpression): Boolean = {
     val nodes = nodesOf(expression)
     val entry = expression match {
@@ -88,10 +107,36 @@ case class ProgramStructureGrader(
       case ProgramStructureRequirement.NoFunctions => functionSignatures(nodes, entry).isEmpty
       case ProgramStructureRequirement.DefinesFunction(name, parameters) =>
         functionSignatures(nodes, entry).exists((actual, inputs) => actual == name && parameters.forall(inputs.contains))
+      case ProgramStructureRequirement.FunctionUnchanged(name, reference) =>
+        val expected = definitionsNamed(reference.toBeExpression.expression, name)
+        require(expected.nonEmpty, s"The reference program does not define $name.")
+        definitionsNamed(expression, name) == expected
     }
   }
 }
 
 object ProgramStructureGrader {
+  /** `expression` with every call's target reduced to its signature (name, kind, owning class name, number of
+    * parameters, whose types are inferred from the called body): a call names its function, so a body compares equal
+    * whatever the called functions contain and whether they are defined before or after it.
+    */
+  private[programmingExerciseTurtle] def callsBySignature(expression: BeExpression): BeExpression =
+    BeExpression.rewritten(expression) { case call: BeFunctionCall =>
+      val definition = call.funcDef
+      val parameters = definition.inputs.zipWithIndex.map((parameter, index) =>
+        parameter.copy(name = BeEntityName.fromUniversalNameInParts(s"arg$index"), variableType = BeDataType.AnyType, initValue = None))
+      val signature = definition.copy(inputs = parameters, outputs = None, body = BeExpression.pass,
+        functionTypeInfo = definition.functionTypeInfo.copy(isMethodInClass = definition.functionTypeInfo.isMethodInClass
+          .map(owner => owner.copy(attributes = Nil, methods = Nil, staticAttributes = Nil))))
+      val target = call.target match {
+        case BeCallTarget.Function(_) => BeCallTarget.Function(signature)
+        case BeCallTarget.StaticMethod(_) => BeCallTarget.StaticMethod(signature)
+        case BeCallTarget.Constructor(_) => BeCallTarget.Constructor(signature)
+        case BeCallTarget.InstanceMethod(instance, _) => BeCallTarget.InstanceMethod(callsBySignature(instance), signature)
+      }
+      BeFunctionCall(target, definition.inputs.zip(parameters).flatMap((parameter, positional) =>
+        call.parameterValueMap.get(parameter).map(value => positional -> callsBySignature(value))).toMap)
+    }
+
   lazy val codec: WorkbookInteractionGrader.Codec[ProgramStructureGrader] = WorkbookInteractionGrader.codec("ProgramStructureGrader")
 }

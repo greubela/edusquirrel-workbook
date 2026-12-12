@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import it.evadid.facades.Snap.*
-import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.SnapExtraPrimitives
+import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.{SnapExtraPrimitives, SnapHyperZipDefinition}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages
 import org.scalajs.dom.html.Canvas
@@ -72,6 +72,13 @@ private[SnapEditor] object SnapProjectRuntime:
     * `populateCustomBlocks` runs before `initBlocks` on the next rawOpen, so
     * definition bodies load as Undefined! unless we restore the dictionary first.
     */
+  /** Our additions to Snap's primitive table, installed before a new IDE builds it (its `IDE_Morph.init` rebuilds the
+    * table, so a fresh IDE needs no [[restorePrimitiveBlockDictionary]] before it opens a project).
+    */
+  def installPrimitiveTableAdditions(): Unit =
+    SnapHyperZipDefinition.install()
+    SnapExtraPrimitives.install()
+
   def restorePrimitiveBlockDictionary(): Unit =
     try
       spriteMorphPrototype.applyDynamic("initBlocks")()

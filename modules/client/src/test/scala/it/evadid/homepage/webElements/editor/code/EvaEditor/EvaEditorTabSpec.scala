@@ -42,7 +42,7 @@ class EvaEditorTabSpec extends FunSuite {
     assertEquals(tabs.map(_.language), List(SnapLanguage, Python, Java, EvaLanguage))
     val labels = EvaEditorLabels.fromContent(id => Val(if id.entryKey == "blockeditor-tab" then "Blocks" else "_"))
     val binding = EvaEditorTab.Binding(com.raquo.laminar.api.L.Var(ProgrammingState.fromRaw("", Python)),
-      com.raquo.laminar.api.L.Var(FractionalCodeEditorConfig.Default), com.raquo.laminar.api.L.Var(it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig.Testing), EvaTestContext(labels))
+      com.raquo.laminar.api.L.Var(FractionalCodeEditorConfig.Default), EvaTestContext(labels))
     assertEquals(tabs.map(tab => current(tab.caption(binding))), List("Snap!", "Python", "Java", "Blocks"))
   }
 }
