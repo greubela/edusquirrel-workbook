@@ -65,6 +65,6 @@ object HtmlButtonElement {
 
   /** A rounded button labelled with the text of `contentId`. */
   def withTextLabel(fullInfo: FullInfo, contentId: LanguageMapContentId, onAction: MouseEvent => Any = _ => (),
-      state: Signal[ButtonState[Nothing]] = Val(ButtonState())): HtmlButtonElement =
-    withLabel(fullInfo.signals.textSignal(contentId), onAction, state, cls := "button-labeled")
+      state: Signal[ButtonState[Nothing]] = Val(ButtonState()), modifiers: Modifier[Button]*): HtmlButtonElement =
+    withLabel(fullInfo.signals.textSignal(contentId), onAction, state, (cls := "button-labeled") +: modifiers*)
 }
