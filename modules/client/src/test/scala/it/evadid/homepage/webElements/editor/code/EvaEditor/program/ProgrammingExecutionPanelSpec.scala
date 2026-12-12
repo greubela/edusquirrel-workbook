@@ -39,7 +39,7 @@ import scala.scalajs.js
   */
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("unavailable"), Val("download"),
+  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
     Val("executed:"), Val("drafts left:"))
   private val usage = UsageContext("program", "workbook", "student")
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
@@ -103,12 +103,14 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def stop(root: dom.Element) = button(root, "stop")
   private def text(root: dom.Element, selector: String) = root.querySelector(selector).textContent
   private def log(root: dom.Element) = text(root, "[role=log]")
+  /** The status without the executed main method. */
+  private def state(root: dom.Element) = text(root, ".programming-execution__state")
 
   Seq[ProgrammingState](
     ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java, KnownDependencies.libraries),
     ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python, KnownDependencies.libraries)
   ).foreach { program =>
-    test(s"${program.associatedLanguage} runs as a recorded trace annotation with exact console newlines") {
+    test(s"${program.associatedLanguage} runs as a recorded trace annotation with exact console newlines; Run on the unchanged program says it shows that run again") {
       val fixture = Fixture(program)
       val panel = fixture.panel()
       val close = mount(panel)
@@ -121,7 +123,15 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
         val events = fixture.history.annotationEvents
         assertEquals(events.count(_.isInstanceOf[AnnotationRequestedEvent[?]]), 1)
         assertEquals(fixture.history.completedAnnotation(ProgramTraceFormat, program).map(_.status), Some(AnnotationStatus.Completed))
+        assertEquals(state(panel.ref), "finished")
         eventually(fixture.runWorkers.created.forall(_.terminated), "the run's worker is released")
+      }.flatMap { _ =>
+        run(panel.ref).click()
+        eventually(state(panel.ref) == "unchanged: finished", panel.ref.textContent)
+      }.map { _ =>
+        assertEquals(log(panel.ref), "hello\n\n")
+        assertEquals((fixture.requests.now().size, fixture.history.annotationEvents.count(_.isInstanceOf[AnnotationRequestedEvent[?]])), (1, 1),
+          "the unchanged program's recorded run answers")
       }.andThen(_ => close())
     }
   }
@@ -222,7 +232,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       close()
       val again = fixture.panel()
       val closeAgain = mount(again)
-      eventually(log(again.ref) == "old\nend\n", "a new panel shows the recorded trace").andThen(_ => closeAgain())
+      eventually(log(again.ref) == "old\nend\n", "a new panel shows the recorded trace").flatMap { _ =>
+        fixture.setAnswer(ProgrammingState.fromRaw("x = 1\n", Python))
+        eventually(state(again.ref) == "finished silently", "a run without output says so: " + again.ref.textContent)
+      }.andThen(_ => closeAgain())
     }
   }
 
