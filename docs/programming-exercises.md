@@ -54,6 +54,15 @@ val task = ProgrammingExercise(
 )
 ```
 
+A structure check can require that a given function keeps the starting program's definition, e.g. that students
+leave `main` unchanged; it compares parameters and body as `BeExpression`, so it holds in every language and calls
+count by the called function's name:
+
+```scala
+ProgramStructureGrader(ProgramStructureRequirement.FunctionUnchanged("main", javaProgram), "main-unchanged",
+  LanguageMapContentId("myWorkbook/mainUnchanged"))
+```
+
 Every exercise adds the same required permission check and any configured usage limits.
 Hints retain the authored task checks and usage checks as evidence; palette-permission
 diagnostics alone do not establish completion and are excluded from the hint criteria.
