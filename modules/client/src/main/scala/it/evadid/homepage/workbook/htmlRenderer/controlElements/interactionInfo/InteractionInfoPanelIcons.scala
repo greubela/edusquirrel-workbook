@@ -61,7 +61,7 @@ object InteractionInfoPanelIcons {
       case Passed => Seq(circle, svg.path(svg.d := "m8 12.5 2.7 2.7L16 9.8"))
       case Partial => Seq(circle, svg.path(svg.d := "M12 3a9 9 0 0 1 0 18Z", svg.fill := "currentColor", svg.stroke := "none"))
       case Failed => Seq(circle, svg.path(svg.d := "m9 9 6 6m0-6-6 6"))
-      case Pending => Seq(svg.path(svg.d := "M12 3a9 9 0 1 0 9 9", svg.cls := "feedback-icon-spin"))
+      case Pending => Seq(svg.path(svg.d := "M12 3a9 9 0 1 0 9 9"))
       case Error => Seq(svg.path(svg.d := "M10.3 4.2 2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"),
         svg.path(svg.d := "M12 9.5v4m0 3.2v.1"))
       case NotRun => Seq(svg.circle(svg.cx := "12", svg.cy := "12", svg.r := "9", svg.strokeDashArray := "2.6 2.9"))
