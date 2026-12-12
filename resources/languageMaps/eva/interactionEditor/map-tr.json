@@ -34,6 +34,7 @@
   "BlockEditor-Library": "Bloklar",
   "BlockEditor-LibraryHint": "Bir bloğu programa sürükle. Kaldırmak için bir program bloğunu buraya geri sürükle.",
   "BlockEditor-Program": "Program",
+  "BlockEditor-MainProgram": "Ana program",
   "BlockEditor-Placeholders": "Yer tutucuları göster",
   "BlockEditor-ControlFlow": "Kontrol akışı",
   "BlockEditor-FlowHidden": "Kontrol akışını gizle",

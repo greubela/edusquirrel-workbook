@@ -135,6 +135,7 @@
   "BlockEditor-Library": "Blocs",
   "BlockEditor-LibraryHint": "Fais glisser un bloc dans le programme. Ramène un bloc du programme ici pour le supprimer.",
   "BlockEditor-Program": "Programme",
+  "BlockEditor-MainProgram": "Programme principal",
   "BlockEditor-Placeholders": "Afficher les emplacements",
   "BlockEditor-ControlFlow": "Flux de contrôle",
   "BlockEditor-FlowHidden": "Masquer le flux de contrôle",
