@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, 
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement
-import it.evadid.homepage.webElements.editor.code.SnapEditor.{SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
+import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeMirrorDisplay, StatementPicking}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.text.ProgramEntryPoint
@@ -92,13 +92,14 @@ object CodeView {
     * a single language has no tabs.
     * The tab of the shown language is selected; its view is created once per language, so edits update it in place.
     * Code follows the workbook's light style. Where `picking` gives a [[StatementPicking]] for a language, the reader
-    * chooses statements of its source by clicking them.
+    * chooses statements of its source by clicking them; with `blockPicking`, Snap's blocks and the custom blocks'
+    * definitions are shown and chosen by clicking them ([[SnapBlockPicker]]).
     */
   def apply(shown: Signal[Option[Shown]], languages: Signal[Seq[ProgrammingLanguage]], choice: Var[ProgrammingLanguage],
             label: Signal[String], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
-            picking: ProgrammingLanguage => Option[StatementPicking] = _ => None): Element = {
+            picking: ProgrammingLanguage => Option[StatementPicking] = _ => None, blockPicking: Option[BlockPicking] = None): Element = {
     val tabs = HtmlTabbedElement[Panel, LanguageTab](languages.map(_.map(LanguageTab(_))),
-      Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, snapConfig, picking),
+      Panel(shown.map(_.getOrElse(Shown.Source(Python, ""))), humanLanguage, snapConfig, picking, blockPicking),
       shown.map(_.map(value => LanguageTab(value.language))), tab => choice.set(tab.language), label)
     div(cls := "code-view editor-appearance", dataAttr("editor-theme") := "light",
       tabs.tabListIfChoice,
@@ -107,14 +108,18 @@ object CodeView {
 
   /** What every tab of a code view shows: the current program, in the tab's language once it is converted. */
   private final case class Panel(shown: Signal[Shown], humanLanguage: Signal[HumanLanguage], snapConfig: SnapCodeEditorConfig,
-      picking: ProgrammingLanguage => Option[StatementPicking])
+      picking: ProgrammingLanguage => Option[StatementPicking], blockPicking: Option[BlockPicking])
 
   private final case class LanguageTab(language: ProgrammingLanguage) extends ProgrammingLanguageTab[Panel] {
     override def content(panel: Panel): HtmlAppElement =
-      if language == SnapLanguage then SnapPreviewEditor(panel.shown.map {
-        case Shown.Blocks(state) => state
-        case Shown.Source(language, code) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)
-      }, panel.snapConfig, SnapMorphicSession(), panel.humanLanguage)
+      if language == SnapLanguage then {
+        val state = panel.shown.map {
+          case Shown.Blocks(state) => state
+          case Shown.Source(language, code) => ProgrammingStateConverter.readState(code, language).toOption.getOrElse(ProgrammingStateSnapStructured.empty)
+        }
+        panel.blockPicking.fold[HtmlAppElement](SnapPreviewEditor(state, panel.snapConfig, SnapMorphicSession(), panel.humanLanguage))(picking =>
+          SnapBlockPicker(state.map(current => Try(current.toSnapXml).getOrElse("")), picking, panel.snapConfig, panel.humanLanguage))
+      }
       else CodeMirrorDisplay(panel.shown.map {
         case Shown.Source(_, code) => code
         case Shown.Blocks(_) => ""

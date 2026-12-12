@@ -9,8 +9,8 @@ import java.time.Instant
 import scala.concurrent.Future
 
 /** Checks on request whether the chosen statement is the one whose call drew `program`'s line `lineIndex`, in the
-  * language it was chosen in ([[WrittenStatements.drawing]]): the innermost drawing command (e.g. `forward(100)`), not a
-  * loop or a call of a function around it. No choice, or a choice in a language the program cannot be written in, is
+  * language it was chosen in ([[WrittenStatements.drawing]]): the innermost drawing command (e.g. `forward(100)` or its
+  * block), not a loop or a call of a function around it. No choice, or a choice in a language the program cannot be written in, is
   * incorrect.
   */
 final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
@@ -25,7 +25,7 @@ final case class FindLineGrader(program: ProgrammingState, lineIndex: Int)
 
   /** Whether `answer` chose the statement that drew the line. */
   def isCorrect(answer: FindLineAnswer): Boolean = answer.chosen.exists { chosen =>
-    WrittenStatements.of(program, chosen.language).toOption.flatMap(_.drawing(lineIndex)).exists(_.startLine == chosen.line)
+    WrittenStatements.of(program, chosen.language).toOption.flatMap(_.drawing(lineIndex)).contains(chosen.place)
   }
 
   override protected def handleGrading(answer: FindLineAnswer, context: ExecutionContextInformation): Future[GradingResult[FindLineAnswer, Unit]] =

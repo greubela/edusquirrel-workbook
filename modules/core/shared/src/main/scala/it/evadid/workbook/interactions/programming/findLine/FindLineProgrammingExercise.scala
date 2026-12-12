@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming.findLine
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
@@ -10,15 +10,15 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 /** A comprehension task: `program`'s drawing is shown with its line `lineIndex` (0-based, in drawing order,
   * [[TurtleGraphic.renderLines]]) highlighted, and the student clicks the statement of the read-only program that draws
-  * it, in any of `languages` (text languages; the first is shown unless the workbook's language is one of them). The
+  * it, in any of `languages` (Snap, Python or Java; the first is shown unless the workbook's language is one of them). The
   * answer is the chosen statement ([[FindLineAnswer]]); [[FindLineGrader]] checks it on request. The task text stands
   * before it in the workbook.
   */
 final case class FindLineProgrammingExercise(override val elementId: String, program: ProgrammingState, lineIndex: Int,
-    languages: Seq[ProgrammingLanguage] = FindLineProgrammingExercise.textLanguages)
+    languages: Seq[ProgrammingLanguage] = FindLineProgrammingExercise.supportedLanguages)
     extends WorkbookInteractionElement[FindLineInteractionFormat.type] {
-  require(languages.nonEmpty && languages.forall(FindLineProgrammingExercise.textLanguages.contains),
-    "Statements are chosen in Python or Java")
+  require(languages.nonEmpty && languages.forall(FindLineProgrammingExercise.supportedLanguages.contains),
+    "Statements are chosen in Snap, Python or Java")
   require(lineIndex >= 0, "The highlighted line is one the program draws")
 
   override val associatedFactory = FindLineProgrammingExercise.factory
@@ -30,13 +30,13 @@ final case class FindLineProgrammingExercise(override val elementId: String, pro
   lazy val drawing: TurtleGraphic = program.toBeExpression.turtleGraphic
 
   override def validateState(state: FindLineAnswer): Unit =
-    require(state.chosen.forall(chosen => languages.contains(chosen.language) && chosen.line >= 1),
+    require(state.chosen.forall(chosen => languages.contains(chosen.language) && chosen.place >= 1),
       "Stored choice does not belong to this exercise")
 }
 
 object FindLineProgrammingExercise {
-  /** The languages whose lines can be clicked; Snap blocks are not yet. */
-  val textLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java)
+  /** The languages whose statements can be clicked: Snap's blocks, Python's and Java's lines. */
+  val supportedLanguages: Seq[ProgrammingLanguage] = Seq(SnapLanguage, Python, Java)
 
   val factory: SimpleWorkbookElementFactory[FindLineProgrammingExercise] = new SimpleWorkbookElementFactory[FindLineProgrammingExercise] {
     override protected val constructorFieldOrder = List("elementId", "program", "lineIndex", "languages")

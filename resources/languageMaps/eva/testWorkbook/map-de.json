@@ -6,7 +6,7 @@
   "sec1Instr3": {"markdown": "ProgrammingExercise (regular Eva Editor)"},
   "sec1Instr4": {"markdown": "ProgrammingExerciseFullJava (Ultrich Dev)"},
   "findLineCont": "Verständnis: die Anweisung finden, die eine Linie zeichnet",
-  "findLineInstr": {"markdown": "Welche Anweisung zeichnet die **hervorgehobene Linie** der Zeichnung? Zeige auf die Zeilen des Programms und klicke die Anweisung an. Prüfe dann deine Wahl. Du kannst zwischen Python und Java wechseln."},
+  "findLineInstr": {"markdown": "Welche Anweisung zeichnet die **hervorgehobene Linie** der Zeichnung? Zeige auf die Blöcke oder Zeilen des Programms und klicke die Anweisung an. Prüfe dann deine Wahl. Du kannst zwischen Snap!, Python und Java wechseln."},
   "sec2": "Anzeige",
   "sec2cont1": "Elemente mit Überschrift",
   "sec2cont1goalTitle": "Ziel (Titel)",
