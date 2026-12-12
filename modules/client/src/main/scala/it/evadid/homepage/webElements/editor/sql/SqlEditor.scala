@@ -7,6 +7,7 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.SqlEditorCommands
 import it.evadid.distribution.commandTypes.SqlEditorCommands.*
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.language.AppLanguage.SQL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.util.logging.Logger
@@ -164,9 +165,10 @@ final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: S
         button(typ := "button", role := "tab", aria.selected <-- blockMode.signal, "SQL blocks",
           onClick --> (_ => blockMode.set(true)))
       ),
-      button(typ := "button", "Run", disabled <-- busy.signal.combineWith(state.signal).map { case (running, sql) => running || sql.trim.isEmpty },
-        onClick --> (_ => request(true))),
-      button(typ := "button", "Check connection", disabled <-- busy.signal, onClick --> (_ => request(false)))
+      HtmlButtonElement.withLabel(Val("Run"), _ => request(true), busy.signal.combineWith(state.signal)
+        .map((running, sql) => ButtonState(enabled = !running && sql.trim.nonEmpty))).getDomElement(),
+      HtmlButtonElement.withLabel(Val("Check connection"), _ => request(false), busy.signal.map(running => ButtonState(enabled = !running)))
+        .getDomElement()
     ),
     p(role := "status", aria.live := "polite",
       cls <-- connectionKind.signal.map(kind => s"sql-editor__connection sql-editor__connection--$kind"),
