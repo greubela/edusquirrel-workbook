@@ -56,14 +56,14 @@ object FeedbackPanels {
 
   /**
    * Overview of a graded exercise: the status line and results stay hidden until the reader opens them
-   * with the details toggle; arriving results never expand them.
+   * with the details toggle or asks for a grading with Check; arriving results never expand them on their own.
    */
   private def collapsedOverview[F <: InteractionFormat](view: InteractionFeedbackView[F]): Seq[Element] = {
     val details = Collapsible(initiallyExpanded = false)
     val toggle = details.toggle(cls := "feedback-action feedback-details-toggle",
       span(cls := "feedback-button-label", child.text <-- LabelSelection(details.expanded,
         Seq(WorkbookLabel.FeedbackPanel("DetailsHide"), WorkbookLabel.FeedbackPanel("DetailsShow")), view.label)(open => Some(if open then WorkbookLabel.FeedbackPanel("DetailsHide") else WorkbookLabel.FeedbackPanel("DetailsShow")))))
-    Seq(div(cls := barCss, actions(view, Some(toggle))),
+    Seq(div(cls := barCss, actions(view, Some(toggle), () => details.set(true))),
       details.body(cls := "feedback-details", statusLine(view), gradingCard(view, Placement.Overview))) ++
       hintCard(view, Placement.Overview).toSeq
   }
@@ -74,19 +74,20 @@ object FeedbackPanels {
   private def toneIcon(value: Signal[Tone]): Element =
     span(cls := "feedback-icon-slot", child <-- value.distinct.map(t => createFeedbackIcon(t.icon)))
 
-  /** Request buttons, optionally followed by the overview's details toggle. */
-  private def actions[F <: InteractionFormat](view: InteractionFeedbackView[F], toggle: Option[Element]): Element =
+  /** Request buttons, optionally followed by the overview's details toggle; `onGrading` runs when Check is clicked. */
+  private def actions[F <: InteractionFormat](view: InteractionFeedbackView[F], toggle: Option[Element],
+      onGrading: () => Unit = () => ()): Element =
     div(cls := "feedback-actions",
-      Option.when(view.interaction.gradingElements.nonEmpty)(gradingButton(view)),
+      Option.when(view.interaction.gradingElements.nonEmpty)(gradingButton(view, onGrading)),
       Option.when(view.interaction.scaffoldingElement.nonEmpty)(hintButton(view)),
       toggle)
 
-  private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element =
+  private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element =
       button(typ := "button", cls := "feedback-action feedback-action--primary",
         title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
         createFeedbackIcon(FeedbackIcon.Check), span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest"))),
         disabled <-- view.gradingRequestable.combineWith(view.disabled).map((requestable, disabled) => disabled || !requestable),
-        onClick --> (_ => view.requestGrading()))
+        onClick --> { _ => onGrading(); view.requestGrading() })
 
   private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
         val status = view.scaffolding.map(_.status).distinct
