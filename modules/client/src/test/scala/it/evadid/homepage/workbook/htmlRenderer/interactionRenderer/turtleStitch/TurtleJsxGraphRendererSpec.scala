@@ -187,12 +187,12 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
   private def graphic(commands: List[TurtleCommand[Double]]): TurtleGraphic =
     TurtleGraphic.TurtleGraphicProgram(commands)
 
-  test("task policies distinguish segmentation, pen-up routes and geometric coverage") {
+  test("task policies distinguish repetition, pen-up routes and geometric coverage") {
     import TurtleDrawingPolicy.*
     val target = graphic(List(command("forward", 10)))
     val cases = List(
       (List(command("forward", 10)), List(true, true, true)),
-      (List(command("forward", 5), command("forward", 5)), List(false, false, true)),
+      (List(command("forward", 5), command("forward", 5)), List(true, true, true)),
       (List(command("forward", 10), command("backward", 10)), List(false, false, true)),
       (List(command("penup"), command("forward", 10)), List(false, false, false)),
       (List(command("penup"), command("goto", 0, 0.1), command("pendown"), command("forward", 10)), List(false, false, true)),
@@ -248,7 +248,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
     intercept[IllegalArgumentException](TurtleDrawingGrading.validateDrawing(List(command("arc", 2, 1e9))))
   }
 
-  test("coverage grading accepts subdivision and repeated drawing without changing legacy matching") {
+  test("coverage grading accepts subdivision and repeated drawing; strict matching reports repetitions") {
     val expected = graphic(List(command("forward", 10)))
     val split = List(command("forward", 5), command("forward", 5))
     val repeated = List(command("forward", 10), command("backward", 10), command("forward", 10))
@@ -260,7 +260,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
       assertEquals(scene.lines.map(_.jump), List(false))
     }
     assertEquals(TurtleJsxGraphRenderer.buildScene(split, expected).lines.map(_.result),
-      List(LineResult.Unexpected, LineResult.Unexpected, LineResult.Missing))
+      List(LineResult.Correct, LineResult.Correct))
     assertEquals(TurtleJsxGraphRenderer.buildScene(repeated, expected).lines.map(_.result),
       List(LineResult.Correct, LineResult.Duplicate, LineResult.Duplicate))
   }
