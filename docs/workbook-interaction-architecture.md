@@ -145,7 +145,10 @@ Feedback views derive everything from the history; nothing is stored separately:
 - [`WorkbookJumpRail`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/WorkbookJumpRail.scala),
   fixed at the page's left edge, lists the current section's `exerciseContainers` and jumps to the first
   interaction in `Workbook.interactionsInReadingOrder` whose report is not `finished` (answered, and all authored
-  tests passed), switching section if needed. Renderers mark jump targets with `data-element-id`.
+  tests passed), switching section if needed. Its arrow buttons, and Alt+↑/Alt+↓ outside fields, editors and dialogs,
+  step to the previous or following interaction in that order; the current one is the last jump's target while the
+  page stays on that jump's way, else the last whose top has passed the line below the header. Renderers mark jump
+  targets with `data-element-id`.
 
 ```scala
 val reporters = fullInfo.reporters.reportersFor(exercise)

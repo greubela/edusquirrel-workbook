@@ -5,6 +5,8 @@
   "JumpRail-Navigation": "Navegación de ejercicios",
   "JumpRail-ToExercise": "Ir a un ejercicio de esta sección",
   "JumpRail-NoExercises": "Esta sección no tiene ejercicios.",
+  "JumpRail-ToPreviousTask": "Ir al ejercicio anterior",
+  "JumpRail-ToNextTask": "Ir al ejercicio siguiente",
   "JumpRail-ToNextOpen": "Ir al siguiente ejercicio sin terminar",
   "JumpRail-AllFinished": "Todos los ejercicios están terminados",
   "UserMenu-ResetAllData": "Restablecer todas las respuestas",

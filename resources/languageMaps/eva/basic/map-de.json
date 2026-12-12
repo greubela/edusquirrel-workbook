@@ -7,6 +7,8 @@
   "JumpRail-Navigation": "Aufgabennavigation",
   "JumpRail-ToExercise": "Zu einer Aufgabe dieses Abschnitts springen",
   "JumpRail-NoExercises": "Dieser Abschnitt enthält keine Aufgaben.",
+  "JumpRail-ToPreviousTask": "Zur vorherigen Aufgabe",
+  "JumpRail-ToNextTask": "Zur nächsten Aufgabe",
   "JumpRail-ToNextOpen": "Zur nächsten offenen Aufgabe",
   "JumpRail-AllFinished": "Alle Aufgaben sind erledigt",
   "UserMenu-DownloadEverything": "Fortschritt herunterladen",
