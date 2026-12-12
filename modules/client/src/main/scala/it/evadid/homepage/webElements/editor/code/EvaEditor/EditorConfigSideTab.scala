@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.HtmlAppElement
 
 /** Eva's settings beside the editor: those of the selected language editor ([[EvaConfigControls]]), such as the
-  * class diagram's private members or the parts of Snap's IDE, as radio buttons.
+  * class diagram's private members, as radio buttons. The Snap editor has none: it shows what editing the program needs.
   */
 final class EditorConfigSideTab(selectedEditor: Signal[Option[HtmlAppElement]], labels: EvaEditorLabels) extends EvaSideTab {
   override val tabKey: String = "eva-config"
