@@ -27,5 +27,6 @@
   "GradingStatus-Pending": "Tamamlanmadı",
   "GradingStatus-ExecutionError": "Çalıştırma hatası",
   "GradingStatus-NotRequested": "İstenmedi",
-  "ScaffoldingStatus-Ready": "Hazır"
+  "ScaffoldingStatus-Ready": "Hazır",
+  "LanguageFlags-PartlyTranslated": {"template": "Kısmen çevrildi (%_)"}
 }
