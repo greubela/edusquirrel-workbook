@@ -14,9 +14,8 @@ deployment/deploy.sh --only=client -- --dry-run
 deployment/deploy.sh --database=setup      # create the schema (asks before re-creating tables)
 ```
 
-Every run is also logged to ignored `tmp/work/deployment/logs/`. On Windows, run it in Git Bash,
-or from PowerShell through Git's bash (a plain `.\deployment\deploy.sh` opens a separate window, so `>`
-captures nothing); a window opened just for the script stays open until Enter is pressed:
+Every run is also logged to ignored `tmp/work/deployment/logs/`. On Windows, run it in Git Bash or from PowerShell
+through Git's bash (a plain `.\deployment\deploy.sh` opens a separate window that captures no output):
 
 ```powershell
 & "$env:ProgramFiles\Git\bin\bash.exe" deployment/deploy.sh
@@ -125,27 +124,19 @@ browsers revalidate them on every load: a cached client never runs with an outda
 files, `node_modules` and `artifacts/history/` are never uploaded; the server receives only
 `artifacts/newest/server.jar`.
 
-Worksheets kept in other repositories are Git submodules under `resources/programs/` (for example
-`20260223MaxDrostePrimm`), linked relatively like any resource. The script and the Pages build first check them out
-at the newest revision of their default branch with [update-submodules.sh](../tools/dev/update-submodules.sh) (a
-deployment without them would delete them from the webspace), so the site publishes their current state at every
-build; the revisions recorded here do not matter and Git ignores them (`ignore = all`). The PRIMM repository's own
-`index.htm` loads only its Python course; both then build its example worksheets (Caesar, grades) as `examples.htm`
-beside it with [primm-examples.mjs](../tools/dev/primm-examples.mjs), an untracked output. A new revision there
-goes online with the next build (a push to `main` or a manual run of the workflow).
+Worksheets kept in other repositories are Git submodules under `resources/programs/` (e.g. `20260223MaxDrostePrimm`).
+The script and the Pages build check out the newest revision of their default branch first
+([update-submodules.sh](../tools/dev/update-submodules.sh); without them a deployment would delete them from the
+webspace), so every build publishes their current state and the recorded revisions do not matter (`ignore = all`). Both
+also build PRIMM's example worksheets as an untracked `examples.htm` ([primm-examples.mjs](../tools/dev/primm-examples.mjs)),
+since its `index.htm` loads only the Python course.
 
-[webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with the
-[basic-ftp](https://www.npmjs.com/package/basic-ftp) dev dependency, using Node's own TLS:
-curl for Windows (Schannel only) made Lima-City's server abort transfers with `451`, and it
-opened non-ASCII paths in the ANSI code page. The connection comes from the environment
-(`CLIENT_FTP_*` from `local.env`), never from command-line arguments.
-
-It compares SHA-256 hashes with `.deploy-manifest.sha256`, the manifest of the last deployment
-stored on the webspace: only changed files are uploaded, in batches of 500 whose progress is
-recorded so a rerun resumes. Every upload is checked by remote file size, because FTP servers
-can confirm transfers they stored incompletely. Transient failures (`4xx` replies, lost
-connections) are retried with reconnects and growing pauses; permanent ones (`5xx`) stop the
-step. Only files that earlier deployments uploaded are deleted. Other webspace content is untouched.
+[webspace-sync.mjs](../deployment/client/webspace-sync.mjs) uploads over FTPS with
+[basic-ftp](https://www.npmjs.com/package/basic-ftp) and Node's TLS (curl for Windows broke transfers and non-ASCII
+paths), with the connection from `CLIENT_FTP_*` in `local.env`, never from arguments. It uploads only files whose SHA-256
+differs from the webspace's `.deploy-manifest.sha256`, in batches whose progress a rerun resumes, and checks each upload
+by remote size (FTP servers confirm incomplete transfers). `4xx` replies and lost connections are retried with
+reconnects, `5xx` stop the step. It deletes only files earlier deployments uploaded.
 
 The first deployment has no manifest and uploads everything (about 300 MB). If large parts are
 already current on the webspace, mark them with `--trust resources/workbookpdfs` (repeatable);

@@ -29,16 +29,6 @@ extracts, logs and captures in ignored `tmp/work/<subject>/`; use `integration/`
 for cross-workbook checks and `tooling/` for temporary dependencies. Published
 teaching assets remain in `resources/`. Site assembly excludes `tmp/`.
 
-The [browser startup loading guide](docs/browser-startup-loading.md) describes the typed dependency facades, startup ownership, and nonblocking rendering, runtime preheating and client configuration.
-
-The [worker execution backend](docs/worker-execution-backend.md) documents background command execution, the shared transport protocol and the worker client in `HomepageDefaults`.
-
-The [authentication guide](docs/authentication.md) describes registration, email/token login, failure diagnosis and regression checks.
-
-The [backend server guide](docs/backend-server.md) describes the server packages, configuration, command access rules and SQL contracts.
-
-The [database guide](docs/database/README.md) links the authoritative SQL setup script and explains schema inspection, history formats and proxy-aware logging. The [interaction-history guide](docs/database/interaction-history.md) describes storage behavior. The [interaction-format guide](docs/interaction-format.md) describes the singleton formats, typed event histories and transport envelope.
-
 ### Choosing a location for new content
 
 | Content | Location |
@@ -153,21 +143,12 @@ sbt 'coreJVM/test' 'coreJS/test' 'client/test' 'server/test' 'worker/test'
 The [test workflow](.github/workflows/tests.yml) runs every check on pull requests and before
 publication from main.
 
-Standard sbt launchers read [.sbtopts](.sbtopts), so local builds and CI resolve
-sbt, plugins and Scala dependencies through Maven Central first, with Google's
-mirror as a fallback, as listed in [project/repositories](project/repositories);
-Maven Central rate-limits bursts from shared runners. Dependency and compiler cache keys
-include that configuration. Only `scala-js`, which also resolves the JVM-only modules,
-saves the dependency cache, so a JVM-only job cannot publish an incomplete one.
-Compiled builds are restored from the closest cache, possibly another branch's; jobs compile through
-[compile-restored-build.sh](tools/dev/compile-restored-build.sh), which cleans once and recompiles when classes of
-sources deleted since break the restored build.
-
-If an agent reports Maven Central HTTP 429/403 errors, check its launcher: a managed
-wrapper may override `.sbtopts`, `sbt.repository.config`, or `COURSIER_REPOSITORIES`.
-It must use this repository's configuration and preserve explicit caller overrides;
-setting a mirror in the build alone cannot fix a launcher that forces a different
-repository. Keep dependency caches between runs rather than deleting them to retry.
+Dependencies resolve through Maven Central, then Google's mirror ([project/repositories](project/repositories),
+read by standard launchers through [.sbtopts](.sbtopts)). On Maven Central HTTP 429/403 errors, check that the
+launcher does not override `.sbtopts`, `sbt.repository.config` or `COURSIER_REPOSITORIES`, and keep dependency
+caches rather than deleting them. In CI only the `scala-js` job saves the dependency cache (it resolves every
+module); restored compiled builds go through [compile-restored-build.sh](tools/dev/compile-restored-build.sh),
+which recompiles once when sources deleted since break them.
 
 ## Deployment
 
@@ -190,10 +171,12 @@ The feedback demo configures the LLM proxy through its `eva-llm-proxy` HTML meta
 
 ## Documentation
 
-Keep guides focused on architectural decisions, ownership, package locations and
-important behavior. Include examples where they help authors use a contract;
-avoid exhaustive class/method lists and historical test-run logs.
+Guides state architectural decisions, contracts and key code locations, with a few examples; they link to the
+source for implementation details rather than listing classes and methods.
 
+- [Browser startup](docs/browser-startup-loading.md): dependency facades, nonblocking startup, preheating and client configuration.
+- [Authentication](docs/authentication.md) and [backend server](docs/backend-server.md): login, server packages, configuration, command access and SQL contracts.
+- [Database](docs/database/README.md): the authoritative setup script, schema inspection, connections and logging.
 - [Deployment](docs/deployment.md): one-click server, database and webspace deployment, secrets and incremental uploads.
 - [Digital workbook migration](docs/digital-workbook-migration.md): analysis of linked PDF/ZIP exercises, missing editors and the Blockchain, image-recognition and Phishing adaptations.
 - [Interaction architecture](docs/workbook-interaction-architecture.md): module and editor boundaries, element types, grading/scaffolding, localization and dependency loading.

@@ -63,22 +63,17 @@ ProgramStructureGrader(ProgramStructureRequirement.FunctionUnchanged("main", jav
   LanguageMapContentId("myWorkbook/mainUnchanged"))
 ```
 
-Every exercise adds the same required permission check and any configured usage limits.
-Hints retain the authored task checks and usage checks as evidence; palette-permission
-diagnostics alone do not establish completion and are excluded from the hint criteria.
-A palette offers permitted elements; typing a forbidden element is allowed and produces
-a failed permission grade. These are checks on the shared program tree, not text filters
-or editor-specific validators. See [Snap configuration and command limits](snap-editor.md).
+Every exercise adds the same required permission check and any configured usage limits, checked on the shared program
+tree, not by text filters or editors: typing a forbidden element is allowed and fails the permission grade
+([Snap palettes and command limits](snap-editor.md#exercise-permissions-and-palette)). Hints use the task and usage
+checks as evidence, not permission diagnostics.
 
-Configuration does not reinterpret existing state. The primary constructor keeps the supplied
-state exactly; convenience factories add the selected libraries to their initial state using
-`updateDependencies`. Edits and conversions keep the state's dependencies even if its answer
-violates the exercise's rules. Dependencies available to a program and permission to use them
-in a particular task are separate concerns.
+Configuration never reinterprets state: the primary constructor keeps the supplied state exactly, convenience factories
+add their libraries with `updateDependencies`, and edits and conversions keep a state's dependencies even when the
+answer breaks the exercise's rules. Libraries available to a program and permission to use them are separate.
 
-The renderer uses `ProgrammingExerciseLine` and a single central answer Var. Shape comparisons,
-turtle replay and data views observe that answer. Expensive analysis runs through the existing
-analysis/execution infrastructure. There are no separate Java or turtle exercise renderers.
+One renderer, `ProgrammingExerciseLine`, serves every kind; drawings, replays and data views observe the one central
+answer Var, and analysis runs on the shared [analysis and execution](program-analysis-and-execution.md) infrastructure.
 Beside the program card, the workbook line shows the exercise's `previews` in order
 ([`ExercisePreview`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ExercisePreview.scala)):
 the turtle drawing (the default; against each recreate-shape grader's target, else alone) or the console of the
@@ -91,12 +86,8 @@ The loaded project is never written into an answer history; exploration has no g
 `editorConfig.readOnly` also supports a directly supplied initial program.
 
 All unified tasks use the deployed `TurtleRecreateShapeInteractionFormat` history contract.
-Its literal name, state codecs and existing grader references remain unchanged. Monk exercise
-IDs and their `_history` keys remain fixed. Current workbook definitions serialize only the
-unified model; no legacy definition reader is added. The monk workbook is the deployed GdP
-workbook. Its existing deployed-data importer
-(`GdpDeployedData`) and historical format registrations remain intact. Session recovery restores
-monk histories using the current workbook definition when an exported file embeds the former
-exercise type. `SessionFileJourneySpec` covers that import and checks all six programming IDs:
-restoring text, Snap and deployed-format histories, editing, then saving preserves submitted
-answers and their feedback. No old element codec is registered.
+Its literal name, state codecs and existing grader references remain unchanged, as do the Monks
+workbook's exercise IDs and `_history` keys: it is the deployed GdP workbook, read through
+[`GdpDeployedData`](state-and-serialization.md#data-written-by-the-deployed_for_gdp_do_not_change-version). Definitions
+serialize only the unified model; no old element codec is registered. `SessionFileJourneySpec` restores text, Snap and
+deployed-format histories of all six Monks programming IDs, edits and saves them, keeping answers and feedback.

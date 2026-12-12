@@ -83,9 +83,8 @@ feedback details, the navigation, the classes of Eva's class diagram) uses
 a header or toggle button with the shared chevron, `aria-expanded` and a hidden body. Buttons whose content,
 availability or busy state follow the answer or a request (Check, Hint, login, mailbox actions) are
 [`HtmlButtonElement`](../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/HtmlButtonElement.scala)s,
-driven by a signal of `ButtonState` (content, enabled, loading, visible): one DOM construction behind the factories
-`apply` (icon content, optional loading icon), `withLabel`, `withTextLabel` and `withSvgContent`. While loading a button
-is `aria-busy`, shows its loading icon if it has one and accepts no click. The side
+driven by a signal of `ButtonState` (content, enabled, loading, visible), one DOM construction behind its factories.
+While loading a button is `aria-busy`, shows its loading icon if it has one and accepts no click. The side
 panel is an editor shell: in the dark editor theme `colors.css` maps the page's semantic
 tokens to the editor's, so task, previews and feedback follow it. Panels and cards use
 `--radius-md`, the controls inside them `--radius-sm`.

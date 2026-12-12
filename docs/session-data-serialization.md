@@ -2,20 +2,18 @@
 
 Definitions and saved answers have separate serialization contracts: a definition
 needs its element graph; a history needs its `InteractionFormat`, not that graph.
-This allows servers to exchange histories for workbooks they do not know.
+This allows servers to exchange histories for workbooks they do not know ([interaction formats](interaction-format.md)).
 
 | Class | Responsibility |
 | --- | --- |
-| `SerializedWorkbook` (`workbook.serialization`) | Root ID and serialized element definitions; collects children and section prerequisites, rejecting conflicting IDs |
-| `WorkbookElementFactory` | Encodes element definitions (`toSerializableElement`: fields beside the ID and persisted type) and resolves graph references when reconstructing elements |
-| `SessionData` (`workbook.session`, shared) | Save timestamp, user identity, public user configuration, workbook definition (`AllWorkbookInfo`) and `Map[SyncContext, InteractionHistoryJson]` |
+| [`SerializedWorkbook`](../modules/core/shared/src/main/scala/it/evadid/workbook/serialization/SerializedWorkbook.scala) | Root ID and each element definition once, with children and section prerequisites; rejects conflicting IDs |
+| [`WorkbookElementFactory`](../modules/core/shared/src/main/scala/it/evadid/workbook/serialization/WorkbookElementFactory.scala) | Encodes element definitions and resolves graph references when reconstructing them |
+| [`SessionData`](../modules/core/shared/src/main/scala/it/evadid/workbook/session/SessionData.scala) | Save time, user identity, public user configuration, workbook definition and `Map[SyncContext, InteractionHistoryJson]` |
 | `WorkbookUserDataAnalyzer` / `UserSessionControl` | Export/download and login/import orchestration |
 
-Element classes never derive their own codec. `Workbook`, `WorkbookSection` and
-`TwoColumnPanel` supply companion `given ReadWriter` instances that delegate to the
-`WorkbookElement` graph codec backed by `SerializedWorkbook`, so nested elements
-and section prerequisites travel with the root. The concrete reader checks the
-root kind.
+Element classes never derive their own codec: `Workbook`, `WorkbookSection` and `TwoColumnPanel` delegate to the
+`WorkbookElement` graph codec, so nested elements and prerequisites travel with the root, and the concrete reader checks
+the root kind.
 
 ```scala
 import it.evadid.workbook.elements.structure.Workbook
@@ -25,15 +23,8 @@ def workbookToString(workbook: Workbook): String = write[Workbook](workbook)
 def workbookFromString(json: String): Workbook = read[Workbook](json)
 ```
 
-For a generic root, use `write[WorkbookElement](element)` and
-`read[WorkbookElement](json)`. `SerializedWorkbook.fromElement(element)` exposes
-the graph DTO when needed. Reference-only factory serialization requires a registry;
-constructor-style syntax frames argument groups and delegates JSON validation to uJSON.
-
-This serializes the **workbook definition**, not live learner answers or feedback.
-Export `SessionData` to include those histories.
-
-Session export includes each interaction's format-coded history and strips credentials:
+A generic root uses `write[WorkbookElement]`/`read[WorkbookElement]`. This is the **definition** only; answers and
+feedback travel in `SessionData`, which holds each interaction's history and no credentials:
 
 ```scala
 import it.evadid.homepage.control.model.HomepageInfo
@@ -43,24 +34,15 @@ def exportSession(info: HomepageInfo): Option[String] =
   info.toSessionData.map(data => write(data))
 ```
 
-`HomepageInfo.toSessionData(answers)` returns `None` without a workbook or user. The UI imports through
-`UserSessionControl.tryContinueWithSessionFile`, which parses the file and calls
-`continueWithSession`: it signs in as the session's user if needed, opens the session's
-workbook (the open one when it has the same ID, else the definition stored in the file)
-and calls `InteractionController.restoreHistories`. Only histories whose context names the
-open workbook's ID are restored, so element IDs reused across workbooks never mix. Each history
-passes `restoreHistory`, which discards and logs a record with another format,
-an unreadable payload or a state the exercise rejects. Invalid file JSON fails the import.
-Only the current saved schema is supported.
+`toSessionData` returns `None` without a workbook or user. Importing (`UserSessionControl.tryContinueWithSessionFile`)
+signs in as the session's user if needed, opens the session's workbook (the open one if the ID matches, else the stored
+definition) and restores only histories whose context names that workbook, so element IDs reused across workbooks never
+mix. `restoreHistory` discards and logs a record with another format, an unreadable payload or a state the exercise
+rejects; invalid file JSON fails the import. Only the current schema is read.
 
-See [interaction formats](interaction-format.md) and [state ownership](state-and-serialization.md).
-
-Round-trip coverage lives in `WorkbookSerializerSpec` (JSON, MessagePack, nested
-structure, prerequisites, wrong-root rejection and definition/history separation)
-and `WorkbookDefinitionsSpec` (every authored catalogue workbook plus the design
-workbook); `PersistedHistorySnapshotSpec` reads back a saved history of every format.
-`SessionFileJourneySpec` downloads a session file and continues it in a fresh page
-with nobody signed in:
+`WorkbookSerializerSpec` covers round trips (JSON, MessagePack, nesting, prerequisites, wrong roots, definition/history
+separation), `WorkbookDefinitionsSpec` every authored workbook, `PersistedHistorySnapshotSpec` a saved history of every
+format, and `SessionFileJourneySpec` continues a downloaded session file in a fresh page with nobody signed in:
 
 ```sh
 sbt 'coreJVM/testOnly *WorkbookSerializerSpec'
@@ -69,12 +51,9 @@ sbt 'client/testOnly *WorkbookDefinitionsSpec *PersistedHistorySnapshotSpec *Ses
 
 ## Client ownership
 
-`FullInfo.userSessionControl` handles authentication and user transitions;
-`UserSessionStorage` owns browser persistence. `workbookNavigationControl` handles
-workbook/section changes, and `displayControl` handles display and language changes.
-Call these owners directly. User transitions still invalidate feedback and reset
-interaction bindings when the person changes; browser storage keys and schemas
-are unchanged by this separation.
+Call the owners directly: `FullInfo.userSessionControl` (authentication, user transitions, which reset feedback and
+bindings when the person changes), `UserSessionStorage` (browser persistence), `workbookNavigationControl` (workbook and
+section) and `displayControl` (display and language).
 
 ## Session submission
 
@@ -103,10 +82,9 @@ which accepts each mail address once per minute ([backend contracts](backend-ser
 3. mails the summary to the session's address, only if it is one plain address. The response
    reports the number of summarized interactions and whether this confirmation was sent.
 
-Each attachment is deflated into its own ZIP named after the date and submitter (e.g.
-`2026_11_28_WorkbookSubmitted_Erika_Musterfrau.eva.zip`); histories are repetitive JSON and shrink
-roughly tenfold. Commands may be up to 100 MB once decoded; logging a session larger than the
-database's `max_allowed_packet` only warns, and the mails are still sent.
+Each attachment is its own ZIP named after date and submitter
+(`2026_11_28_WorkbookSubmitted_Erika_Musterfrau.eva.zip`; histories shrink about tenfold). Logging a session larger
+than the database's `max_allowed_packet` only warns; the mails are still sent.
 
 Coverage: `HtmlSubmissionFormSpec`, `SessionSubmissionSpec`, `BackendCommandHttpSpec` and `UserAccountMysqlSpec`.
 

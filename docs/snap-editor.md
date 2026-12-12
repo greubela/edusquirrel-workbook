@@ -88,14 +88,10 @@ block (`SnapCodeEditorConfig.groupedBy`, read when the editor opens), arranged b
 as the block editor's Snap look is: lists and the creation buttons under Variables.
 A green-flag start is always available. Existing imported code stays in the project.
 
-`ProgrammingPermissionsGrader` independently checks the parsed program, including unused
-function bodies. Java/Python typing is unrestricted: disallowed calls and structures remain
-saved and receive a failed grade. An unsupported or unparseable program cannot pass.
-The editor never deletes or rewrites code to enforce these rules.
-
-Standalone Snap editors can still use `ProgrammingEditorPalette` and `PaletteLayout`
-with `SnapCodeEditorConfig.forPalette`; those presentation presets are not the unified
-exercise's source of permissions.
+`ProgrammingPermissionsGrader` checks the parsed program independently, unused function bodies included; disallowed
+code stays saved and fails the grade, an unsupported or unreadable program cannot pass, and no editor deletes or rewrites
+code to enforce the rules. Standalone editors may use the presentation presets `ProgrammingEditorPalette` and
+`PaletteLayout` (`SnapCodeEditorConfig.forPalette`), which grant no permissions.
 
 ## Command usage limits
 
@@ -113,12 +109,10 @@ This permits one authored forward call reused up to four times. Missing entries 
 zero forbids usage and negative maxima are invalid. References can also be constructed from
 `BeDefineFunction` using `BeCallableReference.of`, including user-defined functions.
 
-Static checks include unused bodies and both conditional branches, without running the program.
-Runtime checks use call counts from the existing bounded `BeProgramInterpreter`, including nested
-and recursive calls, and require a completed run. Partial or failed runs produce a grading error.
-Each limit has its own required grader and result. Turtle limits retain the deployed
-`TurtleCommandUsageGrader` identities; other callable limits use `CommandUsageGrader`.
-Control structures are checked by permissions and structure graders, not by callable usage counts.
+Static counts include unused bodies and both branches without running the program; runtime counts come from the
+bounded `BeProgramInterpreter` (nested and recursive calls included) and need a completed run, else the grade is an
+error. Each limit is its own required grader: turtle limits keep the deployed `TurtleCommandUsageGrader` identities,
+others use `CommandUsageGrader`. Control structures are checked by permission and structure graders, not usage counts.
 
 ## Verification
 

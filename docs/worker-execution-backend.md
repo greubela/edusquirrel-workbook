@@ -4,17 +4,14 @@
 through `WorkerCommandHandler`. CPU work stays on the worker's event loop;
 simultaneous CPU jobs require separate workers.
 
-The shared `WorkerExecutionProtocol` correlates typed commands and responses by
-request ID, preserving errors, timestamps and logs. Before its response, a request may receive `Progress`
-updates its command reports ([progress](execution-clients.md#progress-before-the-result)). `WebWorkerExecutionClient`
-implements `ExecutionClient`; transport errors, crashes, timeouts and closure fail
-pending requests. A timeout terminates the worker. Obtain a new client afterwards;
-execution never silently falls back to the GUI thread.
+The shared `WorkerExecutionProtocol` correlates typed commands and responses by request ID, keeping errors, timestamps
+and logs; a request may first receive `Progress` updates ([progress](execution-clients.md#progress-before-the-result)).
+In `WebWorkerExecutionClient` transport errors, crashes, timeouts and closure fail pending requests; a timeout
+terminates the worker, so obtain a new client. Execution never falls back to the GUI thread.
 
 `fullInfo.defaults.workerExecuter` claims a preheated worker or creates one
-on demand. The HTTP backend remains available as `backendExecutor`. See
-[startup loading](browser-startup-loading.md) for pool configuration and
-[execution clients](execution-clients.md) for command definitions and backend selection.
+([pool configuration](browser-startup-loading.md#configuration)); command definitions and backend selection:
+[execution clients](execution-clients.md).
 
 ```scala
 import it.evadid.distribution.commandTypes.WorkerCommands
@@ -31,19 +28,16 @@ def parseBlocks(fullInfo: FullInfo, xml: String)
 
 ## Python and supported jobs
 
-Command factories live in `WorkerCommands`; registration belongs to
-`WorkerCommandHandler`. Jobs include health, Snap XML parsing, Python and Java flowchart
-analysis, static program analysis, QR calculation and Python execution. DOM-dependent
-work stays on the client. Eva's console and static drawings use these jobs as described
-in [program analysis and execution](program-analysis-and-execution.md).
+Command factories live in `WorkerCommands`, registration in `WorkerCommandHandler`. Jobs include health, Snap XML
+parsing, flowchart and static program analysis, QR calculation and Python execution; DOM-dependent work (rendering,
+editors, graders) stays on the client. Eva's console and drawings use them as described in
+[program analysis and execution](program-analysis-and-execution.md).
 
-Legacy feedback uses core JS’s `PythonExecutionClient` with its own interpreter lifetime. The Pyodide facade also supports direct main-thread
-execution through `createInstance()`; its loader selects browser scripts or classic
-worker imports for the current context. CPU-intensive work belongs in a worker.
-Requests supply JSON
-context and callback method names; results contain a JSON-compatible value,
-the ordered console log (`stdout`/`stderr` derive from it) and recorded callback operations. Packages load before execution.
-Python jobs queue per worker so globals, callbacks and output cannot mix.
+A Python request supplies JSON context and callback method names; its result holds a JSON-compatible value, the ordered
+console log (`stdout`/`stderr` derive from it) and the recorded callback operations. Packages load before execution, and
+jobs queue per worker so globals, callbacks and output cannot mix. Legacy feedback uses core JS's
+`PythonExecutionClient` with its own interpreter; the Pyodide facade can also run on the main thread
+(`createInstance()`), but CPU-intensive work belongs in a worker.
 
 ```scala
 def pythonExample(fullInfo: FullInfo)
@@ -53,11 +47,9 @@ def pythonExample(fullInfo: FullInfo)
   ).map(_.result) // value = 42, stdout = "Hello\n"
 ```
 
-`resetGlobals` defaults to true; false retains variables between jobs. Imported
-modules remain interpreter state, so resetting is not a fresh process or sandbox.
-Errors preserve captured output and allow later jobs. Closing or timing out the
-client terminates even an infinite Python loop. Turtle and feedback consumers use
-this same protocol and replay returned callbacks.
+`resetGlobals` (default true) clears variables between jobs, but imported modules remain: it is no fresh process or
+sandbox. Errors keep captured output and allow later jobs; closing or timing out the client terminates even an
+infinite loop. Turtle and feedback consumers replay the returned callbacks.
 
 ## Verification
 
