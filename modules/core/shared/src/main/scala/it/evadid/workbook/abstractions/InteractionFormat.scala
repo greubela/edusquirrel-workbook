@@ -10,6 +10,7 @@ import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
 import it.evadid.workbook.interactions.emailSimulator.{MailboxGradingInfo, MailboxState}
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
+import it.evadid.workbook.interactions.programming.findLine.FindLineAnswer
 import it.evadid.workbook.interactions.programming.state.{GdpDeployedData, ProgrammingState}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
@@ -206,6 +207,8 @@ object InteractionFormat {
   case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
   case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
+  /** The statement chosen as the one drawing a highlighted line. */
+  case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
 
   lazy val knownFormats: Seq[InteractionFormat] = List(
     TextInteractionFormat,
@@ -240,7 +243,8 @@ object InteractionFormat {
     TurtleRecreateShapeInteractionFormat,
     ProgrammingExerciseFormat,
     SortListExerciseFormat,
-    EvacuationExperimentFormat
+    EvacuationExperimentFormat,
+    FindLineInteractionFormat
   )
 
   def fromName(name: String): InteractionFormat =

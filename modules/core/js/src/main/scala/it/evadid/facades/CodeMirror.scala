@@ -368,6 +368,14 @@ object CodeMirror {
     /** Marks `[from, to)` as a link, its class `cm-edusquirrel-link`; an empty range removes the mark. */
     def setLink(from: Int, to: Int): Unit = js.native
 
+    /** The 1-based line at the screen point (`clientX`, `clientY`), if the point lies on the document's text. */
+    def lineAt(x: Double, y: Double): js.UndefOr[Int] = js.native
+
+    /** Marks statements on their whole lines, each `{startLine, endLine, kind}` with `kind` `hovered` or `chosen`
+      * (class `cm-edusquirrel-statement--<kind>`); the set replaces the previous marks.
+      */
+    def setStatementMarks(marks: js.Array[js.Object]): Unit = js.native
+
     def setFirstLineNumber(value: Int): Unit = js.native
 
     /** Whether the reader can change the document; programmatic changes ([[setDoc]]) apply either way. */

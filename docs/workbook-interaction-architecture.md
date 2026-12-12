@@ -164,6 +164,7 @@ Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected 
 | --- | --- |
 | [QR](qr-code-interaction.md) | Shared requirements, bound preview and standalone fullscreen editor |
 | [Turtle recreation](embroidery-preview-workbook.md) | `ProgrammingExercise.recreateTurtleShape` supplies a shape grader to the shared programming model and renderer; see [programming exercises](programming-exercises.md) |
+| [Find the drawing statement](find-line-exercise.md) | Read-only `CodeView` with statement picking beside a drawing; the click is the answer, graded through the shared interpreter's call origins |
 | Text feedback | Inline text editor and standard hint controls; see [the model](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/gpt/TextInputWithScaffoldingAndGrading.scala) and [renderer](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/basic/TextInputWithScaffoldingAndGradingRenderer.scala) |
 
 The text-feedback example is in the test workbook's “Text answers with hints and AI

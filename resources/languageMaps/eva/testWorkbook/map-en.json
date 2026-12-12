@@ -5,6 +5,8 @@
   "sec1Instr2": {"markdown": "Recreate Shape Exercise (Palette Beginner Turtle, max. 2x forward)"},
   "sec1Instr3": {"markdown": "ProgrammingExercise"},
   "sec1Instr4": {"markdown": "ProgrammingExerciseFullJava (Ultrich Dev)"},
+  "findLineCont": "Comprehension: find the statement that draws a line",
+  "findLineInstr": {"markdown": "Which statement draws the **highlighted line** of the drawing? Point at the lines of the program and click the statement. Then check your choice. You can switch between Python and Java."},
   "sec2": "Display",
   "sec2cont1": "Titel and Text",
   "sec2cont1goalTitle": "Goal (Titel)",

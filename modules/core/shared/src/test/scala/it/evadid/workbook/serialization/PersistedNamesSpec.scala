@@ -28,7 +28,7 @@ class PersistedNamesSpec extends FunSuite {
     assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).toSet, Set("CommandUsageGrader", "ProgrammingPermissionsGrader", "ChoiceGrader", "ReorderCodeGrader",
       "ReorderMapIdGrader", "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
       "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "MatchingGrader",
-      "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader"))
+      "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader"))
     assertEquals(WorkbookInteractionGrader.knownCodecs.map(_.persistedType).distinct.size, WorkbookInteractionGrader.knownCodecs.size)
     val json = writeJs[Grader](SlideshowGrader(true))
     assertEquals(json("serializedType").str, "SlideshowGrader")

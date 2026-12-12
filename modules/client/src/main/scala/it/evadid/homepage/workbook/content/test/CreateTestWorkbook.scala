@@ -1,6 +1,8 @@
 package it.evadid.homepage.workbook.content.test
 
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -127,8 +129,34 @@ case class CreateTestWorkbook(fullInfo: FullInfo) extends WorkbookFactory {
       ProgrammingExercise.java("java-square-pilot", initProgram = ProgrammingState.fromRaw(startingProgramJava, Java), graders = ProgrammingGraders(Seq.empty, Some(javaSquareInstructions)))
     ))
 
+    // Comprehension: the statement drawing the highlighted line (the roof's left side) is clicked in the program.
+    val house = ProgrammingState.fromRaw(
+      """from turtle import *
+        |
+        |def square(side: float):
+        |    for i in range(4):
+        |        forward(side)
+        |        left(90)
+        |
+        |def roof(side: float):
+        |    left(45)
+        |    forward(side * 0.7)
+        |    right(90)
+        |    forward(side * 0.7)
+        |
+        |square(100)
+        |penup()
+        |goto(0, 100)
+        |pendown()
+        |roof(100)
+        |""".stripMargin, Python, Set(KnownDependencies.turtle))
+    val cont3 = container("testWorkbook/findLineCont", List(
+      ContentDisplay("find-line-instructions", LanguageMapContentId("testWorkbook/findLineInstr")),
+      FindLineProgrammingExercise("find-line-roof", house, lineIndex = 4)
+    ))
+
     section("sec1Id", "testWorkbook/Sec1", Seq[WorkbookElement](
-      cont1, cont2
+      cont1, cont2, cont3
     ))
 
   }

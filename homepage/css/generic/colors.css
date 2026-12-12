@@ -193,6 +193,9 @@
     /* Indentation guides and the active flowchart row on dark code surfaces. */
     --color-code-indent: rgba(255, 255, 255, 0.10);
     --color-code-indent-active: rgba(255, 255, 255, 0.28);
+    /* Statements chosen by clicking read-only code (code-view.css): the hovered one tinted, the chosen one stronger. */
+    --color-code-statement-hovered: color-mix(in srgb, var(--color-accent-primary) 12%, transparent);
+    --color-code-statement-chosen: color-mix(in srgb, var(--color-accent-primary) 28%, transparent);
     --color-interaction-background: var(--color-surface-base);
     --color-button-background: var(--color-surface-muted);
     --color-button-hover: var(--color-surface-base);

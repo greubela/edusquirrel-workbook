@@ -23,3 +23,17 @@
     font-size: var(--font-code-size);
     white-space: pre;
 }
+
+/* Statements chosen by clicking their lines (CodeMirrorDisplay with StatementPicking): only the background changes.
+   The marks outrank the active line, which a click moves onto the chosen statement. */
+.code-mirror-display--picking .cm-content {
+    cursor: pointer;
+}
+
+.cm-editor.edusquirrel-code-mirror .cm-line.cm-edusquirrel-statement--hovered {
+    background-color: var(--color-code-statement-hovered);
+}
+
+.cm-editor.edusquirrel-code-mirror .cm-line.cm-edusquirrel-statement--chosen {
+    background-color: var(--color-code-statement-chosen);
+}

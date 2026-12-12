@@ -90,6 +90,8 @@ The loaded project is never written into an answer history; exploration has no g
 `ProgrammingExercise.exploreProject(id, path)` selects this configuration, and
 `editorConfig.readOnly` also supports a directly supplied initial program.
 
+Reading a program rather than writing one is a separate interaction: [find the statement that draws a line](find-line-exercise.md).
+
 All unified tasks use the deployed `TurtleRecreateShapeInteractionFormat` history contract.
 Its literal name, state codecs and existing grader references remain unchanged. Monk exercise
 IDs and their `_history` keys remain fixed. Current workbook definitions serialize only the

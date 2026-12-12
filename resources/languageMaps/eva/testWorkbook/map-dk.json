@@ -5,6 +5,8 @@
   "sec1Instr2": {"markdown": "Genskab figuren (paletten Beginner Turtle, højst 2x forward)"},
   "sec1Instr3": {"markdown": "ProgrammingExercise (almindelig EvaEditor)"},
   "sec1Instr4": {"markdown": "ProgrammingExerciseFullJava (Ultrich Dev)"},
+  "findLineCont": "Forståelse: find sætningen, der tegner en linje",
+  "findLineInstr": {"markdown": "Hvilken sætning tegner tegningens **fremhævede linje**? Peg på programmets linjer, og klik på sætningen. Kontrollér derefter dit valg. Du kan skifte mellem Python og Java."},
   "sec2": "Visning",
   "sec2cont1": "Elementer med overskrift",
   "sec2cont1goalTitle": "Mål (titel)",
