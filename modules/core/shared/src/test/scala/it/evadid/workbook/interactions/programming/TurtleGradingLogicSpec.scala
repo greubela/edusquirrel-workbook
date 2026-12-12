@@ -4,11 +4,11 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.sync.UpdateImportance
 
-import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleGraphic, TurtleGradingLogic}
 import TurtleGraphic.Movement
-import TurtleGradingLogic.{TurtleGraphicComparison, TurtleLineStatus}
+import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
 import TurtleLineStatus.*
 import munit.FunSuite
 
@@ -61,8 +61,10 @@ class TurtleGradingLogicSpec extends FunSuite {
     val nearby = stroke.copy(start = Point(0.25, 0.0), end = Point(10.0, 0.25))
     assertEquals(TurtleGradingLogic.compareLines(List(nearby), List(stroke), tolerance = 0.25).map(_.status), List(CORRECT))
     assertEquals(TurtleGradingLogic.compareLines(List(nearby), List(stroke), tolerance = 0.2).map(_.status), List(EXISTING_BUT_UNEXPECTED, EXPECTED_BUT_MISSING))
+    // The diagonal's start is farther than the tolerance from the stroke's start but within it of the stroke itself:
+    // it covers the stroke from there on.
     val diagonal = stroke.copy(start = Point(0.25, 0.25))
-    assertEquals(TurtleGradingLogic.compareLines(List(diagonal), List(stroke), tolerance = 0.25).map(_.status), List(EXISTING_BUT_UNEXPECTED, EXPECTED_BUT_MISSING))
+    assertEquals(TurtleGradingLogic.compareLines(List(diagonal), List(stroke), tolerance = 0.25).map(_.status), List(CORRECT, EXPECTED_BUT_MISSING))
     assertEquals(TurtleGradingLogic.compareLines(List(stroke), List(stroke), tolerance = 0).map(_.status), List(CORRECT))
     for invalid <- List(-1.0, Double.NaN, Double.PositiveInfinity) do {
       intercept[IllegalArgumentException](TurtleGraphicComparison(graphic(), graphic(), invalid))
@@ -87,10 +89,25 @@ class TurtleGradingLogicSpec extends FunSuite {
     intercept[IllegalArgumentException](TurtleGradingLogic.compareLines(List(stroke), List(stroke.copy(end = Point(Double.NaN, 0.0)))))
   }
 
-  test("subdividing a stroke does not silently satisfy a different target segment") {
-    val halves = List(Movement(Point(0.0, 0.0), Point(5.0, 0.0)), Movement(Point(5.0, 0.0), Point(10.0, 0.0)))
-    assertEquals(TurtleGradingLogic.compareLines(halves, List(stroke)).map(_.status),
-      List(EXISTING_BUT_UNEXPECTED, EXISTING_BUT_UNEXPECTED, EXPECTED_BUT_MISSING))
+  test("lines split differently at crossings and collinear joins match; missing and repeated pieces are reported") {
+    def line(x1: Double, y1: Double, x2: Double, y2: Double) = Movement(Point(x1, y1), Point(x2, y2))
+    // Two diagonals crossing at (5, 5) and a horizontal line through the crossing, drawn in two parts joined at (12, 5).
+    val target = List(line(0, 0, 10, 10), line(0, 10, 10, 0), line(0, 5, 12, 5), line(12, 5, 20, 5))
+    // The first diagonal is split at the crossing, the horizontal line is joined at another point and reversed.
+    val split = List(line(0, 0, 5, 5), line(10, 10, 5, 5), line(10, 0, 0, 10), line(20, 5, 7, 5), line(0, 5, 7, 5))
+    val accepted = TurtleGradingLogic.compareLines(split, target, tolerance = 1e-7)
+    assert(accepted.forall(_.status == CORRECT), accepted)
+    assertEquals(accepted.flatMap(_.expectedIndex).distinct.sorted, List(0, 1, 2, 3))
+    val incomplete = TurtleGradingLogic.compareLines(split.patch(1, Nil, 1) :+ split.head, target, tolerance = 1e-7)
+    assertEquals(incomplete.filterNot(_.status == CORRECT), List(
+      GradingLine(Line(Point(0.0, 0.0), Point(5.0, 5.0)), DUPLICATE),
+      GradingLine(Line(Point(5.0, 5.0), Point(10.0, 10.0)), EXPECTED_BUT_MISSING, expectedIndex = Some(0))))
+    // Target angles refer to the piece of their movement at the vertex.
+    val halves = TurtleGraphicComparison(graphic(cmd("forward", 5), cmd("forward", 5), cmd("right", 90), cmd("forward", 10)),
+      graphic(cmd("forward", 10), cmd("right", 90), cmd("forward", 10)))
+    assertEquals(halves.gradingStatus, it.evadid.workbook.abstractions.grading.GradingStatus.Correct)
+    assertEquals(halves.difference.map(_.expectedIndex), List(Some(0), Some(0), Some(1)))
+    assertEquals(halves.angles.map(a => (a.lineBefore, a.lineAfter)), List((1, 2)))
   }
 
   test("one state shares its comparison per target and policy, and grades with it") {

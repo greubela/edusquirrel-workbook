@@ -39,7 +39,7 @@ class RecreateShapeGraderSpec extends FunSuite {
 
   test("interaction grading follows its drawing policy for travel and subdivision") {
     val cases = List(
-      ("forward(5)\nforward(5)", "M0 0 L10 0", List(GradingStatus.Incorrect, GradingStatus.Incorrect, GradingStatus.Correct)),
+      ("forward(5)\nforward(5)", "M0 0 L10 0", List(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.Correct)),
       ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0",
         List(GradingStatus.PartiallyCorrect, GradingStatus.Correct, GradingStatus.Correct)))
     Future.traverse(cases) { (program, path, grades) =>
