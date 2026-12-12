@@ -34,6 +34,7 @@
   "BlockEditor-Library": "Блоки",
   "BlockEditor-LibraryHint": "Перетягни блок у програму. Перетягни блок програми сюди, щоб вилучити його.",
   "BlockEditor-Program": "Програма",
+  "BlockEditor-MainProgram": "Головна програма",
   "BlockEditor-Placeholders": "Показати заповнювачі",
   "BlockEditor-ControlFlow": "Потік керування",
   "BlockEditor-FlowHidden": "Сховати потік керування",
