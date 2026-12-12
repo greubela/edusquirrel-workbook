@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.sync.UpdateImportance
 
 import munit.FunSuite
@@ -45,5 +45,32 @@ class ProgramStructureGraderSpec extends FunSuite {
 
   test("unparsable source reports an error instead of passing absence requirements") {
     grade(ProgrammingStateTextBased.fromRaw("def ???", Python), NoLoops).map(result => assert(result.gradingStatus.isError))
+  }
+
+  test("an unchanged function passes in every language; a changed body or parameter fails") {
+    val template = ProgrammingStateTextBased.fromRaw(
+      "def quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n\ndef main():\n    quadrat(100)\n\nmain()", Python)
+    val reformatted = ProgrammingStateTextBased.fromRaw(
+      "# Hauptprogramm\ndef main():\n    quadrat( 100 )\n\ndef quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n        forward(0)\n\nmain()", Python)
+    val changedMain = ProgrammingStateTextBased.fromRaw(
+      "def quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n\ndef main():\n    quadrat(50)\n\nmain()", Python)
+    val renamedParameter = ProgrammingStateTextBased.fromRaw(
+      "def quadrat(laenge):\n    for i in range(4):\n        forward(laenge)\n        right(90)\n\ndef main():\n    quadrat(100)\n\nmain()", Python)
+    val javaTemplate = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void greet(int times) {\n    System.out.println(\"Hallo\");\n  }\n\n  public static void main(String[] args) {\n    greet(2);\n  }\n}\n", Java)
+    val javaHelperChanged = ProgrammingStateTextBased.fromRaw("public class Main {\n  public static void main(String[] args) {\n    greet(2);\n  }\n\n  static void greet(int times) {\n    System.out.println(\"Moin\");\n  }\n}\n", Java)
+    def status(state: ProgrammingState, name: String, reference: ProgrammingState = template) =
+      grade(state, FunctionUnchanged(name, reference)).map(_.gradingStatus)
+    for {
+      java <- status(javaHelperChanged, "main", javaTemplate)
+      javaHelper <- status(javaHelperChanged, "greet", javaTemplate)
+      same <- Future.traverse(Seq(template, template.toSnapStructured, reformatted))(status(_, "main"))
+      changed <- status(changedMain, "main")
+      renamed <- status(renamedParameter, "quadrat")
+      edited <- status(reformatted, "quadrat")
+    } yield {
+      assertEquals((java, javaHelper), (GradingStatus.Correct, GradingStatus.Incorrect))
+      assertEquals(same, Seq(GradingStatus.Correct, GradingStatus.Correct, GradingStatus.Correct))
+      assertEquals(Seq(changed, renamed, edited), Seq(GradingStatus.Incorrect, GradingStatus.Incorrect, GradingStatus.Incorrect))
+    }
   }
 }
