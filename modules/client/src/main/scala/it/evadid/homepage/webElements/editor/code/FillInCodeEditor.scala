@@ -67,7 +67,7 @@ object FillInCodeEditor {
       ),
       div(
         cls := "fill-in-code-editor__mirror",
-        CodeMirrorEditor(logger, codeState, language, loadingLabel).getDomElement()
+        CodeMirrorEditor(CodeMirrorEditor.Content.Edited(codeState, loadingLabel), language).getDomElement()
       ),
       button(
         cls := "btn-check",

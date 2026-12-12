@@ -11,7 +11,6 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.control.singletons.*
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.BlockFeedbackTestResultFormatter
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ai.CommandLlmClient
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.config.BlockFeedbackExerciseRegistry
@@ -333,10 +332,8 @@ object FeedbackDemoElement:
     val showEditorVar = Var(true)
     val editorDiagnostics = Var(Seq.empty[CodeMirrorEditor.Diagnostic])
     lazy val pythonEditor: CodeMirrorEditor = CodeMirrorEditor(
-      fullInfo.loggerSystemInfo.uiAndDomLogger,
-      pythonCodeVar,
-      language = Python,
-      Var(CodeMirrorEditorConfig.Default), fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")),
+      CodeMirrorEditor.Content.Edited(pythonCodeVar, fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading"))),
+      Python,
       diagnostics = editorDiagnostics.signal
     )
 

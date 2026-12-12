@@ -34,7 +34,7 @@ final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: S
   /** The block being dragged. */
   private val draggedBlock = Var(Option.empty[Int])
   override def dismissOnOutsideClick: Boolean = false
-  private val textEditor = CodeMirrorEditor(logger, state, SQL, loadingLabel)
+  private val textEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(state, loadingLabel), SQL)
 
   /** Sets the blocks and the SQL text they join to in one transaction. */
   private def publish(next: Blocks): Unit = Var.set(blockState -> next, state -> SqlBlocks.join(next.items.map(_.text)))
