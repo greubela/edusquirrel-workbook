@@ -79,6 +79,8 @@ object HomepageStartupLogic {
     val fullInfo = HtmlFullWorkbookApp.fullInfo
     val logger = fullInfo.loggerSystemInfo.contentControlLogger
     preheat()
+    // The page serves the German course first; the flags switch languages.
+    fullInfo.displayControl.changeHumanLanguage(it.evadid.core.datastructures.language.AppLanguage.German)
     val container = dom.document.getElementById(SubmissionReviewRoot)
     container.textContent = ""
     render(container, new SubmissionReviewPage(fullInfo).getDomElement())

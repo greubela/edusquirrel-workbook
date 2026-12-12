@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Korrekturmodus · EduSquirrel</title>
-    <!-- Regrading runs programs locally (workers, Pyodide/WASM); no answer leaves the browser. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' http://localhost:9000 http://127.0.0.1:9000 https://cdn.jsdelivr.net https://ypcgzj23.trafficplex.cloud; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';">
+    <!-- Regrading runs programs in the browser (workers, Pyodide/WASM from the CDN, as the Monks page). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' http://localhost:9000 http://127.0.0.1:9000 https://cdn.jsdelivr.net https://ypcgzj23.trafficplex.cloud; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://unpkg.com;">
     <link rel="stylesheet" href="../css/workbook/workbook.css">
     <link rel="stylesheet" href="../css/submission-review.css">
     <script type="module" data-eva-client src="../../artifacts/newest/client.js"></script>
