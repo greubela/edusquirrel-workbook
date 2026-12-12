@@ -85,7 +85,7 @@ object FeedbackPanels {
       button(typ := "button", cls := "feedback-action feedback-action--primary",
         title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
         createFeedbackIcon(FeedbackIcon.Check), span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest"))),
-        disabled <-- view.grading.combineWith(view.disabled).map((grading, disabled) => disabled || grading.pending),
+        disabled <-- view.gradingRequestable.combineWith(view.disabled).map((requestable, disabled) => disabled || !requestable),
         onClick --> (_ => view.requestGrading()))
 
   private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {

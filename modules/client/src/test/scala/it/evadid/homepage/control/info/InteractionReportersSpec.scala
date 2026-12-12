@@ -166,6 +166,27 @@ class InteractionReportersSpec extends EditorDomSuite {
     } finally owner.killSubscriptions()
   }
 
+  test("check is requestable only for a changed answer without a result, and again after a failed run") {
+    val element = exercise("requestable")
+    val full = info(workbook(Seq(element)))
+    val owner = new ManualOwner
+    try {
+      val report = full.reporters.reportersFor(element).grading.report.observe(using owner)
+      def answer(text: String, offset: Long): Unit = full.interactions.updateHistory(element)(_.addState(InteractionState(text, UpdateImportance.MAJOR, at.plusSeconds(offset))))
+      assert(!report.now().gradingRequestable, "the starting answer")
+      answer("first", 1)
+      assert(report.now().gradingRequestable)
+      complete(full, element, GradingStatus.NotFinished, 2)
+      assert(!report.now().gradingRequestable, "while grading runs")
+      complete(full, element, GradingStatus.Incorrect, 3)
+      assert(!report.now().gradingRequestable, "a result for the current answer")
+      answer("second", 4)
+      assert(report.now().gradingRequestable)
+      complete(full, element, GradingStatus.TestError(it.evadid.distribution.command.SerializedException("failure")), 5)
+      assert(report.now().gradingRequestable, "a failed run may be retried")
+    } finally owner.killSubscriptions()
+  }
+
   test("sync classification ignores obsolete confirmations and shares its snapshot") {
     import SyncReporter.Status
     assertEquals(SyncReporter.summarize(InteractionSyncReport(Set.empty[String], Set("obsolete"))).status, Status.Disabled)

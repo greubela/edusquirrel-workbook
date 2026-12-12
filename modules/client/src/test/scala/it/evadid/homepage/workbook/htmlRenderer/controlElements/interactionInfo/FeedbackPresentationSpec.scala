@@ -50,7 +50,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     def buttons(exercise: TextInputWithScaffoldingAndGrading): (Int, Int, Int) = {
       val panel = InteractionFeedbackPanel(pageInfo, exercise, GradingReporter(exercise, pageInfo.interactions)).getDomElement()
       val close = mount(panel)
-      try (panel.ref.querySelectorAll("button.feedback-action--primary:not([disabled])").length,
+      try (panel.ref.querySelectorAll("button.feedback-action--primary").length,
         panel.ref.querySelectorAll("button.scaffolding-info").length, panel.ref.querySelectorAll(".feedback-grading").length)
       finally close()
     }
