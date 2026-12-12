@@ -35,6 +35,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   val disabled = reporter.disabled
   val grading = reporter.summary
   val scaffolding = reporter.scaffolding
+  val gradingRequestable: Signal[Boolean] = reporter.report.map(_.gradingRequestable).distinct
 
   def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
