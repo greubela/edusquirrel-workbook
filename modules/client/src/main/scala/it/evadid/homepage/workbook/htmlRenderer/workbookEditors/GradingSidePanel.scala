@@ -15,7 +15,8 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookDisplayElemen
 
 /** The grading-related side panel of a fullscreen editor ([[EditorGradingSideTab]]): the task on top, then the task's
   * modules (previews, replays; several share one card as tabs, so only the chosen one takes room), then the
-  * interaction's hints and, below them, its grading, each in a card of its own; task, hints and grading collapse.
+  * interaction's hints and, below them, its checks, each in a card of its own; task, hints and checks collapse. The check
+  * bar (Check and the overall result) closes the panel and stays in view while the panel scrolls.
   */
 final case class GradingSidePanel[F <: InteractionFormat](
     fullInfo: FullInfo,
@@ -53,7 +54,8 @@ final case class GradingSidePanel[F <: InteractionFormat](
     div(cls := "grading-side-panel",
       instructionCard,
       modules,
-      // Hints first; the grading, with all its checks, below them. Both collapse like the task.
+      // Hints first; the checks below them. Both collapse like the task.
       feedback.hints.map(part => ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("ScaffoldingTitle"), part, collapsible = true).getDomElement()),
-      feedback.grading.map(part => ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("GradingTitle"), part, collapsible = true).getDomElement()))
+      feedback.checks.map(part => ElementCard(fullInfo, WorkbookLabel.FeedbackPanel("GradingTitle"), part, collapsible = true).getDomElement()),
+      feedback.checkBar)
 }
