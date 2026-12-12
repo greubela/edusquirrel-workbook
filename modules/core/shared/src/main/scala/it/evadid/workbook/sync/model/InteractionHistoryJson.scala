@@ -19,6 +19,11 @@ import upickle.default.*
   * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData]]).
   */
 case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.Value) derives ReadWriter {
+  /** Computed once: the structural hash walks the whole JSON tree, and envelopes are kept in sets and maps (e.g.
+    * [[FetchResponse]]) on every synchronization. Envelopes are not changed after construction, so it stays valid.
+    */
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
+
   /** The history, decoded once. */
   lazy val toTyped: InteractionHistory[format.type] =
     ParsingContext(s"interaction history (${format.name})", historyJson.render()) {
