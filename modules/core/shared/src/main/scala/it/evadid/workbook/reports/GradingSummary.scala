@@ -58,4 +58,7 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
     else PartiallyCorrect
 
   def score: String = s"$correct / $total"
+
+  /** Finished: the learner answered (`interacted`), and every authored test of that answer passed. */
+  def finished(interacted: Boolean): Boolean = interacted && (total == 0 || status == GradingStatus.Correct)
 }

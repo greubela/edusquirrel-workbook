@@ -8,6 +8,7 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import upickle.default.*
 
 import java.time.Instant
+import scala.util.Try
 
 /** A learner's saved session: identity, public configuration, workbook definition and format-coded histories. */
 case class SessionData(
@@ -26,4 +27,24 @@ case class SessionData(
   /** Download name; workbook ids may contain path separators. */
   def fileName: String =
     InfoUtil.downloadName(s"eva ${userInfo.id} ${workbookInfo.loadedWorkbook.elementId}", timestampStorage) + ".eva"
+}
+
+object SessionData {
+  /** A session file's `text`: the current format, else a file the version deployed for the GdP course wrote, continued
+    * in the current definition of its workbook (`workbook`, by its id; [[it.evadid.workbook.interactions.programming.state.GdpDeployedData.session]]).
+    * upickle reads a JSON `null` as a null reference: a file with one where a part is expected is not readable, so that
+    * no null reaches its readers.
+    */
+  def readFile(text: String, workbook: String => Option[AllWorkbookInfo]): Try[SessionData] =
+    Try(complete(read[SessionData](text))).recoverWith { case failure =>
+      it.evadid.workbook.interactions.programming.state.GdpDeployedData.session(text, workbook)
+        .fold[Try[SessionData]](scala.util.Failure(failure))(deployed => Try(complete(deployed)))
+    }
+
+  private def complete(session: SessionData): SessionData = {
+    require(session != null && session.userInfo != null && session.knownUsageData != null && session.workbookInfo != null &&
+      session.userConfig != null && !session.knownUsageData.exists((key, history) => key == null || history == null),
+      "The session file has missing parts")
+    session
+  }
 }

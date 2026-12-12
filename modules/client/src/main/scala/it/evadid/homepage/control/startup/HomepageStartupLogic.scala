@@ -6,6 +6,7 @@ import it.evadid.distribution.command.SerializedException
 import it.evadid.facades.{Algebrite, CodeMirror, JSXGraph, Snap, Workers}
 import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY.CONTINUE_IMMEDIATELY
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
+import it.evadid.homepage.webElements.review.SubmissionReviewPage
 import it.evadid.homepage.workbook.content.DigitalWorkbookCatalog
 import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
 import it.evadid.util.logging.Logger
@@ -25,12 +26,15 @@ object HomepageStartupLogic {
       val count = config.get("EDUSQUIRREL_BACKEND_MODULE_WORKERS").flatMap(_.toIntOption).filter(_ >= 0).getOrElse(1)
       Workers.preheat(count, ClientRuntimeConfig.workerUrl)
     }
-    val turtlePages = List("workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks")
+    val turtlePages = List("workbookTest", "workbookEmbroidery", "workbookEmbroideryPreview", "workbookMonks", SubmissionReviewRoot)
     if turtlePages.exists(id => dom.document.getElementById(id) != null) then {
       Snap.preload().failed.foreach(_ => ())
       JSXGraph.preload().failed.foreach(_ => ())
     }
   }
+
+  /** The container of the grading page (`homepage/submissionReview`). */
+  val SubmissionReviewRoot = "submissionReview"
 
   private val tryToLoad: Seq[String] =
     Seq("landingPage", "loginPage", "plantWorkshopApp", "workbookTest") ++
@@ -67,6 +71,19 @@ object HomepageStartupLogic {
     }
     fullInfo.userSessionControl.tryAutoLogin().failed.foreach { err =>
       logger.logWarn(s"auto login was not possible: ${err.getMessage}")
+    }
+  }
+
+  /** The grading page: reviews submitted session files of workbooks with a review scheme, outside any workbook. */
+  def initSubmissionReview(): Unit = {
+    val fullInfo = HtmlFullWorkbookApp.fullInfo
+    val logger = fullInfo.loggerSystemInfo.contentControlLogger
+    preheat()
+    val container = dom.document.getElementById(SubmissionReviewRoot)
+    container.textContent = ""
+    render(container, new SubmissionReviewPage(fullInfo).getDomElement())
+    fullInfo.contentControl.languageStorage.ensureStartup(CONTINUE_IMMEDIATELY).failed.foreach { err =>
+      logger.logExceptionWarn("Language startup unavailable", err)
     }
   }
 

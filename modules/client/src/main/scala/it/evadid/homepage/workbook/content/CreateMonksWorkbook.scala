@@ -48,6 +48,8 @@ case class CreateMonksWorkbook(override val fullInfo: FullInfo) extends Workbook
 
   override val workbookId: String = "MonksWorkbook"
 
+  override def reviewScheme: Option[it.evadid.workbook.review.ReviewScheme] = Some(MonksReviewScheme.scheme)
+
   override val languages: LanguageConfig = LanguageConfig(List(AppLanguage.German, AppLanguage.English), Some(AppLanguage.German),
     CreateMonksWorkbook.EditorLanguages, Some(AppLanguage.Java))
 

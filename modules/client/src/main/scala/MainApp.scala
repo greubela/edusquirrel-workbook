@@ -23,6 +23,8 @@ private def startBrowserApp(): Unit = {
   HomepageStartupLogic.preheat()
   if (dom.document.getElementById("feedbackDemoRoot") != null) {
     demoStartupLogic()
+  } else if (dom.document.getElementById(HomepageStartupLogic.SubmissionReviewRoot) != null) {
+    HomepageStartupLogic.initSubmissionReview()
   } else {
     HomepageStartupLogic.initHomepage()
   }

@@ -7,8 +7,6 @@ import it.evadid.workbook.control.InteractionController
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.StateHelper.RichObservableValue
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.sync.UpdateImportance.DEFAULT
-import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, ScaffoldingReport}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.model.InteractionEntry
@@ -29,8 +27,7 @@ final class GradingReporter private (
 
 object GradingReporter {
   final case class Report(grading: GradingSummary, scaffolding: ScaffoldingReport, interacted: Boolean, checks: CheckReport) {
-    /** Answered, and every authored test of the current answer passed. */
-    def finished: Boolean = interacted && (grading.total == 0 || grading.status == GradingStatus.Correct)
+    def finished: Boolean = grading.finished(interacted)
   }
 
   /** Capture F here; views receive format-independent summaries without casts. */
@@ -41,7 +38,7 @@ object GradingReporter {
       Report(
         GradingSummary(interaction.gradingElements, feedback.getCurrentStateOfGrading(state)),
         ScaffoldingReport(feedback.getCurrentStateOfScaffolding(state)),
-        history.latestAnswer.exists(_.updateImportance != DEFAULT),
+        history.interacted,
         CheckReport(interaction, history))
     }
     // A history whose answer cannot be read reports its default answer, so that the page still renders.

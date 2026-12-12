@@ -1,0 +1,102 @@
+/* Grading page (homepage/submissionReview): SubmissionReviewPage. Hover only changes backgrounds. */
+.submission-review {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    padding: var(--space-lg);
+    color: var(--color-text-primary);
+}
+
+.submission-review-title,
+.submission-review-actions,
+.submission-review-navigation,
+.submission-review-picker,
+.submission-review-decision,
+.submission-review-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.submission-review-title { justify-content: space-between; }
+
+.submission-review-navigation {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    justify-content: space-between;
+    padding: var(--space-md);
+    background: var(--color-background-neutral);
+    border: 1px solid var(--color-border-soft);
+}
+
+.submission-review-picker select { max-width: 24rem; }
+.submission-review-picker-caption { font-weight: bold; }
+
+.submission-review-button {
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    background: var(--color-background-workarea-interactible);
+    color: var(--color-text-primary);
+    cursor: pointer;
+}
+.submission-review-button:hover:not(:disabled),
+.submission-review-cell:hover { background: var(--color-background-colored-accented); }
+.submission-review-button:disabled { cursor: default; color: var(--color-text-muted-light); }
+.submission-review-chosen,
+.submission-review-next-open { background: var(--color-background-colored); }
+
+.submission-review-busy { color: var(--color-text-secondary); }
+
+.submission-review-problems {
+    padding: var(--space-md);
+    background: var(--color-background-colored-incorrect);
+}
+
+.submission-review-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.submission-review-note {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+}
+
+.submission-review-interaction {
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    background: var(--color-background-workarea-display);
+}
+
+.submission-review-answer {
+    max-height: 30rem;
+    overflow: auto;
+    padding: var(--space-md);
+    background: var(--color-background-workarea-interactible);
+    font-family: var(--font-code-family);
+    white-space: pre-wrap;
+}
+
+.submission-review-overview {
+    border-collapse: collapse;
+    overflow-x: auto;
+    display: block;
+}
+.submission-review-overview th,
+.submission-review-overview td {
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--color-border-soft);
+    text-align: center;
+}
+.submission-review-overview tbody th { text-align: left; white-space: nowrap; }
+
+.submission-review-cell { cursor: pointer; }
+.submission-review-met { background: var(--color-background-colored-correct); }
+.submission-review-not-met { background: var(--color-background-colored-incorrect); }
+.submission-review-open { background: var(--color-background-neutral-accented); }
+.submission-review-marked { font-weight: bold; }
+.submission-review-selected { border-color: var(--color-background-colored-accented-strong); outline: 2px solid var(--color-background-colored-accented-strong); outline-offset: -2px; }
