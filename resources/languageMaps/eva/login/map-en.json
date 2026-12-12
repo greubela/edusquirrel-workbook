@@ -8,7 +8,7 @@
   "buttonRequestToken": "Send Login Token via Mail",
   "buttonLocalLogin": "Start Using Locally",
   "buttonRequestLogin": "Login with E-Mail and Token",
-  "buttonLocalUpload": "Upload Session Data",
+  "buttonLocalUpload": "Upload progress",
   "buttonRequestRegistration": "Register",
   "insertTokenPlaceholder": "Paste Login Token Here",
   "titleLoginPage": "Login Page",
