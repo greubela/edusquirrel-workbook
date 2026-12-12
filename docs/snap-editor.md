@@ -50,7 +50,8 @@ config.copy(interactions = SnapInteractions.Building.copy(
 Menu entries no case names stay hidden, a menu left empty does not open, esc always stops scripts and keys no
 feature names count as running scripts ("when key pressed"). `SnapInteractionGuard` enforces this per Morphic world on
 Snap's shared prototypes, so previews behave natively.
-The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`.
+The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them; Eva offers no
+switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls).
 
 ## Exercise permissions and palette
 
