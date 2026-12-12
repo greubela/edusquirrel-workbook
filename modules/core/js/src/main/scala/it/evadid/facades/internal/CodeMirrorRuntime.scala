@@ -19,6 +19,7 @@ private[evadid] object CodeMirrorRuntime {
   private lazy val changeMarks = new CodeMirrorChangeMarks
   private lazy val lineMarkers = new CodeMirrorLineMarkers
   private lazy val linkMark = new CodeMirrorLinkMark
+  private lazy val statementMarks = new CodeMirrorStatementMarks
 
   val facade: js.Object = js.Dynamic.literal(createEditor =
     ((config: JavaScriptEditorConfig) => createEditor(EditorConfig(
@@ -94,6 +95,7 @@ private[evadid] object CodeMirrorRuntime {
     diagnostics.field,
     changeMarks.field,
     linkMark.field,
+    statementMarks.field,
     lineMarkers.extension
   )
 
@@ -249,6 +251,10 @@ private[evadid] object CodeMirrorRuntime {
         .map(word => js.Dynamic.literal(from = word.from, to = word.to, name = view.state.doc.sliceString(word.from, word.to)))
         .fold[js.UndefOr[js.Dynamic]](js.undefined)(found => found)
     def setLink(from: Int, to: Int): Unit = dispatchOutsideHistory(linkMark.effect.of(js.Array(from, to)))
+    def lineAt(x: Double, y: Double): js.UndefOr[Int] = if destroyed then js.undefined else
+      Option(view.posAtCoords(js.Dynamic.literal(x = x, y = y))).map(position => view.state.doc.lineAt(position.asInstanceOf[Int]).number)
+        .fold[js.UndefOr[Int]](js.undefined)(found => found)
+    def setStatementMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(statementMarks.effect.of(entries(value)))
     def setFirstLineNumber(value: Int): Unit = dispatchOutsideHistory(lineNumbers.reconfigure(numberGutter(value)))
     def setReadOnly(readOnly: Boolean): Unit = dispatchOutsideHistory(access.reconfigure(accessOf(readOnly)))
     def focus(): Unit = view.focus()

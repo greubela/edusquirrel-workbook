@@ -387,6 +387,21 @@ textarea.workbook-interaction {
     border-radius: 0 0 var(--radius-sm) var(--radius-sm);
 }
 
+/* ---- Find the statement drawing a highlighted line (HtmlFindLineRenderer) ---- */
+.find-line-program {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-width: 0;
+}
+
+.find-line-hint,
+.find-line-choice {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.9em;
+}
+
 /* ---- Matching: connect left items with right items by lines (HtmlMatchingInteractionRenderer) ---- */
 .matching-interaction {
     padding: var(--space-md);

@@ -1,0 +1,45 @@
+{
+  "format": "FindLineInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {
+            "chosen": null
+          },
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "GradingStartedEvent",
+          "state": "StateReference(sha256:80eee8ccfa35f9d9f82f48cf2af4f3c9baa1ed1cb840ccfc4994053eb06fec09)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "grader": "GraderReference(sha256:4bbb823004aa5e7703752ee81522273f720188d9f922ca6c708b0624824da0a4)",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "GradingCompletedEvent",
+          "record": {
+            "grader": "GraderReference(sha256:4bbb823004aa5e7703752ee81522273f720188d9f922ca6c708b0624824da0a4)",
+            "state": "StateReference(sha256:80eee8ccfa35f9d9f82f48cf2af4f3c9baa1ed1cb840ccfc4994053eb06fec09)",
+            "gradingStatus": "Incorrect",
+            "feedbackInformation": {
+              "$type": "LanguageMapBasedContent",
+              "languageMap": [
+                [
+                  "English",
+                  "Feedback"
+                ]
+              ]
+            },
+            "additionalData": null,
+            "gradingTime": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}

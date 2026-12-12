@@ -32,7 +32,10 @@ enum ProgramEntry {
  * Commands of one execution in order, plus the lists a called function received, as they are afterwards. As for
  * drawings, check `status` before treating the commands as complete; a failure keeps the commands recorded until then.
  * `returnValue` is the numeric result of a called function (booleans are 1 and 0). `listCommands` are the reads,
- * changes and counts on the first list it received, in order.
+ * changes and counts on the first list it received, in order. `turtleCalls` are the calls of the run expression that
+ * issued the turtle commands, one per command of `moduleCommands(BeModules.Turtle)`: the nodes themselves, to be told
+ * apart by identity (e.g. with [[it.evadid.vm.conversion.layer.SourceIdentity]]); a call in a loop or function issues
+ * several.
  */
 final case class ProgramExecution(
     recorded: List[ModuleCommand],
@@ -40,7 +43,8 @@ final case class ProgramExecution(
     listCommands: List[ListCommand],
     returnValue: Option[Double],
     status: TurtleExecutionStatus,
-    executedCalls: Map[BeCallableReference, Int] = Map.empty) {
+    executedCalls: Map[BeCallableReference, Int] = Map.empty,
+    turtleCalls: List[BeExpression] = Nil) {
   def stdout: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToOut(text) => text }.mkString
   def stderr: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToErr(text) => text }.mkString
   def completed: Boolean = status == TurtleExecutionStatus.Completed
@@ -82,7 +86,7 @@ object BeProgramInterpreter {
       case _ => Vector.empty
     })
     ProgramExecution(finished.recorded.toList, argumentLists, finished.listCommands.toList,
-      finished.returned.collect { case Value.Num(number) => number }, finished.status, finished.executedCalls)
+      finished.returned.collect { case Value.Num(number) => number }, finished.status, finished.executedCalls, finished.turtleCalls.toList)
   }
 
   private val booleanOperators = Set("<", ">", "==", "<=", ">=", "!=", "and", "or", "not")
@@ -160,7 +164,9 @@ object BeProgramInterpreter {
       /** The lists a called function received, by [[Value.Ref]], and the operations on the first one. */
       arguments: Vector[Int] = Vector.empty,
       listCommands: Vector[ListCommand] = Vector.empty,
-      executedCalls: Map[BeCallableReference, Int] = Map.empty) {
+      executedCalls: Map[BeCallableReference, Int] = Map.empty,
+      /** The call of the run expression that issued each turtle command of [[recorded]], in order. */
+      turtleCalls: Vector[BeExpression] = Vector.empty) {
     def observeCall(definition: BeDefineFunction): State = {
       val reference = BeCallableReference.of(definition)
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
@@ -497,20 +503,22 @@ object BeProgramInterpreter {
         if BeModules.System.owns(call.funcDef) then recordPrint(call, state)
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
-          case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, state)
+          case None if TurtleFunctionality.isTurtleMethod(call.funcDef) => turtleCommand(call, unresolved, state)
           case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.universalName}")
         }
       }
     }
 
-    private def turtleCommand(call: BeFunctionCall, state: State): State = {
+    /** Records the turtle command `call` (its arguments resolved) issues, with `origin`, the call as the program holds it. */
+    private def turtleCommand(call: BeFunctionCall, origin: BeFunctionCall, state: State): State = {
       val python = SnapExpressionSupport.pythonName(call)
       val name = SnapTurtleCatalog.turtleCommandByPythonName.getOrElse(python, python)
       val command = TurtleCommand.fromCall(BeEntityName.fromCodeString(name),
         call.arguments.flatMap(numericArg(_, state)), call.arguments.flatMap(stringArg))
       if !command.args.forall(_.isFinite) then state.copy(status = TurtleExecutionStatus.Failed("A drawing command needs finite numbers."))
       else if state.turtleCount >= limits.maxCommands then state.copy(status = TurtleExecutionStatus.LimitExceeded)
-      else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1)
+      else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1,
+        turtleCalls = state.turtleCalls :+ origin)
     }
 
     /** Runs one of the program's own functions on argument values; returns what it returned. */

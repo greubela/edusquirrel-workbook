@@ -23,3 +23,47 @@
     font-size: var(--font-code-size);
     white-space: pre;
 }
+
+/* Statements chosen by clicking their lines (CodeMirrorDisplay with StatementPicking): only the background changes.
+   The marks outrank the active line, which a click moves onto the chosen statement. */
+.code-mirror-display--picking .cm-content {
+    cursor: pointer;
+}
+
+.cm-editor.edusquirrel-code-mirror .cm-line.cm-edusquirrel-statement--hovered {
+    background-color: var(--color-code-statement-hovered);
+}
+
+.cm-editor.edusquirrel-code-mirror .cm-line.cm-edusquirrel-statement--chosen {
+    background-color: var(--color-code-statement-chosen);
+}
+
+/* Snap blocks chosen by clicking them (SnapBlockPicker): a background over the block image, which moves nothing. */
+.snap-block-picker__surface {
+    position: relative;
+}
+
+.snap-block-picker__surface > canvas {
+    display: block;
+    max-width: 100%;
+}
+
+.snap-block-picker__surface--picking {
+    cursor: pointer;
+}
+
+.snap-block-picker__mark {
+    position: absolute;
+    pointer-events: none;
+    border-radius: var(--radius-sm);
+}
+
+.snap-block-picker__mark--hovered {
+    background-color: var(--color-snap-block-hovered);
+}
+
+/* The inset shadow draws inside the mark, so it takes no space. */
+.snap-block-picker__mark--chosen {
+    background-color: var(--color-snap-block-chosen);
+    box-shadow: inset 0 0 0 2px var(--color-accent-primary);
+}
