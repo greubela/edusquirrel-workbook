@@ -37,7 +37,7 @@ private[turtleStitch] case class HtmlTurtleStitchFileUploadCard(fullInfo: FullIn
       if (inputElement.files.length > 0) onNewFileSelected(inputElement.files.item(0))
     }
   )
-  private lazy val buttonElement: Element = HtmlButtonElement.withTextLabel(fullInfo, label, event => uploadInput.ref.click(), HtmlButtonElement.stdConfig).getDomElement()
+  private lazy val buttonElement: Element = HtmlButtonElement.withTextLabel(fullInfo, label, event => uploadInput.ref.click()).getDomElement()
 
   /** The uploaded project's XML converted by the convert pipeline to a Snap state, which becomes the answer; a file
     * that does not read as a Snap project changes nothing.

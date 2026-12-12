@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.review
 
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -25,8 +26,8 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   private val currentCriterion: Signal[Option[ReviewCriterion]] =
     Signal.combine(state.criteria, state.position.signal).map((all, at) => all.lift(at.criterion))
 
-  private def actionButton(text: Signal[String], onAction: () => Unit, mods: Modifier[Button]*): Button =
-    button(cls := "submission-review-button", typ := "button", L.child.text <-- text, onClick --> (_ => onAction()), mods)
+  private def actionButton(text: Signal[String], onAction: () => Unit, enabled: Signal[Boolean], mods: Modifier[Button]*): Element =
+    HtmlButtonElement.withLabel(text, _ => onAction(), enabled.map(e => ButtonState(enabled = e)), cls := "submission-review-button", mods).getDomElement()
 
   // ---- header
 
@@ -43,9 +44,9 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     div(
       cls := "submission-review-actions",
       uploadInput,
-      actionButton(label(Labels.LoadFiles), () => uploadInput.ref.click()),
-      actionButton(label(Labels.DownloadOds), () => state.download(ods = true), disabled <-- state.submissions.signal.map(_.isEmpty)),
-      actionButton(label(Labels.DownloadCsv), () => state.download(ods = false), disabled <-- state.submissions.signal.map(_.isEmpty)),
+      actionButton(label(Labels.LoadFiles), () => uploadInput.ref.click(), Val(true)),
+      actionButton(label(Labels.DownloadOds), () => state.download(ods = true), state.submissions.signal.map(_.nonEmpty)),
+      actionButton(label(Labels.DownloadCsv), () => state.download(ods = false), state.submissions.signal.map(_.nonEmpty)),
       busy(Labels.Reading, state.reading.signal),
       busy(Labels.Regrading, state.regrading.signal.map(_.size))
     ),
@@ -61,12 +62,12 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   private def picker(caption: LanguageMapContentId, move: Int => Unit, options: Signal[Seq[(String, Boolean)]], choose: Int => Unit): Div = div(
     cls := "submission-review-picker",
     span(cls := "submission-review-picker-caption", text <-- label(caption)),
-    actionButton(label(Labels.Previous), () => move(-1)),
+    actionButton(label(Labels.Previous), () => move(-1), Val(true)),
     select(
       children <-- options.map(_.zipWithIndex.map { case ((name, chosen), index) => option(value := index.toString, selected := chosen, name) }),
       onChange.mapToValue.map(_.toIntOption) --> (_.foreach(choose))
     ),
-    actionButton(label(Labels.Next), () => move(1))
+    actionButton(label(Labels.Next), () => move(1), Val(true))
   )
 
   private val navigation = div(
@@ -120,7 +121,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     val reviewed = state.submissions.signal.map(_.find(_.key == key))
     val marked = state.decisions.signal.map(_.mark(key, criterion.id))
     def markButton(text: LanguageMapContentId, met: Option[Boolean]) =
-      actionButton(label(text), () => state.mark(key, criterion.id, met), cls("submission-review-chosen") <-- marked.map(_ == met))
+      actionButton(label(text), () => state.mark(key, criterion.id, met), Val(true), cls("submission-review-chosen") <-- marked.map(_ == met))
     div(
       cls := "submission-review-details",
       div(

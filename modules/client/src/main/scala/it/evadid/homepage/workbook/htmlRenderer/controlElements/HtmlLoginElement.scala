@@ -12,7 +12,7 @@ import it.evadid.distribution.commandTypes.UserCommands
 import it.evadid.distribution.commandTypes.UserCommands.AuthMailRequest
 import it.evadid.homepage.control.change.AuthenticationFailure
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.HtmlButtonElement
+import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.util.logging.Logger
 import org.scalajs.dom.HTMLInputElement
 
@@ -130,7 +130,7 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
         li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/localBenefit2"))),
         li(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/localBenefit3"))),
       ),
-      HtmlButtonElement.withTextLabel(fullInfo, "login/buttonLocalLogin", _ => fullInfo.userSessionControl.tryLocalRegistration(None, None)).getDomElement()
+      HtmlButtonElement.withTextLabel(fullInfo, LanguageMapContentId("login/buttonLocalLogin"), _ => fullInfo.userSessionControl.tryLocalRegistration(None, None)).getDomElement()
     )
   }
 
@@ -140,7 +140,7 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
 
     List(
       uploadInput,
-      HtmlButtonElement.withTextLabel(fullInfo, "login/buttonLocalUpload", _ => uploadInput.ref.click()).getDomElement()
+      HtmlButtonElement.withTextLabel(fullInfo, LanguageMapContentId("login/buttonLocalUpload"), _ => uploadInput.ref.click()).getDomElement()
     )
   }
 
@@ -218,12 +218,8 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
   }
 
   private def actionButton(labelId: String, state: LoginActionState)(action: => Future[Unit]): Element =
-    button(
-      typ := "button",
-      text <-- fullInfo.signals.textSignal(LanguageMapContentId(labelId)),
-      disabled <-- state.pending.signal,
-      onClick --> { _ => action }
-    )
+    HtmlButtonElement.withLabel(fullInfo.signals.textSignal(LanguageMapContentId(labelId)), _ => action,
+      state.pending.signal.map(pending => ButtonState(loading = pending))).getDomElement()
 
   private def actionStatus(state: LoginActionState): Element =
     div(

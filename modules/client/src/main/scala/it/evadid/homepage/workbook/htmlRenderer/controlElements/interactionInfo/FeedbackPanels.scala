@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.basic.Collapsible
+import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HtmlButtonElement}
 import com.raquo.laminar.codecs.BooleanAsIsCodec
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
@@ -84,34 +84,29 @@ object FeedbackPanels {
 
   /** While grading runs, the button shows the pending spinner in place of its icon, so a click is answered at once. */
   private def gradingButton[F <: InteractionFormat](view: InteractionFeedbackView[F], onGrading: () => Unit = () => ()): Element = {
-      val pending = view.grading.map(_.pending).distinct
-      button(typ := "button", cls := "feedback-action feedback-action--primary",
-        title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")), aria.busy <-- pending,
-        child <-- pending.map(busy => createFeedbackIcon(if busy then FeedbackIcon.Pending else FeedbackIcon.Check)),
-        span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest"))),
-        disabled <-- view.gradingRequestable.combineWith(view.disabled).map((requestable, disabled) => disabled || !requestable),
-        onClick --> { _ => onGrading(); view.requestGrading() })
+      val state = view.grading.map(_.pending).combineWith(view.gradingRequestable, view.disabled).map((pending, requestable, disabled) =>
+        ButtonState(Some(FeedbackIcon.Check), enabled = requestable && !disabled, loading = pending))
+      HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => { onGrading(); view.requestGrading() },
+        cls := "feedback-action feedback-action--primary",
+        title <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")),
+        span(cls := "feedback-button-label", child.text <-- view.label(WorkbookLabel.FeedbackPanel("GradingRequest")))).getDomElement()
   }
 
   private def hintButton[F <: InteractionFormat](view: InteractionFeedbackView[F]): Element = {
         val status = view.scaffolding.map(_.status).distinct
-        val pending = status.map(_ == ScaffoldingReport.Status.Pending)
         val actionText = LabelSelection(status, Seq(WorkbookLabel.ScaffoldingStatus("Loading"), WorkbookLabel.FeedbackPanel("ScaffoldingRetry"), WorkbookLabel.FeedbackPanel("ScaffoldingRequest")), view.label) {
           case ScaffoldingReport.Status.Pending => Some(WorkbookLabel.ScaffoldingStatus("Loading"))
           case ScaffoldingReport.Status.Error => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRetry"))
           case _ => Some(WorkbookLabel.FeedbackPanel("ScaffoldingRequest"))
         }
-        button(typ := "button", tone(status.map(_.tone), "feedback-action scaffolding-info"),
-          title <-- view.scaffoldingText, aria.busy <-- pending,
-          child <-- status.map {
-            case ScaffoldingReport.Status.Pending => createFeedbackIcon(FeedbackIcon.Pending)
-            case ScaffoldingReport.Status.Error => createFeedbackIcon(FeedbackIcon.Error)
-            case _ => createFeedbackIcon(FeedbackIcon.Hint)
-          },
+        val state = status.combineWith(view.disabled).map((current, disabled) => ButtonState(
+          Some(if current == ScaffoldingReport.Status.Error then FeedbackIcon.Error else FeedbackIcon.Hint),
+          enabled = !disabled, loading = current == ScaffoldingReport.Status.Pending))
+        HtmlButtonElement(state, createFeedbackIcon, Some(() => createFeedbackIcon(FeedbackIcon.Pending)), _ => view.requestScaffolding(),
+          tone(status.map(_.tone), "feedback-action scaffolding-info"),
+          title <-- view.scaffoldingText,
           span(cls := "feedback-button-label", aria.live := "polite", child.text <-- actionText),
-          disabled <-- pending.combineWith(view.disabled).map(_ || _),
-          dataAttr("tooltip") <-- view.scaffoldingText,
-          onClick --> (_ => view.requestScaffolding()))
+          dataAttr("tooltip") <-- view.scaffoldingText).getDomElement()
   }
 
   /** Overall result with progress, and the hint state. */
