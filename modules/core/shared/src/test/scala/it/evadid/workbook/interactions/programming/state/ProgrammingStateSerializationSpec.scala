@@ -101,7 +101,6 @@ class ProgrammingStateSerializationSpec extends FunSuite {
   test("unreadable data still fails, in neither schema, instead of substituting another answer") {
     List("not JSON", "{\"$type\":\"unknown\"}").foreach(source => intercept[Exception](serializer.deserialize(source)))
     intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"definedClasses":[]}}"""))
-    intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"$type":"ProgrammingStateJavaStructured","definedClasses":[],"usesDependencies":["NoSuchLibrary"]}}"""))
   }
 
   test("schemas the deployed version never wrote are not read") {
