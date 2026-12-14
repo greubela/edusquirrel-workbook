@@ -108,8 +108,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("forward(\n"),
           "the unfinished draft is not committed")
         assert(!one(root, ".java-function-editor__draft-warning").classList.contains("java-function-editor__draft-warning--hidden"))
-        assert(isDisabled(buttonNamed(root, "Class")) && isDisabled(buttonNamed(root, "UML")),
-          "the unbalanced draft keeps its editor: no other mode is reachable")
+        assert(isDisabled(buttonNamed(root, "Class")), "the unbalanced draft keeps its editor: the class editor is not reachable")
+        assert(!isDisabled(buttonNamed(root, "UML")), "UML Mode stays reachable: its diagram shows what reads, with the libraries")
         assert(!isDisabled(buttonNamed(root, "Function")))
         assert(classCode(component, "Main").contains("static int twice"))
       }
