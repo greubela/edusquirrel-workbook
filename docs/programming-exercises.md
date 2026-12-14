@@ -85,6 +85,10 @@ The loaded project is never written into an answer history; exploration has no g
 `ProgrammingExercise.exploreProject(id, path)` selects this configuration, and
 `editorConfig.readOnly` also supports a directly supplied initial program.
 
+The overview line of an editable exercise (`ProgrammingExerciseLine`) starts with an actions card (open the editor,
+upload and download the project), then the whole program (as class mode shows it), then the exercise's previews. Every card of an overview line is at most `--overview-max-height` (30vh) high and scrolls beyond. `editorConfig.projectUpload` and
+`projectDownload` (both on by default) let a teacher ban uploading or downloading, in that card and in Eva's console.
+
 All unified tasks use the deployed `TurtleRecreateShapeInteractionFormat` history contract.
 Its literal name, state codecs and existing grader references remain unchanged, as do the Monks
 workbook's exercise IDs and `_history` keys: it is the deployed GdP workbook, read through

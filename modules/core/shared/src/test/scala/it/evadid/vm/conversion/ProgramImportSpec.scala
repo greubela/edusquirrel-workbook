@@ -70,12 +70,19 @@ class ProgramImportSpec extends FunSuite {
     assertEquals(plan.answer, None)
   }
 
+  /** `tar --format=pax -czf` of `Project/Main.java` (printing 7) beside a macOS resource fork `Project/._Main.java`. */
+  private val tarGz = java.util.Base64.getDecoder.decode("H4sIAAAAAAAAA+3Xy2rCQBQG4Kx9ilnqJiYzmUykdN9NQXBZSpnGIBFjJJmIpfjuPREDEry1JNHi/20megIzXv5ziD0c681LpKdRlg/HWTqPQmM1zCG+5+1WUl8dV3DLlcJRSvmC032u63uOxTZNH+SYIjc6o6N0sdcdEg5LTJxEz64aKS4DT3I78IWQIxXwHlX12Wp4unrrTwbX2Ed+2OYeZcaVlCfzX17X8s/L/Ms2D1Wp8p+l6dnGd6n+T1W//8EUsD9edby053qtm9nj9/1fSFrQ/zuA/v/Yqvw3HvoDl/JPHaCef1cJi3WSyQfv/530WLhbR+Z/443gD/OfXmD+dwHz/7FV+W9v+l+Rf1l//uN0gfnfhVXxuYhDFi50nrPyT8C+e4zs36cvx9CyTuMpS6jan5gsXs7e3pnOZvlgf3Np8pWbKLHTwtgrusUsln01eNqVt70tugEAAAAAAAAAAMAN/AAMuWv4ACgAAA==")
+
   test("files are read in the format their name gives; unknown extensions are refused") {
     for {
       unknown <- ProgramImport.readFile("notes.txt", "x".getBytes(UTF_8))
       java <- ProgramImport.readFile("Main.java", javaClass.getBytes(UTF_8))
       snap <- ProgramImport.readFile("Project.xml", snapXml.getBytes(UTF_8))
+      archived <- ProgramImport.readFile("Project.tar.gz", tarGz)
     } yield {
+      val fromTarGz = archived.toOption.get
+      assertEquals(fromTarGz.modules.map(_.text.trim), Vector("public class Main {\n    public static void main(String[] args) {\n" +
+        "        System.out.println(7);\n    }\n}"), "the resource fork is left out")
       assert(unknown.swap.exists {
         case ProgramImport.Unreadable.Reason(message) => message.getInLanguage(English).contains("notes.txt cannot be imported")
         case ProgramImport.Unreadable.NoProgram => false

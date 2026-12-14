@@ -69,14 +69,14 @@ object ProgramImport {
   }
 
   /** The file `name` with `bytes` as Layer 0, in the format its name gives ([[ProgrammingProjectFormat.forFileName]]):
-    * a ZIP is read as a BlueJ project, which also reads an archive with its manifest at the root; Left why it cannot be
+    * a ZIP or .tar.gz is read as a BlueJ project, which also reads an archive with its manifest at the root; Left why it cannot be
     * read ([[Unreadable]]: an unknown extension, the storage error, or an archive without modules).
     */
   def readFile(name: String, bytes: Array[Byte])(using ExecutionContext): Future[Either[Unreadable, RawProgram]] =
     ProgrammingProjectFormat.forFileName(name) match {
       case None => Future.successful(Left(Unreadable.Reason(PipelineMessage(
-        s"$name cannot be imported: only .java, .py, Snap .xml, .evacode and .zip projects (BlueJ or downloaded) can.",
-        s"$name lässt sich nicht importieren: nur .java-, .py-, Snap-.xml-, .evacode- und .zip-Projekte (BlueJ oder heruntergeladen)."))))
+        s"$name cannot be imported: only .java, .py, Snap .xml, .evacode, .zip and .tar.gz projects (BlueJ or downloaded) can.",
+        s"$name lässt sich nicht importieren: nur .java-, .py-, Snap-.xml-, .evacode-, .zip- und .tar.gz-Projekte (BlueJ oder heruntergeladen)."))))
       case Some(format) =>
         val reading = format match {
           case _: ProgrammingProjectFormat.Archive => ProgrammingProjectFormat.BlueJ(name)

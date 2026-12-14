@@ -154,7 +154,7 @@ test('a Python block being typed stays as typed, without pass, and reaches the o
   const typed = 'import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        ';
   await code().fill(typed);
   // Once the editor has written the draft into the answer, the overview's program card behind the editor shows it.
-  await page.waitForFunction(() => [...document.querySelectorAll('.editor-card .code-view')]
+  await page.waitForFunction(() => [...document.querySelectorAll('.element-card-content .code-view')]
     .some(view => !view.closest('dialog') && view.innerText.includes('if 1 > 0:')));
   assert.equal(await codeText(), typed, 'the typed text stays, without pass');
   await dialog().getByRole('tab', {name:'Java',exact:true}).click();
