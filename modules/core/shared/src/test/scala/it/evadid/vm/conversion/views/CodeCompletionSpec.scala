@@ -8,9 +8,10 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
-/** The members offered after a receiver and a dot ([[ProgrammingStateConverter.completions]]): those of the receiver's
-  * declared type, nothing for a receiver whose type is not declared. One program per language marks each kind of
-  * receiver («name», at the cursor); each marker reports on its own.
+/** The names offered at the cursor ([[ProgrammingStateConverter.completions]]): after a receiver and a dot the members
+  * of the receiver's declared type, nothing for a receiver whose type is not declared; elsewhere the names in scope and
+  * the language's keywords, nothing in a comment or literal. One program per language marks each kind of place («name»,
+  * at the cursor); each marker reports on its own.
   */
 class CodeCompletionSpec extends FunSuite {
   private val marker = "«(\\w+)»".r
@@ -32,8 +33,10 @@ class CodeCompletionSpec extends FunSuite {
 
   private def exactly(names: String*): Set[String] => Boolean = _ == names.toSet
   private def including(names: String*): Set[String] => Boolean = names.toSet.subsetOf(_)
+  private def excluding(names: String*): Set[String] => Boolean = found => names.forall(!found.contains(_))
+  private def both(checks: (Set[String] => Boolean)*): Set[String] => Boolean = found => checks.forall(_(found))
 
-  test("each kind of Java receiver offers the members of its declared type") {
+  test("each kind of Java receiver offers the members of its declared type, and other places the names in scope") {
     val program =
       """import java.util.*;
         |
@@ -52,7 +55,8 @@ class CodeCompletionSpec extends FunSuite {
         |        Server<T> first = servers.get(0);
         |        Server<T> all[] = null;
         |        Server<T>[] same = all;
-        |        count = servers.si«written»ze() + Hasher.«statics»spread(count) + «none»1;
+        |        count = servers.si«written»ze() + Hasher.«statics»spread(count) + «scope»1; // «comment»
+        String text = "«literal»";
         |        this.«self»count = first.«local»getName().length() + all.«brackets»length + same.«array»length;
         |    }
         |
@@ -75,7 +79,11 @@ class CodeCompletionSpec extends FunSuite {
       // The name being written after the dot is left to the editor to filter.
       "written" -> including("add", "size"),
       "statics" -> exactly("spread"),
-      "none" -> exactly(),
+      // Without a receiver: locals and parameters in scope, the class's members, classes, libraries, keywords.
+      "scope" -> both(including("server", "name", "first", "servers", "count", "add", "spread", "Hasher", "User", "Server",
+        "System", "Integer", "this", "return", "int"), excluding("hasher", "use", "text")),
+      "comment" -> exactly(),
+      "literal" -> exactly(),
       // Within its class, private members are offered too.
       "self" -> including("servers", "count", "add"),
       "local" -> exactly("getName", "getValue"),
@@ -87,7 +95,7 @@ class CodeCompletionSpec extends FunSuite {
     )), Map.empty[String, Set[String]])
   }
 
-  test("each kind of Python receiver offers the members of its declared type") {
+  test("each kind of Python receiver offers the members of its declared type, and other places the names in scope") {
     val program =
       """import math
         |
@@ -103,6 +111,12 @@ class CodeCompletionSpec extends FunSuite {
         |    values.«list»append(1)
         |    root = math.«module»sqrt(2)
         |    other.«untyped»rename("y")
+        |    for value in values:
+        |        pr«scope»int(value)  # «comment»
+        |
+        |total = 0
+        |for item in [1, 2]:
+        |    total = total + it«module_code»em
         |""".stripMargin
     val found = offered(Python, program, Set(KnownDependencies.squareRoot))
     assertEquals(failing(found, Map(
@@ -110,7 +124,13 @@ class CodeCompletionSpec extends FunSuite {
       "hinted" -> including("name", "rename"),
       "list" -> including("append", "pop"),
       "module" -> including("sqrt"),
-      "untyped" -> exactly()
+      "untyped" -> exactly(),
+      // Without a receiver: parameters, assigned names, loop targets, the module's names, imports, built-ins, keywords.
+      "scope" -> both(including("server", "values", "other", "root", "value", "Server", "show", "math", "len", "abs",
+        "for", "None"), excluding("self", "name", "rename")),
+      "comment" -> exactly(),
+      // Module code's names are those the module assigns.
+      "module_code" -> both(including("total", "item", "show", "Server"), excluding("values", "server", "value"))
     )), Map.empty[String, Set[String]])
     // A method's signature leaves out self.
     assertEquals(found("hinted").find(_.name == "rename").map(_.detail), Some("(name: str): None"))

@@ -106,7 +106,7 @@ private[evadid] object CodeMirrorRuntime {
 
   /** Completion of the word before the cursor from `complete`, asked with the document's source and the cursor (as
     * [[Handle.cursor]] gives it). As typed, it is asked only after a dot, where a member is written; Ctrl+Space asks
-    * anywhere. The options stay while the word is typed on.
+    * anywhere, where names in scope and keywords are offered too. The options stay while the word is typed on.
     */
   private def completion(source: State => String, complete: (String, Int) => Future[Seq[CodeCompletion]]): Extension =
     Libraries.autocompletion(js.Dynamic.literal(`override` = js.Array(((context: CompletionContext) => {
@@ -114,10 +114,20 @@ private[evadid] object CodeMirrorRuntime {
       if !context.explicit && context.state.doc.sliceString(from - 1, from) != "." then js.Promise.resolve[js.Any](null)
       else complete(source(context.state), context.pos).map[js.Any] { found =>
         if found.isEmpty then null
+        // Locals and parameters first, keywords last, among options that match the typed word equally well.
         else js.Dynamic.literal(from = from, validFor = word, options = found.map(option => js.Dynamic.literal(label = option.name,
-          detail = option.detail, `type` = option.kind match {
+          detail = option.detail, boost = option.kind match {
+            case CodeCompletion.Kind.Variable => 1
+            case CodeCompletion.Kind.Keyword => -1
+            case _ => 0
+          }, `type` = option.kind match {
             case CodeCompletion.Kind.Field => "property"
             case CodeCompletion.Kind.Method => "method"
+            case CodeCompletion.Kind.Variable => "variable"
+            case CodeCompletion.Kind.Function => "function"
+            case CodeCompletion.Kind.Class => "class"
+            case CodeCompletion.Kind.Module => "namespace"
+            case CodeCompletion.Kind.Keyword => "keyword"
           })).toJSArray)
       }.toJSPromise
     }): js.Function1[CompletionContext, js.Promise[js.Any]])))

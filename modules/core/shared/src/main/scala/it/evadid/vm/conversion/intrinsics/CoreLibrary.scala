@@ -128,7 +128,8 @@ private[vm] object CoreLibrary {
     integers ++ arithmeticOperators ++ comparisonOperators ++ bitwiseOperators ++ booleanOperators ++ identityOperators
   }
 
-  private val standardFunctions: List[NamedFunction] = List(
+  /** The conversions and numeric functions, by the names Python gives them (`str`, `abs`), which its binder reads. */
+  val namedFunctions: List[NamedFunction] = List(
     builtinFunctionDefinition("str", List("value" -> AnyType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToText)),
     builtinFunctionDefinition("int", List("value" -> AnyType), Some(BeDataType.Int), Some(it.evadid.vm.code.defining.BeIntrinsic.ToInteger)),
     builtinFunctionDefinition("float", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToNumber)),
@@ -139,7 +140,9 @@ private[vm] object CoreLibrary {
     builtinFunctionDefinition("sqrt", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.SquareRoot)),
     builtinFunctionDefinition("random", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Random)),
     builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))
-  ) ++ SystemIntrinsics.sharedName.toList.map((intrinsic, name) =>
+  )
+
+  private val standardFunctions: List[NamedFunction] = namedFunctions ++ SystemIntrinsics.sharedName.toList.map((intrinsic, name) =>
     builtinFunctionDefinition(name, List("value" -> AnyType), Some(BeDataType.Unit), Some(intrinsic)))
 
   lazy val builtinFunctionDefinitions: List[NamedFunction] = standardFunctions ++ IntrinsicSpellings.themes.flatMap(_.definitions).toList

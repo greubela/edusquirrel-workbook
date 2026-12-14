@@ -4,8 +4,10 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 
 /** How writers spell a program's names in a target language. */
 private[conversion] object SourceNames {
-  /** Words a program cannot use as names, per target language. */
-  private val reservedWords: Map[ProgrammingLanguage, Set[String]] = Map(
+  /** Words a program cannot use as names, per target language: its keywords and literal words, which editors also
+    * complete ([[it.evadid.vm.conversion.views.MemberCompletion.names]]).
+    */
+  val reservedWords: Map[ProgrammingLanguage, Set[String]] = Map(
     Python -> Set("False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def",
       "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
       "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"),

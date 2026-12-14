@@ -1,30 +1,45 @@
 package it.evadid.vm.conversion.views
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.neutral.NeutralType
+import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.conversion.views.MemberAccess.Step
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
 import scala.annotation.tailrec
 
-/** A member that can be written after the receiver before the cursor
-  * ([[it.evadid.vm.conversion.ProgrammingStateConverter.completions]]): its name, whether it is a field or a method,
-  * and its type or signature as its language writes it (`int`, `(String key): V`).
+/** A name that can be written at the cursor ([[it.evadid.vm.conversion.ProgrammingStateConverter.completions]]): a
+  * member after the receiver before it, or a name in scope or a keyword where no receiver precedes it; its name, what it
+  * names, and its type or signature as its language writes it (`int`, `(String key): V`), empty for a class, module or
+  * keyword.
   */
 final case class CodeCompletion(name: String, kind: CodeCompletion.Kind, detail: String)
 
 object CodeCompletion {
   enum Kind {
-    case Field, Method
+    /** A field or attribute of an object, a class or a module. */
+    case Field
+    /** A method, or a function of a module. */
+    case Method
+    /** A local or parameter. */
+    case Variable
+    /** A function called by its name alone: the program's, a library's built-in one or a shared built-in. */
+    case Function
+    case Class
+    /** A library module, by the name a program imports it as. */
+    case Module
+    case Keyword
   }
 }
 
-/** The members of the receiver a [[MemberAccess]] writes at a place, read as written: the receiver's type follows its
+/** The members of the receiver a [[MemberAccess]] writes at a place, or where none does, the names in scope there
+  * ([[names]]), read as written: the receiver's type follows its
   * steps through the declared types of locals ([[Scopes.locals]]), fields, method results and classes of the program's
   * texts and its libraries' API stubs, as their declarations read them ([[ParameterDeclaration.declaredType]]). A
   * class's members are those its declarations hold, its bases' included; a built-in value's are the methods the binder
@@ -40,10 +55,11 @@ private[conversion] object MemberCompletion {
   final case class Reach(language: ProgrammingLanguage, declarations: ProgramDeclarations, scopes: Scopes[Nothing])
 
   /** The place completed: its text's [[Reach]], the offset in it and the locals there, the program's texts (the
-    * place's among them) and its libraries' API stubs, a Python module's by its module name.
+    * place's among them) and its libraries' API stubs, a Python module's by its module name, and the stubs of the
+    * libraries the program does not depend on, whose names it cannot write.
     */
   final case class Place(here: Reach, offset: Int, locals: Vector[(String, Option[NeutralType])], program: Vector[Reach],
-      libraries: Vector[Reach], modules: Map[String, Reach])
+      libraries: Vector[Reach], modules: Map[String, Reach], unavailable: Vector[(Option[String], Reach)] = Vector.empty)
 
   /** The members of the receiver `access` writes at `place`, each once, fields first. */
   def apply(access: MemberAccess, place: Place): Vector[CodeCompletion] = {
@@ -54,6 +70,16 @@ private[conversion] object MemberCompletion {
       case _ => Vector.empty
     }
   }
+
+  /** The names that can be written at `place` without a receiver ([[MemberAccess.writesName]]), each once, nearest
+    * first: the locals and parameters there (innermost first), the members of the classes it is in where the language
+    * names them alone (Java), the program's functions, variables and classes, its libraries' classes and modules and the
+    * functions Python has without an import (its `builtins`), the shared built-ins the language calls by a name alone
+    * or through a class (`len`, `Math`) that no library the program lacks declares, and the language's keywords
+    * ([[it.evadid.vm.conversion.printing.SourceNames.reservedWords]]). The name being typed is left to the editor to
+    * filter by.
+    */
+  def names(place: Place): Vector[CodeCompletion] = Resolving(place).names
 
   private final case class Owner(declaration: ClassDeclaration, reach: Reach)
 
@@ -200,6 +226,33 @@ private[conversion] object MemberCompletion {
         case all => all
       }
       s"(${parameters.map(_.text).mkString(", ")})" + method.returnType.fold("")(written => s": $written")
+    }
+
+    def names: Vector[CodeCompletion] = {
+      import CodeCompletion.Kind
+      def typeText(declared: Option[NeutralType]) = typed(declared).fold("")(here.scopes.typeName)
+      val locals = place.locals.reverse.map((name, declared) => CodeCompletion(name, Kind.Variable, typeText(declared)))
+      val members = ofEnclosing(owner => listed(fields(owner, static = false), methods(owner, static = false)))
+      val program = global(_.functions).filterNot(_._2.isConstructor).map((reach, found) => CodeCompletion(found.name, Kind.Function, signature(reach, found))) ++
+        global(_.attributes).map((_, found) => CodeCompletion(found.name, Kind.Variable, found.typeText.getOrElse("")))
+      // A library module's classes are written through its name (`turtle.Turtle`), another library's top-level ones alone.
+      val imported = place.modules.values.toSet
+      val classes = reaches.filterNot(imported).flatMap(reach => reach.declarations.classes.filter(found => found.outer.isEmpty || !place.libraries.contains(reach)))
+        .map(found => CodeCompletion(found.name, Kind.Class, ""))
+      val modules = place.modules.toVector.sortBy(_._1).flatMap {
+        case ("builtins", reach) => reach.declarations.functions.map(found => CodeCompletion(found.name, Kind.Function, signature(reach, found)))
+        case (name, _) => Vector(CodeCompletion(name, Kind.Module, ""))
+      }
+      val lacking = place.unavailable.flatMap((module, reach) =>
+        module.toVector ++ reach.declarations.classes.map(_.name) ++ reach.declarations.functions.map(_.name)).toSet
+      // Java calls a shared built-in through a class it always has (`Math.abs`), Python through a module it imports.
+      val shared = IntrinsicSpellings.calls(here.language).collect {
+        case Seq(function) if function.headOption.exists(_.isLetter) => CodeCompletion(function, Kind.Function, "")
+        case Seq(owner, _) if here.language == AppLanguage.Java && owner.headOption.exists(_.isUpper) => CodeCompletion(owner, Kind.Class, "")
+      }.filterNot(found => lacking(found.name))
+      val keywords = SourceNames.reservedWords.getOrElse(here.language, Set.empty).toVector.filter(_.length > 1).sorted
+        .map(CodeCompletion(_, Kind.Keyword, ""))
+      (locals ++ members ++ program ++ classes ++ modules ++ shared ++ keywords).distinctBy(_.name)
     }
 
     /** A built-in value's attributes and methods, spelled as the place's language writes them. */

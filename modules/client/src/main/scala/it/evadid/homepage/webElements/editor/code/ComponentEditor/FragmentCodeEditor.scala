@@ -162,7 +162,7 @@ abstract class FragmentCodeEditor[I](
       shown(selectedRange, next).filter(text => !showsDraft(text, draft)).foreach(local.set)
     }
 
-  /** The members offered at `offset` of the editor's text `draft` ([[CodeComponentEditorState.completions]]), read with
+  /** The names offered at `offset` of the editor's text `draft` ([[CodeComponentEditorState.completions]]), read with
     * the draft written at the fragment's range as [[write]] writes it.
     */
   def completions(draft: String, offset: Int): Future[Seq[CodeCompletion]] = Future {

@@ -28,6 +28,20 @@ private[conversion] object MemberAccess {
     if before.is(dot, ".") then receiver(before, dot - 1, Nil).map(steps => MemberAccess(steps.toVector)) else None
   }
 
+  /** Whether `offset` of a text, read as its `tokens`, is where a name is written without a receiver: after whitespace,
+    * an operator or a bracket, or within a name being typed, but not after a dot (that is a [[MemberAccess]]) nor within
+    * a comment (a line comment up to its line's end), a literal or a number.
+    */
+  def writesName(tokens: SourceLayout.Tokens, offset: Int): Boolean = {
+    val touched = tokens.at(offset) - 1
+    val within = touched >= 0 && offset <= tokens(touched).end
+    val previous = if within && tokens.kind(touched).contains(TokenKind.Word) then touched - 1 else touched
+    def lineComment = tokens.kind(previous).contains(TokenKind.Comment) && Seq("//", "#").exists(tokens.text(previous).startsWith) &&
+      !tokens.source.substring(tokens(previous).end, offset).contains('\n')
+    def inside = within && tokens.kind(touched).exists(Set(TokenKind.Literal, TokenKind.Number, TokenKind.Comment))
+    !inside && !lineComment && !tokens.is(previous, ".")
+  }
+
   /** The steps of the receiver that ends with the token `end`, before the steps `after` it. */
   @tailrec private def receiver(tokens: SourceLayout.Tokens, end: Int, after: List[Step]): Option[List[Step]] = {
     val read: Option[(Step, Int)] = tokens.kind(end) match {
