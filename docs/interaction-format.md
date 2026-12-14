@@ -33,7 +33,7 @@ Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinn
 [PersistedHistorySnapshotSpec](../modules/core/shared/src/test/scala/it/evadid/workbook/content/PersistedHistorySnapshotSpec.scala)
 (a saved history of every published format vs. `modules/core/shared/src/test/resources/persisted-histories/`) and
 [PersistedRecordSnapshotSpec](../modules/core/shared/src/test/scala/it/evadid/workbook/content/PersistedRecordSnapshotSpec.scala)
-(user configuration and session file, `persisted-records/`). Rewrite references only for an intended schema change.
+(user configuration, session file and saved review, `persisted-records/`). Rewrite references only for an intended schema change.
 
 ```scala
 val history = InteractionHistory.empty[TextInteractionFormat.type].addEvent(

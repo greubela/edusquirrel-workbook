@@ -2,7 +2,7 @@ package it.evadid.workbook.review
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
-import it.evadid.workbook.abstractions.grading.{GradedState, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, GdpDeployedData, ProgrammingState,
   ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState}
@@ -72,13 +72,35 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
     */
   def regrade(regrade: ReviewRegrade[?], context: ExecutionContextInformation): Future[GradingSummary] = {
     given ExecutionContext = context.futureExecutionContext
-    require(regradable(regrade), s"${interaction.elementId} is not graded again")
-    // Of this interaction's format (regradable), so its checks grade this interaction's answers.
-    val same = regrade.asInstanceOf[ReviewRegrade[F]]
-    val graders = interaction.gradingElements.filter(same.select) ++ same.checks
+    val graders = regraders(regrade)
     val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
     Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context))).map(results =>
       GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))
+  }
+
+  /** The results of `summary`, this answer graded again, as a history of their gradings: how a saved review keeps them
+    * ([[ReviewArchive]]).
+    */
+  def regradedHistory(summary: GradingSummary): InteractionHistoryJson = {
+    val format = interaction.interactionFormat
+    // The summary graded this interaction's answer, so its results are of this interaction's format.
+    val results = summary.entries.flatMap(_.result).map(_.asInstanceOf[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]])
+    InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format).addGradings(results))
+  }
+
+  /** This answer graded again as `regrade` says, read from the history [[regradedHistory]] saved: the results it
+    * recorded for this answer, as recorded gradings are read ([[InteractionHistory.gradingForState]]).
+    */
+  def regraded(regrade: ReviewRegrade[?], saved: InteractionHistoryJson): GradingSummary = {
+    val graders = regraders(regrade)
+    GradingSummary(graders, saved.typedAs(interaction.interactionFormat).gradingForState(graders, answer))
+  }
+
+  private def regraders(regrade: ReviewRegrade[?]): Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = {
+    require(regradable(regrade), s"${interaction.elementId} is not graded again")
+    // Of this interaction's format (regradable), so its checks grade this interaction's answers.
+    val same = regrade.asInstanceOf[ReviewRegrade[F]]
+    interaction.gradingElements.filter(same.select) ++ same.checks
   }
 }
 

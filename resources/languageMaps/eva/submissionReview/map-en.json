@@ -1,9 +1,10 @@
 {
   "title": "Grading mode",
-  "introduction": "Upload .eva submissions or a .zip of them. Criteria that can be checked automatically are filled in; the others stay empty until you mark them right or wrong. Everything stays in this browser; reloading discards the marks.",
+  "introduction": "Upload .eva submissions or a .zip of them. Criteria that can be checked automatically are filled in; the others stay empty until you mark them right or wrong. Everything stays in this browser. “Save review” downloads the submissions, marks and regradings as a .zip; upload it later to continue.",
   "loadFiles": "Upload submissions (.zip / .eva)",
   "downloadOds": "Download table (ODS, also for Excel)",
   "downloadCsv": "Download table (CSV)",
+  "saveReview": "Save review (.zip)",
   "reading": {
     "template": "Reading _ file(s) …"
   },

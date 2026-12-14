@@ -9,6 +9,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.content.DigitalWorkbookCatalog
 import it.evadid.workbook.review.*
 import it.evadid.workbook.session.SessionData
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
@@ -26,9 +27,11 @@ final case class ReviewProblem(fileName: String, reason: LanguageMapContentId, d
 final case class ReviewPosition(submission: Int, criterion: Int)
 
 /** The review page's state: the submissions read so far, all of one workbook with a [[ReviewScheme]] (the first file
-  * read decides which), the reviewer's decisions and position, and what is being read or graded again. Submissions
-  * are reviewed against the current definition of their workbook; the answers [[ReviewScheme.regrade]] names are
-  * graded again, one after the other in the order their files were read, while further files are read.
+  * read decides which), the files they were read from, the reviewer's decisions and position, and what is being read or
+  * graded again. Submissions are reviewed against the current definition of their workbook; the answers
+  * [[ReviewScheme.regrade]] names are graded again, one after the other in the order their files were read, while
+  * further files are read. A review saved to continue it later ([[ReviewArchive]]) reads as its files with its decisions
+  * and the gradings it saved.
   */
 final class SubmissionReviewState(fullInfo: FullInfo) {
   import SubmissionReviewState.*
@@ -37,6 +40,8 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
 
   val workbook: Var[Option[ReviewedWorkbook]] = Var(None)
   val submissions: Var[Vector[ReviewedSubmission]] = Var(Vector.empty)
+  /** The loaded files submissions were read from, by name, in the order they were loaded. */
+  private val files: Var[Vector[(String, Array[Byte])]] = Var(Vector.empty)
   val decisions: Var[ReviewDecisions] = Var(ReviewDecisions.empty)
   val position: Var[ReviewPosition] = Var(ReviewPosition(0, 0))
   val problems: Var[Vector[ReviewProblem]] = Var(Vector.empty)
@@ -89,31 +94,52 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     else fullInfo.contentControl.downloadToDisc.downloadFile(name + ".csv", ReviewSheet.csv(rows))
   }
 
+  /** The review so far as a [[ReviewArchive]], to continue it later by loading it again. */
+  def save(): Unit = workbook.now().foreach { reviewed =>
+    val regraded = submissions.now().flatMap(current => current.facts.regraded.flatMap((id, summary) =>
+      current.submission.interaction(id).map(answer => (current.key, id) -> answer.regradedHistory(summary)))).toMap
+    val name = InfoUtil.downloadName("review " + reviewed.workbookId) + ".zip"
+    fullInfo.contentControl.downloadToDisc.downloadFile(name, ReviewArchive(files.now(), decisions.now(), regraded).write(Instant.now()))
+  }
+
   // ---- reading
 
-  /** Reads `files` one after the other: session files, and ZIP archives of them (also nested, as the submission
-    * archive mails attach each session as `.eva.zip`).
+  /** Reads `files` one after the other: session files, ZIP archives of them (also nested, as the submission archive
+    * mails attach each session as `.eva.zip`), and saved reviews ([[ReviewArchive]]).
     */
   def load(files: Seq[LoadedFile]): Future[Unit] = sequentially(files) { file =>
     reading.update(_ + 1)
-    loadBytes(file.description.filenameWithExtension, file.data).map(_ => reading.update(_ - 1))
+    loadFile(file.description.filenameWithExtension, file.data, Map.empty).map(_ => reading.update(_ - 1))
   }
 
   private def sequentially[A](items: Seq[A])(each: A => Future[Unit]): Future[Unit] =
     items.foldLeft(Future.unit)((previous, item) => previous.flatMap(_ => each(item)))
 
-  private def loadBytes(fileName: String, bytes: Array[Byte]): Future[Unit] = {
+  /** A loaded file: a saved review's files, read with the gradings it saved, and its decisions; another file is read
+    * and kept for saving if it held a submission.
+    */
+  private def loadFile(fileName: String, bytes: Array[Byte], saved: Map[(String, String), InteractionHistoryJson]): Future[Unit] =
+    ReviewArchive.read(bytes, ArchiveLimits).flatMap {
+      case Some(review) => sequentially(review.files)((name, content) => loadFile(name, content, review.regraded))
+        .map(_ => decisions.update(current => ReviewDecisions(current.marks ++ review.decisions.marks, current.notes ++ review.decisions.notes)))
+      case None => loadBytes(fileName, bytes, saved).map(read => if read > 0 then files.update(_ :+ (fileName -> bytes)))
+    }.recover(failed(fileName, ()))
+
+  /** Reads the submissions `bytes` holds and returns how many. */
+  private def loadBytes(fileName: String, bytes: Array[Byte], saved: Map[(String, String), InteractionHistoryJson]): Future[Int] = {
     val name = fileName.toLowerCase
     val loaded =
       if name.endsWith(".zip") then Future(ZipArchive.entries(bytes, ArchiveLimits)).flatMap(entries =>
-        sequentially(entries.filter(entry => entry.path.toLowerCase.endsWith(".eva") || entry.path.toLowerCase.endsWith(".zip")))(entry =>
-          ZipArchive.content(entry).flatMap(loadBytes(entry.path, _)).recover(failed(entry.path))))
-      else Future(read(fileName, bytes).foreach(queueRegrade))
-    loaded.recover(failed(fileName))
+        entries.filter(entry => entry.path.toLowerCase.endsWith(".eva") || entry.path.toLowerCase.endsWith(".zip"))
+          .foldLeft(Future.successful(0))((before, entry) => before.flatMap(count =>
+            ZipArchive.content(entry).flatMap(loadBytes(entry.path, _, saved)).recover(failed(entry.path, 0)).map(_ + count))))
+      else Future(read(fileName, bytes).map(queueRegrade(_, saved)).size)
+    loaded.recover(failed(fileName, 0))
   }
 
-  private def failed(fileName: String): PartialFunction[Throwable, Unit] = { case NonFatal(error) =>
+  private def failed[A](fileName: String, instead: A): PartialFunction[Throwable, A] = { case NonFatal(error) =>
     problems.update(_ :+ ReviewProblem(fileName, Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString)))
+    instead
   }
 
   /** The submission `bytes` holds, added under `fileName` (replacing one read before); `None` if it is not reviewed. */
@@ -141,12 +167,16 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   }
 
   /** Grades the answers the scheme names again ([[InteractionReview.regradable]]), one after the other once the
-    * regrading queued before has ended, and adds the results to the submission's facts. An answer that cannot be graded
-    * again keeps its criteria open.
+    * regrading queued before has ended, and adds the results to the submission's facts; an answer whose grading a
+    * saved review holds (`saved`) takes it from there instead. An answer that cannot be graded again keeps its criteria
+    * open.
     */
-  private def queueRegrade(reviewed: ReviewedSubmission): Unit = {
+  private def queueRegrade(reviewed: ReviewedSubmission, saved: Map[(String, String), InteractionHistoryJson]): Unit = {
     val key = reviewed.key
-    val answers = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => reviewed.submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
+    val all = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => reviewed.submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
+    val restored = all.flatMap((id, regrade, answer) => saved.get(key -> id).flatMap(history => scala.util.Try(answer.regraded(regrade, history)).toOption).map(id -> _))
+    submissions.update(_.map(current => if current.key == key then restored.foldLeft(current) { case (before, (id, summary)) => before.regraded(id, summary) } else current))
+    val answers = all.filterNot((id, _, _) => restored.exists(_._1 == id))
     regrading.update(_ ++ answers.map((id, _, _) => key -> id))
     regradeQueue.update(previous => answers.foldLeft(previous.transform(_ => Success(()))) { case (before, (id, regrade, answer)) =>
       before.flatMap(_ => answer.regrade(regrade, fullInfo.workbookContextInformation).map(summary => submissions.update(_.map(current =>
@@ -176,6 +206,7 @@ object SubmissionReviewState {
     val LoadFiles: LanguageMapContentId = id("loadFiles")
     val DownloadOds: LanguageMapContentId = id("downloadOds")
     val DownloadCsv: LanguageMapContentId = id("downloadCsv")
+    val SaveReview: LanguageMapContentId = id("saveReview")
     val Reading: LanguageMapContentId = id("reading")
     val Regrading: LanguageMapContentId = id("regrading")
     val Submission: LanguageMapContentId = id("submission")

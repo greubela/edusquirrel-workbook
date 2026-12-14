@@ -1,9 +1,10 @@
 {
   "title": "Rettetilstand",
-  "introduction": "Upload .eva-afleveringer eller en .zip med dem. Kriterier, der kan kontrolleres automatisk, udfyldes; de øvrige forbliver tomme, indtil du markerer dem som rigtige eller forkerte. Alt bliver i denne browser; genindlæsning kasserer markeringerne.",
+  "introduction": "Upload .eva-afleveringer eller en .zip med dem. Kriterier, der kan kontrolleres automatisk, udfyldes; de øvrige forbliver tomme, indtil du markerer dem som rigtige eller forkerte. Alt bliver i denne browser. „Gem rettelse“ downloader afleveringer, markeringer og genbedømmelser som .zip; upload den senere for at fortsætte.",
   "loadFiles": "Upload afleveringer (.zip / .eva)",
   "downloadOds": "Download tabel (ODS, også til Excel)",
   "downloadCsv": "Download tabel (CSV)",
+  "saveReview": "Gem rettelse (.zip)",
   "reading": {
     "template": "Læser _ fil(er) …"
   },

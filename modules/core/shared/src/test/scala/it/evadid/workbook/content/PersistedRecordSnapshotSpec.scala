@@ -18,7 +18,7 @@ import upickle.default.*
 import java.time.Instant
 import it.evadid.core.util.io.Snapshots
 
-/** Saved user configurations and session files, compared with reference files like [[PersistedHistorySnapshotSpec]].
+/** Saved user configurations, session files and reviews, compared with reference files like [[PersistedHistorySnapshotSpec]].
   * Rewrite them with `UPDATE_PERSISTED_SNAPSHOTS=1 sbt coreJVM/testOnly *PersistedRecordSnapshotSpec`.
   */
 class PersistedRecordSnapshotSpec extends munit.FunSuite {
@@ -44,6 +44,28 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
   test("saved user configurations keep their persisted schema") {
     assert(matches("UserConfig", ujson.read(config.toJson).render(indent = 2) + "\n"), "persisted schema changed; see the spec's comment")
     assertEquals(read[UserConfig](config.toJson), config)
+  }
+
+  test("saved reviews keep their persisted schema") {
+    import it.evadid.core.util.io.zip.ZipArchive
+    import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat}
+    import it.evadid.workbook.abstractions.grading.{GradingRecord, GradingStatus}
+    import it.evadid.workbook.history.events.GradingCompletedEvent
+    import it.evadid.workbook.review.{ReviewArchive, ReviewDecisions}
+    import scala.concurrent.ExecutionContext.Implicits.global
+    val answer = TextInteraction("answer")
+    val format = answer.interactionFormat
+    val grading = InteractionHistory.empty(format).addEvent(GradingCompletedEvent[format.type](GradingRecord(GraderReference("check"),
+      InteractionFormat.referenceOf(format, answer.defaultValue), GradingStatus.Correct, None, None, time), UpdateImportance.MAJOR,
+      EventId("00000000-0000-4000-8000-000000000002")))
+    val review = ReviewArchive(Seq("Abgaben.zip" -> Array[Byte](1, 2)),
+      ReviewDecisions(Map(("student.eva", "style") -> true), Map("student.eva" -> "Sauber")),
+      Map(("student.eva", answer.elementId) -> InteractionHistoryJson.fromHistory(format, grading)))
+    ZipArchive.files(review.write(time), ZipArchive.Limits.Projects).map { files =>
+      assertEquals(files.map(_._1), Vector(ReviewArchive.ReviewFile, "files/1-Abgaben.zip"))
+      assert(matches("SavedReview", new String(files.head._2, java.nio.charset.StandardCharsets.UTF_8) + "\n"),
+        "persisted schema changed; see the spec's comment")
+    }
   }
 
   test("saved session files keep their persisted schema") {

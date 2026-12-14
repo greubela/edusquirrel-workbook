@@ -112,6 +112,10 @@ is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/
   removes the mark). Programs show the workbook overview's preview beside their text
   (`HtmlProgrammingExerciseRenderer.answerPreview`).
 - [ReviewSheet](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewSheet.scala) writes the table as
-  ODS (with a sum formula) or CSV. Marks and notes live only in the page.
+  ODS (with a sum formula) or CSV.
+- A review in progress is saved as a ZIP ([ReviewArchive](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewArchive.scala)):
+  the loaded files as loaded, and `review.json` with marks, notes and each answer graded again as a history of its
+  gradings (`InteractionReview.regradedHistory`). Loading it reads the files again and restores those gradings instead of
+  running them.
 
-Coverage: `SubmissionReviewSpec`, `ZipArchiveSpec` and `GdpDeployedSessionSpec`.
+Coverage: `SubmissionReviewSpec`, `ZipArchiveSpec`, `GdpDeployedSessionSpec` and `PersistedRecordSnapshotSpec` (`review.json`).

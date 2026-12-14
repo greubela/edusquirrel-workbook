@@ -50,6 +50,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
       actionButton(label(Labels.LoadFiles), () => uploadInput.ref.click(), Val(true)),
       actionButton(label(Labels.DownloadOds), () => state.download(ods = true), state.submissions.signal.map(_.nonEmpty)),
       actionButton(label(Labels.DownloadCsv), () => state.download(ods = false), state.submissions.signal.map(_.nonEmpty)),
+      actionButton(label(Labels.SaveReview), () => state.save(), state.submissions.signal.map(_.nonEmpty)),
       busy(Labels.Reading, state.reading.signal),
       busy(Labels.Regrading, state.regrading.signal.map(_.size))
     ),

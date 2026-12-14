@@ -116,6 +116,30 @@ class SubmissionReviewSpec extends FunSuite {
     }
   }
 
+  test("a review saved to continue it later reads back as its files, the reviewer's decisions and its gradings") {
+    import it.evadid.workbook.abstractions.ExecutionContextInformation
+    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    val bytes = upickle.default.write(session(checked((Seq(0, 1), GradingStatus.Correct, 1)))).getBytes(UTF_8)
+    val submission = Submission("alex.eva", SessionData.readFile(new String(bytes, UTF_8), _ => None).get)
+    val regrade = ReviewRegrade(TurtleRecreateShapeInteractionFormat, _ => true)
+    val answer = submission.interaction(program.elementId).get
+    val decisions = ReviewDecisions.empty.marked("alex.eva", "style", Some(false)).noted("alex.eva", "Rekursion fehlt")
+    for {
+      summary <- answer.regrade(regrade, ExecutionContextInformation.default)
+      archive = ReviewArchive(Seq("Abgaben.zip" -> bytes), decisions, Map(("alex.eva", program.elementId) -> answer.regradedHistory(summary)))
+      read <- ReviewArchive.read(archive.write(at(30)), ZipArchive.Limits.Projects)
+      other <- ReviewArchive.read(bytes, ZipArchive.Limits.Projects)
+    } yield {
+      val saved = read.getOrElse(fail("the saved review was not recognized"))
+      assertEquals(saved.files.map((name, content) => name -> content.toSeq), Seq("Abgaben.zip" -> bytes.toSeq))
+      assertEquals(saved.decisions, decisions)
+      val restored = answer.regraded(regrade, saved.regraded(("alex.eva", program.elementId)))
+      assertEquals(restored.entries.map(entry => (entry.grader, entry.group)), summary.entries.map(entry => (entry.grader, entry.group)))
+      assert(summary.entries.nonEmpty && summary.entries.forall(_.executed), summary)
+      assertEquals(other, None, "a session file is no saved review")
+    }
+  }
+
   test("a session file the version deployed for the GdP course wrote is a submission from before the update") {
     val submission = Submission("deployed.eva",
       SessionData.readFile(GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json"), _ => Some(info)).get)

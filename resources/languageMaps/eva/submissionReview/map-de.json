@@ -1,9 +1,10 @@
 {
   "title": "Korrekturmodus",
-  "introduction": "Lade .eva-Abgaben oder ein .zip mit ihnen hoch. Automatisch prüfbare Kriterien werden ausgefüllt, die übrigen bleiben leer, bis du sie als richtig oder falsch markierst. Alles bleibt in diesem Browser; neu laden verwirft die Markierungen.",
+  "introduction": "Lade .eva-Abgaben oder ein .zip mit ihnen hoch. Automatisch prüfbare Kriterien werden ausgefüllt, die übrigen bleiben leer, bis du sie als richtig oder falsch markierst. Alles bleibt in diesem Browser. „Korrektur speichern“ lädt Abgaben, Markierungen und Nachprüfungen als .zip herunter; lade es später hoch, um weiterzumachen.",
   "loadFiles": "Abgaben hochladen (.zip / .eva)",
   "downloadOds": "Tabelle herunterladen (ODS, auch für Excel)",
   "downloadCsv": "Tabelle herunterladen (CSV)",
+  "saveReview": "Korrektur speichern (.zip)",
   "reading": {
     "template": "Lese _ Datei(en) …"
   },
