@@ -17,8 +17,8 @@ enum AllowedChanges derives ReadWriter {
   @key("WhitelistedMethods") case WhitelistedMethods(methods: Set[FunctionRef])
   /** All functions may change except these, e.g. `main`. */
   @key("BlacklistedMethods") case BlacklistedMethods(methods: Set[FunctionRef])
-  /** All functions and methods may change; the module code (Python's top level, Snap's green-flag scripts,
-    * a `.jsh`'s loose statements) is locked. */
+  /** The program's own code may change, free code (module code, green-flag scripts) included; what its
+    * dependencies (`availableDependencies`, custom ones held in full) define is locked. */
   @key("NonModuleMethods") case NonModuleMethods
 }
 /** A function named as in every language: `main`, or `Main.draw` for a method. */
@@ -38,7 +38,7 @@ ProgrammingEditorConfig.java.copy(allowedChanges =
 ProgrammingEditorConfig.java.copy(allowedChanges = AllowedChanges.BlacklistedMethods(Set(FunctionRef("main"))))
 ```
 
-- **Referenz ist `initProgram`.** Gesperrt sind Funktionen der Startvorgabe, je nach Fall: alle außer der Whitelist, nur die der Blacklist, oder der Modulcode. Neue Hilfsfunktionen sind immer frei. Ein zweites Referenzprogramm wie in #860 entfällt.
+- **Referenz ist `initProgram`.** Gesperrt sind Funktionen der Startvorgabe, je nach Fall: alle außer der Whitelist, nur die der Blacklist, oder alles aus Dependencies. Neue Hilfsfunktionen sind immer frei. Ein zweites Referenzprogramm wie in #860 entfällt.
 - **Sprachneutral per Name.** Zuordnung wie in #860 über `universalName` bzw. `pythonNameOf`, damit dieselbe Regel nach einem Sprachwechsel greift. Java-Überladungen unterscheidet optional die Parameterzahl.
 - **Prüfung beim Bau.** `require`: Jede `FunctionRef` existiert in `initProgram` (oder ist als neue Funktion gemeint), sonst schlägt das Workbook schon beim Erzeugen fehl.
 - **Was gesperrt heißt:** Signatur und Rumpf. Klassenköpfe, Attribute, Imports und Pythons Modulcode bleiben in Phase 1 frei (siehe offene Fragen).
@@ -61,7 +61,7 @@ Die Editoren verhindern Änderungen an gesperrten Funktionen, statt sie zurückz
 | Editor | Umsetzung | Ansatzpunkt im Code | Risiko |
 | --- | --- | --- | --- |
 | Java/Python-Text (CodeMirror 6) | Neue Option `lockedRanges` im Facade; im gebündelten Modul ein `EditorState.changeFilter`, der Änderungen in gesperrten Spannen verwirft, plus graue Hinterlegung und Schloss in der Randleiste. Spannen kommen aus `ProgrammingStateConverter.definitionPaths` (Pfad plus `SourceSpan`) und werden von CodeMirror bei jeder Eingabe mitverschoben, auch solange der Text gerade nicht lesbar ist. | `facades/CodeMirror.scala` (`EditorConfig`), Bundle `programs/20261211CodeMirror`, `CodeMirrorEditor` | mittel: Bundle neu bauen; „Formatieren“ und Komplett-Einfügen müssen gesperrte Teile auslassen |
-| Komponenteneditor (UML-Ansicht) | Bearbeiten- und Entfernen-Aktionen für gesperrte Methoden ausblenden, Methodeneditor schreibgeschützt öffnen; bei NonModuleMethods auch den Modulcode-Eintrag des Diagramms | `CodeComponentLanguage.functionActions`, `CodeComponentEditor.open` | gering |
+| Komponenteneditor (UML-Ansicht) | Bearbeiten- und Entfernen-Aktionen für gesperrte Methoden ausblenden, Methodeneditor schreibgeschützt öffnen; bei NonModuleMethods die Einträge aus Dependencies | `CodeComponentLanguage.functionActions`, `CodeComponentEditor.open` | gering |
 | Eva-Blöcke | `BeProgramEditing` lehnt Operationen ab, deren `BeNodePath` in einer gesperrten Definition liegt; dort keine Ablagestellen anbieten | `BeProgramStructure.definitions`, `BlockDragController` | gering |
 | Snap | Im vorhandenen `SnapInteractionGuard` pro Welt: Blöcke aus dem Grüne-Flagge-Skript (`main`) nicht greifbar, keine Ablage hinein, keine Eingabefelder; bei gesperrten eigenen Blöcken „bearbeiten…“ und „Definition löschen“ ausblenden | `SnapInteractionGuard`, `SnapPrototypePatch`, `SnapCustomBlockMenus` | hoch: Morphic-Prototypen der fest eingebundenen TurtleStitch-Version; vorher ein Spike |
 
@@ -92,7 +92,7 @@ Grob 7 bis 9 Arbeitstage, in drei PRs. Phase 1 allein deckt den Testlauf-Wunsch 
 
 ## Offene Fragen an Andre
 
-- [ ] Whitelist oder Blacklist? Entschieden: beides, als Fälle von `AllowedChanges`, dazu `NonModuleMethods` (Andre, 12.12.). Bestätigt: nur der Modulcode ist gesperrt, also Pythons oberste Ebene, Snaps Grüne-Flagge-Skripte, lose Anweisungen einer .jsh und der Modulcode-Eintrag im UML-Diagramm des Komponenteneditors (Andre, 14.12.).
+- [ ] Whitelist oder Blacklist? Entschieden: beides, als Fälle von `AllowedChanges`, dazu `NonModuleMethods` (Andre, 12.12.). NonModuleMethods: der eigene Code des Programms darf sich ändern, freier Code eingeschlossen; gesperrt ist nur, was die Dependencies definieren (Andre, 14.12.).
 - [ ] Dürfen Lernende neue Hilfsfunktionen anlegen? Entschieden: ja, neue Hilfsfunktionen sind erlaubt (Andre, 12.12.).
 - [ ] Ist bei freien Funktionen auch die Signatur frei, oder nur der Rumpf?
 - [ ] Gehören Klassenattribute, Imports und Pythons Modulcode zur Sperre?
