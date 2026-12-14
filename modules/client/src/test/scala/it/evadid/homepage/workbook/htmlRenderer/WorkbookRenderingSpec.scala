@@ -4,8 +4,8 @@ import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.homepage.workbook.content.DigitalWorkbookCatalog
-import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
+import it.evadid.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.content.test.CreateTestWorkbook
 import scala.util.Try
 
 /** Every section of every catalogue workbook mounts as the page shows it, opened in the page's own state:
@@ -17,13 +17,13 @@ class WorkbookRenderingSpec extends EditorDomSuite {
     "MouseEvent", "KeyboardEvent", "CustomEvent", "DOMParser", "XMLSerializer", "MutationObserver", "getComputedStyle",
     "localStorage", "sessionStorage")
   private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
-    ("design" -> CreateTestWorkbook.apply)
+    ("design" -> (() => CreateTestWorkbook()))
   private val placeholders = List("Cannot render Element", "cannot yet render")
 
   factories.foreach { (name, factory) =>
     test(s"$name: every section renders all of its elements") {
       val control = HtmlFullWorkbookApp.fullInfo.workbookNavigationControl
-      control.changeWorkbook(factory(null))
+      control.changeWorkbook(factory())
       val workbook = HtmlFullWorkbookApp.fullInfo.current.workbookInfo.getOrElse(fail("the workbook did not open")).loadedWorkbook
       val current = Var("")
       val errors = Var(List.empty[String])

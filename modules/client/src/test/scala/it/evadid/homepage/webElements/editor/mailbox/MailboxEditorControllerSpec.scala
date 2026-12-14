@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.airstream.ownership.ManualOwner
 import it.evadid.workbook.interactions.emailSimulator.*
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
-import it.evadid.homepage.workbook.content.wip.PhishingMailboxData
+import it.evadid.workbook.content.wip.PhishingMailboxData
 import munit.FunSuite
 
 import java.time.Instant

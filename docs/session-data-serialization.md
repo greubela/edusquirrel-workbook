@@ -46,7 +46,7 @@ format, and `SessionFileJourneySpec` continues a downloaded session file in a fr
 
 ```sh
 sbt 'coreJVM/testOnly *WorkbookSerializerSpec'
-sbt 'client/testOnly *WorkbookDefinitionsSpec *PersistedHistorySnapshotSpec *SessionFileJourneySpec'
+sbt 'coreJVM/testOnly *WorkbookDefinitionsSpec *PersistedHistorySnapshotSpec' 'client/testOnly *SessionFileJourneySpec'
 ```
 
 ## Client ownership
@@ -95,7 +95,7 @@ The grading page [homepage/submissionReview](../homepage/submissionReview/index.
 reads submitted `.eva` files, ZIP archives of them and the archive mails' `.eva.zip` attachments in the browser, each with
 `SessionData.readFile` (deployed GdP files included) and continued in the current definition of its workbook. A workbook
 is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewScheme.scala)
-(Monks: [MonksReviewScheme](../modules/client/src/main/scala/it/evadid/homepage/workbook/content/MonksReviewScheme.scala)):
+(Monks: [MonksReviewScheme](../modules/core/shared/src/main/scala/it/evadid/workbook/content/MonksReviewScheme.scala)):
 
 - [SubmissionReview](../modules/core/shared/src/main/scala/it/evadid/workbook/review/SubmissionReview.scala) gives per
   interaction the latest answer, whether it is finished (`GradingSummary.finished`, as the workbook page reports it), the

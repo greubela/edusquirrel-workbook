@@ -30,7 +30,7 @@ browser catalogue tests check the rendered cards.
 ## Implementation structure
 
 Native adaptations follow the [interaction architecture](workbook-interaction-architecture.md);
-workbook factories live under `modules/client/.../homepage/workbook/content/` and styles in
+workbook factories live under `modules/core/shared/.../workbook/content/` and styles in
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded.
 
 ## PRIMM worksheets (Python course, Caesar)
@@ -71,7 +71,7 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 
 ### Native Python course
 
-[`CreatePrimmPythonWorkbook`](../modules/client/src/main/scala/it/evadid/homepage/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
+[`CreatePrimmPythonWorkbook`](../modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
 (`homepage/primmPythonWorkbook/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
 section each. [import-primm-worksheets.mjs](../tools/dev/import-primm-worksheets.mjs) generates the German map
 `primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in `workbookresources/primmPython/`, and lists

@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.InfoUtil
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.content.DigitalWorkbookCatalog
 import it.evadid.workbook.review.*
 import it.evadid.workbook.session.SessionData
 
@@ -122,11 +122,11 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
       problems.update(_ :+ ReviewProblem(fileName, reason, detail))
       None
     }
-    SessionData.readFile(new String(bytes, UTF_8), DigitalWorkbookCatalog.factory(_, fullInfo).map(_.createEverything)) match {
+    SessionData.readFile(new String(bytes, UTF_8), DigitalWorkbookCatalog.factory(_).map(_.createEverything)) match {
       case Failure(error) => problem(Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString))
       case Success(session) =>
         val workbookId = session.workbookInfo.loadedWorkbook.workbookId
-        val factory = DigitalWorkbookCatalog.factory(workbookId, fullInfo)
+        val factory = DigitalWorkbookCatalog.factory(workbookId)
         (factory, factory.flatMap(_.reviewScheme), workbook.now()) match {
           case (_, _, Some(reviewed)) if reviewed.workbookId != workbookId => problem(Labels.ProblemOtherWorkbook, workbookId)
           case (Some(factory), Some(scheme), _) =>
