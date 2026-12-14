@@ -52,7 +52,7 @@ Der Grader ist die verbindliche Durchsetzung, weil er auch Antworten prüft, die
 - **Feedback pro Funktion.** Das Ergebnis nennt die geänderte Funktion („`main` wurde verändert“), mit Texten in der Language-Map.
 - **Hinweise.** Wie die Palettenrechte zählt der Grader nicht als Lösungsnachweis für die Hinweis-KI.
 
-**Empfehlung zu #860:** Erst mergen, dann im ersten PR dieses Plans `FunctionUnchanged` als öffentliche Anforderung wieder entfernen und nur den Vergleich behalten. Das ist gefahrlos, weil laut PR noch kein Workbook sie nutzt und damit keine gespeicherte Grader-Referenz existiert. Alternativ bleibt `FunctionUnchanged` für Sonderfälle mit eigener Referenz bestehen und nutzt denselben Vergleich.
+**Empfehlung zu #860:** #860 ist seit dem 12.12. in main. Im ersten PR dieses Plans `FunctionUnchanged` als öffentliche Anforderung wieder entfernen und nur den Vergleich behalten. Das ist gefahrlos, weil laut PR noch kein Workbook sie nutzt und damit keine gespeicherte Grader-Referenz existiert. Alternativ bleibt `FunctionUnchanged` für Sonderfälle mit eigener Referenz bestehen und nutzt denselben Vergleich.
 
 ## Durchsetzung in den Editoren
 
@@ -86,7 +86,7 @@ Grob 7 bis 9 Arbeitstage, in drei PRs. Phase 1 allein deckt den Testlauf-Wunsch 
 
 | PR | Inhalt | Aufwand |
 | --- | --- | --- |
-| 1 Kern | `EditableFunctions`, `FunctionRef`, `lockedIn`, `ProtectedFunctionsGrader`, Vergleich aus #860 herausgelöst, Feedback-Texte, Doku, Snapshot-Specs | 1–1,5 Tage |
+| 1 Kern | `AllowedChanges`, `FunctionRef`, `lockedIn`, `ProtectedFunctionsGrader`, Vergleich aus #860 herausgelöst, Feedback-Texte, Doku, Snapshot-Specs | 1–1,5 Tage |
 | 2 Text-Editoren | CodeMirror-Sperre (Bundle, Facade, Markierung, Formatieren), Komponenteneditor, Eva-Blöcke, „Funktion zurücksetzen“, Browser-Check, erste Aufgaben umgestellt | 3 Tage |
 | 3 Snap | Spike mit der eingebundenen TurtleStitch-Version, dann Guard-Patches, Markierung des gesperrten Skripts, Browser-Check | 2–3 Tage, Spike 0,5 Tag vorab |
 
@@ -97,6 +97,6 @@ Grob 7 bis 9 Arbeitstage, in drei PRs. Phase 1 allein deckt den Testlauf-Wunsch 
 - [ ] Ist bei freien Funktionen auch die Signatur frei, oder nur der Rumpf?
 - [ ] Gehören Klassenattribute, Imports und Pythons Modulcode zur Sperre?
 - [ ] Snap: echte Sperre wie im Text (Phase 3), oder reichen dort Grader und Markierung?
-- [ ] \#860 erst mergen und `FunctionUnchanged` danach entfernen, oder als Sonderfall behalten?
+- [ ] \#860 ist gemergt: `FunctionUnchanged` entfernen oder als Sonderfall behalten?
 - [ ] Soll der neue Grader für die Lösung zählen oder nur Hinweis sein wie die Palettenrechte?
 - [ ] Welche Aufgaben bekommen die Sperre zuerst, und auch das GdP-Mönche-Workbook?
