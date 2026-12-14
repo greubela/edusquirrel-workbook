@@ -62,8 +62,9 @@ object InteractionFormat {
   /** Only format definitions use three parameters; consumers carry the format singleton. An answer's fingerprint, the
     * reference its feedback uses ([[referenceOf]]), is the content key of the JSON its codec writes
     * ([[ContentIdentity.key]]): alike on every platform and in every run, as the codecs write sets and maps in one order
-    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). It is kept per answer: every history
-    * derives the fingerprints of all its answers, and each change of an answer makes a new history. `gdpDeployedReference` gives the reference
+    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). It is kept per answer: a history fingerprints
+    * the answers asked for ([[it.evadid.workbook.history.InteractionHistory.stateOf]]), a store those its strategy
+    * selects, and each change of an answer makes a new history. `gdpDeployedReference` gives the reference
     * feedback uses for an answer that reading changed, from the answer's JSON as read and as the current codec writes
     * it, and nothing for other answers ([[GdpDeployedData.writtenReference]]): answers the version deployed for the GdP
     * course wrote, and programs naming libraries withdrawn since. `ownReference` gives an answer that names its
@@ -135,7 +136,8 @@ object InteractionFormat {
         InteractionFormat.requireSupported(format, event)
         event
       })
-    private given eventsRW: ReadWriter[InteractionEvents[F]] = macroRW
+    private given eventsRW: ReadWriter[InteractionEvents[F]] = readwriter[ujson.Value].bimap[InteractionEvents[F]](
+      events => ujson.Obj("values" -> writeJs(events.values)), json => InteractionEvents(read[Set[InteractionEvent[F]]](json("values"))))
     /** A saved history holds only its events; the format is the envelope's. */
     given historyReadWriter: ReadWriter[InteractionHistory[F]] = readwriter[ujson.Value].bimap[InteractionHistory[F]](
       history => historyJson(history, _ => None),

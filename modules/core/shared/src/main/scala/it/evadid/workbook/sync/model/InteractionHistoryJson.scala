@@ -52,10 +52,10 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   def selected(strategy: EventSyncStrategy, starting: Instant, until: Instant): InteractionHistoryJson = {
     require(!until.isBefore(starting), "History range end must not precede its start")
     val history = toTyped
-    val kept = history.cleanWithStrategy(strategy).events.values
-      .filter(event => !event.timestamp.isBefore(starting) && !event.timestamp.isAfter(until))
-    if kept.size == history.size && writtenEvents.size == kept.size then this
-    else InteractionHistoryJson.fromHistory(format, history.copy(events = InteractionEvents(kept)), writtenEvents)
+    val kept = history.cleanWithStrategy(strategy).events
+      .selecting(event => !event.timestamp.isBefore(starting) && !event.timestamp.isAfter(until))
+    if kept.values.size == history.size && writtenEvents.size == kept.values.size then this
+    else InteractionHistoryJson.fromHistory(format, history.copy(events = kept), writtenEvents)
   }
 
   def serialized: String = write(this)

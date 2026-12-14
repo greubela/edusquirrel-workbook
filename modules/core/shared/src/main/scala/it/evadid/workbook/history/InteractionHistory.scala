@@ -27,13 +27,11 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The reference feedback uses for `state`. */
   def referenceOf(state: InteractionFormat.State[F]): StateReference = InteractionFormat.referenceOf(format, state)
 
-  private lazy val answerReferences: Map[AnswerEvent[F], StateReference] =
-    answerEvents.map(event => event -> referenceOf(event.newState)).toMap
   /** Answers written by the version deployed for the GdP course, by the reference its feedback uses for them. */
   private lazy val gdpDeployedAnswers: Map[StateReference, AnswerEvent[F]] =
     answerEvents.flatMap { case event: AnswerChangedEvent[F] => event.gdpDeployedReference.map(_ -> event); case _ => None }.toMap
   /** The answer `reference` names: a deployed answer's current reference, else itself. */
-  private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.get(reference).fold(reference)(answerReferences)
+  private def answerOf(reference: StateReference): StateReference = gdpDeployedAnswers.get(reference).fold(reference)(stateOf)
   /** A generated annotation as its answer's: deployed feedback with what that version did not record, such as the main
     * method a run started at ([[GdpDeployedData.annotation]]).
     */
@@ -41,11 +39,13 @@ case class InteractionHistory[F <: InteractionFormat](
     deployedPrograms.get(event.record.state).fold(event.record)(answer => GdpDeployedData.annotation(event.record, answer.newState))
   /** Programs written by the version deployed for the GdP course, by their reference (their pseudo state's hash). */
   private lazy val deployedPrograms: Map[StateReference, AnswerEvent[F]] =
-    answerEvents.filter(event => GdpDeployedData.isDeployed(event.newState)).map(event => answerReferences(event) -> event).toMap
+    answerEvents.filter(event => GdpDeployedData.isDeployed(event.newState)).map(event => stateOf(event) -> event).toMap
 
-  /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. */
+  /** The answer an event belongs to: an answer event's own, or the one a feedback event refers to. Only the answers
+    * asked for are fingerprinted, never all of them: histories are derived anew on every change.
+    */
   def stateOf(event: InteractionEvent[F]): StateReference = event match {
-    case answer: AnswerEvent[F] => answerReferences.getOrElse(answer, referenceOf(answer.newState))
+    case answer: AnswerEvent[F] => referenceOf(answer.newState)
     case feedback: FeedbackEvent[F] => answerOf(feedback.state)
   }
 
@@ -68,9 +68,13 @@ case class InteractionHistory[F <: InteractionFormat](
   /** The recorded answers with their importance and time. */
   lazy val answerStates: Set[InteractionState[InteractionFormat.State[F]]] =
     answerEvents.map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
-  /** The latest recorded answer ([[InteractionHistory.latest]]). */
-  def latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] =
+  /** The latest recorded answer ([[InteractionHistory.latest]]). Like everything a history derives, it is derived once:
+    * views ask for it again on every change of any answer.
+    */
+  lazy val latestAnswer: Option[InteractionState[InteractionFormat.State[F]]] =
     InteractionHistory.latest(answerEvents).map(event => InteractionState(event.newState, event.updateImportance, event.timestamp))
+  /** Where the answer stands among the written ones ([[AnswerNavigation.of]]). */
+  private[history] lazy val answerPlaces: AnswerNavigation.Places[InteractionFormat.State[F]] = AnswerNavigation.placesOf(this)
   /** Completed gradings per answer and grader, merged; readers resolve them with [[gradingForState]]. */
   lazy val gradingRecords: Map[StateReference, Map[GraderReference, GradingRecord[InteractionFormat.Grading[F]]]] =
     gradingEvents.collect { case event: GradingCompletedEvent[F] => event.record.copy(state = answerOf(event.state)) }.groupBy(_.state).view
@@ -160,14 +164,19 @@ case class InteractionHistory[F <: InteractionFormat](
   private lazy val cleaned: InteractionHistory[F] = {
     val retained = InteractionHistory.retained(answerEvents)
     val obsolete = answerEvents -- retained
-    val obsoleteAnswers = obsolete.map(stateOf) -- retained.map(stateOf)
+    // Answers compare by value rather than by fingerprint, so that only the few obsolete ones are fingerprinted.
+    val obsoleteAnswers = obsolete.filterNot(answer => retained.exists(_.newState == answer.newState)).map(stateOf)
     val generated = annotationEvents.toSeq.collect { case event: AnnotationGeneratedEvent[F] => (event, stateOf(event), annotationRecord(event)) }
     val completed = generated.collect { case (_, answer, record) if record.status == AnnotationStatus.Completed => (answer, record) }
       .groupMap((answer, record) => (answer, record.format))(_._2)
     val superseded = generated.collect { case (event, answer, record) if record.status != AnnotationStatus.Completed &&
       completed.getOrElse((answer, record.format), Nil).exists(InteractionHistory.sameRequest(_, record)) => event: InteractionEvent[F] }
-    val kept = events.values.filterNot(event => obsoleteAnswers(stateOf(event))) -- obsolete -- superseded
-    if kept.size == events.values.size then this else copy(events = InteractionEvents(kept))
+    val removed = superseded.toSet
+    val kept = if obsolete.isEmpty && removed.isEmpty then events else events.selecting {
+      case answer: AnswerEvent[F] => !obsolete(answer)
+      case feedback: FeedbackEvent[F] => !obsoleteAnswers(stateOf(feedback)) && !removed(feedback)
+    }
+    if kept eq events then this else copy(events = kept)
   }
 
   /** Project the latest lifecycle event per configured grader identity. Completion wins a timestamp tie. */
@@ -245,7 +254,7 @@ case class InteractionHistory[F <: InteractionFormat](
     others.foldLeft(this)(_.mergeWith(_))
 
   def cleanWithStrategy(syncStrategy: EventSyncStrategy): InteractionHistory[F] =
-    copy(events = InteractionEvents(syncStrategy.selectEvents(events.values, stateOf)))
+    copy(events = events.selecting(syncStrategy.selectEvents(events.values, stateOf)))
 }
 
 object InteractionHistory {

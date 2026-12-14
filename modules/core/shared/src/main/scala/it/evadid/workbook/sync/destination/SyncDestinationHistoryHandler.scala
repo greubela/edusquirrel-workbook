@@ -83,12 +83,21 @@ object SyncDestinationHistoryHandler {
     * finds the record it wrote last with its history and its events' JSON ([[InteractionHistoryJson.merge]]), so that it
     * neither decodes nor encodes the events stored before.
     */
-  private val records = EvaDataCache[String, scala.util.Try[InteractionHistoryJson]](ConsoleLogger("Stored interaction histories"),
-    SyncCacheFunction(text => scala.util.Try(InteractionHistoryJson.deserialize(text))), capacity = Some(256))
+  private val records = EvaDataCache[RecordText, scala.util.Try[InteractionHistoryJson]](ConsoleLogger("Stored interaction histories"),
+    SyncCacheFunction(record => scala.util.Try(InteractionHistoryJson.deserialize(record.text))), capacity = Some(256))
+
+  /** A record's text as the key of [[records]], hashed by its length: every store looks up the record it replaces, and
+    * reading the text for a hash (megabytes for a long history, on every keystroke, as browsers neither keep a string's
+    * hash nor flatten a written text before it is read) cost as much as the history is long. Records of one length
+    * still compare in full.
+    */
+  private final case class RecordText(text: String) {
+    override def hashCode: Int = text.length
+  }
 
   /** A stored record, or None (logged) when it cannot be read. */
   private def decoded(json: String, logger: SyncLogger): Option[InteractionHistoryJson] =
-    records.tryLoadingSync(json)(using ExecutionContext.global).flatten.fold(error => {
+    records.tryLoadingSync(RecordText(json))(using ExecutionContext.global).flatten.fold(error => {
       logger.logExceptionWarn("Discarding malformed interaction history", error)
       None
     }, Some(_))
@@ -120,7 +129,7 @@ object SyncDestinationHistoryHandler {
             previous.getOrElse(incoming.serialized) -> SyncSuccess.emptyNow[EventId]()
           }, merged => {
             val text = merged.serialized
-            records.informAboutResult(text, scala.util.Success(merged))
+            records.informAboutResult(RecordText(text), scala.util.Success(merged))
             text -> SyncSuccess.immutable(incoming.eventIds, saved.fold(Set.empty)(_.eventIds), merged.eventIds)
           })
         })

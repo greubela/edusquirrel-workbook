@@ -19,6 +19,11 @@ sealed trait InteractionEvent[F <: InteractionFormat] {
   def eventId: EventId
   def timestamp: Instant
   def updateImportance: UpdateImportance
+
+  /** The ID's hash: equal events share their ID, and the hash need not read the answer, which a history's sets and
+    * maps would otherwise hash in full on every change (a long text or program per event). Equality stays structural.
+    */
+  override final def hashCode: Int = eventId.hashCode
 }
 
 /** Grading, scaffolding and annotation events, which refer to their answer. */

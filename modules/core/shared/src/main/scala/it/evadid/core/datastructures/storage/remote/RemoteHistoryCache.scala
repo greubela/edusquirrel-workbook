@@ -46,7 +46,7 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
   private def empty: History = InteractionHistory(format, InteractionEvents.empty)
   private def later(a: Option[Instant], b: Option[Instant]): Option[Instant] = (a.toList ++ b).maxOption
   private def missing(local: History, known: Set[EventId], strategy: EventSyncStrategy): History =
-    InteractionHistory(format, InteractionEvents(local.cleanWithStrategy(strategy).events.values.filterNot(event => known(event.eventId))))
+    InteractionHistory(format, local.events.selecting(strategy.selectEvents(local.events.values, local.stateOf).filterNot(event => known(event.eventId))))
 
   /** The complete events of `received` ([[InteractionEvents.missingField]]); the others are reported and left out
     * before anything compares or reads them.
