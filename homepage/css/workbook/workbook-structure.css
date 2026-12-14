@@ -162,24 +162,23 @@ dialog {
 
 /* INTERACTION INFO */
 
+/* Progress colours (InteractionProgress): an interaction's info strip and its section's number in the header
+   (workbook-header.css) fill their background with --progress-color, their own colour when it is unset. */
+.status-interacted {
+    --progress-color: var(--color-background-colored-accented);
+}
+
+.status-correct,
+.status-correct-ai {
+    --progress-color: var(--color-background-colored-correct);
+}
+
 .interaction-element-info {
     grid-column: 1;
     align-content: center;
-    background-color: var(--color-background-colored);
+    background-color: var(--progress-color, var(--color-background-colored));
     width: var(--interaction-info-content-width);
     padding: var(--space-element-left);
-}
-
-.interaction-element-info.status-interacted {
-    background-color: var(--color-background-colored-accented);
-}
-
-.interaction-element-info.status-correct {
-    background-color: var(--color-background-colored-correct);
-}
-
-.interaction-element-info.status-correct-ai {
-    background-color: var(--color-background-colored-correct);
 }
 
 /* INFO PANEL ELEMENTS */
