@@ -207,13 +207,15 @@ private[conversion] object Pipelines {
   /** The reading of texts in `language`, if it is a text language. */
   def textReading(language: ProgrammingLanguage): Option[TextReading[?, ?]] = textReadings.find(_.frontend.language == language)
 
-  private val completionInfo = PipelineStepInfo("member-completion", PipelineLayer.Parsed, "List the members of the receiver at the cursor",
-    "Die Elemente des Empfängers an der Schreibmarke auflisten")
+  private val completionInfo = PipelineStepInfo("member-completion", PipelineLayer.Parsed, "List the names that can be written at the cursor",
+    "Die Namen auflisten, die an der Schreibmarke geschrieben werden können")
 
-  /** The members that can be written at an offset of a module of a text-based state after a receiver and a dot, read
-    * as written ([[MemberCompletion]]): the module's view and its locals there by its reading ([[TextReading.sourceView]],
-    * [[TextReading.scope]]), the views of the program's modules by theirs, and those of its libraries' API stubs in the
-    * module's language ([[KnownDependencies.api]]). None where the text before the offset is no receiver and a dot.
+  /** The names that can be written at an offset of a module of a text-based state, read as written
+    * ([[MemberCompletion]]): after a receiver and a dot its members, elsewhere the names in scope and the language's
+    * keywords ([[MemberCompletion.names]]); from the module's view and its locals there by its reading
+    * ([[TextReading.sourceView]], [[TextReading.scope]]), the views of the program's modules by theirs, and those of the
+    * libraries' API stubs in the module's language ([[KnownDependencies.api]]). None within a comment, a literal or a
+    * number.
     */
   val completions: SyncPipeline[(ProgrammingStateTextBased, ModuleId, Int), Vector[CodeCompletion]] =
     new SyncPipeline[(ProgrammingStateTextBased, ModuleId, Int), Vector[CodeCompletion]] {
@@ -228,17 +230,20 @@ private[conversion] object Pipelines {
           case Some((module, reading)) =>
             val at = offset.max(0).min(module.text.length)
             val before = module.text.substring(0, at)
-            MemberAccess.of(SourceLayout.Tokens(before, reading.frontend.tokens(before))).fold(PipelineResult.Succeeded(Vector.empty[CodeCompletion])) { access =>
-              Pipeline.continue(reading.sourceView(module.text))(view => Pipeline.continue(reading.scope((module.text, at))) { locals =>
-                val language = reading.frontend.language
-                val libraries = state.availableDependencies.toVector.flatMap(KnownDependencies.api(_, language))
-                  .flatMap(stub => reach(reading, stub.text).map(stub.module -> _))
-                PipelineResult.Succeeded(MemberCompletion(access, MemberCompletion.Place(
-                  MemberCompletion.Reach(language, view.declarations, reading.scopes), at, locals,
-                  state.modules.flatMap(other => textReading(other.format.kind.language).flatMap(reach(_, other.text))),
-                  libraries.map(_._2), libraries.collect { case (Some(name), library) => name -> library }.toMap)))
-              })
-            }
+            val access = MemberAccess.of(SourceLayout.Tokens(before, reading.frontend.tokens(before)))
+            if access.isEmpty && !MemberAccess.writesName(SourceLayout.Tokens(module.text, reading.frontend.tokens(module.text)), at) then PipelineResult.Succeeded(Vector.empty[CodeCompletion])
+            else Pipeline.continue(reading.sourceView(module.text))(view => Pipeline.continue(reading.scope((module.text, at))) { locals =>
+              val language = reading.frontend.language
+              def stubs(dependencies: Iterable[BeDependency]) = dependencies.toVector.flatMap(KnownDependencies.api(_, language))
+                .flatMap(stub => reach(reading, stub.text).map(stub.module -> _))
+              val libraries = stubs(state.availableDependencies)
+              val place = MemberCompletion.Place(
+                MemberCompletion.Reach(language, view.declarations, reading.scopes), at, locals,
+                state.modules.flatMap(other => textReading(other.format.kind.language).flatMap(reach(_, other.text))),
+                libraries.map(_._2), libraries.collect { case (Some(name), library) => name -> library }.toMap,
+                access.fold(stubs(KnownDependencies.all.filterNot(state.availableDependencies)))(_ => Vector.empty))
+              PipelineResult.Succeeded(access.fold(MemberCompletion.names(place))(MemberCompletion(_, place)))
+            })
         }
       }
     }

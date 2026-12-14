@@ -342,7 +342,7 @@ definition at a structure path, through `TextReading.formatting`:
 
 ## Completion
 
-Editors offer the members of the receiver before the cursor (`servers.`, `self.box.`) from the program as written,
+Editors offer the members of the receiver before the cursor (`servers.`, `self.box.`), elsewhere the names in scope, from the program as written,
 never by guessing: `ProgrammingStateConverter.completions(state, module, offset)` (D12,
 [`MemberCompletion`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/views/MemberCompletion.scala),
 `CodeCompletionSpec`).
@@ -356,6 +356,13 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
   ones only within their class); a built-in value's from the binder's method tables (`IntrinsicSpellings.methodsOf`), so
   only operations with a shared form are offered, spelled by the language's writer.
 - Receivers resolve over the declarations, not through binding: the code being written does not bind.
+- Where no receiver and dot precede the cursor (and it is in no comment, literal or number, `MemberAccess.writesName`),
+  the names in scope are offered instead (`MemberCompletion.names`): locals and parameters (Python's include names
+  assigned without a hint and `for` targets), the enclosing classes' members where Java names them alone, the
+  program's functions, variables and classes, its libraries' classes, modules and Python `builtins`, the shared
+  built-ins the language calls by a name or a class (`IntrinsicSpellings.calls`, minus names of libraries the program
+  lacks), and the language's keywords (`SourceNames.reservedWords`). The editor asks for these on Ctrl+Space only; a
+  typed dot asks for members.
 
 ## Conversion analysis
 

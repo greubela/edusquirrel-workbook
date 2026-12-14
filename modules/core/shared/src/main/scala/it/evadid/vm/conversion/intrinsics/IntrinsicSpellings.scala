@@ -53,6 +53,18 @@ private[vm] object IntrinsicSpellings {
       case _ => Vector.empty
     }
 
+  /** The paths by which `language` calls the core library's functions (`len`, `abs`, `Math.sqrt`), each once: how it
+    * spells them ([[spelling]]), Python's conversions and numeric functions without another spelling by their names
+    * ([[CoreLibrary.namedFunctions]]) and Python's `len` ([[ListIntrinsics.lengthFunction]]); what a program can call
+    * without declaring it, which editors complete ([[it.evadid.vm.conversion.views.MemberCompletion.names]]).
+    */
+  def calls(language: ProgrammingLanguage): Vector[Seq[String]] = {
+    def spelled(functions: Seq[CoreLibrary.NamedFunction]) = functions.toVector.map((name, function) => name -> spelling(language, Seq(name), function.inputs.size))
+    (spelled(CoreLibrary.builtinFunctionDefinitions).flatMap(_._2) ++
+      spelled(CoreLibrary.namedFunctions).collect { case (name, None) if language == AppLanguage.Python => Seq(name) } ++
+      ListIntrinsics.lengthFunction(language).map(Seq(_))).distinct
+  }
+
   /** The spellings of `language` for a call of `path`. */
   def of(language: ProgrammingLanguage, path: Seq[String]): Seq[IntrinsicSpelling] = all.filter(spelling => spelling.language == language && spelling.path == path)
 

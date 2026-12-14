@@ -59,7 +59,7 @@ case class CodeMirrorEditor(
       * [[definitionClicks]] when clicked so.
       */
     definitions: Signal[String => Boolean] = Val(_ => false),
-    /** The members offered at an offset of the editor's text after a receiver and a dot ([[EditorConfig.completions]]). */
+    /** The names offered at an offset of the editor's text ([[EditorConfig.completions]]). */
     completions: Option[(String, Int) => scala.concurrent.Future[Seq[CodeCompletion]]] = None,
     /** Statements chosen by clicking their lines. */
     picking: Option[StatementPicking] = None

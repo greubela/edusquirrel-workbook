@@ -271,10 +271,11 @@ object ProgrammingStateConverter {
   def uses(state: ProgrammingStateTextBased, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
     parse(state).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
 
-  /** The members that can be written at `offset` of the module `module` of `state` after a receiver and a dot, read as
-    * written ([[Pipelines.completions]], [[views.MemberCompletion]]): those of the receiver's declared type, a class's
-    * from the program's and its libraries' declarations, a built-in value's those with a shared form. None where the
-    * receiver's type is not declared, or the text before `offset` is no receiver and a dot.
+  /** The names that can be written at `offset` of the module `module` of `state`, read as written
+    * ([[Pipelines.completions]], [[views.MemberCompletion]]). After a receiver and a dot, the members of the receiver's
+    * declared type: a class's from the program's and its libraries' declarations, a built-in value's those with a
+    * shared form; none where the receiver's type is not declared. Elsewhere the names in scope there and the language's
+    * keywords ([[views.MemberCompletion.names]]); none within a comment, a literal or a number.
     */
   def completions(state: ProgrammingStateTextBased, module: ModuleId, offset: Int): Vector[views.CodeCompletion] =
     Pipelines.completions((state, module, offset)).toOption.getOrElse(Vector.empty)
