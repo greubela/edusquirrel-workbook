@@ -47,13 +47,15 @@ object AtomarLineRendering {
   def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard]): AtomarLineRendering =
     basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), "element-card-grid")
 
-  /** A card with `preview` on top and, below it, the button opening the fullscreen editor. The editor is created on
-    * opening (`openEditor`), so it starts from the current answer and is released when fullscreen closes.
+  /** A card with `preview` on top and, below it, the button opening the fullscreen editor followed by further
+    * `actions` (such as a programming exercise's project upload and download). The editor is created on opening
+    * (`openEditor`), so it starts from the current answer and is released when fullscreen closes.
     */
-  def editorCard(fullInfo: FullInfo, headline: LanguageMapContentId, preview: DomElementCollection, openEditor: () => HtmlAppElement): ElementCard =
+  def editorCard(fullInfo: FullInfo, headline: LanguageMapContentId, preview: DomElementCollection, openEditor: () => HtmlAppElement,
+                 actions: Seq[Element] = Nil): ElementCard =
     ElementCard(fullInfo, headline, div(cls := "editor-card", children <-- preview.allElementsSignal,
       div(cls := "editor-card__actions", HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.Editor("OpenEditor"),
-        _ => fullInfo.displayControl.setFullscreen(openEditor())).getDomElement())))
+        _ => fullInfo.displayControl.setFullscreen(openEditor())).getDomElement(), actions)))
 
   /** A line holding only the [[editorCard]]. */
   def editorCardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, headline: LanguageMapContentId, preview: DomElementCollection,

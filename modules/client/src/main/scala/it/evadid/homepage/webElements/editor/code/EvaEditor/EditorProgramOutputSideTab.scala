@@ -37,13 +37,19 @@ final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environmen
 
   override protected def body: Modifier[HtmlElement] =
     ProgrammingExecutionPanel(run, environment.labels.execution, trace,
-      transfers = Seq(ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName),
-        ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
-          Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage)),
+      transfers = EditorProgramOutputSideTab.transfers(answer, environment),
       actions = environment.history.toSeq.map(historyButtons),
       reveal = Some(reveal)).getDomElement()
 }
 
 object EditorProgramOutputSideTab {
   val key: String = "eva-program-output"
+
+  /** The project upload (import) and download of `answer`, here and below a programming exercise's preview. An import may
+    * depend on the libraries of the starting answer (the exercise's), else on those of `answer`.
+    */
+  def transfers(answer: Var[ProgrammingState], environment: EvaEditorEnvironment): Seq[Element] =
+    Seq(ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
+        Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage),
+      ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName))
 }

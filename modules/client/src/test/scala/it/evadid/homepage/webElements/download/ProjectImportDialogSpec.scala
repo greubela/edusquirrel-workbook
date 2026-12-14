@@ -6,6 +6,13 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaStateDialogTexts
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
+import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
+import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import org.scalajs.dom
 
 import scala.concurrent.Future
@@ -118,5 +125,28 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       assertEquals(answer.now().associatedLanguage, Python, "the import is converted to the answer's language")
       assert(answer.now().asInstanceOf[ProgrammingStateTextBased].moduleTexts.head.contains("print(2)"), answer.now())
     }.andThen(_ => close())
+  }
+
+  test("the upload below a programming exercise's preview imports into the exercise's answer") {
+    val config = ProgrammingEditorConfig.allLibraries
+    val exercise = ProgrammingExercise("preview-upload", ProgrammingState.fromRaw("print(1)\n", Python, config.allowedDependencies.toSet),
+      config, ProgrammingGraders())
+    val section = WorkbookSection("ui-section", WorkbookSectionMetadata(LanguageMapContentId("ui/section")), Seq(exercise))
+    val workbook = Workbook("ui/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
+      LanguageConfig(Seq(English))), Seq(section))
+    // Open while the import's Future runs: the answer belongs to the open workbook.
+    pageInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
+    val close = mount(HtmlProgrammingExerciseRenderer.renderAppElement(pageInfo, exercise).getDomElement())
+    val upload = s"${"interactionEditor/ProjectImport-Button".toLowerCase}]"
+    query[dom.html.Button](s"button[title$$='$upload']").click()
+    paste("forward(100)\n")
+    eventually(!confirm.disabled, preview).map { _ =>
+      confirm.click()
+      val imported = pageInfo.interactions.currentValue(exercise).asInstanceOf[ProgrammingStateTextBased]
+      assert(imported.moduleTexts.head.contains("forward(100)"), imported.moduleTexts.head)
+    }.andThen { _ =>
+      close()
+      pageInfo.workbookNavigationControl.changeWorkbook(None)
+    }
   }
 }

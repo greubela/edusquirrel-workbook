@@ -259,7 +259,7 @@ dialog {
     overflow-wrap: anywhere;
 }
 
-/* AtomarLineRendering.editorCard: the preview, then the button opening the editor. */
+/* AtomarLineRendering.editorCard: the preview, then the button opening the editor and further actions. */
 .editor-card {
     display: flex;
     flex-direction: column;
@@ -270,7 +270,19 @@ dialog {
 
 .editor-card__actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
+    gap: var(--space-sm);
+}
+
+/* Further actions (a programming exercise's project upload and download): icon beside the text, shaped like the
+   button opening the editor. */
+.editor-card__actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    border-radius: var(--space-md);
 }
 
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */
