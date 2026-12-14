@@ -25,7 +25,7 @@ import scala.util.{Failure, Success, Try}
   * [[tryLoadingSync]] answers at once where the function is synchronous. `logging` decides how inputs and outputs
   * appear in log messages.
   */
-sealed abstract class EvaDataCacheBase[I, O](
+abstract class EvaDataCacheBase[I, O] private[storage] (
     val baseLogger: Logger,
     function: CacheFunction[I, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
@@ -36,19 +36,19 @@ sealed abstract class EvaDataCacheBase[I, O](
   assert(baseLogger != null, "base logger must not be null!")
   assert(capacity.forall(_ > 0), "capacity must be positive")
   // The cache summary accompanies warnings and errors; frequent info messages stay short.
-  private lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, level) =>
+  private[storage] lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, level) =>
     if level == it.evadid.util.logging.LoggingLevel.INFO then msg else appendCacheInfoToMsg(msg))
 
   // actual cache, in the order inputs were first requested
 
-  private val cachedRequests: mutable.LinkedHashMap[I, CachedRequest[I, O]] = mutable.LinkedHashMap.empty
+  private[storage] val cachedRequests: mutable.LinkedHashMap[I, CachedRequest[I, O]] = mutable.LinkedHashMap.empty
 
   lazy val syncLock: EvaDataCacheBase[I, O] = this
 
-  private var cache_hits: Long = 0
-  private var cache_misses: Long = 0
+  private[storage] var cache_hits: Long = 0
+  private[storage] var cache_misses: Long = 0
 
-  private def emptyAsyncState: State[AsyncDataState[Nothing, O]] = syncLock.synchronized {
+  private[storage] def emptyAsyncState: State[AsyncDataState[Nothing, O]] = syncLock.synchronized {
     State(AsyncDataLoading[Nothing, O]())
   }
 
@@ -116,7 +116,7 @@ sealed abstract class EvaDataCacheBase[I, O](
   }
 
   /** Evicts the oldest entries beyond `capacity`, except loading ones (whose waiters expect them) and `kept`. */
-  private def evictBeyondCapacity(kept: I): Unit = capacity.foreach { limit =>
+  private[storage] def evictBeyondCapacity(kept: I): Unit = capacity.foreach { limit =>
     val evicted = cachedRequests.iterator
       .collect { case (input, request) if input != kept && !request.isInstanceOf[StartedRequest[?, ?]] => input }
       .take(cachedRequests.size - limit).toList
@@ -185,31 +185,6 @@ sealed abstract class EvaDataCacheBase[I, O](
     }
   }
 
-  /** [[EvaDataCacheWithContext.loadWithContext]]. */
-  protected final def loadWith(input: I)(compute: Option[O] => Future[O]): Future[O] = {
-    val (request, previous, start) = syncLock.synchronized {
-      cachedRequests.get(input) match {
-        case Some(running: StartedRequest[I, O]) =>
-          cache_hits += 1
-          (running, None, false)
-        case existing =>
-          cache_misses += 1
-          val started = StartedRequest(this, input, existing.fold(emptyAsyncState)(_.getVariable))
-          cachedRequests.put(input, started)
-          evictBeyondCapacity(input)
-          (started, existing.flatMap(_.outputIfPresent), true)
-      }
-    }
-    if start then {
-      cacheLogger.logInfo("requested execution with context for " + formatInputForLogging(input))
-      Try(compute(previous)).fold(Future.failed, identity).onComplete {
-        case Success(output) => request.succeeded(output)
-        case Failure(error) => previous.fold(request.failed(input, error))(request.failedKeeping(_, error))
-      }(using ExecutionContext.parasitic)
-    }
-    request.createFuture
-  }
-
   def removeFromCache(toDelete: Seq[I] = List()): Unit = syncLock.synchronized {
     cachedRequests.synchronized {
       toDelete.foreach(curInput =>
@@ -269,7 +244,7 @@ sealed abstract class EvaDataCacheBase[I, O](
 
   // logging
 
-  private def formatInputForLogging(in: I): String = logging.formatInput(in)
+  private[storage] def formatInputForLogging(in: I): String = logging.formatInput(in)
 
   private def formatOutputForLogging(out: O): String = logging.formatOutput(out)
 
@@ -303,26 +278,6 @@ final class EvaDataCache[I, O](
     retryFailedOnNextFetch: Boolean = true,
     capacity: Option[Int] = None
 ) extends EvaDataCacheBase[I, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity)
-
-/** The cache of outputs per input whose loads may give its function the request's context (e.g. whether a grading is
-  * forced); loads without one give `None`.
-  */
-final class EvaDataCacheWithContext[I, C, O](
-    baseLogger: Logger,
-    function: AsyncCacheFunctionWithContext[I, C, O],
-    logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
-    retryFailedOnNextFetch: Boolean = true,
-    capacity: Option[Int] = None
-) extends EvaDataCacheBase[I, O](baseLogger, AsyncCacheFunction(input => function.calculateResult(input)(None)), logging,
-    retryFailedOnNextFetch, capacity) {
-  /** Joins the running load of `input`, or computes it anew with the context that `context` makes from the output
-    * kept for `input` (if any). The load is registered before `function` runs, so a load it causes joins it, and its
-    * output is kept before its callers see it, so a continuation starts anew. A failed load keeps the earlier output
-    * and fails only its callers.
-    */
-  def loadWithContext(input: I)(context: Option[O] => C): Future[O] =
-    loadWith(input)(previous => function.calculateResult(input)(Some(context(previous))))
-}
 
 object EvaDataCacheBase {
 
