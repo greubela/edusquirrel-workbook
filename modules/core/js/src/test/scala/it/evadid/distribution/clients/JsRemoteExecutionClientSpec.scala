@@ -80,6 +80,27 @@ class JsRemoteExecutionClientSpec extends FunSuite {
     }
   }
 
+  test("while the page is hidden, requests survive its closing where the browser allows: plain and kept alive") {
+    val small = ujson.write(ujson.Obj("history" -> ("x" * 5000)))
+    val large = ujson.write(ujson.Obj("history" -> ("x" * 70000)))
+    def keptAlive(init: dom.RequestInit): Boolean = init.asInstanceOf[js.Dynamic].keepalive.asInstanceOf[Boolean]
+    // Node has no document: one of a hidden page stands in while the requests are sent.
+    val global = js.Dynamic.global.globalThis
+    global.document = js.Dynamic.literal(visibilityState = "hidden")
+    val checked = for {
+      _ <- inspectSentBody(small) { init =>
+        assert(keptAlive(init), "a pending write sent while the page closes is kept alive")
+        assertEquals(init.body.asInstanceOf[String], small)
+        Future.unit
+      }
+      _ <- inspectSentBody(large) { init =>
+        assert(!keptAlive(init), "a body beyond the browser's keepalive limit is sent as usual")
+        Future.unit
+      }
+    } yield ()
+    checked.andThen { case _ => js.special.delete(global, "document") }
+  }
+
   test("browsers without CompressionStream can still send large JSON requests") {
     val body = ujson.write(ujson.Obj("history" -> ("x" * 5000)))
     withCompressionStream(js.undefined) {

@@ -18,8 +18,10 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
 
   def sendCommand(logger: Logger, executionCommand: ExecutionCommand, pDest: String, pBody: String): Future[Response] = {
     logger.logInfo("JsRemoteExecutionClient: sent request and waiting for a response")
+    val keepalive = JsRemoteExecutionClient.outlivesPage(pBody)
     val encoded: Future[(dom.BodyInit, Boolean)] = Future.unit.flatMap { _ =>
-      if (pBody.length >= 1024 && js.typeOf(js.Dynamic.global.CompressionStream) != "undefined") {
+      // A request that must outlive the page starts at once, without waiting for the compression stream.
+      if (!keepalive && pBody.length >= 1024 && js.typeOf(js.Dynamic.global.CompressionStream) != "undefined") {
         val source = new dom.Blob(js.Array(pBody)).asInstanceOf[js.Dynamic].stream()
         val compressed = source.pipeThrough(js.Dynamic.newInstance(js.Dynamic.global.CompressionStream)("gzip"))
         new dom.Response(compressed.asInstanceOf[dom.BodyInit]).arrayBuffer().toFuture
@@ -34,13 +36,16 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
         "Content-Type" -> "application/json",
         SignedToken.cookieKey -> token.map(_.toJson).getOrElse("")
       ) ++ Option.when(gzip)("Content-Encoding" -> "gzip")
-      Future.unit.flatMap { _ => dom.fetch(pDest, new dom.RequestInit {
+      val init = new dom.RequestInit {
         method = dom.HttpMethod.POST
         headers = js.Dictionary(requestHeaders*).asInstanceOf[dom.HeadersInit]
         body = payload
         credentials = RequestCredentials.include
         signal = js.Dynamic.global.AbortSignal.timeout(JsRemoteExecutionClient.requestTimeoutMillis).asInstanceOf[dom.AbortSignal]
-      }).toFuture }.recoverWith { case NonFatal(error) =>
+      }
+      // scalajs-dom's RequestInit has no `keepalive` field.
+      init.asInstanceOf[js.Dynamic].updateDynamic("keepalive")(keepalive)
+      Future.unit.flatMap { _ => dom.fetch(pDest, init).toFuture }.recoverWith { case NonFatal(error) =>
         val name = error match {
           case jsError: js.JavaScriptException =>
             scala.util.Try(jsError.exception.asInstanceOf[js.Dynamic].selectDynamic("name").asInstanceOf[String]).getOrElse("")
@@ -100,4 +105,15 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
 private object JsRemoteExecutionClient {
   /** Queued sync operations wait for each request, so an unresponsive backend must fail in bounded time. */
   val requestTimeoutMillis: Int = 60000
+
+  /** Browsers keep at most 64 KiB of `keepalive` request bodies in flight; larger requests are sent as usual. */
+  private val keepaliveBodyBytes: Double = 60 * 1024
+
+  /** Whether a request with `body` is sent with `keepalive`, so that closing the page does not cancel it: while the
+    * page is hidden or being left (when [[it.evadid.workbook.control.InteractionSync.sendPending]] sends what is
+    * pending), for bodies the browser accepts. Workers have no document and never keep requests alive.
+    */
+  def outlivesPage(body: String): Boolean =
+    js.typeOf(js.Dynamic.global.document) != "undefined" && dom.document.visibilityState == dom.VisibilityState.hidden &&
+      new dom.Blob(js.Array(body)).size <= keepaliveBodyBytes
 }
