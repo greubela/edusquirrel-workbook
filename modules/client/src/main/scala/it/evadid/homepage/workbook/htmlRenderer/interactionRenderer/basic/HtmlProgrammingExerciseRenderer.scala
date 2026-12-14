@@ -73,8 +73,21 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
       case ExercisePreview.Console => Seq(consoleCard(fullInfo, element, answer))
     }
 
+  /** The parts of the starting program the exercise locks, as a hint: Snap does not block their editing, and in the text
+    * editors it explains the greyed definitions. The grader checks them.
+    */
+  private[basic] def lockedCard(fullInfo: FullInfo, element: ProgrammingExercise): Option[ElementCard] = {
+    val allowed = element.editorConfig.allowedChanges
+    val functions = allowed.lockedFunctions(element.initProgram).map(_.label)
+    val texts = Option.when(functions.nonEmpty)(fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("LockedFunctions"))
+      .map(_.replace("{functions}", functions.mkString(", ")))).toSeq ++
+      Option.when(allowed.locksDependencies)(fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("LockedDependencies")))
+    Option.when(texts.nonEmpty)(ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("LockedTitle"),
+      div(cls := "locked-functions-hint", texts.map(text => p(child.text <-- text))), icon = Some(UiIcon.Info)))
+  }
+
   private def sideCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
-    element.dataView.toSeq.map(view => ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
+    lockedCard(fullInfo, element).toSeq ++ element.dataView.toSeq.map(view => ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
       new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))) ++
       shapeCards(fullInfo, element, answer) ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
         turtleStepsCard(fullInfo, answer.signal, frame = framePoints(grader.desiredResult))

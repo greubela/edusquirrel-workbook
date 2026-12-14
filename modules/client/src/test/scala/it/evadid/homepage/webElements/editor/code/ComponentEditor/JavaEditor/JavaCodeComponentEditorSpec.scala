@@ -24,6 +24,8 @@ import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.workbook.interactions.programming.{AllowedChanges, FunctionRef, ProgrammingEditorConfig, ProgrammingExercise}
+import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
@@ -330,6 +332,20 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
           "the library box follows the answer at once")
         eventually(all(root, ".uml-class--unknown").isEmpty, "the next analysis finds nothing unknown")
       }
+    }
+  }
+
+  test("a method the exercise locks offers no Delete in the class diagram; the others still do") {
+    val state = answer()
+    val exercise = ProgrammingExercise("locked", state.now(), ProgrammingEditorConfig(
+      allowedChanges = AllowedChanges.BlacklistedMethods(Set(FunctionRef("other", Some("Helper"))))))
+    mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
+        mode = EditorMode.InExercise(exercise)))) { root =>
+      def deleteButtons = { diagram(root); all(root, "button").filter(_.textContent == "Delete") }
+      click(entry(root, "~other()"))
+      assertEquals(deleteButtons, Nil)
+      click(entry(root, "+main(args: String[])"))
+      assertEquals(deleteButtons.size, 1, "main is not locked")
     }
   }
 

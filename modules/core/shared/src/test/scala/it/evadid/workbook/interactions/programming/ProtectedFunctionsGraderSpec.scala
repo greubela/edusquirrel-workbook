@@ -78,4 +78,14 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     assertEquals(BlacklistedMethods(Set(FunctionRef("main"))).lockedSpans(javaTemplate,
       ProgrammingStateTextBased.fromRaw("def main():\n    pass\n", Python).asInstanceOf[ProgrammingStateTextBased]).size, 1)
   }
+
+  test("a method is named by its class as the code spells it") {
+    val program = ProgrammingStateTextBased.fromRaw("public class Main {\n  public static void main(String[] args) {\n  }\n}\n\n" +
+      "class Helper {\n  void other() {}\n}", Java)
+    val locked = BlacklistedMethods(Set(FunctionRef("other", Some("Helper")))).lockedFunctions(program)
+    assertEquals(locked.map(_.label), Seq("Helper.other"))
+    assert(locked.head.matches("other", "Helper"))
+    assert(!locked.head.matches("other", "Main"))
+    assertEquals(BlacklistedMethods(Set(FunctionRef("other", Some("Main")))).lockedFunctions(program), Nil)
+  }
 }

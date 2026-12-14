@@ -3,6 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath, StructureType}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
@@ -17,7 +18,8 @@ final case class FunctionRef(name: String, owner: Option[String] = None) derives
   require(name.nonEmpty && name == name.trim, "A function reference needs a name.")
 
   def matches(function: BeDefineFunction): Boolean =
-    FunctionRef.namesOf(function).contains(name) && owner.forall(expected => FunctionRef.ownerOf(function).forall(_ == expected))
+    FunctionRef.namesOf(function).contains(name) &&
+      owner.forall(expected => function.functionTypeInfo.isMethodInClass.forall(_.name.isSpelledAs(expected)))
 
   /** Whether the definition at `path` (`[class Main, function draw(int)]`) is this function: a function of this name
     * in the owner's class, or outside classes.
@@ -25,7 +27,10 @@ final case class FunctionRef(name: String, owner: Option[String] = None) derives
   def matches(path: StructurePath): Boolean = path.definitions.lastOption.exists(last =>
     last.typeToDefine == StructureType.Function && last.identifierGiven == name &&
       owner.forall(expected => path.definitions.dropRight(1).lastOption.forall(parent =>
-        parent.typeToDefine != StructureType.Class || parent.identifierGiven == expected)))
+        parent.typeToDefine != StructureType.Class || FunctionRef.sameName(parent.identifierGiven, expected))))
+
+  /** Whether a member `name` of the class `className` (as a class diagram names it) is this function. */
+  def matches(name: String, className: String): Boolean = name == this.name && owner.forall(FunctionRef.sameName(className, _))
 
   /** `Main.draw` or `main`. */
   def label: String = owner.fold(name)(owner => s"$owner.$name")
@@ -36,8 +41,13 @@ object FunctionRef {
   private[programming] def namesOf(function: BeDefineFunction): Set[String] =
     Set(function.universalName, SnapExpressionSupport.pythonNameOf(function))
 
+  /** The class `function` is a method of, as its code spells it (`Helper`). */
   private[programming] def ownerOf(function: BeDefineFunction): Option[String] =
-    function.functionTypeInfo.isMethodInClass.map(_.name.universalInterpretation())
+    function.functionTypeInfo.isMethodInClass.map(_.name.spelling())
+
+  /** Whether two spellings name the same class, whatever their naming style (`Helper`, `helper`). */
+  private[programming] def sameName(written: String, expected: String): Boolean =
+    BeEntityName.fromCodeString(written).isSpelledAs(expected)
 
   /** The reference naming `function` by its name and owner. */
   def of(function: BeDefineFunction): FunctionRef = FunctionRef(SnapExpressionSupport.pythonNameOf(function), ownerOf(function))
@@ -68,11 +78,15 @@ enum AllowedChanges derives ReadWriter {
 
   def restricts: Boolean = this != Everything
 
+  /** The functions [[lockedIn]] the exercise's `startingProgram`, by name: what editors lock in an answer. */
+  def lockedFunctions(startingProgram: ProgrammingState): Seq[FunctionRef] =
+    lockedIn(startingProgram.toBeExpression.expression).map(FunctionRef.of).distinct
+
   /** The spans of `module`'s text whose definitions are locked: those of the functions [[lockedIn]] the exercise's
     * `startingProgram`, matched by name, so functions the answer adds stay free. None while the text cannot be read.
     */
   def lockedSpans(startingProgram: ProgrammingState, module: ProgrammingStateTextBased): Seq[SourceSpan] = {
-    val locked = lockedIn(startingProgram.toBeExpression.expression).map(FunctionRef.of)
+    val locked = lockedFunctions(startingProgram)
     if locked.isEmpty then Nil
     else ProgrammingStateConverter.definitionPaths(module).toOption.toSeq.flatMap(_.values.flatMap(_._2))
       .filter(defined => locked.exists(_.matches(defined.path))).map(_.span).sortBy(_.start)

@@ -107,10 +107,16 @@ final class CodeComponentEditor(
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
   /** The definitions of the shown program text that the exercise locks ([[AllowedChanges.lockedSpans]]). */
-  private def lockedSpans: Signal[Seq[SourceSpan]] = mode.configuredExercise.collect {
+  private def lockingExercise: Option[ProgrammingExercise] = mode.configuredExercise.collect {
     case exercise: ProgrammingExercise if exercise.editorConfig.allowedChanges.restricts => exercise
-  }.fold[Signal[Seq[SourceSpan]]](Val(Nil))(exercise => state.signal.map(current => (current.focused, current.written.text)).distinct
+  }
+  private def lockedSpans: Signal[Seq[SourceSpan]] = lockingExercise.fold[Signal[Seq[SourceSpan]]](Val(Nil))(exercise => state.signal.map(current => (current.focused, current.written.text)).distinct
     .map((focused, text) => exercise.editorConfig.allowedChanges.lockedSpans(exercise.initProgram, focused.withModuleText(text).state)))
+  /** Whether a class diagram's entry is a function the exercise locks: the diagram offers no action changing it. */
+  private val lockedEntry: UmlEntityKey => Boolean = {
+    val locked = lockingExercise.toSeq.flatMap(exercise => exercise.editorConfig.allowedChanges.lockedFunctions(exercise.initProgram))
+    key => key.member.exists(member => locked.exists(_.matches(member.name, key.className)))
+  }
   /** What every code editor shows over the shown program text. */
   private val overlays = ProgramOverlays(
     diagnostics = diagnostics.combineWith(analysis.warnings, marking.unreadable).map(_ ++ _ ++ _),
@@ -145,7 +151,7 @@ final class CodeComponentEditor(
 
   private val diagram = CodeComponentDiagram(state.signal, sources.language, labels, navigation.highlighted, selection.choose,
     structure, focusOn = _.module.foreach(commits.focusOn), structureReady, umlConfig, marking, analysis,
-    runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)), templateResets)
+    runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)), templateResets, lockedEntry)
 
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */
   private val codeEditors: Seq[CodeEditorClicks] = Seq(functionEditor, classEditor)

@@ -69,7 +69,9 @@ parameters and body as `BeExpression` (calls count by the called function's sign
 Like the permission check it is a diagnostic, not task-completion evidence for hints.
 The Java/Python structure editors lock the same definitions (`AllowedChanges.lockedSpans`, matched by name in the
 shown text): CodeMirror drops the reader's changes there and shows them greyed (`CodeMirrorLockedRanges`); a new
-document, such as a language switch, still applies.
+document, such as a language switch, still applies. The class diagram offers no Delete for a locked method. Snap blocks nothing; the
+side panel names the locked parts in every editor (`HtmlProgrammingExerciseRenderer.lockedCard`), since the editors only
+help avoid accidents and the grader decides. A starting program's empty `main` is no definition and cannot be named.
 
 Every exercise adds the same required permission check and any configured usage limits, checked on the shared program
 tree, not by text filters or editors: typing a forbidden element is allowed and fails the permission grade
