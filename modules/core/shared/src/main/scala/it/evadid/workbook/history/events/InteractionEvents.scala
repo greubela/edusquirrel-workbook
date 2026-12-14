@@ -11,17 +11,26 @@ import upickle.default.*
   *
   * Every event here is complete ([[InteractionEvents.missingField]]): this is the one guard through which events enter
   * a history, so nothing derived from one (cleanup, answers, navigation, storing, rendering) reads a missing field.
+  * Only events that enter are checked ([[InteractionEvents.apply]], [[updated]]); a selection ([[selecting]]) holds
+  * checked events, so that a change costs no check of the whole history.
   */
-case class InteractionEvents[F <: InteractionFormat](values: Set[InteractionEvent[F]]) {
-  values.foreach(InteractionEvents.requireComplete)
-  require(ids.size == values.size, "Interaction events are immutable: different events share an eventId")
-
+case class InteractionEvents[F <: InteractionFormat] private (values: Set[InteractionEvent[F]]) {
   lazy val ids: Set[EventId] = values.map(_.eventId)
 
   /** These events and `event`, which is checked before a set compares it. */
   def updated(event: InteractionEvent[F]): InteractionEvents[F] = {
     InteractionEvents.requireComplete(event)
-    copy(values = values + event)
+    if values(event) then this
+    else {
+      require(!values.exists(_.eventId == event.eventId), "Interaction events are immutable: different events share an eventId")
+      new InteractionEvents(values + event)
+    }
+  }
+
+  /** The events `keep` selects; this where it keeps them all. */
+  def selecting(keep: InteractionEvent[F] => Boolean): InteractionEvents[F] = {
+    val kept = values.filter(keep)
+    if kept.size == values.size then this else new InteractionEvents(kept)
   }
 
   lazy val timestampLastChanged: Option[Instant] = values.map(_.timestamp).maxOption
@@ -31,6 +40,14 @@ object InteractionEvents {
   /** The events tied for the latest timestamp (empty for no events). */
   def latestTies[E <: InteractionEvent[?]](events: Set[E]): Set[E] =
     events.map(_.timestamp).maxOption.fold(Set.empty[E])(latest => events.filter(_.timestamp == latest))
+
+  /** `values`, each checked ([[requireComplete]]) and with its own ID. */
+  def apply[F <: InteractionFormat](values: Set[InteractionEvent[F]]): InteractionEvents[F] = {
+    values.foreach(requireComplete)
+    val events = new InteractionEvents(values)
+    require(events.ids.size == values.size, "Interaction events are immutable: different events share an eventId")
+    events
+  }
 
   def empty[F <: InteractionFormat]: InteractionEvents[F] = InteractionEvents(Set.empty)
 

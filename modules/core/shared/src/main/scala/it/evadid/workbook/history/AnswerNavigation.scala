@@ -58,6 +58,17 @@ object AnswerNavigation {
   }
 
   def of[F <: InteractionFormat](history: InteractionHistory[F], default: InteractionFormat.State[F]): AnswerNavigation[InteractionFormat.State[F]] = {
+    val found = history.answerPlaces
+    AnswerNavigation(found.steps, found.position, found.current.getOrElse(default), default, found.draft)
+  }
+
+  /** What a history alone decides of its [[AnswerNavigation]]: its steps, where its answer stands among them and that
+    * answer, `None` for none recorded. Derived once per history ([[InteractionHistory.answerPlaces]]), since every view
+    * of an answer asks for it again on every change of the answers.
+    */
+  private[history] final case class Places[S](steps: Vector[Step[S]], position: Int, current: Option[S], draft: Option[S])
+
+  private[history] def placesOf[F <: InteractionFormat](history: InteractionHistory[F]): Places[InteractionFormat.State[F]] = {
     val ordered = history.answerEvents.toVector.sortBy(InteractionHistory.order)
     val written = ordered.collect {
       case event: AnswerChangedEvent[F] if event.updateImportance == UpdateImportance.MINOR || event.updateImportance == UpdateImportance.MAJOR =>
@@ -72,14 +83,14 @@ object AnswerNavigation {
     }
     ordered.lastOption match {
       case Some(event: AnswerRestoredEvent[F]) =>
-        AnswerNavigation(steps, event.restoredFrom.fold(-1)(indexOf(_, event.newState)), event.newState, default, None)
+        Places(steps, event.restoredFrom.fold(-1)(indexOf(_, event.newState)), Some(event.newState), None)
       case Some(event: AnswerChangedEvent[F]) if event.updateImportance == UpdateImportance.DEFAULT =>
-        AnswerNavigation(steps, -1, event.newState, default, None)
+        Places(steps, -1, Some(event.newState), None)
       case Some(event: AnswerChangedEvent[F]) if event.updateImportance == UpdateImportance.TEMPORARY =>
-        if steps.lastOption.exists(_.value == event.newState) then AnswerNavigation(steps, steps.size - 1, event.newState, default, None)
-        else AnswerNavigation(steps, steps.size, event.newState, default, Some(event.newState))
-      case Some(event) => AnswerNavigation(steps, indexOf(event.eventId, event.newState), event.newState, default, None)
-      case None => AnswerNavigation(steps, -1, default, default, None)
+        if steps.lastOption.exists(_.value == event.newState) then Places(steps, steps.size - 1, Some(event.newState), None)
+        else Places(steps, steps.size, Some(event.newState), Some(event.newState))
+      case Some(event) => Places(steps, indexOf(event.eventId, event.newState), Some(event.newState), None)
+      case None => Places(steps, -1, None, None)
     }
   }
 }

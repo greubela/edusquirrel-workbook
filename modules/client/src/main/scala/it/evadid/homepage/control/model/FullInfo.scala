@@ -69,9 +69,11 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   /** Every change of the answers goes through this control; it starts with the default answers of `defaultInfo`. */
   val interactions: InteractionController = {
-    // Stores run after the current task, so changes made together share one write.
+    // Stores run half a second after the first change, so the changes of that time (all keystrokes while typing)
+    // share one write: a store writes an exercise's whole history, which grows with every answer. Hiding or leaving
+    // the page stores at once (below).
     val controller = new InteractionController(State(InteractionInfo.empty(defaultInfo.toContext)),
-      run => { scala.scalajs.js.timers.setTimeout(0)(run()); () })
+      run => { scala.scalajs.js.timers.setTimeout(500)(run()); () })
     controller.bind(scopeFor(defaultInfo))
     controller
   }
