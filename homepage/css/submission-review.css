@@ -101,3 +101,22 @@
 .submission-review-open { background: var(--color-background-neutral-accented); }
 .submission-review-marked { font-weight: bold; }
 .submission-review-selected { border-color: var(--color-background-colored-accented-strong); outline: 2px solid var(--color-background-colored-accented-strong); outline-offset: -2px; }
+
+/* The answer as text (left) beside the workbook's preview of it (right), where there is one. */
+.submission-review-answer-views {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: var(--space-md);
+    align-items: start;
+}
+.submission-review-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-width: 0;
+}
+.submission-review-advance {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+}

@@ -46,7 +46,7 @@ pipeline (`ProgrammingStateConverter.convert`, one module: `convertModule`), who
 changes and the dependencies it yields; editors ask the pipeline and show its result. A `PseudoProgrammingState` holds a
 convertible unconverted and is never a non-temporary answer, except deployed GdP answers: those, and an editor state
 Eva was opened with, convert only when the student clicks Convert in Eva's dialog or saves, never on their own
-(grading reads the conversion without writing it). Dependencies persist by registry name, custom ones in full.
+(grading reads the conversion without writing it). Dependencies persist by registry name, custom ones in full; names the registry no longer holds are left out on reading (the exercise supplies the libraries), and the answer keeps the reference its feedback uses.
 
 Follow the workbook element/interaction → renderer → optional editor structure described in [docs/workbook-interaction-architecture.md](docs/workbook-interaction-architecture.md).
 

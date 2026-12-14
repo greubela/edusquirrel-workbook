@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, Lang
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.UiDomSuite
-import it.evadid.homepage.workbook.content.wip.PhishingMailboxData
+import it.evadid.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.emailSimulator.*
 

@@ -282,11 +282,23 @@ object InteractionHistory {
     * recorded right after it, or an answer and its commit, the same one): the more important one is then the later,
     * and among equally important ones their IDs decide, so that every device agrees which is the latest.
     */
-  def order(answer: AnswerEvent[?]): (Instant, Int, String) =
-    (answer.timestamp, answer.updateImportance.ordinal, answer.eventId.value)
+  def order(answer: AnswerEvent[?]): (Instant, Int, String) = order(answer.timestamp, answer.updateImportance, answer.eventId.value)
+  private def order(timestamp: Instant, importance: UpdateImportance, eventId: String): (Instant, Int, String) =
+    (timestamp, importance.ordinal, eventId)
 
   /** The latest of `answers` by [[order]]: the one place that decides which answer is the latest. */
   def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = answers.maxByOption(order)
+
+  /** The answer JSON of the latest answer, by [[order]], in a history's JSON that its format cannot read (such as data
+    * of a withdrawn schema): answers are left as written, so reviewers still see what was answered
+    * (`it.evadid.workbook.review.AnswerText.saved`). The only reading of answers outside the format's codec.
+    */
+  def latestWrittenAnswer(history: ujson.Value): Option[ujson.Value] = {
+    import it.evadid.core.util.io.serializer.DefaultSerializer.instantReadWriter
+    scala.util.Try(history("events")("values").arr.toSeq.filter(_.obj.contains("newState")).maxByOption(event =>
+      order(read[Instant](event("timestamp")), read[UpdateImportance](event("updateImportance")), event("eventId").str))
+      .map(_("newState"))).toOption.flatten
+  }
 
   def empty[F <: InteractionFormat](format: F): InteractionHistory[F] = InteractionHistory[F](format, InteractionEvents.empty)
 

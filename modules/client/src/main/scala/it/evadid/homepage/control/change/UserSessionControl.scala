@@ -89,7 +89,7 @@ final class UserSessionControl(val fullInfo: FullInfo) {
   /** The current definition of the workbook `id`: the open one, else the catalog's. */
   private def workbookOf(id: String): Option[AllWorkbookInfo] =
     fullInfo.current.workbookInfo.filter(_.loadedWorkbook.workbookId == id).orElse(
-      it.evadid.homepage.workbook.content.DigitalWorkbookCatalog.factory(id, fullInfo).map(_.createEverything))
+      it.evadid.workbook.content.DigitalWorkbookCatalog.factory(id).map(_.createEverything))
 
   /** Signs in as the session's user if needed, opens the session's workbook and restores its answers into it.
     * The returned future completes once the answers are restored.

@@ -6,8 +6,8 @@ import it.evadid.distribution.command.SerializedException
 import it.evadid.facades.{Algebrite, CodeMirror, JSXGraph, Snap, Workers}
 import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRATEGY.CONTINUE_IMMEDIATELY
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
-import it.evadid.homepage.workbook.content.DigitalWorkbookCatalog
-import it.evadid.homepage.workbook.content.test.CreateTestWorkbook
+import it.evadid.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.content.test.CreateTestWorkbook
 import it.evadid.util.logging.Logger
 import org.scalajs.dom
 
@@ -75,8 +75,8 @@ object HomepageStartupLogic {
     }
 
   def loadWorkbookById(workbookId: String): Option[AllWorkbookInfo] =
-    if (workbookId == "workbookTest") Some(CreateTestWorkbook(HtmlFullWorkbookApp.fullInfo).createEverything)
+    if (workbookId == "workbookTest") Some(CreateTestWorkbook().createEverything)
     else DigitalWorkbookCatalog.nativeWorkbook(workbookId)
-      .map(_.factory(HtmlFullWorkbookApp.fullInfo).createEverything)
+      .map(_.factory().createEverything)
 
 }

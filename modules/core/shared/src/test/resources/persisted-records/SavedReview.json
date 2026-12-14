@@ -1,0 +1,48 @@
+{
+  "files": [
+    {
+      "name": "Abgaben.zip",
+      "path": "files/1-Abgaben.zip"
+    }
+  ],
+  "marks": [
+    {
+      "submission": "student.eva",
+      "criterion": "style",
+      "met": true
+    }
+  ],
+  "notes": [
+    {
+      "submission": "student.eva",
+      "note": "Sauber"
+    }
+  ],
+  "regraded": [
+    {
+      "submission": "student.eva",
+      "interaction": "answer",
+      "history": {
+        "format": "TextInteractionFormat",
+        "historyJson": {
+          "events": {
+            "values": [
+              {
+                "$type": "GradingCompletedEvent",
+                "record": {
+                  "grader": "GraderReference(check)",
+                  "state": "StateReference(sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126)",
+                  "gradingStatus": "Correct",
+                  "feedbackInformation": null,
+                  "additionalData": null,
+                  "gradingTime": "2026-11-28T12:00:00.000000000Z"
+                },
+                "eventId": "00000000-0000-4000-8000-000000000002"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

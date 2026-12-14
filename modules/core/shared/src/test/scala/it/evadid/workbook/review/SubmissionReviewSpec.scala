@@ -50,8 +50,8 @@ class SubmissionReviewSpec extends FunSuite {
       InteractionHistoryJson.fromHistory(MatchingInteractionFormat, history)), user, None, info)
 
   private val scheme = ReviewScheme(Seq(ReviewSection(id("story"), Seq(
-    ReviewCriterion("done", id("done"), 2, Nil, facts => Some(facts.finished(Seq(matching.elementId)) == 1)),
-    ReviewCriterion("tries", id("tries"), 1, Nil, facts => Some(facts.failedChecks(Seq(matching.elementId)) <= 1)),
+    ReviewCriterion("done", id("done"), 2, Seq(matching.elementId), facts => Some(facts.finished(Seq(matching.elementId)) == 1)),
+    ReviewCriterion("tries", id("tries"), 1, Seq(matching.elementId), facts => Some(facts.failedChecks(Seq(matching.elementId)) <= 1)),
     ReviewCriterion("style", id("style"), 1, Seq(program.elementId), _ => None)))),
     Seq(ReviewDetail(id("first"), _.answer(MatchingInteractionFormat, matching.elementId).flatMap(_.selectedRightIndicesByLeftIndex.head)
       .map(index => ReviewValue.Number(index + 1)))), Map.empty)
@@ -70,6 +70,20 @@ class SubmissionReviewSpec extends FunSuite {
     val reviewed = ReviewedSubmission(ReviewFacts(submission, Map.empty), scheme)
     assertEquals(reviewed.automatic, Map("done" -> Some(true), "tries" -> Some(false), "style" -> None))
     assertEquals(reviewed.open(ReviewDecisions.empty).map(_.id), Seq("style"))
+    def saved(time: String, state: ujson.Value) = ujson.Obj("$type" -> "AnswerChangedEvent", "timestamp" -> time,
+      "updateImportance" -> "MAJOR", "eventId" -> java.util.UUID.randomUUID().toString, "newState" -> state)
+    val withdrawn = ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(
+      saved("2026-12-07T15:28:04.000000000Z", ujson.Obj("value" -> ujson.Obj("modules" -> ujson.Arr(ujson.Obj("text" -> "class Later {}")),
+        "dependencies" -> ujson.Arr("Withdrawn")))),
+      saved("2026-12-07T15:25:00.000000000Z", ujson.Obj("value" -> "earlier")))))
+    val unreadable = Submission("unreadable.eva", SessionData(at(30), Map(SyncContext("edusquirrel", "MonksWorkbook", user.id,
+      matching.keyForSerialization) -> InteractionHistoryJson(MatchingInteractionFormat, withdrawn)), user, None, info))
+    val unread = unreadable.interaction(matching.elementId).get
+    assert(unread.history.isFailure)
+    assert(unread.shown && !unread.answered)
+    assertEquals(unread.answerText, AnswerText("class Later {}", None), "the latest saved answer, shown as saved")
+    assertEquals(ReviewedSubmission(ReviewFacts(unreadable, Map.empty), scheme).automatic.values.toSet, Set(Option.empty[Boolean]),
+      "criteria showing an answer whose history could not be read are the reviewer's")
     val decisions = ReviewDecisions.empty.marked("alex.eva", "style", Some(true)).marked("alex.eva", "tries", Some(true))
       .noted("alex.eva", "Rekursion; sauber")
     assertEquals(reviewed.total(decisions), 4)
@@ -99,6 +113,30 @@ class SubmissionReviewSpec extends FunSuite {
       val content = new String(files.last._2, UTF_8)
       assert(content.contains("""table:formula="of:=SUM([.F4:.H4])" office:value-type="float" office:value="4""""), content)
       assert(content.contains("<text:p>Rekursion; sauber</text:p>"), content)
+    }
+  }
+
+  test("a review saved to continue it later reads back as its files, the reviewer's decisions and its gradings") {
+    import it.evadid.workbook.abstractions.ExecutionContextInformation
+    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    val bytes = upickle.default.write(session(checked((Seq(0, 1), GradingStatus.Correct, 1)))).getBytes(UTF_8)
+    val submission = Submission("alex.eva", SessionData.readFile(new String(bytes, UTF_8), _ => None).get)
+    val regrade = ReviewRegrade(TurtleRecreateShapeInteractionFormat, _ => true)
+    val answer = submission.interaction(program.elementId).get
+    val decisions = ReviewDecisions.empty.marked("alex.eva", "style", Some(false)).noted("alex.eva", "Rekursion fehlt")
+    for {
+      summary <- answer.regrade(regrade, ExecutionContextInformation.default)
+      archive = ReviewArchive(Seq("Abgaben.zip" -> bytes), decisions, Map(("alex.eva", program.elementId) -> answer.regradedHistory(summary)))
+      read <- ReviewArchive.read(archive.write(at(30)), ZipArchive.Limits.Projects)
+      other <- ReviewArchive.read(bytes, ZipArchive.Limits.Projects)
+    } yield {
+      val saved = read.getOrElse(fail("the saved review was not recognized"))
+      assertEquals(saved.files.map((name, content) => name -> content.toSeq), Seq("Abgaben.zip" -> bytes.toSeq))
+      assertEquals(saved.decisions, decisions)
+      val restored = answer.regraded(regrade, saved.regraded(("alex.eva", program.elementId)))
+      assertEquals(restored.entries.map(entry => (entry.grader, entry.group)), summary.entries.map(entry => (entry.grader, entry.group)))
+      assert(summary.entries.nonEmpty && summary.entries.forall(_.executed), summary)
+      assertEquals(other, None, "a session file is no saved review")
     }
   }
 

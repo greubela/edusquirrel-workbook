@@ -46,7 +46,7 @@ format, and `SessionFileJourneySpec` continues a downloaded session file in a fr
 
 ```sh
 sbt 'coreJVM/testOnly *WorkbookSerializerSpec'
-sbt 'client/testOnly *WorkbookDefinitionsSpec *PersistedHistorySnapshotSpec *SessionFileJourneySpec'
+sbt 'coreJVM/testOnly *WorkbookDefinitionsSpec *PersistedHistorySnapshotSpec' 'client/testOnly *SessionFileJourneySpec'
 ```
 
 ## Client ownership
@@ -95,7 +95,7 @@ The grading page [homepage/submissionReview](../homepage/submissionReview/index.
 reads submitted `.eva` files, ZIP archives of them and the archive mails' `.eva.zip` attachments in the browser, each with
 `SessionData.readFile` (deployed GdP files included) and continued in the current definition of its workbook. A workbook
 is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewScheme.scala)
-(Monks: [MonksReviewScheme](../modules/client/src/main/scala/it/evadid/homepage/workbook/content/MonksReviewScheme.scala)):
+(Monks: [MonksReviewScheme](../modules/core/shared/src/main/scala/it/evadid/workbook/content/MonksReviewScheme.scala)):
 
 - [SubmissionReview](../modules/core/shared/src/main/scala/it/evadid/workbook/review/SubmissionReview.scala) gives per
   interaction the latest answer, whether it is finished (`GradingSummary.finished`, as the workbook page reports it), the
@@ -104,9 +104,18 @@ is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/
   (`GdpDeployedData.isDeployed`).
 - Criteria decide from these facts where they can; answers whose grader references changed with the update are graded
   again with current graders, queued while further files are read (`ReviewScheme.regrade`); a check that ends in an
-  error leaves its criterion open (`ReviewFacts.passedAgain`). The others stay open for the reviewer, who steps through
-  submissions and criteria or jumps to the next open one and marks them met or not.
+  error leaves its criterion open (`ReviewFacts.passedAgain`). An unreadable history's latest answer is shown as saved
+  (`AnswerText.saved`), and the criteria showing it stay open (`ReviewedSubmission.automatic`). A scheme may regrade
+  with checks of its own that learners never meet (`ReviewRegrade.checks`; `ReviewChecks`: a method draws nothing,
+  draws only through recursion, or the program's start makes given calls). The others stay open for the reviewer, who steps through submissions and
+  criteria or jumps to the next open one (also after each mark, if chosen) and marks them met or not ("Automatisch"
+  removes the mark). Programs show the workbook overview's preview beside their text
+  (`HtmlProgrammingExerciseRenderer.answerPreview`).
 - [ReviewSheet](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewSheet.scala) writes the table as
-  ODS (with a sum formula) or CSV. Marks and notes live only in the page.
+  ODS (with a sum formula) or CSV.
+- A review in progress is saved as a ZIP ([ReviewArchive](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewArchive.scala)):
+  the loaded files as loaded, and `review.json` with marks, notes and each answer graded again as a history of its
+  gradings (`InteractionReview.regradedHistory`). Loading it reads the files again and restores those gradings instead of
+  running them.
 
-Coverage: `SubmissionReviewSpec`, `ZipArchiveSpec` and `GdpDeployedSessionSpec`.
+Coverage: `SubmissionReviewSpec`, `ZipArchiveSpec`, `GdpDeployedSessionSpec` and `PersistedRecordSnapshotSpec` (`review.json`).
