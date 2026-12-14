@@ -31,7 +31,7 @@ import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.matching.MatchingInteractionState
 import it.evadid.core.util.crypto.ContentIdentity
-import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 import upickle.default.*
 
@@ -82,7 +82,7 @@ object InteractionFormat {
     private def reference(state: S): StateReference = ownReference(state).getOrElse(StateReference(ContentIdentity.key(writeJs(state))))
     final lazy val codecs: Codecs[this.type] =
       new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
-        AsyncDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
+        EvaDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
         (json, state) => gdpDeployedReference(json, writeJs(state)))
   }
 
@@ -99,7 +99,7 @@ object InteractionFormat {
 
   final class Codecs[F <: InteractionFormat](format: F,
       givenState: ReadWriter[State[F]], givenGrading: ReadWriter[Grading[F]], givenScaffolding: ReadWriter[Scaffolding[F]],
-      fingerprints: AsyncDataCache[State[F], StateReference], gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference]) {
+      fingerprints: EvaDataCache[State[F], StateReference], gdpDeployedReference: (ujson.Value, State[F]) => Option[StateReference]) {
     /** The answer's fingerprint ([[referenceOf]]). */
     def fingerprint(state: State[F]): StateReference = fingerprints.tryLoadingSync(state)(using ExecutionContext.global).get
 

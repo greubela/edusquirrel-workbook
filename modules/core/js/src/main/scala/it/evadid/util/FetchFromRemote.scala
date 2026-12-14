@@ -1,7 +1,7 @@
 package it.evadid.util
 
 import it.evadid.core.datastructures.file.{FileDescription, LoadedFile}
-import it.evadid.core.datastructures.storage.{AsyncCacheFunction, AsyncDataCache}
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
 import it.evadid.util.FileFactory.{InternetResourceFileDescription, UploadedResourceFileDescription}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
@@ -25,7 +25,7 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext) {
 
   private[util] def fetch(fileDescription: FileDescription, forceReload: Boolean = false): Future[LoadedFile] = cache.loadAsFuture(fileDescription, forceReload)
 
-  private val cache: AsyncDataCache[FileDescription, LoadedFile] = AsyncDataCache(logger, AsyncCacheFunction(file => file.match {
+  private val cache: EvaDataCache[FileDescription, LoadedFile] = EvaDataCache(logger, AsyncCacheFunction(file => file.match {
     case u: UploadedResourceFileDescription => executeFetch(u.file).map(LoadedFile(file, _))
     case i: InternetResourceFileDescription => executeFetch(i.url.href).map(LoadedFile(file, _))
     case _ => file.loadData()

@@ -2,7 +2,7 @@ package it.evadid.workbook.control
 
 
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.storage.{AsyncCacheFunction, AsyncDataCache}
+import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, EvaDataCacheWithContext}
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.distribution.command.SerializedException
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
@@ -53,9 +53,9 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   private def graders: Seq[Grader] = target.interaction.gradingElements
 
   /** Per answer: the running grading, which requests share, and the results computed in this session. */
-  private val gradings = feedbackCache[InteractionStateType, Graded]("gradings")
+  private val gradings = feedbackCache[InteractionStateType, Graded]("gradings")(grading)
   /** Per answer: the running hint, which requests share, and the hint computed in this session. */
-  private val hints = feedbackCache[InteractionStateType, Hint]("hints")
+  private val hints = feedbackCache[InteractionStateType, Hint]("hints")(hint)
 
   // STATUS
 
@@ -73,23 +73,28 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     * this request, and, when forced, also retries those whose result asks for it; the other results are kept.
     */
   def getOrCalculateGrading(forceGrading: Boolean, forState: InteractionStateType): Future[Graded] =
-    shared(gradings, forState) { computed =>
-      val importance = importanceOf(forState)
-      val completed = completedGrading(forState, computed)
-      val selected = graders.filter(grader => completed.graderResultMap.get(grader) match {
-        case None => grader.shouldRunGrader(forceGrading, importance)
-        case Some(result) => forceGrading && result.gradingStatus.shouldRetryExecution
-      })
-      val grading = if selected.isEmpty then Future.successful(completed) else {
-        recordGradingStart(selected, forState)
-        grade(selected, forState, forceGrading, importance)
-          .map(_.merge(completed))(using target.execution.futureExecutionContext)
-      }
-      grading.map { graded =>
-        publishFor(forState)(_.addGrading(graded))
-        graded.fillMapForUnavailable(graders, GradingStatus.NotRequested)
-      }(using ExecutionContext.parasitic)
+    shared(gradings, forState)(FeedbackControl.Request(forceGrading, _))
+
+  /** Grades `forState` for `request`, reusing what was computed before ([[getOrCalculateGrading]]). */
+  private def grading(forState: InteractionStateType, request: FeedbackControl.Request[Graded]): Future[Graded] = {
+    val forceGrading = request.force
+    val computed = request.computed
+    val importance = importanceOf(forState)
+    val completed = completedGrading(forState, computed)
+    val selected = graders.filter(grader => completed.graderResultMap.get(grader) match {
+      case None => grader.shouldRunGrader(forceGrading, importance)
+      case Some(result) => forceGrading && result.gradingStatus.shouldRetryExecution
+    })
+    val grading = if selected.isEmpty then Future.successful(completed) else {
+      recordGradingStart(selected, forState)
+      grade(selected, forState, forceGrading, importance)
+        .map(_.merge(completed))(using target.execution.futureExecutionContext)
     }
+    grading.map { graded =>
+      publishFor(forState)(_.addGrading(graded))
+      graded.fillMapForUnavailable(graders, GradingStatus.NotRequested)
+    }(using ExecutionContext.parasitic)
+  }
 
   /** The completed results of `forState`: recorded in the history or, where it has none, `computed` in this session. */
   private def completedGrading(forState: InteractionStateType, computed: Option[Graded]): Graded = {
@@ -141,14 +146,19 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     * asks the scaffolder.
     */
   def getOrCalculateScaffolding(retryErrors: Boolean = false): Future[Hint] =
-    currentAnswer.fold(noAnswer)(forState => shared(hints, forState) { computed =>
-      val completed = history.completedScaffolding(forState).orElse(computed)
-      val hint = completed.filterNot(result => retryErrors && result.scaffoldingStatus.isError).fold(requestHint(forState))(Future.successful)
-      hint.map { result =>
-        publishFor(forState)(_.addScaffolding(result))
-        result
-      }(using ExecutionContext.parasitic)
-    })
+    currentAnswer.fold(noAnswer)(forState => shared(hints, forState)(FeedbackControl.Request(retryErrors, _)))
+
+  /** The hint of `forState`, reusing a completed one unless `request` forces errors to be retried
+    * ([[getOrCalculateScaffolding]]).
+    */
+  private def hint(forState: InteractionStateType, request: FeedbackControl.Request[Hint]): Future[Hint] = {
+    val completed = history.completedScaffolding(forState).orElse(request.computed)
+    val hint = completed.filterNot(result => request.force && result.scaffoldingStatus.isError).fold(requestHint(forState))(Future.successful)
+    hint.map { result =>
+      publishFor(forState)(_.addScaffolding(result))
+      result
+    }(using ExecutionContext.parasitic)
+  }
 
   private def requestHint(forState: InteractionStateType): Future[Hint] = target.interaction.scaffoldingElement match {
     case None => Future.failed(SerializedException("Cannot calculate scaffolding on an interaction without a scaffolder"))
@@ -169,7 +179,11 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   private type AnnotationKey = (InteractionStateType, AnnotationFormat[?, ?], AnnotationRequest)
 
   /** The running annotations, which requests share; completed ones are read from the history. */
-  private val annotations = feedbackCache[AnnotationKey, AnnotationRecord[?]]("annotations")
+  private val annotations = feedbackCache[AnnotationKey, AnnotationRecord[?]]("annotations") {
+    case ((forState, format, request), context) =>
+      // The key's format is one of this interaction's ([[getOrCalculateAnnotation]]), whose value type is its own.
+      annotation(format.asInstanceOf[AnnotationFormat[InteractionStateType, Any]], forState, request, context.force)
+  }
   /** The parts of the running annotations per format, until each is recorded. */
   private val annotationBuffers: Map[AnnotationFormat[?, ?], StreamedResults[InteractionStateType, ?]] =
     interaction.annotationElements.map(annotator => annotator.format -> bufferOf(annotator)).toMap
@@ -203,11 +217,15 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     */
   def getOrCalculateAnnotation[A](format: AnnotationFormat[InteractionStateType, A], force: Boolean = false,
       request: AnnotationRequest = AnnotationRequest.OfAnswer): Future[AnnotationRecord[A]] =
-    currentAnswer.fold(noAnswer)(forState => shared(annotations, (forState, format, request)) { _ =>
-      history.completedAnnotation(format, forState).filter(record => format.answers(forState, record.value, request))
-        .filterNot(record => force && record.status.shouldRetry)
-        .fold(annotate(format, forState, request))(Future.successful)
-    }.map(_.asInstanceOf[AnnotationRecord[A]])(using ExecutionContext.parasitic))
+    currentAnswer.fold(noAnswer)(forState => shared(annotations, (forState, format, request))(FeedbackControl.Request(force, _))
+      .map(_.asInstanceOf[AnnotationRecord[A]])(using ExecutionContext.parasitic))
+
+  /** The recorded annotation of `format` for `forState` that answers `request`, or a new one ([[getOrCalculateAnnotation]]). */
+  private def annotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
+      request: AnnotationRequest, force: Boolean): Future[AnnotationRecord[A]] =
+    history.completedAnnotation(format, forState).filter(record => format.answers(forState, record.value, request))
+      .filterNot(record => force && record.status.shouldRetry)
+      .fold(annotate(format, forState, request))(Future.successful)
 
   private def annotate[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
       request: AnnotationRequest): Future[AnnotationRecord[A]] =
@@ -302,25 +320,32 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   private def noAnswer[A]: Future[A] = Future.failed(SerializedException("Cannot request feedback without a current answer"))
 
   /** A cache of feedback per request key: it shares running requests and keeps results of the latest
-    * [[feedbackCacheCapacity]] keys. Requests are computed by [[shared]] (their computation depends on the request, e.g.
-    * whether it is forced), so the cache has no function of its own.
+    * [[FeedbackControl.feedbackCacheCapacity]] keys. `calculate` computes a key's feedback for a request; a load
+    * without one (none here) is an unforced request.
     */
-  private def feedbackCache[K, A](what: String): AsyncDataCache[K, A] =
-    AsyncDataCache(ConsoleLogger(s"Feedback $what of ${interaction.keyForSerialization}"),
-      AsyncCacheFunction((_: K) => Future.failed(UnsupportedOperationException(s"Feedback $what are computed by their requests"))),
+  private def feedbackCache[K, A](what: String)(calculate: (K, FeedbackControl.Request[A]) => Future[A])
+      : EvaDataCacheWithContext[K, FeedbackControl.Request[A], A] =
+    EvaDataCacheWithContext(ConsoleLogger(s"Feedback $what of ${interaction.keyForSerialization}"),
+      AsyncCacheFunctionWithContext[K, FeedbackControl.Request[A], A](key => request => calculate(key, request.getOrElse(FeedbackControl.Request(false, None)))),
       capacity = Some(FeedbackControl.feedbackCacheCapacity))
 
-  /** Joins a running request for `key`, or starts `request` with the result computed for `key` in this session (if
-    * kept): registered before it starts, so a request it causes (an automatic grading of the start events it records)
-    * joins it, and done before its callers continue, so a continuation starts anew ([[AsyncDataCache.loadSharing]]).
-    * A replaced session starts nothing.
+  /** Joins a running request for `key`, or computes it for the request that `request` makes from the result computed
+    * for `key` in this session (if kept), registered before it starts, so a request it causes (an automatic grading of
+    * the start events it records) joins it ([[EvaDataCacheWithContext.loadWithContext]]). A replaced session starts
+    * nothing.
     */
-  private def shared[K, A](cache: AsyncDataCache[K, A], key: K)(request: Option[A] => Future[A]): Future[A] =
+  private def shared[K, A](cache: EvaDataCacheWithContext[K, FeedbackControl.Request[A], A], key: K)(
+      request: Option[A] => FeedbackControl.Request[A]): Future[A] =
     if !target.isCurrent then Future.failed(new java.util.concurrent.CancellationException("Feedback session ended"))
-    else cache.loadSharing(key)(request)
+    else cache.loadWithContext(key)(request)
 }
 
 object FeedbackControl {
+  /** The context of a feedback request: whether it is forced (a forced grading, hints that retry errors, a forced
+    * annotation) and the feedback computed for its key in this session.
+    */
+  private final case class Request[A](force: Boolean, computed: Option[A])
+
   /** Answers per interaction whose computed feedback is kept: drafts are unbounded, and the history records results. */
   val feedbackCacheCapacity: Int = 64
 }

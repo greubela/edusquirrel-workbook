@@ -1,6 +1,6 @@
 package it.evadid.server.database.schema
 
-import it.evadid.core.datastructures.storage.{AsyncCacheFunction, AsyncDataCache}
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
 import it.evadid.server.BlockingExecution
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.server.database.Database
@@ -17,7 +17,7 @@ final class SchemaValidation {
 
   private val logger = ConsoleLogger("SchemaValidation")
 
-  private val validated = AsyncDataCache[Requirement, DatabaseSchemaInspector.Report](logger, AsyncCacheFunction(requirement =>
+  private val validated = EvaDataCache[Requirement, DatabaseSchemaInspector.Report](logger, AsyncCacheFunction(requirement =>
     BlockingExecution {
       val report = Database.withConnection(requirement.database, "inspecting the database schema", logger) { connection =>
         DatabaseSchemaInspector.inspect(connection, requirement.tables)

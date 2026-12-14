@@ -302,7 +302,7 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   /** The drawing of the completed commands; its trace is computed once for all comparisons. */
   lazy val turtleGraphic: TurtleGraphic = TurtleGraphic(turtleCommandExecutionInfo.completedCommands)
   private lazy val turtleComparisons =
-    it.evadid.core.datastructures.storage.AsyncDataCache[(TurtleGraphic, TurtleDrawingPolicy), TurtleGradingLogic.TurtleGraphicComparison](
+    it.evadid.core.datastructures.storage.EvaDataCache[(TurtleGraphic, TurtleDrawingPolicy), TurtleGradingLogic.TurtleGraphicComparison](
       it.evadid.util.logging.derived.ConsoleLogger("TurtleComparisons"),
       it.evadid.core.datastructures.storage.SyncCacheFunction((expected, policy) =>
         TurtleGradingLogic.compare(turtleGraphic, expected, policy)))

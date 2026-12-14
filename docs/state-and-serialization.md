@@ -70,7 +70,7 @@ document to avoid redraws.
 An answer's fingerprint (`InteractionFormat.referenceOf`) is `ContentIdentity.key` of the JSON its format's codec
 writes: SHA-256 of the text with sorted object members and ECMAScript number notation, identical on JVM and browser and
 across runs. Never derive it from `toString`, identity or iteration order. It identifies the stored representation, not
-semantic equivalence; formats keep it per answer in an `AsyncDataCache`. upickle writes a `Set` or non-text-keyed map
+semantic equivalence; formats keep it per answer in an `EvaDataCache`. upickle writes a `Set` or non-text-keyed map
 in iteration order, so types holding one put a canonical codec beside their derived codec
 (`DefaultSerializer.canonicalSet`/`canonicalMap`, ordered by the items' JSON; item codecs are explicit arguments):
 

@@ -19,7 +19,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Tur
 import it.evadid.workbook.interactions.programming.state.snap.{SnapScalaModel, SnapTurtleCatalog}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.*
@@ -62,7 +62,7 @@ object GdpDeployedData {
   /** Where a plain Run of a deployed answer starts, per answer: a history resolves its deployed runs ([[annotation]])
     * whenever it derives their answers' feedback.
     */
-  private val starts = AsyncDataCache[ProgrammingState, Option[StructurePath]](ConsoleLogger("GdP deployed runs"),
+  private val starts = EvaDataCache[ProgrammingState, Option[StructurePath]](ConsoleLogger("GdP deployed runs"),
     SyncCacheFunction(ProgramTraceAnnotator.startMain), capacity = Some(4096))
 
   /** The fingerprint the deployed version derived from the answer `json`, which its feedback references hash; `None`
