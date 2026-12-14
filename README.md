@@ -6,9 +6,9 @@ EduSquirrel builds interactive, multilingual student workbooks with Scala.js and
 
 | Directory | Responsibility |
 | --- | --- |
-| `modules/core/shared/` | Cross-platform domain models, VM/parser code, workbook elements, serialization and synchronization contracts |
+| `modules/core/shared/` | Cross-platform domain models, VM/parser code, workbook elements, authored workbooks and their review schemes, serialization and synchronization contracts |
 | `modules/core/js/`, `modules/core/jvm/` | Platform-specific core implementations |
-| `modules/client/` | Browser startup, Laminar renderers, editors and authored workbooks |
+| `modules/client/` | Browser startup, Laminar renderers and editors |
 | `modules/worker/` | Scala.js browser worker and shared command execution |
 | `modules/server/` | JVM backend and command handlers |
 | `homepage/` | Entry pages, CSS and catalogue presentation |
@@ -29,22 +29,12 @@ extracts, logs and captures in ignored `tmp/work/<subject>/`; use `integration/`
 for cross-workbook checks and `tooling/` for temporary dependencies. Published
 teaching assets remain in `resources/`. Site assembly excludes `tmp/`.
 
-The [browser startup loading guide](docs/browser-startup-loading.md) describes the typed dependency facades, startup ownership, and nonblocking rendering, runtime preheating and client configuration.
-
-The [worker execution backend](docs/worker-execution-backend.md) documents background command execution, the shared transport protocol and the worker client in `HomepageDefaults`.
-
-The [authentication guide](docs/authentication.md) describes registration, email/token login, failure diagnosis and regression checks.
-
-The [backend server guide](docs/backend-server.md) describes the server packages, configuration, command access rules and SQL contracts.
-
-The [database guide](docs/database/README.md) links the authoritative SQL setup script and explains schema inspection, history formats and proxy-aware logging. The [interaction-history guide](docs/database/interaction-history.md) describes storage behavior. The [interaction-format guide](docs/interaction-format.md) describes the singleton formats, typed event histories and transport envelope.
-
 ### Choosing a location for new content
 
 | Content | Location |
 | --- | --- |
-| Domain models, workbook elements/interactions, validation and serializers shared by JVM and JS | `modules/core/shared/src/main/scala/`; tests in its matching `src/test/scala/` package |
-| Browser interaction renderers, editors and workbook factories | `modules/client/src/main/scala/`; tests in its matching `src/test/scala/` package |
+| Domain models, workbook elements/interactions, workbook factories and review schemes (`it.evadid.workbook.content`), validation and serializers shared by JVM and JS | `modules/core/shared/src/main/scala/`; tests in its matching `src/test/scala/` package (`core/jvm` for tests that run Python on CPython) |
+| Browser interaction renderers and editors | `modules/client/src/main/scala/`; tests in its matching `src/test/scala/` package |
 | Platform-specific code, worker execution or backend behavior | The corresponding core JS/JVM, worker or server module |
 | Files tests read (fixtures, saved snapshots) | The tested module's `src/test/resources/` (never published); not `resources/`, which the site publishes |
 | Workbook entry pages and presentation | `homepage/<workbook>/index.html`, `homepage/css/` and catalogue presentation in `homepage/js/` |
@@ -84,7 +74,7 @@ the format owns saved-state and feedback codecs. Structure elements compose them
 into workbooks. See the
 [interaction architecture](docs/workbook-interaction-architecture.md) for the contracts.
 
-[HtmlRenderFactory.scala](modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/HtmlRenderFactory.scala) maps shared elements to browser renderers. [CreateTestWorkbook.scala](modules/client/src/main/scala/it/evadid/homepage/workbook/content/test/CreateTestWorkbook.scala) provides small authoring examples, including QR and email interactions. Factories are organized under `content/`, `content/test/` and `content/wip/`; a package name alone does not establish which components are implemented. Runtime context and language/storage controls live under `modules/client/src/main/scala/it/evadid/homepage/control/`.
+[HtmlRenderFactory.scala](modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/HtmlRenderFactory.scala) maps shared elements to browser renderers. [CreateTestWorkbook.scala](modules/core/shared/src/main/scala/it/evadid/workbook/content/test/CreateTestWorkbook.scala) provides small authoring examples, including QR and email interactions. Factories are organized under `content/`, `content/test/` and `content/wip/`; a package name alone does not establish which components are implemented. Runtime context and language/storage controls live under `modules/client/src/main/scala/it/evadid/homepage/control/`.
 
 ## Workbook entry pages
 
@@ -153,21 +143,12 @@ sbt 'coreJVM/test' 'coreJS/test' 'client/test' 'server/test' 'worker/test'
 The [test workflow](.github/workflows/tests.yml) runs every check on pull requests and before
 publication from main.
 
-Standard sbt launchers read [.sbtopts](.sbtopts), so local builds and CI resolve
-sbt, plugins and Scala dependencies through Maven Central first, with Google's
-mirror as a fallback, as listed in [project/repositories](project/repositories);
-Maven Central rate-limits bursts from shared runners. Dependency and compiler cache keys
-include that configuration. Only `scala-js`, which also resolves the JVM-only modules,
-saves the dependency cache, so a JVM-only job cannot publish an incomplete one.
-Compiled builds are restored from the closest cache, possibly another branch's; jobs compile through
-[compile-restored-build.sh](tools/dev/compile-restored-build.sh), which cleans once and recompiles when classes of
-sources deleted since break the restored build.
-
-If an agent reports Maven Central HTTP 429/403 errors, check its launcher: a managed
-wrapper may override `.sbtopts`, `sbt.repository.config`, or `COURSIER_REPOSITORIES`.
-It must use this repository's configuration and preserve explicit caller overrides;
-setting a mirror in the build alone cannot fix a launcher that forces a different
-repository. Keep dependency caches between runs rather than deleting them to retry.
+Dependencies resolve through Maven Central, then Google's mirror ([project/repositories](project/repositories),
+read by standard launchers through [.sbtopts](.sbtopts)). On Maven Central HTTP 429/403 errors, check that the
+launcher does not override `.sbtopts`, `sbt.repository.config` or `COURSIER_REPOSITORIES`, and keep dependency
+caches rather than deleting them. In CI only the `scala-js` job saves the dependency cache (it resolves every
+module); restored compiled builds go through [compile-restored-build.sh](tools/dev/compile-restored-build.sh),
+which recompiles once when sources deleted since break them.
 
 ## Deployment
 
@@ -190,10 +171,12 @@ The feedback demo configures the LLM proxy through its `eva-llm-proxy` HTML meta
 
 ## Documentation
 
-Keep guides focused on architectural decisions, ownership, package locations and
-important behavior. Include examples where they help authors use a contract;
-avoid exhaustive class/method lists and historical test-run logs.
+Guides state architectural decisions, contracts and key code locations, with a few examples; they link to the
+source for implementation details rather than listing classes and methods.
 
+- [Browser startup](docs/browser-startup-loading.md): dependency facades, nonblocking startup, preheating and client configuration.
+- [Authentication](docs/authentication.md) and [backend server](docs/backend-server.md): login, server packages, configuration, command access and SQL contracts.
+- [Database](docs/database/README.md): the authoritative setup script, schema inspection, connections and logging.
 - [Deployment](docs/deployment.md): one-click server, database and webspace deployment, secrets and incremental uploads.
 - [Digital workbook migration](docs/digital-workbook-migration.md): analysis of linked PDF/ZIP exercises, missing editors and the Blockchain, image-recognition and Phishing adaptations.
 - [Interaction architecture](docs/workbook-interaction-architecture.md): module and editor boundaries, element types, grading/scaffolding, localization and dependency loading.

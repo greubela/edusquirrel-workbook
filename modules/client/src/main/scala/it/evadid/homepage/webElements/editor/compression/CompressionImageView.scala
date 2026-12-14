@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.compression
 
+import it.evadid.workbook.content.wip.CreateCompressionWorkbook
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -28,7 +29,7 @@ case class CompressionImageView(fullInfo: FullInfo, imageResource: String, setti
       }
     div(cls := "compression-image-comparison",
       img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(imageResource).asUrlString,
-        alt <-- CompressionExperimentView.localized(fullInfo, CompressionExperimentView.sourceKey("widget.blockSize.original")),cls := "compression-original-image"),
+        alt <-- CompressionExperimentView.localized(fullInfo, CreateCompressionWorkbook.sourceKey("widget.blockSize.original")),cls := "compression-original-image"),
       div(cls := "compression-image-viewport", canvasTag(aria.label <-- CompressionExperimentView.localized(fullInfo, "imagePreview"),
         onMountCallback(ctx => {
           val canvas=ctx.thisNode.ref;val context=canvas.getContext("2d").asInstanceOf[dom.CanvasRenderingContext2D]

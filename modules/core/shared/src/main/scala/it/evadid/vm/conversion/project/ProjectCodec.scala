@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.project
 
 import it.evadid.core.util.InfoUtil
-import it.evadid.core.util.io.zip.{ZipArchive, ZipArchiveError}
+import it.evadid.core.util.io.zip.{TarGzArchive, ZipArchive, ZipArchiveError}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
@@ -55,9 +55,11 @@ private[conversion] object ProjectCodec {
     }
   }
 
-  /** A ZIP's files, decompressed and checksum-checked, by their archive paths. */
+  /** A ZIP's or a gzip-compressed tar's ([[TarGzArchive]], told apart by its first bytes) files, decompressed and
+    * checksum-checked, by their archive paths.
+    */
   private def archiveFiles(bytes: Array[Byte])(using ExecutionContext): Future[Vector[(ModuleIdPathBased, Array[Byte])]] =
-    ZipArchive.files(bytes, ZipArchive.Limits.Projects).map(_.map((path, content) => ModuleIdPathBased(path) -> content)).recoverWith {
+    (if TarGzArchive.isGzip(bytes) then TarGzArchive.files(bytes, ZipArchive.Limits.Projects) else ZipArchive.files(bytes, ZipArchive.Limits.Projects)).map(_.map((path, content) => ModuleIdPathBased(path) -> content)).recoverWith {
       case failure: ZipArchiveError =>
         Future.failed(ProjectError(failure.message, failure.path.map(ModuleIdPathBased(_)), failure.underlying))
     }

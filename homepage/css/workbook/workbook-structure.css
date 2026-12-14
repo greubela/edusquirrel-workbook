@@ -162,24 +162,23 @@ dialog {
 
 /* INTERACTION INFO */
 
+/* Progress colours (InteractionProgress): an interaction's info strip and its section's number in the header
+   (workbook-header.css) fill their background with --progress-color, their own colour when it is unset. */
+.status-interacted {
+    --progress-color: var(--color-background-colored-accented);
+}
+
+.status-correct,
+.status-correct-ai {
+    --progress-color: var(--color-background-colored-correct);
+}
+
 .interaction-element-info {
     grid-column: 1;
     align-content: center;
-    background-color: var(--color-background-colored);
+    background-color: var(--progress-color, var(--color-background-colored));
     width: var(--interaction-info-content-width);
     padding: var(--space-element-left);
-}
-
-.interaction-element-info.status-interacted {
-    background-color: var(--color-background-colored-accented);
-}
-
-.interaction-element-info.status-correct {
-    background-color: var(--color-background-colored-correct);
-}
-
-.interaction-element-info.status-correct-ai {
-    background-color: var(--color-background-colored-correct);
 }
 
 /* INFO PANEL ELEMENTS */
@@ -236,6 +235,13 @@ dialog {
     place-items: center;
 }
 
+/* A card of an overview line is at most the overview's height; taller content (a long program) scrolls. */
+.element-card-line.content-line > .element-card-content {
+    max-width: 100%;
+    max-height: var(--overview-max-height);
+    overflow: auto;
+}
+
 /* Cards are shared by instructions, previews and feedback panels. */
 .element-card {
     min-width: 0;
@@ -272,6 +278,23 @@ dialog {
 .editor-card__actions {
     display: flex;
     justify-content: center;
+}
+
+/* ProgrammingExerciseLine's actions card: opening the editor, project upload and download, one below the other. */
+.editor-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+}
+
+.editor-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    width: 100%;
+    border-radius: var(--space-md);
 }
 
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */

@@ -18,12 +18,14 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionControl
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
-import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
+import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.workbook.interactions.programming.state.*
+import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingEditorConfig, ProgrammingExercise}
+import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
@@ -333,6 +335,20 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     }
   }
 
+  test("a method the exercise locks offers no Delete in the class diagram; the others still do") {
+    val state = answer()
+    val exercise = ProgrammingExercise("locked", state.now(), ProgrammingEditorConfig(
+      allowedChanges = AllowedChanges.BlacklistedMethods(AllowedChanges.functionsNamed(state.now(), "Helper.other"))))
+    mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
+        mode = EditorMode.InExercise(exercise)))) { root =>
+      def deleteButtons = { diagram(root); all(root, "button").filter(_.textContent == "Delete") }
+      click(entry(root, "~other()"))
+      assertEquals(deleteButtons, Nil)
+      click(entry(root, "+main(args: String[])"))
+      assertEquals(deleteButtons.size, 1, "main is not locked")
+    }
+  }
+
   test("the configuration selects the mode and the diagram's contents; the editor writes its view back into it") {
     val state = answer("public class Main {\n  private int secretCount = 0;\n  public int width = 1;\n  public static void main(String[] args) {}\n\n  private void hidden() {}\n}")
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml,
@@ -383,7 +399,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       pick(2, "Shown")
       pick(3, "Hidden")
       assertEquals(config.now().umlConfig, UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))
-      assert(!config.now().codeMirrorConfig.showFlowchartGutter)
+      assert(!config.now().showFlowchartGutter)
       config.update(_.copy(mode = FractionalEditorMode.Function))
       assert(radio(0, "Function").checked, "the buttons follow the configuration")
       assertEquals(settings.map(setting => all(setting, "input").map(_.getAttribute("name")).distinct.size), List(1, 1, 1, 1))
@@ -645,12 +661,13 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
     val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
     val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
-    val eva = EvaEditor(state, config, EvaTestContext.environment(evaLabels))
+    val environment = EvaTestContext.environment(evaLabels)
+    val eva = EvaEditor(state, config, environment)
     val close = mount(eva.getDomElement())
     Future.unit.flatMap { _ =>
       val editor = one(dom.document.body, ".java-component-editor")
       click(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML"))
-      assertEquals(config.now().fractionalConfig.mode, FractionalEditorMode.Uml)
+      assertEquals(environment.structureEditorConfig.now().mode, FractionalEditorMode.Uml)
       assert(one(dom.document.body, ".java-component-editor") eq editor, "a mode switch keeps the editor")
       eva.setActiveTab(Python)
     }.map { _ =>

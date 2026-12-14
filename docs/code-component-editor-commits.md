@@ -87,11 +87,9 @@ final case class CodeComponentEditorState(
 - **Writing:** the automatic commit is computed in a Future (`debounce` + `flatMapSwitch`) and written only if state
   and answer are unchanged (compare-and-set). `MAJOR` when no draft remains, `MINOR` otherwise
   (`EvaEditorEnvironment.partialAnswer`).
-- **Commit button** (`CodeComponentCommits.status`), at the right end of Eva's tab row: from the forced commit
-  computed in a Future, it shows «Gespeichert» (disabled, check mark), «Analysiere…» (hourglass), «Übernehmen →
-  Klasse» (warning icon) when committing switches the view (below), else «Übernehmen» (save icon); it warns of nothing
-  else. Each status has an icon, which alone shows where the toolbar is too narrow (`editors.css`, container query);
-  the caption then remains the accessible name and leads the tooltip.
+- **Commit button** (`CodeComponentCommits.status`): from the forced commit computed in a Future, it shows saved
+  (disabled), analysing, committing that switches the view (the only warning, [below](#mode-and-selection-follow-commits))
+  or commit. Where the toolbar is too narrow only the status icon shows; the caption stays the accessible name.
 - **Requests:** `InteractionController.requestCommit` (grading, `ProgramTraceSource.run`) and Eva's language switch
   (`EvaConversionController.commitRequests`) reach the editor as `EvaEditorContext.commitRequests`.
 
@@ -114,16 +112,13 @@ drafts never change them.
 
 ## Marks
 
-- Drafts: background colour (added green, changed blue, removed a thin red marker); unreadable text a red wavy
-  underline (`UncommittedMarks`, `SourceDiff`, `CodeMirrorChangeMarks`). Positions are of the shown program text,
-  placed in fragments through where the owner is written (`CodeComponentEditorState.written`, `FragmentRange`).
-- Eva analyses the answer as a forced commit writes it (`CommitPreview.written`), so gutter notes
-  («Switching languages: …»), diagram notes and language tabs cover drafts. Run and the green flags warn only when
-  running converts code (`EvaConversionController.Analysed.running`), listing each change with definition, line and
-  quoted code (`Analysed.code`, `EvaConversionTexts`); drafts the forced commit leaves (`CommitPreview.leftOnceAnalysed`)
-  disable them ([run state](program-analysis-and-execution.md#run-state)).
-- Built-ins (`ConversionAnalysis.intrinsics`) are an `info` gutter note («Intrinsic: …», `UiIcon.Info`), no warning;
-  the diagram carries the same text in its accessible description (`UncommittedMarks.diagramInformation`).
+- Drafts are marked as added, changed or removed, unreadable text separately (`UncommittedMarks`, `SourceDiff`,
+  `CodeMirrorChangeMarks`); positions are of the shown program text, placed in fragments where the owner is written
+  (`CodeComponentEditorState.written`, `FragmentRange`).
+- Eva analyses the answer as a forced commit writes it (`CommitPreview.written`), so gutter notes, diagram notes,
+  language tabs and [Run](program-analysis-and-execution.md#run-state) cover drafts.
+- Built-ins (`ConversionAnalysis.intrinsics`) are information, not warnings, in the gutter and in the diagram's
+  accessible description (`UncommittedMarks.diagramInformation`).
 
 ## Key code
 

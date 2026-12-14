@@ -41,7 +41,7 @@ object ZipArchive {
   }
 
   /** A relative path without empty, `.` or `..` segments, backslashes, drive letters or control characters. */
-  private def isSafe(path: String): Boolean = {
+  private[zip] def isSafe(path: String): Boolean = {
     val segments = path.split("/", -1).toSeq
     path.nonEmpty && !path.contains('\\') && !path.exists(_ < ' ') && !segments.head.contains(':') &&
       segments.forall(segment => segment.nonEmpty && segment != "." && segment != "..")

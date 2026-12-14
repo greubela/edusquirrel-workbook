@@ -1,7 +1,7 @@
 package it.evadid.workbook.sync.destination
 
 
-import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.distribution.command.SerializedException
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.util.logging.derived.SyncLogger
@@ -83,7 +83,7 @@ object SyncDestinationHistoryHandler {
     * finds the record it wrote last with its history and its events' JSON ([[InteractionHistoryJson.merge]]), so that it
     * neither decodes nor encodes the events stored before.
     */
-  private val records = AsyncDataCache[String, scala.util.Try[InteractionHistoryJson]](ConsoleLogger("Stored interaction histories"),
+  private val records = EvaDataCache[String, scala.util.Try[InteractionHistoryJson]](ConsoleLogger("Stored interaction histories"),
     SyncCacheFunction(text => scala.util.Try(InteractionHistoryJson.deserialize(text))), capacity = Some(256))
 
   /** A stored record, or None (logged) when it cannot be read. */

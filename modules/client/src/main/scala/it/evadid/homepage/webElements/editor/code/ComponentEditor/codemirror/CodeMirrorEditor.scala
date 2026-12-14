@@ -46,6 +46,8 @@ case class CodeMirrorEditor(
     caret: Var[Option[Int]] = Var(None),
     /** Marks of the document's uncommitted changes. */
     changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil),
+    /** Ranges `[from, to)` of the document the reader may not change (an exercise's locked functions). */
+    lockedRanges: Signal[Seq[(Int, Int)]] = Val(Nil),
     /** Notes in the line gutter (their lines, messages and severities; columns are ignored): those of severity
       * [[CodeMirrorEditor.Diagnostic.info]] share an information sign, the others a warning sign.
       */
@@ -222,6 +224,8 @@ case class CodeMirrorEditor(
               handle.signal.map(_.contains(native) && answer.nonEmpty).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
               diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
               changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+              lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
+                js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object])*)))(using ctx.owner)
               lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote)*)))(using ctx.owner)
               runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
               lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)

@@ -135,7 +135,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     (current :+ deployed).foreach { text =>
       val page = client(None, Some(user))
       page.workbookNavigationControl.changeWorkbook(Some(
-        it.evadid.homepage.workbook.content.CreateMonksWorkbook(page).createEverything))
+        it.evadid.workbook.content.CreateMonksWorkbook().createEverything))
       val received = InteractionHistoryJson.deserialize(text)
       // Superseded DEFAULT answers are initial placeholders, not submitted solutions.
       val original = received.typedAs(TurtleRecreateShapeInteractionFormat).cleanedHistory()
@@ -159,7 +159,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   test("the existing session recovery restores live monk answers without reading obsolete exercise definitions") {
     val first = client(None, Some(user))
-    val current = it.evadid.homepage.workbook.content.CreateMonksWorkbook(first).createEverything
+    val current = it.evadid.workbook.content.CreateMonksWorkbook().createEverything
     first.workbookNavigationControl.changeWorkbook(Some(current))
     val task = interaction(first, "monks-e1").asInstanceOf[ProgrammingExercise]
     val answer = ProgrammingState.fromRaw("forward(17)\n", Python, ProgrammingExercise.defaultDependencies)

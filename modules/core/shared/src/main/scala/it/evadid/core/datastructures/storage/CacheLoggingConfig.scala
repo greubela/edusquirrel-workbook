@@ -2,7 +2,7 @@ package it.evadid.core.datastructures.storage
 
 import it.evadid.core.util.io.Serializer
 
-/** How an [[AsyncDataCache]] shows inputs and outputs in its log: serialized and cut to `printMaxChars` characters
+/** How an [[EvaDataCache]] shows inputs and outputs in its log: serialized and cut to `printMaxChars` characters
   * where a serializer is given, otherwise by their type's name (which is cheap and reveals no content).
   */
 final case class CacheLoggingConfig[I, O](

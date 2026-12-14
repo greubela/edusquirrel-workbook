@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext
 
 /** Snap XML's reader: one [[SnapSource]] per text, whose steps are lazy values (`structured`, `syntax`, `project`).
-  * Java and Python text is read by their frontends. Recent sources are reused from an [[AsyncDataCache]]; parsing itself
+  * Java and Python text is read by their frontends. Recent sources are reused from an [[EvaDataCache]]; parsing itself
   * stays synchronous.
   */
 private[vm] object SourceParsing {
@@ -14,7 +14,7 @@ private[vm] object SourceParsing {
   private val maxCachedCharacters = 256 * 1024
 
   /** The latest parsed sources. Parsing happens on the caller's thread. */
-  private val recent = AsyncDataCache[String, SnapSource](ConsoleLogger("SourceParsing"),
+  private val recent = EvaDataCache[String, SnapSource](ConsoleLogger("SourceParsing"),
     SyncCacheFunction(SnapSource(_)), capacity = Some(32))
 
   def snap(source: String): SnapSource =

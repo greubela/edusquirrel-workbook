@@ -13,9 +13,12 @@ only layout checks read lines. Two further extractions are proposed:
 
 [`TurtleDrawingGrading`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/TurtleDrawingGrading.scala) validates commands, applies resource limits and compares drawings. Its sole client dependency is the scene representation and builder nested in [`TurtleJsxGraphRenderer`](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/turtleStitch/TurtleJsxGraphRenderer.scala).
 
-The nested `LineResult`, `RenderedLine`, `RenderedAngle`, `Scene`, `LineToRender`, and the `buildScene`/geometry helpers use shared `Point`, `TurtleGraphic`, `TurtleDrawingComparison` and `TurtleGradingLogic`, plus Scala numeric operations. Their records contain no JSXGraph handles, callbacks or reactive values. Extract those records and builders first; then assessment can move with them and return a core result plus scene data. Reuse the existing core comparison algorithm rather than introducing another grader.
-
-Keep `render`, board creation/disposal, preload, hover handlers, `Signal`/`Var` state and DOM errors in the client. `angleSector` includes the renderer's Y-axis inversion, so leave that adapter-specific calculation there unless a separate coordinate contract is agreed. Test command limits and assessment in core; keep a small browser test for the drawing adapter. This is not a whole-file move.
+The nested scene records (`LineResult`, `RenderedLine`, `RenderedAngle`, `Scene`, `LineToRender`) and the
+`buildScene`/geometry helpers use only shared types and hold no JSXGraph handles, callbacks or reactive values. Extract
+them first; assessment can then move with them, returning a core result plus scene data and reusing the core comparison
+rather than a new grader. Board lifecycle, preload, hover handlers, `Signal`/`Var` state, DOM errors and `angleSector`
+(it includes the renderer's Y-axis inversion) stay in the client. Test limits and assessment in core and keep a small
+browser test for the drawing adapter; this is not a whole-file move.
 
 ## Proposed: ML inference model
 

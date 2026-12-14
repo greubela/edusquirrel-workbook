@@ -42,21 +42,22 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
 
   private def config(element: ProgrammingExercise): EvaEditorConfig =
     EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
-      snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig))
+      snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig), projectUpload = element.editorConfig.projectUpload,
+      projectDownload = element.editorConfig.projectDownload)
 
-  private def shapeCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
+  private def shapeCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[ElementCard] =
     element.gradingElements.collect { case grader: RecreateShapeGrader =>
       ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-        CompareShapePreview(fullInfo, answer.signal, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
+        CompareShapePreview(fullInfo, answer, grader.desiredResult, grader.comparisonPolicy).getDomElement(),
         icon = Some(UiIcon.Compare))
     }
 
   /** The console of the exercise's run, which Eva's program output tab shares: the line holds no drafts, so what Run
     * executes is the answer itself.
     */
-  private def consoleCard(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): ElementCard = {
+  private def consoleCard(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): ElementCard = {
     val labels = EvaEditorLabels.fromContent(fullInfo.signals.textSignal)
-    val run = ProgramRunState.of(answer.signal, Val(Some(Seq.empty[StructurePath])), Val(None), ProgramAnalyzer.shared, labels)
+    val run = ProgramRunState.of(answer, Val(Some(Seq.empty[StructurePath])), Val(None), ProgramAnalyzer.shared, labels)
     ElementCard(fullInfo, InteractionEditorLabel.ProgramExecution("Console"),
       // Eva's colours, without its shell.
       div(cls := "editor-appearance", ProgrammingExecutionPanel(run, labels.execution,
@@ -65,23 +66,29 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
   }
 
   /** The cards of the line's [[ProgrammingExercise.previews]], in their order. */
-  private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
+  private def previewCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[ElementCard] =
     element.previews.flatMap {
       case ExercisePreview.Turtle => Some(shapeCards(fullInfo, element, answer)).filter(_.nonEmpty).getOrElse(Seq(
-        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), StaticTurtleDrawing(answer.signal).getDomElement())))
+        ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), StaticTurtleDrawing(answer).getDomElement())))
       case ExercisePreview.Console => Seq(consoleCard(fullInfo, element, answer))
     }
 
   private def sideCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
     element.dataView.toSeq.map(view => ElementCard(fullInfo, InteractionEditorLabel.ProgramData("Title"),
       new ProgramDataPreview(answer, view, id => fullInfo.signals.textSignal(id)).getDomElement(), icon = Some(UiIcon.Data))) ++
-      shapeCards(fullInfo, element, answer) ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
+      shapeCards(fullInfo, element, answer.signal) ++ element.gradingElements.collect { case grader: RecreateShapeGrader =>
         turtleStepsCard(fullInfo, answer.signal, frame = framePoints(grader.desiredResult))
       }
 
   private def task(element: ProgrammingExercise) = element.instructionText.orElse(
     Option.when(element.gradingElements.exists(_.isInstanceOf[RecreateShapeGrader]))(
       InteractionEditorLabel.TurtleStitch("RecreateShapeInstruction")))
+
+  /** What the overview line shows of `answer`, without the button opening the editor: the program in the exercise's
+    * languages and its previews; the grading page shows submitted answers with it.
+    */
+  private[homepage] def answerPreview(fullInfo: FullInfo, element: ProgrammingExercise, answer: Signal[ProgrammingState]): Seq[Element] =
+    ProgrammingExerciseLine.programView(fullInfo, answer, config(element)) +: previewCards(fullInfo, element, answer).map(_.getDomElement())
 
   private[homepage] def editor(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): EditorWithSidePanel =
     ProgrammingExerciseLine.editor(fullInfo, element, answer, config(element), task(element), sideCards(fullInfo, element, answer))
@@ -128,6 +135,6 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     else {
       val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
       ProgrammingExerciseLine(fullInfo, element, answer, config(element), task(element),
-        overviewCards = previewCards(fullInfo, element, answer), sideCards = () => sideCards(fullInfo, element, answer))
+        overviewCards = previewCards(fullInfo, element, answer.signal), sideCards = () => sideCards(fullInfo, element, answer))
     }
 }

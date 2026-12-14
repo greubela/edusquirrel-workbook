@@ -2,8 +2,8 @@ package it.evadid.core.datastructures.storage
 
 import scala.concurrent.{ExecutionContext, Future}
 
-/** How an [[AsyncDataCache]] computes the output of an input. A synchronous function can also answer at once
-  * ([[AsyncDataCache.tryLoadingSync]]); an asynchronous one (a fetch, a worker request) only by a `Future`.
+/** How an [[EvaDataCache]] computes the output of an input. A synchronous function can also answer at once
+  * ([[EvaDataCacheBase.tryLoadingSync]]); an asynchronous one (a fetch, a worker request) only by a `Future`.
   */
 sealed trait CacheFunction[I, O] {
   def executeAsync(in: I)(using ExecutionContext): Future[O]
@@ -21,3 +21,8 @@ final case class AsyncCacheFunction[I, O](func: I => Future[O]) extends CacheFun
   override val canExecuteSync: Boolean = false
   override def executeAsync(in: I)(using ExecutionContext): Future[O] = func(in)
 }
+
+/** How an [[EvaDataCacheWithContext]] computes the output of an input, given the context of the request that loads it
+  * (`None` for loads without one, e.g. a forced reload); the output is cached per input whatever its context.
+  */
+final case class AsyncCacheFunctionWithContext[I, C, O](calculateResult: I => Option[C] => Future[O])

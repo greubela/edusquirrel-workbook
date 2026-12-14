@@ -15,8 +15,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * import ([[ProjectImportDialog]]) replaces the answer. The executed main method's class and method select their
   * definition in the editor (`reveal`).
   */
-final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, trace: ProgramTraceSource,
-    run: Signal[ProgramRunState], reveal: Observer[StructurePath]) extends EvaSideTab {
+final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig],
+    trace: ProgramTraceSource, run: Signal[ProgramRunState], reveal: Observer[StructurePath]) extends EvaSideTab {
   override val tabKey: String = EditorProgramOutputSideTab.key
   override def caption(context: Any): Signal[String] = environment.labels.outputTab
   override def icon: UiIcon = UiIcon.Console
@@ -37,13 +37,23 @@ final class EditorProgramOutputSideTab(answer: Var[ProgrammingState], environmen
 
   override protected def body: Modifier[HtmlElement] =
     ProgrammingExecutionPanel(run, environment.labels.execution, trace,
-      transfers = Seq(ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName),
-        ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
-          Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage)),
+      transfers = EditorProgramOutputSideTab.transfers(answer, environment, config),
       actions = environment.history.toSeq.map(historyButtons),
       reveal = Some(reveal)).getDomElement()
 }
 
 object EditorProgramOutputSideTab {
   val key: String = "eva-program-output"
+
+  /** The project upload (import) and download of `answer`, each where `config` offers it, here and beside a programming
+    * exercise's preview. An import may depend on the libraries of the starting answer (the exercise's), else on those
+    * of `answer`.
+    */
+  def transfers(answer: Var[ProgrammingState], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Seq[Modifier[HtmlElement]] = {
+    def offered(enabled: EvaEditorConfig => Boolean, create: => Element): Modifier[HtmlElement] =
+      child.maybe <-- config.map(enabled).distinct.map(Option.when(_)(create))
+    Seq(offered(_.projectUpload, ProjectImportDialog.button(answer, environment.startingAnswer.fold(answer.signal.map(_.availableDependencies))(start =>
+        Val(start.availableDependencies)), environment.labels.projectImport, environment.labels.stateDialogs, environment.humanLanguage)),
+      offered(_.projectDownload, ProjectDownloadButton(answer.signal, environment.labels.execution, environment.humanLanguage, environment.mode.projectName)))
+  }
 }

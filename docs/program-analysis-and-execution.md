@@ -15,7 +15,7 @@ Programs are handled in two ways, independently of the editor language:
 - **Console runs are always dynamic:** Python runs as written, other languages as the Python their BeExpression prints;
   without a Python form `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/worker/SharedWorker.scala)),
-  used by `ProgramAnalyzer.shared` and the flowchart gutter through `SharedWorkerCache` (an `AsyncDataCache` with a
+  used by `ProgramAnalyzer.shared` and the flowchart gutter through `SharedWorkerCache` (an `EvaDataCache` with a
   capacity); a stopped worker is replaced on the next request, and results for outdated states are ignored.
 - Specs replace `worker.js` with `LocalWorker`.
 
@@ -38,11 +38,9 @@ else can stop it.
   [`ProgrammingExecutionPanel`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgrammingExecutionPanel.scala)
   only requests, stops and shows it through
   [`ProgramTraceSource`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/program/ProgramTraceSource.scala).
-  Stop takes Run's place while a run is requested or running, since a run ends by itself only at its time limit
-  (`ProgramTraceAnnotator.defaultTimeout`, 2 minutes). Its status answers every request: running, stopped, finished
-  (with or without output) and, when Run reuses the unchanged answer's recorded run, that it shows it again
-  (`ProgramTraceSource.requested` is later than the record). It names the executed main method (`Main.main()`),
-  whose class and method select their definition in the editor (`EvaEditor.showLanguage`):
+  Stop replaces Run while a run is requested or running. The status answers every request (running, stopped,
+  finished, or the unchanged answer's recorded run shown again) and names the executed main method, linked to its
+  definition in the editor:
 
 ```scala
 val feedback = fullInfo.interactions.feedback(exercise)
@@ -64,10 +62,8 @@ of the answer as a forced commit writes it (`CommitPreview.written`), analysed b
 | `Blocked` | the forced commit leaves drafts (`CommitPreview.leftOnceAnalysed`), or the answer has no Python form or unreadable text (Python, run as written, always has a form) | disabled, greyed out; the reason (definitions left, or located source by line) as console status, tooltip and description |
 | `Runnable` | otherwise | enabled; warns only when running converts code (`EvaConversionController.Analysed.running`), listing each change with definition, line and quoted code (`EvaConversionTexts`) |
 
-`ProgramRunState.entry` binds this to Run and the diagram's flags (`title`, `aria-describedby`, warning icon), the
-gutter flags get it from `CodeMirrorEditor.RunFlag` (`aria-description`); all carry the `run-entry` class
-(`homepage/css/editors.css`). Example console text: «Dieses Programm kann mit dem gemeinsamen Programmiermodell derzeit
-nicht ausgeführt werden.» • «Zeile 3: „turtle.forward(“ kann nicht gelesen werden: …».
+`ProgramRunState.entry` binds this to Run and the diagram's flags; the gutter flags take it through
+`CodeMirrorEditor.RunFlag`.
 
 ## Console log
 
@@ -80,7 +76,7 @@ nicht ausgeführt werden.» • «Zeile 3: „turtle.forward(“ kann nicht gele
 - Entries stream while running as `ExecutionProgress`, sent as recorded (Python blocks the event loop) up to
   `JobOutput.reportsPerWindow` per window; the saved
   [`ProgramTrace`](../modules/core/shared/src/main/scala/it/evadid/vm/simulation/python/ProgramTrace.scala) keeps the
-  latest `ProgramTrace.maxEntries` and counts the rest. The console shows output in ink, errors red, calls light grey.
+  latest `ProgramTrace.maxEntries` and counts the rest.
 - A failed run's reason is the program's error (`ProgramTraceAnnotator.failed`): the innermost cause
   (`SerializedException.rootCauseOf`), of a Python traceback only the program's frames and the error
   (`PythonConsoleProgram.programError`); converted languages show the error alone. The full failure is logged by the

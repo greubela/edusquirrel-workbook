@@ -93,7 +93,7 @@ object PythonRuntimeService {
       fixturesJsArray.push(
         js.Dynamic.literal(
           "path" -> fixture.path,
-          "it/evadid/homepage/workbook/content" -> fixture.content,
+          "content" -> fixture.content,
           "isBinary" -> fixture.isBinary
         )
       )

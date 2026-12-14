@@ -113,6 +113,22 @@ class SnapCodeEditorConfigSpec extends FunSuite {
     assert(!config.libraryTabs.exists(_.includeVariableControls))
   }
 
+  test("the Embroidery workbook's introductory tasks offer only the intended native blocks") {
+    import it.evadid.workbook.content.CreateEmbroideryWorkbook
+    import it.evadid.workbook.interactions.programming.ProgrammingExercise
+    val ids = Seq("embroidery-square-commands", "embroidery-square-repeat")
+    val tasks = CreateEmbroideryWorkbook().createWorkbook.allChildrenFullSubtree.collect {
+      case task: ProgrammingExercise if ids.contains(task.elementId) => task
+    }
+    assertEquals(tasks.map(_.elementId), ids)
+    tasks.zipWithIndex.foreach { (task, index) =>
+      val tabs = SnapCodeEditorConfig.forProgramming(task.editorConfig).libraryTabs
+      val selectors = tabs.flatMap(_.selectableElements.map(_.id)).toSet
+      assertEquals(selectors, Set("receiveGo", "forward", "turnLeft") ++ Option.when(index == 1)("doRepeat"))
+      assert(tabs.forall(tab => !tab.includeVariableControls && !tab.includeMakeBlockButton))
+    }
+  }
+
   test("inline mixed palettes reach the editor in selector order, including an empty palette") {
     List(List("receiveGo", "turn", "forward", "doRepeat"), Nil).foreach { selectors =>
       val config = SnapCodeEditorConfig.forPalette(ProgrammingEditorPalette.Custom(PaletteLayout.Mixed(selectors)))

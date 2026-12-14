@@ -37,43 +37,32 @@ between blocks and drawing).
 `BlockRenderingConfig.look` chooses how blocks look; the toolbar switches it:
 
 - **Eva** (default): shapes per data type, with the control-flow options of `BlockView` and the flowchart.
-- **Snap**: Snap!'s shapes 1:1: [`SnapBlockPaths`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/SnapBlockPaths.scala)
-  follows the outlines and paddings of Snap's `blocks.js` (commands and hats whose notches and bumps interlock,
-  reporters, predicates, C-slots, input slots), scaled by the font size over Snap's 10px. Every statement of a script
-  is a command, whatever it returns. Category colours, a green-flag hat on `main`, no control-flow drawing or
-  placeholder rows (`BlockView.in`). The
-  library offers its blocks by category behind Snap's category buttons. Categories, their order and colours come from
-  [`SnapPalette`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapPalette.scala),
-  which the native Snap editor's grouped palette uses too. Labels are those of Eva's look, not Snap's block texts
-  (a deliberate choice: only the shapes follow Snap).
+- **Snap**: Snap!'s shapes 1:1 ([`SnapBlockPaths`](../modules/core/shared/src/main/scala/it/evadid/core/datastructures/vectorShapes/blocks/SnapBlockPaths.scala)
+  follows Snap's `blocks.js`, scaled by font size), every script statement a command, category colours, a green-flag hat
+  on `main`, no control-flow drawing or placeholder rows (`BlockView.in`). The library groups blocks behind Snap's
+  category buttons, by [`SnapPalette`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/state/snap/SnapPalette.scala)
+  as the native editor's grouped palette does. Labels stay Eva's: deliberately, only the shapes follow Snap.
 
 Both looks edit through the same roles (slots, statements, values, variables).
 
 ## Drawing (core, `vectorShapes.blocks`)
 
-- `BeExpressionBlocks.program` builds an `AppShapeElement` tree: `BlockArrangement`s lay out `BlockPaths` outlines and
-  text; `FlowLayout` draws the control-flow overlay (`FlowShape` per row). Elements carry a `BlockRole` (`Statement`,
-  `Slot`, `Value`, `Target`) for hit testing. `BlockHighlight` only recolours, so nothing moves during a drag.
-- `BlockView`: `SlotDisplay.OnDrop` (default, as in Snap!) draws a bar over the destination gap while dragging,
-  `Always` shows placeholder rows, `Hidden` none. `ControlFlowDisplay.Hidden` draws Snap!-like C-blocks; library
-  templates and drag previews use it.
-- Shapes reproduce the former legacy drawings, pinned by `BlockShapeFixtureSpec` against
-  `modules/client/src/test/resources/blocks/legacy-block-drawings.json`.
+- `BeExpressionBlocks.program` builds an `AppShapeElement` tree of laid-out outlines and text with a control-flow
+  overlay (`FlowLayout`); elements carry a `BlockRole` for hit testing. Highlights only recolour, so nothing moves during
+  a drag.
+- `BlockView` chooses slot display (a bar over the destination gap while dragging, as in Snap!, by default; always or
+  never placeholder rows) and whether control flow is drawn (hidden: Snap!-like C-blocks, used by library templates and
+  drag previews).
+- Shapes reproduce the former legacy drawings (`BlockShapeFixtureSpec`, `legacy-block-drawings.json`).
 
 ### Flowchart gutter
 
-`CodeMirrorFlowchartGutter` (shown by default) reuses `FlowLayout` and its connector backgrounds with row heights from
-CodeMirror's measured lines:
-
-- Rows sharing a line split its height; a structure's closing row lies on its last line (`FlowStatement.endLine`), a
-  start sharing its line moves up onto a free line. Line heights grow to `Flowchart.minLineHeights`
-  (`CodeMirrorFlowchartRendering`). Segments are 6 px; flow lines a third (`BlockRenderingConfig.flowStrokeFraction`).
-- A `return` (`FlowShape.Return`) ends the method; the path after it is `FlowStroke.Hidden`.
-- `else if` chains keep three columns (`FlowLine.Regroup`) via `ElseIfSplit`, `ElseIfResplit` and `ElseIfUnion`.
-  Green paths follow a true condition, red a false one, yellow ones are inactive until a union.
-- CodeMirror line heights are whole pixels (`round()` in `editors.css` and `JavaFunctionEditor.css`), with or without
-  the gutter: text is drawn at whole pixels, so fractional heights (1.65 × 14 px = 23.1 px) left equal lines 23 or 24 px
-  apart.
+`CodeMirrorFlowchartGutter` (shown by default) draws the same `FlowLayout` with row heights from CodeMirror's measured
+lines (`CodeMirrorFlowchartRendering`): rows sharing a line split its height, a structure's closing row lies on its last
+line, and lines grow to `Flowchart.minLineHeights`. After a `return` the path is hidden; `else if` chains keep three
+columns (green after a true condition, red after a false one, yellow while inactive). CodeMirror line heights are whole
+pixels (`round()` in `editors.css`, `JavaFunctionEditor.css`), since fractional heights left equal lines 23 or 24 px
+apart.
 
 ## Interaction
 

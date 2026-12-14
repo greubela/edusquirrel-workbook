@@ -10,7 +10,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ProgramStructureGrader
-import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader}
+import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.GradingStatus
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
@@ -56,6 +56,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       fullInfo.signals.textSignal(measure).map(template => template.replace("{command}", grader.command.universalInterpretation())
         .replace("{maximum}", grader.maximum.toString))
     case _: ProgrammingPermissionsGrader => label(ProgrammingPermissionsGrader.description)
+    case _: ProtectedFunctionsGrader => label(ProtectedFunctionsGrader.description)
     case grader: ProgrammingTestGrader => Val(grader.testId)
     // Internal LLM instructions are not public descriptions; number criteria only when there are several.
     case grader if grader.gradingEntity == FeedbackEntity.LlmEntity =>
@@ -90,6 +91,11 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
         val found = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
           scala.util.Try(grader.violations(state)).getOrElse(Nil) }.getOrElse(Nil)
         Some(InteractionFeedbackView.notPermitted(found, label))
+      // The locked functions and dependencies the graded program changed, as written in code.
+      case (grader: ProtectedFunctionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
+        val changed = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
+          scala.util.Try(grader.changed(state)).getOrElse(Nil) }.getOrElse(Nil)
+        Some(label(ProtectedFunctionsGrader.failed).map(_.replace("{functions}", changed.mkString(", "))))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
 

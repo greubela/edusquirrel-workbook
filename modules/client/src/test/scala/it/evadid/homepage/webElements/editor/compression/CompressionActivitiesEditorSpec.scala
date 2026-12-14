@@ -13,7 +13,7 @@ import scala.scalajs.js
 /** The inline compression activities: written answers, reflections, bit flips, file inspection, transfers and the file simulator. */
 class CompressionActivitiesEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
-  private def src(key: String) = loadingText("compressionWorkbook/" + it.evadid.homepage.webElements.editor.compression.CompressionExperimentView.sourceKey(key))
+  private def src(key: String) = loadingText("compressionWorkbook/" + it.evadid.workbook.content.wip.CreateCompressionWorkbook.sourceKey(key))
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
   private def activity[T <: CompressionExperiment](initial: T, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
     val answer = Var[CompressionExperiment](initial)

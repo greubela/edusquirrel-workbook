@@ -2,13 +2,14 @@ package it.evadid.workbook.review
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionFormat}
-import it.evadid.workbook.abstractions.grading.{GradedState, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, GdpDeployedData, ProgrammingState,
   ProgrammingStateSnapStructured, ProgrammingStateTextBased, PseudoProgrammingState}
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, SubmittedInteraction}
 import it.evadid.workbook.session.SessionData
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
@@ -40,7 +41,7 @@ final case class Submission(fileName: String, session: SessionData) {
 
 /** The submitted answer of one interaction: its latest answer ([[InteractionHistory.latestAnswer]]), how its recorded
   * gradings judged it and how many checks failed before it passed ([[CheckReport]]). An unreadable history reviews
-  * as the interaction's default answer; [[history]] keeps the failure.
+  * as the interaction's default answer; [[history]] keeps the failure, and the criteria showing it are the reviewer's.
   */
 final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedInteraction[F]) {
   def interaction = submitted.interaction
@@ -55,17 +56,51 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
   def finished: Boolean = recordedGrading.finished(answered)
   lazy val failedChecks: Int = CheckReport(interaction, readable).failedChecks
 
-  lazy val answerText: AnswerText = AnswerText.of(answer, submitted.serialized(answer))
-
-  /** The answer graded again by those of the interaction's current graders that `select` picks, as the check button
-    * does ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
+  /** The answer as reviewers read it; where the history could not be read, the latest answer it saved, shown as saved
+    * ([[AnswerText.saved]]) without reading it in its format, else the default answer.
     */
-  def regrade(select: WorkbookInteractionGrader[?, ?] => Boolean, context: ExecutionContextInformation): Future[GradingSummary] = {
+  lazy val answerText: AnswerText = savedUnreadable.getOrElse(AnswerText.of(answer, submitted.serialized(answer)))
+  private lazy val savedUnreadable: Option[AnswerText] = history.failed.toOption.flatMap(_ => submitted.stored.flatMap(AnswerText.saved))
+  /** Whether reviewers have an answer to read: one given, or one saved in a history that could not be read. */
+  def shown: Boolean = answered || savedUnreadable.nonEmpty
+
+  /** Whether `regrade` grades this answer again: one of its format, from a history that could be read. */
+  def regradable(regrade: ReviewRegrade[?]): Boolean = history.isSuccess && regrade.format == interaction.interactionFormat
+
+  /** The answer graded again as `regrade` says, if [[regradable]], each grader as the check button runs it
+    * ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
+    */
+  def regrade(regrade: ReviewRegrade[?], context: ExecutionContextInformation): Future[GradingSummary] = {
     given ExecutionContext = context.futureExecutionContext
-    val graders = interaction.gradingElements.filter(select)
+    val graders = regraders(regrade)
     val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
     Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context))).map(results =>
       GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))
+  }
+
+  /** The results of `summary`, this answer graded again, as a history of their gradings: how a saved review keeps them
+    * ([[ReviewArchive]]).
+    */
+  def regradedHistory(summary: GradingSummary): InteractionHistoryJson = {
+    val format = interaction.interactionFormat
+    // The summary graded this interaction's answer, so its results are of this interaction's format.
+    val results = summary.entries.flatMap(_.result).map(_.asInstanceOf[GradingResult[InteractionFormat.State[F], InteractionFormat.Grading[F]]])
+    InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format).addGradings(results))
+  }
+
+  /** This answer graded again as `regrade` says, read from the history [[regradedHistory]] saved: the results it
+    * recorded for this answer, as recorded gradings are read ([[InteractionHistory.gradingForState]]).
+    */
+  def regraded(regrade: ReviewRegrade[?], saved: InteractionHistoryJson): GradingSummary = {
+    val graders = regraders(regrade)
+    GradingSummary(graders, saved.typedAs(interaction.interactionFormat).gradingForState(graders, answer))
+  }
+
+  private def regraders(regrade: ReviewRegrade[?]): Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = {
+    require(regradable(regrade), s"${interaction.elementId} is not graded again")
+    // Of this interaction's format (regradable), so its checks grade this interaction's answers.
+    val same = regrade.asInstanceOf[ReviewRegrade[F]]
+    interaction.gradingElements.filter(same.select) ++ same.checks
   }
 }
 
@@ -78,6 +113,16 @@ object AnswerText {
     case text: String => AnswerText(text, None)
     case _ => AnswerText(Try(ujson.write(ujson.read(serialized), indent = 2)).getOrElse(serialized), None)
   }
+
+  /** The latest answer `stored` saved ([[InteractionHistory.latestWrittenAnswer]]), as saved: a program's source
+    * modules, else the answer's JSON, indented. For histories that could not be read, so that reviewers still see what
+    * was answered.
+    */
+  def saved(stored: InteractionHistoryJson): Option[AnswerText] =
+    InteractionHistory.latestWrittenAnswer(stored.historyJson).map { state =>
+      Try(state("value")("modules").arr.map(_("text").str).toSeq).toOption.filter(_.nonEmpty)
+        .fold(AnswerText(ujson.write(state, indent = 2), None))(sources => AnswerText(sources.mkString("\n\n"), None))
+    }
 
   /** Java and Python as written, a deployed answer as that version held it, Snap and trees as their Java conversion. */
   private def programText(program: ProgrammingState): AnswerText = program match {

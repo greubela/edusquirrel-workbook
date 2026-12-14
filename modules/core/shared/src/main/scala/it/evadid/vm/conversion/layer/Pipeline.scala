@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.core.datastructures.storage.{AsyncCacheFunction, AsyncDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -58,7 +58,7 @@ private[conversion] trait SyncPipeline[I, O] extends Pipeline[I, O] { self =>
     * of a tree). Inputs with equal keys share one result. The asynchronous form shares the cache.
     */
   def cachedBy[K](key: I => K, capacity: Option[Int]): SyncPipeline[I, O] = new SyncPipeline[I, O] {
-    private val cache = AsyncDataCache[Pipeline.Keyed[I, K], PipelineResult[O]](ConsoleLogger(self.logName),
+    private val cache = EvaDataCache[Pipeline.Keyed[I, K], PipelineResult[O]](ConsoleLogger(self.logName),
       SyncCacheFunction(keyed => self(keyed.input)), capacity = capacity)
     override val steps: Vector[PipelineStepInfo] = self.steps
     override def apply(input: I): PipelineResult[O] =
@@ -86,7 +86,7 @@ private[conversion] trait AsyncPipeline[I, O] extends Pipeline[I, O] { self =>
 
   /** Results kept per `key` of the input; inputs with equal keys share one result and running loads are shared. */
   def cachedBy[K](key: I => K, capacity: Option[Int]): AsyncPipeline[I, O] = new AsyncPipeline[I, O] {
-    private val cache = AsyncDataCache[Pipeline.Keyed[I, K], PipelineResult[O]](ConsoleLogger(self.logName),
+    private val cache = EvaDataCache[Pipeline.Keyed[I, K], PipelineResult[O]](ConsoleLogger(self.logName),
       AsyncCacheFunction(keyed => self(keyed.input)), capacity = capacity)
     override val steps: Vector[PipelineStepInfo] = self.steps
     override def apply(input: I): Future[PipelineResult[O]] =

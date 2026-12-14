@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentNavigation.isFunction
-import it.evadid.homepage.webElements.editor.config.UmlDisplayConfig
+import it.evadid.core.datastructures.user.UmlDisplayConfig
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
@@ -33,7 +33,9 @@ final class CodeComponentDiagram(
     marking: UncommittedMarks,
     analysis: CodeComponentAnalysis,
     mainFlags: Option[UmlStructureSelector.MainFlags],
-    resets: UmlStructureSelector.Resets) {
+    resets: UmlStructureSelector.Resets,
+    /** Functions the exercise locks ([[it.evadid.workbook.interactions.programming.AllowedChanges]]): no action changes them. */
+    locked: UmlEntityKey => Boolean = _ => false) {
   private val model = state.map(_.diagram)
   /** The «library» boxes of the answer's own dependencies. */
   private val libraryClasses = state.map(_.availableDependencies).distinct.map(ProgrammingStateConverter.libraryUmlDiagram(language, _))
@@ -53,7 +55,7 @@ final class CodeComponentDiagram(
 
   /** The buttons under `umlClass`: its selected function's, then those adding members. */
   private def classFooter(umlClass: UmlClass): Modifier[HtmlElement] = div(
-    children <-- highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key))).combineWith(structureButtonsShown)
+    children <-- highlighted.map(_.filter(key => key.className == umlClass.name && isFunction(key) && !locked(key))).combineWith(structureButtonsShown)
       .map((selected, shown) => if shown then acting(umlClass, selected.toSeq.flatMap(structure.functionActions(umlClass, _))).map(structureButton(_)) else Nil),
     children <-- structureButtonsShown.map(shown => if shown then acting(umlClass, structure.addMembers(umlClass)).map(structureButton(_)) else Nil))
 

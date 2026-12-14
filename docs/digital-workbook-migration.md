@@ -4,11 +4,15 @@ Reviewed on 2026-10-09 against the downloads linked in `homepage/index.html`, pl
 
 ## Intentional classic/digital coexistence
 
-Every existing classic PDF/ZIP remains downloadable under **Analoge Workbooks (PDF /ZIP)** on the central landing page. Partial native adaptations are listed separately in the [digital catalogue](../homepage/workbooks/index.html), which the central page links under **Digitale Workbooks (In Arbeit)**. A few digital cards also remain directly on the central page. `DigitalWorkbookCatalog` currently sets `inProgress` for every native entry, including editions with implemented editors and chapters. This is a catalogue/content-review label, not the implementation status of a component such as the generic worker backend.
+Every classic PDF/ZIP stays downloadable under **Analoge Workbooks (PDF /ZIP)** on the central landing page, which links
+the [digital catalogue](../homepage/workbooks/index.html) under **Digitale Workbooks (In Arbeit)**. Titles keep both forms
+until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
+simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.
+`DigitalWorkbookCatalog` marks every native entry `inProgress`: a content-review label, not an implementation status.
+Mons Komputarius has no classic edition in this repository, so none is linked.
 
-Titles with classic and digital versions intentionally remain available in both forms until full content equivalence has been checked, including tasks, explanatory material, figures, hints and teacher resources. A working simulator or passing software tests alone does not establish content equivalence. Mons Komputarius has digital stories and recursive practice; its catalogue entry is also marked in progress. No classic PDF/ZIP for it is currently stored in this repository, so no download link is invented.
-
-Do not replace classic links when adding a digital page or promote a migration to the finished list without that content review. `workbook-migration-links.test.mjs` protects the existing downloads, the link to the digital catalogue and native adaptation registrations; browser catalogue tests check the rendered cards. It does not require duplicating every digital card on the central landing page.
+`workbook-migration-links.test.mjs` protects the classic downloads, the catalogue link and native registrations;
+browser catalogue tests check the rendered cards.
 
 ## Resource-to-interaction map
 
@@ -26,7 +30,7 @@ Do not replace classic links when adding a digital page or promote a migration t
 ## Implementation structure
 
 Native adaptations follow the [interaction architecture](workbook-interaction-architecture.md);
-workbook factories live under `modules/client/.../homepage/workbook/content/` and styles in
+workbook factories live under `modules/core/shared/.../workbook/content/` and styles in
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded.
 
 ## PRIMM worksheets (Python course, Caesar)
@@ -67,7 +71,7 @@ timestamps; active periods are not recorded). Sheet navigation and `?ws=` become
 
 ### Native Python course
 
-[`CreatePrimmPythonWorkbook`](../modules/client/src/main/scala/it/evadid/homepage/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
+[`CreatePrimmPythonWorkbook`](../modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/CreatePrimmPythonWorkbook.scala)
 (`homepage/primmPythonWorkbook/`, catalogue entry `primm-python`) holds the eight sheets Max's `index.htm` loads, one
 section each. [import-primm-worksheets.mjs](../tools/dev/import-primm-worksheets.mjs) generates the German map
 `primmPythonWorkbook`, the structure `PrimmPythonCourse` and the pictures in `workbookresources/primmPython/`, and lists
@@ -172,23 +176,15 @@ A separate edition with geometric targets; see its [edition notes](embroidery-pr
 
 ## German and English native editions
 
-Each native catalogue entry advertises German and English and supplies lesson
-and editor translations. Language switches preserve the workbook and its saved
-answers. Keep placeholders and download URLs intact, and make encoded examples
-match the translated plaintext.
-
-Original downloadable documents, figures and simulator sample data remain source
-materials in their original languages. Older standalone/external offerings have
-separate localization requirements. Unused imported language-map entries need
-translation when a native component begins using them.
+Each native catalogue entry offers German and English lesson and editor texts; language switches keep the workbook and
+its answers. Keep placeholders and download URLs intact and make encoded examples match the translated plaintext.
+Original documents, figures and simulator data stay in their original languages; unused imported entries need
+translation once a component uses them.
 
 ## Verification
 
-Use the [test guide](core-package-unit-tests.md) for shared-platform, client and
-browser checks. Migration checks belong in `tools/dev/`: link tests protect
-classic/digital coexistence, content tests compare authored material, and browser
-checks cover editing, cancellation, language switching and saved restoration.
-These checks complement manual source and visual review.
+Migration checks live in `tools/dev/` (links, authored content, browser editing, cancellation, language switches and
+restoration) and complement manual source and visual review; see the [test guide](core-package-unit-tests.md).
 
 ```sh
 npm run test:static

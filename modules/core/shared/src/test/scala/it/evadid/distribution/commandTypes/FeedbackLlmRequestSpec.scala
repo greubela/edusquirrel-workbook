@@ -29,7 +29,7 @@ class FeedbackLlmRequestSpec extends FunSuite {
   }
 
   test("valid feedback requests round-trip, ignoring unknown fields") {
-    val request = FeedbackLlmRequest("private source 学校", "", None, programmingHint = true)
+    val request = FeedbackLlmRequest("private source 学校", "", None)
     assertEquals(read[FeedbackLlmRequest](write(request)), request)
     val withExtra = ujson.Obj("prompt" -> "", "systemPrompt" -> "", "private extra key" -> "value")
     assertEquals(read[FeedbackLlmRequest](withExtra), FeedbackLlmRequest("", ""))

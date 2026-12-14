@@ -17,6 +17,7 @@ private[evadid] object CodeMirrorRuntime {
   private val indent = "    "
   private lazy val diagnostics = new CodeMirrorDiagnostics
   private lazy val changeMarks = new CodeMirrorChangeMarks
+  private lazy val lockedRanges = new CodeMirrorLockedRanges
   private lazy val lineMarkers = new CodeMirrorLineMarkers
   private lazy val linkMark = new CodeMirrorLinkMark
   private lazy val statementMarks = new CodeMirrorStatementMarks
@@ -94,6 +95,7 @@ private[evadid] object CodeMirrorRuntime {
     )).concat(Libraries.closeBracketsKeymap, Libraries.defaultKeymap, Libraries.historyKeymap, Libraries.foldKeymap, Libraries.searchKeymap)),
     diagnostics.field,
     changeMarks.field,
+    lockedRanges.extension,
     linkMark.field,
     statementMarks.field,
     lineMarkers.extension
@@ -182,6 +184,7 @@ private[evadid] object CodeMirrorRuntime {
         theme.of(currentTheme()), editorLanguage.of(languageExtension(language)),
         lineNumbers.of(numberGutter(config.firstLineNumber)),
         access.of(accessOf(config.readOnly)),
+        lockedRanges.filter(() => programmatic),
         config.completions.fold[Extension](js.Array[Extension]())(completion(source, _)),
         Libraries.EditorView.updateListener.of((update: ViewUpdate) => {
           val metadataChanged = isJava &&
@@ -243,6 +246,7 @@ private[evadid] object CodeMirrorRuntime {
     def setDiagnostics(value: js.Array[js.Object]): Unit =
       view.dispatch(js.Dynamic.literal(effects = diagnostics.effect.of(entries(value))))
     def setChangeMarks(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(changeMarks.effect.of(entries(value)))
+    def setLockedRanges(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lockedRanges.effect.of(entries(value)))
     def setLineNotes(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.notesEffect.of(entries(value)))
     def setRunFlags(value: js.Array[js.Object]): Unit = dispatchOutsideHistory(lineMarkers.flagsEffect.of(entries(value)))
     def nameAt(x: Double, y: Double): js.UndefOr[js.Dynamic] = if destroyed then js.undefined else

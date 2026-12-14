@@ -24,7 +24,7 @@ raw Python pipeline). The aim is a smaller code base with consistent behavior, n
   so the editor can mark them.
 - A result carries a key of its input (not the input itself) to recognize results of outdated input; a worker does
   not send large inputs such as Snap projects back.
-- Caching: atomic steps opt in to an `AsyncDataCache` (`step.cached(capacity)`). A sync step reads the cache first and
+- Caching: atomic steps opt in to an `EvaDataCache` (`step.cached(capacity)`). A sync step reads the cache first and
   informs it about computed results; `toAsync` shares that cache. Compositions do not cache again. Case classes do not
   cache `hashCode`: cached keys are text, or AST roots that cache their hash (`override lazy val hashCode`).
 - Call frequency: editors run expensive pipelines only after a short pause in typing (Airstream `debounce` on the

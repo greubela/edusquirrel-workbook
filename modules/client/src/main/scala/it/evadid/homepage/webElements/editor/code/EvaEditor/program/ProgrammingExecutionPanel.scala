@@ -26,7 +26,7 @@ final class ProgrammingExecutionPanel(
     run: Signal[ProgramRunState],
     labels: ProgrammingExecutionLabels,
     trace: ProgramTraceSource,
-    transfers: Seq[Element] = Nil,
+    transfers: Seq[Modifier[HtmlElement]] = Nil,
     actions: Seq[Element] = Nil,
     reveal: Option[Observer[StructurePath]] = None
 ) extends HtmlAppElement {

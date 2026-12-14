@@ -6,23 +6,17 @@ The standalone files, scripts and materials are unchanged.
 
 ## Structure and state
 
-The native edition reconstructs the seven source chapters using the shared
-workbook application, language maps and interaction history. It includes written
-questions, capacity calculators, text/image experiments and file simulations.
-Materials remain downloadable from the original paths.
+The native edition rebuilds the seven source chapters with the shared workbook application, language maps and
+interaction history: written questions, capacity calculators, text/image experiments and file simulations; materials
+stay downloadable from their original paths. Models, algorithms and the interaction live in
+[`interactions/compression`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/), browser
+controls (and browser image APIs) in
+[`editor/compression`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression/); the factory
+supplies text and scenarios, editors never read workbook content.
 
-Shared models, algorithms and the interaction definition live under
-`modules/core/shared/src/main/scala/it/evadid/workbook/interactions/compression/`.
-Browser controls live under
-`modules/client/src/main/scala/it/evadid/homepage/webElements/editor/compression/`.
-The workbook factory supplies authored text and scenario configuration; editors
-do not read workbook content directly. Browser image APIs stay in the client.
-
-Written answers render inline; experiments use the regular fullscreen dialog.
-Accepted values and results survive navigation/reload, invalid numeric drafts
-stay local, and playback stops on unmount. Slideshow position derives from saved
-history. The workbook ID remains `CompressionWorkbook`; earlier incomplete-draft
-auto-generated answer IDs are not a supported migration format.
+Written answers render inline, experiments in the fullscreen dialog. Accepted values survive navigation and reload,
+invalid numeric drafts stay local, playback stops on unmount and the slideshow position derives from the history. The
+workbook ID is `CompressionWorkbook`.
 
 ## Accuracy notes
 
@@ -52,25 +46,18 @@ The original lesson text is retained. Explicit notes correct these source issues
 
 ## Maintenance and validation
 
-`tools/dev/sync-compression-source.mjs` inventories the retained HTML and language
-files and generates native declarative content, scenario constants, language
-entries and the exact embedded photo. It writes only the entries the native
-workbook reads and keeps each entry's declared format. Reviewed technical annotations live in
-`resources/workbookresources/compression/source-corrections.json`.
-`generate-compression-slides.mjs` produces the six static illustrations using the
-original canvas functions offline. Neither original widget scripts nor an iframe
-are loaded by the native client.
-
-`generate-compression-parity.mjs` creates reference fixtures from the original
-storage operations. Shared JVM/JS tests compare behavior against those fixtures;
-the shared workbook definition checks verify serialization and unique IDs.
-Content and layout changes are reviewed against the retained source materials.
+`tools/dev/sync-compression-source.mjs` generates the native content, scenario constants, language entries (only those
+the workbook reads, in their declared formats) and the embedded photo from the retained source; reviewed annotations
+are in `resources/workbookresources/compression/source-corrections.json`. `generate-compression-slides.mjs` renders the
+six static illustrations offline with the original canvas functions; the native client loads no original widget script
+or iframe. `generate-compression-parity.mjs` creates fixtures from the original storage operations, which the shared
+JVM/JS tests compare against. Content and layout changes are reviewed against the retained sources.
 
 ```sh
 node tools/dev/sync-compression-source.mjs
 node tools/dev/generate-compression-parity.mjs
 node tools/dev/generate-compression-slides.mjs
 sbt 'coreJVM/testOnly *CompressionExperimentSpec'
-sbt 'client/testOnly *WorkbookDefinitionsSpec'
+sbt 'coreJVM/testOnly *WorkbookDefinitionsSpec'
 npm run test:static
 ```

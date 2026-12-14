@@ -15,7 +15,9 @@ import scala.scalajs.js.timers.{SetTimeoutHandle, clearTimeout, setTimeout}
 import scala.util.{Failure, Success, Try}
 
 /** A reusable ExecutionClient backed by a dedicated browser worker. The client creates its transport and hands it
-  * its handlers at that moment, so no message can arrive before the client is ready to receive it.
+  * its handlers at that moment, so no message can arrive before the client is ready to receive it. The worker answers
+  * every request, a failure as a serialized error of that request (`WebWorkerBackendServer`); the time limit only ends
+  * a worker that no longer answers at all, such as one running a program that never yields.
   */
 final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutionClient.Connect,
     supportedCommands: Set[String], timeoutMilliseconds: Double) extends ExecutionClient {
@@ -47,27 +49,40 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
         promise.future
     }
 
+  /** A reply that names a pending request ends only that request, whether it answers it or cannot be accepted; data
+    * that names no request means the worker no longer follows the protocol, which stops the client.
+    */
   private def receive(data: Any): Unit = {
-    val decoded = Try { data match {
-      case text: String => read[Reply](text)
-      case _ => throw SerializedException("Worker response must be a JSON string")
-    }}
-    decoded match {
-      case Failure(err) => stop(SerializedException("Malformed worker response", err))
+    val text = data match {
+      case text: String => Success(text)
+      case _ => Failure(SerializedException("Worker response must be a JSON string"))
+    }
+    text.flatMap(raw => Try(read[Reply](raw))) match {
       // Updates of a request still pending go to its progress; a failing receiver does not end the request.
       case Success(Progress(requestId, update)) => requests.now().pending.get(requestId).foreach(request => Try(request.progress.report(update)))
-      case Success(reply: Response) => requests.now().pending.get(reply.requestId).foreach { request =>
-        if reply.response.receivedExecutionCommand.exists(_ != request.command) ||
-           (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
-          stop(SerializedException("Worker response does not match the requested command"))
-        else {
-          requests.update(current => current.copy(pending = current.pending - reply.requestId))
-          clearTimeout(request.timer)
-          request.promise.trySuccess(reply.response)
+      case Success(reply: Response) =>
+        requests.now().pending.get(reply.requestId).foreach { request =>
+          finish(reply.requestId,
+            if reply.response.receivedExecutionCommand.exists(_ != request.command) ||
+               (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
+              Failure(SerializedException("Worker response does not match the requested command"))
+            else Success(reply.response))
         }
-      }
+      case Failure(err) =>
+        val malformed = SerializedException("Malformed worker response", err)
+        text.flatMap(raw => Try(ujson.read(raw)("requestId").str)).toOption.filter(requests.now().pending.contains) match {
+          case Some(requestId) => finish(requestId, Failure(malformed))
+          case None => stop(malformed)
+        }
     }
   }
+
+  private def finish(requestId: String, outcome: Try[ExecutionClientResponse]): Unit =
+    requests.now().pending.get(requestId).foreach { request =>
+      requests.update(current => current.copy(pending = current.pending - requestId))
+      clearTimeout(request.timer)
+      request.promise.tryComplete(outcome)
+    }
 
   private def stop(cause: Throwable): Unit = {
     val before = requests.now()

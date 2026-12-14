@@ -91,13 +91,27 @@ class WorkerExecutionTest extends FunSuite {
     worker.close(); worker.close()
     reply.failed.map { _ => assert(fake.terminated); assert(!worker.canExecuteCommand(command)) }
   }
-  test("a mismatched response command fails all outstanding requests") {
+  test("a reply that cannot be accepted fails only its own request") {
     val fake = new Fake; val worker = client(fake)
-    val reply = worker.executeResponse(logger,command)
+    val mismatched = worker.executeResponse(logger,command)
+    val malformed = worker.executeResponse(logger,command)
+    val other = worker.executeResponse(logger,command)
     val now = Instant.now()
     fake.receive(write(WorkerExecutionProtocol.Response("1",ExecutionClientResponse.forValue(
       ExecutionClientResponseTimestamps(now,now,now),"wrong",ExecutionCommand("other",ujson.Obj())))))
-    reply.failed.map { error => assert(error.getMessage.contains("does not match")); assert(fake.terminated) }
+    fake.receive("{\"requestId\":\"2\",\"response\":12}")
+    fake.reply(2, "other")
+    for {
+      mismatch <- mismatched.failed
+      broken <- malformed.failed
+      answered <- other
+    } yield {
+      assert(mismatch.getMessage.contains("does not match"))
+      assert(broken.getMessage.contains("Malformed"))
+      assertEquals(answered.result.map(_.getAs[String]), Right("other"))
+      assert(!fake.terminated); assert(worker.canExecuteCommand(command))
+      worker.close()
+    }
   }
   test("a worker failure can use the next explicitly configured pool client") {
     val fake = new Fake; val worker = client(fake)

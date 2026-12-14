@@ -93,7 +93,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       assert(isSelected(first))
     }
   }
-  test("a TurtleGraphic uses the shared JSXGraph panel and connects two programs to the same drawing") {
+  test("a TurtleGraphic uses the shared JSXGraph panel, connects two programs to the same drawing and can be enlarged") {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(25.0)))
@@ -108,6 +108,15 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
       click(one(root, ".matching-item--right"))
       assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))
       assertEquals(all(root, ".matching-line").size, 2)
+
+      // Enlarging a drawing shows it in a dialog of its own and changes no selection or connection.
+      click(one(root, ".matching-enlarge button"))
+      val dialog = one(root, "dialog")
+      assertEquals(all(dialog, ".turtle-gradig-panel").size, 1)
+      assertEquals(all(root, ".matching-item--selected").size, 0)
+      dispatch(dialog, "cancel")
+      assertEquals(all(root, "dialog").size, 0, "Escape closes the enlarged drawing")
+      assertEquals(pageInfo.interactions.currentValue(interaction).selectedRightIndicesByLeftIndex, Seq(Some(0), Some(0)))
     })
   }
 

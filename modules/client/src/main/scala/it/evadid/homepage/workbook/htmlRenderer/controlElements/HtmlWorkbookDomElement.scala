@@ -24,7 +24,7 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   private lazy val workbookDomElement: ReactiveHtmlElement[HTMLDivElement] = {
     div(
-      EventStream.periodic(10000).map(_ => fullInfo.interactions.sync.ensureSynced()) --> Observer.empty,
+      EventStream.periodic(120000).map(_ => fullInfo.interactions.sync.ensureSynced()) --> Observer.empty,
       // A newly selected section is read from its top, however far the previous one was scrolled.
       fullInfo.signals.activeSection.distinct.changes --> { _ => dom.window.scrollTo(0, 0) },
       cls := "workbook-app-shell",
@@ -42,14 +42,15 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   private lazy val workbookBodyDomSignal: Signal[Element] = {
     val workbookSignal = fullInfo.signals.workbook.distinctByFn((previous, next) =>
       previous == next && previous.zip(next).forall((a, b) => a.loadedWorkbook eq b.loadedWorkbook))
-    val userSignal = fullInfo.signals.user.distinct
+    // The body depends only on who is signed in: a changed setting of theirs (e.g. Eva's) must not rebuild it.
+    val userSignal = fullInfo.signals.user.map(_.map(_.user)).distinct
     // Construct the registry before any view asks for an interaction's reporters.
     val watchSignal = workbookSignal.combineWith(userSignal, fullInfo.reporters.all)
 
     watchSignal.map {
       case (None, _, _) => HtmlSelectWorkbookElement(fullInfo).getDomElement()
       case (_, None, _) => HtmlLoginElement(fullInfo).getDomElement()
-      case (Some(workbookInfo), Some(userInfo), _) => HtmlWorkbookBodyElement(fullInfo, workbookInfo, userInfo).getDomElement()
+      case (Some(workbookInfo), Some(_), _) => HtmlWorkbookBodyElement(fullInfo, workbookInfo).getDomElement()
     }
   }
 

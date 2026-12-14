@@ -111,8 +111,8 @@ has a file and a code area; the last one used is previewed and imported. The log
 [`ProgramImport`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ProgramImport.scala) (`ProgramImportSpec`),
 on the public converter API only:
 
-- **Reading:** a file through `readProject` (`forFileName`; a ZIP as `BlueJ`, which also takes an archive with its
-  manifest at the root), pasted code through `readText`, then [`convert`](programming-conversions.md#states-and-what-converts-to-them).
+- **Reading:** a file through `readProject` (`forFileName`; a ZIP or `.tar.gz`/`.tgz` ([`TarGzArchive`](../modules/core/shared/src/main/scala/it/evadid/core/util/io/zip/TarGzArchive.scala),
+  told apart by its first bytes) as `BlueJ`, which also takes an archive with its manifest at the root), pasted code through `readText`, then [`convert`](programming-conversions.md#states-and-what-converts-to-them).
 - **Detection** (`ProgramImport.detect`): XML holding a Snap project is Snap; otherwise whichever of Java and Python
   leaves fewer unreadable spans; ties go to the answer's language, then Java. The user can override it.
 - **Libraries:** only those of the exercise's starting answer (`EvaEditorEnvironment.startingAnswer`); others the

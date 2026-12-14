@@ -414,6 +414,9 @@ textarea.workbook-interaction {
 }
 
 .matching-board {
+    /* A preview's largest height and its label's line, which also places the enlarge button. */
+    --matching-preview-height: min(280px, var(--overview-max-height));
+    --matching-label-line: 1.5rem;
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(40px, 12%, 120px) minmax(0, 1fr);
@@ -684,6 +687,12 @@ textarea.workbook-interaction {
     width: var(--turtle-preview-size);
     max-width: 100%;
     aspect-ratio: 1;
+}
+
+/* In an overview line, a drawing leaves room within --overview-max-height for the status line above it and the legend
+   below it (about 4rem), so the card does not scroll for a drawing alone. */
+.element-card-line.content-line .turtle-gradig-panel:not(.turtle-legend) {
+    width: min(var(--turtle-preview-size), calc(var(--overview-max-height) - 4rem));
 }
 
 /* Deferred drawings: the previous drawing stays visible, dimmed, until the current state is drawn. */
@@ -1145,22 +1154,180 @@ textarea.workbook-interaction {
 .matching-content__label {
     display: block;
     font-weight: 600;
+    line-height: var(--matching-label-line);
     margin-bottom: var(--space-sm);
 }
 
-.matching-content--program .code-view {
-    width: 100%;
+/* A program's preview shows at most a drawing's height and its item's width; one it cuts off fades out at the end. */
+.matching-program {
+    max-height: var(--matching-preview-height);
     overflow: hidden;
+}
+
+.matching-program--clipped {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
+}
+
+/* The code keeps its own width, so the preview, not the code view, cuts long lines off. */
+.matching-program .code-view,
+.matching-program-zoom .code-view {
+    width: max-content;
+    min-width: 100%;
     text-align: left;
 }
 
+.matching-program .code-mirror-display,
+.matching-program-zoom .code-mirror-display {
+    overflow: visible;
+}
+
+/* At most 30% of the window's height, so a matching task's drawings and their partners fit on smaller screens. */
 .matching-drawing {
     display: block;
     width: 100%;
-    height: 280px;
+    height: var(--matching-preview-height);
+    /* Keeps the board's navigation bar, which JSXGraph raises with its own z-index, below the zoom. */
+    isolation: isolate;
 }
 
-.matching-drawing .turtle-gradig-panel {
+/* Hovering an item shows its whole content above its neighbours; nothing in the layout moves. */
+.matching-preview-frame {
+    position: relative;
+}
+
+.matching-zoom {
+    position: absolute;
+    z-index: 3;
+    visibility: hidden;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    box-shadow: var(--shadow-soft);
+}
+
+.matching-drawing-zoom {
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 280px;
+    transform: translateY(-50%);
+}
+
+/* A program's zoom starts where its preview starts and grows towards the board's middle. */
+.matching-program-zoom {
+    top: -1px;
+    left: -1px;
+    width: max-content;
+    min-width: calc(100% + 2px);
+    max-width: min(900px, 80vw);
+    max-height: calc(100dvh - 2 * var(--space-lg));
+    overflow: hidden;
+    padding: 0;
+}
+
+.matching-item--right .matching-program-zoom {
+    left: auto;
+    right: -1px;
+}
+
+@media (hover: hover) {
+    .matching-item:hover .matching-zoom {
+        visibility: visible;
+    }
+}
+
+/* An item and its enlarge button (MatchingContentView), which sits on the line of the item's label. */
+.matching-cell {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.matching-enlarge__button {
+    position: absolute;
+    z-index: 4;
+    top: calc(1px + var(--space-sm) + (var(--matching-label-line) - 30px) / 2);
+    right: var(--space-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+    cursor: zoom-in;
+}
+
+.matching-enlarge__button:hover {
+    background: var(--color-surface-muted);
+}
+
+.matching-enlarged::backdrop {
+    background: var(--color-backdrop);
+}
+
+.matching-enlarged {
+    flex-direction: column;
+    gap: var(--space-sm);
+    width: min(1000px, calc(100vw - 32px));
+    height: min(800px, calc(100dvh - 32px));
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+    color: var(--color-text-primary);
+}
+
+.matching-enlarged[open] {
+    display: flex;
+}
+
+.matching-enlarged__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    font-weight: 600;
+}
+
+.matching-enlarged__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    color: inherit;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.matching-enlarged__close:hover {
+    background: var(--color-surface-muted);
+}
+
+.matching-enlarged__drawing {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.matching-enlarged__program {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.matching-drawing .turtle-gradig-panel,
+.matching-drawing-zoom .turtle-gradig-panel,
+.matching-enlarged__drawing .turtle-gradig-panel {
     width: 100%;
     height: 100%;
     min-height: 0;

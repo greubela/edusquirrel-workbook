@@ -34,12 +34,10 @@ Answer kinds and what converts to them: [states](programming-conversions.md#stat
 **Language tabs.** `EvaConversionController` has the page's analysis worker analyse the answer as a forced commit
 writes it (`CommitPreview.written`, `ProgramAnalyzer.conversionStatusOf`,
 [conversion analysis](programming-conversions.md#conversion-analysis)); a newer answer supersedes a pending analysis.
-While analysing, the other tabs are disabled (`aria-disabled`) and show an hourglass. A blocked language stays disabled
-with its reason and a sign in the error colour (`HtmlTabbedElement.Availability`); one converting with changes shows a
-warning icon listing each change with definition, line and quoted code
-(`EvaConversionTexts.availability`, `Analysed.code`), e.g.
-`Main.main(String[]), line 4: n++; – An increment i++ becomes i = i + 1.` Without a worker tabs are available and a
-switch reports its own failure.
+While analysing, the other tabs are disabled; a blocked language stays disabled with its reason, one converting with
+changes warns with each change's definition, line and quoted code (`HtmlTabbedElement.Availability`,
+`EvaConversionTexts.availability`), e.g. `Main.main(String[]), line 4: n++; – An increment i++ becomes i = i + 1.`
+Without a worker tabs are available and a switch reports its own failure.
 
 **Switching.** In a workbook a tab click sets the workbook's language, which converts the answer (directly when the
 language already names the tab, `EvaEditor.choose`). A switch first commits (`EvaConversionController.commitRequests`),
@@ -51,14 +49,14 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 
 | Component | Responsibility |
 | --- | --- |
-| `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config, `FractionalCodeEditorConfig` |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config |
 | `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
 | `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
 | `EvaToolbarControls`, `EvaConfigControls` | The selected editor's mode tabs and commit button (one toolbar line, beside the language tabs) and settings |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
 | `WorkbookEvaEditor` | Workbook renderer's construction boundary |
 | `EditorWithSidePanel`, `EvaSideTab` | Fullscreen Eva with `EditorGradingSideTab`, `EditorConfigSideTab`, `EditorProgramOutputSideTab` |
-| `ProgrammingExecutionPanel` | two per row: `ProjectDownloadButton` and [import](programming-project-formats.md#downloads-and-imports), Run (Stop while pending) and Debug (no function yet), the answer's history (reset, back, forward, latest: `EvaEditorEnvironment.AnswerHistory`); the executed main method as links into the editor; the read-only console of the committed answer's trace (`ProgramTraceSource`) |
+| `ProgrammingExecutionPanel` | [Download and import](programming-project-formats.md#downloads-and-imports), Run/Stop, the answer's history (`EvaEditorEnvironment.AnswerHistory`), the executed main method and the read-only console of the committed answer's trace ([runs](program-analysis-and-execution.md#runs)) |
 
 Panels receive the central answer and task configuration directly; they never read state back from editors
 ([program analysis and execution](program-analysis-and-execution.md)). CodeMirror derives fallback visibility and
@@ -92,24 +90,25 @@ there is no whole-program text view. Parts with one concern each:
 - **Several modules:** the diagram shows every module's classes and a module-code box (Python `__main__` or the stem,
   Java `Main`); choosing one focuses its module ([several modules](code-component-editor-commits.md#state)). Located
   warnings show only for single-module programs (warnings carry no module yet).
-- **Config:** `FractionalCodeEditorConfig` holds the mode, `UmlDisplayConfig` and `CodeMirrorEditorConfig`, passed as a
-  view of Eva's configuration Var (`EvaEditorTab.Binding`), so it survives language switches. The editor opens at the
+- **Config:** `FractionalCodeEditorConfig` (core) holds the mode, `UmlDisplayConfig` and the flowchart gutter. It is part
+  of the user's `UserConfig`, so it stays across exercises and is saved with the profile (`UserSessionControl`: in the
+  browser at once, in an online account after a pause); Eva gets it as a view of the page's user
+  (`HomepageControl.structureEditorConfig`, `EvaEditorEnvironment.structureEditorConfig`, `EvaEditorTab.Binding`), so it
+  also survives language switches. The editor opens at the
   entry point; methods are shown dedented (`SourceText.dedent`/`indentedLike`), and a draft growing beyond its
   declaration widens the view (`FragmentCodeEditor.Scope`), never while brackets are open.
 - **Diagram:** one UML model (`core.datastructures.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
   as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
   «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis
-  (`unknownUmlDiagram`). UML classes have square corners (rounded is for object cards); hover only tints the background.
+  (`unknownUmlDiagram`).
 - **Green flags:** each [main method](programming-conversions.md#main-methods) has a flag in its diagram row
   (`UmlStructureSelector.MainFlags`, the accessible one) and in the gutter (`CodeMirrorEditor.RunFlag`). A click
   force-commits and runs that main (`EvaEditorContext.runMain`, `AnnotationRequest.RunMain`), following Run's
   [state](program-analysis-and-execution.md#run-state).
-- **Function reset:** a function that the exercise's starting answer (`EvaEditorEnvironment.startingAnswer`) defines
-  differently at the same definition path has a reset button in its diagram row (`UmlStructureSelector.Resets`),
-  before a main's flag; a row's buttons sit at its right end. A click force-commits, then writes the template's
-  function in its place as a MINOR change, unlike the console's reset of the whole answer
-  ([commits](code-component-editor-commits.md#commits)). The template in the tab's language is
-  `TemplateFunctions.of` (another language's start converted through the shared tree).
+- **Function reset:** a function the exercise's starting answer (`EvaEditorEnvironment.startingAnswer`) defines
+  differently at the same path has a reset button in its diagram row (`UmlStructureSelector.Resets`); it restores the
+  template's function in the tab's language (`TemplateFunctions.of`) as a MINOR change, unlike the console's reset of
+  the whole answer ([commits](code-component-editor-commits.md#commits)).
 
 Labels are in the [interaction-editor map](language-maps.md#interaction-editor-labels) (`LabelSelection`,
 `CodeComponentLabels.select`); styles in dedicated CSS (`generic/controls.css`, `--editor-*` tokens in `colors.css`).

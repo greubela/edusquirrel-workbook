@@ -4,19 +4,19 @@ import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, SpriteMap, Spr
 import it.evadid.evacuation.core.io.util.{LocalResourceReader, ResourceReader}
 import it.evadid.evacuation.eva2.model.EvaFloorMap
 
-import it.evadid.core.datastructures.storage.{AsyncCacheFunction, AsyncDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache, SyncCacheFunction}
 import it.evadid.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 
-/** Sprite maps and decoded floor maps of evacuation scenarios, each loaded once by an [[AsyncDataCache]]. */
+/** Sprite maps and decoded floor maps of evacuation scenarios, each loaded once by an [[EvaDataCache]]. */
 class ScenarioCache(resourceReader: ResourceReader) {
 
-  private val spriteMaps = AsyncDataCache[SpriteMapResourceIdentifier, EvaSpriteMap](ConsoleLogger("ScenarioSpriteMaps"),
+  private val spriteMaps = EvaDataCache[SpriteMapResourceIdentifier, EvaSpriteMap](ConsoleLogger("ScenarioSpriteMaps"),
     AsyncCacheFunction(id => SpriteMapResourceLoader.loadSpriteMap(id)(using resourceReader)))
 
-  private val floorMaps = AsyncDataCache[(String, EvaSpriteMap), EvaFloorMap](ConsoleLogger("ScenarioFloorMaps"),
+  private val floorMaps = EvaDataCache[(String, EvaSpriteMap), EvaFloorMap](ConsoleLogger("ScenarioFloorMaps"),
     SyncCacheFunction(key => FloorMapIO(key._2).decode(key._1)))
 
 

@@ -219,14 +219,15 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(again.gradingForState(Seq(grader), answer).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
   }
 
-  // The source text is kept; the current construction from it decides the structure (owners, main method).
+  // The source text is kept; the current construction from it decides the structure (owners, main method). Libraries
+  // current programs no longer have (`IeeeDivide`, which `java-unfinished` names) are left out.
   test("deployed Java and Python answers keep their program text, read again with their libraries") {
     val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
     answers.filter(answer => answer.fingerprint.startsWith("java:") || answer.fingerprint.startsWith("python:")).foreach { answer =>
       val (event, json) = saved(answer.name)
       val language = if answer.fingerprint.startsWith("java:") then Java else Python
       val text = answer.fingerprint.dropWhile(_ != ':').drop(1)
-      val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
+      val dependencies = upickle.default.read[Set[BeDependency]](ujson.Arr.from(json("value")("usesDependencies").arr.filterNot(_.str == "IeeeDivide")))
       val state = ProgrammingState.readable(event.newState).asInstanceOf[ProgrammingStateTextBased]
       assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
       // A Turtle class saved among the classes is the library.
@@ -237,6 +238,7 @@ class GdpDeployedDataSpec extends FunSuite {
     val library = ProgrammingState.readable(saved("java-library-class")._1.newState).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(library.moduleTexts.head.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
     assert(library.availableDependencies.contains(KnownDependencies.turtle))
+    assertEquals(ProgrammingState.readable(saved("java-unfinished")._1.newState).availableDependencies, turtle + KnownDependencies.squareRoot)
   }
 
   test("deployed Snap answers keep their project, and their type headers become their meta information") {
