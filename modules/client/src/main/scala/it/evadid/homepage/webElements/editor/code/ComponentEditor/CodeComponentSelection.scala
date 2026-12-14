@@ -48,10 +48,12 @@ final class CodeComponentSelection(state: Var[CodeComponentEditorState], navigat
   }
 
   /** Whether the mode `choice` can be switched to: any while the sources read structurally (`structureReady`); else
-    * only the shown one, so an unbalanced draft keeps its editor, and from UML Mode, which shows no source, either editor.
+    * the shown one, so an unbalanced draft keeps its editor, UML Mode, whose diagram shows what still reads (its
+    * entries and buttons wait meanwhile, [[CodeComponentDiagram]]), and from UML Mode, which shows no source, either
+    * editor.
     */
   def reachable(structureReady: Signal[Boolean])(choice: Mode): Signal[Boolean] = structureReady.combineWith(navigation.mode)
-    .map((ready, current) => ready || choice == current || current == Mode.Uml).distinct
+    .map((ready, current) => ready || choice == current || choice == Mode.Uml || current == Mode.Uml).distinct
 
   /** The definition the editor shows of `current`: what the navigation shows in its committed program, or the whole
     * program.

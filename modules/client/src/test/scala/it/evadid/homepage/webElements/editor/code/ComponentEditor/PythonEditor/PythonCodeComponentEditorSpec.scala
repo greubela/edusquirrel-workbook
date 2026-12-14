@@ -101,7 +101,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       typeInto(field, "def main():\n    forward(")
       eventually(component.state.now().mainScript.contains("forward("), "the unfinished Python draft is retained").map { _ =>
         assert(!state.now().mainScript.contains("forward(\n"), "an unreadable draft does not commit by itself")
-        assert(isDisabled(buttonNamed(root, "UML")), "the unfinished draft keeps its editor")
+        assert(!isDisabled(buttonNamed(root, "UML")), "UML Mode stays reachable while the draft is unfinished")
         assert(component.state.now().mainScript.contains("def helper():"))
         assert(component.state.now().definedClasses.contains(BeEntityName.fromCodeString("Box")))
       }
@@ -262,7 +262,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }.flatMap { _ =>
       val reason = status
       assert(reason.contains(unread) && reason.contains("line "), reason)
-      assert(isDisabled(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML")), "the unfinished draft keeps its editor")
+      assert(!isDisabled(buttonNamed(one(dom.document.body, ".eva-editor__toolbar"), "UML")), "UML Mode stays reachable while the draft is unfinished")
       // Finished, it reads: the module code's draft, which commits after the pause and runs.
       typeInto(field, valueOf(field).replace("turtle.forward(", "turtle.forward(100)"))
       eventually(state.now().asInstanceOf[ProgrammingStateTextBased].moduleTexts.head.startsWith("import turtle\ndef main():\n    turtle.forward(100)"),
