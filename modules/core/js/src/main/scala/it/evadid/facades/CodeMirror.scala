@@ -286,6 +286,11 @@ object CodeMirror {
       val tabSize: Facet[Int] = js.native
 
       val readOnly: Facet[Boolean] = js.native
+
+      /** Filters of document changes: `true` keeps a transaction's changes, `false` drops them, an array `[from, to, …]`
+        * drops those within its ranges.
+        */
+      val changeFilter: Facet[js.Function1[Transaction, js.Any]] = js.native
     }
 
     @js.native trait ViewFactory extends js.Object {
@@ -352,6 +357,9 @@ object CodeMirror {
 
     /** Marks of uncommitted changes, each `{from, to, kind}` with `kind` `added`, `removed` or `changed`. */
     def setChangeMarks(marks: js.Array[js.Object]): Unit = js.native
+
+    /** Ranges the reader may not change, each `{from, to}`, shown as locked; programmatic changes ([[setDoc]]) apply. */
+    def setLockedRanges(ranges: js.Array[js.Object]): Unit = js.native
 
     /** Notes in the marker gutter, each `{line, message}`; a line's notes share one warning sign. */
     def setLineNotes(notes: js.Array[js.Object]): Unit = js.native

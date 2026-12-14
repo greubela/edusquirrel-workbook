@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
@@ -14,7 +14,8 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import upickle.default.*
 
 /** One answer, editor, feedback pipeline and persisted history for programming tasks in every language.
-  * Configuration controls what the palette offers and what the permissions grader accepts; it never rewrites an answer.
+  * Configuration controls what the palette offers, what the permissions grader accepts and which parts of the starting
+  * program may change ([[ProtectedFunctionsGrader]]); it never rewrites an answer.
   * The deployed recreate-shape format remains the history contract, including its answer and grader reference codecs.
   * `previews` are what the workbook line shows beside the program ([[ExercisePreview]]).
   */
@@ -29,15 +30,22 @@ final case class ProgrammingExercise(
     previews: Seq[ExercisePreview] = Seq(ExercisePreview.Turtle)
 ) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
+  editorConfig.allowedChanges.named.foreach(function => require(
+    AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(BeCallableReference.of(_) == function),
+    s"The starting program does not define ${AllowedChanges.label(function)}."))
   override val defaultValue = initProgram
   override val gradingElements: Seq[ProgrammingTestGrader] =
     if editorConfig.readOnly then graders.availableGraders
     else graders.availableGraders ++ CommandUsageGrader.forLimits(elementId, editorConfig.maxCommandUsage) :+
-      ProgrammingPermissionsGrader(editorConfig, elementId + "-permissions")
+      ProgrammingPermissionsGrader(editorConfig, elementId + "-permissions") :++
+      Option.when(editorConfig.allowedChanges.restricts)(
+        ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId + "-protected"))
   override val annotationElements = List(ProgramTraceAnnotator())
-  // Palette diagnostics are not task-completion evidence: a valid program alone does not solve a task.
-  override val scaffoldingElement = graders.copy(availableGraders =
-    gradingElements.filterNot(_.isInstanceOf[ProgrammingPermissionsGrader])).scaffolderFor(defaultValue)
+  // Palette and protection diagnostics are not task-completion evidence: a valid program alone does not solve a task.
+  override val scaffoldingElement = graders.copy(availableGraders = gradingElements.filterNot {
+    case _: ProgrammingPermissionsGrader | _: ProtectedFunctionsGrader => true
+    case _ => false
+  }).scaffolderFor(defaultValue)
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory = ProgrammingExercise.factory
 }

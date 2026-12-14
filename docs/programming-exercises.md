@@ -54,14 +54,24 @@ val task = ProgrammingExercise(
 )
 ```
 
-A structure check can require that a given function keeps the starting program's definition, e.g. that students
-leave `main` unchanged; it compares parameters and body as `BeExpression`, so it holds in every language and calls
-count by the called function's name:
+`editorConfig.allowedChanges` ([`AllowedChanges`](../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/AllowedChanges.scala))
+says which parts of the starting program students may change: `WhitelistedMethods` (only these functions; all others,
+`main` included, are locked), `BlacklistedMethods` (all but these) or `NonModuleMethods` (the program's own code; what its
+dependencies define is locked). New functions are always allowed. Functions are `BeCallableReference`s, as for command
+limits, so the rule holds after a language switch; `AllowedChanges.functionsNamed` finds them in the starting program
+by name (`"main"`, `"Main.draw"`):
 
 ```scala
-ProgramStructureGrader(ProgramStructureRequirement.FunctionUnchanged("main", javaProgram), "main-unchanged",
-  LanguageMapContentId("myWorkbook/mainUnchanged"))
+ProgrammingEditorConfig.java.copy(allowedChanges = AllowedChanges.BlacklistedMethods(AllowedChanges.functionsNamed(initProgram, "main")))
 ```
+
+A restricted exercise adds a required `ProtectedFunctionsGrader`: each locked function keeps the starting program's
+parameters and body as `BeExpression` (calls count by the called function's signature, so helpers may change or move).
+Like the permission check it is a diagnostic, not task-completion evidence for hints.
+The Java/Python structure editors lock the same definitions (`AllowedChanges.lockedSpans`, matched by name in the
+shown text): CodeMirror drops the reader's changes there and shows them greyed (`CodeMirrorLockedRanges`); a new
+document, such as a language switch, still applies. The class diagram offers no Delete for a locked method. Snap blocks nothing: the
+editors only help avoid accidents, and the grader decides. A starting program's empty `main` is no definition and cannot be named.
 
 Every exercise adds the same required permission check and any configured usage limits, checked on the shared program
 tree, not by text filters or editors: typing a forbidden element is allowed and fails the permission grade

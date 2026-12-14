@@ -41,6 +41,7 @@ class PythonEditorSpec extends EditorDomSuite {
       getDoc = (() => doc.now()): js.Function0[String],
       setDoc = ((value: String) => { writes.update(_ :+ value); doc.set(value) }): js.Function1[String, Unit],
       setChangeMarks = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
+      setLockedRanges = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
       setLineNotes = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
       setRunFlags = ((values: js.Array[js.Object]) => runFlags.set(values.toVector.map(_.asInstanceOf[js.Dynamic]))): js.Function1[js.Array[js.Object], Unit],
       setDiagnostics = ((values: js.Array[js.Object]) => diagnostics.set(values.toVector.map(_.asInstanceOf[js.Dynamic]))): js.Function1[js.Array[js.Object], Unit],

@@ -184,3 +184,30 @@ test('the flowchart gutter is requested for every line height and follows fonts,
   });
   assert.deepEqual(errors, []);
 });
+
+test('locked ranges keep the reader\'s edits out and move with the text; a new document applies', async () => {
+  const doc = 'def main():\n    zeichne()\n\ndef zeichne():\n    pass\n';
+  const text = () => page.evaluate(() => lockedEditor.getDoc());
+  await page.evaluate(doc => {
+    document.body.replaceChildren();
+    const host = document.body.appendChild(document.createElement('div'));
+    host.id = 'locked';
+    window.lockedEditor = EduSquirrelCodeMirror.createEditor({parent: host, doc});
+    lockedEditor.setLockedRanges([{from: 0, to: doc.indexOf('\n\n')}]);
+  }, doc);
+  // Typing inside the locked main changes nothing, also after typing moved it.
+  const typeAt = async (offset, keys) => {
+    await page.evaluate(offset => lockedEditor.placeCursor(offset), offset);
+    await page.keyboard.type(keys);
+  };
+  await typeAt(doc.length, '# frei\n');
+  assert.equal(await text(), doc + '# frei\n', 'the reader edits outside locked ranges');
+  await typeAt(5, 'x');
+  await page.keyboard.press('Backspace');
+  assert.equal(await text(), doc + '# frei\n', 'locked text keeps the reader\'s keys out');
+  assert.equal(await page.locator('#locked .cm-edusquirrel-locked').count() > 0, true);
+  await page.evaluate(() => lockedEditor.setDoc('print(1)\n'));
+  assert.equal(await text(), 'print(1)\n', 'a programmatic document replaces locked text');
+  await page.evaluate(() => lockedEditor.destroy());
+  assert.deepEqual(errors, []);
+});
