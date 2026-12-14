@@ -96,6 +96,6 @@ enum ProgrammingProjectFormat derives ReadWriter {
 }
 object ProgrammingProjectFormat {
   def forFileName(name: String): Option[ProgrammingProjectFormat] =
-    if name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip") then Some(Archive(ArchiveLayout.default))
+    if Seq(".zip", ".tar.gz", ".tgz").exists(name.toLowerCase(java.util.Locale.ROOT).endsWith) then Some(Archive(ArchiveLayout.default))
     else ModuleFormat.forFileName(name).map(SingleFile(_))
 }
