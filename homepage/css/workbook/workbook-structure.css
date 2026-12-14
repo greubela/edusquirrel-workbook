@@ -235,6 +235,13 @@ dialog {
     place-items: center;
 }
 
+/* A card of an overview line is at most the overview's height; taller content (a long program) scrolls. */
+.element-card-line.content-line > .element-card-content {
+    max-width: 100%;
+    max-height: var(--overview-max-height);
+    overflow: auto;
+}
+
 /* Cards are shared by instructions, previews and feedback panels. */
 .element-card {
     min-width: 0;

@@ -13,8 +13,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * and Snap palette), the task text and their extra cards.
   *
   * The overview line starts with the actions card: the button that opens the fullscreen editor and the project upload and
-  * download of Eva's console ([[EditorProgramOutputSideTab.transfers]]). The program card follows with the answer in the
-  * configured languages ([[CodeView.selectedProgram]]), then the `overviewCards` (such as the turtle preview). Eva shows
+  * download of Eva's console ([[EditorProgramOutputSideTab.transfers]]). The program card follows with the whole answer in
+  * the configured languages ([[CodeView.selectedProgram]]), then the `overviewCards` (such as the turtle preview). Eva shows
   * the answer beside the [[GradingSidePanel]]: the task, the `sideCards` and the feedback. The editor and its side
   * cards are created on opening, so they start from the current answer and are released when fullscreen closes.
   */
@@ -39,9 +39,9 @@ object ProgrammingExerciseLine {
       AtomarLineRendering.openEditorButton(fullInfo, editor),
       EditorProgramOutputSideTab.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))))
 
-  /** The answer in `config`'s languages. */
+  /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */
   private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): ElementCard =
     ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
       CodeView.selectedProgram(answer.signal, fullInfo.homepage.programmingLanguage, Val(config.enabledLanguages),
-        fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig))
+        fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig, fullProject = true))
 }

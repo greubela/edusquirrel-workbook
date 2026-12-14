@@ -400,7 +400,7 @@ textarea.workbook-interaction {
 
 .matching-board {
     /* A preview's largest height and its label's line, which also places the enlarge button. */
-    --matching-preview-height: min(280px, 30vh);
+    --matching-preview-height: min(280px, var(--overview-max-height));
     --matching-label-line: 1.5rem;
     position: relative;
     display: grid;
@@ -672,6 +672,12 @@ textarea.workbook-interaction {
     width: var(--turtle-preview-size);
     max-width: 100%;
     aspect-ratio: 1;
+}
+
+/* In an overview line, a drawing leaves room within --overview-max-height for the status line above it and the legend
+   below it (about 4rem), so the card does not scroll for a drawing alone. */
+.element-card-line.content-line .turtle-gradig-panel:not(.turtle-legend) {
+    width: min(var(--turtle-preview-size), calc(var(--overview-max-height) - 4rem));
 }
 
 /* Deferred drawings: the previous drawing stays visible, dimmed, until the current state is drawn. */
