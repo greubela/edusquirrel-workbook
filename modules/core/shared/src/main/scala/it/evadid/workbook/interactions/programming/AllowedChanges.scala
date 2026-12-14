@@ -3,7 +3,10 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath, StructureType}
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 
 /** A function named as in every language: `main`, or a method `draw` of `Main` (`owner = Some("Main")`). Without an
@@ -15,6 +18,14 @@ final case class FunctionRef(name: String, owner: Option[String] = None) derives
 
   def matches(function: BeDefineFunction): Boolean =
     FunctionRef.namesOf(function).contains(name) && owner.forall(expected => FunctionRef.ownerOf(function).forall(_ == expected))
+
+  /** Whether the definition at `path` (`[class Main, function draw(int)]`) is this function: a function of this name
+    * in the owner's class, or outside classes.
+    */
+  def matches(path: StructurePath): Boolean = path.definitions.lastOption.exists(last =>
+    last.typeToDefine == StructureType.Function && last.identifierGiven == name &&
+      owner.forall(expected => path.definitions.dropRight(1).lastOption.forall(parent =>
+        parent.typeToDefine != StructureType.Class || parent.identifierGiven == expected)))
 
   /** `Main.draw` or `main`. */
   def label: String = owner.fold(name)(owner => s"$owner.$name")
@@ -56,6 +67,16 @@ enum AllowedChanges derives ReadWriter {
   def locksDependencies: Boolean = this == NonModuleMethods
 
   def restricts: Boolean = this != Everything
+
+  /** The spans of `module`'s text whose definitions are locked: those of the functions [[lockedIn]] the exercise's
+    * `startingProgram`, matched by name, so functions the answer adds stay free. None while the text cannot be read.
+    */
+  def lockedSpans(startingProgram: ProgrammingState, module: ProgrammingStateTextBased): Seq[SourceSpan] = {
+    val locked = lockedIn(startingProgram.toBeExpression.expression).map(FunctionRef.of)
+    if locked.isEmpty then Nil
+    else ProgrammingStateConverter.definitionPaths(module).toOption.toSeq.flatMap(_.values.flatMap(_._2))
+      .filter(defined => locked.exists(_.matches(defined.path))).map(_.span).sortBy(_.start)
+  }
 
   /** The functions this names, which a starting program must define. */
   def named: Set[FunctionRef] = this match {

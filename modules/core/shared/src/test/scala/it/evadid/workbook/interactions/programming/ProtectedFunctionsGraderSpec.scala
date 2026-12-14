@@ -66,4 +66,16 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     assertEquals(config.allowedChanges, restricted.editorConfig.allowedChanges)
     assertEquals(restricted.copy(editorConfig = config).gradingElements.map(_.key), restricted.gradingElements.map(_.key))
   }
+
+  test("editors lock the spans of the starting program's locked functions; functions the answer adds stay free") {
+    val javaTemplate = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void greet() {\n    System.out.println(\"Hallo\");\n  }\n\n  public static void main(String[] args) {\n    greet();\n  }\n}\n", Java)
+    val answer = "public class Main {\n  static void greet() {\n    System.out.println(\"Moin\");\n  }\n\n  static void extra() {\n  }\n\n  public static void main(String[] args) {\n    greet();\n  }\n}\n"
+    val module = ProgrammingStateTextBased.fromRaw(answer, Java).asInstanceOf[ProgrammingStateTextBased]
+    def lockedTexts(allowed: AllowedChanges) = allowed.lockedSpans(javaTemplate, module).map(span => span.text(answer).linesIterator.next().trim)
+    assertEquals(lockedTexts(BlacklistedMethods(Set(FunctionRef("main")))), Seq("public static void main(String[] args) {"))
+    assertEquals(lockedTexts(WhitelistedMethods(Set(FunctionRef("main")))), Seq("static void greet() {"))
+    assertEquals(lockedTexts(NonModuleMethods), Nil)
+    assertEquals(BlacklistedMethods(Set(FunctionRef("main"))).lockedSpans(javaTemplate,
+      ProgrammingStateTextBased.fromRaw("def main():\n    pass\n", Python).asInstanceOf[ProgrammingStateTextBased]).size, 1)
+  }
 }

@@ -14,8 +14,9 @@ import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig,
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, modeVar}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.ConversionChange
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
 import it.evadid.vm.editing.commits.CodeComponentEditorState
+import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingExercise}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 
 /** Edits a structured answer of `language` (Java or Python) by its components in three modes: Function and Class Mode
@@ -105,10 +106,16 @@ final class CodeComponentEditor(
   /** The class diagram of the committed program, which the mode, the selection and what the editor shows follow. */
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
+  /** The definitions of the shown program text that the exercise locks ([[AllowedChanges.lockedSpans]]). */
+  private def lockedSpans: Signal[Seq[SourceSpan]] = mode.configuredExercise.collect {
+    case exercise: ProgrammingExercise if exercise.editorConfig.allowedChanges.restricts => exercise
+  }.fold[Signal[Seq[SourceSpan]]](Val(Nil))(exercise => state.signal.map(current => (current.focused, current.written.text)).distinct
+    .map((focused, text) => exercise.editorConfig.allowedChanges.lockedSpans(exercise.initProgram, focused.withModuleText(text).state)))
   /** What every code editor shows over the shown program text. */
   private val overlays = ProgramOverlays(
     diagnostics = diagnostics.combineWith(analysis.warnings, marking.unreadable).map(_ ++ _ ++ _),
-    changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions)
+    changes = marking.changes, lineNotes = marking.notes, runFlags = printedFlags, definitions = navigation.definitions,
+    locked = lockedSpans)
   private val editorConfig = config.codeMirrorConfigVar
   private val functionEditor = language.functionEditor(logger, state, loadingLabel, editorConfig, overlays)
   private val classEditor = language.classEditor(logger, state, loadingLabel, editorConfig, overlays)

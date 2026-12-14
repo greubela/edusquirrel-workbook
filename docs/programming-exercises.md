@@ -67,6 +67,9 @@ ProgrammingEditorConfig.java.copy(allowedChanges = AllowedChanges.BlacklistedMet
 A restricted exercise adds a required `ProtectedFunctionsGrader`: each locked function keeps the starting program's
 parameters and body as `BeExpression` (calls count by the called function's signature, so helpers may change or move).
 Like the permission check it is a diagnostic, not task-completion evidence for hints.
+The Java/Python structure editors lock the same definitions (`AllowedChanges.lockedSpans`, matched by name in the
+shown text): CodeMirror drops the reader's changes there and shows them greyed (`CodeMirrorLockedRanges`); a new
+document, such as a language switch, still applies.
 
 Every exercise adds the same required permission check and any configured usage limits, checked on the shared program
 tree, not by text filters or editors: typing a forbidden element is allowed and fails the permission grade

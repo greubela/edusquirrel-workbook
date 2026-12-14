@@ -190,6 +190,7 @@ abstract class FragmentCodeEditor[I](
     firstLineNumber = state.signal.combineWith(fragment.signal)
       .map((source, current) => current.flatMap(_.range).fold(1)(_.firstLineNumber(source))).distinct,
     changeMarks = inFragment(overlays.changes)(changeMarks),
+    lockedRanges = inFragment(overlays.locked)(lockedRanges),
     lineNotes = localized(overlays.lineNotes),
     runFlags = inFragment(overlays.runFlags)((source, range, all) => all.flatMap(flag =>
       range.localize(source, CodeMirrorEditor.Diagnostic(flag.line)).map(local => flag.copy(line = local.line)))),
@@ -205,6 +206,22 @@ abstract class FragmentCodeEditor[I](
       val presented = present(stored)
       range.changeMarks(source, changes).map(mark => mark.copy(from = SourceText.reindentedOffset(stored, presented, mark.from),
         to = SourceText.reindentedOffset(stored, presented, mark.to)))
+    }
+
+  /** The parts of `locked` (spans of the printed program) within the fragment at `range`, in the editor's (presented)
+    * text.
+    */
+  private def lockedRanges(source: CodeComponentEditorState, range: FragmentRange, locked: Seq[SourceSpan]): Seq[(Int, Int)] =
+    range.text(source).toSeq.flatMap { stored =>
+      val presented = present(stored)
+      range.printedOffset(source, 0).zip(range.printedOffset(source, range.end - range.start)).toSeq.flatMap { (first, last) =>
+        locked.flatMap { span =>
+          val (from, to) = (span.start.max(first), span.end.min(last))
+          Option.when(from < to)(()).flatMap(_ => range.fragmentOffset(source, from).zip(range.fragmentOffset(source, to)))
+            .map((localFrom, localTo) => (SourceText.reindentedOffset(stored, presented, localFrom),
+              SourceText.reindentedOffset(stored, presented, localTo)))
+        }
+      }
     }
 
   override def dismissOnOutsideClick: Boolean = false

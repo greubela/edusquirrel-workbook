@@ -322,6 +322,11 @@
     box-shadow: 0 0 0 1px rgba(var(--edusquirrel-diag-soft), 0.10);
     text-decoration-color: rgba(var(--edusquirrel-diag-soft), 0.86);
 }
+/* Definitions an exercise locks (AllowedChanges): a faint grey background; typing there changes nothing. */
+.edusquirrel-code-mirror .cm-edusquirrel-locked {
+    background-color: rgba(128, 128, 128, 0.14);
+    cursor: not-allowed;
+}
 /* Uncommitted changes: a faint background on added (green) and changed (blue) characters, a thin red marker
    where characters were removed. */
 .edusquirrel-code-mirror {
