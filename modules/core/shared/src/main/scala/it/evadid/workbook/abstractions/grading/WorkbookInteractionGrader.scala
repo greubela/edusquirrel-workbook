@@ -1,6 +1,6 @@
 package it.evadid.workbook.abstractions.grading
 
-import it.evadid.workbook.interactions.programming.{CommandUsageGrader, ProgrammingPermissionsGrader}
+import it.evadid.workbook.interactions.programming.{CommandUsageGrader, ProgrammingPermissionsGrader, ProtectedFunctionsGrader}
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.sync.UpdateImportance
@@ -102,7 +102,7 @@ object WorkbookInteractionGrader {
   }
 
   /** Every grader type; formats restrict their graders to the types they accept. */
-  lazy val knownCodecs: Seq[Codec[? <: WorkbookInteractionGrader[?, ?]]] = List(CommandUsageGrader.codec, ProgrammingPermissionsGrader.codec, ChoiceGrader.codec, ReorderCodeGrader.codec,
+  lazy val knownCodecs: Seq[Codec[? <: WorkbookInteractionGrader[?, ?]]] = List(CommandUsageGrader.codec, ProgrammingPermissionsGrader.codec, ProtectedFunctionsGrader.codec, ChoiceGrader.codec, ReorderCodeGrader.codec,
     ReorderMapIdGrader.codec, TableCellGrader.codec, SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec,
     ProgramStructureGrader.codec, TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, MatchingGrader.codec,
     MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec)

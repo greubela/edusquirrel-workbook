@@ -1,0 +1,116 @@
+package it.evadid.workbook.interactions.programming
+
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, InteractionEditorLabel}
+import it.evadid.workbook.abstractions.grading.*
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import scala.concurrent.Future
+import upickle.default.ReadWriter
+
+/** Checks that an answer keeps what [[AllowedChanges]] locks in the exercise's starting program `startingProgram`: each locked
+  * function with the same parameters and body (compared as `BeExpression`, so in every language) and, for
+  * [[AllowedChanges.NonModuleMethods]], what its dependencies define. New functions are always allowed. Its feedback
+  * names a label ([[ProtectedFunctionsGrader.passed]] or [[ProtectedFunctionsGrader.failed]]); what changed is
+  * [[changed]], which a view lists under the latter.
+  */
+final case class ProtectedFunctionsGrader(
+    allowedChanges: AllowedChanges,
+    startingProgram: ProgrammingState,
+    testId: String,
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST
+) extends ProgrammingTestGrader derives ReadWriter {
+  require(testId.nonEmpty && testId == testId.trim, "A protection check needs a test ID.")
+  require(allowedChanges.restricts, "Only restricted changes need a protection check.")
+  def persistedType: String = ProtectedFunctionsGrader.codec.persistedType
+  // The starting program is identified by its persisted form, not by its in-memory trees; functions in a stable order.
+  override protected def identityContent: ujson.Value = {
+    import upickle.default.writeJs
+    ujson.Obj("type" -> persistedType, "testId" -> testId, "importance" -> writeJs(importance),
+      "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(_.label).sorted),
+      "startingProgram" -> writeJs(startingProgram))
+  }
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
+  override val gradingEntity = FeedbackEntity.TestEntity
+
+  override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
+      : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+    val kept = changed(state).isEmpty
+    GradingResult(this, state, if kept then GradingStatus.Correct else GradingStatus.Incorrect,
+      if kept then ProtectedFunctionsGrader.passed else ProtectedFunctionsGrader.failed, None)
+  }(using context.futureExecutionContext)
+
+  /** The locked functions (`Main.draw`) and dependencies (by name) that `state` changed or removed, each once. */
+  def changed(state: ProgrammingState): Seq[String] = {
+    import ProtectedFunctionsGrader.signature
+    val answer = ProtectedFunctionsGrader.parsed(state.toBeExpression.expression)
+    val answerFunctions = AllowedChanges.definitions(answer)
+    val functions = allowedChanges.lockedIn(startingProgram.toBeExpression.expression).filterNot { locked =>
+      val expected = signature(locked)
+      val ref = FunctionRef.of(locked)
+      answerFunctions.exists(function => ref.matches(function) && signature(function) == expected)
+    }.map(FunctionRef.of(_).label)
+    val dependencies = if !allowedChanges.locksDependencies then Nil else
+      startingProgram.availableDependencies.toSeq.filterNot(locked => state.availableDependencies.exists(dependency =>
+        dependency.structureName == locked.structureName && ProtectedFunctionsGrader.signatures(dependency) ==
+          ProtectedFunctionsGrader.signatures(locked))).map(_.structureName.universalInterpretation()).sorted
+    (functions ++ dependencies).distinct
+  }
+}
+
+object ProtectedFunctionsGrader {
+  private def parsed(expression: BeExpression): BeExpression = {
+    require(!expression.subtree.exists {
+      case _: BeExpressionUnparsable | _: BeExpressionUnsupported => true
+      case _ => false
+    }, "Locked functions cannot be checked until the program can be parsed.")
+    expression
+  }
+
+  /** `function`'s parameters and body, the body as its persisted `BeExpression` with calls reduced to their signatures
+    * (data types hold functions, which case-class equality compares by identity).
+    */
+  private[programming] def signature(function: BeDefineFunction): (Seq[String], String) =
+    (function.inputs.map(_.name.universalInterpretation()), upickle.default.write[BeExpression](callsBySignature(function.body)))
+
+  private def signatures(dependency: BeDependency): Set[(String, Seq[String], String)] =
+    ProgrammingEditorConfig.functions(dependency).map(function => (FunctionRef.of(function).label, signature(function)))
+      .map((label, compared) => (label, compared._1, compared._2)).toSet
+
+  /** `expression` with every call's target reduced to its signature (name, kind, owning class name, number of
+    * parameters, whose types are inferred from the called body): a call names its function, so a body compares equal
+    * whatever the called functions contain and whether they are defined before or after it.
+    */
+  private[programming] def callsBySignature(expression: BeExpression): BeExpression =
+    BeExpression.rewritten(expression) { case call: BeFunctionCall =>
+      val definition = call.funcDef
+      val parameters = definition.inputs.zipWithIndex.map((parameter, index) =>
+        parameter.copy(name = BeEntityName.fromUniversalNameInParts(s"arg$index"), variableType = BeDataType.AnyType, initValue = None))
+      val signature = definition.copy(inputs = parameters, outputs = None, body = BeExpression.pass,
+        functionTypeInfo = definition.functionTypeInfo.copy(isMethodInClass = definition.functionTypeInfo.isMethodInClass
+          .map(owner => owner.copy(attributes = Nil, methods = Nil, staticAttributes = Nil))))
+      val target = call.target match {
+        case BeCallTarget.Function(_) => BeCallTarget.Function(signature)
+        case BeCallTarget.StaticMethod(_) => BeCallTarget.StaticMethod(signature)
+        case BeCallTarget.Constructor(_) => BeCallTarget.Constructor(signature)
+        case BeCallTarget.InstanceMethod(instance, _) => BeCallTarget.InstanceMethod(callsBySignature(instance), signature)
+      }
+      BeFunctionCall(target, definition.inputs.zip(parameters).flatMap((parameter, positional) =>
+        call.parameterValueMap.get(parameter).map(value => positional -> callsBySignature(value))).toMap)
+    }
+
+  /** The grader's title. */
+  val description: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderDescription")
+  /** Feedback on a program keeping every locked part. */
+  val passed: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderPassed")
+  /** Feedback on a program changing locked parts, `{functions}` standing for their list. */
+  val failed: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderFailed")
+
+  lazy val codec: WorkbookInteractionGrader.Codec[ProtectedFunctionsGrader] =
+    WorkbookInteractionGrader.codec("ProtectedFunctionsGrader")
+}
