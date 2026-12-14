@@ -18,16 +18,16 @@ import scala.util.{Failure, Success, Try}
 
 /** The shared cache of outputs per input, computed by `function`: concurrent requests share one load, failures are
   * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]]. It is
-  * either an [[EvaDataCache]], whose function needs no context, or an [[EvaDataCacheWithContext]], whose loads may give
-  * `function` the request's context; the output is cached per input whatever its context.
+  * either an [[EvaDataCache]] or an [[EvaDataCacheWithContext]], whose loads may give its function the request's
+  * context.
   * A `capacity` bounds the entries for unbounded inputs (such as program drafts): beyond it, the oldest entries that
   * are not loading are evicted. Outputs known without loading are registered with [[informAboutResult]];
   * [[tryLoadingSync]] answers at once where the function is synchronous. `logging` decides how inputs and outputs
   * appear in log messages.
   */
-sealed abstract class EvaDataCacheBase[I, C, O](
+sealed abstract class EvaDataCacheBase[I, O](
     val baseLogger: Logger,
-    function: CacheFunction[I, C, O],
+    function: CacheFunction[I, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
     val retryFailedOnNextFetch: Boolean = true,
     val capacity: Option[Int] = None
@@ -43,7 +43,7 @@ sealed abstract class EvaDataCacheBase[I, C, O](
 
   private val cachedRequests: mutable.LinkedHashMap[I, CachedRequest[I, O]] = mutable.LinkedHashMap.empty
 
-  lazy val syncLock: EvaDataCacheBase[I, C, O] = this
+  lazy val syncLock: EvaDataCacheBase[I, O] = this
 
   private var cache_hits: Long = 0
   private var cache_misses: Long = 0
@@ -103,7 +103,7 @@ sealed abstract class EvaDataCacheBase[I, C, O](
 
   private def startExecution(input: I, outputVar: State[AsyncDataState[Nothing, O]]): CachedRequest[I, O] = syncLock.synchronized {
     cacheLogger.logInfo("requested execution for " + formatInputForLogging(input))
-    registerRequest(input, outputVar)(function.executeAsync(input, None)(using ExecutionContext.global))
+    registerRequest(input, outputVar)(function.executeAsync(input)(using ExecutionContext.global))
   }
 
   private def registerRequest(input: I, outputVar: State[AsyncDataState[Nothing, O]])(loading: => Future[O]): CachedRequest[I, O] = {
@@ -186,7 +186,7 @@ sealed abstract class EvaDataCacheBase[I, C, O](
   }
 
   /** [[EvaDataCacheWithContext.loadWithContext]]. */
-  protected final def loadWith(input: I)(context: Option[O] => C): Future[O] = {
+  protected final def loadWith(input: I)(compute: Option[O] => Future[O]): Future[O] = {
     val (request, previous, start) = syncLock.synchronized {
       cachedRequests.get(input) match {
         case Some(running: StartedRequest[I, O]) =>
@@ -202,7 +202,7 @@ sealed abstract class EvaDataCacheBase[I, C, O](
     }
     if start then {
       cacheLogger.logInfo("requested execution with context for " + formatInputForLogging(input))
-      Try(function.executeAsync(input, Some(context(previous)))(using ExecutionContext.global)).fold(Future.failed, identity).onComplete {
+      Try(compute(previous)).fold(Future.failed, identity).onComplete {
         case Success(output) => request.succeeded(output)
         case Failure(error) => previous.fold(request.failed(input, error))(request.failedKeeping(_, error))
       }(using ExecutionContext.parasitic)
@@ -298,28 +298,30 @@ sealed abstract class EvaDataCacheBase[I, C, O](
 /** The cache of outputs per input whose function needs no context. */
 final class EvaDataCache[I, O](
     baseLogger: Logger,
-    function: CacheFunction[I, Nothing, O],
+    function: CacheFunction[I, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
     retryFailedOnNextFetch: Boolean = true,
     capacity: Option[Int] = None
-) extends EvaDataCacheBase[I, Nothing, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity)
+) extends EvaDataCacheBase[I, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity)
 
 /** The cache of outputs per input whose loads may give its function the request's context (e.g. whether a grading is
   * forced); loads without one give `None`.
   */
 final class EvaDataCacheWithContext[I, C, O](
     baseLogger: Logger,
-    function: CacheFunction[I, C, O],
+    function: AsyncCacheFunctionWithContext[I, C, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
     retryFailedOnNextFetch: Boolean = true,
     capacity: Option[Int] = None
-) extends EvaDataCacheBase[I, C, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity) {
+) extends EvaDataCacheBase[I, O](baseLogger, AsyncCacheFunction(input => function.calculateResult(input)(None)), logging,
+    retryFailedOnNextFetch, capacity) {
   /** Joins the running load of `input`, or computes it anew with the context that `context` makes from the output
     * kept for `input` (if any). The load is registered before `function` runs, so a load it causes joins it, and its
     * output is kept before its callers see it, so a continuation starts anew. A failed load keeps the earlier output
     * and fails only its callers.
     */
-  def loadWithContext(input: I)(context: Option[O] => C): Future[O] = loadWith(input)(context)
+  def loadWithContext(input: I)(context: Option[O] => C): Future[O] =
+    loadWith(input)(previous => function.calculateResult(input)(Some(context(previous))))
 }
 
 object EvaDataCacheBase {
@@ -332,7 +334,7 @@ object EvaDataCacheBase {
 
   private[storage] trait CachedRequest[I, O] {
 
-    val associatedStore: EvaDataCacheBase[I, ?, O]
+    val associatedStore: EvaDataCacheBase[I, O]
 
     val outputIfPresent: Option[O]
 
@@ -346,7 +348,7 @@ object EvaDataCacheBase {
 
   }
 
-  private[storage] case class SucceededRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], outputVar: State[AsyncDataState[Nothing, O]], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class SucceededRequest[I, O](associatedStore: EvaDataCacheBase[I, O], outputVar: State[AsyncDataState[Nothing, O]], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = Some(output)
 
@@ -359,7 +361,7 @@ object EvaDataCacheBase {
     override def associatedStatus: CacheElementStatus = PRESENT()
   }
 
-  private[storage] case class FailedRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]], cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class FailedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]], cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
@@ -375,7 +377,7 @@ object EvaDataCacheBase {
     override def associatedStatus: CacheElementStatus = FAILED(SerializedException(cause))
   }
 
-  private[storage] case class DeletedRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class DeletedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
@@ -386,7 +388,7 @@ object EvaDataCacheBase {
     override def associatedStatus: CacheElementStatus = DELETED()
   }
 
-  private[storage] case class StartedRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class StartedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
