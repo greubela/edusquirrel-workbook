@@ -103,7 +103,8 @@ is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/
   submission was written before the update when an answer is still held as the deployed version wrote it
   (`GdpDeployedData.isDeployed`).
 - Criteria decide from these facts where they can; answers whose grader references changed with the update are graded
-  again with current graders first (`ReviewScheme.regrade`). The others stay open for the reviewer, who steps through
+  again with current graders, queued while further files are read (`ReviewScheme.regrade`); a check that ends in an
+  error leaves its criterion open (`ReviewFacts.passedAgain`). The others stay open for the reviewer, who steps through
   submissions and criteria or jumps to the next open one and marks them met or not.
 - [ReviewSheet](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewSheet.scala) writes the table as
   ODS (with a sum formula) or CSV. Marks and notes live only in the page.

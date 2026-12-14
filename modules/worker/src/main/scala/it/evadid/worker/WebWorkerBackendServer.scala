@@ -24,37 +24,41 @@ object WebWorkerBackendServer {
       Left(SerializedException(err)), command, AdditionalLoggingOutput(logger.getOut(), logger.getErr()))
   }
 
-  /** The encoded response to `raw`; updates the command reports while it runs are posted through `post` first. */
+  /** The encoded response to `raw`; updates the command reports while it runs are posted through `post` first. Never
+    * fails: whatever goes wrong while reading, executing or encoding the request is answered as a serialized error of
+    * that request, so the page learns of every failure from its reply instead of waiting for the worker's time limit.
+    */
   def handleMessage(raw: String, executor: ExecutionClient = WorkerCommandHandler.executor,
       post: String => Unit = _ => ()): Future[String] = {
     val received = Instant.now()
     val logger = Logger.withNameAndPrefixes(Some(s"WorkerBackendServerLogger(Request@$received)"), PrintToStdLogger.printWarnAndError)
-    Try(read[Request](raw)) match {
-      case Failure(err) =>
-        val requestId = Try(ujson.read(raw)("requestId").str).getOrElse("unknown")
-        Future.successful(write[Reply](Response(requestId, fail(received, err, None, logger))))
-      case Success(request) =>
-        val handled = Try {
-          require(request.requestId.nonEmpty, "Missing requestId")
-          require(executor.canExecuteCommand(request.command), s"Unsupported worker command: ${request.command.name}")
-          executor.executeResponse(logger, request.command,
-            ExecutionProgress(update => post(write[Reply](Progress(request.requestId, update)))))
-        }.fold(Future.failed, identity)
-        handled.map(response => response.fixReceived(received).copy(
-          additionalOutput = AdditionalLoggingOutput(response.additionalOutput.loggerOut + logger.getOut(), response.additionalOutput.loggerError + logger.getErr())))
-          .recover { case err => fail(received, err, Some(request.command), logger) }
-          .map(response => write[Reply](Response(request.requestId, response)))
-    }
+    val request = Try(read[Request](raw))
+    val requestId = request.map(_.requestId).orElse(Try(ujson.read(raw)("requestId").str)).getOrElse("unknown")
+    def reply(response: ExecutionClientResponse): String = write[Reply](Response(requestId, response))
+    def failed(err: Throwable): String =
+      Try(reply(fail(received, err, request.toOption.map(_.command), logger))).getOrElse(reply(fail(received, err, None, logger)))
+    Try {
+      val command = request.get.command
+      require(requestId.nonEmpty, "Missing requestId")
+      require(executor.canExecuteCommand(command), s"Unsupported worker command: ${command.name}")
+      executor.executeResponse(logger, command,
+        ExecutionProgress(update => post(write[Reply](Progress(requestId, update)))))
+    }.fold(Future.failed, identity)
+      .map(response => reply(response.fixReceived(received).copy(
+        additionalOutput = AdditionalLoggingOutput(response.additionalOutput.loggerOut + logger.getOut(), response.additionalOutput.loggerError + logger.getErr()))))
+      .recover { case err => failed(err) }
   }
 
   def main(args: Array[String]): Unit = {
     val scope = dom.DedicatedWorkerGlobalScope.self
+    def post(message: String): Unit = Try(scope.postMessage(message)).failed
+      .foreach(err => Console.err.println(s"Worker reply could not be posted: $err"))
     scope.onmessage = (event: dom.MessageEvent) => {
       val raw = event.data match {
         case text: String => text
         case _ => "null"
       }
-      handleMessage(raw, post = value => scope.postMessage(value)).foreach(value => scope.postMessage(value))
+      handleMessage(raw, post = post).foreach(post)
     }
   }
 }

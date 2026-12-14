@@ -37,10 +37,15 @@ final case class ReviewFacts(submission: Submission, regraded: Map[String, Gradi
   def finished(ids: Seq[String]): Int = interactions(ids).count(_.finished)
   /** The failed checks of `ids` together ([[InteractionReview.failedChecks]]). */
   def failedChecks(ids: Seq[String]): Int = interactions(ids).map(_.failedChecks).sum
-  /** Whether the graders `select` picks passed when `id` was graded again; `None` if it was not, or none ran. */
-  def passedAgain(id: String, select: WorkbookInteractionGrader[?, ?] => Boolean): Option[Boolean] =
-    regraded.get(id).map(_.entries.filter(entry => select(entry.grader))).filter(entries => entries.nonEmpty && entries.forall(_.executed))
-      .map(_.forall(_.group == GradingSummary.Group.Correct))
+  /** Whether the graders `select` picks passed when `id` was graded again; `None` if it was not, none ran, or one could
+    * not judge it (an error, such as a run past its time limit), which leaves the decision to the reviewer.
+    */
+  def passedAgain(id: String, select: WorkbookInteractionGrader[?, ?] => Boolean): Option[Boolean] = {
+    import GradingSummary.Group.{Correct, Incorrect}
+    regraded.get(id).map(_.entries.filter(entry => select(entry.grader)))
+      .filter(entries => entries.nonEmpty && entries.forall(entry => entry.group == Correct || entry.group == Incorrect))
+      .map(_.forall(_.group == Correct))
+  }
 }
 
 /** The reviewer's decisions: criteria marked met or not by submission and criterion, and a note per submission. A
