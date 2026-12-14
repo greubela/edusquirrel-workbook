@@ -173,7 +173,7 @@ object KnownDependencies {
 
 
   /** A registry library persists as its name (`"Turtle"`); any other definition (a teacher's, in an exercise) in full, as
-    * the tree codec writes it. A name the registry does not hold is malformed data and fails.
+    * the tree codec writes it. A name the registry does not hold fails here; a program's set of libraries leaves it out.
     */
   given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[ujson.Value].bimap(
     dependency => entry(dependency).fold(upickle.default.writeJs[BeExpression](dependency)(using BeExpression.rw))(found => ujson.Str(found.key)),
@@ -192,10 +192,20 @@ object KnownDependencies {
     dependency.definition(Java).flatMap(JavaProgramParser.declaredType)
 
   /** A program's libraries persist by name, in one order for the answer's fingerprint
-    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]).
+    * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). Names the registry no longer holds (libraries
+    * withdrawn since, such as `IeeeDivide` or `WorkbookMath`) are left out: the exercise supplies a program's libraries,
+    * and its text names them only where it calls them. An answer read without them keeps the reference its feedback
+    * uses ([[it.evadid.workbook.abstractions.InteractionFormat.Typed]]).
     */
-  given upickle.default.ReadWriter[Set[BeDependency]] =
-    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(upickle.default.readwriter[BeDependency])
+  given upickle.default.ReadWriter[Set[BeDependency]] = {
+    val canonical = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(upickle.default.readwriter[BeDependency])
+    upickle.default.readwriter[ujson.Value].bimap[Set[BeDependency]](
+      upickle.default.writeJs(_)(using canonical),
+      json => upickle.default.read(ujson.Arr.from(json.arr.filterNot {
+        case ujson.Str(key) => !entries.exists(_.key == key)
+        case _ => false
+      }))(using canonical))
+  }
 
   /** The dependency whose Java definition declares the top-level class `name` (`Turtle`, `Web`, …). */
   def ofJavaClass(name: String): Option[BeDependency] = javaClasses.get(name)

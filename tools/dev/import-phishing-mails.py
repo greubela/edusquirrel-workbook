@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'resources/workbookresources/phishing/Arbeitsheft_Phishing/E-Mail-Simulation/skripts/mails.py'
-TARGET = ROOT / 'modules/client/src/main/scala/it/evadid/homepage/workbook/content/wip/PhishingMailboxData.scala'
+TARGET = ROOT / 'modules/core/shared/src/main/scala/it/evadid/workbook/content/wip/PhishingMailboxData.scala'
 FOLDERS = {'Papierkorb': 'trash', 'Markiert': 'marked', 'Archiv': 'archive'}
 mails = []
 for node in ast.walk(ast.parse(SOURCE.read_text(encoding='utf-8'))):
@@ -20,7 +20,7 @@ for node in ast.walk(ast.parse(SOURCE.read_text(encoding='utf-8'))):
 assert len(mails) == 15
 payload = json.dumps(mails, ensure_ascii=False, indent=2)
 assert '"""' not in payload
-TARGET.write_text('''package it.evadid.homepage.workbook.content.wip
+TARGET.write_text('''package it.evadid.workbook.content.wip
 
 import it.evadid.workbook.interactions.emailSimulator.{Mail, MailboxInteraction}
 

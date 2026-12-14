@@ -9,7 +9,7 @@ translations and downloads remain available. Both support German and English.
 The edition replaces raster recreation targets with inspectable turtle geometry,
 then adds modulo/conditional patterns, recursive Koch/snowflake/star exercises and
 an open-ended design task. Workbook construction and targets live under
-`modules/client/src/main/scala/it/evadid/homepage/workbook/content/`.
+`modules/core/shared/src/main/scala/it/evadid/workbook/content/`.
 Programs persist through the shared `ProgrammingState` model and use the regular
 Eva/Snap editors.
 
@@ -51,7 +51,7 @@ previews and saved programs after reopen/reload.
 
 ```sh
 sbt 'coreJVM/testOnly *ProgrammingStateConversionSpec'
-sbt 'client/testOnly *WorkbookDefinitionsSpec *TurtleJsxGraphRendererSpec'
+sbt 'coreJVM/testOnly *WorkbookDefinitionsSpec' 'client/testOnly *TurtleJsxGraphRendererSpec'
 sbt buildClientDev buildWorkerDev
 npm run test:workbooks -- embroidery-preview-workbook
 ```

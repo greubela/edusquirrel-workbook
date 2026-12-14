@@ -8,5 +8,9 @@ case class LlmConfiguration(endpoint: String, model: String, apiKey: Option[Stri
 
 object LlmConfiguration {
   val defaultEndpoint: String = "https://api.openai.com/v1/chat/completions"
-  val defaultModel: String = "gpt-4o-mini"
+  /** OpenAI models in the order they are tried (checked against OpenAI's deprecations in December 2026): the
+    * everyday GPT-6.2 model, then smaller ones; all support Chat Completions. A session's own configuration takes
+    * one model and starts from the first.
+    */
+  val defaultModels: Seq[String] = Seq("gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna")
 }

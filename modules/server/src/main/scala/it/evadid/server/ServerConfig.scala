@@ -35,13 +35,15 @@ object ServerConfig {
     override def toString: String = s"Mail($sender, $host:$port, password=redacted)"
   }
 
-  /** Server-side LLM defaults, used only when a request supplies no configuration of its own. */
-  final case class Llm(endpoint: String, model: String, programmingHintModel: String,
-                       apiKey: Option[String], maxTokens: Option[Int]) {
-    def configuration(programmingHint: Boolean): LlmConfiguration =
-      LlmConfiguration(endpoint, if programmingHint then programmingHintModel else model, apiKey, maxTokens)
+  /** Server-side LLM defaults, used only when a request supplies no configuration of its own: `models` in the order
+    * they are tried, each next one only when the request to the one before it failed.
+    */
+  final case class Llm(endpoint: String, models: Seq[String], apiKey: Option[String], maxTokens: Option[Int]) {
+    require(models.nonEmpty, "OPENAI_MODEL must name at least one model")
 
-    override def toString: String = s"Llm($endpoint, $model, $programmingHintModel, apiKey=redacted)"
+    def configurations: Seq[LlmConfiguration] = models.map(LlmConfiguration(endpoint, _, apiKey, maxTokens))
+
+    override def toString: String = s"Llm($endpoint, ${models.mkString(",")}, apiKey=redacted)"
   }
 
   def fromEnvironment(): ServerConfig = from(JvmUtils.env)
@@ -67,7 +69,7 @@ object ServerConfig {
         DatabaseConfigWithCredentials(env("DB_FORMAT").getOrElse("mysql"), host, port, database, user, password)
       },
       sqlEditor = SqlEditor(
-        env("SQL_EDITOR_DATABASES").toSeq.flatMap(_.split(",")).map(_.trim).filter(_.nonEmpty).toSet,
+        listSetting(env("SQL_EDITOR_DATABASES")).toSet,
         group(Seq("SQL_EDITOR_USER", "SQL_EDITOR_PW"), "the SQL editor account needs a user and password") {
           case Seq(user, password) => user -> password
         }),
@@ -76,8 +78,8 @@ object ServerConfig {
           env("MAIL_SMTP_HOST").getOrElse("mail.lima-city.de"), env("MAIL_SMTP_PORT").getOrElse("587"))
       },
       llm = Llm(env("OPENAI_API_URL").getOrElse(LlmConfiguration.defaultEndpoint),
-        env("OPENAI_MODEL").getOrElse(LlmConfiguration.defaultModel),
-        env("OPENAI_PROGRAMMING_HINT_MODEL").getOrElse("gpt-5"), env("OPENAI_API_KEY"), integer("OPENAI_MAX_TOKENS")),
+        Some(listSetting(env("OPENAI_MODEL"))).filter(_.nonEmpty).getOrElse(LlmConfiguration.defaultModels),
+        env("OPENAI_API_KEY"), integer("OPENAI_MAX_TOKENS")),
       archiveRecipient = env("SUBMISSION_ARCHIVE_MAIL").getOrElse("andre.greubel@hu-berlin.de"))
   }
 
@@ -85,5 +87,13 @@ object ServerConfig {
     * backend. Leave it unset behind the deployment's Caddy proxy, which sets CORS headers itself.
     */
   private[server] def allowedOriginsFrom(value: Option[String]): Set[String] =
-    value.toSeq.flatMap(_.split(",")).map(_.trim.stripSuffix("/")).filter(_.nonEmpty).toSet
+    listSetting(value).map(_.stripSuffix("/")).filter(_.nonEmpty).toSet
+
+  /** The entries of a list setting in their order, trimmed, without empty ones. Entries are separated by commas and
+    * may be quoted, the list may be enclosed in brackets: `a`, `a, b`, `[a, b]` and `["a", "b"]` are all read alike,
+    * a plain value as a list of one.
+    */
+  private[server] def listSetting(value: Option[String]): Seq[String] =
+    value.toSeq.map(_.trim.stripPrefix("[").stripSuffix("]")).flatMap(_.split(","))
+      .map(_.trim.stripPrefix("\"").stripSuffix("\"").trim).filter(_.nonEmpty)
 }

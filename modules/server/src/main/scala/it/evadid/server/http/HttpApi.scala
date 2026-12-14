@@ -74,7 +74,7 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
     "service" -> "edusquirrel-server",
     "version" -> config.version,
     "serverStartedAt" -> startedAt.toString,
-    "relevant api model" -> config.llm.model
+    "relevant api models" -> config.llm.models
   ).toString()
 }
 

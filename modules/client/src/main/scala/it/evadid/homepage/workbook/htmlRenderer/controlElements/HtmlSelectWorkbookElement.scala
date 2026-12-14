@@ -7,7 +7,7 @@ import it.evadid.homepage.control.model.FullInfo
 import org.scalajs.dom
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.content.DigitalWorkbookCatalog
 
 /** The catalogue uses the same localized Laminar signals as the login and app shell.
   * Links open the existing entry pages, which load their own editor dependencies

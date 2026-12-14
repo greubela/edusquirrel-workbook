@@ -12,7 +12,8 @@ import munit.FunSuite
 /** States persist as their text, Java and Python as their internal representation's Layer 0 program, Snap with its meta
   * information.
   * Of the earlier schemas, only answers written by the version deployed for the GdP course are read
-  * ([[GdpDeployedData]], `GdpDeployedDataSpec`): from their program text, with the meaning they had.
+  * ([[GdpDeployedData]], `GdpDeployedDataSpec`): from their program text, with the meaning they had. Libraries the
+  * registry no longer holds are left out.
   */
 class ProgrammingStateSerializationSpec extends FunSuite {
   private val serializer = ProgrammingState.serializer
@@ -98,10 +99,33 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     assertEquals(ProgrammingState.readable(read), ProgrammingState.fromRaw("forward(1)", Python, Set(KnownDependencies.turtle)))
   }
 
+  // Exercises supply a program's libraries, so a name the registry no longer holds is left out; feedback recorded for
+  // the answer as written still finds it.
+  test("a program naming a withdrawn library reads without it and keeps its recorded feedback") {
+    import it.evadid.workbook.abstractions.InteractionFormat
+    import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
+    import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+    import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+    import it.evadid.workbook.sync.UpdateImportance
+    import it.evadid.workbook.sync.model.InteractionHistoryJson
+    val format = InteractionFormat.TurtleRecreateShapeInteractionFormat
+    val grader = ProgrammingUnitTestGrader("draws", "assert True")
+    val time = java.time.Instant.parse("2026-12-07T12:00:00Z")
+    val history = InteractionHistory.empty(format).addState(InteractionState(rawJava, UpdateImportance.MAJOR, time))
+      .addGrading(GradingResult(grader, rawJava, GradingStatus.Correct, None, None, time))
+    val written = ujson.read(InteractionHistoryJson.fromHistory(format, history).serialized)
+    val answer = written("historyJson")("events")("values").arr.find(_.obj.contains("newState")).get("newState")
+    val currentKey = InteractionFormat.referenceOf(format, rawJava).fingerprint
+    answer("value")("dependencies") = ujson.Arr("Turtle", "WorkbookMath")
+    val writtenKey = it.evadid.core.util.crypto.ContentIdentity.key(answer)
+    val read = InteractionHistoryJson.deserialize(written.render().replace(currentKey, writtenKey)).typedAs(format)
+    assertEquals(read.latestAnswer.map(_.value), Some(rawJava))
+    assertEquals(read.gradingForState(Seq(grader), rawJava).graderResultMap(grader).gradingStatus, GradingStatus.Correct)
+  }
+
   test("unreadable data still fails, in neither schema, instead of substituting another answer") {
     List("not JSON", "{\"$type\":\"unknown\"}").foreach(source => intercept[Exception](serializer.deserialize(source)))
     intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"definedClasses":[]}}"""))
-    intercept[Exception](serializer.deserialize("""{"$type":"JavaStructured","value":{"$type":"ProgrammingStateJavaStructured","definedClasses":[],"usesDependencies":["NoSuchLibrary"]}}"""))
   }
 
   test("schemas the deployed version never wrote are not read") {

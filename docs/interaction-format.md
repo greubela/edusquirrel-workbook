@@ -30,10 +30,10 @@ Persisted names are fixed literals, never class names, so code can be renamed wi
 
 Unknown names are rejected (no dynamic class loading or element-ID lookup). Pinned by
 [PersistedNamesSpec](../modules/core/shared/src/test/scala/it/evadid/workbook/serialization/PersistedNamesSpec.scala),
-[PersistedHistorySnapshotSpec](../modules/client/src/test/scala/it/evadid/homepage/workbook/content/PersistedHistorySnapshotSpec.scala)
-(a saved history of every published format vs. `modules/client/src/test/resources/persisted-histories/`) and
-[PersistedRecordSnapshotSpec](../modules/client/src/test/scala/it/evadid/homepage/workbook/content/PersistedRecordSnapshotSpec.scala)
-(user configuration and session file, `persisted-records/`). Rewrite references only for an intended schema change.
+[PersistedHistorySnapshotSpec](../modules/core/shared/src/test/scala/it/evadid/workbook/content/PersistedHistorySnapshotSpec.scala)
+(a saved history of every published format vs. `modules/core/shared/src/test/resources/persisted-histories/`) and
+[PersistedRecordSnapshotSpec](../modules/core/shared/src/test/scala/it/evadid/workbook/content/PersistedRecordSnapshotSpec.scala)
+(user configuration, session file and saved review, `persisted-records/`). Rewrite references only for an intended schema change.
 
 ```scala
 val history = InteractionHistory.empty[TextInteractionFormat.type].addEvent(

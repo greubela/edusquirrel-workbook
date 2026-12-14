@@ -64,12 +64,12 @@ object InteractionFormat {
     * ([[ContentIdentity.key]]): alike on every platform and in every run, as the codecs write sets and maps in one order
     * ([[it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet]]). It is kept per answer: every history
     * derives the fingerprints of all its answers, and each change of an answer makes a new history. `gdpDeployedReference` gives the reference
-    * the version deployed for the GdP course used for an answer it wrote, from the answer's JSON as read and as the
-    * current codec writes it, where that is not the current one, and nothing for other answers:
-    * [[GdpDeployedData.writtenReference]]. `ownReference` gives an answer that names its reference itself: a
+    * feedback uses for an answer that reading changed, from the answer's JSON as read and as the current codec writes
+    * it, and nothing for other answers ([[GdpDeployedData.writtenReference]]): answers the version deployed for the GdP
+    * course wrote, and programs naming libraries withdrawn since. `ownReference` gives an answer that names its
+    * reference itself, which then needs no other: a
     * [[it.evadid.workbook.interactions.programming.state.PseudoProgrammingState]] its hash ([[ProgrammingState.reference]]),
-    * which for an answer of the deployed version is the reference its feedback uses, so programs need no
-    * `gdpDeployedReference`.
+    * which for an answer of the deployed version is the reference its feedback uses.
     */
   sealed abstract class Typed[S: ReadWriter, G: ReadWriter, A: ReadWriter](val name: String,
       annotations: => Seq[AnnotationFormat[S, ?]] = Nil,
@@ -83,7 +83,7 @@ object InteractionFormat {
     final lazy val codecs: Codecs[this.type] =
       new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
         EvaDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
-        (json, state) => gdpDeployedReference(json, writeJs(state)))
+        (json, state) => if ownReference(state).isDefined then None else gdpDeployedReference(json, writeJs(state)))
   }
 
   /** The singleton value determines F. Scala does not preserve that equality when widening
@@ -169,20 +169,18 @@ object InteractionFormat {
   /** Programs can be run, with their console log as annotation. */
   private def programAnnotations: Seq[AnnotationFormat[ProgrammingState, ?]] =
     Seq(AnnotationFormat.ProgramTraceFormat)
-  /** A deployed program names its reference itself (its pseudo state's hash, [[ProgrammingState.reference]]). */
-  private def programDeployedReference(json: ujson.Value, current: => ujson.Value): Option[StateReference] = None
 
   case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
   case object LabeledCheckboxInteractionFormat extends Typed[Boolean, Unit, Unit]("LabeledCheckboxInteractionFormat")
   case object MessagingInteractionFormat extends Typed[MessengerModelScaffolding, Unit, Unit]("MessagingInteractionFormat")
   case object TextInputWithLlmGradingAndScaffoldingFormat extends Typed[String, MessengerModel, MessengerModel]("TextInputWithLlmGradingAndScaffoldingFormat")
   case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
-  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, programDeployedReference, ProgrammingState.reference)
+  case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, ownReference = ProgrammingState.reference)
   case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
   case object QrCodeInteractionFormat extends Typed[QrCode, Unit, Unit]("QrCodeInteractionFormat")
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
   /** An uploaded TurtleStitch project: a Snap state read by the convert pipeline. */
-  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", Nil, programDeployedReference, ProgrammingState.reference)
+  case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", ownReference = ProgrammingState.reference)
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
   case object CodeTaskToggleInteractionFormat extends Typed[CodeTaskToggleState, Unit, Unit]("CodeTaskToggleInteractionFormat")
   case object SketchDownloadInteractionFormat extends Typed[String, Unit, Unit]("SketchDownloadInteractionFormat")
@@ -202,9 +200,9 @@ object InteractionFormat {
   case object EvacuationConstructFloorInteractionFormat extends Typed[EvacuationFloorPlan, Unit, Unit]("EvacuationConstructFloorInteractionFormat")
   case object ThresholdNeuronInteractionFormat extends Typed[NeuronParameters, Unit, Unit]("ThresholdNeuronInteractionFormat")
   case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
-  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
-  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
-  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, programDeployedReference, ProgrammingState.reference)
+  case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, ownReference = ProgrammingState.reference)
+  case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, ownReference = ProgrammingState.reference)
+  case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, ownReference = ProgrammingState.reference)
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
 
   lazy val knownFormats: Seq[InteractionFormat] = List(
