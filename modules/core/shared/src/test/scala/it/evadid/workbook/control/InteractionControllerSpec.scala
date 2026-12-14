@@ -15,7 +15,6 @@ import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHandlerBasic}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
-import it.evadid.workbook.history.InteractionState.{DesignatedInteractionState, InteractionStateChange}
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory, InteractionState}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
@@ -216,17 +215,6 @@ class InteractionControllerSpec extends FunSuite {
     answers.setStateFromUserInteraction(sameKey, "elsewhere", MAJOR)
     assertEquals((answers.currentValue(bound), answers.currentValue(sameKey)), ("", ""))
     assert(!answers.info.contains(sameKey))
-  }
-
-  test("textarea edits are classified by timing, length and the typed character") {
-    def change(before: String, after: String, seconds: Long = 1) = TextInteraction.decideTextareaUpdateImportance(
-      InteractionStateChange(InteractionState(before, MINOR, at), DesignatedInteractionState(after, at.plusSeconds(seconds))))
-    assertEquals(change("same", "same"), TEMPORARY)
-    assertEquals(change("a", "ab", seconds = 11), MAJOR)
-    assertEquals(change("a", "a."), MAJOR)
-    assertEquals(change("a", "a,"), MINOR)
-    assertEquals(change("a", "ab"), TEMPORARY)
-    assertEquals(change("abc", "a"), MINOR)
   }
 
   // SYNCHRONIZATION

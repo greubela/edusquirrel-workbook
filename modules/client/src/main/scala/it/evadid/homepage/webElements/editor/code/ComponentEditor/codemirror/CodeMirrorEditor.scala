@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 
+import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
@@ -143,7 +144,7 @@ case class CodeMirrorEditor(
       cls := "code-mirror-editor-host",
       onBlur.useCapture --> (_ => writeTypedText()),
       // Before the structure editor commits on Ctrl+S or formats on Ctrl+Shift+I, which reach it after this element.
-      onKeyDown.filter(event => isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
+      onKeyDown.filter(event => DraftCommits.isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
       documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
       child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
         val flowchart = flowchartSource(language).filter(_ => showFlowchart)
@@ -243,10 +244,6 @@ case class CodeMirrorEditor(
 }
 object CodeMirrorEditor {
   val typingWriteDelayMillis: Int = 400
-
-  /** Ctrl+S, or Cmd+S on macOS: the structure editors commit their drafts. */
-  def isSaveShortcut(event: dom.KeyboardEvent): Boolean =
-    (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase == "s"
 
   /** Ctrl+Shift+I, or Cmd+Shift+I on macOS: the structure editors format what they show. */
   def isFormatShortcut(event: dom.KeyboardEvent): Boolean =

@@ -54,6 +54,7 @@
   "QrEditor-RegionErrorCorrection": "Error correction",
   "QrEditor-RegionRemainder": "Remainder bits",
   "TextEditor-AiGradingNotice": "AI feedback may be mistaken. Review its reasoning. Your answer is sent for feedback only when you request it.",
+  "TextEditor-Uncommitted": "Not committed yet. Your text commits after a short pause, when you leave the field or with Ctrl+S.",
   "Editor-SidePanelInstructionTitle": "Task",
   "Editor-SidePanelPreviews": "Preview",
   "ProgrammingEditor-ShapeGraderDescription": "Compare the drawing with the target",

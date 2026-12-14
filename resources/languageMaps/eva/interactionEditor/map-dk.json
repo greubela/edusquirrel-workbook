@@ -53,6 +53,7 @@
   "QrEditor-RegionErrorCorrection": "Fejlkorrektion",
   "QrEditor-RegionRemainder": "Resterende bits",
   "TextEditor-AiGradingNotice": "AI-feedback kan indeholde fejl. Kontrollér begrundelsen. Dit svar sendes kun til vurdering, når du beder om det.",
+  "TextEditor-Uncommitted": "Endnu ikke overført. Din tekst overføres efter en kort pause, når du forlader feltet, eller med Ctrl+S.",
   "Editor-SidePanelInstructionTitle": "Opgave",
   "Editor-SidePanelPreviews": "Forhåndsvisning",
   "ProgrammingEditor-ShapeGraderDescription": "Sammenlign tegningen med målet",

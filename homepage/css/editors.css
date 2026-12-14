@@ -328,8 +328,8 @@
     cursor: not-allowed;
 }
 /* Uncommitted changes: a faint background on added (green) and changed (blue) characters, a thin red marker
-   where characters were removed. */
-.edusquirrel-code-mirror {
+   where characters were removed. Text fields share the colours (below). */
+:root {
     --edusquirrel-uncommitted-added: 64, 190, 96;
     --edusquirrel-uncommitted-changed: 80, 150, 255;
     --edusquirrel-uncommitted-removed: 235, 80, 80;
@@ -349,6 +349,28 @@
     border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
     pointer-events: none;
 }
+/* A text field whose draft is not committed yet (TextDraftEditor) shows an icon in the colour of changed code over its
+   bottom right corner; it takes no space, so nothing moves when it appears. */
+.simple-text-editor-field {
+    position: relative;
+    display: grid;
+    min-width: 0;
+}
+.simple-text-editor-field__uncommitted {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    color: rgb(var(--edusquirrel-uncommitted-changed));
+    background: rgba(var(--edusquirrel-uncommitted-changed), var(--edusquirrel-uncommitted-alpha));
+    cursor: help;
+}
+.simple-text-editor-field__uncommitted[hidden] { display: none; }
+.simple-text-editor-field__uncommitted svg { display: block; width: 100%; height: 100%; }
 /* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
    them centres its elements alike. */
 .edusquirrel-code-mirror .cm-gutter:not(.cm-flowchart-gutter) .cm-gutterElement {
