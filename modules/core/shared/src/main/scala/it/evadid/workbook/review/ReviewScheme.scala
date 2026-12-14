@@ -1,13 +1,14 @@
 package it.evadid.workbook.review
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.reports.GradingSummary
 
 /** How submissions of a workbook are graded (its factory names its scheme): sections of criteria worth points, further answers reported as columns
   * (such as a survey), and the interactions whose answers are graded again before deciding ([[regrade]]).
   */
-final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewDetail], regrade: Map[String, ReviewRegrade]) {
+final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewDetail], regrade: Map[String, ReviewRegrade[?]]) {
   lazy val criteria: Seq[ReviewCriterion] = sections.flatMap(_.criteria)
   lazy val points: Int = criteria.map(_.points).sum
   require(criteria.map(_.id).distinct.size == criteria.size, "Criteria need distinct ids")
@@ -15,11 +16,11 @@ final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewD
 
 final case class ReviewSection(label: LanguageMapContentId, criteria: Seq[ReviewCriterion])
 
-/** How an answer is graded again: by those of its interaction's current graders `select` picks, and by `checks`, the
-  * review's own graders, which learners never meet (such as whether a method is recursive). Checks grade the
-  * interaction's answers; a check of another kind of answer ends in an error.
+/** How an answer of `format` is graded again ([[InteractionReview.regrade]]): by those of its interaction's current
+  * graders `select` picks, and by `checks`, the review's own graders, which learners never meet ([[ReviewChecks]]).
   */
-final case class ReviewRegrade(select: WorkbookInteractionGrader[?, ?] => Boolean, checks: Seq[WorkbookInteractionGrader[?, ?]] = Nil)
+final case class ReviewRegrade[F <: InteractionFormat](format: F, select: WorkbookInteractionGrader[?, ?] => Boolean,
+    checks: Seq[WorkbookInteractionGrader[InteractionFormat.State[F], InteractionFormat.Grading[F]]] = Nil)
 
 /** A criterion is met or not; met, it gives `points`. `decide` tells from the facts of a submission where it can,
   * the reviewer decides the others reading the answers of the interactions `shows` names, and every criterion that
@@ -76,6 +77,9 @@ object ReviewDecisions {
 final case class ReviewedSubmission(facts: ReviewFacts, scheme: ReviewScheme) {
   def submission: Submission = facts.submission
   def key: String = submission.fileName
+  /** With `summary` as the answer of the interaction `id` graded again. */
+  def regraded(id: String, summary: GradingSummary): ReviewedSubmission =
+    copy(facts = facts.copy(regraded = facts.regraded.updated(id, summary)))
   /** What the scheme decides alone: nothing where a shown answer's history could not be read, as its facts are not
     * the learner's.
     */

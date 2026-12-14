@@ -11,7 +11,7 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectio
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewedSubmission}
+import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewDecisions, ReviewSheet, ReviewedSubmission}
 
 /** The grading page for teachers ([[SubmissionReviewState]]): load session files or ZIP archives of them, step through
   * submissions (left) and criteria (right) or jump to the next criterion nobody decided yet, read the answers a
@@ -175,9 +175,9 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
   // ---- overview
 
   private def overview(all: Vector[ReviewedSubmission], criteria: Vector[ReviewCriterion],
-                       decisions: it.evadid.workbook.review.ReviewDecisions, at: ReviewPosition): HtmlElement = table(
+                       decisions: ReviewDecisions, at: ReviewPosition): HtmlElement = table(
     cls := "submission-review-overview",
-    thead(tr(th(), criteria.map(criterion => th(text <-- label(criterion.label))), th(text <-- label(it.evadid.workbook.review.ReviewSheet.Labels.Total)))),
+    thead(tr(th(), criteria.map(criterion => th(text <-- label(criterion.label))), th(text <-- label(ReviewSheet.Labels.Total)))),
     tbody(all.zipWithIndex.map { (reviewed, row) =>
       tr(
         th(reviewed.submission.session.userInfo.name),

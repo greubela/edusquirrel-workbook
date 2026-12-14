@@ -64,15 +64,18 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
   /** Whether reviewers have an answer to read: one given, or one saved in a history that could not be read. */
   def shown: Boolean = answered || savedUnreadable.nonEmpty
 
-  /** The answer graded again as `regrade` says ([[ReviewRegrade]]), each grader as the check button runs it
+  /** Whether `regrade` grades this answer again: one of its format, from a history that could be read. */
+  def regradable(regrade: ReviewRegrade[?]): Boolean = history.isSuccess && regrade.format == interaction.interactionFormat
+
+  /** The answer graded again as `regrade` says, if [[regradable]], each grader as the check button runs it
     * ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
     */
-  def regrade(regrade: ReviewRegrade, context: ExecutionContextInformation): Future[GradingSummary] = {
+  def regrade(regrade: ReviewRegrade[?], context: ExecutionContextInformation): Future[GradingSummary] = {
     given ExecutionContext = context.futureExecutionContext
-    // A check of another kind of answer fails inside gradeStateSafe, which reports it as an error.
-    val element = interaction
-    val graders = element.gradingElements.filter(regrade.select) ++
-      regrade.checks.map(_.asInstanceOf[WorkbookInteractionGrader[element.InteractionStateType, element.GradingInfoType]])
+    require(regradable(regrade), s"${interaction.elementId} is not graded again")
+    // Of this interaction's format (regradable), so its checks grade this interaction's answers.
+    val same = regrade.asInstanceOf[ReviewRegrade[F]]
+    val graders = interaction.gradingElements.filter(same.select) ++ same.checks
     val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
     Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context))).map(results =>
       GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))
@@ -89,12 +92,12 @@ object AnswerText {
     case _ => AnswerText(Try(ujson.write(ujson.read(serialized), indent = 2)).getOrElse(serialized), None)
   }
 
-  /** The latest answer `stored` saved, as saved: a program's source modules, else the answer's JSON, indented. For
-    * histories that could not be read, so that reviewers still see what was answered; nothing is read in its format.
+  /** The latest answer `stored` saved ([[InteractionHistory.latestWrittenAnswer]]), as saved: a program's source
+    * modules, else the answer's JSON, indented. For histories that could not be read, so that reviewers still see what
+    * was answered.
     */
   def saved(stored: InteractionHistoryJson): Option[AnswerText] =
-    Try(stored.historyJson("events")("values").arr.filter(_.objOpt.exists(_.contains("newState")))
-      .maxByOption(_("timestamp").str).map(_("newState"))).toOption.flatten.map { state =>
+    InteractionHistory.latestWrittenAnswer(stored.historyJson).map { state =>
       Try(state("value")("modules").arr.map(_("text").str).toSeq).toOption.filter(_.nonEmpty)
         .fold(AnswerText(ujson.write(state, indent = 2), None))(sources => AnswerText(sources.mkString("\n\n"), None))
     }

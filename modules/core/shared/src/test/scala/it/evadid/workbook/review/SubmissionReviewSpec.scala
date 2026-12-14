@@ -70,7 +70,8 @@ class SubmissionReviewSpec extends FunSuite {
     val reviewed = ReviewedSubmission(ReviewFacts(submission, Map.empty), scheme)
     assertEquals(reviewed.automatic, Map("done" -> Some(true), "tries" -> Some(false), "style" -> None))
     assertEquals(reviewed.open(ReviewDecisions.empty).map(_.id), Seq("style"))
-    def saved(time: String, state: ujson.Value) = ujson.Obj("$type" -> "AnswerChangedEvent", "timestamp" -> time, "newState" -> state)
+    def saved(time: String, state: ujson.Value) = ujson.Obj("$type" -> "AnswerChangedEvent", "timestamp" -> time,
+      "updateImportance" -> "MAJOR", "eventId" -> java.util.UUID.randomUUID().toString, "newState" -> state)
     val withdrawn = ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(
       saved("2026-12-07T15:28:04.000000000Z", ujson.Obj("value" -> ujson.Obj("modules" -> ujson.Arr(ujson.Obj("text" -> "class Later {}")),
         "dependencies" -> ujson.Arr("Withdrawn")))),

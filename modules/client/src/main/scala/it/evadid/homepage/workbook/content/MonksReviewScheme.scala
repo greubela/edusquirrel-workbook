@@ -1,12 +1,12 @@
 package it.evadid.homepage.workbook.content
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, LikertScaleInteractionFormat, TextInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, LikertScaleInteractionFormat, TextInteractionFormat,
+  TurtleRecreateShapeInteractionFormat}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
-import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleGraphic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
 import it.evadid.workbook.review.*
 
 /** How submissions of [[CreateMonksWorkbook]] are graded (20 points), as the course's grading table lists them.
@@ -23,8 +23,6 @@ import it.evadid.workbook.review.*
   *  - The survey's answers follow as details: consent, the Likert items (1 to 5) and the free text.
   */
 object MonksReviewScheme {
-  import ProgrammingUnitTestGrader.DrawingTest
-
   private def label(key: String): LanguageMapContentId = LanguageMapContentId("submissionReview/monks" + key.capitalize)
   private def ids(names: String*): Seq[String] = names.map("monks-" + _)
 
@@ -37,37 +35,27 @@ object MonksReviewScheme {
   private def isShape(grader: WorkbookInteractionGrader[?, ?]): Boolean = grader.isInstanceOf[RecreateShapeGrader]
   private def isHidden(grader: WorkbookInteractionGrader[?, ?]): Boolean = grader.importance == HIDDEN_TEST
 
-  /** A test of the review's own on the program's methods, by their Python names. */
-  private def check(id: String, test: String, drawing: Option[DrawingTest] = None): ProgrammingUnitTestGrader =
-    ProgrammingUnitTestGrader("review-monks-" + id, test, sharedProgram = true, drawingTest = drawing)
+  private val jumpDrawsNothing: ProgrammingUnitTestGrader = ReviewChecks.drawsNothing("monks-e3-jump", "springe", Seq(50))
+  private val towerRecursive: ProgrammingUnitTestGrader =
+    ReviewChecks.drawsRecursively("monks-e4-recursive", "zeichne_turm", 3, CreateMonksWorkbook.Sketch.turm(3))
+  private val pyramidRecursive: ProgrammingUnitTestGrader =
+    ReviewChecks.drawsRecursively("monks-e5-recursive", "zeichne_pyramide", 5, CreateMonksWorkbook.Sketch.pyramide(5))
+  private val pyramidMain: ProgrammingUnitTestGrader = ReviewChecks.startCalls("monks-e5-main",
+    Seq("zeichne_pyramide" -> Seq(4), "springe" -> Seq(100), "zeichne_pyramide" -> Seq(3)))
+  private val stairsRecursive: ProgrammingUnitTestGrader =
+    ReviewChecks.drawsRecursively("monks-e6b-recursive", "zeichne_treppe", 5, CreateMonksWorkbook.Sketch.treppe(5))
 
-  /** `method(size)` draws `shape` of that size, and without recursion it does not. */
-  private def recursiveDrawing(id: String, method: String, size: Int, shape: List[TurtleCommand[Double]]): ProgrammingUnitTestGrader =
-    check(id, s"""assert run_function("$method", [$size])["status"] == "Completed"""",
-      Some(DrawingTest.Matches(TurtleGraphic(shape), requireRecursion = true)))
-
-  /** Tests are single assertions, so the pen state before each move is read from the commands before it. */
-  val jumpDrawsNothing: ProgrammingUnitTestGrader = check("e3-jump",
-    """assert all(command[0] not in ("forward", "backward", "goto", "setx", "sety", "home", "circle")
-      |           or [pen[0] for pen in commands[:index] if pen[0] in ("penup", "pendown")][-1:] == ["penup"]
-      |           for commands in [run_function("springe", [50])["commands"]] for index, command in enumerate(commands))""".stripMargin)
-  val towerRecursive: ProgrammingUnitTestGrader = recursiveDrawing("e4-recursive", "zeichne_turm", 3, CreateMonksWorkbook.Sketch.turm(3))
-  val pyramidRecursive: ProgrammingUnitTestGrader =
-    recursiveDrawing("e5-recursive", "zeichne_pyramide", 5, CreateMonksWorkbook.Sketch.pyramide(5))
-  /** The calls the startup function makes are the traced calls without a parent. */
-  val pyramidMain: ProgrammingUnitTestGrader = check("e5-main",
-    """assert [(call["name"], call["arguments"]) for call in run_program(trace_calls=True)["calls"] if call["parent"] is None] == \
-      |    [("zeichne_pyramide", (4,)), ("springe", (100,)), ("zeichne_pyramide", (3,))]""".stripMargin)
-  val stairsRecursive: ProgrammingUnitTestGrader = recursiveDrawing("e6b-recursive", "zeichne_treppe", 5, CreateMonksWorkbook.Sketch.treppe(5))
+  private def drawing(select: WorkbookInteractionGrader[?, ?] => Boolean, checks: ProgrammingUnitTestGrader*) =
+    ReviewRegrade(TurtleRecreateShapeInteractionFormat, select, checks)
 
   /** How each editor task and the snowflake are graded again: the shape grader and the task's checks, or all graders. */
-  private val regrade: Map[String, ReviewRegrade] = Map(
-    "monks-e1" -> ReviewRegrade(isShape),
-    "monks-e3" -> ReviewRegrade(isShape, Seq(jumpDrawsNothing)),
-    "monks-e4" -> ReviewRegrade(isShape, Seq(towerRecursive)),
-    "monks-e5" -> ReviewRegrade(isShape, Seq(pyramidRecursive, pyramidMain)),
-    "monks-e6b" -> ReviewRegrade(isShape, Seq(stairsRecursive)),
-    snowflake -> ReviewRegrade(_ => true))
+  private val regrade: Map[String, ReviewRegrade[?]] = Map(
+    "monks-e1" -> drawing(isShape),
+    "monks-e3" -> drawing(isShape, jumpDrawsNothing),
+    "monks-e4" -> drawing(isShape, towerRecursive),
+    "monks-e5" -> drawing(isShape, pyramidRecursive, pyramidMain),
+    "monks-e6b" -> drawing(isShape, stairsRecursive),
+    snowflake -> drawing(_ => true))
 
   private def criterion(id: String, points: Int = 1, shows: Seq[String] = Nil)(decide: ReviewFacts => Option[Boolean]): ReviewCriterion =
     ReviewCriterion(id, label(id), points, shows, decide)

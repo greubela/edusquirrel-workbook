@@ -140,18 +140,17 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     }
   }
 
-  /** Grades the answers the scheme names again, one after the other once the regrading queued before has ended, and
-    * adds the results to the submission's facts. An answer that cannot be graded again keeps its criteria open; one
-    * whose history could not be read is not graded.
+  /** Grades the answers the scheme names again ([[InteractionReview.regradable]]), one after the other once the
+    * regrading queued before has ended, and adds the results to the submission's facts. An answer that cannot be graded
+    * again keeps its criteria open.
     */
   private def queueRegrade(reviewed: ReviewedSubmission): Unit = {
     val key = reviewed.key
-    val answers = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => reviewed.submission.interaction(id).filter(_.history.isSuccess).map((id, regrade, _)))
+    val answers = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => reviewed.submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
     regrading.update(_ ++ answers.map((id, _, _) => key -> id))
     regradeQueue.update(previous => answers.foldLeft(previous.transform(_ => Success(()))) { case (before, (id, regrade, answer)) =>
       before.flatMap(_ => answer.regrade(regrade, fullInfo.workbookContextInformation).map(summary => submissions.update(_.map(current =>
-        if current.key == key then current.copy(facts = current.facts.copy(regraded = current.facts.regraded.updated(id, summary)))
-        else current)))
+        if current.key == key then current.regraded(id, summary) else current)))
         .recover { case NonFatal(error) => fullInfo.loggerSystemInfo.contentControlLogger.logExceptionWarn(s"Could not grade $id of $key again", error) }
         .map(_ => regrading.update(_ - (key -> id))))
     })
