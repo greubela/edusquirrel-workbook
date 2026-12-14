@@ -137,11 +137,12 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   }
 
   /** Grades the answers the scheme names again, one after the other once the regrading queued before has ended, and
-    * adds the results to the submission's facts. An answer that cannot be graded again keeps its criteria open.
+    * adds the results to the submission's facts. An answer that cannot be graded again keeps its criteria open; one
+    * whose history could not be read is not graded.
     */
   private def queueRegrade(reviewed: ReviewedSubmission): Unit = {
     val key = reviewed.key
-    val answers = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, select) => reviewed.submission.interaction(id).map((id, select, _)))
+    val answers = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, select) => reviewed.submission.interaction(id).filter(_.history.isSuccess).map((id, select, _)))
     regrading.update(_ ++ answers.map((id, _, _) => key -> id))
     regradeQueue.update(previous => answers.foldLeft(previous.transform(_ => Success(()))) { case (before, (id, select, answer)) =>
       before.flatMap(_ => answer.regrade(select, fullInfo.workbookContextInformation).map(summary => submissions.update(_.map(current =>

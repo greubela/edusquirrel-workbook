@@ -104,7 +104,9 @@ is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/
   (`GdpDeployedData.isDeployed`).
 - Criteria decide from these facts where they can; answers whose grader references changed with the update are graded
   again with current graders, queued while further files are read (`ReviewScheme.regrade`); a check that ends in an
-  error leaves its criterion open (`ReviewFacts.passedAgain`). The others stay open for the reviewer, who steps through
+  error leaves its criterion open (`ReviewFacts.passedAgain`). A history that cannot be read (data of a withdrawn
+  schema) is not read in another way: its latest saved answer is only shown as saved (`AnswerText.saved`), and the
+  criteria showing it stay open (`ReviewedSubmission.automatic`). The others stay open for the reviewer, who steps through
   submissions and criteria or jumps to the next open one and marks them met or not.
 - [ReviewSheet](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewSheet.scala) writes the table as
   ODS (with a sum formula) or CSV. Marks and notes live only in the page.

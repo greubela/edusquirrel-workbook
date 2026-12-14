@@ -50,8 +50,8 @@ class SubmissionReviewSpec extends FunSuite {
       InteractionHistoryJson.fromHistory(MatchingInteractionFormat, history)), user, None, info)
 
   private val scheme = ReviewScheme(Seq(ReviewSection(id("story"), Seq(
-    ReviewCriterion("done", id("done"), 2, Nil, facts => Some(facts.finished(Seq(matching.elementId)) == 1)),
-    ReviewCriterion("tries", id("tries"), 1, Nil, facts => Some(facts.failedChecks(Seq(matching.elementId)) <= 1)),
+    ReviewCriterion("done", id("done"), 2, Seq(matching.elementId), facts => Some(facts.finished(Seq(matching.elementId)) == 1)),
+    ReviewCriterion("tries", id("tries"), 1, Seq(matching.elementId), facts => Some(facts.failedChecks(Seq(matching.elementId)) <= 1)),
     ReviewCriterion("style", id("style"), 1, Seq(program.elementId), _ => None)))),
     Seq(ReviewDetail(id("first"), _.answer(MatchingInteractionFormat, matching.elementId).flatMap(_.selectedRightIndicesByLeftIndex.head)
       .map(index => ReviewValue.Number(index + 1)))), Map.empty)
@@ -70,6 +70,19 @@ class SubmissionReviewSpec extends FunSuite {
     val reviewed = ReviewedSubmission(ReviewFacts(submission, Map.empty), scheme)
     assertEquals(reviewed.automatic, Map("done" -> Some(true), "tries" -> Some(false), "style" -> None))
     assertEquals(reviewed.open(ReviewDecisions.empty).map(_.id), Seq("style"))
+    def saved(time: String, state: ujson.Value) = ujson.Obj("$type" -> "AnswerChangedEvent", "timestamp" -> time, "newState" -> state)
+    val withdrawn = ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(
+      saved("2026-12-07T15:28:04.000000000Z", ujson.Obj("value" -> ujson.Obj("modules" -> ujson.Arr(ujson.Obj("text" -> "class Later {}")),
+        "dependencies" -> ujson.Arr("Withdrawn")))),
+      saved("2026-12-07T15:25:00.000000000Z", ujson.Obj("value" -> "earlier")))))
+    val unreadable = Submission("unreadable.eva", SessionData(at(30), Map(SyncContext("edusquirrel", "MonksWorkbook", user.id,
+      matching.keyForSerialization) -> InteractionHistoryJson(MatchingInteractionFormat, withdrawn)), user, None, info))
+    val unread = unreadable.interaction(matching.elementId).get
+    assert(unread.history.isFailure)
+    assert(unread.shown && !unread.answered)
+    assertEquals(unread.answerText, AnswerText("class Later {}", None), "the latest saved answer, shown as saved")
+    assertEquals(ReviewedSubmission(ReviewFacts(unreadable, Map.empty), scheme).automatic.values.toSet, Set(Option.empty[Boolean]),
+      "criteria showing an answer whose history could not be read are the reviewer's")
     val decisions = ReviewDecisions.empty.marked("alex.eva", "style", Some(true)).marked("alex.eva", "tries", Some(true))
       .noted("alex.eva", "Rekursion; sauber")
     assertEquals(reviewed.total(decisions), 4)

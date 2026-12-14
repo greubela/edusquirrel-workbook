@@ -9,6 +9,7 @@ import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammi
 import it.evadid.workbook.reports.{CheckReport, GradingSummary, SubmittedInteraction}
 import it.evadid.workbook.session.SessionData
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
@@ -40,7 +41,7 @@ final case class Submission(fileName: String, session: SessionData) {
 
 /** The submitted answer of one interaction: its latest answer ([[InteractionHistory.latestAnswer]]), how its recorded
   * gradings judged it and how many checks failed before it passed ([[CheckReport]]). An unreadable history reviews
-  * as the interaction's default answer; [[history]] keeps the failure.
+  * as the interaction's default answer; [[history]] keeps the failure, and the criteria showing it are the reviewer's.
   */
 final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedInteraction[F]) {
   def interaction = submitted.interaction
@@ -55,7 +56,13 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
   def finished: Boolean = recordedGrading.finished(answered)
   lazy val failedChecks: Int = CheckReport(interaction, readable).failedChecks
 
-  lazy val answerText: AnswerText = AnswerText.of(answer, submitted.serialized(answer))
+  /** The answer as reviewers read it; where the history could not be read, the latest answer it saved, shown as saved
+    * ([[AnswerText.saved]]) without reading it in its format, else the default answer.
+    */
+  lazy val answerText: AnswerText = savedUnreadable.getOrElse(AnswerText.of(answer, submitted.serialized(answer)))
+  private lazy val savedUnreadable: Option[AnswerText] = history.failed.toOption.flatMap(_ => submitted.stored.flatMap(AnswerText.saved))
+  /** Whether reviewers have an answer to read: one given, or one saved in a history that could not be read. */
+  def shown: Boolean = answered || savedUnreadable.nonEmpty
 
   /** The answer graded again by those of the interaction's current graders that `select` picks, as the check button
     * does ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
@@ -78,6 +85,16 @@ object AnswerText {
     case text: String => AnswerText(text, None)
     case _ => AnswerText(Try(ujson.write(ujson.read(serialized), indent = 2)).getOrElse(serialized), None)
   }
+
+  /** The latest answer `stored` saved, as saved: a program's source modules, else the answer's JSON, indented. For
+    * histories that could not be read, so that reviewers still see what was answered; nothing is read in its format.
+    */
+  def saved(stored: InteractionHistoryJson): Option[AnswerText] =
+    Try(stored.historyJson("events")("values").arr.filter(_.objOpt.exists(_.contains("newState")))
+      .maxByOption(_("timestamp").str).map(_("newState"))).toOption.flatten.map { state =>
+      Try(state("value")("modules").arr.map(_("text").str).toSeq).toOption.filter(_.nonEmpty)
+        .fold(AnswerText(ujson.write(state, indent = 2), None))(sources => AnswerText(sources.mkString("\n\n"), None))
+    }
 
   /** Java and Python as written, a deployed answer as that version held it, Snap and trees as their Java conversion. */
   private def programText(program: ProgrammingState): AnswerText = program match {

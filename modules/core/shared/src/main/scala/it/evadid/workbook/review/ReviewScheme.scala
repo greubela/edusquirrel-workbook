@@ -17,7 +17,8 @@ final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewD
 final case class ReviewSection(label: LanguageMapContentId, criteria: Seq[ReviewCriterion])
 
 /** A criterion is met or not; met, it gives `points`. `decide` tells from the facts of a submission where it can,
-  * the reviewer decides the others reading the answers of the interactions `shows` names.
+  * the reviewer decides the others reading the answers of the interactions `shows` names, and every criterion that
+  * shows an answer whose history could not be read ([[ReviewedSubmission.automatic]]).
   */
 final case class ReviewCriterion(id: String, label: LanguageMapContentId, points: Int, shows: Seq[String],
                                  decide: ReviewFacts => Option[Boolean])
@@ -70,7 +71,11 @@ object ReviewDecisions {
 final case class ReviewedSubmission(facts: ReviewFacts, scheme: ReviewScheme) {
   def submission: Submission = facts.submission
   def key: String = submission.fileName
-  lazy val automatic: Map[String, Option[Boolean]] = scheme.criteria.map(criterion => criterion.id -> criterion.decide(facts)).toMap
+  /** What the scheme decides alone: nothing where a shown answer's history could not be read, as its facts are not
+    * the learner's.
+    */
+  lazy val automatic: Map[String, Option[Boolean]] = scheme.criteria.map(criterion => criterion.id ->
+    Option.when(facts.interactions(criterion.shows).forall(_.history.isSuccess))(criterion.decide(facts)).flatten).toMap
   def met(criterion: ReviewCriterion, decisions: ReviewDecisions): Option[Boolean] =
     decisions.mark(key, criterion.id).orElse(automatic(criterion.id))
   def points(criterion: ReviewCriterion, decisions: ReviewDecisions): Option[Int] =

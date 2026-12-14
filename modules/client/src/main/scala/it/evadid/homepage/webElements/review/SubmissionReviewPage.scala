@@ -102,15 +102,17 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
           div(
             div(
               cls := "submission-review-facts",
-              span(text <-- label(if answer.finished then Labels.Finished else Labels.NotFinished)),
-              span(text <-- label(Labels.FailedChecks, Signal.fromValue(Seq(answer.failedChecks.toString)))),
+              // An unreadable history tells neither: the facts below would describe the default answer.
+              Option.when(answer.history.isSuccess)(Seq(
+                span(text <-- label(if answer.finished then Labels.Finished else Labels.NotFinished)),
+                span(text <-- label(Labels.FailedChecks, Signal.fromValue(Seq(answer.failedChecks.toString)))))).getOrElse(Seq.empty[Span]),
               if regrading then span(text <-- label(Labels.GradingAgain))
               else current.facts.regraded.get(id).fold(emptyNode)(summary =>
                 span(text <-- label(Labels.GradedAgain, Signal.fromValue(Seq(summary.score))))),
               answer.history.failed.toOption.fold(emptyNode)(error =>
                 span(text <-- label(Labels.UnreadableHistory, Signal.fromValue(Seq(String.valueOf(error.getMessage))))))
             ),
-            if answer.answered then pre(cls := "submission-review-answer", answer.answerText.text)
+            if answer.shown then pre(cls := "submission-review-answer", answer.answerText.text)
             else div(text <-- label(Labels.NotAnswered))
           )
       }
