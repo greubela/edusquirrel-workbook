@@ -6,8 +6,12 @@ simultaneous CPU jobs require separate workers.
 
 The shared `WorkerExecutionProtocol` correlates typed commands and responses by request ID, keeping errors, timestamps
 and logs; a request may first receive `Progress` updates ([progress](execution-clients.md#progress-before-the-result)).
-In `WebWorkerExecutionClient` transport errors, crashes, timeouts and closure fail pending requests; a timeout
-terminates the worker, so obtain a new client. Execution never falls back to the GUI thread.
+The worker answers every request exactly once: whatever fails while reading, executing or encoding it comes back as
+that request's `SerializedException` (`WebWorkerBackendServer.handleMessage`), so callers learn of a failure from the
+reply, never by waiting. In `WebWorkerExecutionClient` a reply it cannot accept fails only its request; crashes,
+messages naming no request, closure and timeouts fail all pending requests. The timeout ends only a worker that no
+longer answers (a program that never yields) and terminates it, so obtain a new client. Execution never falls back to
+the GUI thread.
 
 `fullInfo.defaults.workerExecuter` claims a preheated worker or creates one
 ([pool configuration](browser-startup-loading.md#configuration)); command definitions and backend selection:
