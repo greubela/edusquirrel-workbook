@@ -345,4 +345,36 @@ class MonksWorkbookSpec extends FunSuite {
       results.foreach(result => assert(result.gradingStatus.isCorrect, clues(id, result.grader, result.gradingStatus)))
     })
   }
+
+  test("the grading scheme counts an editor task green by its drawing alone; its checks decide only whether it is solved as asked") {
+    import it.evadid.core.datastructures.user.User
+    import it.evadid.workbook.abstractions.InteractionFormat.TurtleRecreateShapeInteractionFormat
+    import it.evadid.workbook.history.{InteractionHistory, InteractionState}
+    import it.evadid.workbook.review.{ReviewFacts, ReviewedSubmission, Submission}
+    import it.evadid.workbook.session.SessionData
+    import it.evadid.workbook.sync.SyncContext
+    assume(CPythonRuntime.available, "needs CPython")
+    val recursive = "    if (n == 0) { return; }\n    stein(40); hoch(); zeichneTurm(n - 1);\n"
+    assert(Solutions.byTask("e4").contains(recursive))
+    // The tower drawn by a loop: the same drawing, not solved as asked.
+    val answers = Solutions.byTask.updated("e4", Solutions.byTask("e4").replace(recursive, "    for (int i = 0; i < n; i++) { stein(40); hoch(); }\n"))
+    val monks = CreateMonksWorkbook()
+    val user = User("Alex Muster", "alex", "alex@example.invalid")
+    val time = java.time.Instant.parse("2026-12-01T10:00:00Z")
+    val histories = MonksReviewScheme.editorTasks.map { id =>
+      val task = drawingTask(id.stripPrefix("monks-"))
+      val answer = ProgrammingStateTextBased.fromRaw(answers(id.stripPrefix("monks-")), Java, task.defaultValue.availableDependencies)
+      val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
+      SyncContext("edusquirrel", monks.workbookId, user.id, task.keyForSerialization) -> InteractionHistoryJson.fromHistory(TurtleRecreateShapeInteractionFormat, history)
+    }.toMap
+    val submission = Submission("alex.eva", SessionData(time, histories, user, None, monks.createEverything))
+    val scheme = MonksReviewScheme.scheme
+    Future.traverse(MonksReviewScheme.editorTasks)(id =>
+      submission.interaction(id).get.regrade(scheme.regrade(id), TestExecutionContext(List(CPythonRuntime.client))).map(id -> _)
+    ).map { regraded =>
+      val decided = ReviewedSubmission(ReviewFacts(submission, regraded.toMap), scheme).automatic
+      assertEquals(Seq("editorMost", "editorAll", "editorJump", "editorTower", "editorPyramid", "editorStairs").map(decided),
+        Seq(Some(true), Some(true), Some(true), None, Some(true), Some(true)))
+    }
+  }
 }
