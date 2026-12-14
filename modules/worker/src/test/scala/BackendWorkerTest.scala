@@ -79,6 +79,19 @@ class BackendWorkerTest extends FunSuite {
       send("bad-qr", calculateQrCode.name, writeJs(CalculateQrCodeRequest("x", version = Some(0))))
     }.map(reply => assert(reply.response.result.isLeft))
   }
+  test("every failure of a command is answered as a serialized error of its request") {
+    val command = it.evadid.distribution.command.ExecutionCommandFactory[String, String]("test.failing")
+    val executor = command.toReportingLocalExecutionClient((input, _, _) =>
+      if input == "throws" then throw IllegalStateException("thrown") else Future.failed(IllegalStateException("failed")))
+    def failure(id: String, input: String) =
+      WebWorkerBackendServer.handleMessage(write(Request(id, ExecutionCommand(command.name, ujson.Str(input)))), executor)
+        .map(read[Response](_))
+    failure("t", "throws").zip(failure("f", "fails")).map { (thrown, failed) =>
+      assertEquals((thrown.requestId, failed.requestId), ("t", "f"))
+      assertEquals(thrown.response.result.left.map(_.getMessage.contains("thrown")), Left(true))
+      assertEquals(failed.response.result.left.map(_.getMessage.contains("failed")), Left(true))
+    }
+  }
   test("malformed commands retain a recoverable request ID and return an error") {
     WebWorkerBackendServer.handleMessage("{\"requestId\":\"broken\",\"command\":12}").map { raw =>
       val reply = read[Response](raw)

@@ -75,6 +75,15 @@ class SubmissionReviewSpec extends FunSuite {
     assertEquals(reviewed.total(decisions), 4)
     assertEquals(reviewed.total(decisions.marked("alex.eva", "tries", None)), 3, "an unmarked criterion is decided by the scheme again")
 
+    val grader = matching.gradingElements.head
+    def regraded(statuses: GradingStatus*) = ReviewFacts(submission, Map(matching.elementId -> it.evadid.workbook.reports.GradingSummary(
+      statuses.zipWithIndex.map((status, index) => it.evadid.workbook.reports.GradingSummary.Entry(index, grader,
+        Some(GradingResult(grader, MatchingInteractionState(Seq(None, None)), status, None, Some(0), at(4))))))))
+      .passedAgain(matching.elementId, _ => true)
+    assertEquals(regraded(GradingStatus.Correct, GradingStatus.PartiallyCorrect), Some(false))
+    assertEquals(regraded(GradingStatus.Correct, GradingStatus.TestError("Unit-test execution failed")), None,
+      "a check that could not judge the answer leaves the decision to the reviewer")
+
     val labels = Map("story" -> "Mönche", "done" -> "Erledigt", "tries" -> "Versuche", "style" -> "Stil", "first" -> "Erste")
     val rows = ReviewSheet.rows(scheme, Seq(reviewed), decisions, content => labels.getOrElse(content.entryKey, content.fullId))
     assertEquals(new String(ReviewSheet.csv(rows), UTF_8),

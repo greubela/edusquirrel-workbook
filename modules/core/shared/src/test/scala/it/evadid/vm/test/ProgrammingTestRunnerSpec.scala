@@ -94,7 +94,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     }
   }
 
-  test("missing workers, failing workers, polluted output and oversized inputs are unavailable or rejected") {
+  test("missing workers are unavailable, failing ones report why; polluted output and oversized inputs are rejected") {
     val unavailable = BeTestResult.Error("Unit-test execution is unavailable.")
     for {
       none <- ProgrammingTestRunner.execute(program, "assert True", Nil)
@@ -105,7 +105,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
       longTests <- run(worker(report("passed", "")), tests = "x" * 8193)
     } yield {
       assertEquals(none.result, unavailable)
-      assertEquals(failing.result, unavailable)
+      assertEquals(failing.result, BeTestResult.Error("Unit-test execution failed: offline"))
       assertEquals(printed.result, BeTestResult.Error("The unit-test service returned an invalid result."))
       assertEquals(callbacks.result, BeTestResult.Error("The unit-test service returned an invalid result."))
       assertEquals(emptyTests.result, BeTestResult.Error("The unit-test input is empty or exceeds its limits."))

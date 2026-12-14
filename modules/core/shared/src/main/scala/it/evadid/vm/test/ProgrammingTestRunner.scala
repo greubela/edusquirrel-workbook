@@ -21,6 +21,9 @@ private[evadid] object ProgrammingTestRunner {
 
   private given ExecutionContext = ExecutionContext.global
   private val unavailable = Result(BeTestResult.Error("Unit-test execution is unavailable."))
+  /** A run that failed, with its reason: the client's serialized error says what went wrong. */
+  private def failedRun(error: Throwable) =
+    Result(BeTestResult.Error(s"Unit-test execution failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}"))
   private val invalidResult = Result(BeTestResult.Error("The unit-test service returned an invalid result."))
   private val turtlePrimitivesByCommand = SnapTurtleCatalog.Primitives.map(p => p.turtleCommand -> p).toMap
   private val turtlePrimitives = ujson.Obj.from(SnapTurtleCatalog.Primitives.flatMap { primitive =>
@@ -51,13 +54,13 @@ private[evadid] object ProgrammingTestRunner {
       Try(clients.find(_.canExecuteCommand(command))).toOption.flatten match {
         case None => Future.successful(unavailable)
         case Some(client) => Try(factory.sendCommandTo(client, request)).fold(
-          _ => Future.successful(unavailable),
+          error => Future.successful(failedRun(error)),
           _.map { reply =>
             val report = reply.result
             if report.stdout == "" && report.stderr == "" && report.callbackOps == Nil then
               decode(report.value, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined)
             else invalidResult
-          }.recover { case NonFatal(_) => unavailable })
+          }.recover { case NonFatal(error) => failedRun(error) })
       }
     }
   }
