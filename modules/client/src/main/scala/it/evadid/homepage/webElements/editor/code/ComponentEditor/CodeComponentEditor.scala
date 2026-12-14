@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
+import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
@@ -65,7 +66,7 @@ final class CodeComponentEditor(
     /** Whether what running executes can run ([[EvaEditorContext.run]]), which the green flags follow as Run does. */
     runState: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
     /** The pause in typing after which readable drafts commit; tests shorten it. */
-    commitDelay: Int = CodeComponentEditor.commitDelayMillis,
+    commitDelay: Int = DraftCommits.commitDelayMillis,
     /** How the editor is used: its exercise, and its owner's language switches, which «Show in original language»
       * requests. These are outward requests to the owner (Eva switches its tab), not editor-listener callbacks.
       */
@@ -286,9 +287,6 @@ object CodeComponentEditor {
     */
   final case class Central(answer: Var[ProgrammingState], partial: Option[Var[ProgrammingState]],
       temporary: Option[Var[ProgrammingState]], texts: Signal[EvaStateDialogTexts])
-
-  /** The pause in typing after which drafts that read completely without rewriting code commit. */
-  val commitDelayMillis: Int = 1000
 
   /** What the workspace shows, with the status announcing it. */
   private enum Panel(val status: Key) {

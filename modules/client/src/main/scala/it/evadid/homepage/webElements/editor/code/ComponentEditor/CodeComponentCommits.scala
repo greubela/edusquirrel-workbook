@@ -7,12 +7,12 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{CommitPreview, EvaCommitControls}
+import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.core.datastructures.uml.UmlEntityKey
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.editing.commits.ProgramCommits
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState}
-import org.scalajs.dom
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -48,9 +48,6 @@ final class CodeComponentCommits(
     central: Option[CodeComponentEditor.Central] = None
 ) extends EvaCommitControls {
   import CodeComponentCommits.*
-
-  /** Whether the editor's element is mounted; drafts are released only while it is not. */
-  private val mounted = Var(false)
 
   private val drafted = state.signal.map(Drafted.of).distinct
 
@@ -183,25 +180,21 @@ final class CodeComponentCommits(
       EventStream.fromFuture(Future(from -> from.automaticCommit))
     }.withCurrentValueOf(commitPreview).collect { case (from, commit, preview) if preview.automatic => (from, commit) }
 
-  /** The commits and the drafts' sync with the answer, bound to the editor's element: unmounting commits, then releases
-    * the drafts once the code editors have written what they buffer, unless the editor is mounted again.
+  /** When the drafts are committed ([[DraftCommits]]): unmounting commits, then releases the drafts once the code editors
+    * have written what they buffer, unless the editor is mounted again.
     */
-  val binders: Seq[Modifier[HtmlElement]] = Seq(
-    onMountCallback(_ => mounted.set(true)),
+  private val draftCommits: DraftCommits[(CodeComponentEditorState, ProgramCommits.Commit)] = DraftCommits(
+    automaticCommits, (from, commit) => write(from, commit), commitRequests, () => forceCommit(), () => save(),
+    leaving => forceCommitSoon().foreach { _ =>
+      keepDrafts()
+      if leaving == DraftCommits.Leaving.Unmounted && !draftCommits.mounted then state.set(opened(answer, central))
+    })
+
+  /** The commits and the drafts' sync with the answer, bound to the editor's element. */
+  val binders: Seq[Modifier[HtmlElement]] = draftCommits.binders ++ Seq(
     answer.signal --> (next => if next != state.now().fullProgram then state.update(_.rebasedOn(next))),
     definitionOrder --> ((from, ordered) => if answer.now() == from then temporaryAnswer.foreach(_.set(ordered))),
-    automaticCommits --> ((from, commit) => write(from, commit)),
-    commitRequests --> (_ => forceCommit()),
-    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => forceCommitSoon().foreach(_ => keepDrafts())),
-    onKeyDown.filter(CodeMirrorEditor.isSaveShortcut) --> { event => event.preventDefault(); save() },
-    onKeyDown.filter(CodeMirrorEditor.isFormatShortcut) --> { event => event.preventDefault(); format() },
-    onUnmountCallback { _ =>
-      mounted.set(false)
-      forceCommitSoon().foreach { _ =>
-        keepDrafts()
-        if !mounted.now() then state.set(opened(answer, central))
-      }
-    })
+    onKeyDown.filter(CodeMirrorEditor.isFormatShortcut) --> { event => event.preventDefault(); format() })
 }
 
 object CodeComponentCommits {

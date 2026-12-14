@@ -5,12 +5,10 @@ import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.sync.UpdateImportance
-import it.evadid.workbook.sync.UpdateImportance.{MAJOR, MINOR, TEMPORARY}
-import it.evadid.workbook.history.InteractionState.InteractionStateChange
+import it.evadid.workbook.sync.UpdateImportance.{MAJOR, MINOR}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import upickle.default.*
 
-import java.time.Duration
 
 /** A free text answer. With a `check`, the learner can check it as often as they like against the accepted spellings
   * ([[TextAnswerGrader]]); without one it is ungraded.
@@ -41,15 +39,12 @@ object TextInteraction {
       TextInteraction(element.elementId, element.getOptionalElementAs[Option[TextCheck]]("check", None))
   }
 
-  def decideTextareaUpdateImportance(change: InteractionStateChange[String]): UpdateImportance =
-    if (change.lastState.value == change.newState.value) TEMPORARY else {
-      val lenNew = change.newState.value.length
-      val lenDiff = lenNew - change.lastState.value.length
-      val timeDiff = Duration.between(change.lastState.timestamp, change.newState.timestamp)
-      if (timeDiff.abs().getSeconds > 10) MAJOR
-      else if (lenNew > 0 && lenDiff == 1) {
-        val last = change.newState.value.last; if ("\\n\\t.!?".contains(last)) MAJOR else if (" ,:-+=;&/|".contains(last)) MINOR else TEMPORARY
-      }
-      else MINOR
-    }
+  /** How a text field commits its draft into the answer: automatically after a pause in typing as a MINOR step, else
+    * (leaving the field, Ctrl+S, a commit request, hiding the page, unmounting) as a MAJOR one, which also upgrades an
+    * answer an automatic commit already wrote.
+    */
+  enum Commit(val importance: UpdateImportance) {
+    case Automatic extends Commit(MINOR)
+    case Explicit extends Commit(MAJOR)
+  }
 }

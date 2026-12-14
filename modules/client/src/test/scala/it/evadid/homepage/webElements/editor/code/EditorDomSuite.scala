@@ -21,12 +21,24 @@ trait EditorDomSuite extends FunSuite {
 
   /** Opens a one-section workbook holding `interactions` in the page's own state while `body` runs. */
   protected def inOpenWorkbook[T](interactions: WorkbookElement*)(body: => T): T = {
+    openWorkbook(interactions)
+    try body finally pageInfo.workbookNavigationControl.changeWorkbook(None)
+  }
+
+  /** Opens the workbook of [[inOpenWorkbook]] until `body`'s future completes. */
+  protected def inOpenWorkbookAsync[T](interactions: WorkbookElement*)(body: => scala.concurrent.Future[T]): scala.concurrent.Future[T] = {
+    openWorkbook(interactions)
+    scala.util.Try(body).fold(scala.concurrent.Future.failed, identity).transform { outcome =>
+      pageInfo.workbookNavigationControl.changeWorkbook(None)
+      outcome
+    }(using scala.concurrent.ExecutionContext.global)
+  }
+
+  private def openWorkbook(interactions: Seq[WorkbookElement]): Unit = {
     val section = WorkbookSection("ui-section", WorkbookSectionMetadata(LanguageMapContentId("ui/section")), interactions)
     val workbook = Workbook("ui/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
-    val control = pageInfo.workbookNavigationControl
-    control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
-    try body finally control.changeWorkbook(None)
+    pageInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
 
   private val globals = js.Dynamic.global.globalThis

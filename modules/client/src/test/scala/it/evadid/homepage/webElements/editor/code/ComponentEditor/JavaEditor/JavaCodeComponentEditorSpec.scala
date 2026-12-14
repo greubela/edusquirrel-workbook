@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor
 
+import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import it.evadid.vm.editing.text.ProgramEntryPoint
@@ -592,7 +593,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         eventually(state.now().definedClasses(main).contains("count = 0"), "the field commits")
       }.flatMap { _ =>
         click(entry(root, "~twice(x: int): int"))
-        later(CodeComponentEditor.commitDelayMillis + 500)
+        later(DraftCommits.commitDelayMillis + 500)
       }.flatMap { _ =>
         val moved = mainClass.replace("forward(10)", "forward(70)")
           .replace("  public static void main", "  static int count = 0;\n\n  public static void main")

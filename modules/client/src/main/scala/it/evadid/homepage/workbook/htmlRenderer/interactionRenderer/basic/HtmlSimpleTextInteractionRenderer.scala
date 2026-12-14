@@ -4,9 +4,9 @@ import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
 
-import com.raquo.laminar.api.L.{Var, Val}
+import com.raquo.laminar.api.L.Val
 import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
-import it.evadid.homepage.webElements.editor.SimpleTextEditor
+import it.evadid.homepage.webElements.editor.TextDraftEditor
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
@@ -17,10 +17,7 @@ object HtmlSimpleTextInteractionRenderer extends LineBasedRenderingFactory[TextI
   private val initConfig: TextEditorConfig = TextEditorConfig.defaultConfig
 
   override protected def createRendering(fullInfo: FullInfo, workbookElement: TextInteraction): AtomarLineRendering = {
-    val varBoundToEditor: Var[String] = fullInfo.interactions.boundVar(workbookElement, TextInteraction.decideTextareaUpdateImportance)
-    val curConfig: Var[TextEditorConfig] = Var(initConfig)
-    val editor: SimpleTextEditor = SimpleTextEditor(fullInfo, varBoundToEditor, curConfig)
-
-    AtomarLineRendering.basicLine(fullInfo, workbookElement, editor.getDomElement(), "simple-text-editor")
+    val editor = TextDraftEditor(fullInfo, workbookElement, Val(initConfig))
+    AtomarLineRendering.basicLine(fullInfo, workbookElement, editor.element, "simple-text-editor")
   }
 }
