@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
+import it.evadid.homepage.control.info.interaction.InteractionProgress
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig, LanguageMapContentId}
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.UiDomSuite
@@ -29,5 +30,14 @@ class SectionSelectionLineSpec extends UiDomSuite {
       assertEquals(current, List("false", "step"))
     }
     finally control.changeWorkbook(None)
+  }
+
+  test("a section shows the least progress of its interactions: none without them, correct only when all are") {
+    import InteractionProgress.*
+    assertEquals(least(Seq.empty), NotInteracted)
+    assertEquals(least(Seq(Correct, NotInteracted, Interacted)), NotInteracted)
+    assertEquals(least(Seq(Correct, Interacted, CorrectByAi)), Interacted)
+    assertEquals(least(Seq(Correct, CorrectByAi)), CorrectByAi)
+    assertEquals(least(Seq(Correct, Correct)), Correct)
   }
 }
