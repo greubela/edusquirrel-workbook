@@ -7,15 +7,13 @@ import it.evadid.homepage.webElements.editor.code.BlockEditor.BlockProgramEditor
 import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditor
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapCodeEditorConfig
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
 
-/** Eva's languages, the Snap editor's configuration and that of the Java and Python structure editors, which
-  * observe [[fractionalConfig]] through a view of Eva's configuration Var.
+/** Eva's languages and the Snap editor's configuration for one exercise. The Java and Python structure editors'
+  * configuration is the user's, which stays across exercises ([[EvaEditorEnvironment.structureEditorConfig]]).
   */
 case class EvaEditorConfig(
                             enabledLanguages: Seq[ProgrammingLanguage] = List(SnapLanguage, Python, Java, EvaLanguage),
                             snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig.PythonCompatibleTesting,
-                            fractionalConfig: FractionalCodeEditorConfig = FractionalCodeEditorConfig.Default,
                             /** Whether the project upload and download are offered ([[EditorProgramOutputSideTab.transfers]]). */
                             projectUpload: Boolean = true,
                             projectDownload: Boolean = true

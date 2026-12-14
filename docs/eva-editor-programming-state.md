@@ -49,7 +49,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 
 | Component | Responsibility |
 | --- | --- |
-| `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config, `FractionalCodeEditorConfig` |
+| `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config |
 | `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
 | `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
 | `EvaToolbarControls`, `EvaConfigControls` | The selected editor's mode tabs and commit button (one toolbar line, beside the language tabs) and settings |
@@ -90,8 +90,11 @@ there is no whole-program text view. Parts with one concern each:
 - **Several modules:** the diagram shows every module's classes and a module-code box (Python `__main__` or the stem,
   Java `Main`); choosing one focuses its module ([several modules](code-component-editor-commits.md#state)). Located
   warnings show only for single-module programs (warnings carry no module yet).
-- **Config:** `FractionalCodeEditorConfig` holds the mode, `UmlDisplayConfig` and `CodeMirrorEditorConfig`, passed as a
-  view of Eva's configuration Var (`EvaEditorTab.Binding`), so it survives language switches. The editor opens at the
+- **Config:** `FractionalCodeEditorConfig` (core) holds the mode, `UmlDisplayConfig` and the flowchart gutter. It is part
+  of the user's `UserConfig`, so it stays across exercises and is saved with the profile (`UserSessionControl`: in the
+  browser at once, in an online account after a pause); Eva gets it as a view of the page's user
+  (`HomepageControl.structureEditorConfig`, `EvaEditorEnvironment.structureEditorConfig`, `EvaEditorTab.Binding`), so it
+  also survives language switches. The editor opens at the
   entry point; methods are shown dedented (`SourceText.dedent`/`indentedLike`), and a draft growing beyond its
   declaration widens the view (`FragmentCodeEditor.Scope`), never while brackets are open.
 - **Diagram:** one UML model (`core.datastructures.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree

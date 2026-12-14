@@ -8,7 +8,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.config.{CodeMirrorEditorConfig, FractionalCodeEditorConfig, FractionalEditorMode}
+import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
+import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode}
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.ProgrammingStateConverter

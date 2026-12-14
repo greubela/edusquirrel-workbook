@@ -4,8 +4,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConfigControls, EvaToolbarControls}
-import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, privateMembersShownVar, structureButtonsShownVar}
+import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, structureButtonsShownVar}
 
 import java.util.UUID
 
@@ -59,8 +59,7 @@ final class CodeComponentControls(labels: CodeComponentLabels, mode: Signal[Mode
         selection.switchTo, reachable),
       shownOrHidden("private-members", Key.PrivateMembers, config.privateMembersShownVar),
       shownOrHidden("structure-buttons", Key.StructureButtons, config.structureButtonsShownVar),
-      shownOrHidden("flowchart", Key.FlowchartGutter,
-        config.codeMirrorConfigVar.zoomLazy(_.showFlowchartGutter)((current, shown) => current.copy(showFlowchartGutter = shown))))
+      shownOrHidden("flowchart", Key.FlowchartGutter, config.flowchartShownVar))
   }
 }
 

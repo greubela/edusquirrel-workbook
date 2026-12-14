@@ -48,8 +48,8 @@ final case class EvaEditor(
 ) extends SimpleWebEditor[ProgrammingState, EvaEditorConfig] {
   val appearance: EditorAppearance = EditorAppearance()
 
-  /** The structure editors' part of the configuration, which they observe and change while they are shown. */
-  private val fractionalConfig = config.zoomLazy(_.fractionalConfig)((current, fractional) => current.copy(fractionalConfig = fractional))
+  /** The structure editors' configuration, which they observe and change while they are shown. */
+  private val fractionalConfig = environment.structureEditorConfig
 
   private def tabsFor(current: EvaEditorConfig): Seq[EvaEditorTab] =
     choices.getOrElse(EvaEditorConfig.tabs(current.enabledLanguages, current.snapConfig)).distinctBy(_.language)

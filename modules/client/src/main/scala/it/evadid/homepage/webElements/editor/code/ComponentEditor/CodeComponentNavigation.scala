@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.uml.{UmlClassDiagram, UmlEntityKey, UmlEntityKind}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
-import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
+import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 
 /** What a [[CodeComponentEditor]] shows: its editing mode, the configuration's `mode`, and the entry selected in the
   * class diagram of the committed answer (`diagram`), never of its drafts.

@@ -70,6 +70,20 @@ class UserPackageSpec extends FunSuite {
     assert(info.toString.contains("logged in: false"))
   }
 
+  test("a saved configuration reads missing values as the local account's defaults") {
+    val local = UserConfig.defaults(isLocalAccount = true)
+    val user = User("Ada", "id", "ada@example.org")
+    assertEquals(read[UserConfig]("{}"), local)
+    assertEquals(read[AllUserInfo](ujson.Obj("user" -> writeJs(user), "credentials" -> ujson.Obj(), "config" -> ujson.Obj())),
+      AllUserInfo(user, UserCredentials(), local))
+    // Values that are present are kept, also within a part whose other values are missing.
+    assertEquals(read[UserConfig]("""{"isOnlineAccount": true, "structureEditorConfig": {"mode": "uml"}}"""),
+      local.copy(isOnlineAccount = true, structureEditorConfig = FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml)))
+    val changed = UserConfig.defaults(isLocalAccount = false).copy(structureEditorConfig =
+      FractionalCodeEditorConfig(FractionalEditorMode.Class, UmlDisplayConfig(true, true), showFlowchartGutter = false))
+    assertEquals(read[UserConfig](changed.toJson), changed)
+  }
+
   test("online defaults include both backend history layouts") {
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
     val remote = UserConfig.defaults(isLocalAccount = false).syncDestinations.map(_.syncDestination).collect {

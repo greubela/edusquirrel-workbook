@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
+import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
