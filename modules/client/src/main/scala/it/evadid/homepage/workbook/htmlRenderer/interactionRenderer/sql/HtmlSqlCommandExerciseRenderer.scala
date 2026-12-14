@@ -21,7 +21,7 @@ case object HtmlSqlCommandExerciseRenderer extends LineBasedRenderingFactory[Sql
     val state = fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR)
     AtomarLineRendering.basicLine(fullInfo, exercise, div(
       button(typ := "button", "Open SQL editor", onClick --> (_ =>
-        fullInfo.displayControl.setFullscreen(SqlEditor(fullInfo.loggerSystemInfo.uiAndDomLogger, state, exercise.databaseConfig, fullInfo.backendExecutor,
+        fullInfo.displayControl.setFullscreen(SqlEditor(state, exercise.databaseConfig, fullInfo.backendExecutor,
           fullInfo.signals.textSignal(it.evadid.workbook.abstractions.InteractionEditorLabel.EvaEditor("Loading")))))),
       pre(child.text <-- state.signal)
     ))

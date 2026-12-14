@@ -10,13 +10,12 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.language.AppLanguage.SQL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success}
 
-final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
+final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
     loadingLabel: Signal[String]) extends HtmlAppElement {
   import SqlEditor.{Block, Blocks}
   private val blockMode = Var(false)
