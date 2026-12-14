@@ -30,6 +30,8 @@
   "markMet": "Richtig",
   "markNotMet": "Falsch",
   "markAutomatic": "Automatisch",
+  "markAutomaticHint": "Hebt deine Markierung auf: das Kriterium gilt wieder so, wie das Bewertungsschema es automatisch entscheidet (oder bleibt offen).",
+  "nextOpenAfterMarking": "Nach Richtig/Falsch zum nächsten offenen springen",
   "finished": "erledigt",
   "notFinished": "nicht erledigt",
   "failedChecks": {

@@ -30,6 +30,8 @@
   "markMet": "Right",
   "markNotMet": "Wrong",
   "markAutomatic": "Automatic",
+  "markAutomaticHint": "Removes your mark: the criterion counts again as the grading scheme decides it automatically (or stays open).",
+  "nextOpenAfterMarking": "After Right/Wrong, go to the next open one",
   "finished": "finished",
   "notFinished": "not finished",
   "failedChecks": {

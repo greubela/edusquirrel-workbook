@@ -50,11 +50,9 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   val criteria: Signal[Vector[ReviewCriterion]] = workbook.signal.map(_.fold(Vector.empty)(_.scheme.criteria.toVector))
 
   /** The positions no scheme and no reviewer decided, submission by submission. */
-  val open: Signal[Vector[ReviewPosition]] = Signal.combine(submissions.signal, decisions.signal).map { (all, decided) =>
-    all.zipWithIndex.flatMap((reviewed, submission) => reviewed.scheme.criteria.zipWithIndex.collect {
-      case (criterion, index) if reviewed.met(criterion, decided).isEmpty => ReviewPosition(submission, index)
-    })
-  }
+  val open: Signal[Vector[ReviewPosition]] = Signal.combine(submissions.signal, decisions.signal).map(openPositions)
+  /** Whether marking a criterion met or not moves on to the next open position. */
+  val toNextOpenAfterMarking: Var[Boolean] = Var(false)
 
   // ---- navigation
 
@@ -72,7 +70,13 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
 
   // ---- decisions
 
-  def mark(submission: String, criterion: String, met: Option[Boolean]): Unit = decisions.update(_.marked(submission, criterion, met))
+  /** Marks `criterion` of `submission` met or not, or leaves it to the scheme again (`None`); a mark moves on to the
+    * next open position if the reviewer chose so ([[toNextOpenAfterMarking]]).
+    */
+  def mark(submission: String, criterion: String, met: Option[Boolean]): Unit = {
+    decisions.update(_.marked(submission, criterion, met))
+    if met.isDefined && toNextOpenAfterMarking.now() then toNextOpen(openPositions(submissions.now(), decisions.now()))
+  }
   def note(submission: String, text: String): Unit = decisions.update(_.noted(submission, text))
 
   // ---- downloads
@@ -158,6 +162,11 @@ object SubmissionReviewState {
   /** Archives of session files are larger than projects: each file up to 256 MiB, 1 GiB in all. */
   val ArchiveLimits: ZipArchive.Limits = ZipArchive.Limits(256 * 1024 * 1024, 1024 * 1024 * 1024, 4096)
 
+  private def openPositions(all: Vector[ReviewedSubmission], decided: ReviewDecisions): Vector[ReviewPosition] =
+    all.zipWithIndex.flatMap((reviewed, submission) => reviewed.scheme.criteria.zipWithIndex.collect {
+      case (criterion, index) if reviewed.met(criterion, decided).isEmpty => ReviewPosition(submission, index)
+    })
+
   private def wrap(index: Int, size: Int): Int = if size == 0 then 0 else ((index % size) + size) % size
 
   /** The page's own labels (`resources/languageMaps/eva/submissionReview`). */
@@ -184,6 +193,8 @@ object SubmissionReviewState {
     val MarkMet: LanguageMapContentId = id("markMet")
     val MarkNotMet: LanguageMapContentId = id("markNotMet")
     val MarkAutomatic: LanguageMapContentId = id("markAutomatic")
+    val MarkAutomaticHint: LanguageMapContentId = id("markAutomaticHint")
+    val NextOpenAfterMarking: LanguageMapContentId = id("nextOpenAfterMarking")
     val Finished: LanguageMapContentId = id("finished")
     val NotFinished: LanguageMapContentId = id("notFinished")
     val FailedChecks: LanguageMapContentId = id("failedChecks")

@@ -107,7 +107,9 @@ is graded only if its factory names a [ReviewScheme](../modules/core/shared/src/
   error leaves its criterion open (`ReviewFacts.passedAgain`). A history that cannot be read (data of a withdrawn
   schema) is not read in another way: its latest saved answer is only shown as saved (`AnswerText.saved`), and the
   criteria showing it stay open (`ReviewedSubmission.automatic`). The others stay open for the reviewer, who steps through
-  submissions and criteria or jumps to the next open one and marks them met or not.
+  submissions and criteria or jumps to the next open one (also after each mark, if chosen) and marks them met or not;
+  "Automatisch" removes the mark. Answers are shown as text beside, for programs, the workbook overview's preview
+  (`HtmlProgrammingExerciseRenderer.answerPreview`); other previews would need the page's answer state.
 - [ReviewSheet](../modules/core/shared/src/main/scala/it/evadid/workbook/review/ReviewSheet.scala) writes the table as
   ODS (with a sum formula) or CSV. Marks and notes live only in the page.
 

@@ -8,7 +8,10 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.review.SubmissionReviewState.Labels
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
-import it.evadid.workbook.review.{ReviewCriterion, ReviewedSubmission}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewedSubmission}
 
 /** The grading page for teachers ([[SubmissionReviewState]]): load session files or ZIP archives of them, step through
   * submissions (left) and criteria (right) or jump to the next criterion nobody decided yet, read the answers a
@@ -97,33 +100,46 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     cls := "submission-review-interaction",
     h3(id),
     child <-- Signal.combine(reviewed, state.regrading.signal.map(_.contains(key -> id))).map { (reviewed, regrading) =>
-      reviewed.flatMap(current => current.submission.interaction(id).map(current -> _)).fold(div(text <-- label(Labels.NotAnswered))) {
-        (current, answer) =>
-          div(
-            div(
-              cls := "submission-review-facts",
-              // An unreadable history tells neither: the facts below would describe the default answer.
-              Option.when(answer.history.isSuccess)(Seq(
-                span(text <-- label(if answer.finished then Labels.Finished else Labels.NotFinished)),
-                span(text <-- label(Labels.FailedChecks, Signal.fromValue(Seq(answer.failedChecks.toString)))))).getOrElse(Seq.empty[Span]),
-              if regrading then span(text <-- label(Labels.GradingAgain))
-              else current.facts.regraded.get(id).fold(emptyNode)(summary =>
-                span(text <-- label(Labels.GradedAgain, Signal.fromValue(Seq(summary.score))))),
-              answer.history.failed.toOption.fold(emptyNode)(error =>
-                span(text <-- label(Labels.UnreadableHistory, Signal.fromValue(Seq(String.valueOf(error.getMessage))))))
-            ),
-            if answer.shown then pre(cls := "submission-review-answer", answer.answerText.text)
-            else div(text <-- label(Labels.NotAnswered))
-          )
+      reviewed.flatMap(current => current.submission.interaction(id).map(current -> _)).fold(emptyNode) { (current, answer) =>
+        div(
+          cls := "submission-review-facts",
+          // An unreadable history tells neither: the facts below would describe the default answer.
+          Option.when(answer.history.isSuccess)(Seq(
+            span(text <-- label(if answer.finished then Labels.Finished else Labels.NotFinished)),
+            span(text <-- label(Labels.FailedChecks, Signal.fromValue(Seq(answer.failedChecks.toString)))))).getOrElse(Seq.empty[Span]),
+          if regrading then span(text <-- label(Labels.GradingAgain))
+          else current.facts.regraded.get(id).fold(emptyNode)(summary =>
+            span(text <-- label(Labels.GradedAgain, Signal.fromValue(Seq(summary.score))))),
+          answer.history.failed.toOption.fold(emptyNode)(error =>
+            span(text <-- label(Labels.UnreadableHistory, Signal.fromValue(Seq(String.valueOf(error.getMessage))))))
+        )
       }
+    },
+    // The answer itself changes only with the submission, so its previews are not built again while it is regraded.
+    child <-- reviewed.map(_.flatMap(_.submission.interaction(id))).distinct.map {
+      case Some(answer) if answer.shown => div(
+        cls := "submission-review-answer-views",
+        pre(cls := "submission-review-answer", answer.answerText.text),
+        preview(answer).fold(emptyNode)(views => div(cls := "submission-review-preview", views))
+      )
+      case _ => div(text <-- label(Labels.NotAnswered))
     }
   )
+
+  /** The answer as the workbook's overview shows it, where that needs no answer state of the page: programs that
+    * could be read. Other answers are only read as text.
+    */
+  private def preview(answer: InteractionReview[?]): Option[Seq[Element]] = (answer.interaction, answer.answer) match {
+    case (exercise: ProgrammingExercise, program: ProgrammingState) if answer.history.isSuccess && !exercise.editorConfig.readOnly =>
+      Some(HtmlProgrammingExerciseRenderer.answerPreview(fullInfo, exercise, Val(program)))
+    case _ => None
+  }
 
   private def details(key: String, criterion: ReviewCriterion): Div = {
     val reviewed = state.submissions.signal.map(_.find(_.key == key))
     val marked = state.decisions.signal.map(_.mark(key, criterion.id))
-    def markButton(text: LanguageMapContentId, met: Option[Boolean]) =
-      actionButton(label(text), () => state.mark(key, criterion.id, met), Val(true), cls("submission-review-chosen") <-- marked.map(_ == met))
+    def markButton(text: LanguageMapContentId, met: Option[Boolean], mods: Modifier[Button]*) =
+      actionButton(label(text), () => state.mark(key, criterion.id, met), Val(true), (cls("submission-review-chosen") <-- marked.map(_ == met)) +: mods*)
     div(
       cls := "submission-review-details",
       div(
@@ -133,7 +149,12 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
           label(decision(current.flatMap(_.automatic(criterion.id)))).map(Seq(_))))),
         markButton(Labels.MarkMet, Some(true)),
         markButton(Labels.MarkNotMet, Some(false)),
-        markButton(Labels.MarkAutomatic, None)
+        markButton(Labels.MarkAutomatic, None, title <-- label(Labels.MarkAutomaticHint)),
+        L.label(
+          cls := "submission-review-advance",
+          input(typ := "checkbox", controlled(checked <-- state.toNextOpenAfterMarking.signal, onClick.mapToChecked --> state.toNextOpenAfterMarking.writer)),
+          span(text <-- label(Labels.NextOpenAfterMarking))
+        )
       ),
       L.label(span(text <-- label(Labels.Note)), textArea(
         cls := "submission-review-note",

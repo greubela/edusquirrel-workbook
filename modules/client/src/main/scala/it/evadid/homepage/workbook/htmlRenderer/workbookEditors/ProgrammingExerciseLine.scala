@@ -34,7 +34,10 @@ object ProgrammingExerciseLine {
   /** The answer in `config`'s languages, above the button opening `editor`. */
   private def programCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, editor: () => HtmlAppElement): ElementCard =
-    AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
-      CodeView.selectedProgram(answer.signal, fullInfo.homepage.programmingLanguage, Val(config.enabledLanguages),
-        fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig), editor)
+    AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"), programView(fullInfo, answer.signal, config), editor)
+
+  /** The answer in `config`'s languages ([[CodeView.selectedProgram]]), as the program card shows it. */
+  def programView(fullInfo: FullInfo, answer: Signal[ProgrammingState], config: EvaEditorConfig): Element =
+    CodeView.selectedProgram(answer, fullInfo.homepage.programmingLanguage, Val(config.enabledLanguages),
+      fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig)
 }

@@ -30,6 +30,8 @@
   "markMet": "Rigtigt",
   "markNotMet": "Forkert",
   "markAutomatic": "Automatisk",
+  "markAutomaticHint": "Fjerner din markering: kriteriet gælder igen, som bedømmelsesskemaet afgør det automatisk (eller forbliver åbent).",
+  "nextOpenAfterMarking": "Gå til det næste åbne efter Rigtigt/Forkert",
   "finished": "udført",
   "notFinished": "ikke udført",
   "failedChecks": {
