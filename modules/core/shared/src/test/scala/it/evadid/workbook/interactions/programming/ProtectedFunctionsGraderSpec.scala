@@ -28,13 +28,13 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
   }
 
   test("locked functions must keep parameters and body in every language; free and new functions may change") {
-    val main = BlacklistedMethods(Set(FunctionRef("main")))
-    val onlyQuadrat = WhitelistedMethods(Set(FunctionRef("quadrat")))
+    val main = BlacklistedMethods(functionsNamed(template, "main"))
+    val onlyQuadrat = WhitelistedMethods(functionsNamed(template, "quadrat"))
     for {
       same <- Future.traverse(Seq(template, template.toSnapStructured, reformatted))(changed(main, _))
       mainChanged <- changed(main, changedMain)
       whitelisted <- Future.traverse(Seq(reformatted, renamedParameter, changedMain))(changed(onlyQuadrat, _))
-      quadratLocked <- Future.traverse(Seq(reformatted, renamedParameter))(changed(BlacklistedMethods(Set(FunctionRef("quadrat"))), _))
+      quadratLocked <- Future.traverse(Seq(reformatted, renamedParameter))(changed(BlacklistedMethods(functionsNamed(template, "quadrat")), _))
     } yield {
       assertEquals(same.map(_._1), Seq.fill(3)(GradingStatus.Correct))
       assertEquals(mainChanged, GradingStatus.Incorrect -> Seq("main"))
@@ -47,8 +47,8 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     val javaTemplate = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void greet(int times) {\n    System.out.println(\"Hallo\");\n  }\n\n  public static void main(String[] args) {\n    greet(2);\n  }\n}\n", Java)
     val helperChanged = ProgrammingStateTextBased.fromRaw("public class Main {\n  public static void main(String[] args) {\n    greet(2);\n  }\n\n  static void greet(int times) {\n    System.out.println(\"Moin\");\n  }\n}\n", Java)
     for {
-      main <- changed(BlacklistedMethods(Set(FunctionRef("main"))), helperChanged, javaTemplate)
-      greet <- changed(BlacklistedMethods(Set(FunctionRef("greet"))), helperChanged, javaTemplate)
+      main <- changed(BlacklistedMethods(functionsNamed(javaTemplate, "main")), helperChanged, javaTemplate)
+      greet <- changed(BlacklistedMethods(functionsNamed(javaTemplate, "greet")), helperChanged, javaTemplate)
     } yield {
       assertEquals(main._1, GradingStatus.Correct)
       assertEquals(greet._1, GradingStatus.Incorrect)
@@ -57,11 +57,13 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
 
   test("an exercise adds the protection check only when changes are restricted, and only for functions it defines") {
     val restricted = ProgrammingExercise("protected", template,
-      ProgrammingEditorConfig(allowedChanges = BlacklistedMethods(Set(FunctionRef("main")))))
+      ProgrammingEditorConfig(allowedChanges = BlacklistedMethods(functionsNamed(template, "main"))))
     assertEquals(restricted.gradingElements.collect { case grader: ProtectedFunctionsGrader => grader.testId }, Seq("protected-protected"))
     assert(ProgrammingExercise("free", template).gradingElements.forall(!_.isInstanceOf[ProtectedFunctionsGrader]))
+    intercept[IllegalArgumentException](functionsNamed(template, "fehlt"))
+    val elsewhere = functionsNamed(ProgrammingStateTextBased.fromRaw("def fehlt():\n    forward(1)\n\nfehlt()", Python), "fehlt")
     intercept[IllegalArgumentException](ProgrammingExercise("missing", template,
-      ProgrammingEditorConfig(allowedChanges = WhitelistedMethods(Set(FunctionRef("fehlt"))))))
+      ProgrammingEditorConfig(allowedChanges = WhitelistedMethods(elsewhere))))
     val config = upickle.default.read[ProgrammingEditorConfig](upickle.default.write(restricted.editorConfig))
     assertEquals(config.allowedChanges, restricted.editorConfig.allowedChanges)
     assertEquals(restricted.copy(editorConfig = config).gradingElements.map(_.key), restricted.gradingElements.map(_.key))
@@ -72,20 +74,23 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     val answer = "public class Main {\n  static void greet() {\n    System.out.println(\"Moin\");\n  }\n\n  static void extra() {\n  }\n\n  public static void main(String[] args) {\n    greet();\n  }\n}\n"
     val module = ProgrammingStateTextBased.fromRaw(answer, Java).asInstanceOf[ProgrammingStateTextBased]
     def lockedTexts(allowed: AllowedChanges) = allowed.lockedSpans(javaTemplate, module).map(span => span.text(answer).linesIterator.next().trim)
-    assertEquals(lockedTexts(BlacklistedMethods(Set(FunctionRef("main")))), Seq("public static void main(String[] args) {"))
-    assertEquals(lockedTexts(WhitelistedMethods(Set(FunctionRef("main")))), Seq("static void greet() {"))
+    assertEquals(lockedTexts(BlacklistedMethods(functionsNamed(javaTemplate, "main"))), Seq("public static void main(String[] args) {"))
+    assertEquals(lockedTexts(WhitelistedMethods(functionsNamed(javaTemplate, "main"))), Seq("static void greet() {"))
     assertEquals(lockedTexts(NonModuleMethods), Nil)
-    assertEquals(BlacklistedMethods(Set(FunctionRef("main"))).lockedSpans(javaTemplate,
+    assertEquals(BlacklistedMethods(functionsNamed(javaTemplate, "main")).lockedSpans(javaTemplate,
       ProgrammingStateTextBased.fromRaw("def main():\n    pass\n", Python).asInstanceOf[ProgrammingStateTextBased]).size, 1)
   }
 
-  test("a method is named by its class as the code spells it") {
-    val program = ProgrammingStateTextBased.fromRaw("public class Main {\n  public static void main(String[] args) {\n  }\n}\n\n" +
+  test("functions are named by name or by Class.name as the code spells them, and checked across languages") {
+    val program = ProgrammingStateTextBased.fromRaw("public class Main {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
       "class Helper {\n  void other() {}\n}", Java)
-    val locked = BlacklistedMethods(Set(FunctionRef("other", Some("Helper")))).lockedFunctions(program)
-    assertEquals(locked.map(_.label), Seq("Helper.other"))
-    assert(locked.head.matches("other", "Helper"))
-    assert(!locked.head.matches("other", "Main"))
-    assertEquals(BlacklistedMethods(Set(FunctionRef("other", Some("Main")))).lockedFunctions(program), Nil)
+    val other = functionsNamed(program, "Helper.other")
+    assertEquals(other, functionsNamed(program, "other"))
+    assertEquals(BlacklistedMethods(other).lockedFunctions(program).map(label), Seq("Helper.other"))
+    assert(other.forall(isMember(_, "other", "Helper")) && !other.exists(isMember(_, "other", "Main")))
+    intercept[IllegalArgumentException](functionsNamed(program, "Main.other"))
+    val javaStart = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void greet(int times) {\n    System.out.println(\"Hallo\");\n  }\n\n  public static void main(String[] args) {\n    greet(2);\n  }\n}\n", Java)
+    changed(BlacklistedMethods(functionsNamed(javaStart, "main", "greet")), javaStart.toPythonState, javaStart)
+      .map(result => assertEquals(result, GradingStatus.Correct -> Nil, "the same program in Python keeps the locked functions"))
   }
 }

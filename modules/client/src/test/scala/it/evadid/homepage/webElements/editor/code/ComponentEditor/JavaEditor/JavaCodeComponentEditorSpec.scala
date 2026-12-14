@@ -24,7 +24,7 @@ import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.editing.commits.{CommitSize, ProgramCommits, SourceDiff, UncommittedChanges}
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.{AllowedChanges, FunctionRef, ProgrammingEditorConfig, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.{AllowedChanges, ProgrammingEditorConfig, ProgrammingExercise}
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.sync.UpdateImportance
@@ -338,7 +338,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("a method the exercise locks offers no Delete in the class diagram; the others still do") {
     val state = answer()
     val exercise = ProgrammingExercise("locked", state.now(), ProgrammingEditorConfig(
-      allowedChanges = AllowedChanges.BlacklistedMethods(Set(FunctionRef("other", Some("Helper"))))))
+      allowedChanges = AllowedChanges.BlacklistedMethods(AllowedChanges.functionsNamed(state.now(), "Helper.other"))))
     mounted(view(CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), config = allShown,
         mode = EditorMode.InExercise(exercise)))) { root =>
       def deleteButtons = { diagram(root); all(root, "button").filter(_.textContent == "Delete") }

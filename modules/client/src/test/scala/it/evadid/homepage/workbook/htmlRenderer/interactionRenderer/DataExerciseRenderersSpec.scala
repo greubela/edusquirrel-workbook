@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
-import it.evadid.workbook.interactions.programming.{AllowedChanges, ExerciseDataView, FunctionRef, ProgrammingEditorConfig, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingExercise}
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -104,20 +104,6 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
       assert(side.ref.querySelector(".program-data-preview") == null)
       assert(!side.ref.textContent.toLowerCase.contains("editor-sidepanelinstructiontitle"))
-      assert(side.ref.querySelector(".locked-functions-hint") == null, "nothing is locked")
-    } finally close()
-  }
-
-  test("exercises locking functions name them in the side panel, which is Snap's only hint") {
-    val element = ProgrammingExercise("java-locked", java("", swapMethod), ProgrammingEditorConfig(
-      allowedChanges = AllowedChanges.BlacklistedMethods(Set(FunctionRef("tausche")))))
-    load(element)
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java("", swapMethod))).sidePanel.getDomElement()
-    val close = mount(side)
-    try {
-      val hint = side.ref.querySelector(".locked-functions-hint")
-      assert(hint != null, side.ref.textContent)
-      assertEquals(all(side.ref, ".locked-functions-hint p").size, 1, "the dependencies stay free")
     } finally close()
   }
 

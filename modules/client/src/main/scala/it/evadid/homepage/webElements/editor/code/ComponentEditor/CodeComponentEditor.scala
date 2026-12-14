@@ -115,7 +115,7 @@ final class CodeComponentEditor(
   /** Whether a class diagram's entry is a function the exercise locks: the diagram offers no action changing it. */
   private val lockedEntry: UmlEntityKey => Boolean = {
     val locked = lockingExercise.toSeq.flatMap(exercise => exercise.editorConfig.allowedChanges.lockedFunctions(exercise.initProgram))
-    key => key.member.exists(member => locked.exists(_.matches(member.name, key.className)))
+    key => key.member.exists(member => locked.exists(AllowedChanges.isMember(_, member.name, key.className)))
   }
   /** What every code editor shows over the shown program text. */
   private val overlays = ProgramOverlays(

@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency}
+import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeDependency}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
 import it.evadid.vm.naming.BeEntityName
@@ -32,7 +32,7 @@ final case class ProtectedFunctionsGrader(
   override protected def identityContent: ujson.Value = {
     import upickle.default.writeJs
     ujson.Obj("type" -> persistedType, "testId" -> testId, "importance" -> writeJs(importance),
-      "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(_.label).sorted),
+      "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(upickle.default.write(_)).sorted),
       "startingProgram" -> writeJs(startingProgram))
   }
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
@@ -52,9 +52,9 @@ final case class ProtectedFunctionsGrader(
     val answerFunctions = AllowedChanges.definitions(answer)
     val functions = allowedChanges.lockedIn(startingProgram.toBeExpression.expression).filterNot { locked =>
       val expected = signature(locked)
-      val ref = FunctionRef.of(locked)
-      answerFunctions.exists(function => ref.matches(function) && signature(function) == expected)
-    }.map(FunctionRef.of(_).label)
+      val reference = BeCallableReference.of(locked)
+      answerFunctions.exists(function => BeCallableReference.of(function) == reference && signature(function) == expected)
+    }.map(function => AllowedChanges.label(BeCallableReference.of(function)))
     val dependencies = if !allowedChanges.locksDependencies then Nil else
       startingProgram.availableDependencies.toSeq.filterNot(locked => state.availableDependencies.exists(dependency =>
         dependency.structureName == locked.structureName && ProtectedFunctionsGrader.signatures(dependency) ==
@@ -79,7 +79,7 @@ object ProtectedFunctionsGrader {
     (function.inputs.map(_.name.universalInterpretation()), upickle.default.write[BeExpression](callsBySignature(function.body)))
 
   private def signatures(dependency: BeDependency): Set[(String, Seq[String], String)] =
-    ProgrammingEditorConfig.functions(dependency).map(function => (FunctionRef.of(function).label, signature(function)))
+    ProgrammingEditorConfig.functions(dependency).map(function => (AllowedChanges.label(BeCallableReference.of(function)), signature(function)))
       .map((label, compared) => (label, compared._1, compared._2)).toSet
 
   /** `expression` with every call's target reduced to its signature (name, kind, owning class name, number of

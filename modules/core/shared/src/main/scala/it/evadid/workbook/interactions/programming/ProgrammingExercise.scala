@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
@@ -31,8 +31,8 @@ final case class ProgrammingExercise(
 ) extends WorkbookInteractionElement[TurtleRecreateShapeInteractionFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   editorConfig.allowedChanges.named.foreach(function => require(
-    AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(function.matches),
-    s"The starting program does not define ${function.label}."))
+    AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(BeCallableReference.of(_) == function),
+    s"The starting program does not define ${AllowedChanges.label(function)}."))
   override val defaultValue = initProgram
   override val gradingElements: Seq[ProgrammingTestGrader] =
     if editorConfig.readOnly then graders.availableGraders
