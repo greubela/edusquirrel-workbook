@@ -183,6 +183,32 @@ final class AsyncDataCache[I, O](
     }
   }
 
+  /** Joins the running load of `input`, or loads it by `compute`, given the output kept for `input` (if any), instead
+    * of `function`: for loads whose computation depends on the request (e.g. a forced grading). The load is registered
+    * before `compute` runs, so a load it causes joins it, and its output is kept before its callers see it, so a
+    * continuation starts anew. A failed load keeps the earlier output and fails only its callers.
+    */
+  def loadSharing(input: I)(compute: Option[O] => Future[O]): Future[O] = {
+    val (request, previous, start) = syncLock.synchronized {
+      cachedRequests.get(input) match {
+        case Some(running: StartedRequest[I, O]) =>
+          cache_hits += 1
+          (running, None, false)
+        case existing =>
+          cache_misses += 1
+          val started = StartedRequest(this, input, existing.fold(emptyAsyncState)(_.getVariable))
+          cachedRequests.put(input, started)
+          evictBeyondCapacity(input)
+          (started, existing.flatMap(_.outputIfPresent), true)
+      }
+    }
+    if start then Try(compute(previous)).fold(Future.failed, identity).onComplete {
+      case Success(output) => request.succeeded(output)
+      case Failure(error) => previous.fold(request.failed(input, error))(request.failedKeeping(_, error))
+    }(using ExecutionContext.parasitic)
+    request.createFuture
+  }
+
   def removeFromCache(toDelete: Seq[I] = List()): Unit = syncLock.synchronized {
     cachedRequests.synchronized {
       toDelete.foreach(curInput =>
@@ -368,6 +394,13 @@ object AsyncDataCache {
         associatedStore.cacheLogger.logExceptionWarn(s"Ignoring since fetching failed for input '${associatedStore.formatInputForLogging(input)}", cause)
         outputVar.set(AsyncDataFailed(SerializedException(cause), None))
       }
+      completion.tryFailure(cause)
+    }
+
+    /** Fails the callers but keeps `previous` as the output ([[AsyncDataCache.loadSharing]]). */
+    def failedKeeping(previous: O, cause: Throwable): Unit = {
+      if replaceIfCurrent(input, SucceededRequest(associatedStore, outputVar, previous)) then
+        associatedStore.cacheLogger.logExceptionWarn(s"Kept the earlier output since loading failed for input '${associatedStore.formatInputForLogging(input)}'", cause)
       completion.tryFailure(cause)
     }
 

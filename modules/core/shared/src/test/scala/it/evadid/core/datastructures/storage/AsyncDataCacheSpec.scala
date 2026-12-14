@@ -356,6 +356,27 @@ class AsyncDataCacheSpec extends FunSuite {
     }
   }
 
+  test("shared loads join a running load, start anew afterwards from the kept output and keep it when they fail") {
+    val cache = new Cache()
+    val first = Promise[String]()
+    val seen = ListBuffer.empty[Option[String]]
+    def load(result: Future[String]): Future[String] = cache.loadSharing("a") { previous => seen += previous; result }
+    val running = load(first.future)
+    val joined = load(Future.failed(IllegalStateException("not started")))
+    first.success("one")
+    for {
+      _ <- running.zip(joined).map(results => assertEquals(results, ("one", "one")))
+      failed <- load(Future.failed(IllegalStateException("broken"))).failed
+      next <- load(Future.successful("two"))
+    } yield {
+      assertEquals(failed.getMessage, "broken")
+      assertEquals(next, "two")
+      assertEquals(seen.toList, List(None, Some("one"), Some("one")))
+      assertEquals(cache.getSyncIfInCache("a", loadIfNotPresent = false), Some("two"))
+      assert(cache.requests.isEmpty, "the cache's function is not used")
+    }
+  }
+
   test("logging shows serialized values cut to the configured length, otherwise their type") {
     val config = CacheLoggingConfig[String, LoggedOutput](serializerIn = Some(it.evadid.core.util.io.Serializer.rawStringIO), printMaxChars = 3)
     assertEquals(config.formatInput("abcdef"), "abc…")
