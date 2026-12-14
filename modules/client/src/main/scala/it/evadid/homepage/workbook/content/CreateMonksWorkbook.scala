@@ -399,7 +399,7 @@ object CreateMonksWorkbook {
   /** Records a sample solution as turtle commands. The helper methods mirror [[EditorCode.helpers]],
    * so the recorded strokes are exactly what the Java runner emits for the same solution.
    */
-  private object Sketch {
+  private[content] object Sketch {
 
     import TurtleCommand.*
 

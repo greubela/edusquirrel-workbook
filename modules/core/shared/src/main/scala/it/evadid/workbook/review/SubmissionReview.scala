@@ -64,12 +64,15 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
   /** Whether reviewers have an answer to read: one given, or one saved in a history that could not be read. */
   def shown: Boolean = answered || savedUnreadable.nonEmpty
 
-  /** The answer graded again by those of the interaction's current graders that `select` picks, as the check button
-    * does ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
+  /** The answer graded again as `regrade` says ([[ReviewRegrade]]), each grader as the check button runs it
+    * ([[WorkbookInteractionGrader.gradeStateSafe]]); recorded results are not consulted.
     */
-  def regrade(select: WorkbookInteractionGrader[?, ?] => Boolean, context: ExecutionContextInformation): Future[GradingSummary] = {
+  def regrade(regrade: ReviewRegrade, context: ExecutionContextInformation): Future[GradingSummary] = {
     given ExecutionContext = context.futureExecutionContext
-    val graders = interaction.gradingElements.filter(select)
+    // A check of another kind of answer fails inside gradeStateSafe, which reports it as an error.
+    val element = interaction
+    val graders = element.gradingElements.filter(regrade.select) ++
+      regrade.checks.map(_.asInstanceOf[WorkbookInteractionGrader[element.InteractionStateType, element.GradingInfoType]])
     val importance = readable.latestAnswer.fold(UpdateImportance.DEFAULT)(_.updateImportance)
     Future.sequence(graders.map(_.gradeStateSafe(answer, forceGrading = true, importance, context))).map(results =>
       GradingSummary(graders, GradedState(answer, results.map(result => result.grader -> result).toMap)))

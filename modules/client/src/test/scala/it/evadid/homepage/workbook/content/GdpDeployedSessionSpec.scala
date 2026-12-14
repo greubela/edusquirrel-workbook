@@ -51,7 +51,7 @@ class GdpDeployedSessionSpec extends FunSuite {
     assert(reviewed.submission.writtenBeforeUpdate)
     // Before the editor tasks and the snowflake are graded again, only the questions and the table are decided.
     val decided = scheme.criteria.filter(criterion => reviewed.automatic(criterion.id).isDefined).map(_.id)
-    assertEquals(decided, Seq("storyMost", "storyAll", "storyTries", "towerMost", "towerAll", "towerTries", "kochTable", "kochTries"))
+    assertEquals(decided, Seq("storyAll", "storyTries", "towerAll", "towerTries", "kochTable", "kochTries"))
     assertEquals(reviewed.open(ReviewDecisions.empty).size, scheme.criteria.size - decided.size)
     assertEquals(scheme.points, 20)
   }

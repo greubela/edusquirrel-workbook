@@ -7,14 +7,19 @@ import it.evadid.workbook.reports.GradingSummary
 /** How submissions of a workbook are graded (its factory names its scheme): sections of criteria worth points, further answers reported as columns
   * (such as a survey), and the interactions whose answers are graded again before deciding ([[regrade]]).
   */
-final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewDetail],
-                              regrade: Map[String, WorkbookInteractionGrader[?, ?] => Boolean]) {
+final case class ReviewScheme(sections: Seq[ReviewSection], details: Seq[ReviewDetail], regrade: Map[String, ReviewRegrade]) {
   lazy val criteria: Seq[ReviewCriterion] = sections.flatMap(_.criteria)
   lazy val points: Int = criteria.map(_.points).sum
   require(criteria.map(_.id).distinct.size == criteria.size, "Criteria need distinct ids")
 }
 
 final case class ReviewSection(label: LanguageMapContentId, criteria: Seq[ReviewCriterion])
+
+/** How an answer is graded again: by those of its interaction's current graders `select` picks, and by `checks`, the
+  * review's own graders, which learners never meet (such as whether a method is recursive). Checks grade the
+  * interaction's answers; a check of another kind of answer ends in an error.
+  */
+final case class ReviewRegrade(select: WorkbookInteractionGrader[?, ?] => Boolean, checks: Seq[WorkbookInteractionGrader[?, ?]] = Nil)
 
 /** A criterion is met or not; met, it gives `points`. `decide` tells from the facts of a submission where it can,
   * the reviewer decides the others reading the answers of the interactions `shows` names, and every criterion that
