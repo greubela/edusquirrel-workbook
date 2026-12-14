@@ -47,14 +47,14 @@ object Workbook {
   given ReadWriter[Workbook] = WorkbookElement.subtypeCodec
 
 
+  /** `sectionLayout` places the sections in the header's overview. */
   case class WorkbookMetadata(
                                author: Set[User],
                                contributors: Set[User],
                                workbookTitle: LanguageMapContentId,
-                               languages: LanguageConfig
-                             ) derives ReadWriter {
-
-  }
+                               languages: LanguageConfig,
+                               sectionLayout: SectionLayout = SectionLayout.Line
+                             ) derives ReadWriter
 
 
   lazy val factory: WorkbookElementFactory[Workbook] = new WorkbookElementFactory[Workbook]() {

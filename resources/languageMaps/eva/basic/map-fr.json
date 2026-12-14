@@ -2,6 +2,7 @@
   "WorkbookNavigation-NoSectionSelected": "[aucune section sélectionnée]",
   "WorkbookNavigation-PreviousSection": "← Section précédente",
   "WorkbookNavigation-NextSection": "Section suivante →",
+  "WorkbookNavigation-Sections": "Sections",
   "WorkbookNavigation-ShowHeader": "Afficher la navigation",
   "WorkbookNavigation-HideHeader": "Masquer la navigation",
   "JumpRail-Navigation": "Navigation des exercices",

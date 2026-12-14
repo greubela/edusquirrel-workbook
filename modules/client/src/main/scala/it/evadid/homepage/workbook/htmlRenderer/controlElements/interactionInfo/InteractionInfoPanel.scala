@@ -23,12 +23,8 @@ case class InteractionInfoPanel[F <: InteractionFormat](
   val iconGradingScaffolding = IconGradingAndScaffolding(fullInfo, workbookInteractionElement, gradingReporter)
   val iconSync = IconSync(fullInfo, workbookInteractionElement)
 
-  val classSignalCss: Signal[String] = gradingReporter.report.map { report =>
-    if report.grading.status.isCorrect then
-      interactionInfoCssString + (if report.grading.reliesOnLlm then " status-correct-ai" else " status-correct")
-    else if report.interacted then interactionInfoCssString + " status-interacted"
-    else interactionInfoCssString
-  }
+  val classSignalCss: Signal[String] =
+    gradingReporter.report.map(report => (interactionInfoCssString +: report.progress.cssClass.toSeq).mkString(" "))
 
 
   lazy val domElement: Element = {
