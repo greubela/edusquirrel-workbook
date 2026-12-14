@@ -4,7 +4,7 @@ package it.evadid.core.datastructures.storage
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState, AsyncState}
-import it.evadid.core.datastructures.storage.AsyncDataCache.*
+import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
 import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.SerializedException
@@ -17,13 +17,15 @@ import scala.concurrent.*
 import scala.util.{Failure, Success, Try}
 
 /** The shared cache of outputs per input, computed by `function`: concurrent requests share one load, failures are
-  * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]].
+  * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]]. It is
+  * either an [[EvaDataCache]] or an [[EvaDataCacheWithContext]], whose loads may give its function the request's
+  * context.
   * A `capacity` bounds the entries for unbounded inputs (such as program drafts): beyond it, the oldest entries that
   * are not loading are evicted. Outputs known without loading are registered with [[informAboutResult]];
   * [[tryLoadingSync]] answers at once where the function is synchronous. `logging` decides how inputs and outputs
   * appear in log messages.
   */
-final class AsyncDataCache[I, O](
+abstract class EvaDataCacheBase[I, O] private[storage] (
     val baseLogger: Logger,
     function: CacheFunction[I, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
@@ -34,19 +36,19 @@ final class AsyncDataCache[I, O](
   assert(baseLogger != null, "base logger must not be null!")
   assert(capacity.forall(_ > 0), "capacity must be positive")
   // The cache summary accompanies warnings and errors; frequent info messages stay short.
-  private lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, level) =>
+  private[storage] lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, level) =>
     if level == it.evadid.util.logging.LoggingLevel.INFO then msg else appendCacheInfoToMsg(msg))
 
   // actual cache, in the order inputs were first requested
 
-  private val cachedRequests: mutable.LinkedHashMap[I, CachedRequest[I, O]] = mutable.LinkedHashMap.empty
+  private[storage] val cachedRequests: mutable.LinkedHashMap[I, CachedRequest[I, O]] = mutable.LinkedHashMap.empty
 
-  lazy val syncLock: AsyncDataCache[I, O] = this
+  lazy val syncLock: EvaDataCacheBase[I, O] = this
 
-  private var cache_hits: Long = 0
-  private var cache_misses: Long = 0
+  private[storage] var cache_hits: Long = 0
+  private[storage] var cache_misses: Long = 0
 
-  private def emptyAsyncState: State[AsyncDataState[Nothing, O]] = syncLock.synchronized {
+  private[storage] def emptyAsyncState: State[AsyncDataState[Nothing, O]] = syncLock.synchronized {
     State(AsyncDataLoading[Nothing, O]())
   }
 
@@ -114,7 +116,7 @@ final class AsyncDataCache[I, O](
   }
 
   /** Evicts the oldest entries beyond `capacity`, except loading ones (whose waiters expect them) and `kept`. */
-  private def evictBeyondCapacity(kept: I): Unit = capacity.foreach { limit =>
+  private[storage] def evictBeyondCapacity(kept: I): Unit = capacity.foreach { limit =>
     val evicted = cachedRequests.iterator
       .collect { case (input, request) if input != kept && !request.isInstanceOf[StartedRequest[?, ?]] => input }
       .take(cachedRequests.size - limit).toList
@@ -133,7 +135,7 @@ final class AsyncDataCache[I, O](
   /** The output of `input` without waiting: a cached output, or, if the function is synchronous, the output computed
     * now on the caller's thread (outside the lock, so other threads are not blocked meanwhile; rarely, two threads
     * compute the same input). An asynchronous function starts loading (on `asyncFallbackEc`) and this attempt fails
-    * with [[AsyncDataCache.NotAvailableSynchronously]], as it does while a load is running.
+    * with [[EvaDataCacheBase.NotAvailableSynchronously]], as it does while a load is running.
     */
   def tryLoadingSync(input: I)(implicit asyncFallbackEc: ExecutionContext): Try[O] = {
     val known: Option[Try[O]] = syncLock.synchronized {
@@ -242,12 +244,12 @@ final class AsyncDataCache[I, O](
 
   // logging
 
-  private def formatInputForLogging(in: I): String = logging.formatInput(in)
+  private[storage] def formatInputForLogging(in: I): String = logging.formatInput(in)
 
   private def formatOutputForLogging(out: O): String = logging.formatOutput(out)
 
   override def toString: String = syncLock.synchronized {
-    appendCacheInfoToMsg("AsyncDataCache")
+    appendCacheInfoToMsg("EvaDataCache")
   }
 
   private def appendCacheInfoToMsg(msg: String): String = syncLock.synchronized {
@@ -268,7 +270,16 @@ final class AsyncDataCache[I, O](
 
 }
 
-object AsyncDataCache {
+/** The cache of outputs per input whose function needs no context. */
+final class EvaDataCache[I, O](
+    baseLogger: Logger,
+    function: CacheFunction[I, O],
+    logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
+    retryFailedOnNextFetch: Boolean = true,
+    capacity: Option[Int] = None
+) extends EvaDataCacheBase[I, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity)
+
+object EvaDataCacheBase {
 
   /** The output is not available without waiting: it is loading, or its function is asynchronous. */
   final class NotAvailableSynchronously(input: String)
@@ -278,7 +289,7 @@ object AsyncDataCache {
 
   private[storage] trait CachedRequest[I, O] {
 
-    val associatedStore: AsyncDataCache[I, O]
+    val associatedStore: EvaDataCacheBase[I, O]
 
     val outputIfPresent: Option[O]
 
@@ -292,7 +303,7 @@ object AsyncDataCache {
 
   }
 
-  private[storage] case class SucceededRequest[I, O](associatedStore: AsyncDataCache[I, O], outputVar: State[AsyncDataState[Nothing, O]], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class SucceededRequest[I, O](associatedStore: EvaDataCacheBase[I, O], outputVar: State[AsyncDataState[Nothing, O]], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = Some(output)
 
@@ -305,7 +316,7 @@ object AsyncDataCache {
     override def associatedStatus: CacheElementStatus = PRESENT()
   }
 
-  private[storage] case class FailedRequest[I, O](associatedStore: AsyncDataCache[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]], cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class FailedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]], cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
@@ -321,7 +332,7 @@ object AsyncDataCache {
     override def associatedStatus: CacheElementStatus = FAILED(SerializedException(cause))
   }
 
-  private[storage] case class DeletedRequest[I, O](associatedStore: AsyncDataCache[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class DeletedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
@@ -332,7 +343,7 @@ object AsyncDataCache {
     override def associatedStatus: CacheElementStatus = DELETED()
   }
 
-  private[storage] case class StartedRequest[I, O](associatedStore: AsyncDataCache[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class StartedRequest[I, O](associatedStore: EvaDataCacheBase[I, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
@@ -368,6 +379,13 @@ object AsyncDataCache {
         associatedStore.cacheLogger.logExceptionWarn(s"Ignoring since fetching failed for input '${associatedStore.formatInputForLogging(input)}", cause)
         outputVar.set(AsyncDataFailed(SerializedException(cause), None))
       }
+      completion.tryFailure(cause)
+    }
+
+    /** Fails the callers but keeps `previous` as the output ([[EvaDataCacheWithContext.loadWithContext]]). */
+    def failedKeeping(previous: O, cause: Throwable): Unit = {
+      if replaceIfCurrent(input, SucceededRequest(associatedStore, outputVar, previous)) then
+        associatedStore.cacheLogger.logExceptionWarn(s"Kept the earlier output since loading failed for input '${associatedStore.formatInputForLogging(input)}'", cause)
       completion.tryFailure(cause)
     }
 

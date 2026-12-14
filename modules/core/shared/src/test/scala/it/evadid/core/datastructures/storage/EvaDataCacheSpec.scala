@@ -4,7 +4,7 @@ package it.evadid.core.datastructures.storage
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.core.datastructures.state.async.AsyncDataState
-import it.evadid.core.datastructures.storage.AsyncDataCache.*
+import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import munit.FunSuite
@@ -16,14 +16,14 @@ import scala.util.{Failure, Success}
 
 private final case class LoggedOutput(content: String)
 
-class AsyncDataCacheSpec extends FunSuite {
+class EvaDataCacheSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
   private val logger = Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing)
 
   /** A cache whose loads complete when the test completes their promises. */
   private final class Cache(retry: Boolean = true, capacity: Option[Int] = None) {
     val requests = ListBuffer.empty[(String, Promise[String])]
-    val store: AsyncDataCache[String, String] = AsyncDataCache(logger, AsyncCacheFunction { input =>
+    val store: EvaDataCache[String, String] = EvaDataCache(logger, AsyncCacheFunction { input =>
       val pending = Promise[String]()
       requests += input -> pending
       pending.future
@@ -84,7 +84,7 @@ class AsyncDataCacheSpec extends FunSuite {
   test("request registration precedes synchronous loader reentry") {
     val pending = Promise[String]()
     val reentered = Promise[Future[String]]()
-    lazy val cache: AsyncDataCache[String, String] = AsyncDataCache(logger, AsyncCacheFunction { input =>
+    lazy val cache: EvaDataCache[String, String] = EvaDataCache(logger, AsyncCacheFunction { input =>
       assertEquals(cache.getCurrentElementStatus(input), CacheElementStatus.STARTED())
       reentered.success(cache.loadAsFuture(input))
       pending.future
@@ -96,7 +96,7 @@ class AsyncDataCacheSpec extends FunSuite {
 
   test("synchronous loader errors fail the returned future and can be replaced") {
     val error = new IllegalStateException("loader threw")
-    val cache = AsyncDataCache[String, String](logger, AsyncCacheFunction(_ => throw error), retryFailedOnNextFetch = false)
+    val cache = EvaDataCache[String, String](logger, AsyncCacheFunction(_ => throw error), retryFailedOnNextFetch = false)
     cache.loadAsFuture("a").failed.flatMap { failure =>
       assert(failure eq error)
       cache.informAboutExistingFuture("a", Future.successful("replacement"))
@@ -322,7 +322,7 @@ class AsyncDataCacheSpec extends FunSuite {
 
   test("a synchronous function answers at once, computing each input once") {
     val computed = ListBuffer.empty[String]
-    val cache = AsyncDataCache[String, String](logger, SyncCacheFunction { input => computed += input; input.toUpperCase })
+    val cache = EvaDataCache[String, String](logger, SyncCacheFunction { input => computed += input; input.toUpperCase })
     assertEquals(cache.tryLoadingSync("a"), Success("A"))
     assertEquals(cache.tryLoadingSync("a"), Success("A"))
     assertEquals(computed.toList, List("a"))
@@ -334,7 +334,7 @@ class AsyncDataCacheSpec extends FunSuite {
 
   test("a synchronous function's failure is returned, kept observable and retried") {
     val attempts = ListBuffer.empty[String]
-    val cache = AsyncDataCache[String, String](logger, SyncCacheFunction { input =>
+    val cache = EvaDataCache[String, String](logger, SyncCacheFunction { input =>
       attempts += input
       if attempts.size == 1 then throw IllegalStateException("first attempt") else "second"
     })
@@ -353,6 +353,34 @@ class AsyncDataCacheSpec extends FunSuite {
     cache.requests.head._2.success("loaded")
     cache.loadAsFuture("a").map { _ =>
       assertEquals(cache.tryLoadingSync("a"), Success("loaded"))
+    }
+  }
+
+  test("loads with a context join a running load, recompute afterwards from the kept output and keep it when they fail") {
+    val results = ListBuffer.empty[(String, Option[(Int, Option[String])])]
+    val first = Promise[String]()
+    val cache = EvaDataCacheWithContext[String, (Int, Option[String]), String](logger, AsyncCacheFunctionWithContext(input => context => {
+      results += input -> context
+      context.map(_._1) match {
+        case Some(1) => first.future
+        case Some(3) => Future.failed(IllegalStateException("broken"))
+        case number => Future.successful(s"$input${number.getOrElse(0)}")
+      }
+    }))
+    def load(number: Int): Future[String] = cache.loadWithContext("a")(number -> _)
+    val running = load(1)
+    val joined = load(2)
+    first.success("one")
+    for {
+      _ <- running.zip(joined).map(outputs => assertEquals(outputs, ("one", "one")))
+      failed <- load(3).failed
+      next <- load(4)
+      reloaded <- cache.loadAsFuture("a", forceReloading = true)
+    } yield {
+      assertEquals(failed.getMessage, "broken")
+      assertEquals(next, "a4")
+      assertEquals(reloaded, "a0")
+      assertEquals(results.toList.map(_._2), List(Some(1 -> None), Some(3 -> Some("one")), Some(4 -> Some("one")), None))
     }
   }
 

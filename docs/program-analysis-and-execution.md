@@ -15,7 +15,7 @@ Programs are handled in two ways, independently of the editor language:
 - **Console runs are always dynamic:** Python runs as written, other languages as the Python their BeExpression prints;
   without a Python form `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
 - **One analysis worker per page** ([`SharedWorker.analysis`](../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/EvaEditor/worker/SharedWorker.scala)),
-  used by `ProgramAnalyzer.shared` and the flowchart gutter through `SharedWorkerCache` (an `AsyncDataCache` with a
+  used by `ProgramAnalyzer.shared` and the flowchart gutter through `SharedWorkerCache` (an `EvaDataCache` with a
   capacity); a stopped worker is replaced on the next request, and results for outdated states are ignored.
 - Specs replace `worker.js` with `LocalWorker`.
 

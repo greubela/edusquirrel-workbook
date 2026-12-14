@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor.execution
 
-import it.evadid.core.datastructures.storage.{AsyncDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.homepage.webElements.editor.code.SnapEditor.SnapJs
 import it.evadid.util.logging.derived.ConsoleLogger
 
@@ -17,7 +17,7 @@ object SnapHyperZipDefinition {
   private val OriginalInitHyperZip = "_eduCachedInitHyperZip"
 
   /** The compiled definition per Snap language code, kept unshared: only its copies are handed out. */
-  private val compiled = AsyncDataCache[String, js.Dynamic](ConsoleLogger("SnapHyperZipDefinition"),
+  private val compiled = EvaDataCache[String, js.Dynamic](ConsoleLogger("SnapHyperZipDefinition"),
     SyncCacheFunction(_ => compileWithOriginal()), capacity = Some(16))
 
   private def prototype: js.Dynamic = js.Dynamic.global.selectDynamic("SpriteMorph").selectDynamic("prototype")
