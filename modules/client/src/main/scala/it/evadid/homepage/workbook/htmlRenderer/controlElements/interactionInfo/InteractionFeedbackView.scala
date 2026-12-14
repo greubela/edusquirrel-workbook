@@ -17,6 +17,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{P
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, RecreateShapeGrader, TurtleCommandUsageGrader}
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.workbook.interactions.matching.MatchingGrader
+import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.emailSimulator.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
@@ -47,6 +48,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       .map(fullInfo.signals.textSignal).getOrElse(Val(grader.testId))
     case _: RecreateShapeGrader => fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
     case _: MatchingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MatchingEditor("GraderDescription"))
+    case _: FindLineGrader => fullInfo.signals.textSignal(InteractionEditorLabel.FindLineEditor("GraderDescription"))
     case _: MailSortingGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("SortingGraderDescription"))
     case _: MailLinkCheckGrader => fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))
     case grader: TurtleCommandUsageGrader =>

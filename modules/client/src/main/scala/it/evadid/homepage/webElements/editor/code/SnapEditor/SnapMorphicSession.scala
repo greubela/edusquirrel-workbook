@@ -21,6 +21,14 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   override def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit =
     if !resources.now().cyclesRunning then SnapPreviewRenderer.render(xml, canvas, config, humanLanguage.now())
 
+  /** Render `xml`'s blocks into `canvas` with the places of its numbered blocks ([[SnapPreviewRenderer.renderBlocks]]);
+    * none while the session's own world runs.
+    */
+  def renderBlocksInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig, numberIn: String => Option[Int],
+      withoutNumber: String => String): Vector[SnapBlockRegion] =
+    if resources.now().cyclesRunning then Vector.empty
+    else SnapPreviewRenderer.renderBlocks(xml, canvas, config, humanLanguage.now(), numberIn, withoutNumber)
+
   override def removeAllLibraries(includeDefaultLibraries: Boolean): Unit = palette.removeAllLibraries(includeDefaultLibraries)
 
 

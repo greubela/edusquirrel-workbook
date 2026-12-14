@@ -23,6 +23,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.codeTaskTogg
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.reorderExercise.HtmlReorderInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.{HtmlLikertScaleRenderer, HtmlMatchingInteractionRenderer}
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine.HtmlFindLineRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingExercise.HtmlSortingInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.sortingReasonExercise.HtmlSortingReasonInteractionRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRecreateShapeRendererLegacy}
@@ -156,6 +158,7 @@ object HtmlRenderFactory {
       case s: SqlCommandExercise => HtmlSqlCommandExerciseRenderer.renderWorkbookElement(fullInfo, s)
       case p: ProgrammingExercise => HtmlProgrammingExerciseRenderer.renderWorkbookElement(fullInfo, p)
       case s: SortListExercise => HtmlSortListExerciseRenderer.renderWorkbookElement(fullInfo, s)
+      case f: FindLineProgrammingExercise => HtmlFindLineRenderer.renderWorkbookElement(fullInfo, f)
       case other => createPlaceholderElement(fullInfo, other, "HtmlRenderFactory::renderWorkbookElement cannot yet render objects of type '" + other.getClass.getName + "'!")
     }
   }

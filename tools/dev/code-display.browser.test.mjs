@@ -17,8 +17,9 @@ let browser, page;
 const errors = [];
 const human = flag => page.locator(`.select-language-line > div:has(.flag-fill-${flag})`);
 const tab = (scope, name) => scope.getByRole('tab', {name, exact:true});
-// The last turtle preview of the first block, further down the page.
-const later = () => page.locator('.workbook-body .code-view').filter({has:tab(page, 'Snap!')}).last();
+// The last turtle preview of the first block, further down the page: an exercise's program, not the program of a
+// find-line exercise, whose statements are chosen by clicking.
+const later = () => page.locator('.workbook-body .code-view:not(.find-line-program .code-view)').filter({has:tab(page, 'Snap!')}).last();
 
 before(async () => {
   browser = await chromium.launch({chromiumSandbox:true, executablePath:process.env.CHROMIUM_PATH || chromium.executablePath()});

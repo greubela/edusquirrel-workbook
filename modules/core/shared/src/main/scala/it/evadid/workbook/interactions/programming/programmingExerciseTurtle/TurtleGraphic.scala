@@ -142,6 +142,20 @@ object TurtleGraphic {
     (traced.movements.toList, traced.angles.toList, traced.labels.toList)
   }
 
+  /** For each line `program` draws, in the order of [[TurtleGraphic.renderLines]], the index of the command that drew
+    * it: the lines of an arc or a dot all belong to its one command.
+    */
+  def lineCommands(program: Seq[TurtleCommand[Double]]): Vector[Int] = {
+    // Commands append movements or, clearing, remove all of them.
+    val (traced, owners) = program.iterator.zipWithIndex.foldLeft((TraceState(), Vector.empty[Int])) {
+      case ((state, owners), (command, index)) =>
+        val next = state.execute(command)
+        val kept = owners.take(next.movements.size)
+        (next, kept ++ Vector.fill(next.movements.size - kept.size)(index))
+    }
+    traced.movements.zip(owners).collect { case (movement, owner) if !movement.jump => owner }
+  }
+
   /** Whether every surviving pen stroke was drawn during a selected call. */
   def drawnOnlyWithin(program: Seq[TurtleCommand[Double]], ranges: Seq[(Int, Int)]): Boolean = {
     val selected = scala.collection.immutable.BitSet.fromSpecific(ranges.iterator.flatMap((start, end) => start until end))

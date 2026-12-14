@@ -20,6 +20,7 @@ import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.emailSimulator.MailboxInteraction
@@ -164,6 +165,7 @@ object WorkbookElementFactory {
     "SqlCommandExercise" -> SqlCommandExercise.factory,
     "ProgrammingExercise" -> ProgrammingExercise.factory,
     "SortListExercise" -> SortListExercise.factory,
+    "FindLineProgrammingExercise" -> FindLineProgrammingExercise.factory,
     //  "FileBasedImageElement" -> ImageElement.FileBasedImageElement.factory,
     "LanguageMapBasedWorkbookImageElement" -> LanguageMapBasedWorkbookImageElement.factory
   )

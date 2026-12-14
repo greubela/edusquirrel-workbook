@@ -8,10 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.editor.code.EvaEditor.EvaEditorTab
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode}
-import it.evadid.util.logging.Logger
-import it.evadid.util.logging.derived.PrintToStdLogger
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
@@ -24,7 +21,6 @@ import scala.scalajs.js.timers.setTimeout
 
 /** The Python editor: one native CodeMirror instance bound to the central answer, with a plain-text fallback. */
 class PythonEditorSpec extends EditorDomSuite {
-  private val logger = Logger.withNameAndPrefixes(Some("PythonEditorSpec"), PrintToStdLogger.printNothing)
 
   /** A native editor double recording what the Scala side asks of it. */
   private final class NativeEditor(val config: CodeMirror.EditorConfig) {
@@ -53,7 +49,7 @@ class PythonEditorSpec extends EditorDomSuite {
   }
 
   private final class Fixture(source: String, sameSource: (String, String) => Boolean = _ == _,
-      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil), runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil)) {
+      diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil), runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil), shown: Boolean = false) {
     val text = Var(source)
     val created = Var(Vector.empty[NativeEditor])
     val ready = Var(Option.empty[Promise[CodeMirror.CodeMirrorHandle]])
@@ -64,8 +60,8 @@ class PythonEditorSpec extends EditorDomSuite {
       ready.set(Some(promise))
       promise.future.map(_ => native.handle)
     }
-    val editor = CodeMirrorEditor(logger, text, Python, Var(CodeMirrorEditorConfig.Default), diagnostics = diagnostics,
-      createEditor = create, loadingLabel = Val("loading"), sameSource = sameSource, runFlags = runFlags)
+    val editor = CodeMirrorEditor(if shown then CodeMirrorEditor.Content.Shown(text.signal) else CodeMirrorEditor.Content.Edited(text, Val("loading")), Python, diagnostics = diagnostics,
+      createEditor = create, sameSource = sameSource, runFlags = runFlags)
     val close = mount(editor.getDomElement())
     def native: NativeEditor = created.now().last
     def loadNative(): Unit = ready.now().get.trySuccess(native.handle)
@@ -236,6 +232,18 @@ class PythonEditorSpec extends EditorDomSuite {
         assert(mounted.native.destroyed.now())
         mounted.native.type_("after unmount")
         assertEquals(mounted.text.now(), "b = 1")
+      }
+    }
+  }
+
+  test("code only shown follows its signal in a native editor that never becomes editable") {
+    val fixture = Fixture("x = 1", shown = true)
+    def plain = dom.document.querySelector(".code-mirror-display__fallback")
+    finish(fixture.close) {
+      until(fixture.created.now().nonEmpty).map(_ => fixture.loadNative()).flatMap(_ => until(hidden(plain))).map { _ =>
+        fixture.text.set("x = 2")
+        assertEquals(fixture.native.doc.now(), "x = 2")
+        assert(fixture.native.readOnly.now().forall(identity), "the reader cannot change shown code")
       }
     }
   }

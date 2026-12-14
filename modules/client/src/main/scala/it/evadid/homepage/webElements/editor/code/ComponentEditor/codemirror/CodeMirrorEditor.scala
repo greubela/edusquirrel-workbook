@@ -6,33 +6,39 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.facades.CodeMirror
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
+import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
-import it.evadid.homepage.webElements.editor.abstractions.SimpleWebEditor
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramRunState
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
-import it.evadid.util.logging.Logger
 import it.evadid.vm.analysis.SourceWarning
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.code.errors.ProgrammingConversionError
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
 import it.evadid.vm.conversion.views.CodeCompletion
 import it.evadid.vm.editing.commits.SourceDiff
 import org.scalajs.dom
 import scala.scalajs.js
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
+/** Choosing a statement of the shown code by pointer: the statement covering the hovered line is marked, a click on it
+  * chooses it. `statementOn` gives the statement a line belongs to, `chosen` the first line of the chosen statement;
+  * `choose` receives that first line. Nothing is chosen while `locked`.
+  */
+final case class StatementPicking(statementOn: Signal[Int => Option[SourceSpan]], chosen: Signal[Option[Int]],
+    choose: Int => Unit, locked: Signal[Boolean])
+
+/** CodeMirror showing `content` highlighted as `language`: an answer the reader edits or code only shown
+  * ([[CodeMirrorEditor.Content]]). The native editor follows the text and the overlays below and is released on unmount.
+  */
 case class CodeMirrorEditor(
-    logger: Logger,
-    underlyingVar: Var[String],
+    content: CodeMirrorEditor.Content,
     language: ProgrammingLanguage,
-    config: Var[CodeMirrorEditorConfig],
-    loadingLabel: Signal[String],
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     createEditor: EditorConfig => scala.concurrent.Future[CodeMirrorHandle] = settings => CodeMirror.editor(settings).createInstance(),
     firstLineNumber: Signal[Int] = Val(1),
     /** Equivalent documents leave the user's text, including formatting the state cannot represent, untouched. */
     sameSource: (String, String) => Boolean = _ == _,
-    /** The flowchart gutter of each language, shown when the configuration enables it. */
+    /** The flowchart gutter of each language, shown when an edited answer's configuration enables it. */
     flowchartSource: ProgrammingLanguage => Option[CodeMirrorFlowchartSource] = CodeMirrorFlowchartSource.forLanguage,
     /** The libraries the edited program depends on, which the flowchart gutter reads it with. */
     dependencies: Signal[Set[BeDependency]] = Val(Set.empty),
@@ -53,11 +59,24 @@ case class CodeMirrorEditor(
       */
     definitions: Signal[String => Boolean] = Val(_ => false),
     /** The members offered at an offset of the editor's text after a receiver and a dot ([[EditorConfig.completions]]). */
-    completions: Option[(String, Int) => scala.concurrent.Future[Seq[CodeCompletion]]] = None
-) extends SimpleWebEditor[String, CodeMirrorEditorConfig] with CodeEditorClicks {
+    completions: Option[(String, Int) => scala.concurrent.Future[Seq[CodeCompletion]]] = None,
+    /** Statements chosen by clicking their lines. */
+    picking: Option[StatementPicking] = None
+) extends HtmlAppElement with CodeEditorClicks {
   import CodeMirrorEditor.*
 
   private val handle = Var(Option.empty[CodeMirrorHandle])
+
+  /** The answer typed text is written to: none for code only shown, which nothing writes. */
+  private val answer: Option[Var[String]] = content match {
+    case Content.Edited(answer, _, _) => Some(answer)
+    case Content.Shown(_) => None
+  }
+
+  private val shownText: Signal[String] = content match {
+    case Content.Edited(answer, _, _) => answer.signal
+    case Content.Shown(code) => code
+  }
 
   private val flagClicks = new EventBus[StructurePath]
   override val mainRuns: EventStream[StructurePath] = flagClicks.events
@@ -80,28 +99,79 @@ case class CodeMirrorEditor(
       .map(found => Link(found.from.asInstanceOf[Int], found.to.asInstanceOf[Int], found.name.asInstanceOf[String]))
       .filter(link => leads(link.name))
 
+  /** The line under the pointer, while it is over the code. */
+  private val hoveredLine = Var(Option.empty[Int])
+
+  private def lineAt(event: dom.MouseEvent): Option[Int] = handle.now().flatMap(_.lineAt(event.clientX, event.clientY).toOption)
+
+  private def pickingModifiers(picking: StatementPicking): Seq[Modifier[HtmlElement]] = Seq(
+    cls("code-mirror-display--picking") <-- picking.locked.map(!_),
+    onMouseMove --> (event => hoveredLine.set(lineAt(event))),
+    onMouseLeave --> (_ => hoveredLine.set(None)),
+    onClick.compose(_.withCurrentValueOf(picking.statementOn, picking.locked)) --> { (event, statementOn, locked) =>
+      if !locked then lineAt(event).flatMap(statementOn).foreach(span => picking.choose(span.startLine))
+    })
+
+  /** The hovered and chosen statements on their whole lines, as [[CodeMirrorHandle.setStatementMarks]] takes them; none
+    * without picking.
+    */
+  private val statementMarks: Signal[Option[js.Array[js.Object]]] = picking.fold(Val(None)) { picking =>
+    picking.statementOn.combineWith(picking.chosen, hoveredLine.signal, picking.locked).map { (statementOn, chosen, hovered, locked) =>
+      def mark(span: SourceSpan, kind: String): js.Object = js.Dynamic.literal(startLine = span.startLine, endLine = span.endLine, kind = kind)
+      val chosenMark = chosen.flatMap(statementOn).filter(span => chosen.contains(span.startLine)).map(mark(_, "chosen"))
+      val hoveredMark = hovered.filterNot(_ => locked).flatMap(statementOn).map(mark(_, "hovered"))
+      Some(js.Array((hoveredMark.toSeq ++ chosenMark.toSeq)*))
+    }
+  }
+
   /** The cursor's document offset while the editor has focus. */
   def focusedCursor: Option[Int] = handle.now().filter(_.hasFocus()).map(_.cursor())
   private val loadFailed = Var(false)
-  private val flowchart = flowchartSource(language)
 
-  /** Typed text not yet in `underlyingVar`: the answer (history, sync, grading) follows after a typing pause,
-    * on blur or on unmount, so these reactions never delay a keystroke.
+  /** Typed text not yet in the answer: the answer (history, sync, grading) follows after a typing pause, on blur or on
+    * unmount, so these reactions never delay a keystroke.
     */
   private val unwrittenText = Var(Option.empty[String])
 
   private def writeTypedText(): Unit = unwrittenText.now().foreach { typed =>
     unwrittenText.set(None)
-    if !sameSource(underlyingVar.now(), typed) then underlyingVar.set(typed)
+    answer.foreach(target => if !sameSource(target.now(), typed) then target.set(typed))
   }
 
-  override def getDomElement(): L.Element = div(
-    cls := "code-mirror-editor-host",
-    onBlur.useCapture --> (_ => writeTypedText()),
-    // Before the structure editor commits on Ctrl+S or formats on Ctrl+Shift+I, which reach it after this element.
-    onKeyDown.filter(event => isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
-    documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
-    // The native gutter renders the flags; their clicks reach this host. A disabled flag runs nothing.
+  override def getDomElement(): L.Element = content match {
+    case Content.Edited(answer, loadingLabel, config) => div(
+      cls := "code-mirror-editor-host",
+      onBlur.useCapture --> (_ => writeTypedText()),
+      // Before the structure editor commits on Ctrl+S or formats on Ctrl+Shift+I, which reach it after this element.
+      onKeyDown.filter(event => isSaveShortcut(event) || isFormatShortcut(event)) --> (_ => writeTypedText()),
+      documentEvents(_.onVisibilityChange).filter(_ => dom.document.hidden) --> (_ => writeTypedText()),
+      child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
+        val flowchart = flowchartSource(language).filter(_ => showFlowchart)
+        nativeEditor(flowchart,
+          Option.when(flowchart.nonEmpty)(cls := "code-mirror-editor-flowchart"),
+          styleAttr <-- config.signal.map(_.editorFont).map(font =>
+            s"--code-font-family: '${font.name}', 'Fira Code', 'JetBrains Mono', monospace; --code-font-size: ${font.sizeInPx}px;"),
+          p(cls := "code-mirror-editor__loading", role := "status",
+            hidden <-- handle.signal.combineWith(loadFailed.signal).map((ready, failed) => ready.nonEmpty || failed),
+            child.text <-- loadingLabel),
+          // Read-only while the native editor loads, so nothing is typed that the native editor then replaces; editable
+          // once loading failed.
+          textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty), readOnly <-- loadFailed.signal.map(!_),
+            inContext(fallback => answer.signal --> (value => if !sameSource(fallback.ref.value, value) then fallback.ref.value = value)),
+            onInput.mapToValue --> (typed => if !sameSource(answer.now(), typed) then answer.set(typed))))
+      })
+    case Content.Shown(code) => div(
+      cls := "code-mirror-display",
+      pre(cls := "code-mirror-display__fallback", hidden <-- handle.signal.map(_.nonEmpty), child.text <-- code),
+      nativeEditor(None))
+  }
+
+  /** The element the native editor is created in, with `modifiers` and the gutter charting `flowchart`. */
+  private def nativeEditor(flowchart: Option[CodeMirrorFlowchartSource], modifiers: Modifier[HtmlElement]*): HtmlElement = div(
+    cls := "code-editor code-mirror-editor",
+    modifiers,
+    picking.toSeq.flatMap(pickingModifiers),
+    // The native gutter renders the flags; their clicks reach this element. A disabled flag runs nothing.
     onClick.compose(_.map(flagLine).collect { case Some(line) => line }.withCurrentValueOf(runFlags)) -->
       ((line, flags) => flags.find(_.line == line).filter(_.run.runnable).foreach(flag => flagClicks.emit(flag.main))),
     // Ctrl/Cmd+click on a name leading to a definition reports it instead of placing a cursor.
@@ -115,69 +185,59 @@ case class CodeMirrorEditor(
       event.stopPropagation()
       linkClicks.emit(link.name)
     },
-    child <-- config.signal.map(_.showFlowchartGutter).distinct.map { showFlowchart =>
-      div(
-        cls := ("code-editor code-mirror-editor" + (if showFlowchart && flowchart.nonEmpty then " code-mirror-editor-flowchart" else "")),
-        styleAttr <-- config.signal.map(_.editorFont).map(font =>
-          s"--code-font-family: '${font.name}', 'Fira Code', 'JetBrains Mono', monospace; --code-font-size: ${font.sizeInPx}px;"),
-        p(cls := "code-mirror-editor__loading", role := "status",
-          hidden <-- handle.signal.combineWith(loadFailed.signal).map((ready, failed) => ready.nonEmpty || failed),
-          child.text <-- loadingLabel),
-        // Read-only while the native editor loads, so nothing is typed that the native editor then replaces; editable
-        // once loading failed.
-        textArea(cls := "code-mirror-editor__fallback", hidden <-- handle.signal.map(_.nonEmpty), readOnly <-- loadFailed.signal.map(!_),
-          inContext(fallback => underlyingVar.signal --> (answer => if !sameSource(fallback.ref.value, answer) then fallback.ref.value = answer)),
-          onInput.mapToValue --> (typed => if !sameSource(underlyingVar.now(), typed) then underlyingVar.set(typed))),
-        onMountCallback { ctx =>
-          loadFailed.set(false)
-          val lifetime = new Subscription(ctx.owner, () => ())
-          val lineNumbers = firstLineNumber.map(value => math.max(1, value)).distinct.observe(using ctx.owner)
-          val libraries = dependencies.observe(using ctx.owner)
-          CodeMirror.inBackground(()).foreach { _ =>
-            if !lifetime.isKilled && ctx.thisNode.ref.isConnected then {
-              val analysis = flowchart.filter(_ => showFlowchart)
-              // The callback is required by the native CodeMirror API; Scala consumers observe the Var.
-              val created = createEditor(EditorConfig(ctx.thisNode.ref, underlyingVar.now(),
-                value => if !lifetime.isKilled then
-                  unwrittenText.set(Some(value)),
-                languageToJs(language), analysis.map(current => (source, heights) =>
-                  current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
-                firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions))
-              created.foreach { native =>
-                if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
-                else {
-                  unwrittenText.signal.changes.collect { case Some(_) => () }.debounce(typingWriteDelayMillis)
-                    .foreach(_ => writeTypedText())(using ctx.owner)
-                  new Subscription(ctx.owner, () => {
-                    writeTypedText()
-                    native.destroy()
-                    handle.update(_.filterNot(_ == native))
-                  })
-                  underlyingVar.signal.foreach(value => if !sameSource(native.getDoc(), value) then {
-                    unwrittenText.set(None)
-                    native.setDoc(value)
-                  })(using ctx.owner)
-                  // Bound and synced with the answer: the native editor becomes the handle, and only the handle is editable.
-                  handle.set(Some(native))
-                  handle.signal.map(_.contains(native)).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
-                  diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
-                  changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
-                  lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
-                    js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object])*)))(using ctx.owner)
-                  lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote)*)))(using ctx.owner)
-                  runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
-                  lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
-                  caret.signal.foreach(_.foreach { offset =>
-                    caret.set(None)
-                    native.placeCursor(offset)
-                  })(using ctx.owner)
+    onMountCallback { ctx =>
+      loadFailed.set(false)
+      val lifetime = new Subscription(ctx.owner, () => ())
+      val text = shownText.observe(using ctx.owner)
+      val lineNumbers = firstLineNumber.map(value => math.max(1, value)).distinct.observe(using ctx.owner)
+      val libraries = dependencies.observe(using ctx.owner)
+      CodeMirror.inBackground(()).foreach { _ =>
+        if !lifetime.isKilled && ctx.thisNode.ref.isConnected then {
+          // The callback is required by the native CodeMirror API; Scala consumers observe the Var.
+          val created = createEditor(EditorConfig(ctx.thisNode.ref, text.now(),
+            value => if !lifetime.isKilled then
+              unwrittenText.set(Some(value)),
+            languageToJs(language), flowchart.map(current => (source, heights) =>
+              current.chart(source, libraries.now()).map(CodeMirrorFlowchartGutter.render(_, heights))),
+            firstLineNumber = lineNumbers.now(), readOnly = true, completions = completions))
+          created.foreach { native =>
+            if lifetime.isKilled || !ctx.thisNode.ref.isConnected then native.destroy()
+            else {
+              unwrittenText.signal.changes.collect { case Some(_) => () }.debounce(typingWriteDelayMillis)
+                .foreach(_ => writeTypedText())(using ctx.owner)
+              new Subscription(ctx.owner, () => {
+                writeTypedText()
+                native.destroy()
+                handle.update(_.filterNot(_ == native))
+              })
+              // Marks after the text they belong to: a new text removes the marks of the previous one.
+              text.combineWith(statementMarks).foreach { (value, marks) =>
+                if !sameSource(native.getDoc(), value) then {
+                  unwrittenText.set(None)
+                  native.setDoc(value)
                 }
-              }
-              created.failed.foreach(_ => if !lifetime.isKilled then loadFailed.set(true))
+                marks.foreach(native.setStatementMarks)
+              }(using ctx.owner)
+              // Bound and synced with the text: the native editor becomes the handle, and only the handle of an answer is
+              // editable.
+              handle.set(Some(native))
+              handle.signal.map(_.contains(native) && answer.nonEmpty).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
+              diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+              changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+              lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
+                js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object])*)))(using ctx.owner)
+              lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote)*)))(using ctx.owner)
+              runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+              lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
+              caret.signal.foreach(_.foreach { offset =>
+                caret.set(None)
+                native.placeCursor(offset)
+              })(using ctx.owner)
             }
           }
+          created.failed.foreach(_ => if !lifetime.isKilled then loadFailed.set(true))
         }
-      )
+      }
     }
   )
 }
@@ -194,8 +254,16 @@ object CodeMirrorEditor {
 
   def languageToJs(language: ProgrammingLanguage): String = language.asJsLanguage.getOrElse("python")
 
-  def apply(logger: Logger, state: Var[String], language: ProgrammingLanguage, loadingLabel: Signal[String]): CodeMirrorEditor =
-    CodeMirrorEditor(logger, state, language, Var(CodeMirrorEditorConfig.Default), loadingLabel)
+  /** What the editor shows, and whether the reader changes it. */
+  enum Content {
+    /** The answer the reader edits, in `config`'s font and flowchart gutter: typed text reaches it after a typing pause,
+      * on blur, before Ctrl+S or Ctrl+Shift+I, when the page is hidden and on unmount. `loadingLabel` stands above a
+      * read-only copy until the native editor has loaded; if loading fails, the copy is edited instead.
+      */
+    case Edited(answer: Var[String], loadingLabel: Signal[String], config: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default))
+    /** `code` shown read-only and never written, as plain text until the native editor has loaded. */
+    case Shown(code: Signal[String])
+  }
 
   /** A located warning of the program analysis, with `message` as its explanation. */
   def mark(warning: SourceWarning, message: String): Diagnostic =

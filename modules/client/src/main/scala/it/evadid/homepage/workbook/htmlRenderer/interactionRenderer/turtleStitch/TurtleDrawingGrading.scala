@@ -72,6 +72,16 @@ object TurtleDrawingGrading {
       texts = drawing.graphic.renderLabels)
   }
 
+  /** `target`'s drawn lines ([[TurtleGraphic.renderLines]], pen-up travel left out) with line `index` standing out, e.g.
+    * the line whose statement a reader looks for.
+    */
+  def highlightedLineScene(target: TurtleGraphic, index: Int): Scene = {
+    val drawing = checkedDrawing(target)
+    Scene(drawing.graphic.renderLines.zipWithIndex.map((line, lineIndex) =>
+      RenderedLine(line.start, line.end, if lineIndex == index then LineResult.Current else LineResult.Neutral, jump = false)).toList,
+      Nil, texts = drawing.graphic.renderLabels)
+  }
+
   def drawingScene(commands: Seq[TurtleCommand[Double]]): Scene = drawingScene(checkedDrawing(TurtleGraphic(commands)))
 
   private def drawingScene(drawing: Drawing): Scene = {

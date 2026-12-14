@@ -184,8 +184,8 @@ abstract class FragmentCodeEditor[I](
   private def localized(printed: Signal[Seq[CodeMirrorEditor.Diagnostic]]): Signal[Seq[CodeMirrorEditor.Diagnostic]] =
     inFragment(printed)((source, range, all) => all.flatMap(range.localize(source, _)))
 
-  private lazy val editor = CodeMirrorEditor(logger, local, language = sources.language, config = editorConfig,
-    loadingLabel = loadingLabel, caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
+  private lazy val editor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(local, loadingLabel, editorConfig), sources.language,
+    caret = caret, dependencies = state.signal.map(_.availableDependencies).distinct,
     diagnostics = localized(overlays.diagnostics),
     firstLineNumber = state.signal.combineWith(fragment.signal)
       .map((source, current) => current.flatMap(_.range).fold(1)(_.firstLineNumber(source))).distinct,
