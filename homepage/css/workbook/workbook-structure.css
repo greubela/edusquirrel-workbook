@@ -259,7 +259,7 @@ dialog {
     overflow-wrap: anywhere;
 }
 
-/* AtomarLineRendering.editorCard: the preview, then the button opening the editor and further actions. */
+/* AtomarLineRendering.editorCard: the preview, then the button opening the editor. */
 .editor-card {
     display: flex;
     flex-direction: column;
@@ -270,18 +270,23 @@ dialog {
 
 .editor-card__actions {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     justify-content: center;
+}
+
+/* ProgrammingExerciseLine's actions card: opening the editor, project upload and download, one below the other. */
+.editor-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: var(--space-sm);
 }
 
-/* Further actions (a programming exercise's project upload and download): icon beside the text, shaped like the
-   button opening the editor. */
-.editor-card__actions button {
+.editor-actions button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-sm);
+    width: 100%;
     border-radius: var(--space-md);
 }
 

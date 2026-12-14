@@ -12,9 +12,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 /** The one rendering of programming exercises; renderers supply only what differs: Eva's configuration (languages
   * and Snap palette), the task text and their extra cards.
   *
-  * The overview line starts with the program card ([[AtomarLineRendering.editorCard]]): the answer in the configured
-  * languages ([[CodeView.selectedProgram]]) above the button that opens the fullscreen editor and the project upload and
-  * download of Eva's console ([[EditorProgramOutputSideTab.transfers]]); `overviewCards` follow. Eva shows
+  * The overview line starts with the actions card: the button that opens the fullscreen editor and the project upload and
+  * download of Eva's console ([[EditorProgramOutputSideTab.transfers]]). The program card follows with the answer in the
+  * configured languages ([[CodeView.selectedProgram]]), then the `overviewCards` (such as the turtle preview). Eva shows
   * the answer beside the [[GradingSidePanel]]: the task, the `sideCards` and the feedback. The editor and its side
   * cards are created on opening, so they start from the current answer and are released when fullscreen closes.
   */
@@ -22,8 +22,8 @@ object ProgrammingExerciseLine {
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
       sideCards: () => Seq[ElementCard] = () => Nil)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
-    AtomarLineRendering.cardLine(fullInfo, exercise, programCard(fullInfo, exercise, answer, config,
-      () => editor(fullInfo, exercise, answer, config, task, sideCards())) +: overviewCards)
+    AtomarLineRendering.cardLine(fullInfo, exercise, actionsCard(fullInfo, exercise, answer, config,
+      () => editor(fullInfo, exercise, answer, config, task, sideCards())) +: programCard(fullInfo, answer, config) +: overviewCards)
 
   /** Eva on `answer` beside the grading side panel with `task` and `sideCards`. */
   def editor[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
@@ -32,11 +32,16 @@ object ProgrammingExerciseLine {
       GradingSidePanel(fullInfo, exercise, task.map(WorkbookEvaEditor.instruction(exercise.elementId, _)),
         fullInfo.reporters.reportersFor(exercise).grading, sideCards))
 
-  /** The answer in `config`'s languages, above the button opening `editor` and the project upload and download. */
-  private def programCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
+  /** The button opening `editor`, then the project upload and download of `answer` that `config` offers. */
+  private def actionsCard[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): ElementCard =
-    AtomarLineRendering.editorCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
+    ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Actions"), div(cls := "editor-actions",
+      AtomarLineRendering.openEditorButton(fullInfo, editor),
+      EditorProgramOutputSideTab.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise), Val(config))))
+
+  /** The answer in `config`'s languages. */
+  private def programCard(fullInfo: FullInfo, answer: Var[ProgrammingState], config: EvaEditorConfig): ElementCard =
+    ElementCard(fullInfo, InteractionEditorLabel.ProgrammingEditor("Canvas"),
       CodeView.selectedProgram(answer.signal, fullInfo.homepage.programmingLanguage, Val(config.enabledLanguages),
-        fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig), editor,
-      EditorProgramOutputSideTab.transfers(answer, WorkbookEvaEditor.environment(fullInfo, exercise)))
+        fullInfo.signals.textSignal(CodeView.tabsLabel), fullInfo.signals.currentLanguage, config.snapConfig))
 }

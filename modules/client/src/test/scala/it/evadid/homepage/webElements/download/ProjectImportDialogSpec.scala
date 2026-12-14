@@ -127,11 +127,12 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     }.andThen(_ => close())
   }
 
-  test("the upload below a programming exercise's preview imports into the exercise's answer") {
+  test("the upload beside a programming exercise's preview imports into the exercise's answer, unless the exercise bans it") {
     val config = ProgrammingEditorConfig.allLibraries
     val exercise = ProgrammingExercise("preview-upload", ProgrammingState.fromRaw("print(1)\n", Python, config.allowedDependencies.toSet),
       config, ProgrammingGraders())
-    val section = WorkbookSection("ui-section", WorkbookSectionMetadata(LanguageMapContentId("ui/section")), Seq(exercise))
+    val banned = exercise.copy(elementId = "preview-upload-banned", editorConfig = config.copy(projectUpload = false))
+    val section = WorkbookSection("ui-section", WorkbookSectionMetadata(LanguageMapContentId("ui/section")), Seq(exercise, banned))
     val workbook = Workbook("ui/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(English))), Seq(section))
     // Open while the import's Future runs: the answer belongs to the open workbook.
@@ -144,6 +145,10 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       confirm.click()
       val imported = pageInfo.interactions.currentValue(exercise).asInstanceOf[ProgrammingStateTextBased]
       assert(imported.moduleTexts.head.contains("forward(100)"), imported.moduleTexts.head)
+      val line = HtmlProgrammingExerciseRenderer.renderAppElement(pageInfo, banned).getDomElement()
+      val closeBanned = mount(line)
+      try assertEquals(line.ref.querySelector(s"button[title$$='$upload']"), null, "a banned upload is not offered")
+      finally closeBanned()
     }.andThen { _ =>
       close()
       pageInfo.workbookNavigationControl.changeWorkbook(None)

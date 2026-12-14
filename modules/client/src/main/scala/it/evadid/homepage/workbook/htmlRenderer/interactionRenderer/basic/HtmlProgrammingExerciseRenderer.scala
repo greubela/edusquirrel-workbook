@@ -42,7 +42,8 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
 
   private def config(element: ProgrammingExercise): EvaEditorConfig =
     EvaEditorConfig(enabledLanguages = element.editorConfig.allowedLanguages,
-      snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig))
+      snapConfig = SnapCodeEditorConfig.forProgramming(element.editorConfig), projectUpload = element.editorConfig.projectUpload,
+      projectDownload = element.editorConfig.projectDownload)
 
   private def shapeCards(fullInfo: FullInfo, element: ProgrammingExercise, answer: Var[ProgrammingState]): Seq[ElementCard] =
     element.gradingElements.collect { case grader: RecreateShapeGrader =>

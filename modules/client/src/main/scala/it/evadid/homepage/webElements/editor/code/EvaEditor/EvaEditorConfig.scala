@@ -15,7 +15,10 @@ import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig
 case class EvaEditorConfig(
                             enabledLanguages: Seq[ProgrammingLanguage] = List(SnapLanguage, Python, Java, EvaLanguage),
                             snapConfig: SnapCodeEditorConfig = SnapCodeEditorConfig.PythonCompatibleTesting,
-                            fractionalConfig: FractionalCodeEditorConfig = FractionalCodeEditorConfig.Default
+                            fractionalConfig: FractionalCodeEditorConfig = FractionalCodeEditorConfig.Default,
+                            /** Whether the project upload and download are offered ([[EditorProgramOutputSideTab.transfers]]). */
+                            projectUpload: Boolean = true,
+                            projectDownload: Boolean = true
                           ) extends WebEditorConfig {
 
   override protected def additionalCssClasses: List[String] = List()

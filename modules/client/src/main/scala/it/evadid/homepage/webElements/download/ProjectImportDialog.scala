@@ -108,7 +108,7 @@ object ProjectImportDialog {
             Option(event.dataTransfer).flatMap(transfer => Option(transfer.files)).filter(_.length > 0).foreach(files => choose(files(0)))
           },
           input(typ := "file", aria.label <-- labels.fileHeading,
-            accept := ".java,.jsh,.py,.xml,.evacode,.zip,.evajava,.evapy,.evasnap",
+            accept := ".java,.jsh,.py,.xml,.evacode,.zip,.tar.gz,.tgz,.evajava,.evapy,.evasnap",
             onChange --> { event =>
               val files = event.target.asInstanceOf[dom.html.Input].files
               if files.length > 0 then choose(files(0))
