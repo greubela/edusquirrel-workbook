@@ -161,7 +161,21 @@ object GdpDeployedData {
 
   // Deployed answers saved their libraries as `usesDependencies`, which no current schema has.
   private def payload(json: ujson.Value): Option[Payload] =
-    Option.when(json.objOpt.flatMap(_.get("value")).flatMap(_.objOpt).exists(_.contains("usesDependencies")))(read[Payload](json))
+    Option.when(json.objOpt.flatMap(_.get("value")).flatMap(_.objOpt).exists(_.contains("usesDependencies")))(
+      read[Payload](withoutWithdrawnLibraries(json)))
+
+  /** Libraries the deployed version saved that current programs no longer have: `IeeeDivide`, the helper class its
+    * Java divided decimals with, which Java now writes as a plain operator. Answers are read without them; their text
+    * does not name them, and the fingerprint does not hash the libraries.
+    */
+  private val withdrawnLibraries = Set("IeeeDivide")
+
+  private def withoutWithdrawnLibraries(json: ujson.Value): ujson.Value = {
+    def updated(value: ujson.Value, key: String)(change: ujson.Value => ujson.Value): ujson.Value =
+      value.objOpt.fold(value)(fields => ujson.Obj.from(fields.map((name, field) => name -> (if name == key then change(field) else field))))
+    updated(json, "value")(updated(_, "usesDependencies")(libraries =>
+      libraries.arrOpt.fold(libraries)(names => ujson.Arr.from(names.filterNot(_.strOpt.exists(withdrawnLibraries))))))
+  }
   private def deployed(json: ujson.Value): Option[DeployedAnswer] = payload(json).map(found =>
     DeployedAnswer(found.source, found.dependencies, deployedKey(ujson.Str(found.fingerprint)).fingerprint))
 
