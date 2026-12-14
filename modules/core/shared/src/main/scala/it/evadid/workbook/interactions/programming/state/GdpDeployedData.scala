@@ -39,27 +39,12 @@ import scala.concurrent.ExecutionContext
   * program's start ([[annotation]]). Answers of other formats keep the reference that version's feedback uses
   * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]). A message
   * names its author by JSON text inside a string ([[chatParticipant]]). A session file is continued in the current
-  * definition of its workbook ([[session]]). Requested as well: programs later builds wrote with libraries withdrawn
-  * since are held the same way ([[withUnknownLibraries]]).
+  * definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
   /** A deployed answer `json` held as a pseudo state; `None` for any other JSON. */
   def programmingState(json: ujson.Value): Option[ProgrammingState] =
-    deployed(json).orElse(turtleStitchProject(json)).orElse(withUnknownLibraries(json)).map(answer => PseudoProgrammingState.of(answer))
-
-  /** A program in a current schema that cannot be read because it names libraries the registry no longer holds, as
-    * builds after the deployed one wrote (`WorkbookMath`, `IeeeDivide`, `SignedRemainder`): read without them, its text
-    * (a Snap project's XML) is held with the libraries still known, under the key of its JSON, which its feedback
-    * references. `None` for any other JSON.
-    */
-  private def withUnknownLibraries(json: ujson.Value): Option[DeployedAnswer] = {
-    val known = updated(json, "value")(value =>
-      updated(updated(value, "dependencies")(knownLibraries), "metaInformation")(updated(_, "availableDependencies")(knownLibraries)))
-    Option.when(known != json)(scala.util.Try(read[ProgrammingState](known)).toOption.collect {
-      case text: ProgrammingStateTextBased => ConvertibleToProgrammingState.LegacySource.Text(text.toString, text.associatedLanguage) -> text
-      case snap: ProgrammingStateSnapStructured => ConvertibleToProgrammingState.LegacySource.Text(snap.projectXml, SnapLanguage) -> snap
-    }).flatten.map((source, state) => DeployedAnswer(source, state.availableDependencies, deployedKey(json).fingerprint))
-  }
+    deployed(json).orElse(turtleStitchProject(json)).map(answer => PseudoProgrammingState.of(answer))
 
   /** A TurtleStitch upload (`TurtleProjectFormat`) the deployed version saved as its project's XML (`programXml`, none
     * before an upload): the XML as a Snap answer, read with every library an upload is read with, under the key of its
@@ -177,22 +162,8 @@ object GdpDeployedData {
   // Deployed answers saved their libraries as `usesDependencies`, which no current schema has.
   private def payload(json: ujson.Value): Option[Payload] =
     Option.when(json.objOpt.flatMap(_.get("value")).flatMap(_.objOpt).exists(_.contains("usesDependencies")))(
-      read[Payload](withKnownLibraries(json)))
+      read[Payload](json))
 
-  /** Of the libraries `libraries` names, those that can still be read: earlier versions saved libraries that current
-    * programs no longer have (such as `IeeeDivide`, the helper class the deployed Java divided decimals with). Answers
-    * held here are read without them, as converting one reads its text with the exercise's libraries; the text names
-    * them only where it calls them, and the deployed fingerprint does not hash the libraries.
-    */
-  private def knownLibraries(libraries: ujson.Value): ujson.Value =
-    libraries.arrOpt.fold(libraries)(all => ujson.Arr.from(all.filter(library => scala.util.Try(read[BeDependency](library)).isSuccess)))
-
-  private def withKnownLibraries(json: ujson.Value): ujson.Value =
-    updated(json, "value")(updated(_, "usesDependencies")(knownLibraries))
-
-  /** `value` with its member `key` changed, where it has one. */
-  private def updated(value: ujson.Value, key: String)(change: ujson.Value => ujson.Value): ujson.Value =
-    value.objOpt.fold(value)(fields => ujson.Obj.from(fields.map((name, field) => name -> (if name == key then change(field) else field))))
   private def deployed(json: ujson.Value): Option[DeployedAnswer] = payload(json).map(found =>
     DeployedAnswer(found.source, found.dependencies, deployedKey(ujson.Str(found.fingerprint)).fingerprint))
 

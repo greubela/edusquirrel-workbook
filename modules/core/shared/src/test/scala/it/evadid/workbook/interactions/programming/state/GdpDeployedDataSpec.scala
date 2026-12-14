@@ -239,23 +239,6 @@ class GdpDeployedDataSpec extends FunSuite {
     assertEquals(library.moduleTexts.head.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
     assert(library.availableDependencies.contains(KnownDependencies.turtle))
     assertEquals(ProgrammingState.readable(saved("java-unfinished")._1.newState).availableDependencies, turtle + KnownDependencies.squareRoot)
-
-    // A later build's answer naming withdrawn libraries is held the same way: its text, the libraries still known, and
-    // the key of its JSON, which its feedback references.
-    val later = ujson.Obj("$type" -> "TextBased", "value" -> ujson.Obj(
-      "modules" -> ujson.Arr(ujson.Obj("id" -> ujson.Obj("$type" -> "PathBased", "path" -> "main.java"), "kind" -> "java-compilation-unit",
-        "text" -> "public class Main {\n    public static void main(String[] args) {\n        Turtle.forward(WorkbookMath.divide(60, 2));\n    }\n}")),
-      "dependencies" -> ujson.Arr("System", "Turtle", "WorkbookMath")))
-    val held = upickle.default.read[ProgrammingState](later)
-    assert(GdpDeployedData.isDeployed(held), held)
-    assertEquals(held.availableDependencies.map(_.toString), upickle.default.read[Set[BeDependency]](ujson.Arr("System", "Turtle")).map(_.toString))
-    assertEquals(ProgrammingState.reference(held), Some(StateReference(it.evadid.core.util.crypto.ContentIdentity.key(later))))
-    assert(held.toString.contains("WorkbookMath.divide(60, 2)"), held.toString)
-    val snap = upickle.default.writeJs[ProgrammingState](ProgrammingState.fromRaw("forward(10)", Python).toSnapStructured)
-    val laterSnap = ujson.read(ujson.write(snap).replace("\"availableDependencies\":[", "\"availableDependencies\":[\"IeeeDivide\",")
-      .replace("\"IeeeDivide\",]", "\"IeeeDivide\"]"))
-    assert(laterSnap != snap, laterSnap)
-    assert(GdpDeployedData.isDeployed(upickle.default.read[ProgrammingState](laterSnap)))
   }
 
   test("deployed Snap answers keep their project, and their type headers become their meta information") {
