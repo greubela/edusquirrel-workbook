@@ -84,7 +84,7 @@ there is no whole-program text view. Parts with one concern each:
 | `ProgramOverlays`, `UncommittedMarks` | Diagnostics, draft marks, gutter notes, flags, definition links |
 | `CodeComponentLanguage` | Per-language entry point, headings, fragment editors, dialogs (`JavaStructureDialog`, `PythonStructureDialog`) |
 | `FragmentCodeEditor`, `FragmentSource` | Class and function views over a `FragmentRange`, placed where the owner is written |
-| `codemirror` (`CodeMirrorEditor`, `CodeEditorClicks`) | Native editor; flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
+| `codemirror` (`CodeMirrorEditor`, `CodeEditorClicks`) | The one native editor component, editing an answer or showing code read-only (`Content`); flag clicks (`mainRuns`), Ctrl/Cmd+clicks on names (`definitionClicks`) |
 
 - **Navigation** reads the committed diagram; Ctrl/Cmd+click on a class or function name commits, then chooses its
   definition (`CodeComponentSelection.goTo`, `Position.definition`), with names underlined while the key is held

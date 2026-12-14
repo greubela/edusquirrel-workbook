@@ -27,7 +27,6 @@ object HtmlCodeTaskToggleRenderer extends LineBasedRenderingFactory[CodeTaskTogg
       children <-- HtmlReorderInteractionRenderer.renderWorkbookElement(fullInfo, interaction.reorder).rendering.elementsWithoutContainer.allElementsSignal)
 
     def codeEditor(): Element = FillInCodeEditor(
-      fullInfo.loggerSystemInfo.uiAndDomLogger,
       codeState = advancedCodeVar,
       resetTemplate = interaction.advancedCodeTemplate,
       title = fullInfo.signals.textSignal(interaction.codeEditorTitle),

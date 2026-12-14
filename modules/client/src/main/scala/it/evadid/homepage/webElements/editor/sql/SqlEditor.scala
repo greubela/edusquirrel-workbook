@@ -10,13 +10,12 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.core.datastructures.language.AppLanguage.SQL
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Success}
 
-final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
+final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
     loadingLabel: Signal[String]) extends HtmlAppElement {
   import SqlEditor.{Block, Blocks}
   private val blockMode = Var(false)
@@ -34,7 +33,7 @@ final case class SqlEditor(logger: Logger, state: Var[String], databaseConfig: S
   /** The block being dragged. */
   private val draggedBlock = Var(Option.empty[Int])
   override def dismissOnOutsideClick: Boolean = false
-  private val textEditor = CodeMirrorEditor(logger, state, SQL, loadingLabel)
+  private val textEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(state, loadingLabel), SQL)
 
   /** Sets the blocks and the SQL text they join to in one transaction. */
   private def publish(next: Blocks): Unit = Var.set(blockState -> next, state -> SqlBlocks.join(next.items.map(_.text)))

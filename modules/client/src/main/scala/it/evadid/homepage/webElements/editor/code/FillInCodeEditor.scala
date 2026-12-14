@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
-import it.evadid.util.logging.Logger
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeCheckResult, AdvancedCodeRequirement}
 
 /** Fill-in-the-blank style code editor with TODO legend and requirement checking. */
@@ -22,7 +21,6 @@ object FillInCodeEditor {
   }
 
   def apply(
-             logger: Logger,
              codeState: Var[String],
              resetTemplate: String,
              title: Signal[String],
@@ -67,7 +65,7 @@ object FillInCodeEditor {
       ),
       div(
         cls := "fill-in-code-editor__mirror",
-        CodeMirrorEditor(logger, codeState, language, loadingLabel).getDomElement()
+        CodeMirrorEditor(CodeMirrorEditor.Content.Edited(codeState, loadingLabel), language).getDomElement()
       ),
       button(
         cls := "btn-check",

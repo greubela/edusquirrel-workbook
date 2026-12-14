@@ -24,7 +24,7 @@
     white-space: pre;
 }
 
-/* Statements chosen by clicking their lines (CodeMirrorDisplay with StatementPicking): only the background changes.
+/* Statements chosen by clicking their lines (CodeMirrorEditor with StatementPicking): only the background changes.
    The marks outrank the active line, which a click moves onto the chosen statement. */
 .code-mirror-display--picking .cm-content {
     cursor: pointer;

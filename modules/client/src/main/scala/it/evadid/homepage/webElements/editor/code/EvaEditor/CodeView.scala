@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapCo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement
 import it.evadid.homepage.webElements.editor.code.SnapEditor.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
-import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeMirrorDisplay, StatementPicking}
+import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{CodeMirrorEditor, StatementPicking}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.text.ProgramEntryPoint
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased, ProgrammingStateSnapStructured}
@@ -128,9 +128,9 @@ object CodeView {
           picking => SnapBlockPicker(state.map(current => Try(current.toSnapXml).getOrElse("")), picking, panel.snapConfig,
             panel.humanLanguage, reserved))
       }
-      else CodeMirrorDisplay(panel.shown.map {
+      else CodeMirrorEditor(CodeMirrorEditor.Content.Shown(panel.shown.map {
         case Shown.Source(_, code) => code
         case Shown.Blocks(_) => ""
-      }, language, panel.picking(language))
+      }), language, picking = panel.picking(language))
   }
 }
