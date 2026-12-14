@@ -45,7 +45,7 @@ class SessionCredentialsEditorSpec extends UiDomSuite {
         typeInto(field(root, "Host"), " db2.school.example ")
 
         click(withText(root, "label", "Use my LLM configuration").map(one(_, "input")).head)
-        assertEquals(valueOf(field(root, "Model")), LlmConfiguration.defaultModel)
+        assertEquals(valueOf(field(root, "Model")), LlmConfiguration.defaultModels.head)
         typeInto(field(root, "Maximum output tokens"), "many")
         click(buttonNamed(root, "Apply"))
         assert(status(root).endsWith("Invalid token limit"), status(root))

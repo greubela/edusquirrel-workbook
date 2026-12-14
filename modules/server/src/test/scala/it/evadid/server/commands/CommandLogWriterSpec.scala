@@ -75,7 +75,7 @@ class CommandLogWriterSpec extends munit.FunSuite {
     val prompt = "learner source Grüße\nreturn a + b;"
     val system = "feedback instructions"
     val configuration = LlmConfiguration("https://llm.example", "model", Some("private-api-key"), Some(256))
-    val request = FeedbackLlmRequest(prompt, system, Some(configuration), programmingHint = true, user = Some(learner))
+    val request = FeedbackLlmRequest(prompt, system, Some(configuration), user = Some(learner))
     val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name,
       writeJs(request).obj.addOne("private-unknown-key" -> ujson.Str("private-extra-value")))
     val original = ujson.write(command.json)
