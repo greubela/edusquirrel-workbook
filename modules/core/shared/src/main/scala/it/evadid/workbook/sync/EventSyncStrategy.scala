@@ -2,7 +2,7 @@ package it.evadid.workbook.sync
 
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
-import it.evadid.workbook.history.events.{AnswerEvent, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.history.events.{AnswerEvent, FeedbackEvent, InteractionEvent, InteractionEvents}
 
 import java.time.Instant
 import upickle.default.*
@@ -65,8 +65,8 @@ object EventSyncStrategy {
   case object SYNC_MAJOR extends EventSyncStrategy {
     override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference): Set[InteractionEvent[F]] = {
       val settled = answers(events).filter(_.updateImportance != UpdateImportance.TEMPORARY)
-      val states = (settled.filter(_.updateImportance == UpdateImportance.MAJOR) ++ latest(settled)).map(stateOf)
-      events.filter(event => event.updateImportance == UpdateImportance.MAJOR || states(stateOf(event)))
+      val selected = settled.filter(_.updateImportance == UpdateImportance.MAJOR) ++ latest(settled)
+      events.filter(event => event.updateImportance == UpdateImportance.MAJOR || withAnswerOf(selected, stateOf)(event))
     }
   }
 
@@ -74,8 +74,20 @@ object EventSyncStrategy {
   @upickle.implicits.key("SYNC_LAST")
   case object SYNC_LAST extends EventSyncStrategy {
     override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference): Set[InteractionEvent[F]] = {
-      val states = latest(answers(events)).map(stateOf)
-      events.filter(event => states(stateOf(event)))
+      events.filter(withAnswerOf(latest(answers(events)), stateOf))
+    }
+  }
+
+  /** Whether an event belongs to one of the `selected` answers: an answer event holding the same answer (compared by
+    * value), or a feedback event referring to it. Only the selected answers are fingerprinted, and only when feedback
+    * asks, never every answer of the history ([[it.evadid.workbook.history.InteractionHistory.stateOf]]).
+    */
+  private def withAnswerOf[F <: InteractionFormat](selected: Set[AnswerEvent[F]], stateOf: InteractionEvent[F] => StateReference)
+      : InteractionEvent[F] => Boolean = {
+    lazy val references = selected.map(stateOf)
+    {
+      case answer: AnswerEvent[F] => selected.exists(_.newState == answer.newState)
+      case feedback: FeedbackEvent[F] => references(stateOf(feedback))
     }
   }
 
