@@ -347,5 +347,5 @@ object FeedbackControl {
   private final case class Request[A](force: Boolean, computed: Option[A])
 
   /** Answers per interaction whose computed feedback is kept: drafts are unbounded, and the history records results. */
-  val feedbackCacheCapacity: Int = 64
+  val feedbackCacheCapacity: Int = 1024
 }
