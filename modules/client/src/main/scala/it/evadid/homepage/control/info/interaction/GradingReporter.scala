@@ -30,6 +30,12 @@ object GradingReporter {
     /** Answered, and every authored test of the current answer passed ([[GradingSummary.finished]]). */
     def finished: Boolean = grading.finished(interacted)
 
+    /** The progress the info strip shows: correct once every authored test passed, else interacted once answered. */
+    def progress: InteractionProgress =
+      if grading.status.isCorrect then (if grading.reliesOnLlm then InteractionProgress.CorrectByAi else InteractionProgress.Correct)
+      else if interacted then InteractionProgress.Interacted
+      else InteractionProgress.NotInteracted
+
     /** Check is offered for a changed answer that has no result yet: not for the starting answer, not while grading
       * runs and not once every test has a result for it (until the answer changes). Failed runs may be retried.
       */

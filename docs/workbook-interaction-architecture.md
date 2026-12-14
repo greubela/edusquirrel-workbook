@@ -159,6 +159,9 @@ Feedback views derive everything from the history; nothing is stored separately:
   Positions come only from `WorkbookMetadata.sectionLayout`
   ([`SectionLayout`](../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionLayout.scala)):
   `Line` (default) or `Grid` cells per section id, room for drawing section dependencies later.
+  Each number is coloured like the info strips (`GradingReporter.Report.progress`), by the least
+  [`InteractionProgress`](../modules/client/src/main/scala/it/evadid/homepage/control/info/interaction/InteractionProgress.scala)
+  of the section's interactions: plain while one is untouched, blue once all are answered, green once all are correct.
 
 ```scala
 val reporters = fullInfo.reporters.reportersFor(exercise)

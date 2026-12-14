@@ -133,7 +133,8 @@
 /* HEADER --> SECTION */
 
 /* Each section shows its number in the grid cell its workbook's SectionLayout gives it; its title, the button's
-   accessible name, appears below the line on hover or keyboard focus without moving anything. */
+   accessible name, appears below the line on hover or keyboard focus without moving anything. Its background shows
+   the least progress of the section's interactions (--progress-color, workbook-structure.css). */
 .section-overview {
     position: relative;
     display: grid;
@@ -150,7 +151,7 @@
     height: 2.75rem;
     padding: 0;
     font-size: 1.25rem;
-    background: var(--color-background-workarea-display);
+    background: var(--progress-color, var(--color-background-workarea-display));
     border: var(--space-borders) solid var(--color-background-colored-accented);
     border-radius: var(--space-lg);
 }
