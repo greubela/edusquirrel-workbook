@@ -24,7 +24,6 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   private lazy val workbookDomElement: ReactiveHtmlElement[HTMLDivElement] = {
     div(
-      // Closing or hiding the page sends pending writes at once (FullInfo), so a periodic sync every 30 s suffices.
       EventStream.periodic(30000).map(_ => fullInfo.interactions.sync.ensureSynced()) --> Observer.empty,
       // A newly selected section is read from its top, however far the previous one was scrolled.
       fullInfo.signals.activeSection.distinct.changes --> { _ => dom.window.scrollTo(0, 0) },
