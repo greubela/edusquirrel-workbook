@@ -72,6 +72,28 @@ class UserSessionControlSpec extends EditorDomSuite {
     }
   }
 
+  test("a changed structure editor configuration stays with the user: saved in the browser and in an online account") {
+    val control = page().userSessionControl
+    val updates = Var(Vector.empty[UpdateAccountRequest])
+    backend.answer(UserCommands.updateAccountCommand) { request =>
+      updates.update(_ :+ request)
+      Future.successful(UpdateAccountResponse(true, signed(request.allUserInfo.user)))
+    }
+    val online = student.copy(credentials = UserCredentials(signedBackendToken = Some(signed(student.user))))
+    val changed = FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true),
+      showFlowchartGutter = false)
+    for {
+      _ <- control.changeUser(Some(online))
+      _ = control.fullInfo.homepage.structureEditorConfig.set(changed)
+      _ <- eventually(updates.now().nonEmpty, "saved in the account after a pause", attempts = 600)
+    } yield {
+      assertEquals(control.fullInfo.current.userInfo.map(_.config.structureEditorConfig), Some(changed))
+      assertEquals(control.loadSavedProfile().map(_.config.structureEditorConfig), Some(changed), "saved in the browser")
+      assertEquals(updates.now().map(_.allUserInfo), Vector(online.copy(credentials = UserCredentials(),
+        config = online.config.copy(structureEditorConfig = changed))), "one update, without credentials")
+    }
+  }
+
   test("signing in with an access token reports unknown users, invalid tokens and missing accounts") {
     val control = page().userSessionControl
     val token = SingleAccessToken("123456")

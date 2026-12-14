@@ -10,8 +10,8 @@ import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.{Co
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.{ProgramAnalyzer, ProgramRunState}
-import it.evadid.homepage.webElements.editor.config.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfig.{codeMirrorConfigVar, modeVar}
+import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{codeMirrorConfigVar, modeVar}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.ConversionChange
 import it.evadid.vm.conversion.layer.StructurePath

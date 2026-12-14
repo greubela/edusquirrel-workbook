@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.core.datastructures.user.{User, UserConfig}
+import it.evadid.core.datastructures.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig, User, UserConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
@@ -25,7 +25,9 @@ class PersistedRecordSnapshotSpec extends munit.FunSuite {
   private val directory = "modules/core/shared/src/test/resources/persisted-records"
   private val time = Instant.parse("2026-11-28T12:00:00Z")
 
-  private val config = UserConfig.defaults(isLocalAccount = false)
+  /** Every part of the format written: the structure editors' configuration differs from its defaults. */
+  private val config = UserConfig.defaults(isLocalAccount = false).copy(structureEditorConfig =
+    FractionalCodeEditorConfig(FractionalEditorMode.Uml, UmlDisplayConfig(shouldShowPrivateMembers = true), showFlowchartGutter = false))
   private val session = {
     val answer = TextInteraction("answer")
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("snapshot/section")), Seq(answer))

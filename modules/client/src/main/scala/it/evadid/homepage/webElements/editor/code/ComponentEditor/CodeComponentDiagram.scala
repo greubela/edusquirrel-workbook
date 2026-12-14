@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentNavigation.isFunction
-import it.evadid.homepage.webElements.editor.config.UmlDisplayConfig
+import it.evadid.core.datastructures.user.UmlDisplayConfig
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 

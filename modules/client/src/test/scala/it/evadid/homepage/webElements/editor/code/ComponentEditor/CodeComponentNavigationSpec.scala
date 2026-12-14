@@ -8,7 +8,7 @@ import com.raquo.laminar.api.L.Var
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.JavaEditor.{JavaComponentLanguage, JavaEditorLabels, JavaFunctionEditor}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.PythonEditor.{PythonComponentLanguage, PythonEditorLabels}
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.CodeComponentNavigation.Position
-import it.evadid.homepage.webElements.editor.config.FractionalEditorMode as Mode
+import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.FragmentCodeEditor.Scope
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased

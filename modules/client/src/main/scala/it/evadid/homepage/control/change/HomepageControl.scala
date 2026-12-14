@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageSelection}
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
-import it.evadid.core.datastructures.user.{AllUserInfo, UserCredentials}
+import it.evadid.core.datastructures.user.{AllUserInfo, FractionalCodeEditorConfig, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.{AllDisplayInfo, HomepageInfo}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -31,6 +31,14 @@ final class HomepageControl(homepageInfoVar: Var[HomepageInfo], logger: Logger) 
   def setUser(user: Option[AllUserInfo]): Unit = change(HomepageControl.withUser(user))
   def setCredentials(credentials: UserCredentials): Unit = change(HomepageControl.withCredentials(credentials))
   def setWorkbook(workbook: Option[AllWorkbookInfo]): Unit = change(HomepageControl.withWorkbook(workbook))
+
+  /** The page user's configuration of Eva's structure editors ([[UserConfig.structureEditorConfig]]) as a view of
+    * the page state; without a user it is the default, and writing it changes nothing. [[UserSessionControl]] saves
+    * its changes.
+    */
+  lazy val structureEditorConfig: Var[FractionalCodeEditorConfig] = homepageInfoVar.zoomLazy(
+    _.userInfo.fold(FractionalCodeEditorConfig.Default)(_.config.structureEditorConfig))((info, editors) =>
+    info.copy(userInfo = info.userInfo.map(user => user.copy(config = user.config.copy(structureEditorConfig = editors)))))
 
   def updateWorkbookConfig(transition: WorkbookConfig => WorkbookConfig): Unit =
     change(info => info.copy(workbookInfo = info.workbookInfo.map(workbook => workbook.copy(config = transition(workbook.config)))))

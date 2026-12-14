@@ -8,14 +8,14 @@ import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.distribution.command.SerializedException
 import it.evadid.distribution.commandTypes.UserCommands
-import it.evadid.distribution.commandTypes.UserCommands.{CreateAccountRequest, LoginRequest, LoginResponse}
+import it.evadid.distribution.commandTypes.UserCommands.{CreateAccountRequest, LoginRequest, LoginResponse, UpdateAccountRequest}
 import it.evadid.homepage.control.info.WorkbookUserDataAnalyzer
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 import upickle.default.*
 
-import com.raquo.airstream.state.Var
+import com.raquo.laminar.api.L.{EventStream, Var}
 import scala.concurrent.*
 import scala.util.{Failure, Success}
 
@@ -33,6 +33,29 @@ final class UserSessionControl(val fullInfo: FullInfo) {
   val loginIdentity: Var[Option[User]] = Var(loadSavedProfile().map(_.user))
 
   private def rememberIdentity(user: User): Unit = loginIdentity.set(Some(user))
+
+  /** The page user whenever only their configuration changed, e.g. a setting of Eva's structure editors
+    * ([[HomepageControl.structureEditorConfig]]). A change of user or credentials saves the profile itself
+    * ([[changeUser]], [[updateCredentials]]).
+    */
+  private val configChanges: EventStream[AllUserInfo] = fullInfo.signals.user
+    .scanLeft(current => (Option.empty[AllUserInfo], current))((pair, next) => (pair._2, next)).changes.collect {
+      case (Some(previous), Some(next)) if previous.config != next.config && previous.copy(config = next.config) == next => next
+    }
+  // Saved in the browser at once; the account, which online users sign in with on every visit, after a pause.
+  configChanges.foreach { info =>
+    storage.saveProfile(Some(info))
+    storage.saveSession(Some(info))
+  }(using fullInfo.owner)
+  configChanges.debounce(UserSessionControl.accountSaveDelayMillis).foreach(saveInAccount)(using fullInfo.owner)
+
+  /** Saves the configuration of an online user in their account, without their credentials. */
+  private def saveInAccount(info: AllUserInfo): Unit =
+    info.credentials.signedBackendToken.filter(_ => info.config.isOnlineAccount).foreach { token =>
+      UserCommands.updateAccountCommand.sendCommandTo(fullInfo.defaults.backendExecutorWithCredentials(Some(token)),
+        UpdateAccountRequest(info.copy(credentials = UserCredentials()))).failed
+        .foreach(error => logger.logExceptionWarn("Could not save the user's settings in their account", error))
+    }
 
   private def tryServerLoginWith(userMail: String, token: Either[SingleAccessToken, SignedToken], cachedCredentials: UserCredentials = UserCredentials()): Future[?] = {
     val loginReq = LoginRequest(userMail.trim.toLowerCase, token)
@@ -209,4 +232,9 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     // Browser storage is optional. It must never prevent clearing session credentials.
     fullInfo.state.switchUser(newUserInfo)
   }
+}
+
+object UserSessionControl {
+  /** The pause after the last change of a user's configuration before it is saved in their account. */
+  private val accountSaveDelayMillis = 2000
 }

@@ -10,7 +10,6 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
-import it.evadid.core.datastructures.user.AllUserInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.HtmlButtonElement
 import it.evadid.homepage.webElements.basic.ButtonState
@@ -18,7 +17,7 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom.HTMLDivElement
 
-case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo, user: AllUserInfo) extends HtmlAppElement {
+case class HtmlWorkbookBodyElement(fullInfo: FullInfo, workbook: AllWorkbookInfo) extends HtmlAppElement {
 
   val domElement: ReactiveHtmlElement[HTMLDivElement] = div(
     cls := "workbook-body",

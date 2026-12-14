@@ -5,7 +5,14 @@ import it.evadid.workbook.sync.EventSyncStrategy.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
 import upickle.default.*
 
-case class UserConfig(syncDestinations: Seq[SyncInformation], isOnlineAccount: Boolean) derives ReadWriter {
+/** A user's settings, saved with their profile (in the browser, and in the account of online users): where their
+  * answers are synchronized, and the configuration of Eva's structure editors, which stays the same across exercises.
+  * Every field defaults to the default configuration of a local (offline) account ([[UserConfig.defaults]]), so a
+  * saved configuration missing some of them reads as that default in their place (and writing leaves them out).
+  */
+case class UserConfig(syncDestinations: Seq[SyncInformation] = UserConfig.defaultSyncDestinations(isLocalAccount = true),
+    isOnlineAccount: Boolean = false,
+    structureEditorConfig: FractionalCodeEditorConfig = FractionalCodeEditorConfig.Default) derives ReadWriter {
   def withoutCredentials: UserConfig = copy(syncDestinations = syncDestinations.map(_.withoutCredentials))
 
   lazy val toJson: String = write(this)(using UserConfig.derived$ReadWriter)
@@ -22,6 +29,6 @@ object UserConfig {
       SyncInformation(defaultBlobDatabase, SYNC_MAJOR)))
 
   def defaults(isLocalAccount: Boolean): UserConfig =
-    UserConfig(defaultSyncDestinations(isLocalAccount), isOnlineAccount = !isLocalAccount)
+    if isLocalAccount then UserConfig() else UserConfig(defaultSyncDestinations(isLocalAccount), isOnlineAccount = true)
 
 }

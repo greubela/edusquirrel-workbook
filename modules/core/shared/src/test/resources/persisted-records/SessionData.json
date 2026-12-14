@@ -61,7 +61,14 @@
         "syncStrategy": "SYNC_MAJOR"
       }
     ],
-    "isOnlineAccount": true
+    "isOnlineAccount": true,
+    "structureEditorConfig": {
+      "mode": "uml",
+      "umlConfig": {
+        "shouldShowPrivateMembers": true
+      },
+      "showFlowchartGutter": false
+    }
   },
   "workbookInfo": {
     "loadedWorkbook": {

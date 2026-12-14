@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.user.FractionalCodeEditorConfig
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramTraceSource
 import it.evadid.util.logging.Logger
@@ -19,6 +20,9 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   * `partialAnswer` (the answer as a MINOR change; Eva's answer without one) and commit everything on
   * `commitRequests` (before grading or running). An opened Python answer whose module code sits on both sides of a
   * class is saved once in definition order as `temporaryAnswer` (a TEMPORARY change; without one it is not reordered).
+  * The structure editors observe and change `structureEditorConfig`: in the workbook a view of the user's configuration
+  * ([[it.evadid.core.datastructures.user.UserConfig]]), so their settings and view stay across exercises; standalone
+  * Eva's own.
   */
 final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, humanLanguage: Signal[HumanLanguage],
     mode: EditorMode = EditorMode.Standalone(),
@@ -27,7 +31,8 @@ final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, h
     startingAnswer: Option[ProgrammingState] = None,
     partialAnswer: Option[Var[ProgrammingState]] = None,
     temporaryAnswer: Option[Var[ProgrammingState]] = None,
-    commitRequests: EventStream[Unit] = EventStream.empty)
+    commitRequests: EventStream[Unit] = EventStream.empty,
+    structureEditorConfig: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default))
 
 object EvaEditorEnvironment {
   /** Where the answer stands in its history ([[AnswerNavigation]]), and the request to restore where a choice leads. */

@@ -13,8 +13,8 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
 
-/** The single way workbook renderers create Eva: page logging, localized labels, the display language and the
-  * exercise's id, which names project downloads.
+/** The single way workbook renderers create Eva: page logging, localized labels, the display language, the
+  * exercise's id, which names project downloads, and the user's structure editor configuration.
   */
 object WorkbookEvaEditor {
   /** Eva's environment for `exercise`: structure editors write commits that leave drafts as MINOR changes, an opened
@@ -35,7 +35,8 @@ object WorkbookEvaEditor {
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
       temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),
-      commitRequests = fullInfo.interactions.commitRequests(exercise))
+      commitRequests = fullInfo.interactions.commitRequests(exercise),
+      structureEditorConfig = fullInfo.homepage.structureEditorConfig)
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
       (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
