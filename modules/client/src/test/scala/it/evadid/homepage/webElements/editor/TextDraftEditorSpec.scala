@@ -18,7 +18,7 @@ class TextDraftEditorSpec extends UiDomSuite {
       def answer = answers.currentState(essay)
       val editor = TextDraftEditor(pageInfo, essay)
       val unmount = mount(editor.element)
-      val area = editor.element.ref.asInstanceOf[dom.html.TextArea]
+      val area = editor.field.ref
       typeInto(area, "Ein")
       assertEquals((answer.value, answer.updateImportance), ("", DEFAULT), "typing records nothing")
       eventually(answer.value == "Ein", "a pause commits the draft").map { _ =>
@@ -34,9 +34,9 @@ class TextDraftEditorSpec extends UiDomSuite {
         unmount()
         assertEquals((answer.value, answer.updateImportance), ("mein Entwurf", MAJOR), "unmounting commits the draft")
         val reopened = TextDraftEditor(pageInfo, essay)
-        mounted(reopened.element) { root =>
+        mounted(reopened.element) { _ =>
           answers.setStateFromUserInteraction(essay, "zurückgesetzt", MAJOR)
-          assertEquals(root.asInstanceOf[dom.html.TextArea].value, "zurückgesetzt", "without a draft the field follows the answer")
+          assertEquals(reopened.field.ref.value, "zurückgesetzt", "without a draft the field follows the answer")
         }
       }
     }

@@ -349,12 +349,28 @@
     border-left: 2px solid rgba(var(--edusquirrel-uncommitted-removed), 0.55);
     pointer-events: none;
 }
-/* A text field whose draft is not committed yet (TextDraftEditor) is framed in the colour of changed code: an outline
-   around its border, which takes no space (nothing moves) and stays apart from the focused border's colour. */
-textarea.simple-text-editor-textarea.simple-text-editor-textarea--uncommitted {
-    outline: 2px solid rgb(var(--edusquirrel-uncommitted-changed));
-    outline-offset: 2px;
+/* A text field whose draft is not committed yet (TextDraftEditor) shows an icon in the colour of changed code over its
+   bottom right corner; it takes no space, so nothing moves when it appears. */
+.simple-text-editor-field {
+    position: relative;
+    display: grid;
+    min-width: 0;
 }
+.simple-text-editor-field__uncommitted {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    color: rgb(var(--edusquirrel-uncommitted-changed));
+    background: rgba(var(--edusquirrel-uncommitted-changed), var(--edusquirrel-uncommitted-alpha));
+    cursor: help;
+}
+.simple-text-editor-field__uncommitted[hidden] { display: none; }
+.simple-text-editor-field__uncommitted svg { display: block; width: 100%; height: 100%; }
 /* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
    them centres its elements alike. */
 .edusquirrel-code-mirror .cm-gutter:not(.cm-flowchart-gutter) .cm-gutterElement {

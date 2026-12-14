@@ -53,6 +53,7 @@
   "QrEditor-RegionErrorCorrection": "Fehlerkorrektur",
   "QrEditor-RegionRemainder": "Restbits",
   "TextEditor-AiGradingNotice": "KI-Feedback kann Fehler enthalten. Prüfe die Begründung. Deine Antwort wird nur auf Anfrage zum Prüfen gesendet.",
+  "TextEditor-Uncommitted": "Noch nicht übernommen. Dein Text wird nach einer kurzen Pause, beim Verlassen des Feldes oder mit Strg+S übernommen.",
   "Editor-SidePanelInstructionTitle": "Aufgabe",
   "Editor-SidePanelPreviews": "Vorschau",
   "ProgrammingEditor-ShapeGraderDescription": "Zeichnung mit der Vorlage vergleichen",

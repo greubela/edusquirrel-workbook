@@ -54,6 +54,7 @@
   "QrEditor-RegionErrorCorrection": "Correction d’erreurs",
   "QrEditor-RegionRemainder": "Bits restants",
   "TextEditor-AiGradingNotice": "Le retour de l’IA peut se tromper. Vérifie son raisonnement. Ta réponse n’est envoyée pour un retour que si tu le demandes.",
+  "TextEditor-Uncommitted": "Pas encore validé. Ton texte est validé après une courte pause, quand tu quittes le champ ou avec Ctrl+S.",
   "Editor-SidePanelInstructionTitle": "Consigne",
   "Editor-SidePanelPreviews": "Aperçu",
   "ProgrammingEditor-ShapeGraderDescription": "Comparer le dessin avec le modèle",

@@ -22,7 +22,11 @@ object TextInputWithScaffoldingAndGradingRenderer extends LineBasedRenderingFact
     val content = div(
       cls := "text-input-feedback",
       p(cls := "text-input-feedback__task", child.text <-- fullInfo.signals.textSignal(element.instructionText)),
-      TextDraftEditor(fullInfo, element).element.amend(aria.label <-- fullInfo.signals.textSignal(element.instructionText)),
+      {
+        val editor = TextDraftEditor(fullInfo, element)
+        editor.field.amend(aria.label <-- fullInfo.signals.textSignal(element.instructionText))
+        editor.element
+      },
       Option.when(reporter.isGradingSupported || reporter.isScaffoldingSupported)(
         p(cls := "interaction-scaffolding__notice", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("AiGradingNotice"))))
     )
