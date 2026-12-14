@@ -4,16 +4,20 @@ import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.distribution.commandTypes.LLMCommands.{FeedbackLlmRequest, MessengerChatCompletionRequest}
 import it.evadid.llm.LlmConfiguration
 import it.evadid.server.{BlockingExecution, SafeFailure, ServerConfig}
+import it.evadid.util.logging.derived.ConsoleLogger
 import play.api.libs.json.{JsArray, Json}
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse, HttpTimeoutException}
 import java.io.IOException
 import javax.net.ssl.SSLException
 import java.time.Duration
+import scala.annotation.tailrec
 import scala.concurrent.Future
-import scala.util.Try
+import scala.util.{Failure, Success, Try}
 
-/** OpenAI-compatible chat completions with the request's own configuration or the server's `defaults`. */
+/** OpenAI-compatible chat completions with the request's own configuration or the server's `defaults`, whose models
+  * are tried in order until one answers.
+  */
 final class LlmCompletion(defaults: ServerConfig.Llm) {
   import LlmCompletion.*
 
@@ -27,11 +31,12 @@ final class LlmCompletion(defaults: ServerConfig.Llm) {
   /** The feedback text and the token counts the provider reported for it. */
   def handleFeedbackLlmRequest(request: FeedbackLlmRequest): Future[Completion] =
     complete(request.systemPrompt, Json.arr(Json.obj("role" -> "user", "content" -> request.prompt)),
-      request.llmConfiguration, request.programmingHint)
+      request.llmConfiguration)
 
-  private def complete(system: String, messages: JsArray, provided: Option[LlmConfiguration],
-                       programmingHint: Boolean = false): Future[Completion] = BlockingExecution {
-    val configuration = resolve(provided, defaults, programmingHint)
+  private def complete(system: String, messages: JsArray, provided: Option[LlmConfiguration]): Future[Completion] =
+    BlockingExecution(firstCompletion(resolve(provided, defaults))(send(system, messages, _)))
+
+  private def send(system: String, messages: JsArray, configuration: LlmConfiguration): Completion = {
     val tokenLimitField = if configuration.model.startsWith("gpt-5") then "max_completion_tokens" else "max_tokens"
     val body = Json.obj("model" -> configuration.model, "messages" ->
       (Json.arr(Json.obj("role" -> "system", "content" -> system)) ++ messages)) ++
@@ -54,10 +59,38 @@ object LlmCompletion {
   private val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30))
     .followRedirects(HttpClient.Redirect.NEVER).build()
 
-  /** A supplied configuration is complete: its fields are never filled from server credentials. */
-  private[server] def resolve(provided: Option[LlmConfiguration], defaults: => ServerConfig.Llm,
-                              programmingHint: Boolean = false): LlmConfiguration = {
-    val configuration = provided.getOrElse(defaults.configuration(programmingHint))
+  private val logger = ConsoleLogger("LlmCompletion")
+
+  /** The configurations to try in order: a supplied configuration alone, complete as it is (its fields are never
+    * filled from server credentials), otherwise one per server model.
+    */
+  private[server] def resolve(provided: Option[LlmConfiguration], defaults: => ServerConfig.Llm): Seq[LlmConfiguration] =
+    provided.fold(defaults.configurations)(Seq(_)).map(validated)
+
+  /** The completion of the first configuration whose request succeeds. A failure moves on to the next one, unless
+    * it interrupted the thread; the last failure is thrown as it is when there was one configuration, otherwise
+    * summarised with each model's reason (reasons hold no credentials or request data, see [[withRequestContext]]).
+    */
+  private[server] def firstCompletion(configurations: Seq[LlmConfiguration])(send: LlmConfiguration => Completion): Completion = {
+    @tailrec
+    def attempt(remaining: List[LlmConfiguration], failures: Vector[(String, Throwable)]): Completion = remaining match {
+      case Nil => failures match {
+        case Vector((_, only)) => throw only
+        case _ => throw IllegalStateException("Every configured LLM model failed: " +
+          failures.map((model, error) => s"$model: ${error.getMessage}").mkString("; "))
+      }
+      case configuration :: rest => Try(send(configuration)) match {
+        case Success(completion) => completion
+        case Failure(error) if Thread.currentThread().isInterrupted => throw error
+        case Failure(error) =>
+          rest.headOption.foreach(next => logger.logWarn(s"LLM model ${configuration.model} failed (${error.getMessage}); trying ${next.model}."))
+          attempt(rest, failures :+ (configuration.model -> error))
+      }
+    }
+    attempt(configurations.toList, Vector.empty)
+  }
+
+  private def validated(configuration: LlmConfiguration): LlmConfiguration = {
     val target = Try(URI.create(configuration.endpoint)).toOption.filter(uri =>
       Set("https", "http")(Option(uri.getScheme).getOrElse("")) && uri.getHost != null && uri.getUserInfo == null && uri.getFragment == null)
       .getOrElse(throw IllegalArgumentException("LLM endpoint must be an absolute HTTP(S) URL without embedded credentials"))

@@ -63,8 +63,10 @@ accounts cannot sign in to the backend). Strategies: [interaction histories](int
 `AllUserInfo.credentials` holds session tokens and optional database and `LlmConfiguration` overrides, edited in the
 user menu's **Session connections** form (menu opened with Shift); where they are kept and never written:
 [authentication](../authentication.md#contracts). An LLM request's `Some(config)` is used as-is; `None` selects the
-server's `OPENAI_API_URL`, `OPENAI_MODEL`, `OPENAI_API_KEY`, `OPENAI_MAX_TOKENS` and, for programming hints,
-`OPENAI_PROGRAMMING_HINT_MODEL` (defaults in [`ServerConfig`](../../modules/server/src/main/scala/it/evadid/server/ServerConfig.scala)).
+server's `OPENAI_API_URL`, `OPENAI_MODEL`, `OPENAI_API_KEY` and `OPENAI_MAX_TOKENS` (defaults in
+[`ServerConfig`](../../modules/server/src/main/scala/it/evadid/server/ServerConfig.scala)) for every kind of request.
+`OPENAI_MODEL` lists models separated by commas (a plain value is a list of one, brackets are optional); each is tried only when the request to the one before it failed
+(`LlmCompletion.firstCompletion`).
 Redirects are not followed; API keys and provider error bodies never enter command logs, nor prompts text logs.
 
 ## Logging and proxy addresses

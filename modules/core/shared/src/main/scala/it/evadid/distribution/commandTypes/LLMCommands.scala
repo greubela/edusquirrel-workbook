@@ -20,7 +20,7 @@ object LLMCommands {
 
   /** `user` is the requesting account as the client knows it, also a local one; it is logged, never used for access. */
   case class FeedbackLlmRequest(prompt: String, systemPrompt: String,
-      llmConfiguration: Option[LlmConfiguration] = None, programmingHint: Boolean = false, user: Option[User] = None)
+      llmConfiguration: Option[LlmConfiguration] = None, user: Option[User] = None)
 
   object FeedbackLlmRequest {
     private val fields: ReadWriter[FeedbackLlmRequest] = macroRW

@@ -1,6 +1,6 @@
 package it.evadid.server.events.llm
 
-import it.evadid.server.TestServerConfig
+import it.evadid.server.{ServerConfig, TestServerConfig}
 
 import it.evadid.llm.LlmConfiguration
 import it.evadid.distribution.commandTypes.LLMCommands.*
@@ -16,9 +16,9 @@ class LlmConfigurationSpec extends FunSuite {
   private val completion = LlmCompletion(serverDefaults(Map.empty))
   test("absent configuration uses server defaults; supplied configuration is used without merging") {
     val defaults = LlmCompletion.resolve(None, serverDefaults(environment))
-    assertEquals(defaults, LlmConfiguration("https://backend.example/v1/chat/completions", "backend-model", Some("backend-secret")))
-    val custom = LlmConfiguration(defaults.endpoint, "own-model", None)
-    assertEquals(LlmCompletion.resolve(Some(custom), throw AssertionError("Server defaults must not be read")), custom)
+    assertEquals(defaults, Seq(LlmConfiguration("https://backend.example/v1/chat/completions", "backend-model", Some("backend-secret"))))
+    val custom = LlmConfiguration(defaults.head.endpoint, "own-model", None)
+    assertEquals(LlmCompletion.resolve(Some(custom), throw AssertionError("Server defaults must not be read")), Seq(custom))
     assert(!defaults.toString.contains("backend-secret"))
     intercept[IllegalArgumentException](LlmCompletion.resolve(Some(custom.copy(endpoint = "https://user:password@example.com")), serverDefaults(environment)))
     intercept[IllegalArgumentException](LlmCompletion.resolve(Some(custom.copy(maxTokens = Some(0))), serverDefaults(environment)))
@@ -50,7 +50,7 @@ class LlmConfigurationSpec extends FunSuite {
       val audited = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).forCommandLog().json.toString
       assert(audited.contains("question"))
       assert(!audited.contains("session-secret"))
-      val hint = request.copy(llmConfiguration = Some(config.copy(model = "gpt-5")), programmingHint = true)
+      val hint = request.copy(llmConfiguration = Some(config.copy(model = "gpt-5")))
       assertEquals(Await.result(completion.handleFeedbackLlmRequest(hint), 10.seconds).text, "fixture response")
       val hintBody = ujson.read(captured.poll(1, java.util.concurrent.TimeUnit.SECONDS)._2)
       assertEquals(hintBody("model").str, "gpt-5")
@@ -62,14 +62,23 @@ class LlmConfigurationSpec extends FunSuite {
     } finally server.stop(0)
   }
 
-  test("only programming hints use the server's programming model") {
-    val legacy = upickle.default.read[FeedbackLlmRequest]("""{"prompt":"p","systemPrompt":"s"}""")
-    assert(!legacy.programmingHint)
-    val configured = environment.updated("OPENAI_PROGRAMMING_HINT_MODEL", "another-hint-model")
-    assertEquals(LlmCompletion.resolve(None, serverDefaults(configured), legacy.programmingHint).model, "backend-model")
-    assertEquals(LlmCompletion.resolve(None, serverDefaults(environment), programmingHint = true).model, "gpt-5")
-    assertEquals(LlmCompletion.resolve(None, serverDefaults(configured), programmingHint = true).model, "another-hint-model")
-    val session = LlmConfiguration("https://session.example", "own-model", None)
-    assertEquals(LlmCompletion.resolve(Some(session), fail("read server configuration"), programmingHint = true), session)
+  test("the server's models are tried in their listed order until one answers") {
+    val listed = LlmCompletion.resolve(None, serverDefaults(environment.updated("OPENAI_MODEL", " first, ,second ")))
+    assertEquals(listed.map(_.model), Seq("first", "second"))
+    assertEquals(ServerConfig.listSetting(Some("""["first", second]""")), Seq("first", "second"))
+    assertEquals(ServerConfig.listSetting(Some("first")), Seq("first"))
+    assert(listed.forall(_.apiKey.contains("backend-secret")))
+    assertEquals(LlmCompletion.resolve(None, serverDefaults(environment - "OPENAI_MODEL")).map(_.model), Seq(LlmConfiguration.defaultModel))
+
+    def answer(model: String) = LlmCompletion.Completion(model, LlmCompletion.TokenUsage(None, None))
+    def failing(model: String) = IllegalStateException(s"LLM request failed (HTTP 404): no $model")
+    assertEquals(LlmCompletion.firstCompletion(listed)(c => answer(c.model)).text, "first")
+    assertEquals(LlmCompletion.firstCompletion(listed)(c => if c.model == "first" then throw failing("first") else answer(c.model)).text, "second")
+
+    val allFailed = intercept[IllegalStateException](LlmCompletion.firstCompletion(listed)(c => throw failing(c.model)))
+    assert(allFailed.getMessage.contains("first: LLM request failed (HTTP 404): no first"), allFailed.getMessage)
+    assert(allFailed.getMessage.contains("second: LLM request failed (HTTP 404): no second"), allFailed.getMessage)
+    val only = failing("own-model")
+    assertEquals(intercept[IllegalStateException](LlmCompletion.firstCompletion(listed.take(1))(_ => throw only)), only)
   }
 }
