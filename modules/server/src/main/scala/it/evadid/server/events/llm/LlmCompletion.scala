@@ -37,10 +37,9 @@ final class LlmCompletion(defaults: ServerConfig.Llm) {
     BlockingExecution(firstCompletion(resolve(provided, defaults))(send(system, messages, _)))
 
   private def send(system: String, messages: JsArray, configuration: LlmConfiguration): Completion = {
-    val tokenLimitField = if configuration.model.startsWith("gpt-5") then "max_completion_tokens" else "max_tokens"
     val body = Json.obj("model" -> configuration.model, "messages" ->
       (Json.arr(Json.obj("role" -> "system", "content" -> system)) ++ messages)) ++
-      configuration.maxTokens.map(value => Json.obj(tokenLimitField -> value)).getOrElse(Json.obj())
+      configuration.maxTokens.map(value => Json.obj(tokenLimitField(configuration) -> value)).getOrElse(Json.obj())
     val builder = HttpRequest.newBuilder(URI.create(configuration.endpoint)).timeout(Duration.ofSeconds(60))
       .header("Content-Type", "application/json")
     configuration.apiKey.foreach(key => builder.header("Authorization", "Bearer " + key))
@@ -89,6 +88,13 @@ object LlmCompletion {
     }
     attempt(configurations.toList, Vector.empty)
   }
+
+  /** OpenAI's API takes `max_completion_tokens` for every chat model and rejects `max_tokens` for its reasoning
+    * models; other OpenAI-compatible providers may know only `max_tokens`.
+    */
+  private[server] def tokenLimitField(configuration: LlmConfiguration): String =
+    if Try(URI.create(configuration.endpoint).getHost).toOption.contains(URI.create(LlmConfiguration.defaultEndpoint).getHost)
+    then "max_completion_tokens" else "max_tokens"
 
   private def validated(configuration: LlmConfiguration): LlmConfiguration = {
     val target = Try(URI.create(configuration.endpoint)).toOption.filter(uri =>

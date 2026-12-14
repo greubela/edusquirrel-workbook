@@ -78,7 +78,7 @@ object ServerConfig {
           env("MAIL_SMTP_HOST").getOrElse("mail.lima-city.de"), env("MAIL_SMTP_PORT").getOrElse("587"))
       },
       llm = Llm(env("OPENAI_API_URL").getOrElse(LlmConfiguration.defaultEndpoint),
-        Some(listSetting(env("OPENAI_MODEL"))).filter(_.nonEmpty).getOrElse(Seq(LlmConfiguration.defaultModel)),
+        Some(listSetting(env("OPENAI_MODEL"))).filter(_.nonEmpty).getOrElse(LlmConfiguration.defaultModels),
         env("OPENAI_API_KEY"), integer("OPENAI_MAX_TOKENS")),
       archiveRecipient = env("SUBMISSION_ARCHIVE_MAIL").getOrElse("andre.greubel@hu-berlin.de"))
   }

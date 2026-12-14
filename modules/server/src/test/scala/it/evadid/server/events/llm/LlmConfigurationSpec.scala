@@ -50,12 +50,7 @@ class LlmConfigurationSpec extends FunSuite {
       val audited = it.evadid.distribution.command.ExecutionCommand(feedbackLlmCommandFactory.name, upickle.default.writeJs(request)).forCommandLog().json.toString
       assert(audited.contains("question"))
       assert(!audited.contains("session-secret"))
-      val hint = request.copy(llmConfiguration = Some(config.copy(model = "gpt-5")))
-      assertEquals(Await.result(completion.handleFeedbackLlmRequest(hint), 10.seconds).text, "fixture response")
-      val hintBody = ujson.read(captured.poll(1, java.util.concurrent.TimeUnit.SECONDS)._2)
-      assertEquals(hintBody("model").str, "gpt-5")
-      assertEquals(hintBody("max_completion_tokens").num, 123d)
-      assert(!hintBody.obj.contains("max_tokens"))
+      assertEquals(LlmCompletion.tokenLimitField(config.copy(endpoint = LlmConfiguration.defaultEndpoint)), "max_completion_tokens")
       val chat = MessengerChatCompletionRequest("instructions", it.evadid.core.datastructures.chat.MessengerModel(Nil), Some(config))
       assertEquals(Await.result(completion.handleLlmChatRequest(chat), 10.seconds).text, "fixture response")
       assert(!it.evadid.distribution.command.ExecutionCommand(completeLLMCommandFactory.name, upickle.default.writeJs(chat)).stripPrivacySensitiveInformation().json.toString.contains("session-secret"))
@@ -68,7 +63,7 @@ class LlmConfigurationSpec extends FunSuite {
     assertEquals(ServerConfig.listSetting(Some("""["first", second]""")), Seq("first", "second"))
     assertEquals(ServerConfig.listSetting(Some("first")), Seq("first"))
     assert(listed.forall(_.apiKey.contains("backend-secret")))
-    assertEquals(LlmCompletion.resolve(None, serverDefaults(environment - "OPENAI_MODEL")).map(_.model), Seq(LlmConfiguration.defaultModel))
+    assertEquals(LlmCompletion.resolve(None, serverDefaults(environment - "OPENAI_MODEL")).map(_.model), LlmConfiguration.defaultModels)
 
     def answer(model: String) = LlmCompletion.Completion(model, LlmCompletion.TokenUsage(None, None))
     def failing(model: String) = IllegalStateException(s"LLM request failed (HTTP 404): no $model")
