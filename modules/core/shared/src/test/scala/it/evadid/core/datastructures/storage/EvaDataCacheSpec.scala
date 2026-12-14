@@ -4,7 +4,7 @@ package it.evadid.core.datastructures.storage
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.core.datastructures.state.async.AsyncDataState
-import it.evadid.core.datastructures.storage.EvaDataCacheWithContext.*
+import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import munit.FunSuite

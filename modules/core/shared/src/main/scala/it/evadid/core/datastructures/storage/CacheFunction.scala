@@ -2,9 +2,9 @@ package it.evadid.core.datastructures.storage
 
 import scala.concurrent.{ExecutionContext, Future}
 
-/** How an [[EvaDataCacheWithContext]] computes the output of an input, given the context of the request that loads it
+/** How an [[EvaDataCacheBase]] computes the output of an input, given the context of the request that loads it
   * (`None` for loads without one). The output is cached per input, whatever its context. A synchronous function can
-  * also answer at once ([[EvaDataCacheWithContext.tryLoadingSync]]); an asynchronous one (a fetch, a worker request)
+  * also answer at once ([[EvaDataCacheBase.tryLoadingSync]]); an asynchronous one (a fetch, a worker request)
   * only by a `Future`. Functions without a context ignore it and fit every cache.
   */
 sealed trait CacheFunction[I, -C, O] {

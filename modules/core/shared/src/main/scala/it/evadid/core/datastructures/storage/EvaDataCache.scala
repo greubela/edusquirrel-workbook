@@ -4,7 +4,7 @@ package it.evadid.core.datastructures.storage
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.state.async.AsyncDataState.*
 import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState, AsyncState}
-import it.evadid.core.datastructures.storage.EvaDataCacheWithContext.*
+import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
 import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.SerializedException
@@ -17,15 +17,15 @@ import scala.concurrent.*
 import scala.util.{Failure, Success, Try}
 
 /** The shared cache of outputs per input, computed by `function`: concurrent requests share one load, failures are
-  * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]]. A load may
-  * give `function` a context ([[loadWithContext]]); the output is cached per input whatever its context. Caches
-  * without a context are [[EvaDataCache]]s.
+  * retried on the next request (`retryFailedOnNextFetch`) and each entry is observable as an [[AsyncData]]. It is
+  * either an [[EvaDataCache]], whose function needs no context, or an [[EvaDataCacheWithContext]], whose loads may give
+  * `function` the request's context; the output is cached per input whatever its context.
   * A `capacity` bounds the entries for unbounded inputs (such as program drafts): beyond it, the oldest entries that
   * are not loading are evicted. Outputs known without loading are registered with [[informAboutResult]];
   * [[tryLoadingSync]] answers at once where the function is synchronous. `logging` decides how inputs and outputs
   * appear in log messages.
   */
-class EvaDataCacheWithContext[I, C, O](
+sealed abstract class EvaDataCacheBase[I, C, O](
     val baseLogger: Logger,
     function: CacheFunction[I, C, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
@@ -43,7 +43,7 @@ class EvaDataCacheWithContext[I, C, O](
 
   private val cachedRequests: mutable.LinkedHashMap[I, CachedRequest[I, O]] = mutable.LinkedHashMap.empty
 
-  lazy val syncLock: EvaDataCacheWithContext[I, C, O] = this
+  lazy val syncLock: EvaDataCacheBase[I, C, O] = this
 
   private var cache_hits: Long = 0
   private var cache_misses: Long = 0
@@ -135,7 +135,7 @@ class EvaDataCacheWithContext[I, C, O](
   /** The output of `input` without waiting: a cached output, or, if the function is synchronous, the output computed
     * now on the caller's thread (outside the lock, so other threads are not blocked meanwhile; rarely, two threads
     * compute the same input). An asynchronous function starts loading (on `asyncFallbackEc`) and this attempt fails
-    * with [[EvaDataCacheWithContext.NotAvailableSynchronously]], as it does while a load is running.
+    * with [[EvaDataCacheBase.NotAvailableSynchronously]], as it does while a load is running.
     */
   def tryLoadingSync(input: I)(implicit asyncFallbackEc: ExecutionContext): Try[O] = {
     val known: Option[Try[O]] = syncLock.synchronized {
@@ -185,12 +185,8 @@ class EvaDataCacheWithContext[I, C, O](
     }
   }
 
-  /** Joins the running load of `input`, or computes it anew with the context that `context` makes from the output
-    * kept for `input` (if any). The load is registered before `function` runs, so a load it causes joins it, and its
-    * output is kept before its callers see it, so a continuation starts anew. A failed load keeps the earlier output
-    * and fails only its callers.
-    */
-  def loadWithContext(input: I)(context: Option[O] => C): Future[O] = {
+  /** [[EvaDataCacheWithContext.loadWithContext]]. */
+  protected final def loadWith(input: I)(context: Option[O] => C): Future[O] = {
     val (request, previous, start) = syncLock.synchronized {
       cachedRequests.get(input) match {
         case Some(running: StartedRequest[I, O]) =>
@@ -299,16 +295,34 @@ class EvaDataCacheWithContext[I, C, O](
 
 }
 
-/** The cache of outputs per input whose function needs no context: [[EvaDataCacheWithContext]] for loads without one. */
+/** The cache of outputs per input whose function needs no context. */
 final class EvaDataCache[I, O](
     baseLogger: Logger,
     function: CacheFunction[I, Nothing, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
     retryFailedOnNextFetch: Boolean = true,
     capacity: Option[Int] = None
-) extends EvaDataCacheWithContext[I, Nothing, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity)
+) extends EvaDataCacheBase[I, Nothing, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity)
 
-object EvaDataCacheWithContext {
+/** The cache of outputs per input whose loads may give its function the request's context (e.g. whether a grading is
+  * forced); loads without one give `None`.
+  */
+final class EvaDataCacheWithContext[I, C, O](
+    baseLogger: Logger,
+    function: CacheFunction[I, C, O],
+    logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
+    retryFailedOnNextFetch: Boolean = true,
+    capacity: Option[Int] = None
+) extends EvaDataCacheBase[I, C, O](baseLogger, function, logging, retryFailedOnNextFetch, capacity) {
+  /** Joins the running load of `input`, or computes it anew with the context that `context` makes from the output
+    * kept for `input` (if any). The load is registered before `function` runs, so a load it causes joins it, and its
+    * output is kept before its callers see it, so a continuation starts anew. A failed load keeps the earlier output
+    * and fails only its callers.
+    */
+  def loadWithContext(input: I)(context: Option[O] => C): Future[O] = loadWith(input)(context)
+}
+
+object EvaDataCacheBase {
 
   /** The output is not available without waiting: it is loading, or its function is asynchronous. */
   final class NotAvailableSynchronously(input: String)
@@ -318,7 +332,7 @@ object EvaDataCacheWithContext {
 
   private[storage] trait CachedRequest[I, O] {
 
-    val associatedStore: EvaDataCacheWithContext[I, ?, O]
+    val associatedStore: EvaDataCacheBase[I, ?, O]
 
     val outputIfPresent: Option[O]
 
@@ -332,7 +346,7 @@ object EvaDataCacheWithContext {
 
   }
 
-  private[storage] case class SucceededRequest[I, O](associatedStore: EvaDataCacheWithContext[I, ?, O], outputVar: State[AsyncDataState[Nothing, O]], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class SucceededRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], outputVar: State[AsyncDataState[Nothing, O]], output: O, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = Some(output)
 
@@ -345,7 +359,7 @@ object EvaDataCacheWithContext {
     override def associatedStatus: CacheElementStatus = PRESENT()
   }
 
-  private[storage] case class FailedRequest[I, O](associatedStore: EvaDataCacheWithContext[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]], cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
+  private[storage] case class FailedRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]], cause: Throwable, timestamp: Instant = Instant.now()) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
@@ -361,7 +375,7 @@ object EvaDataCacheWithContext {
     override def associatedStatus: CacheElementStatus = FAILED(SerializedException(cause))
   }
 
-  private[storage] case class DeletedRequest[I, O](associatedStore: EvaDataCacheWithContext[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class DeletedRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
@@ -372,7 +386,7 @@ object EvaDataCacheWithContext {
     override def associatedStatus: CacheElementStatus = DELETED()
   }
 
-  private[storage] case class StartedRequest[I, O](associatedStore: EvaDataCacheWithContext[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
+  private[storage] case class StartedRequest[I, O](associatedStore: EvaDataCacheBase[I, ?, O], input: I, outputVar: State[AsyncDataState[Nothing, O]]) extends CachedRequest[I, O] {
 
     override val outputIfPresent: Option[O] = None
 
