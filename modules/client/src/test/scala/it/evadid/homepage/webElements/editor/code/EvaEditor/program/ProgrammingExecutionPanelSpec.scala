@@ -92,7 +92,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
     val execution = ProgrammingState.fromRaw(request.code, Python, KnownDependencies.libraries).toBeExpression.programExecution
-    RunPythonResult(ujson.Null, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr), Nil)
+    RunPythonResult(ujson.Null, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr))
   }
 
   private def button(root: dom.Element, label: String) = {
@@ -220,7 +220,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       assert(!fixture.runWorkers.created.head.terminated, "the earlier answer's run goes on")
       eventually(log(panel.ref) == "2\n", "the next answer runs too: " + panel.ref.textContent)
     }.flatMap { _ =>
-      earlier.success(RunPythonResult(ujson.Null, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n")), Nil))
+      earlier.success(RunPythonResult(ujson.Null, Seq(entry(ProgramLogKind.Output, "old\n"), entry(ProgramLogKind.Output, "end\n"))))
       eventually(fixture.history.completedAnnotation(ProgramTraceFormat, looping).exists(_.status == AnnotationStatus.Completed),
         "the earlier run is recorded for its answer")
     }.flatMap { _ =>

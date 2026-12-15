@@ -44,7 +44,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("a program runs as traced Python on a worker of its own; parts arrive while it runs and the worker closes") {
     val log = Seq(entry(ProgramLogKind.Output, "hello\n"), entry(ProgramLogKind.Call, "Turtle -> forward(10)"))
-    val isolated = Isolated((_, report) => { report(log.take(1)); report(log.drop(1)); Future.successful(RunPythonResult(ujson.Null, log, Nil)) })
+    val isolated = Isolated((_, report) => { report(log.take(1)); report(log.drop(1)); Future.successful(RunPythonResult(ujson.Null, log)) })
     val parts = State(Vector.empty[ProgramTrace])
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); Turtle.forward(10); } }", Java)
     val main = Some(mainOf("Main"))
@@ -64,7 +64,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
 
   test("a run starts at the requested main method, else at the first one; a note names the one that ran") {
-    val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Null, Nil, Nil)))
+    val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Null, Nil)))
     def run(request: AnnotationRequest) = annotator.annotate(twoMains, request, isolated.execution, _ => ()).result
     assertEquals(ProgramTraceAnnotator.mainToRun(twoMains, AnnotationRequest.OfAnswer), Right(Some(mainOf("First"))))
     assertEquals(ProgramTraceAnnotator.mainToRun(ProgrammingState.fromRaw("print(1)\n", Python), AnnotationRequest.OfAnswer), Right(None))

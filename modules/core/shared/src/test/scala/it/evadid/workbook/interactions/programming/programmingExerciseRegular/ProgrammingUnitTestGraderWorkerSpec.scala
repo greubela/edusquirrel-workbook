@@ -39,7 +39,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
     override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[RunPythonResult] = {
       requests.update(_ :+ input)
-      Future.successful(RunPythonResult(report, Nil, Nil))
+      Future.successful(RunPythonResult(report, Nil))
     }
   }
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =

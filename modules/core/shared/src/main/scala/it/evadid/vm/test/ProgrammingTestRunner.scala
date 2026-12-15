@@ -57,7 +57,7 @@ private[evadid] object ProgrammingTestRunner {
           error => Future.successful(failedRun(error)),
           _.map { reply =>
             val report = reply.result
-            if report.stdout == "" && report.stderr == "" && report.callbackOps == Nil then
+            if report.stdout == "" && report.stderr == "" then
               decode(report.value, observeProgram, observeInvocation, observeComparison, program, collectDrawing, checkDrawingUsesRecursion, drawingOwner.isDefined)
             else invalidResult
           }.recover { case NonFatal(error) => failedRun(error) })
