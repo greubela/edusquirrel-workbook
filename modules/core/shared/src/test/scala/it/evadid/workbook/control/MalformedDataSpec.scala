@@ -282,7 +282,7 @@ class MalformedDataSpec extends FunSuite {
       interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController = {
     val controller = new InteractionController(State(InteractionInfo.empty(context)), _ => ())
     controller.bind(InteractionScope(context, interactions, SyncConnection(destinations.map(handler =>
-      SyncInformation(handler.definition, EventSyncStrategy.SYNC_EVERYTHING).forContext(context, _ => handler)).toSet,
+      SyncInformation(handler.definition, EventSyncStrategy.SYNC_EVERYTHING).forContext(context, _ => handler)),
       ExecutionContextInformation.default, logger)))
     controller
   }
@@ -356,7 +356,7 @@ class MalformedDataSpec extends FunSuite {
       answers.sync.fetch(essay, forceFlush = true).transform(outcome => scala.util.Success(outcome)).map { outcome =>
         assert(outcome.isFailure, "the failure is reported to the caller once the other destinations have been read")
         assertEquals(answers.currentValue(essay), "remote")
-        recovered(logger, "Could not fetch event histories for 1 keys")
+        recovered(logger, "Could not fetch event histories from")
       }
     }
 

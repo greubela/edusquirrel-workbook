@@ -1,7 +1,7 @@
 package it.evadid.workbook.model
 
 
-import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.{CacheState, RemoteHistoryValue}
+import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.CacheState
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.sync.SyncConnection
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext, SyncInformationWithContext, UpdateImportance}
@@ -28,26 +28,27 @@ final case class InteractionEntry[F <: InteractionFormat](interaction: WorkbookI
     val next = transition(history)
     InteractionEntry.validate(interaction, next.events.values -- history.events.values).get
     val withAnswer = if next.latestAnswer.isEmpty then next.mergeWith(InteractionEntry.defaultHistory(interaction)) else next
-    copy(cache = cache.copy(histories = cache.histories.updated(syncContext, withAnswer.cleanedHistory())))
+    copy(cache = cache.withHistory(syncContext, withAnswer))
   }
 
-  def destinations(connection: SyncConnection): Set[FormattedSyncDestination[F]] =
+  /** In the connection's order, which decides where the content of an event is loaded from. */
+  def destinations(connection: SyncConnection): Seq[FormattedSyncDestination[F]] =
     connection.destinations.map(information => FormattedSyncDestination(information, interaction.interactionFormat))
 
   /** Keeps what kept destinations hold and forgets the others; new destinations start unknown. */
-  def connectedTo(connection: SyncConnection): InteractionEntry[F] = copy(cache = cache.trackingOnly(destinations(connection)))
+  def connectedTo(connection: SyncConnection): InteractionEntry[F] = copy(cache = cache.trackingOnly(destinations(connection).toSet))
 
   /** All destinations of `connection` and those known to hold the latest answer with all its feedback events. */
   def report(connection: SyncConnection): InteractionSyncReport[SyncInformationWithContext] =
-    InteractionSyncReport(connection.destinations,
-      cache.confirmedDestinations(syncContext).intersect(destinations(connection)).map(_.information))
+    InteractionSyncReport(connection.destinations.toSet,
+      cache.confirmedDestinations(syncContext).intersect(destinations(connection).toSet).map(_.information))
 }
 
 object InteractionEntry {
   def create[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], syncContext: SyncContext,
       connection: SyncConnection): InteractionEntry[F] =
     InteractionEntry(interaction, syncContext,
-      CacheState(Map(syncContext -> defaultHistory(interaction)), Map.empty[FormattedSyncDestination[F], Map[SyncContext, RemoteHistoryValue]]))
+      CacheState.empty[SyncContext, F, FormattedSyncDestination[F]](Set.empty).withHistory(syncContext, defaultHistory(interaction)))
       .connectedTo(connection)
 
   def defaultHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] =

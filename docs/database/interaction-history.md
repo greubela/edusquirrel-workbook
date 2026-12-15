@@ -11,7 +11,7 @@ event semantics: [interaction formats](../interaction-format.md).
 | [HomepageState](../../modules/client/src/main/scala/it/evadid/homepage/control/change/HomepageState.scala) | Orders user, credential and workbook changes across the page and answer controls |
 | [InteractionController](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/InteractionController.scala) | Transitions of the answers (`InteractionInfo`), session-scoped results |
 | [InteractionSync](../../modules/core/shared/src/main/scala/it/evadid/workbook/control/InteractionSync.scala) (`controller.sync`) | Deferred per-session stores, batched store/read phases |
-| [RemoteHistoryCache](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/remote/RemoteHistoryCache.scala) | Store/read logic over an immutable `CacheState`: local history, per-destination known event IDs, read freshness and cursors |
+| [RemoteHistoryCache](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/storage/remote/RemoteHistoryCache.scala) | Store/read logic over an immutable `CacheState`: local history, per-destination known [`EventMetadata`](../../modules/core/shared/src/main/scala/it/evadid/workbook/history/events/EventMetadata.scala), cursors and full-comparison times; derives each event's `EventSyncStatus` |
 | [FormattedSyncDestination](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/FormattedSyncDestination.scala) | Typed histories to/from envelopes at a destination |
 | [BufferedSyncDestinationHandler](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/destination/BufferedSyncDestinationHandler.scala) | Merges queued deltas per context, serializes batches, gives each caller the confirmations of its own events |
 | [DatabaseSyncViaBackendServerHandler](../../modules/client/src/main/scala/it/evadid/homepage/workbook/syncDestination/DatabaseSyncViaBackendServerHandler.scala) | Sends database commands with captured credentials and connection configuration |
@@ -53,14 +53,21 @@ explicitly.
 
 ### Known events, reads and cost
 
-- A destination is tracked by the IDs it is known to hold: those a read returned or a committed write acknowledged
+- A destination is tracked by the events it is known to hold, as `EventMetadata` (ID, time, kind, importance): those
+  a read reported or returned, and those a committed write acknowledged
   ([`SyncSuccess[T]`](../../modules/core/shared/src/main/scala/it/evadid/workbook/sync/SyncSuccess.scala) names added,
-  changed, unchanged and removed elements; a requested write alone is no evidence). A store sends the strategy's
-  selection minus known events; failed or unacknowledged writes are resent. Acknowledgments do not advance read
-  cursors; a read event whose ID names different local content is discarded.
-- Reads replay the last received timestamp inclusively; a poll reads fully once the last full read is five minutes
-  old, recovering late uploads with older timestamps. Explicit window reads do not mark unread portions fresh; read
-  failures do not suppress healthy writes. A replaced binding runs its pending stores before its final flush.
+  changed, unchanged and removed elements; a requested write alone is no evidence). Per destination, an event is
+  `Synced` (local and confirmed), `LocalOnly` or `RemoteOnly`; nothing is stored as status. A store sends the strategy's
+  selection minus known events; failed or unacknowledged writes are resent. A read event whose ID names different local
+  content is discarded.
+- A read (`RemoteHistoryCache.refresh`) is a `HistoryRequest` of `HistoryQuery`s and lists every destination in
+  parallel: `AllKnown` when the destination's last full comparison is older than the bound (five minutes for a poll),
+  else `StoredSince` its `RemoteCursor`. The `HistoryResponse` carries content (`historyOnlyLatest`, `full`), events
+  known only by `metadataOnly`, and new cursors; the destination decides how much content it sends. Content of events
+  that are only reported is then asked for with `Details`, once, from the first destination in configuration order
+  that reports them; a destination that fails leaves them to the next. Events the local history discarded (cleaned
+  TEMPORARY or default answers) are not asked for again. Read failures do not suppress healthy writes. A replaced
+  binding runs its pending stores before its final flush.
 - The sync icon commits the current answer as MAJOR, stores, flushes and reads. It shows synchronized once the latest
   answer and all its feedback (pending included) are held; under `SYNC_MAJOR` a TEMPORARY latest answer stays
   unsynchronized until committed.

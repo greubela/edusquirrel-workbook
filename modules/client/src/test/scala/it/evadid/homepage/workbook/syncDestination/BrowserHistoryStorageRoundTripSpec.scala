@@ -37,7 +37,14 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
   }
 
   private def cache[F <: InteractionFormat](target: FormattedSyncDestination[F]) =
-    RemoteHistoryCache[SyncContext, F, FormattedSyncDestination[F]](target.format, logger, Map(target -> EventSyncStrategy.SYNC_EVERYTHING))
+    RemoteHistoryCache[SyncContext, F, FormattedSyncDestination[F]](target.format, logger, Seq(target -> EventSyncStrategy.SYNC_EVERYTHING))
+
+  /** The answers a fresh session holds for `keys` after reading them, as on start-up, in time order. */
+  private def restore[F <: InteractionFormat](target: FormattedSyncDestination[F], keys: Set[SyncContext]): scala.concurrent.Future[Map[SyncContext, Seq[Any]]] = {
+    val session = cache(target)
+    session.refresh(keys, Instant.MAX).map(_ => keys.flatMap(key => session.histories.get(key).map(history =>
+      key -> history.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState))).toMap)
+  }
 
   test("local storage restores text and programming histories in a fresh session, then adds new events") {
     val text = TextInteractionFormat
@@ -50,18 +57,18 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
     for {
       _ <- cache(texts).requestStore(texts, Map(answerKey -> history[text.type](text)("a" -> 1, "b" -> 2)))
       _ <- cache(programs).requestStore(programs, Map(programKey -> history[programming.type](programming)(program -> 1)))
-      restoredTexts <- cache(destination(text)).fetchAll(Set(answerKey))
-      restoredPrograms <- cache(destination(programming)).fetchAll(Set(programKey))
+      restoredTexts <- restore(destination(text), Set(answerKey))
+      restoredPrograms <- restore(destination(programming), Set(programKey))
       _ <- cache(texts).requestStore(texts, Map(answerKey -> history[text.type](text)("c" -> 3)))
-      again <- cache(destination(text)).fetchAll(Set(answerKey))
+      again <- restore(destination(text), Set(answerKey))
     } yield {
-      assertEquals(restoredTexts(answerKey).collect { case answer: AnswerChangedEvent[?] => answer.newState }, Seq("a", "b"))
-      assertEquals(restoredPrograms(programKey).collect { case answer: AnswerChangedEvent[?] => answer.newState }, Seq(program))
-      assertEquals(again(answerKey).collect { case answer: AnswerChangedEvent[?] => answer.newState }, Seq("a", "b", "c"), "stored deltas merge instead of overwriting")
+      assertEquals(restoredTexts(answerKey), Seq("a", "b"))
+      assertEquals(restoredPrograms(programKey), Seq(program))
+      assertEquals(again(answerKey), Seq("a", "b", "c"), "stored deltas merge instead of overwriting")
     }
   }
 
-  test("local storage keeps users apart; full and range reads discard an unreadable entry without losing the others") {
+  test("local storage keeps users apart; reads discard an unreadable entry without losing the others") {
     val text = TextInteractionFormat
     val mine = destination(text)
     val theirs = destination(text, usage.copy(userId = "other"))
@@ -73,12 +80,10 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
       _ = dom.window.localStorage.setItem(SyncContext.serializer.serialize(broken), "{\"not\": \"a history\"}")
       // The saved login shares the browser storage; it is not a history and is skipped.
       _ = dom.window.localStorage.setItem("edusquirrel-alluserinfo", "{\"user\": {}, \"config\": {}}")
-      restored <- cache(destination(text)).fetchAll(Set(good, broken))
-      window <- cache(destination(text)).fetchEventsBetween(Seq(good, broken), at, at.plusSeconds(5))
+      restored <- restore(destination(text), Set(good, broken))
     } yield {
-      assertEquals(restored(good).collect { case answer: AnswerChangedEvent[?] => answer.newState }, Seq("mine"), "another user's entry for the same key is not mixed in")
+      assertEquals(restored(good), Seq("mine"), "another user's entry for the same key is not mixed in")
       assertEquals(restored.getOrElse(broken, Nil), Nil)
-      assertEquals((window(good).collect { case answer: AnswerChangedEvent[?] => answer.newState }, window.getOrElse(broken, Nil)), (Seq("mine"), Nil), "range reads discard it too")
     }
   }
 }

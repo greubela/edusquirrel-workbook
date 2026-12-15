@@ -61,8 +61,9 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
   /** Writes the events each destination is missing; buffered destinations send them when flushed. */
   def store(interaction: AnyInteraction, forceFlush: Boolean = false): Future[Unit] = storeEntry(interaction.keyForSerialization, forceFlush)
 
-  /** Reads new events from every destination, fully once the last full read is five minutes old. A read failure is
-    * reported once the other destinations have been read.
+  /** Asks every destination for its new events, for all of them once the last full comparison is five minutes old,
+    * and loads the content of events held nowhere locally from the first destination holding them
+    * ([[RemoteHistoryCache.refresh]]). A read failure is reported once the other destinations have been read.
     */
   def fetch(interaction: AnyInteraction, forceFlush: Boolean = false): Future[Unit] = fetchEntry(interaction.keyForSerialization, forceFlush)
 
@@ -74,8 +75,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
 
   def fetchEntry(key: String, forceFlush: Boolean = false, state: InteractionInfo = info): Future[Unit] =
     onEntry(key, state)([F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) =>
-      SyncPhases.settled(entry.destinations(state.connection).toSeq.map(destination => SyncPhases.attempt(
-        cache.refreshFrom(destination, Set(entry.syncContext), Instant.now().minus(java.time.Duration.ofMinutes(5)), forceFlush)).map(_ => ()))))
+      cache.refresh(Set(entry.syncContext), Instant.now().minus(java.time.Duration.ofMinutes(5)), forceFlush))
 
   /** Sends the buffered requests of every destination of the current connection; a destination that fails to send
     * them is reported ([[it.evadid.workbook.sync.SyncConnection.flush]]).
@@ -141,7 +141,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
       def update(transition: CacheState[SyncContext, F, FormattedSyncDestination[F]] => CacheState[SyncContext, F, FormattedSyncDestination[F]]): Unit =
         store.update(current => inSession(current).fold(current)(found => current.withEntry(found.copy(cache = transition(found.cache)))))
     }
-    val strategies = entry.destinations(started.connection).map(destination => destination -> destination.information.syncInformation.syncStrategy).toMap
+    val strategies = entry.destinations(started.connection).map(destination => destination -> destination.information.syncInformation.syncStrategy)
     new RemoteHistoryCache(entry.interaction.interactionFormat, started.connection.logger, strategies, cacheStore, history => InteractionEntry.validate(entry.interaction, history.events.values))
   }
 }

@@ -98,7 +98,7 @@ final case class InteractionInfo(session: InteractionInfo.Session, usageContext:
   /** All destinations and those known to hold the latest answer of `interaction` with all its feedback events. */
   def reportOf(interaction: WorkbookInteractionElement[? <: InteractionFormat]): InteractionSyncReport[SyncInformationWithContext] =
     entryOption(interaction).fold(InteractionSyncReport(Set.empty[SyncInformationWithContext], Set.empty))(entry =>
-      readable(interaction, "sync report")(entry.report(connection))(InteractionSyncReport(connection.destinations, Set.empty)))
+      readable(interaction, "sync report")(entry.report(connection))(InteractionSyncReport(connection.destinations.toSet, Set.empty)))
 
   def withEntry[F <: InteractionFormat](entry: InteractionEntry[F]): InteractionInfo =
     copy(entries = entries.updated(entry.interaction.keyForSerialization, entry))
