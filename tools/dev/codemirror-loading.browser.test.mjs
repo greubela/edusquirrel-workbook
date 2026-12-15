@@ -11,8 +11,8 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 
 // Loading the CodeMirror module in a real page: startup preheating, one shared load, the fallback while it is pending,
 // and a late load not mounting an editor that was left. The fallback after a failed load is tested in sbt
-// (PythonEditorSpec). Theme changes of a mounted view are
-// covered by java-method-editing.browser.test.mjs, the flowchart gutter's rows by codemirror-flowchart.test.mjs.
+// (PythonEditorSpec), theme changes of a mounted view as well (CodeMirrorRuntimeSpec), the flowchart gutter's rows by
+// codemirror-flowchart.test.mjs.
 // The tests share one page and run in order.
 
 // `forceTimer` removes requestIdleCallback, so startup warms CodeMirror on its timer fallback;
