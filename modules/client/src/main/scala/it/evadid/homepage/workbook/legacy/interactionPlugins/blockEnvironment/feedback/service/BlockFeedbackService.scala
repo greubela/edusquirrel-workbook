@@ -14,6 +14,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
+import scala.util.control.NonFatal
 /**
  * Central orchestration of the Python feedback pipeline.
  *
@@ -39,7 +40,7 @@ object BlockFeedbackService:
   private def shouldUseProxyLlm: Boolean = {
     val hasWindow =
       try !js.isUndefined(js.Dynamic.global.selectDynamic("window")) && js.Dynamic.global.selectDynamic("window") != null
-      catch case _: Throwable => false
+      catch case NonFatal(_) => false
 
     if hasWindow then true
     else {
@@ -56,7 +57,7 @@ object BlockFeedbackService:
             }
           }
         } catch {
-          case _: Throwable => None
+          case NonFatal(_) => None
         }
 
       readEnv("LLM_PROXY_URL").exists(_.nonEmpty) ||

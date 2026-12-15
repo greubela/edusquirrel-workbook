@@ -7,6 +7,7 @@ import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import scala.util.control.NonFatal
 
 /** Unfinished or unsupported source: its own language keeps the text for editing, every other
   * language rejects it with the same kind of diagnostic and the position of the first problem.
@@ -105,7 +106,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     for fragment <- fragments; origin <- Seq[ProgrammingLanguage](Python, Java, SnapLanguage); target <- languages do {
       val state = if origin == SnapLanguage then scala.util.Try(ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)).getOrElse(ProgrammingStateSnapStructured.empty)
         else ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)
-      val result = try ProgrammingStateConverter.convertToLanguage(state, target) catch { case error: Throwable => fail(s"$origin `$fragment` -> $target threw $error") }
+      val result = try ProgrammingStateConverter.convertToLanguage(state, target) catch { case NonFatal(error) => fail(s"$origin `$fragment` -> $target threw $error") }
       assert(result.toOption.nonEmpty || result.losesFunctionality, s"$origin `$fragment` -> $target")
     }
   }

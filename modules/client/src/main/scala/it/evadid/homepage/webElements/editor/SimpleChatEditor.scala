@@ -18,6 +18,7 @@ import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 import it.evadid.homepage.webElements.editor.config.TextEditorConfig
 
 import java.time.Instant
+import scala.util.control.NonFatal
 
 
 object SimpleChatEditor {
@@ -71,7 +72,7 @@ case class SimpleChatEditor(fullInfo: FullInfo, answer: Var[MessengerModel], edi
         div(cls := "message-timestamp", InfoUtil.datetimeFormattedForHumans(message.timestamp))
       )
     )
-  } catch case (e: Throwable) => {
+  } catch case NonFatal(e) => {
     e.printStackTrace()
     span("error rendering msg: " + e.getMessage)
   }

@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.SnapEditor
 
 import it.evadid.facades.Snap.*
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 /** Keeps custom blocks editable although `noOwnBlocks` hides the palette's Make-a-Block button. The patch lives on
   * Snap's prototypes, so it must be restored when the editor is released. `mountedEditor` is the last resort for
@@ -58,7 +59,7 @@ private[SnapEditor] final class SnapCustomBlockMenus(mountedEditor: () => Option
 
     def attempt(resolve: () => js.Dynamic): Option[js.Dynamic] =
       try SnapJs.present(resolve())
-      catch case _: Throwable => None
+      catch case NonFatal(_) => None
 
     val viaScriptTarget = attempt(() => block.applyDynamic("scriptTarget")(true))
       .flatMap(target => attempt(() => target.applyDynamic("parentThatIsA")(ideMorph)))

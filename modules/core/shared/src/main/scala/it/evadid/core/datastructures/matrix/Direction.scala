@@ -1,6 +1,7 @@
 package it.evadid.core.datastructures.matrix
 
 import upickle.default.*
+import scala.util.control.NonFatal
 
 
 case class Direction(name: String, toPosition: MatrixPosition) derives ReadWriter {
@@ -49,7 +50,7 @@ object Direction {
       }
       Some(res)
     } catch {
-      case e: Throwable => None
+      case NonFatal(e) => None
     }
 
 

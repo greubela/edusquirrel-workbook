@@ -13,6 +13,7 @@ import munit.FunSuite
 import com.raquo.laminar.nodes.RootNode
 import org.scalajs.dom
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 /** Real mount ownership for editor tests, including unmount cleanup. */
 trait EditorDomSuite extends FunSuite {
@@ -102,7 +103,7 @@ trait EditorDomSuite extends FunSuite {
     if mounts.now().exists(_ eq mounted) then {
       mounts.update(_.filterNot(_ eq mounted))
       try mounted._2.unmount()
-      catch { case failure: Throwable => unmountFailures.update(_ :+ failure); throw failure }
+      catch { case NonFatal(failure) => unmountFailures.update(_ :+ failure); throw failure }
       finally mounted._1.remove()
     }
 

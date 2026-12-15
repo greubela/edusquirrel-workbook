@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
@@ -29,8 +30,8 @@ trait WorkbookInteractionScaffolder[T, GA, SA] {
         case err: Throwable => failWith(state, Right(err))
       }(using contextInformation.futureExecutionContext)
     } catch {
-      case (err: Throwable) => failWith(state, Right(err))
-      case any: Any => failWith(state, Left(s"Unknown grading error (${any.toString})"))
+      // A stack overflow from the student's program fails this hint, not the session; other fatal errors propagate.
+      case err @ (NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
     }
 
 

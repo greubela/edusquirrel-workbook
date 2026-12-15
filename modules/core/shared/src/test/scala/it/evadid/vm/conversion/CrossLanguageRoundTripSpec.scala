@@ -5,6 +5,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import scala.util.control.NonFatal
 
 /** Language A → BeExpression → language B → BeExpression → language A, after normalising A once.
   *
@@ -37,7 +38,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       expectedCommands: Option[Seq[(String, Seq[Double])]]): Unit = {
     val problems = Vector.newBuilder[String]
     def check(ok: => Boolean, message: => String): Unit =
-      try { if !ok then problems += message } catch { case e: Throwable => problems += s"$message\n  EXCEPTION ${e.getMessage}" }
+      try { if !ok then problems += message } catch { case NonFatal(e) => problems += s"$message\n  EXCEPTION ${e.getMessage}" }
     def diff(a: String, b: String) = {
       val (x, y) = (a.linesIterator.toVector, b.linesIterator.toVector)
       x.zipAll(y, "<none>", "<none>").zipWithIndex.filter { case ((l, r), _) => l != r }.take(6)
@@ -69,7 +70,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
           val second = rendered(through(back, target, origin), origin)
           check(second == backText, s"$route is not stable after one pass\n${diff(backText, second)}")
         }
-      } catch { case e: Throwable => problems += s"$route EXCEPTION ${e.getMessage}" }
+      } catch { case NonFatal(e) => problems += s"$route EXCEPTION ${e.getMessage}" }
     }
     val found = problems.result()
     if found.nonEmpty then fail(s"${found.size} round-trip problems starting from $origin:\n${found.mkString("\n")}")

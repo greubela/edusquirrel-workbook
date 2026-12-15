@@ -8,6 +8,7 @@ import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
   private def editor(parent: dom.Element = host(), doc: String = "", language: String = "python",
@@ -37,7 +38,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     val original = console.warn
     val warnings = js.Array[String]()
     console.warn = ((message: String, _: js.Any) => { warnings.push(message); () }): js.Function2[String, js.Any, Unit]
-    val result = try body(warnings) catch { case error: Throwable => console.warn = original; throw error }
+    val result = try body(warnings) catch { case NonFatal(error) => console.warn = original; throw error }
     result.andThen(_ => console.warn = original)
   }
 

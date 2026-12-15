@@ -6,6 +6,7 @@ import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
 import SnapProjectRuntime.*
+import scala.util.control.NonFatal
 
 /** Custom block definitions of the open project: the palette entries of a category. */
 private[SnapEditor] object SnapCustomBlocks:
@@ -35,6 +36,6 @@ private[SnapEditor] object SnapCustomBlocks:
 
   private def templateOf(definition: js.Dynamic): Option[js.Dynamic] =
     try SnapJs.present(definition.applyDynamic("templateInstance")())
-    catch case _: Throwable => None
+    catch case NonFatal(_) => None
 
   private def isSet(flag: js.Dynamic): Boolean = !SnapJs.isAbsent(flag) && flag.asInstanceOf[Boolean]
