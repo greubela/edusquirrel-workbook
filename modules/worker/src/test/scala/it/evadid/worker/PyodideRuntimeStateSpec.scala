@@ -1,39 +1,14 @@
 package it.evadid.worker
 
-import it.evadid.distribution.commandTypes.WorkerCommands.PythonCallback
-import it.evadid.facades.PyodideRuntime
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind}
 import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.*
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
-import scala.scalajs.js
-import scala.util.{Failure, Success}
+import scala.util.Success
 
 class PyodideRuntimeStateSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
-  private val runtime = js.Object().asInstanceOf[PyodideRuntime]
-  private val ready = PyodideRuntimeState.initial.startLoading(Future.successful(runtime)).finishLoading(Success(runtime))
-
-  test("loading becomes ready with an empty session, and a failed load can be retried") {
-    assertEquals(ready.interpreter, Interpreter.Ready(runtime, Session.empty))
-    val failed = PyodideRuntimeState.initial.startLoading(Future.never).finishLoading(Failure(RuntimeException("offline")))
-    assertEquals(failed.interpreter, Interpreter.NotStarted)
-    assert(failed.startLoading(Future.never).interpreter.isInstanceOf[Interpreter.Loading])
-  }
-
-  test("illegal transitions are rejected") {
-    intercept[IllegalStateException](ready.startLoading(Future.never))
-    intercept[IllegalStateException](PyodideRuntimeState.initial.finishLoading(Success(runtime)))
-    intercept[IllegalStateException](PyodideRuntimeState.initial.withModule("turtle"))
-  }
-
-  test("session transitions keep the namespace and replace the module set") {
-    val namespace = js.Dynamic.literal()
-    val session = ready.withNamespace(namespace).withModule("a").withModule("b").session
-    assertEquals(session, Session(Some(namespace), Set("a", "b")))
-    assertEquals(ready.withNamespace(namespace).withModule("a").withoutModules.session, Session(Some(namespace), Set.empty))
-  }
 
   test("jobs start only after earlier jobs settle, including failed ones") {
     val gate = Promise[Unit]()
@@ -55,14 +30,12 @@ class PyodideRuntimeStateSpec extends FunSuite {
   }
 
   test("job output keeps output, errors and traced calls in one log in arrival order") {
-    val callback = PythonCallback("turtle", "forward", List(ujson.Num(1)))
     val at = Instant.parse("2026-11-29T10:00:00Z")
     val output = JobOutput.empty.withStdout(at, "a").withStderr(at, "e").withStdout(at, "").withCall(at, "Turtle", "forward(100)")
-      .withStdout(at, "b").withCallback(callback)
+      .withStdout(at, "b")
     assertEquals(output.log, Vector(
       ProgramLogEvent(at, ProgramLogKind.Output, "a"), ProgramLogEvent(at, ProgramLogKind.Error, "e"),
       ProgramLogEvent(at, ProgramLogKind.Call, "Turtle -> forward(100)"), ProgramLogEvent(at, ProgramLogKind.Output, "b")))
-    assertEquals(output.callbacks, Vector(callback))
   }
 
   test("traced calls stop entering the log after the limit, marked once; printed output continues") {

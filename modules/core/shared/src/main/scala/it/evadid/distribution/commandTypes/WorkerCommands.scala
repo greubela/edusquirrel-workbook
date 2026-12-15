@@ -28,14 +28,12 @@ object WorkerCommands {
   case class CalculateQrCodeRequest(text: String, errorCorrection: QrErrorCorrection = QrErrorCorrection.M,
                                     version: Option[Int] = None, mask: Option[Int] = None) derives ReadWriter
   case class CalculateQrCodeResult(code: QrCode, modules: Vector[Vector[Boolean]]) derives ReadWriter
-  case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty,
-      callbacks: Map[String, Seq[String]] = Map.empty, packages: Seq[String] = Nil,
-      resetGlobals: Boolean = true, captureStdout: Boolean = true, captureStderr: Boolean = true,
+  /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. */
+  case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
+      captureStdout: Boolean = true, captureStderr: Boolean = true,
       turtleCalls: it.evadid.vm.simulation.python.PythonTurtleCalls = it.evadid.vm.simulation.python.PythonTurtleCalls.Native) derives ReadWriter
-  case class PythonCallback(module: String, method: String, args: Seq[ujson.Value]) derives ReadWriter
   /** `log` holds the run's console entries in order: what it printed, its error stream and traced calls. */
-  case class RunPythonResult(value: ujson.Value, log: Seq[ProgramLogEvent],
-      callbackOps: Seq[PythonCallback]) derives ReadWriter {
+  case class RunPythonResult(value: ujson.Value, log: Seq[ProgramLogEvent]) derives ReadWriter {
     def stdout: String = ProgramLogEvent.text(log, ProgramLogKind.Output)
     def stderr: String = ProgramLogEvent.text(log, ProgramLogKind.Error)
   }

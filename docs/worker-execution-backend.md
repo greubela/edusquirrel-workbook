@@ -37,9 +37,9 @@ parsing, flowchart and static program analysis, QR calculation and Python execut
 editors, graders) stays on the client. Eva's console and drawings use them as described in
 [program analysis and execution](program-analysis-and-execution.md).
 
-A Python request supplies JSON context and callback method names; its result holds a JSON-compatible value, the ordered
-console log (`stdout`/`stderr` derive from it) and the recorded callback operations. Packages load before execution, and
-jobs queue per worker so globals, callbacks and output cannot mix. Legacy feedback uses core JS's
+A Python request supplies JSON context; its result holds a JSON-compatible value and the ordered console log
+(`stdout`/`stderr` derive from it). Packages load before execution, and jobs queue per worker so globals and output
+cannot mix. Legacy feedback uses core JS's
 `PythonExecutionClient` with its own interpreter; the Pyodide facade can also run on the main thread
 (`createInstance()`), but CPU-intensive work belongs in a worker.
 
@@ -51,9 +51,8 @@ def pythonExample(fullInfo: FullInfo)
   ).map(_.result) // value = 42, stdout = "Hello\n"
 ```
 
-`resetGlobals` (default true) clears variables between jobs, but imported modules remain: it is no fresh process or
-sandbox. Errors keep captured output and allow later jobs; closing or timing out the client terminates even an
-infinite loop. Turtle and feedback consumers replay the returned callbacks.
+Each job runs in fresh globals, but imported modules remain: it is no fresh process or sandbox. Errors keep captured
+output and allow later jobs; closing or timing out the client terminates even an infinite loop.
 
 ## Verification
 

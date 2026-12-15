@@ -7,7 +7,7 @@ import it.evadid.util.logging.Logger
 import it.evadid.facades.{Pyodide, PyodideRuntime}
 import it.evadid.vm.simulation.python.{ProgramLogKind, PythonConsoleProgram, PythonTurtleCalls}
 import java.time.Instant
-import it.evadid.worker.PyodideRuntimeState.{Interpreter, JobOutput}
+import it.evadid.worker.PyodideRuntimeState.JobOutput
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
@@ -20,25 +20,21 @@ object PyodideCommandRuntime {
   // Jobs are serialized. Retained Python imports must keep writing into the current job’s output.
   private val output = State(JobOutput.empty)
 
-  /** The worker is single-threaded, so reading and replacing the job chain cannot interleave. */
-  /** Runs `request` after earlier jobs; new log entries go to `progress` while it runs, in batches. */
+  /** Runs `request` after earlier jobs; new log entries go to `progress` while it runs, in batches. The worker is
+    * single-threaded, so reading and replacing the job chain cannot interleave.
+    */
   def run(request: RunPythonRequest, logger: Logger, progress: ExecutionProgress = ExecutionProgress.ignored): Future[RunPythonResult] = {
     val (next, result) = state.now().enqueue(() => execute(request, logger, progress))
     state.set(next)
     result
   }
 
-  private def load(): Future[PyodideRuntime] = state.now().interpreter match {
-    case Interpreter.Ready(runtime, _) => Future.successful(runtime)
-    case Interpreter.Loading(runtime) => runtime
-    case Interpreter.NotStarted =>
-      val created = Pyodide.createInstance()
-      state.update(_.startLoading(created))
-      created.transform { loaded =>
-        state.update(_.finishLoading(loaded))
-        loaded
-      }
-  }
+  /** The interpreter, loaded by the first job; jobs run one at a time, so no other job loads meanwhile. */
+  private def load(): Future[PyodideRuntime] = state.now().runtime.fold(
+    Pyodide.createInstance().map { runtime =>
+      state.update(_.copy(runtime = Some(runtime)))
+      runtime
+    })(Future.successful)
 
   private def json(value: js.Any): ujson.Value = {
     if (!isDefined(value)) ujson.Null
@@ -76,8 +72,6 @@ object PyodideCommandRuntime {
       }.toJSArray)
   }
 
-  private val identifier = "[A-Za-z_][A-Za-z0-9_]*"
-
   private def isDefined(value: js.Any): Boolean = value != null && !js.isUndefined(value)
 
   /** A Pyodide proxy for a Python object; it must be converted to plain JavaScript and destroyed. */
@@ -111,50 +105,15 @@ object PyodideCommandRuntime {
     pyodide.registerJsModule(PythonConsoleProgram.traceModule, js.Dictionary[js.Any]("call" -> call))
   }
 
-  /** The persistent globals, recreated when requested or before the first job. */
+  /** Fresh globals holding the request's context; the job destroys them when it ends. */
   private def globalsFor(pyodide: PyodideRuntime, request: RunPythonRequest): js.Dynamic = {
-    val current = state.now().session.namespace
-    if (request.resetGlobals || current.isEmpty) {
-      val replacement = pyodide.runPython("dict()").asInstanceOf[js.Dynamic]
-      // State compares sessions when publishing: the previous proxy must still be live during that comparison.
-      state.update(_.withNamespace(replacement))
-      current.foreach(_.destroy())
-    }
-    val globals = state.now().session.namespace.get
+    val globals = pyodide.runPython("dict()").asInstanceOf[js.Dynamic]
     request.context.foreach { (key, value) =>
       val converted = pyodide.toPy(pythonContextValue(value))
       try globals.set(key, converted)
       finally if (isDefined(converted) && js.typeOf(converted.destroy) == "function") converted.destroy()
     }
     globals
-  }
-
-  /** Replaces the previous job's callback modules; each call is recorded in this job's `output`. */
-  private def registerCallbacks(pyodide: PyodideRuntime, callbacks: Map[String, Seq[String]], output: State[JobOutput]): Unit = {
-    state.now().session.modules.foreach { module =>
-      pyodide.unregisterJsModule(module)
-      pyodide.runPython(s"import sys; sys.modules.pop('$module', None)")
-    }
-    state.update(_.withoutModules)
-    callbacks.foreach { (module, methods) =>
-      require(module.matches(identifier), "Invalid Python callback module")
-      pyodide.registerJsModule(module, callbackModule(module, methods, output))
-      state.update(_.withModule(module))
-    }
-  }
-
-  private def callbackModule(module: String, methods: Seq[String], output: State[JobOutput]): js.Dictionary[js.Any] = {
-    val functions = js.Dictionary.empty[js.Any]
-    methods.foreach { method =>
-      require(method.matches(identifier), "Invalid Python callback method")
-      val handler = js.Dynamic.literal(apply = ((_: js.Any, _: js.Any, args: js.Array[js.Any]) => {
-        val values = args.toList.map(arg => json(if (isPyProxy(arg)) proxyToJs(arg) else arg))
-        output.update(_.withCallback(PythonCallback(module, method, values)))
-        js.undefined
-      }): js.Function3[js.Any, js.Any, js.Array[js.Any], js.Any])
-      functions(method) = js.Dynamic.newInstance(js.Dynamic.global.Proxy)((() => ()): js.Function0[Unit], handler)
-    }
-    functions
   }
 
   /** Routes Pyodide's streams into the job's log; the returned function flushes both decoders into it. */
@@ -190,7 +149,6 @@ object PyodideCommandRuntime {
       }
       val flushOutput = captureOutput(pyodide, request, record)
       val globals = globalsFor(pyodide, request)
-      registerCallbacks(pyodide, request.callbacks, output)
       if request.turtleCalls == PythonTurtleCalls.Traced then registerTraceModule(pyodide, record)
       evaluate(pyodide, request, globals)
         .map { value =>
@@ -203,22 +161,21 @@ object PyodideCommandRuntime {
           report(progress, force = true)
           output.now().log.foreach(event => if event.kind == ProgramLogKind.Error then logger.logError(event.message) else logger.logInfo(event.message))
           Future.failed(error)
-        }
+        }.andThen(_ => globals.destroy())
     }
 
   private def evaluate(pyodide: PyodideRuntime, request: RunPythonRequest, globals: js.Dynamic): Future[js.Any] = {
     val prepared = if (request.packages.isEmpty) Future.successful(())
-      else pyodide.loadPackage(request.packages.toJSArray).asInstanceOf[js.Promise[js.Any]].toFuture.map(_ => ())
-    prepared.flatMap(_ => pyodide.loadPackagesFromImports(request.code).asInstanceOf[js.Promise[js.Any]].toFuture)
-      .flatMap(_ => pyodide.runPythonAsync(program(request), js.Dynamic.literal(globals = globals))
-        .asInstanceOf[js.Promise[js.Any]].toFuture)
+      else pyodide.loadPackage(request.packages.toJSArray).toFuture.map(_ => ())
+    prepared.flatMap(_ => pyodide.loadPackagesFromImports(request.code).toFuture)
+      .flatMap(_ => pyodide.runPythonAsync(program(request), js.Dynamic.literal(globals = globals)).toFuture)
   }
 
   private def result(value: js.Any, output: JobOutput): RunPythonResult = {
     val isProxy = isPyProxy(value)
     try {
       val converted = if (isProxy) proxyToJs(value) else value
-      RunPythonResult(json(converted), output.log, output.callbacks.toList)
+      RunPythonResult(json(converted), output.log)
     } finally if (isProxy) value.asInstanceOf[js.Dynamic].destroy()
   }
 }

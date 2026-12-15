@@ -111,10 +111,10 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
     Sample(WorkerCommands.calculateQrCode, WorkerCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),
       WorkerCommands.CalculateQrCodeResult(qr, qr.modules)),
-    Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Map("turtle" -> Seq("forward")),
+    Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),
       turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
         it.evadid.vm.simulation.python.ProgramLogEvent(java.time.Instant.parse("2026-11-29T10:00:00.123456789Z"), it.evadid.vm.simulation.python.ProgramLogKind.Output, "ok\n"),
-        it.evadid.vm.simulation.python.ProgramLogEvent(java.time.Instant.parse("2026-11-29T10:00:00.123456789Z"), it.evadid.vm.simulation.python.ProgramLogKind.Call, "Turtle -> forward(10)")), Seq(WorkerCommands.PythonCallback("turtle", "forward", Seq(ujson.Num(10))))))
+        it.evadid.vm.simulation.python.ProgramLogEvent(java.time.Instant.parse("2026-11-29T10:00:00.123456789Z"), it.evadid.vm.simulation.python.ProgramLogKind.Call, "Turtle -> forward(10)"))))
   )
 
   test("every registered command has a sample, and names resolve to their own factory") {

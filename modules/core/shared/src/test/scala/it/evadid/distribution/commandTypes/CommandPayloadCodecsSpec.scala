@@ -202,12 +202,12 @@ class CommandPayloadCodecsSpec extends FunSuite {
     }
   }
 
-  test("Python command logs omit source, tests, context and callback data without changing requests") {
+  test("Python command logs omit source, tests, context and packages without changing requests") {
     val factory = WorkerCommands.runPython
     val request = WorkerCommands.RunPythonRequest("private source", Map("private tests" -> ujson.Str("private assertions")),
-      Map("private module" -> List("private callback")), List("private package"))
+      List("private package"))
     val logger = BasicLogger()
-    val response = WorkerCommands.RunPythonResult(ujson.Null, Nil, Nil)
+    val response = WorkerCommands.RunPythonResult(ujson.Null, Nil)
     val client = factory.toLocalExecutionClient((input, _) => {
       assertEquals(input, request)
       Future.successful(response)

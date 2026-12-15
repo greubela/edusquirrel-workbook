@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.WorkerCommands
-import it.evadid.distribution.commandTypes.WorkerCommands.{PythonCallback, RunPythonRequest, RunPythonResult}
+import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation
@@ -28,8 +28,8 @@ class ProgrammingTestRunnerSpec extends FunSuite {
       reply(input)
     }
   }
-  private def worker(value: ujson.Value, stdout: String = "", callbacks: Seq[PythonCallback] = Nil) =
-    new Worker(_ => Future.successful(RunPythonResult(value, it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, stdout, ""), callbacks)))
+  private def worker(value: ujson.Value, stdout: String = "") =
+    new Worker(_ => Future.successful(RunPythonResult(value, it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, stdout, ""))))
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
   private def run(client: Worker, observeProgram: Boolean = false, observeInvocation: Boolean = false, tests: String = "assert area(2, 3) == 6") =
@@ -100,14 +100,12 @@ class ProgrammingTestRunnerSpec extends FunSuite {
       none <- ProgrammingTestRunner.execute(program, "assert True", Nil)
       failing <- run(new Worker(_ => Future.failed(IllegalStateException("offline"))))
       printed <- run(worker(report("passed", ""), stdout = "debug"))
-      callbacks <- run(worker(report("passed", ""), callbacks = Seq(PythonCallback("turtle", "forward", Nil))))
       emptyTests <- run(worker(report("passed", "")), tests = "   ")
       longTests <- run(worker(report("passed", "")), tests = "x" * 8193)
     } yield {
       assertEquals(none.result, unavailable)
       assertEquals(failing.result, BeTestResult.Error("Unit-test execution failed: offline"))
       assertEquals(printed.result, BeTestResult.Error("The unit-test service returned an invalid result."))
-      assertEquals(callbacks.result, BeTestResult.Error("The unit-test service returned an invalid result."))
       assertEquals(emptyTests.result, BeTestResult.Error("The unit-test input is empty or exceeds its limits."))
       assertEquals(longTests.result, BeTestResult.Error("The unit-test input is empty or exceeds its limits."))
     }

@@ -5,7 +5,7 @@ import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
 
 // What the worker needs a real browser for: loading worker.js and the pinned Pyodide runtime, keeping the page
-// responsive while jobs run, and Pyodide's own execution (streams, JSON conversion, globals, callbacks). The command
+// responsive while jobs run, and Pyodide's own execution (streams, JSON conversion, globals). The command
 // handlers' logic is tested in sbt: BackendWorkerTest (health, Snap XML, QR, flowcharts, unsupported commands),
 // PyodideRuntimeStateSpec (job order and log batching) and ProgrammingUnitTestGraderSpec (the unit-test runner script,
 // in CPython). The tests share one page and worker and run in order.
@@ -143,7 +143,7 @@ test('traced turtle calls enter the log in order with their time, streamed to th
   assert.equal(await page.evaluate(() => progress.traced.flat().length), traced.log.length);
 });
 
-test('console mode prints turtle calls with the output, honours retained globals and restores turtle afterwards', async () => {
+test('console mode prints turtle calls with the output and restores turtle afterwards', async () => {
   const turtleModule = async id => (await python(id, {code: "import sys\nid(sys.modules.get('turtle'))"})).value;
   const before = await turtleModule('turtle-before');
   const console = await python('console-program', {code: 'from turtle import *\nforward(100)\nprintln("hai")\n', turtleCalls: 'Logged'});
@@ -154,9 +154,6 @@ test('console mode prints turtle calls with the output, honours retained globals
   });
   assert.equal(mixed.stdout, 'fd(0)\n学校!fd(1)\n学校!forward(distance=3)\n');
   assert.equal(mixed.stderr, 'warning\n');
-  await python('console-state', {code: 'console_value = 21', turtleCalls: 'Logged'});
-  const retained = await python('console-retained', {code: 'println(console_value * 2)', turtleCalls: 'Logged', resetGlobals: false});
-  assert.equal(retained.stdout, '42\n', 'console mode honors explicitly retained globals');
   const failing = await request('failing-console', 'worker.runPython', {code: 'forward(7)\nraise ValueError("stop")', turtleCalls: 'Logged'});
   assert.equal(result(failing), undefined);
   assert(failing.response.additionalOutput.loggerOut.includes('forward(7)'));
@@ -190,16 +187,8 @@ test('output without a final newline is kept, and capturing can be turned off', 
   assert.equal(muted.stderr, '');
 });
 
-test('callback modules report their calls, also with retained globals', async () => {
-  const callbacks = await python('callbacks', {code: 'from pen import forward\nfor i in range(3): forward(i)', callbacks: {pen: ['forward']}});
-  assert.deepEqual(callbacks.callbackOps.map(op => op.args), [[0], [1], [2]]);
-  const retained = await python('retained-callback', {code: 'forward(10)', callbacks: {pen: ['forward']}, resetGlobals: false});
-  assert.deepEqual(retained.callbackOps.map(op => op.args), [[10]]);
-});
-
-test('globals persist only while retained', async () => {
-  await python('state', {code: 'counter=40', resetGlobals: false});
-  assert.equal((await python('state2', {code: 'counter+2', resetGlobals: false})).value, 42);
+test('each job runs in fresh globals', async () => {
+  await python('state', {code: 'counter=40'});
   assert.equal((await python('reset', {code: "'counter' in globals()"})).value, false);
 });
 
@@ -235,7 +224,6 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
     _eva_observe_program: true, _eva_publish_invocation: true, _eva_publish_command_comparison: true,
     _eva_turtle_primitives: {forward: {command: 'forward', arity: 1, inputs: ['Numeric']}}}});
   assert.equal(report.stdout, '');
-  assert.deepEqual(report.callbackOps, []);
   assert.deepEqual({status: report.value.status, reason: report.value.reason}, {status: 'failed', reason: 'assertion'});
   assert.deepEqual(report.value.testInvocation, {target: 'draw', arguments: [{kind: 'int', value: '8'}],
     commandComparison: {actualCount: 1, expectedCount: 1, commandIndex: 0, actual: ['forward', 8], expected: ['forward', 10]}});

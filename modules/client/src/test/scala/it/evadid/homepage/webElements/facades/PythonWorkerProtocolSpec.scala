@@ -38,8 +38,7 @@ class PythonWorkerProtocolSpec extends EditorDomSuite {
       val timestamps = ExecutionClientResponseTimestamps(now, now, now)
       val response = if failing.now() then ExecutionClientResponse.forError(timestamps, SerializedException("bad Python"),
         request.command, AdditionalLoggingOutput("before error", "traceback"))
-      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "output", ""),
-        List(PythonCallback("turtle", "forward", List(ujson.Num(12), ujson.Str("label"))))), request.command)
+      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "output", "")), request.command)
       setTimeout(0) {
         message.now().get(js.Dynamic.literal(data = write(Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
       }
@@ -64,16 +63,12 @@ class PythonWorkerProtocolSpec extends EditorDomSuite {
     }
   }
 
-  test("Python consumers use typed worker commands and preserve flags, context and callback arguments") {
+  test("Python consumers use typed worker commands and preserve flags and context") {
     workerTest(false) { client =>
-      client.run(RunPythonRequest("forward(12)", callbacks = Map("turtle" -> List("forward")),
-        context = Map("answer" -> ujson.Num(42)), resetGlobals = false, captureStderr = false)).map { report =>
-        assertEquals(sent.now().get.callbacks, Map("turtle" -> List("forward")))
+      client.run(RunPythonRequest("forward(12)", context = Map("answer" -> ujson.Num(42)), captureStderr = false)).map { report =>
         assertEquals(sent.now().get.context, Map("answer" -> ujson.Num(42)))
-        assert(!sent.now().get.resetGlobals)
         assert(!sent.now().get.captureStderr)
         assertEquals(report.stdout, "output")
-        assertEquals(report.callbackOps.head.args, List(ujson.Num(12), ujson.Str("label")))
       }
     }
   }
