@@ -16,7 +16,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{AnswerChangedEvent, GradingCompletedEvent, GradingStartedEvent}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, GradingCompletedEvent, GradingStartedEvent}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.support.GatedHistoryStore
 import munit.FunSuite
@@ -78,7 +78,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   private def about(event: it.evadid.workbook.history.events.InteractionEvent[Text], answer: String) = event match {
     case feedback: it.evadid.workbook.history.events.FeedbackEvent[Text] =>
       feedback.state == it.evadid.workbook.abstractions.InteractionFormat.referenceOf[Text](TextInputWithLlmGradingAndScaffoldingFormat, answer)
-    case answerEvent: AnswerChangedEvent[Text] => answerEvent.newState == answer
+    case answerEvent: AnswerEvent[Text] => answerEvent.newState == answer
   }
 
   test("an answer changed while the previous answer is graded keeps each result with its own answer") {

@@ -27,7 +27,6 @@ class JavaTurtleLibrarySpec extends FunSuite {
           case ArcLeft(radius, extent) => (radius, extent, true, None)
           case ArcRight(radius, extent) => (radius, extent, false, None)
           case Circle(radius, extent, steps) => (radius, extent.getOrElse(360.0), true, steps.map(_.toInt))
-          case _ => throw IllegalStateException()
         }
         val (count, length, turn) = TurtlePathBuilder.arcSteps(radius, extent, left, steps)
         (Left(turn / 2) +: List.fill(count)(List(Forward(length), Left(turn))).flatten) :+ Left(-turn / 2)
