@@ -62,7 +62,7 @@ echo "Max tries/ex:    ${AUTO_MUTATION_TRIES}"
 echo "Save code:       ${AUTO_SAVE_CODE} (to $SUBMISSIONS_DIR/<exerciseId>/...)"
 
 echo "--- Running Scala.js generator test"
-sbt -batch -Dsbt.supershell=false -no-colors "testOnly interactionPlugins.blockEnvironment.feedback.ml.AutoSubmissionsMlDatasetSpec"
+sbt --server -batch -Dsbt.supershell=false -no-colors "testOnly interactionPlugins.blockEnvironment.feedback.ml.AutoSubmissionsMlDatasetSpec"
 
 echo "--- Training offline model from JSONL"
 if [[ ! -f "$IN_PATH" ]]; then

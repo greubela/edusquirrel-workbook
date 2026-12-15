@@ -25,7 +25,8 @@ done
 
 if [[ "$build" == true ]]; then
   require_cmd sbt
-  log "building: sbt buildServerDev buildClientDev buildWorkerDev"
-  (cd "$REPO_ROOT" && sbt -batch buildServerDev buildClientDev buildWorkerDev) || die "sbt build failed"
+  # One ';'-separated command line in this process (--server), as in deploy.sh.
+  log "building: sbt buildServerDev ; buildClientDev ; buildWorkerDev"
+  (cd "$REPO_ROOT" && sbt --server -batch "buildServerDev ; buildClientDev ; buildWorkerDev") || die "sbt build failed"
 fi
 bash "$DEPLOY_DIR/client/locally-test-server.sh" --with-dev-backend ${server_args[@]+"${server_args[@]}"}

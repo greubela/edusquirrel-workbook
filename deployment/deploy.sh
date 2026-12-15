@@ -110,8 +110,11 @@ if has_step build; then
   if has_step client; then tasks+=(buildClientDeploy buildWorkerDeploy); fi
   if [[ ${#tasks[@]} -eq 0 ]]; then tasks=(deployAll); fi
   require_cmd sbt
-  log "building: sbt ${tasks[*]}"
-  (cd "$REPO_ROOT" && sbt -batch "${tasks[@]}") || die "sbt build failed"
+  # sbt 2 reads its arguments as one command line ("a ; b"). --server runs sbt in this process: the sbt 2 thin client
+  # fails on some Windows machines (UnsatisfiedLinkError for its named-pipe DLL) and is no faster for one build.
+  command=$(printf ' ; %s' "${tasks[@]}"); command=${command# ; }
+  log "building: sbt $command"
+  (cd "$REPO_ROOT" && sbt --server -batch "$command") || die "sbt build failed"
 fi
 # "bash" runs the steps even where the execute bit or the #! line is not honored (Windows).
 if has_step database; then
