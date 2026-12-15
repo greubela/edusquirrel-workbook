@@ -26,6 +26,27 @@ class CommandAccessSpec extends FunSuite {
     assert(Public.allows((), None))
   }
 
+  test("history reads and deletions admit only the owner of every context they address, in any query") {
+    import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
+    import it.evadid.distribution.commandTypes.SQLCommands.{DbRequest, DeleteHistoryEventsRequest, FetchHistoryInformationRequest}
+    import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
+    import it.evadid.workbook.history.events.EventId
+    import it.evadid.workbook.sync.{EventSyncStrategy, UsageContext}
+    val rule = OwnRecords[DbRequest](_.ownerUserIds)
+    def context(user: User) = UsageContext("program", "workbook", user.id).toSyncContext("answer")
+    val event = EventId("00000000-0000-4000-8000-000000000001")
+    def requests(user: User): Seq[DbRequest] = Seq(
+      HistoryQuery.AllKnown(Set(context(user))),
+      HistoryQuery.StoredSince(Map(context(user) -> RemoteCursor("1"))),
+      HistoryQuery.Details(Map(context(user) -> Set(event)))
+    ).map(query => FetchHistoryInformationRequest(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(context(owner)).filter(_ => user == other)), query),
+      Map.empty), EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)) :+
+      DeleteHistoryEventsRequest(Map(context(owner) -> Set(event), context(user) -> Set(event)), BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
+    requests(owner).foreach(request => assert(rule.allows(request, Some(owner)), request.toString))
+    // Each request below also addresses a context of the owner's: one foreign context refuses all of it.
+    requests(other).foreach(request => assert(!rule.allows(request, Some(owner)) && !rule.allows(request, None), request.toString))
+  }
+
   test("a handler's rule must match its command's login declaration, and only public handlers serve anonymous requests") {
     val anonymous = RequestContext(Instant.now(), InetAddress.getLoopbackAddress, None)
     val submit = Handler(submitSessionCommand, Public, (_, _, _) => Future.never)

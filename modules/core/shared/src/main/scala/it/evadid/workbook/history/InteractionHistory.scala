@@ -288,13 +288,8 @@ object InteractionHistory {
   given [F <: InteractionFormat](using format: ValueOf[F]): ReadWriter[InteractionHistory[F]] =
     InteractionFormat.codecsFor(format.value).historyReadWriter
 
-  /** Answers in time order. Answers may share a time (a coarse clock, as Scala.js's, gives a draft and the answer
-    * recorded right after it, or an answer and its commit, the same one): the more important one is then the later,
-    * and among equally important ones their IDs decide, so that every device agrees which is the latest.
-    */
-  def order(answer: AnswerEvent[?]): (Instant, Int, String) = order(answer.timestamp, answer.updateImportance, answer.eventId.value)
-  private def order(timestamp: Instant, importance: UpdateImportance, eventId: String): (Instant, Int, String) =
-    (timestamp, importance.ordinal, eventId)
+  /** Answers in time order ([[EventMetadata.order]]). */
+  def order(answer: AnswerEvent[?]): (Instant, Int, String) = EventMetadata.order(EventMetadata.of(answer))
 
   /** The latest of `answers` by [[order]]: the one place that decides which answer is the latest. */
   def latest[E <: AnswerEvent[?]](answers: Iterable[E]): Option[E] = answers.maxByOption(order)
@@ -306,7 +301,7 @@ object InteractionHistory {
   def latestWrittenAnswer(history: ujson.Value): Option[ujson.Value] = {
     import it.evadid.core.util.io.serializer.DefaultSerializer.instantReadWriter
     scala.util.Try(history("events")("values").arr.toSeq.filter(_.obj.contains("newState")).maxByOption(event =>
-      order(JsonText.read[Instant](event("timestamp")), JsonText.read[UpdateImportance](event("updateImportance")), event("eventId").str))
+      EventMetadata.order(JsonText.read[Instant](event("timestamp")), JsonText.read[UpdateImportance](event("updateImportance")), event("eventId").str))
       .map(_("newState"))).toOption.flatten
   }
 

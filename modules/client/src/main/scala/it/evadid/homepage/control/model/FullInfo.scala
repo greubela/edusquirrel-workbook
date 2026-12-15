@@ -95,7 +95,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
     */
   def scopeFor(info: HomepageInfo): InteractionScope = InteractionScope(info.toContext,
     info.workbookInfo.toSeq.flatMap(_.loadedWorkbook.allContainedInteractionsById.values),
-    SyncConnection(info.syncDestinations(this).toSet, executionContextFor(info), loggerSystemInfo.syncControlLogger))
+    SyncConnection(info.syncDestinations(this).distinct, executionContextFor(info), loggerSystemInfo.syncControlLogger))
 
   /** Feedback execution for the current user. */
   def workbookContextInformation: ExecutionContextInformation = executionContextFor(homepageInfoNow())

@@ -20,7 +20,8 @@ import it.evadid.core.datastructures.chat.{Message, MessengerModel}
 import it.evadid.workbook.history.*
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
-import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.util.logging.{BasicLogger, Logger}
 import java.io.ByteArrayOutputStream
 import java.net.URI
@@ -75,11 +76,24 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     val request = StoreToDbRequest(at, encoded(history), config, storage)
     histories.run(request, logger)(_.store(request))
   }
-  private def fetchRequest(storage: DatabaseHistoryFormat, keys: Seq[String] = Seq.empty, starting: Instant = Instant.MIN,
-                           until: Instant = Instant.MAX, usage: UsageContext = context) =
-    FetchEventsFromDbRequest(usage, keys, starting, until, config, storage, EventSyncStrategy.SYNC_EVERYTHING)
-  private def fetch(request: FetchEventsFromDbRequest, logger: Logger = logger): Map[SyncContext, InteractionHistoryJson] =
-    histories.run(request, logger)(_.fetch(request)).fetchedElements
+  /** A listing of `keys` (by default those the tests store under) of `usage`. */
+  private def fetchRequest(storage: DatabaseHistoryFormat, keys: Seq[String] = Seq(key, "unknown-text-id"), usage: UsageContext = context,
+      query: Set[SyncContext] => HistoryQuery[SyncContext] = HistoryQuery.AllKnown(_)) =
+    FetchHistoryInformationRequest(HistoryRequest(Seq(query(keys.map(usage.toSyncContext).toSet)), Map.empty),
+      EventSyncStrategy.SYNC_EVERYTHING, config, storage)
+  private def answer(request: FetchHistoryInformationRequest, logger: Logger = logger): HistoryInformation =
+    histories.run(request, logger)(_.fetch(request))
+  /** Every event stored for the listed keys, read as a cache does: listed, then the content of those only reported. */
+  private def fetch(request: FetchHistoryInformationRequest, logger: Logger = logger): Map[SyncContext, InteractionHistoryJson] = {
+    val listed = answer(request, logger)
+    val all = listed.combine(answer(request.copy(request = HistoryRequest(Seq(HistoryQuery.Details(
+      listed.metadataOnly.view.mapValues(_.map(_.eventId).toSet).toMap)), Map.empty)), logger))
+    (all.historyOnlyLatest.keySet ++ all.full.keySet).map { key =>
+      val parts = all.historyOnlyLatest.get(key).toSeq ++ all.full.get(key)
+      val format = parts.head.format
+      key -> InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(parts.flatMap(_.typedAs(format).events.values).toSet)))
+    }.toMap
+  }
   private def scalar(sql: String): Long = MysqlTestDatabase.withConnection { connection =>
     Using.resource(connection.createStatement())(statement => Using.resource(statement.executeQuery(sql))(rows => { rows.next(); rows.getLong(1) }))
   }
@@ -120,8 +134,9 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       val retry = send(command(bulkStoreToDbCommand.name, bulk)).throwIfContainsError.result.toOption.get.getAs[SyncSuccess[EventId]]
       assertEquals((retry.elementsAdded, retry.elementsUnchanged), (Set.empty[EventId], history().events.ids ++ text.events.ids))
 
-      def load(usage: UsageContext = context) = send(command(fetchEventsFromDbCommand.name, fetchRequest(storage, usage = usage)))
-      val fetched = load().throwIfContainsError.result.toOption.get.getAs[DbFetchResponse].fetchedElements
+      def load(usage: UsageContext = context) = send(command(fetchHistoryInformationCommand.name, fetchRequest(storage, usage = usage)))
+      // Each history is one answer with its feedback: the latest, sent in full.
+      val fetched = load().throwIfContainsError.result.toOption.get.getAs[HistoryInformation].historyOnlyLatest
       assertEquals(fetched(sync).typedAs(format), history(), storage.toString)
       assertEquals(fetched(textContext).typedAs(TextInteractionFormat), text, storage.toString)
       assert(load(context.copy(userId = "another-user")).result.isLeft, "another account's histories are not read")
@@ -167,28 +182,20 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     assertEquals(scalar("SELECT COUNT(*) FROM sync_context_id"), 1L)
   }
 
-  test("relational ranges are inclusive over the stored timestamp text: nanoseconds, midnight, signed and expanded years") {
-    val exactSecond = time.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
-    val endOfDay = utc(2026, 11, 9, 23, 59, 59, 999999999)
-    val timestamps = Seq(Instant.parse("-999999999-01-01T00:00:00Z"), utc(-1, 1, 1), utc(0, 1, 1), exactSecond,
-      exactSecond.plusNanos(1), endOfDay, endOfDay.plusNanos(1), utc(9999, 12, 31, 23, 59, 59, 999999999), utc(10000, 1, 1),
-      Instant.parse("+999999999-12-31T23:59:59.999999999Z"))
-    store(answers(timestamps))
-    val feedback = history("graded", time.plusSeconds(10))
-    store(feedback)
-    def range(starting: Instant, until: Instant) =
-      fetch(fetchRequest(RelationalFormat, starting = starting, until = until))(sync).typedAs(format)
-    assertEquals(scalar(s"SELECT COUNT(*) FROM answer_event WHERE timestamp_nano = '2026-11-09T12:13:14.000000001Z'"), 1L,
+  test("relational polls return the events stored after their cursor, whatever their time; deletes remove events by ID") {
+    store(history())
+    val listed = answer(fetchRequest(RelationalFormat))
+    assertEquals(listed.historyOnlyLatest(sync).typedAs(format), history())
+    assertEquals(scalar(s"SELECT COUNT(*) FROM answer_event WHERE timestamp_nano = '2026-11-09T12:13:14.123456789Z'"), 1L,
       "times are stored as nine-digit ISO 8601 text")
-    Seq(time -> Instant.MAX, Instant.MIN -> time, utc(0, 1, 1) -> utc(9999, 12, 31, 23, 59, 59, 999999999),
-      utc(10000, 1, 1) -> Instant.MAX, Instant.MIN -> utc(-1, 12, 31, 23, 59), exactSecond.plusNanos(1) -> exactSecond.plusNanos(1),
-      endOfDay -> endOfDay.plusNanos(1), endOfDay.plusNanos(1) -> endOfDay.plusNanos(1), Instant.MIN -> Instant.MAX).foreach { (starting, until) =>
-      val expected = (timestamps :+ feedback.answerEvents.head.timestamp).filter(at => !at.isBefore(starting) && !at.isAfter(until)).toSet
-      assertEquals(range(starting, until).answerEvents.map(_.timestamp), expected, s"$starting to $until")
-    }
-    // Feedback is selected by its own time, without its answer.
-    val graded = range(time.plusSeconds(11), time.plusSeconds(11))
-    assertEquals((graded.size, graded.answerEvents.size), (2, 0))
+    val older = answers(Seq(Instant.parse("-999999999-01-01T00:00:00Z"), utc(0, 1, 1), time.minusNanos(1)))
+    store(older)
+    val polled = answer(fetchRequest(RelationalFormat, query = keys => HistoryQuery.StoredSince(listed.cursors.filter((key, _) => keys(key)))))
+    assertEquals(polled.full(sync).eventIds, older.events.ids)
+    assertEquals(answer(fetchRequest(RelationalFormat, query = _ => HistoryQuery.StoredSince(polled.cursors))).full(sync).eventIds, Set.empty[EventId])
+    val deleted = DeleteHistoryEventsRequest(Map(sync -> older.events.ids), config, RelationalFormat)
+    assertEquals(histories.run(deleted, logger)(_.delete(deleted)).elementsRemoved, older.events.ids)
+    assertEquals(fetch(fetchRequest(RelationalFormat))(sync).typedAs(format), history())
   }
 
   test("variable IDs and contexts match exactly: case, trailing spaces, JSON and LIKE metacharacters") {
@@ -256,7 +263,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     val schemas = SchemaValidation()
     val cached = HistoryDatabase(MysqlTestDatabase.config, schemas)
     val request = fetchRequest(RelationalFormat)
-    assertEquals(cached.run(request, logger)(_.fetch(request)).fetchedElements, Map.empty[SyncContext, InteractionHistoryJson])
+    assertEquals(cached.run(request, logger)(_.fetch(request)), HistoryInformation.empty)
     try {
       execute("ALTER TABLE sync_context_id MODIFY program_id VARCHAR(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL")
       execute("ALTER TABLE `user` MODIFY `mailVerified` TINYINT NOT NULL DEFAULT 0")
@@ -267,15 +274,13 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       assert(report.conflicts.exists(_.contains("unexpected uniqueness")), report.toString)
       assert(!MysqlTestDatabase.withConnection(DatabaseSchemaSetup.setupIfEmpty(_, logger)).created, "nothing is repaired")
       assertEquals(MysqlTestDatabase.withConnection(DatabaseSchemaInspector.inspect(_)).conflicts, report.conflicts)
-      assertEquals(cached.run(request, logger)(_.fetch(request)).fetchedElements, Map.empty[SyncContext, InteractionHistoryJson],
-        "validated once per server start")
+      assertEquals(cached.run(request, logger)(_.fetch(request)), HistoryInformation.empty, "validated once per server start")
       intercept[IllegalArgumentException](fetch(request))
       val blob = fetchRequest(BlobFormat)
       execute("DROP TABLE blob_history")
       intercept[IllegalArgumentException](cached.run(blob, logger)(_.fetch(blob)))
       MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
-      assertEquals(cached.run(blob, logger)(_.fetch(blob)).fetchedElements, Map.empty[SyncContext, InteractionHistoryJson],
-        "a repaired schema becomes usable")
+      assertEquals(cached.run(blob, logger)(_.fetch(blob)), HistoryInformation.empty, "a repaired schema becomes usable")
     } finally MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
   }
 }

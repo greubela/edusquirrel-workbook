@@ -3,10 +3,10 @@ package it.evadid.homepage.workbook.syncDestination
 import com.raquo.airstream.state.Var
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
 import it.evadid.distribution.commandTypes.SQLCommands
-import it.evadid.distribution.commandTypes.SQLCommands.{DbFetchResponse, DeleteInDbRequest, FetchEventsFromDbRequest}
+import it.evadid.distribution.commandTypes.SQLCommands.{DeleteInDbRequest, FetchHistoryInformationRequest}
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.workbook.sync.{SyncContext, SyncSuccess}
-import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.events.EventId
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -41,17 +41,18 @@ final class InMemoryHistoryDatabase {
     entries.map { (key, incoming) =>
       val current = rows.now()
       val saved = current.get(format -> key)
-      // A changed format replaces the record, as on the server.
-      val merged = saved.filter(_.format == incoming.format).fold(incoming)(_.merge(incoming))
-      rows.set(current.updated(format -> key, merged))
-      SyncSuccess.immutable(incoming.eventIds, saved.filter(_.format == incoming.format).fold(Set.empty)(_.eventIds), merged.eventIds)
+      if saved.exists(record => record.format != incoming.format && record.eventIds.nonEmpty) then SyncSuccess.emptyNow[EventId]() else {
+        val merged = saved.filter(_.format == incoming.format).fold(incoming)(_.merge(incoming))
+        rows.set(current.updated(format -> key, merged))
+        SyncSuccess.immutable(incoming.eventIds, saved.filter(_.format == incoming.format).fold(Set.empty)(_.eventIds), merged.eventIds)
+      }
     }.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_))
 
-  /** The server's read rule: unreadable records are discarded, the others filtered by strategy and range. */
-  def fetch(request: FetchEventsFromDbRequest): DbFetchResponse = DbFetchResponse(InteractionHistoryJson.readable(rows.now().collect {
-    case ((format, key), value) if format == request.databaseFormat && key.toUsageContext == request.usageContext &&
-        (request.keys.isEmpty || request.keys.contains(key.keyForSerialisation)) => key -> value
-  })(identity, request.strategy, request.starting, request.until, (_, _) => ()))
+  /** The server's read rule: unreadable records are discarded, the others answered by the strategy's selection. */
+  def fetch(request: FetchHistoryInformationRequest): HistoryInformation = HistoryInformation.answer(request.request,
+    HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(rows.now().collect {
+      case ((format, key), value) if format == request.databaseFormat && request.request.keys(key) => key -> value
+    })(identity, request.strategy, (_, _) => ())), inFull = false)
 
   def delete(request: DeleteInDbRequest): SyncSuccess[SyncContext] = {
     val context = request.usageContext
@@ -72,7 +73,7 @@ final class InMemoryHistoryDatabase {
       answer("bulkStore")(store(request.databaseFormat, request.entries.map(entry => entry.syncContext -> entry.history)))),
     SQLCommands.StoreToDbCommand.toLocalExecutionClient((request, _) =>
       answer("store")(store(request.databaseFormat, Seq(request.syncContext -> request.history)))),
-    SQLCommands.fetchEventsFromDbCommand.toLocalExecutionClient((request, _) => answer("fetch")(fetch(request))),
+    SQLCommands.fetchHistoryInformationCommand.toLocalExecutionClient((request, _) => answer("fetch")(fetch(request))),
     SQLCommands.clearValuesDbCommand.toLocalExecutionClient((request, _) => answer("clear")(delete(request))),
     SQLCommands.resetUserHistoriesDbCommand.toLocalExecutionClient((request, _) => answer("reset")(delete(request)))))
 }

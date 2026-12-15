@@ -4,9 +4,10 @@ import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.sync.{SyncContext, SyncSuccess, UpdateImportance, UsageContext}
+import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
-import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import java.time.Instant
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
@@ -56,42 +57,46 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }
   }
 
-  test("local history reads discard malformed records and isolate their usage context") {
-    val values = Map(SyncContext.serializer.serialize(key) -> history,
-      SyncContext.serializer.serialize(context.toSyncContext("invalid_history")) -> write("not JSON"),
-      SyncContext.serializer.serialize(key.copy(userId = "other")) -> history)
-    val handler = new Destination(values).forHistory()
-    handler.readHistories(context).flatMap { fetched =>
-      assertEquals(fetched.fetchedValues.size, 1)
-      val historyJson = fetched.fetchedValues.head.dataValue
-      val typedHistory = historyJson.toTyped
-      assertEquals(typedHistory.timestampLastChanged, Some(at))
-      assert(fetched.timestampFetchResponse.isAfter(at))
-      handler.readHistory(key).map { single =>
-        val singleHistoryJson = single.fetchedValues.head.dataValue
-        val singleTyped = singleHistoryJson.toTyped
-        assertEquals(singleTyped.timestampLastChanged, Some(at))
-        assertEquals(singleHistoryJson, InteractionHistoryJson.deserialize(history))
+  /** Every event `handler` holds for `keys`: a local store sends all in full. */
+  private def readAll(handler: SyncDestinationHistoryHandler, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
+    handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
+      .map { answer =>
+        assertEquals((answer.historyOnlyLatest, answer.metadataOnly), (Map.empty, Map.empty), "a local store sends everything in full")
+        answer.full
       }
-    }
-  }
 
-
-  test("single and range reads look up only their own records, leaving out absent, malformed and foreign ones") {
+  test("local reads look up only their own records, leaving out absent and malformed ones") {
     val invalid = context.toSyncContext("invalid_history")
     val foreign = key.copy(userId = "other")
     val handler = new Destination(Map(SyncContext.serializer.serialize(key) -> history,
       SyncContext.serializer.serialize(invalid) -> write("not JSON"), SyncContext.serializer.serialize(foreign) -> history),
       prohibitReads = true).forHistory()
-    for {
-      ranged <- handler.readHistoriesInRange(context, Seq(key, invalid, foreign, context.toSyncContext("absent")),
-        java.time.Instant.MIN, java.time.Instant.MAX, it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING)
-      single <- handler.readHistory(key)
-    } yield {
-      assertEquals(ranged.keySet, Set(key))
-      assertEquals(ranged(key).toTyped.timestampLastChanged, Some(at))
-      assertEquals(single.asMap, Map(key -> InteractionHistoryJson.deserialize(history)))
+    readAll(handler, key, invalid, context.toSyncContext("absent")).map { read =>
+      assertEquals(read, Map(key -> InteractionHistoryJson.deserialize(history)))
     }
+  }
+
+  test("destinations answer listings with the latest answer in full and the rest as metadata, new and asked events in full") {
+    import it.evadid.workbook.history.events.*
+    def answer(value: String, seconds: Long) = AnswerChangedEvent[textFormat.type](value, at.plusSeconds(seconds), UpdateImportance.MAJOR)
+    val (old, latest, added) = (answer("old", 1), answer("latest", 2), answer("added later", 3))
+    val stored = InteractionHistoryJson.fromHistory(textFormat, InteractionHistory(textFormat, InteractionEvents(Set(old, latest))))
+    val records = HistoryInformation.Stored.byEventTime(Map(key -> stored))
+    def ids(history: InteractionHistoryJson) = history.eventIds
+    val listing = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key, context.toSyncContext("absent")))), Map.empty), records, inFull = false)
+    assertEquals(listing.historyOnlyLatest.view.mapValues(ids).toMap, Map(key -> Set(latest.eventId)))
+    assertEquals(listing.metadataOnly, Map(key -> Seq(EventMetadata.of(old))))
+    assertEquals(listing.cursors.keySet, Set(key), "an absent key is left out")
+    val known = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map(key -> Set(latest.eventId))), records, inFull = false)
+    assertEquals((known.historyOnlyLatest, known.metadataOnly(key).toSet), (Map.empty, Set(EventMetadata.of(old), EventMetadata.of(latest))),
+      "a latest answer the reader holds is not sent again")
+    val grown = HistoryInformation.Stored.byEventTime(Map(key -> InteractionHistoryJson.fromHistory(textFormat,
+      InteractionHistory(textFormat, InteractionEvents(Set(old, latest, added))))))
+    val polled = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.StoredSince(listing.cursors),
+      HistoryQuery.Details(Map(key -> Set(old.eventId)))), Map.empty), grown, inFull = false)
+    assertEquals(polled.full.view.mapValues(ids).toMap, Map(key -> Set(latest.eventId, added.eventId, old.eventId)),
+      "events from the cursor on (inclusive for equal times) and the asked ones arrive in full")
+    assert(Ordering[RemoteCursor].gt(polled.cursors(key), listing.cursors(key)))
   }
 
   test("separate and concurrent local deltas merge instead of overwriting saved answer events") {
@@ -102,7 +107,7 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       InteractionHistory.empty(textFormat).addEvent(AnswerChangedEvent[textFormat.type](value, at.plusNanos(offset), UpdateImportance.MAJOR)))
     val deltas = (1 to 8).map(index => delta(index.toString, index))
     Future.traverse(deltas)(json => handler.storeHistory(key, json)).flatMap { _ =>
-      handler.readTypedHistory[textFormat.type](key).map(restored => assertEquals(restored.size, deltas.size))
+      readAll(handler, key).map(restored => assertEquals(restored(key).toTyped.size, deltas.size))
     }
   }
   test("full local reset clears corrupt records without decoding histories or keys") {
@@ -133,16 +138,17 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     }
   }
 
-  test("a local store under a changed format replaces the earlier history") {
+  test("a local store under another format is ignored while the record holds events") {
     import it.evadid.workbook.history.events.*
     val handler = new Destination(Map.empty).forHistory()
     val checkbox = InteractionFormat.LabeledCheckboxInteractionFormat
     val changed = InteractionHistory.empty(checkbox).addEvent(AnswerChangedEvent[checkbox.type](true, at, UpdateImportance.MAJOR))
     handler.storeHistory(key, InteractionHistoryJson.deserialize(history)).flatMap { _ =>
       handler.storeHistory(key, InteractionHistoryJson.fromHistory(checkbox, changed))
-    }.flatMap(_ => handler.readHistory(key)).map { read =>
-      assertEquals(read.fetchedValues.head.dataValue.typedAs(checkbox), changed)
-    }
+    }.flatMap { stored =>
+      assertEquals(stored.elementsStored, Set.empty[EventId])
+      readAll(handler, key)
+    }.map(read => assertEquals(read(key), InteractionHistoryJson.deserialize(history)))
   }
 
   test("local removal reports the removed history contexts") {
@@ -163,17 +169,18 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       def clearValue(context: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
       def clearValues(context: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
       def clearAllHistories(context: UsageContext)(using ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-      def storeHistory(syncContext: SyncContext, history: InteractionHistoryJson)(using ExecutionContext) =
-        if syncContext == failing then throw IllegalStateException("quota exceeded")
-        else Future.successful(SyncSuccess.immutable(history.eventIds, Set.empty, history.eventIds))
-      def readHistories(usageContext: UsageContext)(using ExecutionContext) =
-        Future.successful(it.evadid.workbook.sync.model.FetchResponse.fromMap(Instant.now(), Map.empty[SyncContext, InteractionHistoryJson]))
+      def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[it.evadid.workbook.history.events.EventId]])(using ExecutionContext) =
+        SyncDestinationHistoryHandler.eachKey(histories.keys, syncLogger)(key =>
+          if key == failing then throw IllegalStateException("quota exceeded")
+          else Future.successful(SyncSuccess.immutable(histories(key).eventIds, Set.empty, histories(key).eventIds)))
+      def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext) =
+        Future.successful(HistoryInformation.empty)
     }
     val saved = InteractionHistoryJson.deserialize(history)
-    handler.storeHistories(Map(key -> saved, failing -> saved)).flatMap { stored =>
+    handler.storeHistories(Map(key -> saved, failing -> saved), Map.empty).flatMap { stored =>
       assertEquals(stored.elementsStored, saved.eventIds)
       assert(logger.getOut().contains("Recovered from exception by: Could not store the history of failing; the others were stored"), logger.getOut())
-      handler.storeHistories(Map(failing -> saved)).failed
+      handler.storeHistories(Map(failing -> saved), Map.empty).failed
     }.map(error => assertEquals(error.getMessage, "quota exceeded"))
   }
 

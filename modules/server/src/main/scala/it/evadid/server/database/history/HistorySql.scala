@@ -1,11 +1,11 @@
 package it.evadid.server.database.history
 
-import it.evadid.distribution.commandTypes.SQLCommands.{BulkStoreToDbRequest, DbFetchResponse, DeleteInDbRequest, FetchEventsFromDbRequest, StoreToDbRequest}
+import it.evadid.distribution.commandTypes.SQLCommands.{BulkStoreToDbRequest, DeleteHistoryEventsRequest, DeleteInDbRequest, FetchHistoryInformationRequest, StoreToDbRequest}
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.sync.model.InteractionHistoryJson
-import it.evadid.workbook.sync.{SyncContext, SyncSuccess, UsageContext}
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
 import it.evadid.workbook.history.events.EventId
 import java.sql.{Connection, ResultSet}
 
@@ -19,7 +19,25 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   protected def contextTable: ContextTableSql
 
   def store(request: StoreToDbRequest): SyncSuccess[EventId]
-  def fetch(request: FetchEventsFromDbRequest): DbFetchResponse
+
+  /** The stored histories of `keys` that can be read, narrowed to the strategy's selection. */
+  protected def stored(keys: Set[SyncContext], strategy: EventSyncStrategy): Map[SyncContext, HistoryInformation.Stored]
+
+  /** Removes the events of `context` among `ids` from its locked row, reporting the removed ones. */
+  protected def deleteEvents(context: SyncContext, ids: Set[EventId]): Set[EventId]
+
+  /** The database decides what to send in full ([[HistoryInformation.answer]]): the latest answer with its feedback,
+    * new and requested events; the others only as metadata.
+    */
+  final def fetch(request: FetchHistoryInformationRequest): HistoryInformation = transaction {
+    HistoryInformation.answer(request.request, stored(request.request.keys, request.strategy), inFull = false)
+  }
+
+  /** Deletes events by ID; their context keeps its format until it holds no events. */
+  final def delete(request: DeleteHistoryEventsRequest): SyncSuccess[EventId] = transaction {
+    SyncSuccess.removed(request.events.toSeq.sortBy((context, _) => (context.programId, context.scenarioId, context.userId, context.keyForSerialisation))
+      .flatMap((context, ids) => deleteEvents(context, ids)).toSet)
+  }
 
   /** One transaction and deterministic lock order across the entire network batch. */
   final def storeAll(request: BulkStoreToDbRequest): SyncSuccess[EventId] = transaction {
@@ -43,7 +61,8 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   }
 
   /** Inserts the context's row unless present, then locks it until the transaction ends and reads it. `read` also
-    * receives whether the stored format is `format`: an exercise whose type changed replaces its earlier history.
+    * receives whether the stored format is `format`: a context keeps one format, so events of another are ignored
+    * while it holds any (see [[ignoredFormat]]).
     */
   protected final def lockedContextRow[A](context: SyncContext, format: InteractionFormat, initial: Seq[String])
                                          (read: (ResultSet, Boolean) => A): A = {
@@ -52,28 +71,41 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
     statements.query(contextTable.lockRow, key*)(row => read(row, row.getString("format") == format.name)).head
   }
 
-  /** The usage context's rows, optionally limited to `keys`, as (sync context, stored value). */
-  protected final def contextRows[A](context: UsageContext, keys: Seq[String])(read: ResultSet => A): Seq[(SyncContext, A)] = {
-    val values = Seq(context.programId, context.scenarioId, context.userId)
-    val rows = if keys.isEmpty then statements.query(contextTable.selectAll, values*)(row => row.getString("variable_id") -> read(row))
-    else statements.query(contextTable.selectKeys, (values :+ jsonArray(keys))*)(row => row.getString("variable_id") -> read(row))
-    rows.map((key, value) => context.toSyncContext(key) -> value)
-  }
+  /** The rows of `keys`, as (sync context, stored value). */
+  protected final def contextRows[A](keys: Set[SyncContext])(read: ResultSet => A): Seq[(SyncContext, A)] =
+    keys.groupBy(_.toUsageContext).toSeq.flatMap { (context, contexts) =>
+      val values = Seq(context.programId, context.scenarioId, context.userId)
+      statements.query(contextTable.selectKeys, (values :+ jsonArray(contexts.toSeq.map(_.keyForSerialisation)))*)(row =>
+        context.toSyncContext(row.getString("variable_id")) -> read(row))
+    }
 
-  /** Decodes stored records; an unreadable one is discarded and reported, the others still load. */
-  protected final def readable[S](request: FetchEventsFromDbRequest, stored: Seq[(SyncContext, S)])(decode: S => InteractionHistoryJson): DbFetchResponse =
-    DbFetchResponse(InteractionHistoryJson.readable(stored)(decode, request.strategy, request.starting, request.until,
-      (key, error) => logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)))
+  /** Locks the existing row of `context`, if any, until the transaction ends and reads it. */
+  protected final def lockedExistingRow[A](context: SyncContext)(read: ResultSet => A): Option[A] =
+    statements.query(contextTable.lockRow, identity(context)*)(read).headOption
+
+  /** Decodes stored records and selects the strategy's events; an unreadable one is discarded and reported, the
+    * others still load.
+    */
+  protected final def readable[S](strategy: EventSyncStrategy, stored: Seq[(SyncContext, S)])(decode: S => InteractionHistoryJson)
+      : Map[SyncContext, InteractionHistoryJson] =
+    InteractionHistoryJson.readable(stored)(decode, strategy,
+      (key, error) => logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))
+
+  /** Reports a history sent under another format than its context's, which holds events: it is not stored. */
+  protected final def ignoredFormat(context: SyncContext, sent: InteractionFormat, stored: String): SyncSuccess[EventId] = {
+    logger.logExceptionWarn(s"Ignored the history of ${context.keyForSerialisation} to store",
+      IllegalArgumentException(s"It has the format ${sent.name}, the stored one $stored"))
+    SyncSuccess.emptyNow[EventId]()
+  }
 
   protected final def transaction[A](run: => A): A = Database.transaction(connection)(run)
 }
 
 object HistorySql {
   /** Constant statements of a context table. Parameters: the four-part [[identity]]; `insertIfAbsent` adds the
-    * format and the storage's initial columns; `selectAll`/`selectKeys` take program, scenario and user (and a JSON
-    * array of variable IDs); `lockDeleted`/`delete` take program, user and the two optional filters of [[HistorySql.delete]].
+    * format and the storage's initial columns; `selectKeys` takes program, scenario, user and a JSON array of variable IDs; `lockDeleted`/`delete` take program, user and the two optional filters of [[HistorySql.delete]].
     */
-  final case class ContextTableSql(insertIfAbsent: String, lockRow: String, selectAll: String, selectKeys: String,
+  final case class ContextTableSql(insertIfAbsent: String, lockRow: String, selectKeys: String,
                                    lockDeleted: String, delete: String)
 
   /** Program, scenario, user and variable: the unique identity of a context row. */

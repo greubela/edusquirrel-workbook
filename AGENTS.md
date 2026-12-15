@@ -69,9 +69,9 @@ do not use illegal generic projections such as `F#InteractionStateType`.
 The format owns state, feedback, event and history codecs. Exercise-specific
 constraints belong in `WorkbookInteractionElement.validateState`, not its codec.
 
-History reads use only `fetch-events-from-db-request`; complete reads use
-`Instant.MIN` and `MAX` bounds. Do not reintroduce a separate full-fetch
-command or dual-operation fallback. Database setup has one source,
+History reads use only `fetch-history-information-request` (a `HistoryRequest`,
+answered by `HistoryInformation.answer`). Do not reintroduce a separate full-fetch
+or time-window command or a dual-operation fallback. Database setup has one source,
 `deployment/database/setup.sql`, and rejects nonempty databases.
 
 Transport and persisted histories use `InteractionHistoryJson(format, historyJson)`.

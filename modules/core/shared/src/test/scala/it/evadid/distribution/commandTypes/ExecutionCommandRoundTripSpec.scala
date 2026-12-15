@@ -1,5 +1,8 @@
 package it.evadid.distribution.commandTypes
 
+import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteCursor}
+import it.evadid.workbook.sync.model.HistoryInformation
+
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.chat.{Message, MessengerModel}
@@ -82,9 +85,13 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(SQLCommands.StoreToDbCommand, SQLCommands.StoreToDbRequest(key, history, BackendDatabase, DatabaseHistoryFormat.RelationalFormat), synced),
     Sample(SQLCommands.bulkStoreToDbCommand, SQLCommands.BulkStoreToDbRequest(Vector(key, usage.toSyncContext("other")),
       Vector(history, history), BackendDatabase, DatabaseHistoryFormat.BlobFormat), synced),
-    Sample(SQLCommands.fetchEventsFromDbCommand, SQLCommands.FetchEventsFromDbRequest(usage, Seq("answer_history"), Instant.MIN,
-      Instant.MAX, BackendDatabase, DatabaseHistoryFormat.RelationalFormat, EventSyncStrategy.KEEP_LAST_AND_MAJOR),
-      SQLCommands.DbFetchResponse(Map(key -> history))),
+    Sample(SQLCommands.fetchHistoryInformationCommand, SQLCommands.FetchHistoryInformationRequest(HistoryRequest(Seq(
+        HistoryQuery.AllKnown(Set(key)), HistoryQuery.StoredSince(Map(key -> RemoteCursor("7"))),
+        HistoryQuery.Details(Map(key -> history.eventIds))), Map(key -> history.eventIds)),
+      EventSyncStrategy.KEEP_LAST_AND_MAJOR, BackendDatabase, DatabaseHistoryFormat.RelationalFormat),
+      HistoryInformation(Map(key -> history), Map(key -> history), Map(key -> history.metadata), Map(key -> RemoteCursor("8")))),
+    Sample(SQLCommands.deleteHistoryEventsCommand, SQLCommands.DeleteHistoryEventsRequest(Map(key -> history.eventIds), BackendDatabase,
+      DatabaseHistoryFormat.BlobFormat), SyncSuccess.removed(history.eventIds)),
     Sample(SQLCommands.clearValuesDbCommand, SQLCommands.DeleteInDbRequest(usage, Some("answer_history"), BackendDatabase,
       DatabaseHistoryFormat.BlobFormat), removed),
     Sample(SQLCommands.resetUserHistoriesDbCommand, SQLCommands.DeleteInDbRequest(usage, None, BackendDatabase,

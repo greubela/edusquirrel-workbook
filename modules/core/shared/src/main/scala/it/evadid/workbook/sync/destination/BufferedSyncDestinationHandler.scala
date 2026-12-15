@@ -4,7 +4,8 @@ package it.evadid.workbook.sync.destination
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.util.io.Serializer
 import it.evadid.workbook.sync.destination.BufferedSyncDestinationHandler.*
-import it.evadid.workbook.sync.model.{FetchResponse, InteractionHistoryJson}
+import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
 import it.evadid.workbook.history.*
 import it.evadid.workbook.history.events.EventId
@@ -26,35 +27,26 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
   private val lastFlush = State(Future.unit)
   private given ExecutionContext = ExecutionContext.global
 
-  private def enqueue[A](request: CachedReadRequest, promise: Promise[A]): Future[A] = synchronized {
-    cachedReads.update(_ :+ request)
-    flush(false)
-    promise.future
-  }
-  override def readHistories(context: UsageContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] = {
-    val promise = Promise[FetchResponse[SyncContext, InteractionHistoryJson]]()
-    enqueue(CachedReadRequestMultipleRaw(Instant.now(), context, promise), promise)
-  }
-
-  override def readHistoriesInRange(context: UsageContext, keys: Seq[SyncContext], starting: Instant,
-      until: Instant, strategy: EventSyncStrategy)(using ec: ExecutionContext): Future[Map[SyncContext, InteractionHistoryJson]] = {
-    require(!until.isBefore(starting), "History range end must not precede its start")
-    require(keys.forall(_.toUsageContext == context), "Range keys must belong to the requested usage context")
-    if keys.isEmpty then Future.successful(Map.empty) else {
-      val promise = Promise[FetchResponse[SyncContext, InteractionHistoryJson]]()
-      enqueue(CachedRangeRead(Instant.now(), context, keys.toSet, Range(starting, until, strategy), promise), promise)
-        .map(_.asMap.filter((key, _) => keys.contains(key)))
+  /** Requests queued until the next flush are read together, once per strategy; each caller receives the part of the
+    * answer that concerns its keys.
+    */
+  override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
+      (using ExecutionContext): Future[HistoryInformation] = synchronized {
+    if request.keys.isEmpty then Future.successful(HistoryInformation.empty) else {
+      val promise = Promise[HistoryInformation]()
+      cachedReads.update(_ :+ CachedReadRequest(Instant.now(), request, strategy, promise))
+      flush(false)
+      promise.future
     }
   }
 
-  override def storeHistory(context: SyncContext, history: InteractionHistoryJson)(using ExecutionContext): Future[SyncSuccess[EventId]] =
-    storeHistories(Map(context -> history))
   /** Each caller receives the confirmations of its own events from the merged batch write. */
-  override def storeHistories(values: Map[SyncContext, InteractionHistoryJson])(using ExecutionContext): Future[SyncSuccess[EventId]] = synchronized {
-    if values.isEmpty then Future.successful(SyncSuccess.emptyNow()) else
-      Try(values.values.flatMap(_.eventIds).toSet).fold(Future.failed, sent => {
+  override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
+      (using ExecutionContext): Future[SyncSuccess[EventId]] = synchronized {
+    if values.isEmpty && removed.values.forall(_.isEmpty) then Future.successful(SyncSuccess.emptyNow()) else
+      Try(values.values.flatMap(_.eventIds).toSet ++ removed.values.flatten).fold(Future.failed, affected => {
         val promise = Promise[SyncSuccess[EventId]]()
-        cachedStores.update(_ :+ CachedStoreRequest(Instant.now(), values, sent, promise))
+        cachedStores.update(_ :+ CachedStoreRequest(Instant.now(), values, removed, affected, promise))
         flush(false)
         promise.future
       })
@@ -105,21 +97,11 @@ object BufferedSyncDestinationHandler {
   }
 
   private def handleReads(reads: Seq[CachedReadRequest], underlying: SyncDestinationHistoryHandler): Future[Unit] =
-    Future.traverse(reads.groupBy(request => request.usageContext -> request.range.map(_.strategy)).toSeq) { case ((context, strategy), requests) =>
-      val reading = strategy match {
-        case None => execute(underlying)(underlying.readHistories(context))
-        case Some(selection) =>
-          val ranges = requests.collect { case request: CachedRangeRead => request }
-          val keys = ranges.flatMap(_.keys).distinct
-          // Query the union once; every caller receives only its own inclusive window.
-          val starting = ranges.map(_.window.starting).min
-          val until = ranges.map(_.window.until).max
-          execute(underlying)(underlying.readHistoriesInRange(context, keys, starting, until, selection))
-            .map(values => FetchResponse.fromMap(Instant.now(), values))
-      }
-      reading.transform { outcome =>
-        requests.foreach(_.fulfillWith(outcome, (key, error) =>
-          underlying.syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)))
+    Future.traverse(reads.groupBy(_.strategy).toSeq) { (strategy, requests) =>
+      val combined = HistoryRequest(requests.flatMap(_.request.queries),
+        requests.flatMap(_.request.latestFullyKnown).groupMapReduce(_._1)(_._2)(_ ++ _))
+      execute(underlying)(underlying.readHistoryInformation(combined, strategy)).transform { outcome =>
+        requests.foreach(read => read.promise.tryComplete(outcome.map(_.restrictedTo(read.request.keys))))
         Success(())
       }
     }.map(_ => ())
@@ -127,50 +109,38 @@ object BufferedSyncDestinationHandler {
   private def handleStores(stores: Seq[CachedStoreRequest], underlying: SyncDestinationHistoryHandler): Future[Unit] = {
     if stores.isEmpty then Future.unit else {
       // Merge queued deltas per key so that idempotent events are not lost when multiple
-      // stores for the same key arrive before the buffer flushes. Deltas of a key that do not merge (events whose IDs
-      // name different contents) are reported and left out; their callers' events stay unconfirmed.
+      // stores for the same key arrive before the buffer flushes; a later request's removal drops what an earlier one
+      // sent, a later store what an earlier one removed. Deltas of a key that do not merge (events whose IDs name
+      // different contents) are reported and left out; their callers' events stay unconfirmed.
       val storing = attempt {
-        val merged = stores.foldLeft(Map.empty[SyncContext, Vector[InteractionHistoryJson]]) { (acc, request) =>
-          acc ++ request.toStore.map((key, history) => key -> (acc.getOrElse(key, Vector.empty) :+ history))
-        }.flatMap((key, histories) => Try(histories.reduce(_.merge(_))).fold(error => {
+        val (sent, removed) = stores.foldLeft((Map.empty[SyncContext, Vector[InteractionHistoryJson]], Map.empty[SyncContext, Set[EventId]])) {
+          case ((sent, removed), request) =>
+            val pruned = request.removed.foldLeft(sent)((acc, entry) => acc.get(entry._1).fold(acc)(histories =>
+              acc.updated(entry._1, histories.map(_.only(id => !entry._2(id))))))
+            val added = request.toStore.foldLeft(pruned)((acc, entry) => acc.updated(entry._1, acc.getOrElse(entry._1, Vector.empty) :+ entry._2))
+            val stillRemoved = request.toStore.foldLeft(removed)((acc, entry) => acc.get(entry._1).fold(acc)(ids =>
+              acc.updated(entry._1, ids -- entry._2.eventIds)))
+            added -> request.removed.foldLeft(stillRemoved)((acc, entry) => acc.updated(entry._1, acc.getOrElse(entry._1, Set.empty) ++ entry._2))
+        }
+        val merged = sent.flatMap((key, histories) => Try(histories.reduce(_.merge(_))).fold(error => {
           underlying.syncLogger.logExceptionWarn(s"Left out the conflicting histories of ${key.keyForSerialisation} from a batched store", error)
           None
         }, history => Some(key -> history)))
-        if merged.isEmpty then Future.successful(SyncSuccess.emptyNow[EventId]()) else execute(underlying)(underlying.storeHistories(merged))
+        val toRemove = removed.filter(_._2.nonEmpty)
+        if merged.isEmpty && toRemove.isEmpty then Future.successful(SyncSuccess.emptyNow[EventId]())
+        else execute(underlying)(underlying.storeHistories(merged, toRemove))
       }
       storing.transform { outcome =>
-        stores.foreach(request => request.promise.tryComplete(outcome.map(_.restrictedTo(request.sentEvents))))
+        stores.foreach(request => request.promise.tryComplete(outcome.map(_.restrictedTo(request.affectedEvents))))
         Success(())
       }
     }
   }
 
-  private case class Range(starting: Instant, until: Instant, strategy: EventSyncStrategy)
   private sealed trait CachedRequest { def requestTimestamp: Instant }
-  private case class CachedStoreRequest(requestTimestamp: Instant, toStore: Map[SyncContext, InteractionHistoryJson], sentEvents: Set[EventId],
-      promise: Promise[SyncSuccess[EventId]])
-  private sealed trait CachedReadRequest extends CachedRequest {
-    def fulfillWith(data: Try[FetchResponse[SyncContext, InteractionHistoryJson]], discarded: (SyncContext, Throwable) => Unit): Unit
-    def usageContext: UsageContext
-    def range: Option[Range]
-  }
-  private case class CachedReadRequestMultipleRaw(requestTimestamp: Instant, usageContext: UsageContext, promise: Promise[FetchResponse[SyncContext, InteractionHistoryJson]]) extends CachedReadRequest {
-    val range: Option[Range] = None
-    override def fulfillWith(data: Try[FetchResponse[SyncContext, InteractionHistoryJson]], discarded: (SyncContext, Throwable) => Unit): Unit =
-      promise.tryComplete(data)
-  }
-  private case class CachedRangeRead(requestTimestamp: Instant, usageContext: UsageContext,
-      keys: Set[SyncContext], window: Range, promise: Promise[FetchResponse[SyncContext, InteractionHistoryJson]]) extends CachedReadRequest {
-    val range: Option[Range] = Some(window)
-    /** The shared answer covers the union of all windows; each caller receives its own keys and window. */
-    def fulfillWith(data: Try[FetchResponse[SyncContext, InteractionHistoryJson]], discarded: (SyncContext, Throwable) => Unit): Unit =
-      promise.tryComplete(data.map { response =>
-        val readable = InteractionHistoryJson.readable(response.fetchedValues.filter(entry => keys(entry.dataKey))
-          .map(entry => entry.dataKey -> entry.dataValue))(identity,
-          EventSyncStrategy.SYNC_EVERYTHING, window.starting, window.until, discarded)
-        response.copy(fetchedValues = response.fetchedValues.flatMap(entry =>
-          readable.get(entry.dataKey).map(history => entry.copy(dataValue = history))))
-      })
-  }
+  private case class CachedStoreRequest(requestTimestamp: Instant, toStore: Map[SyncContext, InteractionHistoryJson],
+      removed: Map[SyncContext, Set[EventId]], affectedEvents: Set[EventId], promise: Promise[SyncSuccess[EventId]])
+  private case class CachedReadRequest(requestTimestamp: Instant, request: HistoryRequest[SyncContext], strategy: EventSyncStrategy,
+      promise: Promise[HistoryInformation]) extends CachedRequest
 
 }

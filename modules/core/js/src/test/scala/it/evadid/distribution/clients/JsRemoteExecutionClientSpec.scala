@@ -234,7 +234,7 @@ class JsRemoteExecutionClientSpec extends FunSuite {
     }) {
       for {
         withoutToken <- execute(None, store)
-        expired <- execute(signed(Instant.now().minus(java.time.Duration.ofMinutes(1))), SQLCommands.fetchEventsFromDbCommand.name)
+        expired <- execute(signed(Instant.now().minus(java.time.Duration.ofMinutes(1))), SQLCommands.fetchHistoryInformationCommand.name)
         _ = assertEquals(requests.toList, Nil, "nothing is sent that the backend would refuse")
         _ <- execute(None, UserCommands.loginCommand.name)
         _ <- execute(signed(Instant.now().plus(java.time.Duration.ofDays(1))), store)

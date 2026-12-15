@@ -2,7 +2,8 @@ package it.evadid.core.datastructures.storage
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.state.State
-import it.evadid.core.datastructures.storage.remote.{RemoteHistoryCache, RemoteHistoryDataReader, RemoteHistoryDataWriter, RemoteHistoryReaderWriter}
+import it.evadid.core.datastructures.storage.remote.*
+import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache.EventSyncStatus
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.{PrintToStdLogger, SyncLogger}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UpdateImportance, UsageContext}
@@ -29,17 +30,36 @@ class RemoteHistoryCacheSpec extends FunSuite {
   private def ids(events: Event*): Set[EventId] = events.map(_.eventId).toSet
   private def history(events: Event*): History = InteractionHistory(TextInteractionFormat, InteractionEvents(events.toSet))
   private def ref(value: String) = it.evadid.workbook.abstractions.InteractionFormat.referenceOf(TextInteractionFormat, value)
-  private case class Read(keys: Seq[SyncContext], starting: Instant, until: Instant, strategy: EventSyncStrategy)
+  private case class Read(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy) {
+    def queries: Seq[HistoryQuery[SyncContext]] = request.queries
+  }
 
-  private class Destination extends RemoteHistoryReaderWriter[SyncContext, TextInteractionFormat.type] {
+  /** A destination answering like a time-window store: listings send every selected event from the cursor (the
+    * latest event time) on in full, details send the requested events.
+    */
+  /** `local` destinations keep only what they are sent, as a browser store does. */
+  private class Destination(local: Boolean = false) extends RemoteHistoryReaderWriter[SyncContext, TextInteractionFormat.type] {
+    override def keepsOnlySelection: Boolean = local
     val persisted = State(Map.empty[SyncContext, History])
+    val removals = State(List.empty[Map[SyncContext, Set[EventId]]])
     val reads = State(List.empty[Read])
     val writes = State(List.empty[Map[SyncContext, History]])
-    val readOperation = State[Read => Future[Map[SyncContext, List[Event]]]](request => Future.successful(
-      request.keys.map { key =>
-        val selected = persisted.now().getOrElse(key, empty).cleanWithStrategy(request.strategy)
-        key -> selected.events.values.filter(event => !event.timestamp.isBefore(request.starting) && !event.timestamp.isAfter(request.until)).toList
-      }.toMap))
+    private def selected(key: SyncContext, strategy: EventSyncStrategy): Seq[Event] =
+      persisted.now().getOrElse(key, empty).cleanWithStrategy(strategy).events.values.toSeq
+    private def cursor(events: Seq[Event], from: Option[RemoteCursor]): Option[RemoteCursor] =
+      (from.toList ++ events.map(event => RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)))).maxOption
+    def answer(read: Read): HistoryResponse[SyncContext, TextInteractionFormat.type] = read.queries.foldLeft(HistoryResponse.empty) {
+      case (response, HistoryQuery.AllKnown(keys)) =>
+        val events = keys.map(key => key -> selected(key, read.strategy)).toMap
+        response.copy(full = response.full ++ events, cursors = response.cursors ++ events.flatMap((key, all) => cursor(all, None).map(key -> _)))
+      case (response, HistoryQuery.StoredSince(cursors)) =>
+        val events = cursors.map((key, from) => key -> selected(key, read.strategy).filter(event =>
+          RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)).position >= from.position))
+        response.copy(full = response.full ++ events, cursors = response.cursors ++ cursors.flatMap((key, from) => cursor(events(key), Some(from)).map(key -> _)))
+      case (response, HistoryQuery.Details(wanted)) =>
+        response.copy(full = response.full ++ wanted.map((key, ids) => key -> selected(key, read.strategy).filter(event => ids(event.eventId))))
+    }
+    val readOperation = State[Read => Future[HistoryResponse[SyncContext, TextInteractionFormat.type]]](read => Future.successful(answer(read)))
     /** Persists the writes and acknowledges each sent event the destination holds afterwards. */
     val writeOperation = State[Map[SyncContext, History] => Future[SyncSuccess[EventId]]](values => {
       val previous = persisted.now()
@@ -51,25 +71,34 @@ class RemoteHistoryCacheSpec extends FunSuite {
       }.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
     })
     val reader = new RemoteHistoryDataReader[SyncContext, TextInteractionFormat.type] {
-      def fetchEventsBetween(logger: SyncLogger, keys: Seq[SyncContext], starting: Instant, until: Instant,
-          strategy: EventSyncStrategy): Future[Map[SyncContext, List[Event]]] = {
-        val request = Read(keys, starting, until, strategy)
-        reads.update(_ :+ request)
-        readOperation.now()(request)
+      def fetch(logger: SyncLogger, request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
+          : Future[HistoryResponse[SyncContext, TextInteractionFormat.type]] = {
+        val read = Read(request, strategy)
+        reads.update(_ :+ read)
+        readOperation.now()(read)
       }
       override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
     val writer = new RemoteHistoryDataWriter[SyncContext, TextInteractionFormat.type] {
-      def writeForKey(logger: SyncLogger, key: SyncContext, dataValue: History): Future[SyncSuccess[EventId]] = writeAll(logger, Map(key -> dataValue))
-      def writeAll(logger: SyncLogger, values: Map[SyncContext, History]): Future[SyncSuccess[EventId]] = {
+      def writeAll(logger: SyncLogger, values: Map[SyncContext, History], removed: Map[SyncContext, Set[EventId]]): Future[SyncSuccess[EventId]] = {
         writes.update(_ :+ values)
-        writeOperation.now()(values)
+        removals.update(_ :+ removed)
+        val held = persisted.now()
+        persisted.update(_.map((key, history) => key -> history.copy(events = history.events.selecting(event => !removed.getOrElse(key, Set.empty)(event.eventId)))))
+        val gone = removed.flatMap((key, ids) => ids.intersect(held.get(key).fold(Set.empty)(_.events.ids))).toSet
+        writeOperation.now()(values).map(_.combine(SyncSuccess.removed(gone)))
       }
       override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
     val flushOperation = State[() => Unit](() => ())
   }
-  private def cache(destinations: (Destination, EventSyncStrategy)*): Cache = RemoteHistoryCache(TextInteractionFormat, logger, destinations.toMap)
+  private def full(events: (SyncContext, List[Event])*): HistoryResponse[SyncContext, TextInteractionFormat.type] =
+    HistoryResponse(Map.empty, events.toMap, Map.empty, Map.empty)
+  /** Reads every event of `keys` again, as on start-up. */
+  private def readAll(control: Cache, keys: SyncContext*): Future[Unit] = control.refresh(keys.toSet, Instant.MAX)
+  /** Reads what was stored since the last read, once a full comparison was made. */
+  private def readNew(control: Cache, keys: SyncContext*): Future[Unit] = control.refresh(keys.toSet, Instant.MIN)
+  private def cache(destinations: (Destination, EventSyncStrategy)*): Cache = RemoteHistoryCache(TextInteractionFormat, logger, destinations)
   private def local(cache: Cache, historyKey: SyncContext = key): History = cache.histories(historyKey)
   private def reportOf(cache: Cache, historyKey: SyncContext = key) = cache.reports(historyKey)
   private def syncingEverything(destination: Destination): Cache = cache(destination -> EventSyncStrategy.SYNC_EVERYTHING)
@@ -91,52 +120,26 @@ class RemoteHistoryCacheSpec extends FunSuite {
     assertEquals(all.writes.now(), Nil)
   }
 
-  test("cold reads fetch full histories and successful empty reads also become fresh") {
-    val destination = new Destination
-    destination.persisted.set(Map(key -> history(event(1, 1))))
-    val control = syncingEverything(destination)
-    control.ensureMaxAge(Set(key, otherKey)).flatMap { _ =>
-      assertEquals(destination.reads.now().head.starting, Instant.MIN)
-      assertEquals(local(control).events.values, Set(event(1, 1)))
-      assertEquals(local(control, otherKey), empty)
-      assert(reportOf(control, otherKey).lastKnownValues(destination).fetchCompleted.nonEmpty)
-      control.ensureMaxAge(Set(key, otherKey), Instant.MIN)
-    }.map(_ => assertEquals(destination.reads.now().size, 1))
-  }
-
-  test("incremental reads start at the last read event timestamp and replay equal-time arrivals") {
+  test("a first read lists every event; later reads list those stored since the cursor, inclusively") {
     val destination = new Destination
     val first = event(1, 5)
     val tied = event(2, 5)
     val newer = event(3, 6)
     destination.persisted.set(Map(key -> history(first)))
     val control = syncingEverything(destination)
-    control.ensureMaxAge(Set(key)).flatMap { _ =>
+    readNew(control, key, otherKey).flatMap { _ =>
+      assertEquals(destination.reads.now().head.queries, Seq(HistoryQuery.AllKnown(Set(key, otherKey))))
+      assertEquals(local(control, otherKey), empty, "an empty answer is an empty history")
+      assert(reportOf(control, otherKey).lastKnownValues(destination).fullComparisonCompleted.nonEmpty)
       destination.persisted.set(Map(key -> history(first, tied, newer)))
-      control.ensureMaxAge(Set(key), Instant.MAX)
+      readNew(control, key)
     }.map { _ =>
-      assertEquals(destination.reads.now().last.starting, time.plusSeconds(5))
-      assertEquals(destination.reads.now().last.until, Instant.MAX)
+      assertEquals(destination.reads.now().last.queries,
+        Seq(HistoryQuery.StoredSince(Map(key -> RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(5)))))))
       assertEquals(local(control).events.values, Set(first, tied, newer))
-      assertEquals(reportOf(control).lastKnownValues(destination).fetchedThrough, Some(time.plusSeconds(6)))
+      assertEquals(reportOf(control).lastKnownValues(destination).cursor.map(_.position),
+        Some(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(6))))
     }
-  }
-
-  test("explicit range reads use inclusive bounds, isolate keys and do not advance tail-read freshness") {
-    val destination = new Destination
-    val first = event(1, 1)
-    val last = event(2, 2)
-    destination.readOperation.set(_ => Future.successful(Map(key -> List(event(0, 0), first, last, event(3, 3)), otherKey -> List(first))))
-    val control = syncingEverything(destination)
-    control.fetchEventsBetween(Seq(key, key), time.plusSeconds(1), time.plusSeconds(2)).flatMap { fetched =>
-      assertEquals(fetched.keySet, Set(key))
-      assertEquals(fetched(key).toSet, Set(first, last))
-      assertEquals(destination.reads.now().head.keys, Seq(key))
-      val confirmed = reportOf(control).lastKnownValues(destination)
-      assertEquals(confirmed.fetchedThrough, None)
-      assertEquals(confirmed.fetchCompleted, None)
-      control.ensureMaxAge(Set(key), Instant.MIN)
-    }.map(_ => assertEquals(destination.reads.now().last.starting, Instant.MIN))
   }
 
   test("each destination receives its own strategy for both reads and delta writes") {
@@ -146,14 +149,117 @@ class RemoteHistoryCacheSpec extends FunSuite {
     latest.persisted.set(Map(key -> initial))
     all.persisted.set(Map(key -> initial))
     val control = cache(latest -> EventSyncStrategy.KEEP_LAST_MAJOR, all -> EventSyncStrategy.SYNC_EVERYTHING)
-    control.fetchAll(Set(key)).flatMap { _ =>
+    readAll(control, key).flatMap { _ =>
       assertEquals(latest.reads.now().head.strategy, EventSyncStrategy.KEEP_LAST_MAJOR)
       assertEquals(reportOf(control).lastKnownValues(latest).knownEventIds, ids(event(2, 2)))
       control.requestStoreToAll(Map(key -> history(event(4, 4), event(5, 5, UpdateImportance.MINOR))))
-    }.flatMap(_ => control.ensureMaxAge(Set(key))).map { _ =>
+    }.flatMap(_ => readNew(control, key)).map { _ =>
       assertEquals(latest.writes.now().last(key).events.values, Set(event(4, 4)))
       assertEquals(all.writes.now().last(key).events.values, Set(event(4, 4), event(5, 5, UpdateImportance.MINOR)))
       assertEquals(reportOf(control).syncedDestinations, Set(all))
+    }
+  }
+
+  test("a read merges the latest answer with its feedback first, then the older events in chunks") {
+    val destination = new Destination
+    val older = (1 to 450).map(index => event(index, index))
+    val latest = event(1000, 1000)
+    destination.persisted.set(Map(key -> history((older :+ latest)*), otherKey -> history(event(5, 5))))
+    val sizes = State(List.empty[Map[SyncContext, Int]])
+    val state = State(RemoteHistoryCache.CacheState.empty[SyncContext, TextInteractionFormat.type, Destination](Set(destination)))
+    val recording = new RemoteHistoryCache.CacheStore[SyncContext, TextInteractionFormat.type, Destination] {
+      def now() = state.now()
+      def update(transition: RemoteHistoryCache.CacheState[SyncContext, TextInteractionFormat.type, Destination] => RemoteHistoryCache.CacheState[SyncContext, TextInteractionFormat.type, Destination]): Unit = {
+        state.update(transition)
+        sizes.update(_ :+ state.now().histories.view.mapValues(_.size).toMap)
+      }
+    }
+    val control = new RemoteHistoryCache(TextInteractionFormat, logger, Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING), recording)
+    readAll(control, key, otherKey).map { _ =>
+      assertEquals(sizes.now().head, Map(key -> 1, otherKey -> 1), "the latest answers arrive at once")
+      assertEquals(sizes.now().map(_(key)), List(1, 201, 401, 451), "the others in chunks")
+      assertEquals(local(control).events.values, (older :+ latest).toSet)
+      assertEquals(destination.reads.now().size, 1, "nothing is loaded again")
+    }
+  }
+
+  test("a store that keeps only its selection is told to remove what it holds beyond it; a server keeps everything") {
+    val browser = new Destination(local = true)
+    val server = new Destination
+    val initial = history(event(1, 1), event(2, 2))
+    browser.persisted.set(Map(key -> initial))
+    server.persisted.set(Map(key -> initial))
+    val control = cache(browser -> EventSyncStrategy.SYNC_LAST, server -> EventSyncStrategy.SYNC_SETTLED)
+    readAll(control, key).flatMap { _ =>
+      // Only events the local history holds are removed: event 1, held by the browser, is not loaded as SYNC_LAST.
+      control.requestStoreToAll(Map(key -> history(event(3, 3))))
+    }.map { _ =>
+      assertEquals(browser.persisted.now()(key).events.values, Set(event(1, 1), event(3, 3)))
+      assertEquals(browser.removals.now(), List(Map(key -> ids(event(2, 2)))))
+      assertEquals(reportOf(control).lastKnownValues(browser).knownEventIds, ids(event(3, 3)))
+      assertEquals(server.persisted.now()(key).events.values, Set(event(1, 1), event(2, 2), event(3, 3)))
+      assertEquals(server.removals.now(), List(Map.empty))
+    }
+  }
+
+  test("content only reported is loaded once, from the first destination reporting it; statuses derive per destination") {
+    val first = new Destination
+    val second = new Destination
+    val shared = event(1, 1)
+    val onlySecond = event(2, 2)
+    val mine = event(3, 3)
+    first.persisted.set(Map(key -> history(shared)))
+    second.persisted.set(Map(key -> history(shared, onlySecond)))
+    // Both destinations only report their events when listing.
+    Seq(first, second).foreach(destination => destination.readOperation.set(read => Future.successful {
+      val answered = destination.answer(read)
+      if read.queries.exists(_.isInstanceOf[HistoryQuery.Details[?]]) then answered
+      else answered.copy(full = Map.empty, metadataOnly = answered.full.map((key, events) => key -> events.map(EventMetadata.of)))
+    }))
+    val control = cache(first -> EventSyncStrategy.SYNC_EVERYTHING, second -> EventSyncStrategy.SYNC_EVERYTHING)
+    control.mergeLocal(Map(key -> history(mine)))
+    readAll(control, key).map { _ =>
+      assertEquals(local(control).events.values, Set(shared, onlySecond, mine))
+      def details(destination: Destination) = destination.reads.now().flatMap(_.queries).collect { case HistoryQuery.Details(events) => events }
+      assertEquals(details(first), List(Map(key -> ids(shared))))
+      assertEquals(details(second), List(Map(key -> ids(onlySecond))))
+      assertEquals(first.reads.now().head.request.latestFullyKnown(key), ids(mine), "the latest answer is named as known")
+      assertEquals(reportOf(control).statuses(first), Map(shared.eventId -> EventSyncStatus.Synced,
+        onlySecond.eventId -> EventSyncStatus.LocalOnly, mine.eventId -> EventSyncStatus.LocalOnly))
+    }
+  }
+
+  test("a destination that fails to deliver details leaves them to the next one reporting them") {
+    val failing = new Destination
+    val healthy = new Destination
+    val shared = event(1, 1)
+    Seq(failing, healthy).foreach(_.persisted.set(Map(key -> history(shared))))
+    // Both only list the event; its content has to be asked for.
+    val listing = Future.successful(HistoryResponse[SyncContext, TextInteractionFormat.type](Map.empty, Map.empty, Map(key -> Seq(EventMetadata.of(shared))), Map.empty))
+    failing.readOperation.set(read =>
+      if read.queries.exists(_.isInstanceOf[HistoryQuery.Details[?]]) then Future.failed(IllegalStateException("offline")) else listing)
+    healthy.readOperation.set(read =>
+      if read.queries.exists(_.isInstanceOf[HistoryQuery.Details[?]]) then Future.successful(healthy.answer(read)) else listing)
+    val control = cache(failing -> EventSyncStrategy.SYNC_EVERYTHING, healthy -> EventSyncStrategy.SYNC_EVERYTHING)
+    readAll(control, key).failed.map { error =>
+      assertEquals(error.getMessage, "offline")
+      assertEquals(local(control).events.values, Set(shared))
+    }
+  }
+
+  test("events the local history discarded are not loaded again") {
+    val destination = new Destination
+    val draft = event(1, 1, UpdateImportance.TEMPORARY)
+    val answer = event(2, 2)
+    destination.persisted.set(Map(key -> history(draft)))
+    val control = syncingEverything(destination)
+    readAll(control, key).flatMap { _ =>
+      control.mergeLocal(Map(key -> history(answer)))
+      assertEquals(local(control).events.values, Set(answer), "the newer answer replaces the draft")
+      readAll(control, key)
+    }.map { _ =>
+      assertEquals(destination.reads.now().flatMap(_.queries).collect { case details: HistoryQuery.Details[?] => details }, Nil)
+      assertEquals(reportOf(control).statuses(destination).get(draft.eventId), None)
     }
   }
 
@@ -166,7 +272,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     control.requestStoreToAll(Map(key -> history(newer))).flatMap(_ => control.storeAll()).flatMap { _ =>
       assertEquals(destination.writes.now().size, 1, "an acknowledged event is not sent again")
       destination.persisted.update(_.updated(key, history(newer, read)))
-      control.ensureMaxAge(Set(key))
+      readAll(control, key)
     }.flatMap(_ => control.storeAll()).flatMap { _ =>
       assertEquals(destination.writes.now().size, 1, "events read from the destination are not sent again")
       control.requestStoreToAll(Map(key -> history(older)))
@@ -193,7 +299,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     writing.map { _ =>
       val known = reportOf(control).lastKnownValues(destination)
       assertEquals(known.knownEventIds, ids(event(100, 100)))
-      assertEquals((known.fetchCompleted, known.fetchedThrough, known.fullFetchCompleted), (None, None, None))
+      assertEquals((known.lastRead, known.cursor, known.fullComparisonCompleted), (None, None, None))
       assertEquals(reportOf(control).syncedDestinations, Set(destination))
       assertEquals(destination.reads.now(), Nil)
     }
@@ -212,31 +318,18 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
-  test("received events whose IDs name different local events are discarded, the others are merged") {
-    val destination = new Destination
-    val control = syncingEverything(destination)
-    val mine = event(1, 1)
-    val corrupt = AnswerChangedEvent[TextInteractionFormat.type]("changed", mine.timestamp, UpdateImportance.MAJOR, mine.eventId)
-    control.mergeLocal(Map(key -> history(mine)))
-    destination.readOperation.set(_ => Future.successful(Map(key -> List(corrupt, event(2, 2)))))
-    control.ensureMaxAge(Set(key)).map { _ =>
-      assertEquals(local(control).events.values, Set(mine, event(2, 2)))
-      assertEquals(reportOf(control).lastKnownValues(destination).knownEventIds, ids(event(2, 2)))
-    }
-  }
-
   test("received events that miss a field are discarded with one warning before any comparison; the others merge and store") {
     val destination = new Destination
     val out = it.evadid.util.logging.BasicLogger()
-    val control = RemoteHistoryCache(TextInteractionFormat, SyncLogger(out), Map(destination -> EventSyncStrategy.SYNC_EVERYTHING))
+    val control = RemoteHistoryCache(TextInteractionFormat, SyncLogger(out), Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING))
     val complete = event(2, 2)
     def answer(value: String, at: Instant, importance: UpdateImportance, id: EventId = EventId.random()): Event =
       AnswerChangedEvent[TextInteractionFormat.type](value, at, importance, id)
     val incomplete = List[Event](null, answer("2", null, UpdateImportance.MAJOR), answer(null, time, UpdateImportance.MAJOR),
       answer("2", time, null), answer("2", time, UpdateImportance.MAJOR, null))
     control.mergeLocal(Map(key -> history(event(1, 1))))
-    destination.readOperation.set(_ => Future.successful(Map(key -> (incomplete.take(3) ++ (complete :: incomplete.drop(3))))))
-    control.ensureMaxAge(Set(key)).flatMap { _ =>
+    destination.readOperation.set(_ => Future.successful(full(key -> (incomplete.take(3) ++ (complete :: incomplete.drop(3))))))
+    readAll(control, key).flatMap { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1), complete))
       assertEquals(local(control).cleanedHistory().latestAnswer.map(_.value), Some("2"))
       assertEquals(out.getOut().split("Recovered from exception by: Discarded 5 incomplete events of").length - 1, 1)
@@ -249,16 +342,16 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val control = syncingEverything(destination)
     val failure = IllegalStateException("offline")
     destination.readOperation.set(_ => throw failure)
-    control.ensureMaxAge(Set(key)).failed.flatMap { error =>
+    readNew(control, key).failed.flatMap { error =>
       assert(error eq failure)
       assertEquals(control.reports, Map.empty)
       destination.readOperation.set(_ => Future.failed(failure))
-      control.ensureMaxAge(Set(key)).failed
+      readNew(control, key).failed
     }.flatMap { error =>
       assert(error eq failure)
-      destination.readOperation.set(_ => Future.successful(Map(key -> List(event(1, 1)))))
-      control.ensureMaxAge(Set(key))
-    }.map(_ => assert(destination.reads.now().forall(_.starting == Instant.MIN)))
+      destination.readOperation.set(_ => Future.successful(full(key -> List(event(1, 1)))))
+      readNew(control, key)
+    }.map(_ => assert(destination.reads.now().forall(_.queries == Seq(HistoryQuery.AllKnown(Set(key))))))
   }
 
   test("failed and lost writes remain pending and are sent again") {
@@ -273,54 +366,53 @@ class RemoteHistoryCacheSpec extends FunSuite {
       assertEquals(reportOf(control).lastKnownValues, Map.empty)
       // The destination acknowledges, but names no stored event: the next read finds nothing.
       destination.writeOperation.set(_ => Future.successful(SyncSuccess.emptyNow()))
-      control.storeAll().flatMap(_ => control.ensureMaxAge(Set(key), Instant.MAX))
+      control.storeAll().flatMap(_ => readAll(control, key))
     }.flatMap { _ =>
       assertEquals(reportOf(control).syncedDestinations, Set.empty)
       assertEquals(reportOf(control).pendingWrites(destination).events.values, Set(event(1, 1)))
       destination.writeOperation.set(persist)
-      // Force confirmation even if both reads complete within one clock tick (Scala.js).
-      control.storeAll().flatMap(_ => control.ensureMaxAge(Set(key), Instant.MAX))
+      control.storeAll().flatMap(_ => readAll(control, key))
     }.map { _ =>
       assertEquals(destination.writes.now().size, 3)
-      assertEquals(destination.reads.now().size, 2)
       assertEquals(reportOf(control).syncedDestinations, Set(destination))
     }
   }
 
   test("delayed reads merge with newer local edits instead of overwriting them") {
     val destination = new Destination
-    val gate = Promise[Map[SyncContext, List[Event]]]()
+    val gate = Promise[HistoryResponse[SyncContext, TextInteractionFormat.type]]()
     destination.readOperation.set(_ => gate.future)
     val control = syncingEverything(destination)
-    val reading = control.ensureMaxAge(Set(key))
+    val reading = readAll(control, key)
+    destination.readOperation.set(read => Future.successful(destination.answer(read)))
     control.requestStoreToAll(Map(key -> history(event(2, 2)))).flatMap { _ =>
-      gate.success(Map(key -> List(event(1, 1))))
+      gate.success(full(key -> List(event(1, 1))))
       reading
     }.map { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1), event(2, 2)))
       val confirmed = reportOf(control).lastKnownValues(destination)
       assertEquals(confirmed.knownEventIds, ids(event(1, 1), event(2, 2)), "read and acknowledged events are known")
-      assertEquals(confirmed.fetchedThrough, Some(time.plusSeconds(1)), "only reads advance the cursor")
       assertEquals(reportOf(control).pendingWrites(destination).events.values, Set.empty[Event])
     }
   }
 
   test("overlapping reads may finish in reverse order without losing events or moving the cursor backwards") {
     val destination = new Destination
-    val first = Promise[Map[SyncContext, List[Event]]]()
-    val second = Promise[Map[SyncContext, List[Event]]]()
+    val first = Promise[HistoryResponse[SyncContext, TextInteractionFormat.type]]()
+    val second = Promise[HistoryResponse[SyncContext, TextInteractionFormat.type]]()
+    def at(seconds: Long) = RemoteCursor(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(seconds)))
     destination.readOperation.set(_ => first.future)
     val control = syncingEverything(destination)
-    val olderRead = control.ensureMaxAge(Set(key))
+    val olderRead = readAll(control, key)
     destination.readOperation.set(_ => second.future)
-    val newerRead = control.ensureMaxAge(Set(key))
-    second.success(Map(key -> List(event(2, 2))))
+    val newerRead = readAll(control, key)
+    second.success(full(key -> List(event(2, 2))).copy(cursors = Map(key -> at(2))))
     newerRead.flatMap { _ =>
-      first.success(Map(key -> List(event(1, 1))))
+      first.success(full(key -> List(event(1, 1))).copy(cursors = Map(key -> at(1))))
       olderRead
     }.map { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1), event(2, 2)))
-      assertEquals(reportOf(control).lastKnownValues(destination).fetchedThrough, Some(time.plusSeconds(2)))
+      assertEquals(reportOf(control).lastKnownValues(destination).cursor, Some(at(2)))
     }
   }
 
@@ -345,8 +437,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val queued = State(Option.empty[(Map[SyncContext, History], Promise[SyncSuccess[EventId]])])
     val destination = new Destination {
       override val writer = new RemoteHistoryDataWriter[SyncContext, TextInteractionFormat.type] {
-        def writeForKey(logger: SyncLogger, key: SyncContext, value: History) = writeAll(logger, Map(key -> value))
-        def writeAll(logger: SyncLogger, values: Map[SyncContext, History]) = {
+        def writeAll(logger: SyncLogger, values: Map[SyncContext, History], removed: Map[SyncContext, Set[EventId]]) = {
           val promise = Promise[SyncSuccess[EventId]]()
           writes.update(_ :+ values)
           queued.set(Some((values, promise)))
@@ -365,11 +456,11 @@ class RemoteHistoryCacheSpec extends FunSuite {
     control.flush(true)
     first.flatMap(_ => control.requestStoreToAll(Map(key -> history(event(2, 2))), forceFlush = true)).flatMap { _ =>
       assertEquals(queued.now(), None)
-      control.ensureMaxAge(Set(key))
+      readAll(control, key)
     }.map(_ => assertEquals(reportOf(control).syncedDestinations, Set(destination)))
   }
 
-  test("grading and scaffolding timestamps advance the read cursor and synchronize as independent deltas") {
+  test("grading and scaffolding events advance the read cursor and synchronize as independent deltas") {
     import it.evadid.workbook.abstractions.FeedbackEntity
     import it.evadid.workbook.abstractions.grading.*
     import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
@@ -389,8 +480,10 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val destination = new Destination
     destination.persisted.set(Map(key -> history(event(1, 1), grading, scaffolding)))
     val control = syncingEverything(destination)
-    control.ensureMaxAge(Set(key)).flatMap { _ =>
-      assertEquals(reportOf(control).lastKnownValues(destination).fetchedThrough, Some(time.plusSeconds(6)))
+    readAll(control, key).flatMap { _ =>
+      assertEquals(reportOf(control).lastKnownValues(destination).cursor.map(_.position),
+        Some(it.evadid.core.util.io.serializer.DefaultSerializer.instantText(time.plusSeconds(6))))
+      assertEquals(reportOf(control).lastKnownValues(destination).known(grading.eventId).kind, EventKind.Grading)
       control.requestStoreToAll(Map(key -> history(ScaffoldingStartedEvent[TextInteractionFormat.type](ref("1"), time.plusSeconds(7), FeedbackEntity.LlmEntity))))
     }.map { _ =>
       val written = destination.writes.now().last(key).events.values
@@ -400,53 +493,50 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
-  test("fetchAll retrieves an older late arrival that is outside the incremental timestamp range") {
+  test("scheduled full comparisons recover older offline events that incremental reads miss") {
     val destination = new Destination
     val control = syncingEverything(destination)
-    destination.persisted.set(Map(key -> history(event(10, 10))))
-    control.fetchAll(Set(key)).flatMap { _ =>
-      destination.persisted.set(Map(key -> history(event(1, 1), event(10, 10))))
-      control.ensureMaxAge(Set(key), Instant.MAX)
+    val first = event(1, 10)
+    val late = event(2, 1)
+    destination.persisted.set(Map(key -> history(first)))
+    readNew(control, key).flatMap { _ =>
+      destination.persisted.set(Map(key -> history(first, late)))
+      readNew(control, key)
     }.flatMap { _ =>
-      assertEquals(local(control).events.values, Set(event(10, 10)))
-      control.fetchAll(Set(key))
-    }.map { events =>
-      assertEquals(events(key).toSet, Set(event(1, 1), event(10, 10)))
-      assertEquals(local(control).events.values, Set(event(1, 1), event(10, 10)))
+      assertEquals(local(control).events.values, Set(first))
+      readAll(control, key)
+    }.map { _ =>
+      assertEquals(destination.reads.now().last.queries, Seq(HistoryQuery.AllKnown(Set(key))))
+      assertEquals(local(control).events.values, Set(first, late))
     }
   }
 
-  test("empty requests do no IO; invalid ranges and unconfigured destinations fail explicitly") {
+  test("empty requests do no IO; unconfigured destinations fail explicitly") {
     val destination = new Destination
     val control = syncingEverything(destination)
     for {
-      _ <- control.ensureMaxAge(Set.empty)
-      _ <- control.fetchAll(Set.empty)
-      _ <- control.fetchEventsBetween(Nil, time, time)
+      _ <- readAll(control)
       _ <- control.storeAll()
       _ = assertEquals(destination.reads.now(), Nil)
       _ = assertEquals(destination.writes.now(), Nil)
-      invalid <- control.fetchEventsBetween(Seq(key), time.plusSeconds(1), time).failed
-      _ = assert(invalid.isInstanceOf[IllegalArgumentException])
       unknown <- control.requestStore(new Destination, Map(key -> empty)).failed
     } yield assert(unknown.isInstanceOf[IllegalArgumentException])
   }
-  test("destination reads restore successful events independently of an unavailable peer") {
+
+  test("reads restore events from available destinations independently of an unavailable peer") {
     val available = new Destination
     val unavailable = new Destination
     val saved = event(1, 1)
     available.persisted.set(Map(key -> history(saved)))
     unavailable.readOperation.set(_ => Future.failed(IllegalStateException("offline")))
-    val control = cache(available -> EventSyncStrategy.SYNC_EVERYTHING, unavailable -> EventSyncStrategy.SYNC_EVERYTHING)
-    val good = control.fetchAllFrom(available, Set(key))
-    val bad = control.fetchAllFrom(unavailable, Set(key))
-    good.zip(bad.failed).map { (received, error) =>
-      assertEquals(received(key).toSet, Set(saved))
+    val control = cache(unavailable -> EventSyncStrategy.SYNC_EVERYTHING, available -> EventSyncStrategy.SYNC_EVERYTHING)
+    readAll(control, key).failed.map { error =>
       assertEquals(local(control).events.values, Set(saved))
       assertEquals(error.getMessage, "offline")
-      assert(!reportOf(control).lastKnownValues.contains(unavailable))
+      assertEquals(reportOf(control).lastKnownValues.get(unavailable), None)
     }
   }
+
   test("sync confirmation tracks the latest answer and associated lifecycle events, not all historical writes") {
     import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
     val destination = new Destination
@@ -455,7 +545,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val current = event(2, 2, UpdateImportance.MINOR)
     val pending: Event = ScaffoldingStartedEvent[TextInteractionFormat.type](ref("2"), time.plusSeconds(3), LlmEntity)
     val initial = history(old, current, pending)
-    control.requestStoreToAll(Map(key -> initial)).flatMap(_ => control.ensureMaxAge(Set(key))).flatMap { _ =>
+    control.requestStoreToAll(Map(key -> initial)).flatMap(_ => readNew(control, key)).flatMap { _ =>
       assertEquals(destination.persisted.now()(key).events.values, Set(current, pending))
       assertEquals(reportOf(control).syncedDestinations, Set(destination))
       val newPending: Event = ScaffoldingStartedEvent[TextInteractionFormat.type](ref("2"), time.plusSeconds(4), LlmEntity)
@@ -474,42 +564,9 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val control = cache(destination -> EventSyncStrategy.SYNC_MAJOR)
     val restored = event(1, 1)
     val pageDefault = event(0, 10, UpdateImportance.DEFAULT)
-    control.requestStoreToAll(Map(key -> history(restored, pageDefault))).flatMap(_ => control.ensureMaxAge(Set(key))).map { _ =>
+    control.requestStoreToAll(Map(key -> history(restored, pageDefault))).flatMap(_ => readNew(control, key)).map { _ =>
       assertEquals(destination.persisted.now()(key).events.values, Set(restored))
       assertEquals(reportOf(control).syncedDestinations, Set(destination))
-    }
-  }
-
-  test("range reads retain selected pending feedback even when its answer lies outside the window") {
-    import it.evadid.workbook.abstractions.FeedbackEntity.LlmEntity
-    val destination = new Destination
-    val control = cache(destination -> EventSyncStrategy.SYNC_MAJOR)
-    val answer = event(1, 1)
-    val pending: Event = ScaffoldingStartedEvent[TextInteractionFormat.type](ref("1"), time.plusSeconds(2), LlmEntity)
-    destination.persisted.set(Map(key -> history(answer, pending)))
-    control.fetchEventsBetween(Seq(key), time.plusSeconds(2), time.plusSeconds(2)).map { received =>
-      assertEquals(received(key).toSet, Set(pending))
-      assertEquals(local(control).events.values, Set(pending))
-    }
-  }
-
-  test("normal destination refreshes use inclusive cursors and scheduled full reads recover older offline events") {
-    val destination = new Destination
-    val control = syncingEverything(destination)
-    val first = event(1, 10)
-    val late = event(2, 1)
-    destination.persisted.set(Map(key -> history(first)))
-    control.refreshFrom(destination, Set(key), Instant.MIN).flatMap { _ =>
-      assertEquals(destination.reads.now().last.starting, Instant.MIN)
-      destination.persisted.set(Map(key -> history(first, late)))
-      control.refreshFrom(destination, Set(key), Instant.MIN)
-    }.flatMap { _ =>
-      assertEquals(destination.reads.now().last.starting, first.timestamp)
-      assertEquals(local(control).events.values, Set(first))
-      control.refreshFrom(destination, Set(key), Instant.MAX)
-    }.map { _ =>
-      assertEquals(destination.reads.now().last.starting, Instant.MIN)
-      assertEquals(local(control).events.values, Set(first, late))
     }
   }
 
@@ -519,21 +576,24 @@ class RemoteHistoryCacheSpec extends FunSuite {
   /** A cache of `destinations` that records what it reports. */
   private def recording(destinations: Destination*): (Cache, it.evadid.util.logging.BasicLogger) = {
     val recorded = it.evadid.util.logging.BasicLogger()
-    (RemoteHistoryCache(TextInteractionFormat, SyncLogger(recorded), destinations.map(_ -> EventSyncStrategy.SYNC_EVERYTHING).toMap), recorded)
+    (RemoteHistoryCache(TextInteractionFormat, SyncLogger(recorded), destinations.map(_ -> EventSyncStrategy.SYNC_EVERYTHING)), recorded)
   }
   private def recovered(logger: it.evadid.util.logging.BasicLogger, by: String): Unit =
     assert(logger.getOut().contains(s"Recovered from exception by: $by"), logger.getOut())
 
-  test("received events that share an ID with different contents are discarded and reported; the others are merged") {
+  test("received events whose IDs name different local or received events are discarded and reported; the others are merged") {
     val destination = new Destination
     val (control, logged) = recording(destination)
-    val first = event(1, 1)
+    val mine = event(1, 1)
+    val corrupt = AnswerChangedEvent[TextInteractionFormat.type]("changed", mine.timestamp, UpdateImportance.MAJOR, mine.eventId)
+    val first = event(3, 3)
     val twin = AnswerChangedEvent[TextInteractionFormat.type]("twin", first.timestamp, UpdateImportance.MAJOR, first.eventId)
-    destination.readOperation.set(_ => Future.successful(Map(key -> List(first, twin, event(2, 2)))))
-    control.ensureMaxAge(Set(key)).map { _ =>
-      assertEquals(local(control).events.values, Set(event(2, 2)))
+    control.mergeLocal(Map(key -> history(mine)))
+    destination.readOperation.set(_ => Future.successful(full(key -> List(corrupt, first, twin, event(2, 2)))))
+    readAll(control, key).map { _ =>
+      assertEquals(local(control).events.values, Set(mine, event(2, 2)))
       assertEquals(reportOf(control).lastKnownValues(destination).knownEventIds, ids(event(2, 2)))
-      recovered(logged, s"Discarded 2 events of $key received from")
+      recovered(logged, s"Discarded 3 events of $key received from")
     }
   }
 
@@ -541,14 +601,14 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val destination = new Destination
     val (control, logged) = recording(destination)
     control.mergeLocal(Map(key -> history(event(1, 1))))
-    destination.readOperation.set(_ => Future.successful(Map(key -> null, otherKey -> List(event(2, 2), null))))
-    control.ensureMaxAge(Set(key, otherKey)).flatMap { _ =>
+    destination.readOperation.set(_ => Future.successful(full(key -> null, otherKey -> List(event(2, 2), null))))
+    readAll(control, key, otherKey).flatMap { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1)), "the local history stays")
       assertEquals(local(control, otherKey).events.values, Set(event(2, 2)), "the other events of the list arrive")
       assert(!logged.getOut().contains(s"of $key"), "a missing list is an empty one, as for a missing key")
       recovered(logged, s"Discarded 1 incomplete events of $otherKey received from")
-      destination.readOperation.set(_ => Future.successful(Map(otherKey -> List(event(3, 3)))))
-      control.ensureMaxAge(Set(otherKey), Instant.MAX)
+      destination.readOperation.set(_ => Future.successful(full(otherKey -> List(event(3, 3)))))
+      readAll(control, otherKey)
     }.map(_ => assertEquals(local(control, otherKey).events.values, Set(event(2, 2), event(3, 3)), "a later read is merged"))
   }
 
@@ -563,7 +623,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     control.flush()
     assertEquals(flushed.now(), 2, "the healthy writer and reader were flushed")
     recovered(logged, "Could not flush the requests to")
-    control.ensureMaxAge(Set(key), forceFlush = true).flatMap(_ => control.requestStoreToAll(Map(key -> history(event(2, 2))), forceFlush = true)).map { _ =>
+    control.refresh(Set(key), Instant.MAX, forceFlush = true).flatMap(_ => control.requestStoreToAll(Map(key -> history(event(2, 2))), forceFlush = true)).map { _ =>
       assertEquals(local(control).events.values, Set(event(1, 1), event(2, 2)))
       assertEquals(failing.persisted.now()(key).events.values, Set(event(1, 1), event(2, 2)))
     }

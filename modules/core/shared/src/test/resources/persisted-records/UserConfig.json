@@ -2,12 +2,8 @@
   "syncDestinations": [
     {
       "syncDestination": {
-        "$type": "LocalIndexedDbSyncDefinition",
-        "dbName": "EvaDidInteractionDB",
-        "storeName": "variableHistoryStore",
-        "dbVersion": 1
-      },
-      "syncStrategy": "SYNC_LAST"
+        "$type": "LocalIndexedDbSyncDefinition"
+      }
     },
     {
       "syncDestination": {
@@ -15,8 +11,7 @@
         "databaseConfig": "BackendDatabase",
         "format": "RelationalFormat",
         "buffered": true
-      },
-      "syncStrategy": "SYNC_MAJOR"
+      }
     },
     {
       "syncDestination": {
@@ -24,8 +19,7 @@
         "databaseConfig": "BackendDatabase",
         "format": "BlobFormat",
         "buffered": true
-      },
-      "syncStrategy": "SYNC_MAJOR"
+      }
     }
   ],
   "isOnlineAccount": true,
