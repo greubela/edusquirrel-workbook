@@ -1,0 +1,159 @@
+package it.evadid.homepage.ultrichdemo.ui
+
+import munit.FunSuite
+import scala.scalajs.js
+
+final class FeedbackSubmissionTrackerSpec extends FunSuite:
+  test("a current submission can publish its result") {
+    val tracker = new FeedbackSubmissionTracker
+    val submission = tracker.begin().get
+    assertEquals(tracker.finish(submission), Some(true))
+    assert(tracker.begin().nonEmpty)
+  }
+
+  test("editing invalidates the result without releasing the running request") {
+    val tracker = new FeedbackSubmissionTracker
+    val submission = tracker.begin().get
+    tracker.invalidate()
+    assertEquals(tracker.begin(), None)
+    assertEquals(tracker.finish(submission), Some(false))
+    val next = tracker.begin().get
+    assertEquals(tracker.finish(next), Some(true))
+  }
+
+  test("changing away and back does not revive an earlier result") {
+    val tracker = new FeedbackSubmissionTracker
+    val submission = tracker.begin().get
+    tracker.invalidate()
+    tracker.invalidate()
+    assertEquals(tracker.finish(submission), Some(false))
+  }
+
+  test("duplicate completion cannot finish a newer request") {
+    val tracker = new FeedbackSubmissionTracker
+    val previous = tracker.begin().get
+    assertEquals(tracker.finish(previous), Some(true))
+    val current = tracker.begin().get
+    assertEquals(tracker.finish(previous), None)
+    assertEquals(tracker.begin(), None)
+    assertEquals(tracker.finish(current), Some(true))
+  }
+
+  test("late completion of an invalidated request cannot replace a newer result") {
+    val tracker = new FeedbackSubmissionTracker
+    val previous = tracker.begin().get
+    tracker.invalidate()
+    assertEquals(tracker.finish(previous), Some(false))
+    val current = tracker.begin().get
+    assertEquals(tracker.finish(previous), None)
+    assertEquals(tracker.begin(), None)
+    assertEquals(tracker.finish(current), Some(true))
+    assertEquals(tracker.finish(previous), None)
+    assertEquals(tracker.finish(current), None)
+  }
+
+  test("invalidation before a submission does not invalidate that new submission") {
+    val tracker = new FeedbackSubmissionTracker
+    tracker.invalidate()
+    tracker.invalidate()
+    val submission = tracker.begin().get
+    assertEquals(tracker.finish(submission), Some(true))
+  }
+
+  test("disposal rejects late results and permits a fresh run") {
+    val tracker = new FeedbackSubmissionTracker
+    val previous = tracker.begin().get
+    tracker.dispose()
+    assertEquals(tracker.finish(previous), None)
+    val current = tracker.begin().get
+    assertEquals(tracker.finish(previous), None)
+    assertEquals(tracker.begin(), None)
+    assertEquals(tracker.finish(current), Some(true))
+  }
+
+final class FeedbackDemoRestoreSpec extends FunSuite:
+  private val source = "def add(a, b):\n    return a + b\n"
+
+  private def savedState(): js.Dynamic =
+    js.Dynamic.literal(
+      feedbackVersion = 2,
+      exerciseId = "addition",
+      language = "English",
+      code = source,
+      feedback = js.Dynamic.literal(
+        exerciseId = "addition",
+        language = "English",
+        rawPython = source
+      )
+    )
+
+  /** Whether the saved state is restorable after `change` was applied to it. */
+  private def restorableAfter(change: js.Dynamic => Unit): Boolean =
+    val state = savedState()
+    change(state)
+    FeedbackDemoElement.canRestoreFeedback(state)
+
+  test("feedback is restorable when its saved context and source match") {
+    assert(FeedbackDemoElement.canRestoreFeedback(savedState()))
+  }
+
+  test("source matching accepts CRLF and LF in either direction") {
+    val state = savedState()
+    state.code = source.replace("\n", "\r\n")
+    assert(FeedbackDemoElement.canRestoreFeedback(state))
+    state.code = source
+    state.feedback.rawPython = source.replace("\n", "\r\n")
+    assert(FeedbackDemoElement.canRestoreFeedback(state))
+  }
+
+  test("old, missing and incorrectly typed cache versions are rejected") {
+    Seq[js.Any](1, js.undefined, null, "2").foreach { version =>
+      assert(!restorableAfter(_.feedbackVersion = version))
+    }
+  }
+
+  test("feedback from another task is rejected even when the code matches") {
+    assert(!restorableAfter(_.feedback.exerciseId = "maximum"))
+  }
+
+  test("feedback for another source is rejected") {
+    assert(!restorableAfter(_.feedback.rawPython = source.replace("a + b", "a - b")))
+  }
+
+  test("source matching does not collapse whitespace inside Python literals") {
+    assert(!restorableAfter { state =>
+      state.code = "def text():\n    return 'a  b'\n"
+      state.feedback.rawPython = "def text():\n    return 'a b'\n"
+    })
+  }
+
+  test("source matching does not trim differences other than CRLF line endings") {
+    assert(!restorableAfter(_.feedback.rawPython = source.stripSuffix("\n")))
+  }
+
+  test("missing, null or non-string session context fields are rejected") {
+    for
+      field <- Seq("exerciseId", "language", "code")
+      invalid <- Seq[js.Any](js.undefined, null, 42, false)
+    do
+      assert(!restorableAfter(_.updateDynamic(field)(invalid)), field)
+  }
+
+  test("missing, null or non-string feedback context fields are rejected") {
+    for
+      field <- Seq("exerciseId", "language", "rawPython")
+      invalid <- Seq[js.Any](js.undefined, null, 42, false)
+    do
+      assert(!restorableAfter(_.feedback.updateDynamic(field)(invalid)), field)
+  }
+
+  test("missing, null and non-object feedback are rejected") {
+    Seq[js.Any](js.undefined, null, "feedback", 42, false).foreach { invalid =>
+      assert(!restorableAfter(_.feedback = invalid))
+    }
+  }
+
+  test("null and empty session objects are rejected") {
+    assert(!FeedbackDemoElement.canRestoreFeedback(null.asInstanceOf[js.Dynamic]))
+    assert(!FeedbackDemoElement.canRestoreFeedback(js.Dynamic.literal()))
+  }

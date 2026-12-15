@@ -14,7 +14,7 @@ function fixture(t) {
     writeFileSync(join(root, file), content);
   }
   put("homepage/index.html", '<head></head><a href="../resources/programs/20260907MathworldMain/dist/index.html">MathWorld</a>');
-  put("homepage/feedback-demo/index.html", '<head><script type="module" data-eva-client src="../../artifacts/newest/client.js"></script></head>');
+  put("homepage/ultrichdemo/index.html", '<head><script type="module" data-eva-client src="../../artifacts/newest/client.js"></script></head>');
   put("homepage/tools/nested/index.html", "nested page");
   put("homepage/css/main.css", '@font-face { src: url("../../resources/font.woff2"); }');
   put("resources/font.woff2", "font");
@@ -33,7 +33,7 @@ test("Pages keeps source files unchanged and publishes only current browser arti
     "artifacts/stable/client.js"]) put(file, "old");
   put("_site/obsolete.js", "old output");
   const out = assemblePages(root);
-  for (const file of ["homepage/index.html", "homepage/feedback-demo/index.html", "homepage/css/main.css",
+  for (const file of ["homepage/index.html", "homepage/ultrichdemo/index.html", "homepage/css/main.css",
     "resources/programs/20260907MathworldMain/dist/index.html", "resources/programs/20261211CodeMirror/codemirror.mjs",
     "artifacts/newest/client.js", "artifacts/newest/worker.js"]) {
     assert.deepEqual(readFileSync(join(out, file)), readFileSync(join(root, file)), file);
@@ -50,7 +50,7 @@ test("old entry URLs redirect inside the project and preserve query and fragment
   const { root } = fixture(t);
   const out = assemblePages(root);
   for (const prefix of ["/", "/edusquirrel-workbook/"]) {
-    for (const page of ["index.html", "feedback-demo/index.html", "tools/nested/index.html"]) {
+    for (const page of ["index.html", "ultrichdemo/index.html", "tools/nested/index.html"]) {
       const html = readFileSync(join(out, page), "utf8");
       const script = html.match(/<script>(.*?)<\/script>/s)[1];
       const source = new URL(prefix + page.replace(/index\.html$/, ""), "https://example.test");
@@ -66,10 +66,10 @@ test("old entry URLs redirect inside the project and preserve query and fragment
 test("native module script resolves to the published client under both site prefixes", t => {
   const { root } = fixture(t);
   const out = assemblePages(root);
-  const html = readFileSync(join(out, 'homepage/feedback-demo/index.html'), 'utf8');
+  const html = readFileSync(join(out, 'homepage/ultrichdemo/index.html'), 'utf8');
   const source = html.match(/data-eva-client src="([^"]+)"/)[1];
   for (const prefix of ["/", "/edusquirrel-workbook/"]) {
-    const page = new URL(`https://example.test${prefix}homepage/feedback-demo/`);
+    const page = new URL(`https://example.test${prefix}homepage/ultrichdemo/`);
     const url = new URL(source, page);
     assert.equal(url.pathname, prefix + 'artifacts/newest/client.js');
     assert.ok(existsSync(join(out, url.pathname.slice(prefix.length))));

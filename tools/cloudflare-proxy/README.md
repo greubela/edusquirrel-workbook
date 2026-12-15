@@ -82,7 +82,7 @@ Expected response:
 ### 7. Set the frontend URL
 
 Set the `eva-llm-proxy` meta tag in
-[`homepage/feedback-demo/index.html`](../../homepage/feedback-demo/index.html):
+[`homepage/ultrichdemo/index.html`](../../homepage/ultrichdemo/index.html):
 
 ```html
 <meta name="eva-llm-proxy" content="https://edusquirrel-proxy.<your-subdomain>.workers.dev/api/llm/complete">

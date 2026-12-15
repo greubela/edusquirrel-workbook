@@ -1,13 +1,14 @@
 # Shared-core boundaries and follow-up work
 
 Already shared: SQL clause operations ([`SqlBlocks`](../modules/core/shared/src/main/scala/it/evadid/vm/conversion/sqlblocks/SqlBlocks.scala),
-`vm.conversion.sqlblocks`) and static programming-feedback rules (`vm.analysis.feedback`:
-`PythonStaticRules`, `VmStaticRules`, `RuleResult`). They take strings or `BeExpression` and return
-immutable results; their tests run on JVM and Scala.js, while editors, diagram rendering, feedback
-orchestration and presentation stay in the client. Core rules and client feedback read what a Python submission
-does (imports, bindings, functions, calls, loops, collections) once, from its parsed tree, through
-[`PythonSourceFacts`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/feedback/PythonSourceFacts.scala);
-only layout checks read lines. Two further extractions are proposed:
+`vm.conversion.sqlblocks`). They take strings and return immutable results; their tests run on JVM and Scala.js, while
+editors and presentation stay in the client. What a Python submission does (imports, bindings, functions, calls,
+loops, collections) is read once, from its parsed tree, through
+[`PythonSourceFacts`](../modules/core/shared/src/main/scala/it/evadid/vm/analysis/PythonSourceFacts.scala).
+
+The Python feedback demo (`it.evadid.homepage.ultrichdemo`: its static rules, ML router and feedback orchestration) is
+stand-alone and stays in the client; it may use core and workbook code, never the reverse, so it is no extraction
+candidate. One further extraction is proposed:
 
 ## Proposed: turtle assessment and scene data
 
@@ -20,16 +21,8 @@ rather than a new grader. Board lifecycle, preload, hover handlers, `Signal`/`Va
 (it includes the renderer's Y-axis inversion) stay in the client. Test limits and assessment in core and keep a small
 browser test for the drawing adapter; this is not a whole-file move.
 
-## Proposed: ML inference model
-
-[`SoftmaxModel`](../modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/SoftmaxModel.scala) contains independent feature normalization, softmax inference, label selection and contributor ranking. The model fields are Scala strings, vectors, maps, arrays and numbers; these numerical methods have no UI dependencies.
-
-The file **cannot move unchanged**: its companion parses training-tool JSON using `scala.scalajs.js.JSON`, `js.Dynamic`, JavaScript arrays/dictionaries and `js.isUndefined`. Replace that parser with ujson and explicit input validation, or keep parsing at the client boundary and move only the typed model and inference. Prefer one canonical JSON reader rather than two platform-specific readers. Validate dimensions, finite results, normalization and contributor ordering against fixtures from the training tool.
-
-Keep [`MlRouter`](../modules/client/src/main/scala/it/evadid/homepage/workbook/legacy/interactionPlugins/blockEnvironment/feedback/ml/MlRouter.scala)'s fetch/loading behavior in the client. A numerical model needs neither the browser loader nor global model state.
-
 ## Recommended order and exclusions
 
-Separate turtle assessment from display data first; move ML inference when its JSON contract is covered by a fixture.
+Separate turtle assessment from display data first.
 
 Compression algorithms and experiment models already live in shared `workbook.interactions.compression`; moving `CompressionActivitiesEditor` would mostly move DOM events and Laminar bindings. `WorkbookUserDataAnalyzer` primarily reads client session/control state and triggers downloads. Those are poor whole-file candidates. Snap's native runtime, Pyodide loading and CodeMirror lifecycle belong outside shared core: their browser adapters should remain in the client or workers.
