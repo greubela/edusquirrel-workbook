@@ -1,5 +1,6 @@
 package it.evadid.distribution.commandTypes
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.chat.*
 import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.command.ExecutionCommandFactory
@@ -31,7 +32,7 @@ object LLMCommands {
       */
     given ReadWriter[FeedbackLlmRequest] = readwriter[ujson.Value].bimap[FeedbackLlmRequest](writeJs(_)(using fields), json =>
       Option.when(json.objOpt.exists(fields => List("prompt", "systemPrompt").forall(field => fields.get(field).exists(_.strOpt.nonEmpty))))(json)
-        .flatMap(valid => scala.util.Try(read[FeedbackLlmRequest](valid)(using fields)).toOption)
+        .flatMap(valid => scala.util.Try(JsonText.read[FeedbackLlmRequest](valid)(using fields)).toOption)
         .getOrElse(throw IllegalArgumentException("Invalid feedback request.")))
   }
 
@@ -52,7 +53,7 @@ object LLMCommands {
     * `userid` stays the verified account or Anonymous. A malformed request stores only the prompt lengths.
     */
   private def feedbackRequestForCommandLog(payload: ujson.Value): ujson.Value =
-    scala.util.Try(read[FeedbackLlmRequest](payload)).toOption
+    scala.util.Try(JsonText.read[FeedbackLlmRequest](payload)).toOption
       .fold(feedbackLengthsForLog(payload))(request =>
         writeJs(request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None)))))
 

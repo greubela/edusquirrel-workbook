@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.language
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.SerializedException
 import upickle.default.*
 
@@ -32,7 +33,7 @@ object LanguageScope {
       },
       {
         case ujson.Str(`allLanguagesName`) => AllLanguages
-        case value: ujson.Str => Only(read[L](value))
+        case value: ujson.Str => Only(JsonText.read[L](value))
         case other => throw SerializedException(s"A language scope is a language name or '$allLanguagesName', not $other")
       })
 }

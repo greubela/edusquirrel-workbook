@@ -34,7 +34,7 @@ object ConstructorLikeParserWithJsonElements {
     lazy val values: Map[String, ujson.Value] = valuesWithOrder(Map.empty)
 
     def valueAsString(key: String): Option[String] = {
-      values.get(key).map(write(_))
+      values.get(key).map(JsonText.write(_))
     }
   }
 

@@ -1,6 +1,7 @@
 package it.evadid.distribution.clients
 
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import it.evadid.distribution.command.*
 import it.evadid.distribution.formats.ExecutionClientResponse
@@ -77,7 +78,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
   }
 
   def handleText(logger: Logger, text: String): ExecutionClientResponse =
-    try read(text)(using ExecutionClientResponse.derived$ReadWriter)
+    try JsonText.read(text)(using ExecutionClientResponse.derived$ReadWriter)
     catch case NonFatal(_) =>
       // Successful login responses can contain credentials; never echo the body or raw parser error.
       throw SerializedException("Could not decode backend execution response: expected the current JSON response format. Check that client and server use the same version and that the proxy returns the backend response.")
@@ -94,7 +95,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
     }
 
   private def send(logger: Logger, executionCommand: ExecutionCommand): Future[ExecutionClientResponse] = {
-    val body = write(executionCommand)
+    val body = JsonText.write(executionCommand)
     val dest = if (hostname.startsWith("http")) s"$hostname:$port/executeCommand" else s"https://$hostname:$port/executeCommand"
 
     sendCommand(logger, executionCommand, dest, body).flatMap(response => handleResponse(logger, response))

@@ -1,5 +1,6 @@
 package it.evadid.workbook.abstractions.grading
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.programming.{CommandUsageGrader, ProgrammingPermissionsGrader, ProtectedFunctionsGrader}
 
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
@@ -98,7 +99,7 @@ object WorkbookInteractionGrader {
       json => {
         val name = json.obj.get("serializedType").map(_.str)
           .getOrElse(throw SerializedException("Missing 'serializedType' of a saved grader"))
-        read[WorkbookInteractionGrader[T, A]](json)(using codecOf(name).readWriter.asInstanceOf[ReadWriter[WorkbookInteractionGrader[T, A]]])
+        JsonText.read[WorkbookInteractionGrader[T, A]](json)(using codecOf(name).readWriter.asInstanceOf[ReadWriter[WorkbookInteractionGrader[T, A]]])
       })
   }
 

@@ -11,7 +11,7 @@ import play.api.libs.json.Json
 import play.api.mvc.*
 import play.api.mvc.Results.*
 import play.api.routing.sird.*
-import upickle.default.write
+import it.evadid.core.util.io.JsonText
 
 import java.net.InetAddress
 import java.time.Instant
@@ -31,7 +31,7 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
             s"Execution command exceeds the $maxCommandBodyBytes byte request limit. Reduce the saved history or attached data.",
             None, None, requestLogger("CommandBodyParser"))
           // The rest of the body is not read: closing the connection stops a client that is still sending it.
-          Left(EntityTooLarge(write(response)).as("application/json")
+          Left(EntityTooLarge(JsonText.write(response)).as("application/json")
             .withHeaders(cors(request) :+ (play.api.http.HeaderNames.CONNECTION -> "close")*))
         case result => result
       }(using ExecutionContext.parasitic)
@@ -43,7 +43,7 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
       case POST(p"/executeCommand") =>
         action.async(commandParser) { request =>
           executeCommand(request.body, request.cookies, request.headers, request.connection.remoteAddress)
-            .map(response => Ok(write(response)).as("application/json").withHeaders(cors(request)*))(using ExecutionContext.global)
+            .map(response => Ok(JsonText.write(response)).as("application/json").withHeaders(cors(request)*))(using ExecutionContext.global)
         }
 
       case GET(p"/health") =>

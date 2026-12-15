@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.slideshow
 
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.workbook.abstractions.WorkbookDisplayElement
@@ -45,9 +46,9 @@ case class SlideshowState(
     eventsSorted.filter(_.newPanel == panel.asRef).map(_.proceededAt).toSet
 
   def serializer(): Serializer[SlideshowState] = new Serializer[SlideshowState] {
-    override def serialize(obj: SlideshowState): String = write(obj)
+    override def serialize(obj: SlideshowState): String = JsonText.write(obj)
 
-    override def deserialize(str: String): SlideshowState = read(str)
+    override def deserialize(str: String): SlideshowState = JsonText.read(str)
   }
 
 }

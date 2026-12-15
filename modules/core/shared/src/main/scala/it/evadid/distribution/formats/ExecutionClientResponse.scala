@@ -1,5 +1,6 @@
 package it.evadid.distribution.formats
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.*
 import it.evadid.distribution.command.ExecutionInfo.{ExecutionFailure, ExecutionSuccess}
 import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps, SerializedValue}
@@ -24,11 +25,11 @@ object ExecutionClientResponse {
   }
 
   case class SerializedValue(json: String, classSimpleName: String) derives ReadWriter{
-    def getAs[T](using rw: ReadWriter[T]): T = read(json)(using rw)
+    def getAs[T](using rw: ReadWriter[T]): T = JsonText.read(json)(using rw)
   }
 
   object SerializedValue {
-    def apply[T: ReadWriter](obj: T) = new SerializedValue(json = write(obj), classSimpleName = obj.getClass.getSimpleName)
+    def apply[T: ReadWriter](obj: T) = new SerializedValue(json = JsonText.write(obj), classSimpleName = obj.getClass.getSimpleName)
   }
 
 

@@ -1,5 +1,6 @@
 package it.evadid.server.events.submission
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.file.{CopyrightInfo, LoadedFile, NamedDataFileDescription}
 import it.evadid.core.util.InfoUtil
 import it.evadid.distribution.commandTypes.MailCommands.{SendMailRequest, SendMailResponse}
@@ -10,7 +11,6 @@ import it.evadid.server.events.mail.MailSender
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.session.SessionData
 import jakarta.mail.internet.InternetAddress
-import upickle.default.write
 
 import java.io.ByteArrayOutputStream
 import java.net.InetAddress
@@ -94,7 +94,7 @@ object SessionSubmission {
   }
 
   private def summaryAttachment(baseName: String, summary: SimpleSubmission): LoadedFile =
-    zipped(baseName + "-summary.json", write(summary, indent = 2))
+    zipped(baseName + "-summary.json", JsonText.write(summary, indent = 2))
 
   /** `one` for a count of 1, else `many`; the count itself is written by the caller. */
   private def byCount(count: Int, one: String, many: String): String = if count == 1 then one else many
@@ -150,6 +150,6 @@ object SessionSubmission {
          |
          |Anhänge (ZIP): vollständige Sitzungsdaten ($baseName.eva, entpackt über „Sitzung fortsetzen“ ladbar) und die Zusammenfassung.
          |""".stripMargin,
-      List(zipped(baseName + ".eva", write(session)), summaryAttachment(baseName, summary)))
+      List(zipped(baseName + ".eva", JsonText.write(session)), summaryAttachment(baseName, summary)))
   }
 }

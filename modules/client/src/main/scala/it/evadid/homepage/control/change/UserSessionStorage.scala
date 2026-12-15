@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.*
 import it.evadid.homepage.control.model.*
 import it.evadid.homepage.workbook.syncDestination.{LocalIndexedDbStorageSyncHandler, LocalStorageSyncHandler}
@@ -18,7 +19,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
 
   def saveSession(info: Option[AllUserInfo]): Future[Unit] = {
     val stored = info match {
-      case Some(user) => sessionCache.storeElementRaw(syncLogger, sessionStorageKey, write(user))
+      case Some(user) => sessionCache.storeElementRaw(syncLogger, sessionStorageKey, JsonText.write(user))
       case None => sessionCache.removeKeyRaw(syncLogger, sessionStorageKey)
     }
     stored.map(_ => ()).recover { case scala.util.control.NonFatal(error) =>
@@ -32,7 +33,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
       case Failure(error) =>
         logger.logExceptionWarn("Could not read cached login", error)
         Future.successful(None)
-      case Success(raw) => scala.util.Try(read[AllUserInfo](raw)).map { info =>
+      case Success(raw) => scala.util.Try(JsonText.read[AllUserInfo](raw)).map { info =>
         require(info != null && info.credentials != null, "The cached login has missing parts")
         requireComplete(info.user, info.config)
         info
@@ -59,7 +60,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
         case Some(raw) => scala.util.Try {
           val json = ujson.read(raw)
           require(json.obj.keySet.toSet == Set("user", "config"), "Saved credentials are not supported")
-          val saved = read[SavedUserPreferences](json)
+          val saved = JsonText.read[SavedUserPreferences](json)
           requireComplete(saved.user, saved.config)
           Some(AllUserInfo(saved.user, UserCredentials(), saved.config))
         }
@@ -82,7 +83,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
       LocalStorageSyncHandler.removeKey(allUserInfoStorageKey)
       info.foreach { user =>
         logger.logInfo(s"Loading user $user")
-        val serialized = write(SavedUserPreferences(user.user, user.config.withoutCredentials))
+        val serialized = JsonText.write(SavedUserPreferences(user.user, user.config.withoutCredentials))
         LocalStorageSyncHandler.instance.storeElementRaw(syncLogger, allUserInfoStorageKey, serialized)
           .failed.foreach(error => logger.logExceptionWarn("Could not save user preferences", error))
       }

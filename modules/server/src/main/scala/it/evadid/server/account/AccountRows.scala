@@ -1,5 +1,6 @@
 package it.evadid.server.account
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.{User, UserConfig}
 import it.evadid.core.datastructures.user.User.*
 import it.evadid.core.util.io.ParsingContext
@@ -69,7 +70,7 @@ final class AccountRows(connection: Connection, logger: Logger) {
   /** The account of the current row; malformed settings fall back to the current defaults, an unreadable row is skipped. */
   private def readUser(row: ResultSet): Option[UserInDatabase] = readable("account") {
     val user = User(row.getString("name"), row.getString("id"), row.getString("mail"))
-    val config = Try(read[UserConfig](row.getString("config"))).fold(error => {
+    val config = Try(JsonText.read[UserConfig](row.getString("config"))).fold(error => {
       logger.logWarn(s"Discarded invalid UserConfig; using current defaults: ${ParsingContext.reason(error)}")
       UserConfig.defaults(isLocalAccount = false)
     }, identity)

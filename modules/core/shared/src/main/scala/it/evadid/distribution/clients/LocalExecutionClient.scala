@@ -1,6 +1,7 @@
 package it.evadid.distribution.clients
 
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.*
 import it.evadid.core.util.io.ParsingContext
 import it.evadid.distribution.formats.ExecutionClientResponse
@@ -17,7 +18,7 @@ trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient
 
   private def decodeRequest(command: ExecutionCommand): Try[I] = Try {
     val safe = command.stripPrivacySensitiveInformation().json
-    try read[I](command.json)
+    try JsonText.read[I](command.json)
     catch case scala.util.control.NonFatal(error) =>
       // Parser messages can echo rejected values. Apply the command's existing
       // privacy policy to the entire diagnostic chain, not just its preview.

@@ -1,6 +1,6 @@
 package it.evadid.workbook.sync.model
 
-import it.evadid.core.util.io.ParsingContext
+import it.evadid.core.util.io.{JsonText, ParsingContext}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.workbook.history.InteractionHistory
@@ -27,7 +27,7 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   /** The history, decoded once. */
   lazy val toTyped: InteractionHistory[format.type] =
     ParsingContext(s"interaction history (${format.name})", historyJson.render()) {
-      read[InteractionHistory[format.type]](historyJson)(using InteractionFormat.codecsFor[format.type](format).historyReadWriter)
+      JsonText.read[InteractionHistory[format.type]](historyJson)(using InteractionFormat.codecsFor[format.type](format).historyReadWriter)
     }
 
   /** The events the current codecs wrote here, by ID: all of an envelope they wrote, none of one read. */
@@ -58,7 +58,7 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
     else InteractionHistoryJson.fromHistory(format, history.copy(events = kept), writtenEvents)
   }
 
-  def serialized: String = write(this)
+  def serialized: String = JsonText.write(this)
 }
 
 object InteractionHistoryJson {
@@ -70,9 +70,11 @@ object InteractionHistoryJson {
       written: Map[EventId, WrittenEvent]): InteractionHistoryJson =
     Written(format, history, InteractionFormat.codecsFor(format).historyJson(history, written.get(_).map(_.json)), written)
 
-  /** An event's JSON as the current codecs wrote it, and its text, rendered once for every envelope that holds it. */
+  /** An event's JSON as the current codecs wrote it, and its text, rendered once for every envelope that holds it
+    * ([[JsonText]]: every store joins it into the text of its record again).
+    */
   private[model] final class WrittenEvent(val json: ujson.Value) {
-    lazy val text: String = ujson.write(json)
+    lazy val text: String = JsonText.render(json)
   }
 
   /** An envelope the current codecs wrote from `history`, which it holds instead of decoding its JSON again; its text
@@ -92,17 +94,17 @@ object InteractionHistoryJson {
     * compact JSON writes an array as its items' texts.
     */
   private def text(format: InteractionFormat, events: Iterator[String]): String = {
-    val empty = write(InteractionHistoryJson(format, InteractionFormat.codecsFor(format).historyJson(InteractionHistory.empty(format), _ => None)))
+    val empty = JsonText.write(InteractionHistoryJson(format, InteractionFormat.codecsFor(format).historyJson(InteractionHistory.empty(format), _ => None)))
     val values = empty.lastIndexOf("[]") + 1
     events.mkString(empty.substring(0, values), ",", empty.substring(values))
   }
 
   /** An envelope for a history read as text, e.g. from a database column; malformed JSON fails here. */
   def apply(format: InteractionFormat, historyJson: String): InteractionHistoryJson =
-    ParsingContext(s"interaction history (${format.name})", historyJson)(InteractionHistoryJson(format, ujson.read(historyJson)))
+    ParsingContext(s"interaction history (${format.name})", historyJson)(InteractionHistoryJson(format, JsonText.parse(historyJson)))
 
   def deserialize(value: String): InteractionHistoryJson = ParsingContext("interaction history envelope", value) {
-    val decoded = read[InteractionHistoryJson](value)
+    val decoded = JsonText.read[InteractionHistoryJson](value)
     decoded.toTyped // Validate at the storage boundary, including events and feedback.
     decoded
   }

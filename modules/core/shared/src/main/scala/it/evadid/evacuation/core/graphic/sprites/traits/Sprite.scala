@@ -1,5 +1,6 @@
 package it.evadid.evacuation.core.graphic.sprites.traits
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.evacuation.core.graphic.spritemap.FrameData
 
 trait Sprite {
@@ -27,13 +28,13 @@ object Sprite {
       case value: AnimatedOverlaySprite => StoredSprite("AnimatedOverlaySprite", upickle.default.writeJs(value))
       case other => throw new IllegalArgumentException(s"Unsupported sprite: ${other.getClass.getName}")
     }, stored => stored.kind match {
-      case "BasicSprite" => upickle.default.read[BasicSprite](stored.payload)
-      case "BasicFloorSprite" => upickle.default.read[BasicFloorSprite](stored.payload)
-      case "BasicPersonSprite" => upickle.default.read[BasicPersonSprite](stored.payload)
-      case "BasicAnimatedSprite" => upickle.default.read[BasicAnimatedSprite](stored.payload)
-      case "AnimatedPersonSprite" => upickle.default.read[AnimatedPersonSprite](stored.payload)
-      case "BasicOverlaySprite" => upickle.default.read[BasicOverlaySprite](stored.payload)
-      case "AnimatedOverlaySprite" => upickle.default.read[AnimatedOverlaySprite](stored.payload)
+      case "BasicSprite" => JsonText.read[BasicSprite](stored.payload)
+      case "BasicFloorSprite" => JsonText.read[BasicFloorSprite](stored.payload)
+      case "BasicPersonSprite" => JsonText.read[BasicPersonSprite](stored.payload)
+      case "BasicAnimatedSprite" => JsonText.read[BasicAnimatedSprite](stored.payload)
+      case "AnimatedPersonSprite" => JsonText.read[AnimatedPersonSprite](stored.payload)
+      case "BasicOverlaySprite" => JsonText.read[BasicOverlaySprite](stored.payload)
+      case "AnimatedOverlaySprite" => JsonText.read[AnimatedOverlaySprite](stored.payload)
       case other => throw new IllegalArgumentException(s"Unknown sprite: $other")
     })
 

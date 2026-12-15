@@ -1,5 +1,6 @@
 package it.evadid.facades.internal
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.facades
 import it.evadid.facades.CodeMirror
 import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
@@ -31,7 +32,7 @@ private[evadid] object CodeMirrorRuntime {
       firstLineNumber = config.firstLineNumber.toOption.filter(_ > 0).getOrElse(1),
       flowchart = config.flowchart.toOption.filter(_ != null).map(callback => (source, heights) =>
         Future(callback(source, js.Array(heights*))).flatMap(result => js.Promise.resolve[js.Object](result.asInstanceOf[js.Object]).toFuture)
-          .map(chart => upickle.default.read[Flowchart](js.JSON.stringify(chart))))
+          .map(chart => JsonText.read[Flowchart](js.JSON.stringify(chart))))
     ))): js.Function1[JavaScriptEditorConfig, CodeMirrorHandle])
 
   private[evadid] def publish(): Unit = {

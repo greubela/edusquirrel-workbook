@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.state
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.snapcode.BeToSnap
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Python, SnapLanguage, ProgrammingLanguage}
@@ -219,7 +220,7 @@ object ProgrammingState {
       case value: ProgrammingStateTextBased => Payload.TextBased(value)
       case value: ProgrammingStateBeExpression => Payload.Expression(value)
       case value: PseudoProgrammingState => Payload.Pseudo(value)
-    }), json => scala.util.Try(read[Payload](json)).fold(failure => GdpDeployedData.programmingState(json).getOrElse(throw failure), {
+    }), json => scala.util.Try(JsonText.read[Payload](json)).fold(failure => GdpDeployedData.programmingState(json).getOrElse(throw failure), {
       case Payload.SnapStructured(value) => value
       case Payload.TextBased(value) => value
       case Payload.Expression(value) => value

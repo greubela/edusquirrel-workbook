@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.project
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.InfoUtil
 import it.evadid.core.util.io.zip.{TarGzArchive, ZipArchive, ZipArchiveError}
 import it.evadid.vm.code.defining.BeDependency
@@ -32,7 +33,7 @@ private[conversion] object ProjectCodec {
     val conflict = ids.find(path => path.indices.exists(index => path(index) == '/' && paths(path.take(index))))
     check(conflict.isEmpty, s"A project file is also used as a directory: ${conflict.getOrElse("")}")
   }
-  private def dependencies(values: Set[BeDependency]): Vector[BeDependency] = values.toVector.sortBy(value => write(value))
+  private def dependencies(values: Set[BeDependency]): Vector[BeDependency] = values.toVector.sortBy(value => JsonText.write(value))
   private def bounded(bytes: Array[Byte]): Array[Byte] = {
     check(bytes.length <= ZipArchive.Limits.Projects.maxFileBytes, "A project file exceeds 16 MiB.")
     bytes
@@ -69,7 +70,7 @@ private[conversion] object ProjectCodec {
     format.encoding match {
       case ModuleEncoding.Source => RawProgram.of(TextBasedProgramModule(ModuleId.forKind(format.kind), format, text))
       case ModuleEncoding.Annotated =>
-        val envelope = read[Envelope](text)
+        val envelope = JsonText.read[Envelope](text)
         check(envelope.schema == "edusquirrel-module" && envelope.version == Version, "Unknown annotated module schema or version.")
         check(envelope.kind == format.kind, "The annotated module's kind disagrees with its file format.")
         RawProgram.of(TextBasedProgramModule(ModuleId.forKind(format.kind), format, envelope.text), dependencies = envelope.dependencies.toSet)
@@ -91,7 +92,7 @@ private[conversion] object ProjectCodec {
         }
         program(loaded.map((id, read) => read.modules.head.copy(id = id)), loaded.flatMap(_._2.dependencies).toSet)
       case Some(bytes) =>
-        val manifest = read[Manifest](ProjectText.decode(bounded(bytes)))
+        val manifest = JsonText.read[Manifest](ProjectText.decode(bounded(bytes)))
         check(manifest.schema == "edusquirrel-project" && manifest.version == Version, "Unknown project manifest schema or version.")
         val ids = manifest.modules.map(entry => Try(ModuleIdPathBased(entry.path)).getOrElse(throw ProjectError(s"Invalid module path: ${entry.path}")))
         check(ids.distinct.size == ids.size, "Duplicate module paths in project manifest.")
@@ -127,7 +128,7 @@ private[conversion] object ProjectCodec {
     check(module.format.kind == format.kind, "The storage codec cannot change a module's language or grammar entry point.")
     bounded(ProjectText.encode(format.encoding match {
       case ModuleEncoding.Source => module.text
-      case ModuleEncoding.Annotated => write(Envelope("edusquirrel-module", Version, format.kind, module.text, dependencies(libraries)))
+      case ModuleEncoding.Annotated => JsonText.write(Envelope("edusquirrel-module", Version, format.kind, module.text, dependencies(libraries)))
     }))
   }
 
@@ -145,7 +146,7 @@ private[conversion] object ProjectCodec {
       archivePaths(ManifestPath +: paths)
       val manifest = Manifest("edusquirrel-project", Version,
         raw.modules.zip(paths).map((module, path) => ManifestModule(path, module.format)), dependencies(raw.dependencies))
-      zipped((ManifestPath -> bounded(ProjectText.encode(write(manifest)))) +:
+      zipped((ManifestPath -> bounded(ProjectText.encode(JsonText.write(manifest)))) +:
         raw.modules.zip(paths).map((module, path) => path -> moduleBytes(module, module.format, Set.empty)), modified)
     case ProgrammingProjectFormat.BlueJ(title) => blueJ(raw, title, modified)
   }

@@ -3,7 +3,7 @@ package it.evadid.core.util.io
 import it.evadid.core.util.io.TypeConverter.ConverterResult
 import it.evadid.distribution.command.SerializedException
 import upickle.*
-import upickle.default.{read, readwriter, write}
+import upickle.default.readwriter
 
 import scala.util.Try
 import scala.util.control.NonFatal
@@ -16,7 +16,7 @@ trait Serializer[T] extends TypeConverter[T, String] {
   lazy val safeSeqReadWriter: ReadWriter[Seq[T]] = readwriter[ujson.Value].bimap(
     (seq: Seq[T]) => ujson.Arr(seq.map(item => writeJs(item)(using uPickleReadWrite))*),
     (json: ujson.Value) => json.arr.flatMap { elementBlob =>
-      try Some(read[T](elementBlob)(using uPickleReadWrite))
+      try Some(JsonText.read[T](elementBlob)(using uPickleReadWrite))
       catch case NonFatal(_) => None
     }.toSeq
   )
@@ -107,12 +107,12 @@ object Serializer {
   /** `T` as JSON text through its uPickle codec. */
   def fromUpickleJson[T](using upickle: ReadWriter[T]): Serializer[T] = new Serializer[T] {
     def serialize(in: T): String =
-      try write(in)(using upickle)
+      try JsonText.write(in)(using upickle)
       catch case NonFatal(error) =>
         val name = Option(in).fold("null")(_.getClass.getSimpleName)
         throw SerializedException(s"Error serializing $name because: ${ParsingContext.reason(error)}", error)
 
-    def deserialize(in: String): T = ParsingContext("JSON value", in) { read(in)(using upickle) }
+    def deserialize(in: String): T = ParsingContext("JSON value", in) { JsonText.read(in)(using upickle) }
   }
 
   /** Source-code string literals accept both quote styles; this is not a JSON codec. */

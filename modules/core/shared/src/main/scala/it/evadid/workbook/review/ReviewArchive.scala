@@ -1,5 +1,6 @@
 package it.evadid.workbook.review
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import upickle.default.*
@@ -44,7 +45,7 @@ object ReviewArchive {
       case scala.util.Success(entries) if entries.exists(_.path == ReviewFile) =>
         ZipArchive.files(bytes, limits).map { contents =>
           val byPath = contents.toMap
-          val saved = upickle.default.read[Saved](new String(byPath(ReviewFile), UTF_8))
+          val saved = JsonText.read[Saved](new String(byPath(ReviewFile), UTF_8))
           Some(ReviewArchive(
             saved.files.map(file => file.name -> byPath.getOrElse(file.path, throw IllegalArgumentException(s"The saved review lacks ${file.path}"))),
             ReviewDecisions(saved.marks.map(mark => (mark.submission, mark.criterion) -> mark.met).toMap,

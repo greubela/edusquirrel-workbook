@@ -1,5 +1,6 @@
 package it.evadid.server.account
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.UserTokenInfo.SignedToken
 import it.evadid.core.datastructures.user.{User, UserTokenInfo}
 import it.evadid.core.util.io.Serializer
@@ -19,7 +20,7 @@ final class SignedTokens(secret: String) {
   def isTokenValid(logger: Logger, givenToken: SignedToken): Boolean =
     JwtJson.decodeJson(givenToken.tokenStringWithSignature, secret, Seq(algorithm)) match {
       case Success(jsonClaims) => try {
-        val parsedUserInfo = upickle.default.read[UserTokenInfo](jsonClaims.toString)
+        val parsedUserInfo = JsonText.read[UserTokenInfo](jsonClaims.toString)
         if parsedUserInfo.expiresAt.isBefore(Instant.now()) then {
           logger.logWarn(s"Dismissed token because it expired at ${parsedUserInfo.expiresAt}!")
           false

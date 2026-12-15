@@ -1,5 +1,6 @@
 package it.evadid.vm.simulation.python
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.*
 
@@ -42,7 +43,7 @@ object ProgramTrace {
     */
   given ReadWriter[ProgramTrace] = {
     val current: ReadWriter[ProgramTrace] = macroRW
-    readwriter[ujson.Value].bimap(writeJs(_)(using current), json => scala.util.Try(read[ProgramTrace](json)(using current)).fold(failure =>
+    readwriter[ujson.Value].bimap(writeJs(_)(using current), json => scala.util.Try(JsonText.read[ProgramTrace](json)(using current)).fold(failure =>
       it.evadid.workbook.interactions.programming.state.GdpDeployedData.programTrace(json).getOrElse(throw failure), identity))
   }
 }

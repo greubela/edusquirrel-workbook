@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.chat
 
+import it.evadid.core.util.io.JsonText
 import upickle.default.*
 import it.evadid.core.datastructures.chat.ChatParticipant.BasicPerson
 
@@ -17,7 +18,7 @@ object ChatParticipant {
     * the GdP course ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData.chatParticipant]]).
     */
   given ReadWriter[ChatParticipant] = readwriter[ujson.Value].bimap[ChatParticipant](participant => writeJs(participant.toBasic),
-    json => scala.util.Try(read[BasicPerson](json)).fold(failure =>
+    json => scala.util.Try(JsonText.read[BasicPerson](json)).fold(failure =>
       it.evadid.workbook.interactions.programming.state.GdpDeployedData.chatParticipant(json).getOrElse(throw failure), identity))
 
   case class BasicPerson(name: String, personId: String, role: SenderRole, abbreviation: Option[String]) extends ChatParticipant derives ReadWriter {
