@@ -1,6 +1,6 @@
 package it.evadid.workbook.sync.model
 
-import it.evadid.core.util.io.ParsingContext
+import it.evadid.core.util.io.{JsonText, ParsingContext}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.workbook.history.InteractionHistory
@@ -70,9 +70,11 @@ object InteractionHistoryJson {
       written: Map[EventId, WrittenEvent]): InteractionHistoryJson =
     Written(format, history, InteractionFormat.codecsFor(format).historyJson(history, written.get(_).map(_.json)), written)
 
-  /** An event's JSON as the current codecs wrote it, and its text, rendered once for every envelope that holds it. */
+  /** An event's JSON as the current codecs wrote it, and its text, rendered once for every envelope that holds it
+    * ([[JsonText]]: every store joins it into the text of its record again).
+    */
   private[model] final class WrittenEvent(val json: ujson.Value) {
-    lazy val text: String = ujson.write(json)
+    lazy val text: String = JsonText.write(json)
   }
 
   /** An envelope the current codecs wrote from `history`, which it holds instead of decoding its JSON again; its text
@@ -99,10 +101,10 @@ object InteractionHistoryJson {
 
   /** An envelope for a history read as text, e.g. from a database column; malformed JSON fails here. */
   def apply(format: InteractionFormat, historyJson: String): InteractionHistoryJson =
-    ParsingContext(s"interaction history (${format.name})", historyJson)(InteractionHistoryJson(format, ujson.read(historyJson)))
+    ParsingContext(s"interaction history (${format.name})", historyJson)(InteractionHistoryJson(format, JsonText.read(historyJson)))
 
   def deserialize(value: String): InteractionHistoryJson = ParsingContext("interaction history envelope", value) {
-    val decoded = read[InteractionHistoryJson](value)
+    val decoded = read[InteractionHistoryJson](JsonText.read(value))
     decoded.toTyped // Validate at the storage boundary, including events and feedback.
     decoded
   }
