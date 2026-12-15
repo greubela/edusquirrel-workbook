@@ -153,14 +153,23 @@ object BuildCommands {
     newestHistoryFileFor(historyDir, distFileName).exists(_.getName.contains(s"-$shortHash-"))
   }
 
+  /** Copies `source` to `target` unless `target` already holds the same bytes, and reports which. Writing nothing for
+    * an unchanged build keeps repeated deploys fast where every written file is scanned (Windows Defender) or synced.
+    */
+  private def copyIfChanged(source: File, sourceHash: String, target: File): Boolean = {
+    val unchanged = target.isFile && target.length == source.length && sha256(target) == sourceHash
+    if (!unchanged) IO.copyFile(source, target)
+    !unchanged
+  }
+
   private def publishArtifact(
                                sourceFile: File,
                                module: ArtifactModule,
                                mode: BuildMode
                              ): Def.Initialize[Task[Unit]] = Def.task { Def.uncached {
     // Uncached: sbt 2 caches task results by their inputs, not by what lies in artifacts/. A dev build overwriting
-    // newest/, or a deleted artifacts/ folder, must still be replaced on the next run; copying takes milliseconds,
-    // while the linking and assembly it reads stay cached.
+    // newest/, or a deleted artifacts/ folder, must still be replaced on the next run; comparing hashes takes
+    // milliseconds, while the linking and assembly it reads stay cached.
     val log = streams.value.log
     val root = (ThisBuild / baseDirectory).value
     val artifactHash = sha256(sourceFile)
@@ -169,11 +178,17 @@ object BuildCommands {
     ensureDirectories(root)
     IO.createDirectory(historyDir)
 
-    IO.copyFile(sourceFile, root / "artifacts" / "newest" / module.distFileName)
-    log.info(s"Copied current ${module.moduleName} build to artifacts/newest/${module.distFileName}")
+    def publish(folder: String, label: String): Unit = {
+      val path = s"artifacts/$folder/${module.distFileName}"
+      if (copyIfChanged(sourceFile, artifactHash, root / "artifacts" / folder / module.distFileName))
+        log.info(s"Copied $label ${module.moduleName} build to $path")
+      else log.info(s"Kept $path: it already holds this ${module.moduleName} build")
+    }
+
+    publish("newest", "current")
 
     if (mode.release) {
-      IO.copyFile(sourceFile, root / "artifacts" / "stable" / module.distFileName)
+      publish("stable", "release")
       if (newestHistoryFileHasHash(historyDir, module.distFileName, artifactHash)) {
         log.info(s"Skipped history copy for ${module.moduleName} because newest history entry already has hash $artifactHash")
       } else {
@@ -181,7 +196,6 @@ object BuildCommands {
         IO.copyFile(sourceFile, historyFile)
         log.info(s"Copied ${module.moduleName} release to ${historyFile.relativeTo(root).getOrElse(historyFile)}")
       }
-      log.info(s"Copied release ${module.moduleName} build to artifacts/stable/${module.distFileName}")
     }
   }}
 }
