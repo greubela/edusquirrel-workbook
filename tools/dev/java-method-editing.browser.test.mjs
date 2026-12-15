@@ -20,11 +20,11 @@ const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
 let browser, page, editor;
 const errors = [];
 
-const waitForDocumentPrefix = prefix => page.waitForFunction(prefix => {
+const waitForDocumentPrefix = (prefix, timeout) => page.waitForFunction(prefix => {
   const node = document.querySelector('dialog[open] .cm-editor');
   const view = node && EduSquirrelCodeMirrorLibraries.EditorView.findFromDOM(node);
   return view && view.state.doc.toString().startsWith(prefix);
-}, prefix);
+}, prefix, {timeout});
 const mode = name => editor.getByRole('tab', {name, exact: true}).click();
 const diagram = () => editor.locator('.java-function-editor__uml');
 const openEntry = async label => {
@@ -47,20 +47,21 @@ const pointAt = async (text, offset) => {
   }, at);
 };
 // Ctrl/Cmd+clicks the character `offset` of `text` once the editor underlines the name there as leading to a
-// definition, as it does under the pointer. The dialog's layout may still move after the editor mounts, so the pointer
-// aims again until the underline shows where it points.
-const followLink = async (text, offset, name) => {
+// definition, as it does under the pointer, until the editor shows the document starting with `target`. The editor's
+// gutters fill in after it shows a function (run flags, then the flowchart, which a loaded runner computes seconds
+// later), each moving the text to the right, so a click aimed before one arrives can land beside the name. The pointer
+// aims again until the underline shows where it points, and clicks again until the click leads to the definition.
+const followLink = async (text, offset, name, target) => {
   const underlinedAt = point => page.evaluate(([point, name]) => document.elementFromPoint(point.x, point.y)
     ?.closest('dialog[open] .cm-edusquirrel-link')?.textContent === name, [point, name]);
   await page.keyboard.down(modifier);
   for (const deadline = Date.now() + 30000; ;) {
+    assert(Date.now() < deadline, `${modifier}+click on ${name} leads to its definition`);
     const point = await pointAt(text, offset);
     await page.mouse.move(point.x, point.y);
-    if (await underlinedAt(point)) {
-      await page.mouse.click(point.x, point.y);
-      break;
-    }
-    assert(Date.now() < deadline, `${name} is underlined under the pointer while ${modifier} is held`);
+    if (!await underlinedAt(point)) continue;
+    await page.mouse.click(point.x, point.y);
+    if (await waitForDocumentPrefix(target, 5000).then(() => true, () => false)) break;
   }
   await page.keyboard.up(modifier);
 };
@@ -96,7 +97,6 @@ after(async () => {
 test('Ctrl/Cmd+click on a called name opens its function; no page errors', async () => {
   await openEntry('main(args: String[])');
   await waitForDocumentPrefix('public static void main(String[] args)');
-  await followLink('square(', 2, 'square');
-  await waitForDocumentPrefix('static void square(int side)');
+  await followLink('square(', 2, 'square', 'static void square(int side)');
   assert.deepEqual(errors, []);
 });
