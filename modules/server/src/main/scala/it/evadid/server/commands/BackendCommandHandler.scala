@@ -49,7 +49,8 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
     Handler(SqlEditorCommands.execute, SignedIn, (request, _, _) => BlockingExecution(sqlEditor.handle(request))),
     history(SQLCommands.StoreToDbCommand)(_.store(_)),
     history(SQLCommands.bulkStoreToDbCommand)(_.storeAll(_)),
-    history(SQLCommands.fetchEventsFromDbCommand)(_.fetch(_)),
+    history(SQLCommands.fetchHistoryInformationCommand)(_.fetch(_)),
+    history(SQLCommands.deleteHistoryEventsCommand)((storage, request) => storage.delete(request)),
     history(SQLCommands.resetUserHistoriesDbCommand) { (storage, request) =>
       require(request.allWorkbooks, "A full reset requires the all-workbook scope.")
       storage.delete(request)

@@ -2,17 +2,15 @@ package it.evadid.workbook.sync.destination
 
 
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
-import it.evadid.distribution.command.SerializedException
 import it.evadid.util.logging.derived.ConsoleLogger
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.sync.model.{FetchResponse, InteractionHistoryJson}
+import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
-import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.EventId
 import upickle.default.*
 
-import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 
 trait SyncDestinationHistoryHandler {
@@ -46,24 +44,10 @@ trait SyncDestinationHistoryHandler {
 
   def flush(forceFlush: Boolean): Unit = {}
 
-  def readHistory(syncContext: SyncContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] =
-    readHistories(syncContext.toUsageContext).map(response => response.copy(fetchedValues = response.fetchedValues.filter(_.dataKey == syncContext)))
-
-  /** The readable histories of `usageContext`; unreadable records are discarded where they are decoded. */
-  def readHistories(usageContext: UsageContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]]
-
-  def readHistoriesInRange(usageContext: UsageContext, keys: Seq[SyncContext], starting: Instant,
-      until: Instant, strategy: EventSyncStrategy)(using ec: ExecutionContext): Future[Map[SyncContext, InteractionHistoryJson]] = {
-    require(!until.isBefore(starting), "History range end must not precede its start")
-    val selected = keys.toSet
-    readHistories(usageContext).map(response => InteractionHistoryJson.readable(
-      response.fetchedValues.filter(entry => selected(entry.dataKey)).map(entry => entry.dataKey -> entry.dataValue))(
-      identity, strategy, starting, until,
-      (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)))
-  }
-
-  def readTypedHistory[F <: InteractionFormat](syncContext: SyncContext)(using ec: ExecutionContext, format: ValueOf[F]): Future[InteractionHistory[F]] =
-    readHistory(syncContext).flatMap(response => SyncDestinationHistoryHandler.readHistoryFrom[F](syncContext, response).fold(Future.failed, Future.successful))
+  /** Answers `request` by [[HistoryInformation.answer]]; the strategy selects what the destination reports of its
+    * stored histories, and unreadable records are discarded where they are decoded.
+    */
+  def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext): Future[HistoryInformation]
 
   lazy val toBuffered: BufferedSyncDestinationHandler = {
     BufferedSyncDestinationHandler(this)
@@ -73,11 +57,6 @@ trait SyncDestinationHistoryHandler {
 
 
 object SyncDestinationHistoryHandler {
-
-  private[sync] def readHistoryFrom[F <: InteractionFormat](syncContext: SyncContext,
-      response: FetchResponse[SyncContext, InteractionHistoryJson])(using format: ValueOf[F]): Either[SerializedException, InteractionHistory[F]] =
-    response.fetchedValues.find(_.dataKey == syncContext).toRight(SerializedException(s"No history for $syncContext"))
-      .flatMap(entry => scala.util.Try(entry.dataValue.typedAs(format.value)).toEither.left.map(SerializedException(_)))
 
   /** Stored records by their text, as [[fromBasic]] handlers read or wrote them: a record is decoded once, and a store
     * finds the record it wrote last with its history and its events' JSON ([[InteractionHistoryJson.merge]]), so that it
@@ -115,14 +94,19 @@ object SyncDestinationHistoryHandler {
 
       override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = typed.clearValue(context)
 
-      override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = readHistories(context).flatMap(response =>
-        Future.traverse(response.fetchedValues.map(_.dataKey))(clearValue).map(_.foldLeft(SyncSuccess.emptyNow[SyncContext]())(_.combine(_))))
+      override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] =
+        typed.readFullStore.flatMap(stored => Future.traverse(stored.keys.filter(_.toUsageContext == context).toSeq)(clearValue)
+          .map(_.foldLeft(SyncSuccess.emptyNow[SyncContext]())(_.combine(_))))
 
       override def storeHistory(context: SyncContext, incoming: InteractionHistoryJson)(using ExecutionContext): Future[SyncSuccess[EventId]] =
         basic.updateElement(SyncContext.serializer.serialize(context), previous => {
-          // The exercise changed its type: its earlier answers belong to another exercise and are replaced.
-          val saved = previous.flatMap(decoded(_, syncLogger)).filter(_.format == incoming.format)
-          scala.util.Try(saved.fold(incoming)(_.merge(incoming))).fold(error => {
+          val saved = previous.flatMap(decoded(_, syncLogger))
+          // A context keeps one format: events of another are inconsistent and ignored, unless the record holds none.
+          if saved.exists(record => record.format != incoming.format && record.eventIds.nonEmpty) then {
+            syncLogger.logExceptionWarn(s"Ignored the history of ${context.keyForSerialisation} to store",
+              IllegalArgumentException(s"It has the format ${incoming.format.name}, the stored one ${saved.get.format.name}"))
+            previous.get -> SyncSuccess.emptyNow[EventId]()
+          } else scala.util.Try(saved.filter(_.format == incoming.format).fold(incoming)(_.merge(incoming))).fold(error => {
             // Events are immutable: a stored record whose events conflict with the sent ones is kept as it is, and none
             // of the sent events counts as stored, since an ID it holds may name another event.
             syncLogger.logExceptionWarn(s"Kept the stored history of ${context.keyForSerialisation}: it conflicts with the events to store", error)
@@ -130,7 +114,7 @@ object SyncDestinationHistoryHandler {
           }, merged => {
             val text = merged.serialized
             records.informAboutResult(RecordText(text), scala.util.Success(merged))
-            text -> SyncSuccess.immutable(incoming.eventIds, saved.fold(Set.empty)(_.eventIds), merged.eventIds)
+            text -> SyncSuccess.immutable(incoming.eventIds, saved.filter(_.format == incoming.format).fold(Set.empty)(_.eventIds), merged.eventIds)
           })
         })
 
@@ -142,21 +126,12 @@ object SyncDestinationHistoryHandler {
         basic.readElements(byText.keySet).map(_.flatMap((text, json) => decoded(json, syncLogger).map(byText(text) -> _)))
       }
 
-      override def readHistory(syncContext: SyncContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] =
-        readRecords(Seq(syncContext)).map(FetchResponse.fromMap(Instant.now(), _))
-
-      override def readHistoriesInRange(usageContext: UsageContext, keys: Seq[SyncContext], starting: Instant,
-          until: Instant, strategy: EventSyncStrategy)(using ec: ExecutionContext): Future[Map[SyncContext, InteractionHistoryJson]] = {
-        require(!until.isBefore(starting), "History range end must not precede its start")
-        readRecords(keys.filter(_.toUsageContext == usageContext)).map(found => InteractionHistoryJson.readable(found)(
-          identity, strategy, starting, until,
-          (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error)))
-      }
-
-      override def readHistories(usageContext: UsageContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] =
-        typed.readFullStore.map(stored => FetchResponse.fromMap(Instant.now(), stored.collect {
-          case (context, json) if context.toUsageContext == usageContext => decoded(json, syncLogger).map(context -> _)
-        }.flatten.toMap))
+      override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
+          (using ExecutionContext): Future[HistoryInformation] =
+        readRecords(request.keys.toSeq).map(found => HistoryInformation.answer(request,
+          HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(found)(identity, strategy,
+            (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))),
+          inFull = true))
     }
   }
 

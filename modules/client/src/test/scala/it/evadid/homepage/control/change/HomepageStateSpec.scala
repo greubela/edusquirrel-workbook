@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.change
 
+import it.evadid.core.datastructures.storage.remote.HistoryQuery
+
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageSelection}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -123,8 +125,8 @@ class HomepageStateSpec extends EditorDomSuite {
       val now = Instant.now()
       val times = ExecutionClientResponseTimestamps(now, now, now)
       command.name match {
-        case name if name == fetchEventsFromDbCommand.name =>
-          val request = read[FetchEventsFromDbRequest](command.json)
+        case name if name == fetchHistoryInformationCommand.name =>
+          val request = read[FetchHistoryInformationRequest](command.json)
           if failBlobReads.now() && request.databaseFormat == BlobFormat then
             ExecutionClientResponse.forError(times, SerializedException("blob destination offline"), command)
           else ExecutionClientResponse.forValue(times, database.fetch(request), command)
@@ -142,8 +144,8 @@ class HomepageStateSpec extends EditorDomSuite {
     /** The decoded store and read requests recorded so far. */
     def storeRequests: Vector[BulkStoreToDbRequest] = requests.now().filter(_.name == bulkStoreToDbCommand.name)
       .map(command => read[BulkStoreToDbRequest](command.json))
-    def fetchRequests: Vector[FetchEventsFromDbRequest] = requests.now().filter(_.name == fetchEventsFromDbCommand.name)
-      .map(command => read[FetchEventsFromDbRequest](command.json))
+    def fetchRequests: Vector[FetchHistoryInformationRequest] = requests.now().filter(_.name == fetchHistoryInformationCommand.name)
+      .map(command => read[FetchHistoryInformationRequest](command.json))
 
     def withHttp[A](run: => Future[A]): Future[A] = {
       val oldFetch = global.selectDynamic("fetch")
@@ -175,6 +177,11 @@ class HomepageStateSpec extends EditorDomSuite {
     due.future.flatMap(_ => fixture.info.interactions.sync.storeAll(true))
   }
 
+  /** Whether a read lists every stored event (start-up, full comparison) or only those stored since its cursor (poll). */
+  private def lists(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.AllKnown[?]])
+  private def polls(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.StoredSince[?]])
+  private def usages(request: FetchHistoryInformationRequest): Set[UsageContext] = request.request.keys.map(_.toUsageContext)
+
   /** Writes are confirmed only by reading them back: the periodic synchronization's next read. */
   private def synchronizedAndRead(fixture: Fixture): Future[Unit] =
     fixture.info.interactions.sync.ensureSynced().flatMap(_ => fixture.info.interactions.sync.fetchAll(true))
@@ -185,14 +192,14 @@ class HomepageStateSpec extends EditorDomSuite {
       fixture.info.interactions.sync.ensureSynced().flatMap { _ =>
         val firstReads = fixture.fetchRequests
         assertEquals(firstReads.size, 2)
-        assert(firstReads.forall(request => request.keys.size == 2 && request.starting == Instant.MIN))
+        assert(firstReads.forall(request => request.request.keys.size == 2 && lists(request)))
         assertEquals(fixture.elements.map(fixture.info.interactions.currentValue(_)), Seq("saved-0", "saved-1"))
         fixture.requests.set(Vector.empty)
         fixture.info.interactions.sync.ensureSynced()
       }.flatMap { _ =>
         val reads = fixture.fetchRequests
         assertEquals(reads.size, 2)
-        assert(reads.forall(_.starting == at))
+        assert(reads.forall(polls))
         fixture.requests.set(Vector.empty)
         fixture.elements.zipWithIndex.foreach((element, index) => fixture.info.interactions.setStateFromUserInteraction(element, s"edited-$index", UpdateImportance.MAJOR))
         fixture.info.interactions.sync.storeAll(true)
@@ -457,7 +464,7 @@ class HomepageStateSpec extends EditorDomSuite {
     val oldRead = Promise[Unit]()
     val release = Promise[Unit]()
     fixture.beforeResponse.set(command => {
-      if command.name == fetchEventsFromDbCommand.name && read[FetchEventsFromDbRequest](command.json).usageContext.userId == fixture.user.user.personId then {
+      if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).exists(_.userId == fixture.user.user.personId) then {
         oldRead.trySuccess(())
         release.future
       } else Future.unit
@@ -499,7 +506,7 @@ class HomepageStateSpec extends EditorDomSuite {
     val original = fixture.info.homepageInfoNow().toContext
     fixture.seed(original, "late original workbook", Instant.now().plus(java.time.Duration.ofDays(1)))
     fixture.beforeResponse.set(command =>
-      if command.name == fetchEventsFromDbCommand.name && read[FetchEventsFromDbRequest](command.json).usageContext == original then gate.hold()
+      if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).contains(original) then gate.hold()
       else Future.unit)
     fixture.withHttp {
       val detached = fixture.info.interactions.sync.fetchAll(true).transform(result => scala.util.Success(result))
@@ -541,7 +548,7 @@ class HomepageStateSpec extends EditorDomSuite {
       val context = fixture.info.homepageInfoNow().toContext
       fixture.seed(context, "first binding only", Instant.now().plus(java.time.Duration.ofDays(1)))
       fixture.beforeResponse.set(command =>
-        if holding.now() && command.name == fetchEventsFromDbCommand.name then gate.hold() else Future.unit)
+        if holding.now() && command.name == fetchHistoryInformationCommand.name then gate.hold() else Future.unit)
       fixture.withHttp {
         val firstRead = fixture.info.interactions.sync.fetchAll(true).transform(result => scala.util.Success(result))
         gate.arrived.flatMap { _ =>
@@ -656,7 +663,7 @@ class HomepageStateSpec extends EditorDomSuite {
       assertEquals((answers.usageContext.userId, answers.usageContext.scenarioId), (next.user.personId, other.loadedWorkbook.workbookId))
       assert(interactions.forall(answers.contains) && fixture.elements.forall(!answers.contains(_)))
       fixture.info.interactions.sync.ensureSynced().map { _ =>
-        assert(fixture.fetchRequests.forall(_.usageContext.userId == next.user.personId) || fixture.fetchRequests.isEmpty)
+        assert(fixture.fetchRequests.forall(usages(_).forall(_.userId == next.user.personId)) || fixture.fetchRequests.isEmpty)
       }.andThen { case _ => owner.killSubscriptions() }
     }
   }
@@ -671,7 +678,7 @@ class HomepageStateSpec extends EditorDomSuite {
         val context = fixture.info.homepageInfoNow().toContext.copy(scenarioId = other.loadedWorkbook.workbookId)
         fixture.seed(context, "selected workbook", Instant.now().plus(java.time.Duration.ofDays(1)))
         fixture.beforeResponse.set(command =>
-          if command.name == fetchEventsFromDbCommand.name && read[FetchEventsFromDbRequest](command.json).usageContext == context then gate.hold()
+          if command.name == fetchHistoryInformationCommand.name && usages(read[FetchHistoryInformationRequest](command.json)).contains(context) then gate.hold()
           else Future.unit)
         val select = Var(false)
         select.signal.changes.foreach(_ => fixture.info.workbookNavigationControl.changeWorkbook(Some(other)))(using owner)
@@ -681,7 +688,7 @@ class HomepageStateSpec extends EditorDomSuite {
         gate.arrived.flatMap { _ =>
           val reads = fixture.fetchRequests
           assertEquals(reads.size, 2)
-          assert(reads.forall(_.usageContext == context))
+          assert(reads.forall(usages(_) == Set(context)))
           gate.release()
           fixture.info.interactions.sync.ensureSynced().map { _ =>
             assertEquals(interactions.map(fixture.info.interactions.currentValue(_)), Seq.fill(2)("selected workbook"))
@@ -710,7 +717,7 @@ class HomepageStateSpec extends EditorDomSuite {
           val writes = fixture.storeRequests
           assertEquals(reads.size, 1)
           assertEquals(reads.head.databaseFormat, defaultDatabase.format)
-          assertEquals(reads.head.starting, Instant.MIN)
+          assert(lists(reads.head))
           assertEquals(writes.size, 1)
           assertEquals(writes.head.databaseFormat, defaultDatabase.format)
           assertEquals(report.now().allSyncDestinations.size, 1)
@@ -742,7 +749,7 @@ class HomepageStateSpec extends EditorDomSuite {
         fixture.info.interactions.sync.ensureSynced().map { _ =>
           val reads = fixture.fetchRequests
           assertEquals(reads.size, 2)
-          assert(reads.forall(_.starting == at))
+          assert(reads.forall(polls))
           assert(!fixture.requests.now().exists(_.name == bulkStoreToDbCommand.name))
         }
       }.andThen { case _ => owner.killSubscriptions() }

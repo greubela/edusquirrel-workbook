@@ -33,7 +33,7 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("command log destinations come from registered definitions, with a default, sync, feedback and submission override") {
     import it.evadid.sql.CommandLog
-    val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchEventsFromDbCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
+    val syncNames = Set(SQLCommands.StoreToDbCommand.name, SQLCommands.bulkStoreToDbCommand.name, SQLCommands.fetchHistoryInformationCommand.name, SQLCommands.deleteHistoryEventsCommand.name, SQLCommands.clearValuesDbCommand.name, SQLCommands.resetUserHistoriesDbCommand.name)
     val definitions = ExecutionCommandFactory.knownCommands
     assertEquals(definitions.map(_.name).distinct.size, definitions.size)
     definitions.foreach { definition =>
@@ -99,7 +99,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
   test("default sync requests use the current explicit database wire fields on JVM and JavaScript") {
     import it.evadid.sql.{DatabaseConfig, DatabaseHistoryFormat}
     import it.evadid.workbook.sync.UsageContext
-    val request = SQLCommands.FetchEventsFromDbRequest(UsageContext("edusquirrel", "workbookTest", "student"), Seq.empty, java.time.Instant.MIN, java.time.Instant.MAX, BackendDatabase, DatabaseHistoryFormat.RelationalFormat, it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING)
+    val request = SQLCommands.FetchHistoryInformationRequest(it.evadid.core.datastructures.storage.remote.HistoryRequest(
+      Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(Set(UsageContext("edusquirrel", "workbookTest", "student").toSyncContext("answer")))), Map.empty),
+      it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING, BackendDatabase, DatabaseHistoryFormat.RelationalFormat)
     val encoded = writeJs(request)
     assertEquals(encoded("databaseConfig"), ujson.Str("BackendDatabase"))
     assert(!write(request).contains("herrgreubel"))
@@ -114,9 +116,11 @@ class CommandPayloadCodecsSpec extends FunSuite {
     List[DatabaseConfiguration](supplied.withoutCredentials, supplied).foreach { config =>
       val destination = SyncDestinationBasedOnHistoryDatabase(config, DatabaseHistoryFormat.RelationalFormat, buffered = false)
       assertEquals(read[SyncDestinationBasedOnHistoryDatabase](write(destination)), destination)
-      val request = SQLCommands.FetchEventsFromDbRequest(context, Seq.empty, java.time.Instant.MIN, java.time.Instant.MAX, config, DatabaseHistoryFormat.RelationalFormat, it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING)
-      assertEquals(read[SQLCommands.FetchEventsFromDbRequest](write(request)), request)
-      val command = ExecutionCommand(SQLCommands.fetchEventsFromDbCommand.name, writeJs(request))
+      val request = SQLCommands.FetchHistoryInformationRequest(it.evadid.core.datastructures.storage.remote.HistoryRequest(
+        Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(Set(context.toSyncContext("answer")))), Map.empty),
+        it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING, config, DatabaseHistoryFormat.RelationalFormat)
+      assertEquals(read[SQLCommands.FetchHistoryInformationRequest](write(request)), request)
+      val command = ExecutionCommand(SQLCommands.fetchHistoryInformationCommand.name, writeJs(request))
       val safe = command.stripPrivacySensitiveInformation()
       assert(!safe.toJson.contains("private-"))
       assertEquals(read[DatabaseConfiguration](safe.json("databaseConfig")), config.withoutCredentials)

@@ -7,7 +7,7 @@ import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
-import it.evadid.workbook.sync.{SyncContext, UpdateImportance, UsageContext}
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalIndexedDbSyncDefinition
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
@@ -104,9 +104,11 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
       db.put(definition.dbName, definition.storeName, key("otherSchema"), record(key("otherSchema"), """{"format": "no such format", "historyJson": 1}"""))
       db.put(definition.dbName, definition.storeName, "not a sync context", record("not a sync context", "x"))
       val logger = BasicLogger()
-      LocalIndexedDbStorageSyncHandler(definition).forHistory(SyncLogger(logger)).readHistories(usage).map { response =>
-        assertEquals(response.fetchedValues.map(_.dataKey.keyForSerialisation).toSet, Set("good"))
-        assertEquals(response.fetchedValues.head.dataValue.typedAs(TextInteractionFormat), history)
+      LocalIndexedDbStorageSyncHandler(definition).forHistory(SyncLogger(logger)).readHistoryInformation(
+          it.evadid.core.datastructures.storage.remote.HistoryRequest(Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(
+            Set("good", "noValue", "brokenJson", "otherSchema").map(usage.toSyncContext))), Map.empty), EventSyncStrategy.SYNC_EVERYTHING).map { response =>
+        assertEquals(response.full.keySet.map(_.keyForSerialisation), Set("good"))
+        assertEquals(response.full.values.head.typedAs(TextInteractionFormat), history)
         assert(recovered(logger, "Ignored an unreadable IndexedDB record"), logger.getOut())
         assert(logger.getOut().contains("Recovered from exception by:") && logger.getErr().isEmpty, logger.getErr())
       }

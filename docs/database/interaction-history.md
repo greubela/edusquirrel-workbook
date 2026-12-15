@@ -80,15 +80,17 @@ explicitly.
 
 | Layout | Representation | Trade-off |
 | --- | --- | --- |
-| `BlobHistoryStorage` / `BlobFormat` | One format name and complete history JSON in `blob_history` per context | Simple; merges lock and decode the whole history, ranges filter decoded events |
-| `RelationalHistoryStorage` / `RelationalFormat` | Format metadata on `sync_context_id`; separate answer, grading, scaffolding and annotation event rows (`annotation_event` names its `annotation_format`) | More tables and writes; indexed ranges fetch feedback without its answer |
+| `BlobHistoryStorage` / `BlobFormat` | One format name and complete history JSON in `blob_history` per context | Simple fallback; merges and reads decode the whole history, cursors are event times (`HistoryInformation.Stored.byEventTime`) |
+| `RelationalHistoryStorage` / `RelationalFormat` | Format metadata on `sync_context_id`; separate answer, grading, scaffolding and annotation event rows (`annotation_event` names its `annotation_format`) | More tables and writes; cursors are row IDs, so a poll finds an event stored late whatever its time |
 
 - Identity is `(programId, scenarioId, userId, keyForSerialisation)`; exercise IDs are the keys (case and trailing
-  spaces significant; a new ID is a new exercise). The format is metadata: a store under another format replaces the
-  record, even if the schemas match. Numeric row IDs stay on the server.
+  spaces significant; a new ID is a new exercise). A context keeps one format: a history sent under another is ignored (and
+  left unconfirmed) while the context holds events; an emptied context adopts the new format. Numeric row IDs stay on
+  the server, apart from the cursor text.
 - Both layouts confirm a replayed equal event as unchanged and reject different content under a stored ID; relational
   rows are unique per `(sync_id, event_id)`. Timestamps are never adjusted for uniqueness. Events without an ID are
-  unsupported. Storage only grows; there is no deletion or retention policy.
+  unsupported. Synchronization only inserts. `delete-history-events-request` removes events by ID (account
+  deletion, moving a context to another format); nothing sends it automatically, and there are no tombstones.
 - Rows the deployed GdP version wrote decode through `GdpDeployedData` and compare equal to their events sent back:
   relational rows keep that JSON, a blob merge rewrites the history in the current format, neither adds rows
   (`HistoryStatementsSpec`).
@@ -99,12 +101,10 @@ explicitly.
 ### Timestamp representation
 
 `timestamp_nano` (and the log and token time columns) store `DefaultSerializer.instantText`: ISO 8601 UTC with exactly
-nine fractional digits, e.g. `2026-11-18T12:00:00.123456789Z` (MySQL `DATETIME` has only six). Its binary text index
-serves range queries; there is no `timestamp_millies` or epoch encoding. Four-digit years sort chronologically;
-signed/expanded years use safe SQL candidate bounds plus typed filtering. `Instant.MIN` and `MAX` are open read
-bounds. Reads verify the text against the serialized event.
+nine fractional digits, e.g. `2026-11-18T12:00:00.123456789Z` (MySQL `DATETIME` has only six). There is no `timestamp_millies`
+or epoch encoding. Reads verify the text against the serialized event.
 
-## Bulk writes and range reads
+## Bulk writes and reads
 
 Writes use `bulkStoreToDbCommand` (`sync-histories-to-db-request`): a nonempty flush makes one request per
 destination, with parallel `syncContexts` and `histories` sequences (entries never merge across interactions). The
@@ -122,9 +122,11 @@ def storePair(backend: ExecutionClient, context: UsageContext,
 }
 ```
 
-The sole read command is `fetch-events-from-db-request` with inclusive bounds (complete reads: `Instant.MIN`/`MAX`);
-selection precedes the window. Buffered reads sharing a context and strategy query the union once and clip each
-caller's result.
+The sole read command is `fetch-history-information-request`: a `HistoryRequest` (`AllKnown`, `StoredSince` a cursor,
+`Details` by ID, plus the latest events the reader holds) and a strategy, answered by `HistoryInformation.answer`, the
+one rule of all destinations: listings send the latest answer with its feedback in full and the other events as
+metadata (local stores send everything in full), polls and details send their events in full. Buffered reads of one
+strategy share one request; each caller receives the part for its keys.
 
 `/executeCommand` accepts JSON or gzip up to a decoded body of 100 MiB (`HttpApi.maxCommandBodyBytes`); CORS allows
 `Content-Encoding`, `Authorization` and `Content-Type`. Errors keep their failure envelope; SQL diagnostics omit bound
@@ -143,10 +145,10 @@ exercise to its default as a new MINOR answer, unless it already is the default.
 `HomepageStateSpec` covers production buffers and HTTP adaptation (switches, A → B → A, delayed results, confirmation
 isolation, reset); `InteractionGradingConcurrencySpec` grading while answers change; `RemoteHistoryCacheSpec` and
 `BufferedSyncDestinationHandlerSpec` cache and batch contracts. `HistoryStatementsSpec` checks, against a scripted
-JDBC connection, the statements and bound values both layouts send (mixed-format batches, format replacement, event
-deduplication, range bounds, deletes) and how they read rows back (corruption, deployed GdP rows).
+JDBC connection, the statements and bound values both layouts send (mixed-format batches, ignored formats, event
+deduplication, row-ID cursors, deletes) and how they read rows back (corruption, deployed GdP rows).
 `InteractionHistoryMysqlSpec` keeps what needs MySQL itself: the HTTP commands end to end with authorization,
-rollback, the text order of timestamps, exact matching under the collations, row locks and schema inspection.
+rollback, polls by row ID, exact matching under the collations, row locks and schema inspection.
 
 ```sh
 sbt 'client/testOnly *HomepageStateSpec'

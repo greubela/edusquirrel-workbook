@@ -3,13 +3,15 @@ package it.evadid.server.database.history
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.sync.SyncSuccess
-import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess}
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.EventId
 import java.sql.Connection
 
-/** One JSON history per context row; concurrent merges are serialized by locking that row. */
+/** One JSON history per context row; concurrent merges are serialized by locking that row. Reads are positioned by
+  * event time ([[HistoryInformation.Stored.byEventTime]]) and decode whole histories: the layout is a simple fallback.
+  */
 class BlobHistoryStorage(connection: Connection, logger: Logger) extends HistorySql(connection, logger) {
   import BlobHistoryStorage.*
 
@@ -20,19 +22,35 @@ class BlobHistoryStorage(connection: Connection, logger: Logger) extends History
     val incoming = request.history.typedAs[format.type](format)
     val codec = InteractionFormat.codecsFor[format.type](format).historySerializer
     val empty = InteractionHistory.empty[format.type](format)
-    val previous = lockedContextRow(request.syncContext, format, Seq(codec.serialize(empty))) { (row, sameFormat) =>
-      if sameFormat then InteractionHistoryJson(format, row.getString("history_json")).typedAs[format.type](format) else empty
+    val (previous, other) = lockedContextRow(request.syncContext, format, Seq(codec.serialize(empty))) { (row, sameFormat) =>
+      if sameFormat then InteractionHistoryJson(format, row.getString("history_json")).typedAs[format.type](format) -> None
+      else empty -> Some(InteractionHistoryJson(InteractionFormat.fromName(row.getString("format")), row.getString("history_json")))
     }
-    val merged = previous.mergeWith(incoming)
-    statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext))*)
-    SyncSuccess.immutable(incoming.events.ids, previous.events.ids, merged.events.ids)
+    other.filter(_.eventIds.nonEmpty).fold {
+      val merged = previous.mergeWith(incoming)
+      statements.update(updateHistory, (Seq(format.name, codec.serialize(merged)) ++ HistorySql.identity(request.syncContext))*)
+      SyncSuccess.immutable(incoming.events.ids, previous.events.ids, merged.events.ids)
+    }(stored => ignoredFormat(request.syncContext, format, stored.format.name))
   }
 
-  def fetch(request: FetchEventsFromDbRequest): DbFetchResponse = transaction {
-    readable(request, contextRows(request.usageContext, request.keys)(row => row.getString("format") -> row.getString("history_json"))) {
+  protected def stored(keys: Set[SyncContext], strategy: EventSyncStrategy): Map[SyncContext, HistoryInformation.Stored] =
+    HistoryInformation.Stored.byEventTime(readable(strategy, contextRows(keys)(row => row.getString("format") -> row.getString("history_json"))) {
       (format, json) => InteractionHistoryJson(InteractionFormat.fromName(format), json)
-    }
-  }
+    })
+
+  protected def deleteEvents(context: SyncContext, ids: Set[EventId]): Set[EventId] =
+    lockedExistingRow(context)(row => InteractionHistoryJson(InteractionFormat.fromName(row.getString("format")), row.getString("history_json")))
+      .fold(Set.empty[EventId]) { stored =>
+        val format = stored.format
+        val history = stored.typedAs[format.type](format)
+        val removed = history.events.ids.intersect(ids)
+        if removed.nonEmpty then {
+          val kept = history.copy(events = history.events.selecting(event => !removed(event.eventId)))
+          statements.update(updateHistory, (Seq(format.name, InteractionFormat.codecsFor[format.type](format).historySerializer.serialize(kept)) ++
+            HistorySql.identity(context))*)
+        }
+        removed
+      }
 }
 
 object BlobHistoryStorage {
@@ -41,7 +59,6 @@ object BlobHistoryStorage {
       "VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE id=id",
     lockRow = "SELECT format,history_json FROM blob_history " +
       "WHERE program_id=? AND scenario_id=? AND user_id=? AND variable_id=? FOR UPDATE",
-    selectAll = "SELECT variable_id,format,history_json FROM blob_history WHERE program_id=? AND scenario_id=? AND user_id=?",
     selectKeys = "SELECT variable_id,format,history_json FROM blob_history " +
       "WHERE program_id=? AND scenario_id=? AND user_id=? AND JSON_CONTAINS(?, JSON_QUOTE(variable_id))",
     lockDeleted = "SELECT scenario_id,variable_id FROM blob_history " +

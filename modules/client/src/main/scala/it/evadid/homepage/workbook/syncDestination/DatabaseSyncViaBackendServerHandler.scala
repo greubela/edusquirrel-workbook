@@ -3,12 +3,12 @@ package it.evadid.homepage.workbook.syncDestination
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess
 import it.evadid.distribution.commandTypes.SQLCommands
-import it.evadid.distribution.commandTypes.SQLCommands.DbFetchResponse
+import it.evadid.core.datastructures.storage.remote.HistoryRequest
 import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase
-import it.evadid.workbook.sync.model.{FetchResponse, InteractionHistoryJson}
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.events.EventId
 
 import scala.concurrent.*
@@ -49,23 +49,9 @@ case class DatabaseSyncViaBackendServerHandler(pSyncLogger: SyncLogger, definiti
     }
   }
 
-  private def toFetchResponse(result: ExecutionSuccess[DbFetchResponse]): FetchResponse[SyncContext, InteractionHistoryJson] =
-    FetchResponse.fromMap(result.history.timestampExecutionFinished, result.result.fetchedElements)
-
-  override def readHistories(usageContext: UsageContext)(using ec: ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] = {
-    val request = SQLCommands.FetchEventsFromDbRequest(usageContext, Seq.empty, java.time.Instant.MIN,
-      java.time.Instant.MAX, databaseConfig, definition.format, EventSyncStrategy.SYNC_EVERYTHING)
-    SQLCommands.fetchEventsFromDbCommand.sendCommandTo(backend, request).map(toFetchResponse)
-  }
-
-  override def readHistoriesInRange(usageContext: UsageContext, keys: Seq[SyncContext], starting: java.time.Instant,
-      until: java.time.Instant, strategy: EventSyncStrategy)(using ec: ExecutionContext): Future[Map[SyncContext, InteractionHistoryJson]] = {
-    require(keys.forall(_.toUsageContext == usageContext), "Range keys must belong to the requested usage context")
-    require(!until.isBefore(starting), "History range end must not precede its start")
-    if keys.isEmpty then Future.successful(Map.empty) else {
-      val request = SQLCommands.FetchEventsFromDbRequest(usageContext, keys.map(_.keyForSerialisation), starting, until,
-        databaseConfig, definition.format, strategy)
-      SQLCommands.fetchEventsFromDbCommand.sendCommandTo(backend, request).map(_.result.fetchedElements)
-    }
-  }
+  override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
+      (using ExecutionContext): Future[HistoryInformation] =
+    if request.keys.isEmpty then Future.successful(HistoryInformation.empty) else
+      SQLCommands.fetchHistoryInformationCommand.sendCommandTo(backend,
+        SQLCommands.FetchHistoryInformationRequest(request, strategy, databaseConfig, definition.format)).map(_.result)
 }

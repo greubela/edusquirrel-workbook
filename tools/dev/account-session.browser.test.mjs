@@ -122,7 +122,7 @@ describe('account session', {concurrency:true}, () => {
               return {userKnown:true,tokenValid:true,allUserInfo:{
                 user,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},config:{syncDestinations:destinations,isOnlineAccount:true}}};
             }
-            case 'fetch-events-from-db-request': return {fetchedElements:[]};
+            case 'fetch-history-information-request': return {historyOnlyLatest:[],full:[],metadataOnly:[],cursors:[]};
             case 'sync-histories-to-db-request': return syncSuccess({
               elementsAdded: [...new Set(command.json.histories.flatMap(history => history.historyJson.events.values.map(event => event.eventId)))]});
             case 'clear-values-in-db-request': return syncSuccess();

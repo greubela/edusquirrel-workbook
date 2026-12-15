@@ -6,18 +6,19 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.sync.{EventSyncStrategy, SyncSuccess}
 import it.evadid.workbook.history.events.{EventId, EventMetadata, InteractionEvent}
 import scala.concurrent.Future
+import upickle.default.ReadWriter
 
 /** Where a destination stands in its own record of stored events, written and read only by its reader. Cursors of one
   * reader compare by their text: a later position has a greater text.
   */
-final case class RemoteCursor(position: String)
+final case class RemoteCursor(position: String) derives ReadWriter
 
 object RemoteCursor {
   given Ordering[RemoteCursor] = Ordering.by(_.position)
 }
 
 /** What a read asks a destination for. */
-sealed trait HistoryQuery[K]
+sealed trait HistoryQuery[K] derives ReadWriter
 
 object HistoryQuery {
   /** Every event the destination holds for `keys` (on start-up and in occasional full comparisons). */
@@ -33,7 +34,7 @@ object HistoryQuery {
 /** `latestFullyKnown` names, per key, the latest answer and its feedback that the cache holds in full, so that the
   * destination need not send them again.
   */
-final case class HistoryRequest[K](queries: Seq[HistoryQuery[K]], latestFullyKnown: Map[K, Set[EventId]]) {
+final case class HistoryRequest[K](queries: Seq[HistoryQuery[K]], latestFullyKnown: Map[K, Set[EventId]]) derives ReadWriter {
   def keys: Set[K] = queries.flatMap {
     case HistoryQuery.AllKnown(keys) => keys
     case HistoryQuery.StoredSince(cursors) => cursors.keySet

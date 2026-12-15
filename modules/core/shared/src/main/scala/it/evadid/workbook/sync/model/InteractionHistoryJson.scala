@@ -4,9 +4,8 @@ import it.evadid.core.util.io.{JsonText, ParsingContext}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{EventId, InteractionEvents}
+import it.evadid.workbook.history.events.{EventId, EventMetadata, InteractionEvent, InteractionEvents}
 import it.evadid.workbook.sync.model.InteractionHistoryJson.WrittenEvent
-import java.time.Instant
 import upickle.default.*
 
 /** Self-describing transport and storage boundary; decoding never needs a workbook registry. The history is nested
@@ -14,13 +13,13 @@ import upickle.default.*
   *
   * An envelope decodes its history once ([[toTyped]]). One the current codecs wrote
   * ([[InteractionHistoryJson.fromHistory]]) holds the history it was written from, and the envelopes derived from it
-  * ([[merge]], [[selected]]) keep its events' JSON and text, so that they encode and render only events new to them.
+  * ([[merge]], [[selected]], [[only]]) keep its events' JSON and text, so that they encode and render only events new to them.
   * JSON read from elsewhere is written anew: it may hold data of the version deployed for the GdP course
   * ([[it.evadid.workbook.interactions.programming.state.GdpDeployedData]]).
   */
 case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.Value) derives ReadWriter {
   /** Computed once: the structural hash walks the whole JSON tree, and envelopes are kept in sets and maps (e.g.
-    * [[FetchResponse]]) on every synchronization. Envelopes are not changed after construction, so it stays valid.
+    * [[HistoryInformation]]) on every synchronization. Envelopes are not changed after construction, so it stays valid.
     */
   override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
 
@@ -46,17 +45,23 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
     InteractionHistoryJson.fromHistory(format, toTyped.mergeWith(other.typedAs(format)).cleanedHistory(),
       writtenEvents ++ other.writtenEvents)
 
-  /** The strategy's selection of the events within the inclusive window; this envelope itself where it selects every
-    * event of a history the current codecs wrote.
+  /** The strategy's selection of the events; this envelope itself where it selects every event of a history the
+    * current codecs wrote.
     */
-  def selected(strategy: EventSyncStrategy, starting: Instant, until: Instant): InteractionHistoryJson = {
-    require(!until.isBefore(starting), "History range end must not precede its start")
+  def selected(strategy: EventSyncStrategy): InteractionHistoryJson = only(strategy, _ => true)
+
+  /** The events of `ids`; this envelope itself where they are every event of a history the current codecs wrote. */
+  def only(ids: EventId => Boolean): InteractionHistoryJson = only(EventSyncStrategy.SYNC_EVERYTHING, event => ids(event.eventId))
+
+  private def only(strategy: EventSyncStrategy, keep: InteractionEvent[format.type] => Boolean): InteractionHistoryJson = {
     val history = toTyped
-    val kept = history.cleanWithStrategy(strategy).events
-      .selecting(event => !event.timestamp.isBefore(starting) && !event.timestamp.isAfter(until))
+    val kept = history.cleanWithStrategy(strategy).events.selecting(keep)
     if kept.values.size == history.size && writtenEvents.size == kept.values.size then this
     else InteractionHistoryJson.fromHistory(format, history.copy(events = kept), writtenEvents)
   }
+
+  /** Every event's [[EventMetadata]]. */
+  def metadata: Seq[EventMetadata] = toTyped.events.values.toSeq.map(EventMetadata.of)
 
   def serialized: String = JsonText.write(this)
 }
@@ -109,14 +114,14 @@ object InteractionHistoryJson {
     decoded
   }
 
-  /** The storage read rule: each stored record is decoded and narrowed to the strategy's selection within the
-    * inclusive window ([[InteractionHistoryJson.selected]]). A record that cannot be read is reported and left out, so
-    * that it cannot hide the others.
+  /** The storage read rule: each stored record is decoded and narrowed to the strategy's selection
+    * ([[InteractionHistoryJson.selected]]). A record that cannot be read is reported and left out, so that it cannot
+    * hide the others.
     */
   def readable[K, S](stored: Iterable[(K, S)])(decode: S => InteractionHistoryJson, strategy: EventSyncStrategy,
-      starting: Instant, until: Instant, discarded: (K, Throwable) => Unit): Map[K, InteractionHistoryJson] =
+      discarded: (K, Throwable) => Unit): Map[K, InteractionHistoryJson] =
     stored.flatMap { (key, value) =>
-      scala.util.Try(decode(value).selected(strategy, starting, until)).fold(
+      scala.util.Try(decode(value).selected(strategy)).fold(
         error => { discarded(key, error); None }, history => Some(key -> history))
     }.toMap
 }

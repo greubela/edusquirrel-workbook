@@ -18,7 +18,8 @@ import it.evadid.workbook.support.GatedHistoryStore
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHistoryHandler}
-import it.evadid.workbook.sync.model.{FetchResponse, InteractionHistoryJson}
+import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import munit.FunSuite
 
 import java.time.Instant
@@ -250,7 +251,7 @@ class MalformedDataSpec extends FunSuite {
   /** A destination in front of `store` whose reads, writes and flushes the test may replace. */
   private final class FaultyDestination(val store: GatedHistoryStore) extends SyncDestinationHistoryHandler {
     private val underlying = store.forHistory()
-    val read = State(Option.empty[() => Future[Map[SyncContext, InteractionHistoryJson]]])
+    val read = State(Option.empty[() => Future[HistoryInformation]])
     val write = State(Option.empty[() => Future[SyncSuccess[EventId]]])
     val flushes = State(0)
     val flushing = State[() => Unit](() => ())
@@ -263,10 +264,8 @@ class MalformedDataSpec extends FunSuite {
       write.now().fold(underlying.storeHistory(key, history))(_())
     override def storeHistories(histories: Map[SyncContext, InteractionHistoryJson])(using ExecutionContext): Future[SyncSuccess[EventId]] =
       write.now().fold(underlying.storeHistories(histories))(_())
-    def readHistories(usage: UsageContext)(using ExecutionContext): Future[FetchResponse[SyncContext, InteractionHistoryJson]] = underlying.readHistories(usage)
-    override def readHistoriesInRange(usage: UsageContext, keys: Seq[SyncContext], starting: Instant, until: Instant,
-        strategy: EventSyncStrategy)(using ec: ExecutionContext): Future[Map[SyncContext, InteractionHistoryJson]] =
-      read.now().fold(underlying.readHistoriesInRange(usage, keys, starting, until, strategy))(_())
+    def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext): Future[HistoryInformation] =
+      read.now().fold(underlying.readHistoryInformation(request, strategy))(_())
     override def flush(forceFlush: Boolean): Unit = {
       flushes.update(_ + 1)
       flushing.now()()
@@ -341,7 +340,7 @@ class MalformedDataSpec extends FunSuite {
     }
   }
 
-  for (name, failing) <- Seq[(String, () => Future[Map[SyncContext, InteractionHistoryJson]])](
+  for (name, failing) <- Seq[(String, () => Future[HistoryInformation])](
       "throws" -> (() => throw IllegalStateException("offline")),
       "fails" -> (() => Future.failed(IllegalStateException("offline"))),
       "answers nothing" -> (() => Future.successful(null))) do
@@ -367,7 +366,7 @@ class MalformedDataSpec extends FunSuite {
     val answers = connected(logger, Seq(faulty), essay)
     answers.setStateFromUserInteraction(essay, "kept", MINOR, at)
     val before = answers.currentHistory(essay)
-    faulty.read.set(Some(() => Future.successful(Map(context.toSyncContext(essay.keyForSerialization) -> null))))
+    faulty.read.set(Some(() => Future.successful(HistoryInformation.empty.copy(full = Map(context.toSyncContext(essay.keyForSerialization) -> null)))))
     answers.sync.fetch(essay, forceFlush = true).map { _ =>
       assertEquals(answers.currentHistory(essay), before)
       recovered(logger, "Discarded the unreadable history of essay_history")

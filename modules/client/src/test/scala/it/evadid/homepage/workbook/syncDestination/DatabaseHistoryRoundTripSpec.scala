@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.storage.remote.RemoteHistoryCache
+import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
 import it.evadid.sql.{BackendDatabase, DatabaseHistoryFormat}
 import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
@@ -11,7 +11,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.sync.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{SyncDestinationBasedOnHistoryDatabase, defaultBlobDatabase, defaultDatabase}
 import it.evadid.workbook.sync.destination.SyncDestinationHistoryHandler
-import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
 import java.time.Instant
@@ -63,6 +63,15 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       keys: Set[SyncContext]): Map[SyncContext, Seq[Any]] =
     keys.flatMap(key => session.histories.get(key).map(history => key -> history.answerEvents.toSeq.sortBy(_.timestamp).map(_.newState))).toMap
 
+  /** Every event `history` holds for `keys`, read as a cache does: listed, then the content of those only reported. */
+  private def everything(history: SyncDestinationHistoryHandler, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] = {
+    def read(query: HistoryQuery[SyncContext]) = history.readHistoryInformation(HistoryRequest(Seq(query), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
+    read(HistoryQuery.AllKnown(keys.toSet)).flatMap { listed =>
+      read(HistoryQuery.Details(listed.metadataOnly.view.mapValues(_.map(_.eventId).toSet).toMap)).map(listed.combine)
+    }.map(all => (all.historyOnlyLatest.keySet ++ all.full.keySet).map(key =>
+      key -> (all.historyOnlyLatest.get(key).toSeq ++ all.full.get(key)).reduce(_.merge(_))).toMap)
+  }
+
   layouts.foreach { definition =>
     val layout = definition.format.toString
 
@@ -76,8 +85,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
         answerKey -> InteractionHistoryJson.fromHistory(text, answers),
         programKey -> InteractionHistoryJson.fromHistory(programming, programmingHistory))).flatMap { _ =>
         assertEquals(database.commands.now(), Vector("bulkStore"), "one request per batch")
-        history.readHistories(usage).map { fetched =>
-          val restored = fetched.fetchedValues.map(value => value.dataKey -> value.dataValue).toMap
+        everything(history, answerKey, programKey).map { restored =>
           assertEquals(restored(answerKey).typedAs(text), answers)
           assertEquals(restored(programKey).typedAs(programming), programmingHistory)
           assertEquals(restored(programKey).typedAs(programming).latestAnswerEvents.collect { case answer: AnswerChangedEvent[programming.type] => answer.newState }, Set(ProgrammingState.fromRaw("forward(1)", Python): ProgrammingState))
@@ -124,24 +132,13 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
         "the superseded latest answer is no longer selected")
     }
 
-    test(s"$layout: range reads return exactly the events of the inclusive window") {
-      val database = InMemoryHistoryDatabase()
-      val key = usage.toSyncContext("answer")
-      val history = handler(database, definition)
-      history.storeHistories(Map(key -> InteractionHistoryJson.fromHistory(text, textHistory("a" -> 1, "b" -> 2, "c" -> 3, "d" -> 4)))).flatMap { _ =>
-        history.readHistoriesInRange(usage, Seq(key), at.plusSeconds(2), at.plusSeconds(3), EventSyncStrategy.SYNC_EVERYTHING).map { window =>
-          assertEquals(window(key).typedAs(text).answerEvents.toSeq.sortBy(_.timestamp).map(_.newState), Seq("b", "c"))
-        }
-      }
-    }
-
     test(s"$layout: users and workbooks stay apart; clearing a key and resetting a user delete only what they name") {
       val database = InMemoryHistoryDatabase()
       val other = usage.copy(userId = "other")
       val nextWorkbook = usage.copy(scenarioId = "next")
       val history = handler(database, definition)
       def json(value: String) = InteractionHistoryJson.fromHistory(text, textHistory(value -> 1))
-      def keys(context: UsageContext) = history.readHistories(context).map(_.fetchedValues.map(_.dataKey.keyForSerialisation).toSet)
+      def keys(context: UsageContext) = everything(history, Seq("a", "b").map(context.toSyncContext)*).map(_.keySet.map(_.keyForSerialisation))
       for {
         _ <- history.storeHistories(Map(usage.toSyncContext("a") -> json("a"), usage.toSyncContext("b") -> json("b"),
           nextWorkbook.toSyncContext("a") -> json("next"), other.toSyncContext("a") -> json("other")))
@@ -193,13 +190,14 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
     }
   }
 
-  test("storing another format for a context replaces its earlier history") {
+  test("storing another format for a context that holds events is ignored and left unconfirmed") {
     val database = InMemoryHistoryDatabase()
     val history = handler(database, defaultDatabase)
     val key = usage.toSyncContext("answer")
     history.storeHistory(key, InteractionHistoryJson.fromHistory(text, textHistory("a" -> 1))).flatMap { _ =>
-      history.storeHistory(key, InteractionHistoryJson.fromHistory(programming, programmingHistory)).map { _ =>
-        assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(programming), programmingHistory)
+      history.storeHistory(key, InteractionHistoryJson.fromHistory(programming, programmingHistory)).map { stored =>
+        assertEquals(stored.elementsStored, Set.empty[it.evadid.workbook.history.events.EventId])
+        assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(text).answerEvents.map(_.newState), Set("a"))
       }
     }
   }

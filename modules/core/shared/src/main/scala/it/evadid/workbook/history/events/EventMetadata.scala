@@ -1,6 +1,8 @@
 package it.evadid.workbook.history.events
 
+import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.sync.UpdateImportance
+import upickle.default.ReadWriter
 
 import java.time.Instant
 
@@ -8,8 +10,9 @@ import java.time.Instant
   * and to decide what to load, for events whose content is not (yet) held, e.g. those a destination only reports.
   */
 final case class EventMetadata(eventId: EventId, timestamp: Instant, kind: EventKind, importance: UpdateImportance)
+    derives ReadWriter
 
-enum EventKind {
+enum EventKind derives ReadWriter {
   case Answer, Grading, Scaffolding, Annotation
 }
 

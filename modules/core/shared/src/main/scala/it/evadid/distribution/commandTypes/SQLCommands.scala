@@ -2,14 +2,14 @@ package it.evadid.distribution.commandTypes
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import java.time.Instant
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.sql.DatabaseConfiguration
 import it.evadid.sql.DatabaseHistoryFormat
 import it.evadid.sql.CommandLog
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.sync.*
-import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
+import it.evadid.core.datastructures.storage.remote.HistoryRequest
 import it.evadid.workbook.history.events.EventId
 import upickle.default.*
 
@@ -55,21 +55,25 @@ object SQLCommands {
     def ownerUserIds: Seq[String] = syncContexts.map(_.userId)
   }
 
-  /** Range-read: return only events whose timestamp falls in [starting, until]. */
-  case class FetchEventsFromDbRequest(
-                                       usageContext: UsageContext,
-                                       keys: Seq[String],
-                                       starting: Instant,
-                                       until: Instant,
-                                       databaseConfig: DatabaseConfiguration,
-                                       databaseFormat: DatabaseHistoryFormat,
-                                       strategy: EventSyncStrategy
-                                     ) extends DbRequest derives ReadWriter {
-    require(!until.isBefore(starting), "History range end must not precede its start")
-
-    def ownerUserIds: Seq[String] = Seq(usageContext.userId)
+  /** A read of histories by [[HistoryRequest]]; the strategy selects what the database reports. Answered by
+    * [[HistoryInformation.answer]].
+    */
+  case class FetchHistoryInformationRequest(
+      request: HistoryRequest[SyncContext], strategy: EventSyncStrategy,
+      databaseConfig: DatabaseConfiguration, databaseFormat: DatabaseHistoryFormat
+  ) extends DbRequest derives ReadWriter {
+    def ownerUserIds: Seq[String] = request.keys.toSeq.map(_.userId).distinct
   }
 
+  /** Deletes the named events, e.g. on deleting an account or migrating a context to another format; never sent by
+    * the synchronization itself. The result names the removed events.
+    */
+  case class DeleteHistoryEventsRequest(
+      events: Map[SyncContext, Set[EventId]],
+      databaseConfig: DatabaseConfiguration, databaseFormat: DatabaseHistoryFormat
+  ) extends DbRequest derives ReadWriter {
+    def ownerUserIds: Seq[String] = events.keys.toSeq.map(_.userId).distinct
+  }
 
   case class DeleteInDbRequest(
                                 usageContext: UsageContext,
@@ -83,8 +87,6 @@ object SQLCommands {
     def ownerUserIds: Seq[String] = Seq(usageContext.userId)
   }
 
-  case class DbFetchResponse(fetchedElements: Map[SyncContext, InteractionHistoryJson]) derives ReadWriter
-
 
   lazy val StoreToDbCommand: ExecutionCommandFactory[StoreToDbRequest, SyncSuccess[EventId]] = ExecutionCommandFactory[StoreToDbRequest, SyncSuccess[EventId]](
     "sync-to-db-request", storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials),
@@ -95,10 +97,13 @@ object SQLCommands {
     ExecutionCommandFactory[BulkStoreToDbRequest, SyncSuccess[EventId]]("sync-histories-to-db-request",
       storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials), requiresLogin = true)
 
-  lazy val fetchEventsFromDbCommand: ExecutionCommandFactory[FetchEventsFromDbRequest, DbFetchResponse] = ExecutionCommandFactory[FetchEventsFromDbRequest, DbFetchResponse](
-    "fetch-events-from-db-request", storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials),
-    requiresLogin = true
-  )
+  lazy val fetchHistoryInformationCommand: ExecutionCommandFactory[FetchHistoryInformationRequest, HistoryInformation] =
+    ExecutionCommandFactory[FetchHistoryInformationRequest, HistoryInformation]("fetch-history-information-request",
+      storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials), requiresLogin = true)
+
+  lazy val deleteHistoryEventsCommand: ExecutionCommandFactory[DeleteHistoryEventsRequest, SyncSuccess[EventId]] =
+    ExecutionCommandFactory[DeleteHistoryEventsRequest, SyncSuccess[EventId]]("delete-history-events-request",
+      storeLogIntoTable = Some(CommandLog.SyncAudit), privacyFilter = Some(redactCredentials), requiresLogin = true)
 
   // A distinct command prevents an older server from acknowledging a reset
   // while ignoring its all-workbook scope and deleting only the current workbook.

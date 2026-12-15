@@ -70,7 +70,9 @@ class StoredHistoryReuseSpec extends FunSuite {
     val store = new GatedHistoryStore(context)
     store.values.set(Map(SyncContext.serializer.serialize(key) -> saved))
     val handler = store.forHistory()
-    def read(): Future[InteractionHistoryJson] = handler.readHistory(key).map(_.fetchedValues.head.dataValue)
+    def read(): Future[InteractionHistoryJson] = handler.readHistoryInformation(
+      it.evadid.core.datastructures.storage.remote.HistoryRequest(Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(Set(key))), Map.empty),
+      it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING).map(_.full(key))
     for {
       loaded <- read()
       _ <- handler.storeHistory(key, change(1))
