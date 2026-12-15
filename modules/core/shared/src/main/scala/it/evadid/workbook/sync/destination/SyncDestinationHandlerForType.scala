@@ -27,7 +27,6 @@ trait SyncDestinationHandlerForType[K, V] {
 
     def readValue(implicit ec: ExecutionContext): Future[V] = readElementTyped(forKey)
 
-    def clear(implicit ec: ExecutionContext): Future[SyncSuccess[K]] = clearValue(forKey)
   }
 }
 

@@ -87,9 +87,6 @@ object SyncDestinationHandlerBasic {
     override def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
       basicHandler.readElementsRaw(syncLogger, keys)
 
-    // Raw
-    def withReplacedSyncLogger(newLogger: SyncLogger): SyncDestinationHandlerBasic = SyncDestinationHandlerBasic(basicHandler, newLogger)
-
     override def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = basicHandler.clearAll(syncLogger)
 
     override def underlyingDefinition: SyncDestinationDefinition = basicHandler.underlyingDefinition

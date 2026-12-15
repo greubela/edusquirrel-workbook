@@ -16,10 +16,4 @@ trait BeDefineStructure extends BeExpression {
 
 object BeDefineStructure {
 
-  lazy val defineBasicFunctions: BeDefineStructure = ???
-  lazy val defineDefaultOperators: BeDefineStructure = ???
-
-  lazy val defineTurtleEnvironment: BeDefineStructure = ???
-  lazy val defineRobotEnvironment: BeDefineStructure = ???
-
 }

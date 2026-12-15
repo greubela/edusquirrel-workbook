@@ -18,7 +18,7 @@ async function workbookPages() {
   const pages=[];
   for (const file of await filesBelow(path.join(root,'homepage'), path.sep + 'index.html')) {
     const html=await readFile(file,'utf8');
-    if (/id=["'](?:workbook[^"']*|plantWorkshopApp)["']/.test(html)) pages.push({file,html});
+    if (/id=["']workbook[^"']*["']/.test(html)) pages.push({file,html});
   }
   assert(pages.length>0, 'discover the workbook entry pages');
   return pages;

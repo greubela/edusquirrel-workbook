@@ -25,7 +25,6 @@ import scala.util.Try
   * runs the store, so changes made together (an answer and its grading starts) share one write.
   */
 class InteractionController(store: State[InteractionInfo], schedule: (() => Unit) => Unit = run => run()) {
-  private given ExecutionContext = ExecutionContext.global
   private type AnyInteraction = WorkbookInteractionElement[? <: InteractionFormat]
   private type Control = FeedbackControl[? <: InteractionFormat]
 

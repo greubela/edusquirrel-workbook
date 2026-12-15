@@ -10,8 +10,6 @@ import it.evadid.sql.CommandLog
 
 object LLMCommands {
 
-  case class MessengerChatCompletionResponse(newTextGenerated: String)  derives ReadWriter
-
   case class MessengerChatCompletionRequest(systemPrompt: String, messengerModel: MessengerModel,
       llmConfiguration: Option[LlmConfiguration] = None) derives ReadWriter
 

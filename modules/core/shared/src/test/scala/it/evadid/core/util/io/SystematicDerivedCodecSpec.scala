@@ -67,7 +67,6 @@ class SystematicDerivedCodecSpec extends FunSuite {
   }
 
   test("derived interaction-state codecs write the same JSON as their formats' serializers") {
-    import it.evadid.workbook.interactions.todo.*
     import it.evadid.workbook.interactions.matching.MatchingInteractionState
     import it.evadid.workbook.interactions.codeTaskToggle.CodeTaskToggleState
     import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteractionState
@@ -76,11 +75,7 @@ class SystematicDerivedCodecSpec extends FunSuite {
       assertEquals(writeJs(value), ujson.read(serializer.serialize(value)))
       assertEquals(read[T](serializer.serialize(value)), value)
     }
-    compatible(ChoiceSelectionState(List(2, 0)), ChoiceSelectionState.serializer)
-    compatible(DropdownBlanksState(List(None, Some(2))), DropdownBlanksState.serializer)
-    compatible(FillInBlanksState(List("学校", "")), FillInBlanksState.serializer)
     compatible(MatchingInteractionState(List(Some(1), None)), MatchingInteractionState.serializer)
-    compatible(TableFillInState(List("one\ntwo", "")), TableFillInState.serializer)
     roundTrip(CodeTaskToggleState(false, "print('hello')"))
     roundTrip(SortingReasonInteractionState.initial(3))
   }

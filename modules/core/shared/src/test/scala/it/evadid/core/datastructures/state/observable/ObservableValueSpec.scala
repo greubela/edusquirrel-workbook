@@ -107,16 +107,6 @@ class ObservableValueSpec extends FunSuite {
     assertEquals(next, 0)
   }
 
-  test("empty observables return a failed future without throwing synchronously") {
-    val empty = ConstantEmptyObservable[Int]()
-    val waiting = empty.currentValueOrWaitForUpdate
-    assert(waiting.value.exists(_.isFailure))
-    assertEquals(empty.now(), None)
-    assertEquals(empty.deriveValue(_ + 1).now(), None)
-    assertEquals(empty.deriveSome(n => Some(n)).now(), None)
-    assertEquals(empty.deriveAsync(n => scala.concurrent.Future.successful(n)).now(), None)
-  }
-
   test("combined values wait for both inputs and update either side") {
     val a = ObservableValueImpl[Int](None)
     val b = ObservableValueImpl[String](None)

@@ -7,7 +7,6 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.Try
 
 @js.native trait PyodideRuntime extends js.Object {
-  def unregisterJsModule(name: String): Unit = js.native
   def registerJsModule(name: String, module: js.Dictionary[js.Any]): Unit = js.native
   def setStdout(options: js.Object): Unit = js.native
   def setStderr(options: js.Object): Unit = js.native

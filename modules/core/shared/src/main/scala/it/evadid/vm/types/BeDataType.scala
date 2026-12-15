@@ -336,8 +336,6 @@ object BeDataType {
   val Error = BeDataTypeAtomic(LanguageMap.universalMap("Error"),
     str => LanguageMap.universalMap(str.toString), str => false, Set()) // todo
 
-  val allKnownTypesThatHaveLiterals: Set[BeDataType] = Set(Int, Numeric, Boolean, String, Date, Unit)
-
 
   /*
     def getShape(possibleTypes: Set[BeDataType]): BeShapeContainerable = {

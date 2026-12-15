@@ -331,7 +331,6 @@
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "Genskab figuren med et program!"},
   "TurtleStitch-ProvidedProject": "Forberedt projekt",
   "TurtleStitch-UploadedProject": "Uploadet projekt (kodeforhåndsvisning)",
-  "TurtleStitch-MissingUpload": "Uploadet projekt (mangler)",
   "TurtleStitch-Expected": "Forventet resultat",
   "TurtleStitch-UploadTitle": "Upload projekt",
   "TurtleStitch-UploadButton": "Upload TurtleStitch-projekt (XML)",

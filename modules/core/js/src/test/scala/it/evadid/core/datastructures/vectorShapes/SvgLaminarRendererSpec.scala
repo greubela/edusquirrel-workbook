@@ -6,11 +6,10 @@ import it.evadid.core.datastructures.font.AppFont
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.AppShapeComposition
 import it.evadid.core.datastructures.vectorShapes.atomar.{AppShapeDrawingRoutineElement, AppShapeTextElement}
-import it.evadid.core.datastructures.vectorShapes.compositions.CompositionHBox
 import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig, AppShapeRenderingConfig}
 import it.evadid.core.datastructures.vectorShapes.helper.AlignmentInParent
 import it.evadid.core.datastructures.vectorShapes.renderer.{SvgLaminarRenderer, SvgViewport}
-import it.evadid.core.datastructures.vectorShapes.svg.drawingRoutines.RectangleShape
+import it.evadid.core.datastructures.vectorShapes.TestShapes.*
 import it.evadid.util.logging.BasicLogger
 import munit.FunSuite
 import org.scalajs.dom
@@ -59,7 +58,7 @@ class SvgLaminarRendererSpec extends FunSuite {
     override def onMouseClicked(leftButton: Boolean): Unit = clicked(leftButton)
   }
   private def rectangle(c: AppShapeElementConfig[Double]) =
-    AppShapeDrawingRoutineElement(RectangleShape[Double](), c, Some(Dimension(10.0, 20.0)))
+    AppShapeDrawingRoutineElement(TestRectangle[Double](), c, Some(Dimension(10.0, 20.0)))
 
   private def click(target: dom.Element, button: Int): Unit = {
     val event = js.Dynamic.newInstance(window.MouseEvent)("click", js.Dynamic.literal(bubbles = true, button = button))
@@ -67,7 +66,7 @@ class SvgLaminarRendererSpec extends FunSuite {
   }
 
   test("SVG viewport includes padding and thick descendant strokes") {
-    val shape = AppShapeComposition(CompositionHBox[Double](AlignmentInParent.TopLeft), config(stroke = 0),
+    val shape = AppShapeComposition(TestRow[Double](AlignmentInParent.TopLeft), config(stroke = 0),
       List(rectangle(config(stroke = 12)))).renderWithMinimumDimension(rendering)
     val element = SvgLaminarRenderer.renderSvgImage(BasicLogger(), shape).ref
     val viewport = SvgViewport.boundsFor(shape)
@@ -85,7 +84,7 @@ class SvgLaminarRendererSpec extends FunSuite {
     var parentClicks = List.empty[Boolean]
     var leftClicks = List.empty[Boolean]
     var rightClicks = List.empty[Boolean]
-    val shape = AppShapeComposition(CompositionHBox[Double](AlignmentInParent.TopLeft),
+    val shape = AppShapeComposition(TestRow[Double](AlignmentInParent.TopLeft),
       config(value => parentClicks :+= value), List(
         rectangle(config(value => leftClicks :+= value)), rectangle(config(value => rightClicks :+= value))))
       .renderWithMinimumDimension(rendering)
@@ -152,7 +151,7 @@ class SvgLaminarRendererSpec extends FunSuite {
 
   test("outline-only shapes render without fill while filled shapes use their fill color") {
     val outline = config(fill = false)
-    val shape = AppShapeComposition(CompositionHBox[Double](AlignmentInParent.TopLeft), outline,
+    val shape = AppShapeComposition(TestRow[Double](AlignmentInParent.TopLeft), outline,
       List(rectangle(outline), rectangle(config()))).renderWithMinimumDimension(rendering)
     val element = SvgLaminarRenderer.renderSvgImage(BasicLogger(), shape).ref
     assertEquals(element.getAttribute("fill"), "none")

@@ -25,7 +25,9 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
     name := "core",
     libraryDependencies ++= coreDependencies.value,
     // A library: sbt 2 packages it for its dependents (exportJars) and would otherwise warn that it has several mains.
-    Compile / mainClass := None
+    Compile / mainClass := None,
+    // Test helpers shared by the JVM and Scala.js tests (and, through test->test, by the client's tests).
+    Test / unmanagedSourceDirectories += baseDirectory.value.getParentFile / "shared" / "src" / "fixtures" / "scala"
   )
   .jvmSettings(
     coverageMinimumBranchTotal := 60.01,
@@ -89,7 +91,8 @@ lazy val server = (project in file("./modules/server"))
 lazy val client = (project in file("./modules/client"))
   .settings(Settings.globalSettings).settings(Settings.jsSettings)
   .enablePlugins(ScalaJSPlugin)
-  .dependsOn(core.js)
+  // Client tests reuse core test helpers such as SvgPathParser.
+  .dependsOn(core.js % "compile->compile;test->test")
   .settings(
     name := "client",
     // Uncached: it reads the language map folders, which sbt 2 would not see as inputs of a cached task.

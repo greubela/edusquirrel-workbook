@@ -94,7 +94,6 @@
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "Şekli bir programla yeniden oluştur!"},
   "TurtleStitch-ProvidedProject": "Hazır proje",
   "TurtleStitch-UploadedProject": "Yüklenen proje (kod önizleme)",
-  "TurtleStitch-MissingUpload": "Yüklenen proje (eksik)",
   "TurtleStitch-Expected": "Beklenen çıktı",
   "TurtleStitch-UploadTitle": "Proje yükle",
   "TurtleStitch-UploadButton": "TurtleStitch projesi yükle (XML)",

@@ -63,8 +63,6 @@ object SnapCustomBlockRules {
     def labelWords: List[String] =
       parseSpec(spec).filterNot(part => part.startsWith("%") && part.length > 1).filter(_.nonEmpty)
 
-    def bodyScript: Option[SnapScalaModel.Script] = element.body.headOption
-
     /** Why Python cannot represent this block faithfully, if so. */
     def pythonIncompatibility: Option[String] =
       if blockType == BlockType.Hat then Some(s"'${spec}' is a hat block; Python functions are command, reporter or predicate blocks")
@@ -247,8 +245,5 @@ object SnapCustomBlockRules {
         case Some(_) => None
     }
   }
-
-  def resolvesInSnap(xml: String, registered: List[String] = Nil): Boolean =
-    obsoleteCalls(xml, registered).isEmpty
 
 }
