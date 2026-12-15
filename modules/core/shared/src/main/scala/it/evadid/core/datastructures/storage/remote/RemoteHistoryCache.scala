@@ -9,6 +9,7 @@ import it.evadid.workbook.sync.EventSyncStrategy
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.model.InteractionEntry
 import it.evadid.workbook.control.SyncPhases
+import it.evadid.core.util.concurrent.NextTask
 import it.evadid.workbook.history.events.{EventId, EventMetadata, InteractionEvent, InteractionEvents}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
@@ -24,7 +25,9 @@ import scala.util.{Failure, Success, Try}
   * failed writes stay unconfirmed and are resent.
   *
   * A refresh asks every destination which events it holds; the content of events held nowhere locally is then asked
-  * for by ID from the first destination, in the given order, that reports them.
+  * for by ID from the first destination, in the given order, that reports them. A read's latest answers with their
+  * feedback are merged at once; its other events follow in later tasks, [[RemoteHistoryCache.chunkSize]] at a time,
+  * each chunk checked on its own. Events not yet merged are not held locally, so no write removes them.
   *
   * Results for a destination that the state no longer tracks are ignored, so a replaced connection cannot change
   * its successor. A received history that `validate` rejects is reported and discarded.
@@ -125,11 +128,11 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
     if keys.isEmpty then Future.unit else {
       val pending = cache.reader.fetch(syncLogger, HistoryRequest(queries, state.now().latestFullyKnown(keys)), strategies(cache))
       flushing(cache, cache.reader.flush(syncLogger, forceFlush))
-      pending.map { response =>
+      pending.flatMap { response =>
         if InteractionEntry.isMissing(response) then throw IllegalStateException(s"$cache answered no histories")
         val completed = Instant.now()
         // Each key is read on its own: a malformed history (e.g. a missing event) is discarded without hiding the others.
-        val received = keys.flatMap(key => receivedContent(cache, key, response).map(key -> _)).toMap
+        val received = keys.flatMap(key => receivedEvents(cache, key, response).map(key -> _)).toMap
         val reported = keys.map(key => key -> Option(response.metadataOnly).flatMap(_.get(key)).filterNot(InteractionEntry.isMissing)
           .getOrElse(Nil).filterNot(InteractionEntry.isMissing)).toMap
         val listed = queries.flatMap {
@@ -138,23 +141,52 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
           case HistoryQuery.Details(_) => Nil
         }.toMap
         val cursors = Option(response.cursors).getOrElse(Map.empty[K, RemoteCursor]).filter((key, cursor) => listed.contains(key) && !InteractionEntry.isMissing(cursor))
-        state.update(withFetched(_, cache, received, reported, listed, cursors, completed))
+        // The latest answers with their feedback are merged at once, the other events in later tasks, a chunk at a time,
+        // so that a long history does not hold up the page; the read completes once all are merged.
+        val split = received.map((key, events) => key -> latestFirst(events))
+        state.update(withFetched(_, cache, accepted(cache, split.map((key, parts) => key -> parts._1)), reported, listed, cursors, completed))
+        chunks(split.map((key, parts) => key -> parts._2)).foldLeft(Future.unit)((before, chunk) => before.flatMap(_ => NextTask()).map(_ =>
+          state.update(withFetched(_, cache, accepted(cache, chunk), Map.empty, Map.empty, Map.empty, completed))))
       }
     }
   }.andThen { case Failure(error) => syncLogger.logExceptionWarn(s"Could not fetch event histories from $cache", error) }
 
-  /** The content `response` holds for `key`, checked and validated; None (reported) when it is malformed. */
-  private def receivedContent(cache: RW, key: K, response: HistoryResponse[K, F]): Option[History] = Try {
+  /** The complete events `response` holds for `key`; None (reported) when they cannot be read. */
+  private def receivedEvents(cache: RW, key: K, response: HistoryResponse[K, F]): Option[Seq[InteractionEvent[F]]] = Try {
     def events(part: Map[K, Seq[InteractionEvent[F]]]): Seq[InteractionEvent[F]] =
       Option(part).flatMap(_.get(key)).filterNot(InteractionEntry.isMissing).getOrElse(Nil)
-    val received = complete(cache, key, events(response.historyOnlyLatest) ++ events(response.full))
-    val history = InteractionHistory(format, InteractionEvents(withoutConflicts(cache, key, received)))
-    validate(history).get
-    history
+    complete(cache, key, events(response.historyOnlyLatest) ++ events(response.full))
   }.fold(error => {
-    syncLogger.logExceptionWarn(s"Discarded the history of $key received from $cache: it is malformed or the exercise rejects one of its answers", error)
+    syncLogger.logExceptionWarn(s"Discarded the history of $key received from $cache: it is malformed", error)
     None
   }, Some(_))
+
+  /** `events` split into the latest answer with its feedback events and the others. */
+  private def latestFirst(events: Seq[InteractionEvent[F]]): (Seq[InteractionEvent[F]], Seq[InteractionEvent[F]]) = {
+    val latest = Try(InteractionHistory(format, InteractionEvents(events.toSet)).latestAnswerEvents.map(_.eventId)).getOrElse(Set.empty)
+    events.partition(event => latest(event.eventId))
+  }
+
+  /** `older` in chunks of at most [[RemoteHistoryCache.chunkSize]] events, each key's events in order. */
+  private def chunks(older: Map[K, Seq[InteractionEvent[F]]]): List[Map[K, Seq[InteractionEvent[F]]]] =
+    older.toList.flatMap((key, events) => events.grouped(RemoteHistoryCache.chunkSize).map(key -> _)).foldLeft(List.empty[Map[K, Seq[InteractionEvent[F]]]]) {
+      case (current :: done, (key, events)) if current.values.map(_.size).sum + events.size <= RemoteHistoryCache.chunkSize =>
+        current.updated(key, current.getOrElse(key, Nil) ++ events) :: done
+      case (done, (key, events)) => Map(key -> events) :: done
+    }.reverse
+
+  /** Per key, the histories of `received` that are free of conflicts and that `validate` accepts; a history it
+    * rejects is reported and discarded.
+    */
+  private def accepted(cache: RW, received: Map[K, Seq[InteractionEvent[F]]]): Map[K, History] =
+    received.flatMap((key, events) => Try {
+      val history = InteractionHistory(format, InteractionEvents(withoutConflicts(cache, key, events)))
+      validate(history).get
+      history
+    }.fold(error => {
+      syncLogger.logExceptionWarn(s"Discarded the history of $key received from $cache: it is malformed or the exercise rejects one of its answers", error)
+      None
+    }, history => Some(key -> history)))
 
   /** Merges a read into the local histories and what `cache` is known to hold; a listing read (`listed`: whether all
     * events were listed) also advances the destination's cursor and freshness. A read from a destination the state no
@@ -237,6 +269,9 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
 }
 
 object RemoteHistoryCache {
+  /** The events a read merges into the local histories at a time after the latest answers. */
+  private val chunkSize = 200
+
   /** Where a cache keeps its state; updates are pure transitions and may be applied later than requested. */
   trait CacheStore[K, F <: InteractionFormat, RW] {
     def now(): CacheState[K, F, RW]

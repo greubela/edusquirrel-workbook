@@ -160,6 +160,29 @@ class RemoteHistoryCacheSpec extends FunSuite {
     }
   }
 
+  test("a read merges the latest answer with its feedback first, then the older events in chunks") {
+    val destination = new Destination
+    val older = (1 to 450).map(index => event(index, index))
+    val latest = event(1000, 1000)
+    destination.persisted.set(Map(key -> history((older :+ latest)*), otherKey -> history(event(5, 5))))
+    val sizes = State(List.empty[Map[SyncContext, Int]])
+    val state = State(RemoteHistoryCache.CacheState.empty[SyncContext, TextInteractionFormat.type, Destination](Set(destination)))
+    val recording = new RemoteHistoryCache.CacheStore[SyncContext, TextInteractionFormat.type, Destination] {
+      def now() = state.now()
+      def update(transition: RemoteHistoryCache.CacheState[SyncContext, TextInteractionFormat.type, Destination] => RemoteHistoryCache.CacheState[SyncContext, TextInteractionFormat.type, Destination]): Unit = {
+        state.update(transition)
+        sizes.update(_ :+ state.now().histories.view.mapValues(_.size).toMap)
+      }
+    }
+    val control = new RemoteHistoryCache(TextInteractionFormat, logger, Seq(destination -> EventSyncStrategy.SYNC_EVERYTHING), recording)
+    readAll(control, key, otherKey).map { _ =>
+      assertEquals(sizes.now().head, Map(key -> 1, otherKey -> 1), "the latest answers arrive at once")
+      assertEquals(sizes.now().map(_(key)), List(1, 201, 401, 451), "the others in chunks")
+      assertEquals(local(control).events.values, (older :+ latest).toSet)
+      assertEquals(destination.reads.now().size, 1, "nothing is loaded again")
+    }
+  }
+
   test("a store that keeps only its selection is told to remove what it holds beyond it; a server keeps everything") {
     val browser = new Destination(local = true)
     val server = new Destination

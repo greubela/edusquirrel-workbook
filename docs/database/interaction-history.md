@@ -77,7 +77,9 @@ events fail explicitly.
   known only by `metadataOnly`, and new cursors; the destination decides how much content it sends. Content of events
   that are only reported is then asked for with `Details`, once, from the first destination in configuration order
   that reports them; a destination that fails leaves them to the next. Events the local history discarded (cleaned
-  TEMPORARY or default answers) are not asked for again. Read failures do not suppress healthy writes. A replaced
+  TEMPORARY or default answers) are not asked for again. A read's latest answers with their feedback are merged at
+  once, so that the page shows them; its other events follow in later tasks (`NextTask`), 200 at a time. Events not yet
+  merged are not held locally, so no write removes them. Read failures do not suppress healthy writes. A replaced
   binding runs its pending stores before its final flush.
 - The sync icon commits the current answer as MAJOR, stores, flushes and reads. It shows synchronized once the latest
   answer and all its feedback (pending included) are held; under `SYNC_MAJOR` a TEMPORARY latest answer stays
