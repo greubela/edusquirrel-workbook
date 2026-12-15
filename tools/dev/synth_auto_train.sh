@@ -32,6 +32,6 @@ if [[ -f "$HOME/.sdkman/bin/sdkman-init.sh" ]]; then
 	set -u
 fi
 
-sbt -batch -Dsbt.supershell=false -no-colors "testOnly interactionPlugins.blockEnvironment.feedback.ml.SyntheticMlDatasetGeneratorSpec"
+sbt --server -batch -Dsbt.supershell=false -no-colors "testOnly interactionPlugins.blockEnvironment.feedback.ml.SyntheticMlDatasetGeneratorSpec"
 
 echo "OK: generated logs and trained model (if endpoints enabled)"
