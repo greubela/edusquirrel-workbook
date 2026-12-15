@@ -38,18 +38,29 @@ remote client, which attaches the signed token, fails them locally without a val
 
 ### Strategies
 
-`EventSyncStrategy` selects transmissions, never retention or pruning:
+A destination's `EventSyncStrategy` follows from its kind (`SyncInformation.strategy`), not from configuration:
 
-| Strategy | Sends | Default for |
+| Destination | Strategy | Keeps |
 | --- | --- | --- |
-| `SYNC_EVERYTHING` | all missing events, TEMPORARY included | |
-| `SYNC_MAJOR` | major answers plus the latest non-TEMPORARY answer, with all their feedback | both backend layouts |
-| `SYNC_LAST` | the latest answer with all its feedback | local IndexedDB |
+| backend layouts | `SYNC_SETTLED`: every non-TEMPORARY answer with its feedback | everything it was sent |
+| browser IndexedDB, `KEEP_ALL` (default) | `SYNC_EVERYTHING`: all events, TEMPORARY included | the whole history |
+| browser IndexedDB, `KEEP_LAST` | `SYNC_LAST`: the latest answer with all its feedback | only that; older events are lost locally at once |
+| browser localStorage | `SYNC_LAST` | only the latest answer |
 
-Other importance strategies filter individual events; latest/count strategies keep timestamp ties and `Since`
-includes its boundary. Stores union events and apply `cleanedHistory()`; IndexedDB merges in one read-write
-transaction. Malformed local records are excluded individually; malformed backend requests or stored events fail
-explicitly.
+A TEMPORARY answer reaches a server only once a later answer or the sync icon commits it. Not keeping any answers
+locally means configuring no browser destination. A store that keeps only its selection
+(`RemoteHistoryReaderWriter.keepsOnlySelection`) is told, with each write, to remove the events it is known to hold
+that the local history discarded or no longer selects; events the local history never held are left alone. Servers are
+never asked to remove anything automatically; `delete-history-events-request` deletes events by ID on request.
+
+The browser's IndexedDB store
+([`LocalIndexedDbEventStore`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/syncDestination/LocalIndexedDbEventStore.scala),
+`EvaDidInteractionDB` version 2, store `events`) holds one record per event (context, event ID, format, event JSON), so
+a write adds or deletes only the events it names, in one transaction. Opening it imports the per-context records of
+the earlier store `variableHistoryStore` event by event (their JSON is unchanged) and deletes that store; unreadable
+records are dropped with a warning. Stores keep one format per context and reject different content under a stored
+ID, like the backend layouts. Malformed local records are excluded individually; malformed backend requests or stored
+events fail explicitly.
 
 ### Known events, reads and cost
 
@@ -71,10 +82,10 @@ explicitly.
 - The sync icon commits the current answer as MAJOR, stores, flushes and reads. It shows synchronized once the latest
   answer and all its feedback (pending included) are held; under `SYNC_MAJOR` a TEMPORARY latest answer stays
   unsynchronized until committed.
-- A long history costs once, when read: an envelope decodes once (`InteractionHistoryJson.toTyped`) and keeps its
-  events' JSON for merged or selected envelopes, which render only new events. Local records are kept by text
-  (`SyncDestinationHistoryHandler.fromBasic`); a record read in the deployed GdP schema is rewritten in the current
-  format by its first store. `cleanedHistory()` and `mergeWith` return the history itself when unchanged.
+- An envelope decodes once (`InteractionHistoryJson.toTyped`) and keeps its events' JSON for merged or selected
+  envelopes, which render only new events; the IndexedDB store writes only new events. A localStorage record
+  (`SyncDestinationHistoryHandler.fromBasic`) read in the deployed GdP schema is rewritten in the current format by its
+  first store. `cleanedHistory()` and `mergeWith` return the history itself when unchanged.
 
 ## Storage layouts
 

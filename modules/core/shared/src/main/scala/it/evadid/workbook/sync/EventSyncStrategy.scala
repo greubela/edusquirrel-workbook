@@ -70,6 +70,15 @@ object EventSyncStrategy {
     }
   }
 
+  /** Send every answer that is not TEMPORARY with all its feedback lifecycle events: what servers receive. A TEMPORARY
+    * answer is not sent until a later answer or an explicit sync commits it.
+    */
+  @upickle.implicits.key("SYNC_SETTLED")
+  case object SYNC_SETTLED extends EventSyncStrategy {
+    override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference): Set[InteractionEvent[F]] =
+      events.filter(withAnswerOf(answers(events).filter(_.updateImportance != UpdateImportance.TEMPORARY), stateOf))
+  }
+
   /** Send the latest answer of any importance with all its feedback lifecycle events, e.g. for local storage. */
   @upickle.implicits.key("SYNC_LAST")
   case object SYNC_LAST extends EventSyncStrategy {

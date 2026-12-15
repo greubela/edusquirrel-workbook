@@ -64,6 +64,12 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   def metadata: Seq[EventMetadata] = toTyped.events.values.toSeq.map(EventMetadata.of)
 
   def serialized: String = JsonText.write(this)
+
+  /** Each event's JSON text by ID, as a store that keeps one record per event saves it ([[ofEvents]]). */
+  def eventTexts: Seq[(EventId, String)] = writtenEvents match {
+    case written if written.nonEmpty => written.toSeq.map((id, event) => id -> event.text)
+    case _ => InteractionFormat.codecsFor(format).eventsOf(historyJson).map((id, event) => id -> JsonText.render(event))
+  }
 }
 
 object InteractionHistoryJson {
@@ -107,6 +113,15 @@ object InteractionHistoryJson {
   /** An envelope for a history read as text, e.g. from a database column; malformed JSON fails here. */
   def apply(format: InteractionFormat, historyJson: String): InteractionHistoryJson =
     ParsingContext(s"interaction history (${format.name})", historyJson)(InteractionHistoryJson(format, JsonText.parse(historyJson)))
+
+  /** The history of the events saved as `texts` ([[eventTexts]]), validated like a stored record; an event that
+    * cannot be read fails here.
+    */
+  def ofEvents(format: InteractionFormat, texts: Iterable[String]): InteractionHistoryJson = {
+    val decoded = InteractionHistoryJson(format, InteractionFormat.codecsFor(format).historyOf(texts.map(JsonText.parse)))
+    decoded.toTyped
+    decoded
+  }
 
   def deserialize(value: String): InteractionHistoryJson = ParsingContext("interaction history envelope", value) {
     val decoded = JsonText.read[InteractionHistoryJson](value)

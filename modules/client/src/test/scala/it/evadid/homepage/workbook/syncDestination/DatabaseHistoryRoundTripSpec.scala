@@ -47,9 +47,8 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       AnswerChangedEvent[programming.type](ProgrammingState.fromRaw("forward(1)", Python), at.plusSeconds(5), UpdateImportance.MINOR))))
 
   private def destination[F <: InteractionFormat](format: F, history: SyncDestinationHistoryHandler,
-      definition: SyncDestinationBasedOnHistoryDatabase, context: UsageContext = usage,
-      strategy: EventSyncStrategy = EventSyncStrategy.SYNC_EVERYTHING) =
-    FormattedSyncDestination(SyncInformationWithContext(SyncInformation(definition, strategy), context, _ => history), format)
+      definition: SyncDestinationBasedOnHistoryDatabase, context: UsageContext = usage) =
+    FormattedSyncDestination(SyncInformationWithContext(SyncInformation(definition), context, _ => history), format)
 
   private def cache[F <: InteractionFormat](target: FormattedSyncDestination[F], strategy: EventSyncStrategy = EventSyncStrategy.SYNC_EVERYTHING) =
     RemoteHistoryCache[SyncContext, F, FormattedSyncDestination[F]](target.format, logger, Seq(target -> strategy))
@@ -83,7 +82,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       val answers = textHistory("first" -> 1, "second" -> 2)
       history.storeHistories(Map(
         answerKey -> InteractionHistoryJson.fromHistory(text, answers),
-        programKey -> InteractionHistoryJson.fromHistory(programming, programmingHistory))).flatMap { _ =>
+        programKey -> InteractionHistoryJson.fromHistory(programming, programmingHistory)), Map.empty).flatMap { _ =>
         assertEquals(database.commands.now(), Vector("bulkStore"), "one request per batch")
         everything(history, answerKey, programKey).map { restored =>
           assertEquals(restored(answerKey).typedAs(text), answers)
@@ -120,7 +119,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
         AnswerChangedEvent[text.type](value, at.plusSeconds(second), importance)
       val local = InteractionHistory(text, InteractionEvents(Set(answer("draft", 1, UpdateImportance.MINOR),
         answer("submitted", 2, UpdateImportance.MAJOR), answer("typing", 3, UpdateImportance.TEMPORARY))))
-      val target = destination(text, handler(database, definition), definition, strategy = strategy)
+      val target = destination(text, handler(database, definition), definition)
       val session = cache(target, strategy)
       for {
         _ <- session.requestStore(target, Map(key -> local))
@@ -141,7 +140,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
       def keys(context: UsageContext) = everything(history, Seq("a", "b").map(context.toSyncContext)*).map(_.keySet.map(_.keyForSerialisation))
       for {
         _ <- history.storeHistories(Map(usage.toSyncContext("a") -> json("a"), usage.toSyncContext("b") -> json("b"),
-          nextWorkbook.toSyncContext("a") -> json("next"), other.toSyncContext("a") -> json("other")))
+          nextWorkbook.toSyncContext("a") -> json("next"), other.toSyncContext("a") -> json("other")), Map.empty)
         _ <- history.clearValue(usage.toSyncContext("a"))
         afterClear <- keys(usage)
         _ = assertEquals(afterClear, Set("b"))

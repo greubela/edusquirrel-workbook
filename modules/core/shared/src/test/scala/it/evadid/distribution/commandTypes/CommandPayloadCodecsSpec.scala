@@ -77,9 +77,14 @@ class CommandPayloadCodecsSpec extends FunSuite {
     import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
     val defaults = UserConfig.defaultSyncDestinations(isLocalAccount = false)
     assertEquals(defaults.size, 3)
-    assertEquals(defaults.map(info => info.syncDestination -> info.syncStrategy).toSet,
-      Set[(it.evadid.workbook.sync.destination.SyncDestinationDefinition, it.evadid.workbook.sync.EventSyncStrategy)](defaultBrowserHistory -> SYNC_LAST, defaultDatabase -> SYNC_MAJOR, defaultBlobDatabase -> SYNC_MAJOR))
-    assertEquals(UserConfig.defaultSyncDestinations(isLocalAccount = true), Seq(SyncInformation(defaultBrowserHistory, SYNC_LAST)))
+    assertEquals(defaults.map(info => info.syncDestination -> info.strategy).toSet,
+      Set[(it.evadid.workbook.sync.destination.SyncDestinationDefinition, it.evadid.workbook.sync.EventSyncStrategy)](defaultBrowserHistory -> SYNC_EVERYTHING, defaultDatabase -> SYNC_SETTLED, defaultBlobDatabase -> SYNC_SETTLED))
+    assertEquals(SyncInformation(LocalIndexedDbSyncDefinition(LocalRetention.KEEP_LAST)).strategy, SYNC_LAST)
+    // Configurations saved before the strategy followed from the destination stay readable; the old fields are ignored.
+    assertEquals(upickle.default.read[SyncInformation]("""{"syncDestination": {"$type": "LocalIndexedDbSyncDefinition",
+      "dbName": "EvaDidInteractionDB", "storeName": "variableHistoryStore", "dbVersion": 1}, "syncStrategy": "SYNC_LAST"}"""),
+      SyncInformation(defaultBrowserHistory))
+    assertEquals(UserConfig.defaultSyncDestinations(isLocalAccount = true), Seq(SyncInformation(defaultBrowserHistory)))
     assertEquals(UserConfig.defaults(isLocalAccount = true).isOnlineAccount, false)
     val online = UserConfig.defaults(isLocalAccount = false)
     assertEquals(online.isOnlineAccount, true)

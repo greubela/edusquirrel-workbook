@@ -47,18 +47,15 @@ before(async () => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function(value,...args) {
       const request = put.call(this,value,...args);
-      if (this.name === 'variableHistoryStore' &&
-          JSON.parse(value.id).keyForSerialisation === 'turtle-recreate-1_history') {
-        const saved = value.value;
+      // The browser stores one record per event; only those of this answer are collected.
+      if (this.name === 'events' && JSON.parse(value.context).keyForSerialisation === 'turtle-recreate-1_history') {
+        const saved = value.event;
         this.transaction.addEventListener('complete', () => snapHistoryWrites.push(saved));
       }
       return request;
     };
-    window.snapAnswerEvents = () => {
-      const saved = snapHistoryWrites.at(-1);
-      return saved ? JSON.parse(saved).historyJson.events.values
-        .filter(event => event.$type === 'AnswerChangedEvent') : [];
-    };
+    window.snapAnswerEvents = () => snapHistoryWrites.map(saved => JSON.parse(saved))
+      .filter(event => event.$type === 'AnswerChangedEvent');
     window.snapHasForward = (event, value) => {
       function containsForward(node) {
         if (!node || typeof node !== 'object') return false;
@@ -216,7 +213,7 @@ test('a pending Snap! input is saved once committed, and the language changes be
   assert.deepEqual(await page.evaluate(() => snapAnswerEvents().filter(event => !answersBeforeLanguage.includes(event.eventId))
     .filter(event => !snapHasForward(event, 42)).length), 0,
   'language-only refresh creates no answer history');
-  const persisted = await page.evaluate(() => snapHistoryWrites.at(-1));
+  const persisted = await page.evaluate(() => JSON.stringify(snapAnswerEvents().filter(event => snapHasForward(event, 42)).at(-1)));
   assert(persisted.includes('SnapStructured'), 'native edits persist a typed model');
   assert(!persisted.includes('data:image/png;base64,'), 'generated previews are absent from database history');
 });

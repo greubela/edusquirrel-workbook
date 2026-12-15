@@ -5,7 +5,7 @@ import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
-import it.evadid.homepage.workbook.syncDestination.{DatabaseSyncViaBackendServerHandler, LocalIndexedDbStorageSyncHandler, LocalStorageSyncHandler}
+import it.evadid.homepage.workbook.syncDestination.{DatabaseSyncViaBackendServerHandler, LocalIndexedDbEventStore, LocalStorageSyncHandler}
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{LocalIndexedDbSyncDefinition, LocalStorageSyncDefinition, SyncDestinationBasedOnHistoryDatabase}
 import it.evadid.workbook.sync.destination.{SyncDestinationDefinition, SyncDestinationHistoryHandler}
 import it.evadid.workbook.sync.{SyncInformationWithContext, UsageContext}
@@ -60,7 +60,7 @@ case class HomepageInfo(
       val database = userInfo.flatMap(_.credentials.databaseConfig).getOrElse(db.databaseConfig)
       val handler = DatabaseSyncViaBackendServerHandler(fullInfo.loggerSystemInfo.syncControlLogger, db, backend, database)
       if db.buffered then handler.toBuffered else handler
-    case li: LocalIndexedDbSyncDefinition => LocalIndexedDbStorageSyncHandler(li).withSyncLogger(fullInfo.loggerSystemInfo.syncControlLogger).forHistory()
+    case li: LocalIndexedDbSyncDefinition => LocalIndexedDbEventStore(li, fullInfo.loggerSystemInfo.syncControlLogger)
     case ls: LocalStorageSyncDefinition => LocalStorageSyncHandler(ls).withSyncLogger(fullInfo.loggerSystemInfo.syncControlLogger).forHistory()
   }
 

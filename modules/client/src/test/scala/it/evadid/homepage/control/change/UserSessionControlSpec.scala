@@ -326,7 +326,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       val context = UsageContext("edusquirrel", workbook.workbookId, local.user.personId)
       def put(name: String, record: String => js.Any): Unit = {
         val key = SyncContext.serializer.serialize(context.toSyncContext(interactions.find(_.elementId == name).get.keyForSerialization))
-        db.put(defaultBrowserHistory.dbName, defaultBrowserHistory.storeName, key, record(key))
+        db.put("EvaDidInteractionDB", "variableHistoryStore", key, record(key))
       }
       put("restored", key => js.Dynamic.literal(id = key, value = InteractionHistoryJson.fromHistory(TextInteractionFormat, saved).serialized))
       put("noValue", key => js.Dynamic.literal(id = key))
@@ -346,7 +346,7 @@ class UserSessionControlSpec extends EditorDomSuite {
         assertEquals(info.current.userInfo.map(_.user), Some(local.user))
         assertEquals(info.interactions.currentValue(interactions.head), "saved answer")
         interactions.tail.foreach(interaction => assertEquals(info.interactions.currentValue(interaction), interaction.defaultValue, interaction.elementId))
-        assert(recovered(loggers.sync, "Ignored an unreadable IndexedDB record"), loggers.sync.getOut())
+        assert(recovered(loggers.sync, "Dropped an unreadable history of the previous browser store"), loggers.sync.getOut())
         assert(loggers.sync.getOut().contains("Recovered from exception by: Discarded"), loggers.sync.getOut())
         assertEquals(loggers.sync.getErr() + loggers.content.getErr(), "", "nothing is reported as an error")
       }
@@ -407,7 +407,7 @@ class UserSessionControlSpec extends EditorDomSuite {
         it.evadid.workbook.session.WorkbookConfig(Some(section)), Map.empty)), None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
       assertEquals(choice.keyForSerialization, "auto-id-5_history")
       val key = SyncContext.serializer.serialize(UsageContext("edusquirrel", workbook.workbookId, local.user.personId).toSyncContext(choice.keyForSerialization))
-      db.put(defaultBrowserHistory.dbName, defaultBrowserHistory.storeName, key,
+      db.put("EvaDidInteractionDB", "variableHistoryStore", key,
         js.Dynamic.literal(id = key, value = InteractionHistoryJson.fromHistory(TextInteractionFormat, text).serialized))
       val close = mount(WorkbookContentChoiceInteractionRenderer.renderAppElement(info, choice).getDomElement())
       val owner = new com.raquo.airstream.ownership.ManualOwner

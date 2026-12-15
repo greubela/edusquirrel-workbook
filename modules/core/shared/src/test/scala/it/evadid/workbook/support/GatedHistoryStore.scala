@@ -54,7 +54,7 @@ final class GatedHistoryStore(val context: UsageContext) extends SyncDestination
 
   /** A connection that sends every event to this store. */
   def connection(execution: ExecutionContextInformation = ExecutionContextInformation.default): SyncConnection = {
-    val information = SyncInformation(SyncDestinationDefinition.defaultBrowserHistory, EventSyncStrategy.SYNC_EVERYTHING)
+    val information = SyncInformation(SyncDestinationDefinition.defaultBrowserHistory)
     SyncConnection(Seq(information.forContext(context, _ => forHistory())), execution, syncLogger)
   }
 

@@ -67,9 +67,14 @@ trait RemoteHistoryDataReader[K, F <: InteractionFormat] {
   def flush(logger: SyncLogger, forceFlush: Boolean): Unit = ()
 }
 
-/** Data writer for event-based history. A result names the sent events stored once the write has committed. */
+/** Data writer for event-based history. A result names the sent events stored and the events removed once the write
+  * has committed.
+  */
 trait RemoteHistoryDataWriter[K, F <: InteractionFormat] {
-  def writeAll(logger: SyncLogger, values: Map[K, InteractionHistory[F]]): Future[SyncSuccess[EventId]]
+  /** Stores `values` and removes the events of `removed`, which only a destination that keeps only what it is sent
+    * ([[RemoteHistoryReaderWriter.keepsOnlySelection]]) is asked for.
+    */
+  def writeAll(logger: SyncLogger, values: Map[K, InteractionHistory[F]], removed: Map[K, Set[EventId]]): Future[SyncSuccess[EventId]]
 
   def flush(logger: SyncLogger, forceFlush: Boolean): Unit = ()
 }
@@ -78,4 +83,9 @@ trait RemoteHistoryDataWriter[K, F <: InteractionFormat] {
 trait RemoteHistoryReaderWriter[K, F <: InteractionFormat] {
   def reader: RemoteHistoryDataReader[K, F]
   def writer: RemoteHistoryDataWriter[K, F]
+
+  /** Whether the destination keeps only its strategy's selection of the local history (a local store), so that
+    * events it holds beyond it are removed; a server keeps everything it was sent.
+    */
+  def keepsOnlySelection: Boolean = false
 }

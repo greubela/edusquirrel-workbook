@@ -38,15 +38,19 @@ case class DatabaseSyncViaBackendServerHandler(pSyncLogger: SyncLogger, definiti
   override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = clearValues(context, None)
 
 
-  override def storeHistory(context: SyncContext, history: InteractionHistoryJson)(using ExecutionContext): Future[SyncSuccess[EventId]] =
-    storeHistories(Map(context -> history))
-
-  override def storeHistories(values: Map[SyncContext, InteractionHistoryJson])(using ExecutionContext): Future[SyncSuccess[EventId]] = {
-    if values.isEmpty then Future.successful(SyncSuccess.emptyNow()) else {
+  /** Removals are sent as a deletion by ID ([[SQLCommands.deleteHistoryEventsCommand]]); the synchronization never
+    * asks a server for one, since servers keep everything they were sent.
+    */
+  override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
+      (using ExecutionContext): Future[SyncSuccess[EventId]] = {
+    val stored = if values.isEmpty then Future.successful(SyncSuccess.emptyNow[EventId]()) else {
       val entries = values.toSeq
       val request = SQLCommands.BulkStoreToDbRequest(entries.map(_._1), entries.map(_._2), databaseConfig, definition.format)
       SQLCommands.bulkStoreToDbCommand.sendCommandTo(backend, request).map(_.result)
     }
+    val toRemove = removed.filter(_._2.nonEmpty)
+    if toRemove.isEmpty then stored else stored.flatMap(success => SQLCommands.deleteHistoryEventsCommand.sendCommandTo(backend,
+      SQLCommands.DeleteHistoryEventsRequest(toRemove, databaseConfig, definition.format)).map(deleted => success.combine(deleted.result)))
   }
 
   override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)

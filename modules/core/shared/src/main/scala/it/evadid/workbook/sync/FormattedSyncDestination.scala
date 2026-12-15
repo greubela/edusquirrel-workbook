@@ -17,6 +17,8 @@ case class FormattedSyncDestination[F <: InteractionFormat](information: SyncInf
   private given ExecutionContext = ExecutionContext.global
   private val handler = information.handler
 
+  override def keepsOnlySelection: Boolean = information.syncInformation.keepsOnlySelection
+
   val reader: RemoteHistoryDataReader[SyncContext, F] = new RemoteHistoryDataReader[SyncContext, F] {
     def fetch(logger: SyncLogger, request: HistoryRequest[SyncContext], strategy: EventSyncStrategy): Future[HistoryResponse[SyncContext, F]] =
       if request.keys.isEmpty then Future.successful(HistoryResponse.empty) else
@@ -41,10 +43,11 @@ case class FormattedSyncDestination[F <: InteractionFormat](information: SyncInf
 
   val writer: RemoteHistoryDataWriter[SyncContext, F] = new RemoteHistoryDataWriter[SyncContext, F] {
     /** A history that cannot be encoded is reported and left out; its events stay unconfirmed. */
-    def writeAll(logger: SyncLogger, values: Map[SyncContext, InteractionHistory[F]]): Future[SyncSuccess[EventId]] =
+    def writeAll(logger: SyncLogger, values: Map[SyncContext, InteractionHistory[F]], removed: Map[SyncContext, Set[EventId]])
+        : Future[SyncSuccess[EventId]] =
       handler.storeHistories(values.flatMap((key, history) => scala.util.Try(InteractionHistoryJson.fromHistory(format, history)).fold(
         error => { logger.logExceptionWarn(s"Left out the history of ${key.keyForSerialisation} that cannot be encoded", error); None },
-        encoded => Some(key -> encoded))))
+        encoded => Some(key -> encoded))), removed)
     override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = handler.flush(forceFlush)
   }
 }

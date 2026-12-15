@@ -156,6 +156,9 @@ object InteractionFormat {
     def eventsOf(history: ujson.Value): Seq[(EventId, ujson.Value)] =
       history("events")("values").arr.toSeq.map(event => EventId(event("eventId").str) -> event)
 
+    /** The JSON of a history of the events written as `events`, the inverse of [[eventsOf]]. */
+    def historyOf(events: Iterable[ujson.Value]): ujson.Value = ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(events)))
+
     val stateSerializer: Serializer[State[F]] = Serializer.fromUpickleJson
     val gradingInfoSerializer: Serializer[Grading[F]] = Serializer.fromUpickleJson
     val scaffoldingInfoSerializer: Serializer[Scaffolding[F]] = Serializer.fromUpickleJson

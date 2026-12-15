@@ -1,0 +1,114 @@
+package it.evadid.homepage.workbook.syncDestination
+
+import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest, RemoteHistoryCache}
+import it.evadid.homepage.control.RecordingLoggers.recovered
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.util.logging.BasicLogger
+import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInteractionFormat}
+import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId, InteractionEvent, InteractionEvents}
+import it.evadid.workbook.sync.*
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{LocalIndexedDbSyncDefinition, LocalRetention}
+import it.evadid.workbook.sync.model.InteractionHistoryJson
+
+import java.time.Instant
+import scala.concurrent.{ExecutionContext, Future}
+import scala.scalajs.js
+
+/** The browser's answer store keeps one record per event: it stores and removes the events it is told, keeps a
+  * context's format and its events unchanged, and takes over the histories of the store of earlier versions.
+  */
+class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
+  private given ExecutionContext = ExecutionContext.global
+  private val at = Instant.parse("2026-03-01T09:00:00Z")
+  private val usage = UsageContext("program", "workbook", "student")
+  private val text = TextInteractionFormat
+  private def answer(value: String, second: Int, importance: UpdateImportance = UpdateImportance.MAJOR): InteractionEvent[text.type] =
+    AnswerChangedEvent[text.type](value, at.plusSeconds(second), importance, EventId(new java.util.UUID(0L, s"$value/$second".hashCode.toLong).toString))
+  private def history(events: InteractionEvent[text.type]*): InteractionHistory[text.type] = InteractionHistory(text, InteractionEvents(events.toSet))
+  private def json(events: InteractionEvent[text.type]*): InteractionHistoryJson = InteractionHistoryJson.fromHistory(text, history(events*))
+
+  /** Every stored event of `keys`, by context. */
+  private def stored(store: LocalIndexedDbEventStore, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
+    store.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), Map.empty), EventSyncStrategy.SYNC_EVERYTHING)
+      .map(answer => answer.full.filter(_._2.eventIds.nonEmpty))
+
+  private def values(history: InteractionHistoryJson): Seq[String] =
+    history.typedAs(text).answerEvents.toSeq.sortBy(_.timestamp).map(_.newState)
+
+  test("the store takes over the readable histories of the previous store, then adds, keeps and removes single events") {
+    InMemoryIndexedDb.installedDuring { db =>
+      val logger = BasicLogger()
+      val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(logger))
+      val key = usage.toSyncContext("answer")
+      val checkbox = usage.toSyncContext("checkbox")
+      def previous(name: String, record: String => js.Any): Unit = {
+        val id = SyncContext.serializer.serialize(usage.toSyncContext(name))
+        db.put("EvaDidInteractionDB", "variableHistoryStore", id, record(id))
+      }
+      previous("answer", id => js.Dynamic.literal(id = id, value = json(answer("a", 1), answer("b", 2)).serialized))
+      previous("checkbox", id => js.Dynamic.literal(id = id, value = InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat,
+        InteractionHistory.empty(LabeledCheckboxInteractionFormat).addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, at,
+          UpdateImportance.MAJOR))).serialized))
+      previous("broken", id => js.Dynamic.literal(id = id, value = "{not json"))
+      previous("noValue", id => js.Dynamic.literal(id = id))
+      val conflicting = AnswerChangedEvent[text.type]("other contents", at.plusSeconds(2), UpdateImportance.MAJOR, answer("b", 2).eventId)
+      for {
+        imported <- stored(store, key, checkbox, usage.toSyncContext("broken"))
+        _ = assertEquals(db.records("EvaDidInteractionDB", "variableHistoryStore"), Map.empty, "the previous store is gone")
+        _ = assertEquals(db.records("EvaDidInteractionDB", "events").size, 3, "one record per event")
+        _ = assert(recovered(logger, "Dropped an unreadable history of the previous browser store"), logger.getOut())
+        added <- store.storeHistories(Map(key -> json(answer("b", 2), answer("c", 3))), Map.empty)
+        removed <- store.storeHistories(Map.empty, Map(key -> Set(answer("a", 1).eventId, answer("unknown", 9).eventId)))
+        // Events of another format, or that an ID names differently, are ignored; the stored ones stay.
+        otherFormat <- store.storeHistories(Map(checkbox -> json(answer("x", 4))), Map.empty)
+        conflict <- store.storeHistories(Map(key -> InteractionHistoryJson.fromHistory(text, history(conflicting, answer("d", 4)))), Map.empty)
+        _ <- store.clearValues(usage.copy(userId = "other"))
+        after <- stored(store, key, checkbox)
+      } yield {
+        assertEquals(values(imported(key)), Seq("a", "b"))
+        assertEquals(imported(checkbox).format, LabeledCheckboxInteractionFormat)
+        assertEquals(imported.keySet, Set(key, checkbox), "an unreadable history is dropped alone")
+        assertEquals((added.elementsAdded, added.elementsUnchanged), (Set(answer("c", 3).eventId), Set(answer("b", 2).eventId)))
+        assertEquals(removed.elementsRemoved, Set(answer("a", 1).eventId))
+        assertEquals((otherFormat.elementsStored, conflict.elementsStored), (Set.empty, Set.empty))
+        assert(recovered(logger, "Ignored the history of checkbox to store"), logger.getOut())
+        assert(recovered(logger, "Kept the stored history of answer: it conflicts with the events to store"), logger.getOut())
+        assertEquals(values(after(key)), Seq("b", "c"))
+        assertEquals(after(checkbox).format, LabeledCheckboxInteractionFormat)
+      }
+    }
+  }
+
+  test("a browser store keeping the latest answer drops older ones; keeping everything holds the whole history") {
+    InMemoryIndexedDb.installedDuring { _ =>
+      val logger = SyncLogger(BasicLogger())
+      def session(retention: LocalRetention) = {
+        val definition = LocalIndexedDbSyncDefinition(retention)
+        val information = SyncInformation(definition)
+        val target = FormattedSyncDestination(SyncInformationWithContext(information, usage, _ => LocalIndexedDbEventStore(definition, logger)), text)
+        target -> RemoteHistoryCache[SyncContext, text.type, FormattedSyncDestination[text.type]](text, logger, Seq(target -> information.strategy))
+      }
+      def edit(retention: LocalRetention, events: InteractionEvent[text.type]*): Future[Seq[String]] = {
+        val key = usage.toSyncContext(retention.toString)
+        val (target, cache) = session(retention)
+        cache.refresh(Set(key), Instant.MAX)
+          .flatMap(_ => cache.requestStore(target, Map(key -> history(events*))))
+          .flatMap(_ => stored(LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger), key))
+          .map(found => found.get(key).fold(Seq.empty)(values))
+      }
+      for {
+        everything <- edit(LocalRetention.KEEP_ALL, answer("a", 1), answer("b", 2, UpdateImportance.MINOR))
+        more <- edit(LocalRetention.KEEP_ALL, answer("c", 3))
+        first <- edit(LocalRetention.KEEP_LAST, answer("a", 1), answer("b", 2, UpdateImportance.MINOR))
+        latest <- edit(LocalRetention.KEEP_LAST, answer("c", 3))
+      } yield {
+        assertEquals(everything, Seq("a", "b"))
+        assertEquals(more, Seq("a", "b", "c"))
+        assertEquals((first, latest), (Seq("b"), Seq("c")), "the older answers are removed at once")
+      }
+    }
+  }
+}

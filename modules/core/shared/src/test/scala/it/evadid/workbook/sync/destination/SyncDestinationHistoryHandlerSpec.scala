@@ -169,17 +169,18 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
       def clearValue(context: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
       def clearValues(context: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
       def clearAllHistories(context: UsageContext)(using ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
-      def storeHistory(syncContext: SyncContext, history: InteractionHistoryJson)(using ExecutionContext) =
-        if syncContext == failing then throw IllegalStateException("quota exceeded")
-        else Future.successful(SyncSuccess.immutable(history.eventIds, Set.empty, history.eventIds))
+      def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[it.evadid.workbook.history.events.EventId]])(using ExecutionContext) =
+        SyncDestinationHistoryHandler.eachKey(histories.keys, syncLogger)(key =>
+          if key == failing then throw IllegalStateException("quota exceeded")
+          else Future.successful(SyncSuccess.immutable(histories(key).eventIds, Set.empty, histories(key).eventIds)))
       def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext) =
         Future.successful(HistoryInformation.empty)
     }
     val saved = InteractionHistoryJson.deserialize(history)
-    handler.storeHistories(Map(key -> saved, failing -> saved)).flatMap { stored =>
+    handler.storeHistories(Map(key -> saved, failing -> saved), Map.empty).flatMap { stored =>
       assertEquals(stored.elementsStored, saved.eventIds)
       assert(logger.getOut().contains("Recovered from exception by: Could not store the history of failing; the others were stored"), logger.getOut())
-      handler.storeHistories(Map(failing -> saved)).failed
+      handler.storeHistories(Map(failing -> saved), Map.empty).failed
     }.map(error => assertEquals(error.getMessage, "quota exceeded"))
   }
 

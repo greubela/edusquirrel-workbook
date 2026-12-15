@@ -98,8 +98,7 @@ class UserAccountMysqlSpec extends FunSuite {
       databaseConfig = Some(DatabaseConfigWithCredentials("mysql", "fixture.invalid", "3306", "history", "owner", "ephemeral-db-secret")))
     val destination = it.evadid.workbook.sync.destination.SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase(
       credentials.databaseConfig.get, it.evadid.sql.DatabaseHistoryFormat.RelationalFormat, buffered = false)
-    val settings = UserConfig(List(it.evadid.workbook.sync.SyncInformation(destination,
-      it.evadid.workbook.sync.EventSyncStrategy.SYNC_MAJOR)), isOnlineAccount = true)
+    val settings = UserConfig(List(it.evadid.workbook.sync.SyncInformation(destination)), isOnlineAccount = true)
     val info = AllUserInfo(alice, credentials, settings)
     assert(await(accounts.handleCreateAccountCommand(CreateAccountRequest(info), logger)).accountCreated)
     assert(await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(info), logger)).accountChanged)

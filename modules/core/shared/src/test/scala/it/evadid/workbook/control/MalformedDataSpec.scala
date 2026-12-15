@@ -260,10 +260,9 @@ class MalformedDataSpec extends FunSuite {
     def clearValue(key: SyncContext)(implicit ec: ExecutionContext) = underlying.clearValue(key)
     def clearValues(usage: UsageContext)(implicit ec: ExecutionContext) = underlying.clearValues(usage)
     def clearAllHistories(usage: UsageContext)(using ExecutionContext) = underlying.clearAllHistories(usage)
-    def storeHistory(key: SyncContext, history: InteractionHistoryJson)(using ExecutionContext): Future[SyncSuccess[EventId]] =
-      write.now().fold(underlying.storeHistory(key, history))(_())
-    override def storeHistories(histories: Map[SyncContext, InteractionHistoryJson])(using ExecutionContext): Future[SyncSuccess[EventId]] =
-      write.now().fold(underlying.storeHistories(histories))(_())
+    def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
+        (using ExecutionContext): Future[SyncSuccess[EventId]] =
+      write.now().fold(underlying.storeHistories(histories, removed))(_())
     def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext): Future[HistoryInformation] =
       read.now().fold(underlying.readHistoryInformation(request, strategy))(_())
     override def flush(forceFlush: Boolean): Unit = {
@@ -281,7 +280,7 @@ class MalformedDataSpec extends FunSuite {
       interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController = {
     val controller = new InteractionController(State(InteractionInfo.empty(context)), _ => ())
     controller.bind(InteractionScope(context, interactions, SyncConnection(destinations.map(handler =>
-      SyncInformation(handler.definition, EventSyncStrategy.SYNC_EVERYTHING).forContext(context, _ => handler)),
+      SyncInformation(handler.definition).forContext(context, _ => handler)),
       ExecutionContextInformation.default, logger)))
     controller
   }

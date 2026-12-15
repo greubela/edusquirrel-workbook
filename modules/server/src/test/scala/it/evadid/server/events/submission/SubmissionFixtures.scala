@@ -68,8 +68,7 @@ object SubmissionFixtures {
     context(workbook.workbookId, untouched.keyForSerialization) -> untouchedHistory,
     context("another-workbook", essay.keyForSerialization) -> quizHistory),
     student.copy(mail = mail),
-    Some(UserConfig(Seq(SyncInformation(SyncDestinationBasedOnHistoryDatabase(credentials, DatabaseHistoryFormat.BlobFormat, buffered = false),
-      EventSyncStrategy.SYNC_MAJOR)), isOnlineAccount = true)),
+    Some(UserConfig(Seq(SyncInformation(SyncDestinationBasedOnHistoryDatabase(credentials, DatabaseHistoryFormat.BlobFormat, buffered = false))), isOnlineAccount = true)),
     AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
 
   /** The same session with an unreadable stored history for the essay. */

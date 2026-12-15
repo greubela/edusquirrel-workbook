@@ -33,7 +33,7 @@ class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
   private def destination[F <: InteractionFormat](format: F, context: UsageContext = usage) = {
     // Built inside a test, after the DOM suite has installed `window`.
     val handler = LocalStorageSyncHandler(definition).withSyncLogger(logger).forHistory()
-    FormattedSyncDestination(SyncInformationWithContext(SyncInformation(definition, EventSyncStrategy.SYNC_EVERYTHING), context, _ => handler), format)
+    FormattedSyncDestination(SyncInformationWithContext(SyncInformation(definition), context, _ => handler), format)
   }
 
   private def cache[F <: InteractionFormat](target: FormattedSyncDestination[F]) =

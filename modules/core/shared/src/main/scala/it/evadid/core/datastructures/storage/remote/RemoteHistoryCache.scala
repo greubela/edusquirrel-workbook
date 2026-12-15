@@ -198,23 +198,33 @@ final class RemoteHistoryCache[K, F <: InteractionFormat, RW <: RemoteHistoryRea
     Future.traverse(destinations)(send(_, local, forceFlush)).map(_ => ())
   }
 
-  /** Writes the strategy's selection of `histories` minus what `cache` is known to hold. */
+  /** Writes the strategy's selection of `histories` minus what `cache` is known to hold. A destination that keeps only
+    * the selection ([[RemoteHistoryReaderWriter.keepsOnlySelection]], a local store) is also told to remove the events
+    * it holds that the local history discarded or no longer selects; events never held locally are left alone.
+    */
   private def send(cache: RW, histories: Map[K, History], forceFlush: Boolean): Future[Unit] = SyncPhases.attempt {
     require(strategies.contains(cache), "Cannot store to an unconfigured history destination")
     if forceFlush then flush(true)
     // Inputs belong to this request, even when the backing store defers its notification/update.
     val current = state.now().withLocalHistories(histories)
+    def known(key: K): Set[EventId] = current.knownAt(cache, key).fold(Set.empty)(_.knownEventIds)
     val deltas = histories.keys.flatMap { key =>
-      val known = current.knownAt(cache, key).fold(Set.empty)(_.knownEventIds)
-      val delta = missing(current.histories(key), known, strategies(cache))
+      val delta = missing(current.histories(key), known(key), strategies(cache))
       Option.when(delta.events.values.nonEmpty)(key -> delta)
     }.toMap
-    if deltas.isEmpty then Future.unit else {
-      val written = cache.writer.writeAll(syncLogger, deltas)
+    val removed = if !cache.keepsOnlySelection then Map.empty[K, Set[EventId]] else histories.keys.flatMap { key =>
+      val local = current.histories(key)
+      val selected = strategies(cache).selectEvents(local.events.values, local.stateOf).map(_.eventId)
+      val held = local.events.ids ++ current.discarded.getOrElse(key, Set.empty)
+      Some(known(key).intersect(held) -- selected).filter(_.nonEmpty).map(key -> _)
+    }.toMap
+    if deltas.isEmpty && removed.isEmpty then Future.unit else {
+      val written = cache.writer.writeAll(syncLogger, deltas, removed)
       flushing(cache, cache.writer.flush(syncLogger, forceFlush))
       written.map { success =>
         if InteractionEntry.isMissing(success) then throw IllegalStateException(s"$cache acknowledged no write")
-        state.update(_.withStored(cache, deltas.map((key, delta) => key -> delta.events.values.map(EventMetadata.of)), success.elementsStored))
+        state.update(_.withStored(cache, deltas.map((key, delta) => key -> delta.events.values.map(EventMetadata.of)), success.elementsStored)
+          .withRemoved(cache, removed.keySet, success.elementsRemoved))
       }
     }
   }.andThen { case Failure(error) => syncLogger.logExceptionWarn(s"Could not store event histories for ${histories.size} keys", error) }
@@ -324,6 +334,12 @@ object RemoteHistoryCache {
         val previous = values.getOrElse(key, DestinationKnowledge.empty)
         values.updated(key, previous.copy(known = previous.known ++ events.filter(event => stored(event.eventId)).map(event => event.eventId -> event)))
       })))
+
+    /** Forgets, for `keys`, the events a committed write confirmed as removed from `cache`. */
+    def withRemoved(cache: RW, keys: Set[K], removed: Set[EventId]): CacheState[K, F, RW] =
+      if removed.isEmpty then this else destinations.get(cache).fold(this)(tracked => copy(destinations = destinations.updated(cache,
+        keys.foldLeft(tracked)((values, key) => values.get(key).fold(values)(previous =>
+          values.updated(key, previous.copy(known = previous.known -- removed)))))))
   }
 
   object CacheState {

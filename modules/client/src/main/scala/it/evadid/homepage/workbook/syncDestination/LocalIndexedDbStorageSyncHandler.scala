@@ -11,11 +11,17 @@ import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 import scala.util.{Failure, Success, Try}
 
+/** An object store of the browser's IndexedDB. */
+final case class IndexedDbLocation(dbName: String, storeName: String, dbVersion: Int)
+
 object LocalIndexedDbStorageSyncHandler {
-  val instanceForCaching = LocalIndexedDbSyncDefinition("EvaDidCacheDb", "cache", 1)
+  val instanceForCaching = IndexedDbLocation("EvaDidCacheDb", "cache", 1)
 }
 
-case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefinition) extends SyncDestinationHandler {
+/** A key-value store in the browser's IndexedDB, for caches; the answers have their own store
+  * ([[LocalIndexedDbEventStore]]).
+  */
+case class LocalIndexedDbStorageSyncHandler(definition: IndexedDbLocation) extends SyncDestinationHandler {
 
   override def clearAll(logger: SyncLogger)(using ec: ExecutionContext): Future[SyncSuccess[String]] =
     inTransaction(IDBTransactionMode.readwrite, "IndexedDB clear transaction aborted") { (_, store) =>
@@ -74,7 +80,8 @@ case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefini
         })).map(_.flatten.toMap)
       }
 
-  override def underlyingDefinition: SyncDestinationDefinition = definition
+  // Named in log messages only; a cache is no configured destination.
+  override def underlyingDefinition: SyncDestinationDefinition = LocalIndexedDbSyncDefinition()
 
   override def readDestinationRaw(logger: SyncLogger)(implicit ec: ExecutionContext): Future[Map[String, String]] =
     inTransaction(IDBTransactionMode.readonly, "IndexedDB cursor transaction aborted") { (_, store) =>
@@ -123,63 +130,15 @@ case class LocalIndexedDbStorageSyncHandler(definition: LocalIndexedDbSyncDefini
     text(record.id, "id") -> text(record.value, "value")
   }
 
-  /** Completes with `handle(result)` inside the request's success callback, while the transaction is still active. */
-  private def onResult[T, A](request: dom.IDBRequest[?, T])(handle: T => A): Future[A] = {
-    val promise = Promise[A]()
-    request.onsuccess = (_: dom.Event) => promise.tryComplete(Try(handle(request.result)))
-    request.onerror = (_: dom.Event) => promise.tryFailure(new RuntimeException(s"IndexedDB request failed: ${request.error.name}"))
-    promise.future
-  }
+  private def onResult[T, A](request: dom.IDBRequest[?, T])(handle: T => A): Future[A] = IndexedDbAccess.onResult(request)(handle)
 
-  /** Runs one transaction on the store. `start` issues its requests and yields their outcome, which is reported only
-    * once the transaction has committed; an abort fails with the outcome's error, else with `abortMessage`.
-    */
   private def inTransaction[A](mode: IDBTransactionMode, abortMessage: => String)(
       start: (IDBTransaction, IDBObjectStore) => Future[A])(using ExecutionContext): Future[A] =
-    openDatabase().flatMap { db =>
-      val committed = Promise[A]()
-      val transaction = db.transaction(js.Array(definition.storeName), mode)
-      val outcome = Try(start(transaction, transaction.objectStore(definition.storeName))).fold(Future.failed, identity)
-      transaction.oncomplete = (_: dom.Event) => {
-        db.close()
-        committed.tryComplete(outcome.value.getOrElse(Failure(new IllegalStateException(s"$abortMessage: committed without a result"))))
-      }
-      transaction.onabort = (_: dom.Event) => {
-        db.close()
-        committed.tryComplete(outcome.value.filter(_.isFailure).getOrElse(Failure(new RuntimeException(abortMessage))))
-      }
-      committed.future
-    }
+    IndexedDbAccess.inTransaction(openDatabase(), definition.storeName, mode, abortMessage)(start)
 
-  // --- Helper: Open DB Connection wrapped in a Scala Future ---
   private def openDatabase(): Future[IDBDatabase] =
-    Try(dom.window.indexedDB.get.open(definition.dbName, definition.dbVersion)) match {
-      case Failure(error) => Future.failed(error)
-      case Success(request) =>
-        val promise = Promise[IDBDatabase]()
-
-        def ensureStore(db: IDBDatabase): Unit = {
-          if (!db.objectStoreNames.contains(definition.storeName)) {
-            // FIX: Cast js.Dynamic.literal to structural option trait to bypass read-only fields
-            db.createObjectStore(definition.storeName, js.Dynamic.literal(keyPath = "id").asInstanceOf[dom.IDBCreateObjectStoreOptions])
-          }
-        }
-
-        request.onupgradeneeded = (_: dom.IDBVersionChangeEvent) => ensureStore(request.result.asInstanceOf[IDBDatabase])
-
-        request.onsuccess = (_: dom.Event) => {
-          val db = request.result.asInstanceOf[IDBDatabase]
-          db.onversionchange = (_: dom.IDBVersionChangeEvent) => db.close()
-          if (!promise.trySuccess(db)) db.close()
-        }
-
-        request.onerror = (_: dom.Event) => {
-          promise.tryFailure(new RuntimeException(s"Failed to open IndexedDB: ${request.error.name}"))
-        }
-        request.onblocked = (_: dom.Event) => {
-          promise.tryFailure(new RuntimeException(s"IndexedDB opening blocked: ${definition.dbName}/${definition.storeName}"))
-        }
-
-        promise.future
+    IndexedDbAccess.open(definition.dbName, definition.dbVersion) { (db, _, _) =>
+      if !db.objectStoreNames.contains(definition.storeName) then
+        db.createObjectStore(definition.storeName, IndexedDbAccess.keyPath("id"))
     }
 }

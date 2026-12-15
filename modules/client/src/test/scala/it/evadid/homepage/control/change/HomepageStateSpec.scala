@@ -81,8 +81,8 @@ class HomepageStateSpec extends EditorDomSuite {
     val authorization = Var(Vector.empty[(ExecutionCommand, String)])
     val elements = Seq(TextInteraction("first"), TextInteraction("second"))
     val user = signedIn(AllUserInfo.createNewUser("Student", "fixture@example.invalid", UserConfig(Seq(
-      SyncInformation(defaultDatabase, EventSyncStrategy.SYNC_EVERYTHING),
-      SyncInformation(defaultBlobDatabase, EventSyncStrategy.SYNC_EVERYTHING)), true)))
+      SyncInformation(defaultDatabase),
+      SyncInformation(defaultBlobDatabase)), true)))
     val section = WorkbookSection("section", WorkbookSectionMetadata(LanguageMapContentId("fixture/section")), elements)
     val workbook = Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val info = FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python),
@@ -317,7 +317,7 @@ class HomepageStateSpec extends EditorDomSuite {
     val fixture = new Fixture
     val owner = new ManualOwner
     val majorOnly = fixture.user.config.copy(syncDestinations = Seq(
-      SyncInformation(defaultDatabase, EventSyncStrategy.SYNC_MAJOR), SyncInformation(defaultBlobDatabase, EventSyncStrategy.SYNC_MAJOR)))
+      SyncInformation(defaultDatabase), SyncInformation(defaultBlobDatabase)))
     fixture.info.state.switchUser(Some(fixture.user.copy(config = majorOnly)))
     def written(answer: String) = fixture.storeRequests.flatMap(_.histories)
       .exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == answer))
@@ -385,7 +385,7 @@ class HomepageStateSpec extends EditorDomSuite {
     do {
       val format = information.syncDestination.asInstanceOf[SyncDestinationBasedOnHistoryDatabase].format
       val key = element.keyForSerialization
-      val local = fixture.info.interactions.currentHistory(element).cleanWithStrategy(information.syncStrategy).events.values
+      val local = fixture.info.interactions.currentHistory(element).cleanWithStrategy(information.strategy).events.values
       val known = sent.getOrElse(format -> key, Set.empty) ++ heldBefore.getOrElse(format -> key, Set.empty)
       val missing = local.filterNot(event => known.contains(event.eventId))
       assertEquals(missing.map(event => (event.eventId, event.updateImportance)), Set.empty, s"$format $key")
@@ -704,7 +704,7 @@ class HomepageStateSpec extends EditorDomSuite {
     fixture.withHttp {
       fixture.info.interactions.sync.ensureSynced().flatMap(_ => settled(fixture)).flatMap { _ =>
         val onlyRelational = fixture.user.config.copy(syncDestinations = Seq(
-          SyncInformation(defaultDatabase, EventSyncStrategy.SYNC_EVERYTHING)))
+          SyncInformation(defaultDatabase)))
         fixture.requests.set(Vector.empty)
         // The switch reads and writes everything once the edits made with it have been applied.
         val switched = fixture.info.state.switchUser(Some(fixture.user.copy(config = onlyRelational)))

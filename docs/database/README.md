@@ -57,8 +57,8 @@ Backend defaults come from `SQL_HOST`, `SQL_PORT`, `SQL_DATABASE`, `SQL_USER`, `
 | `DatabaseConfigWithCredentials` | Address and credentials as supplied, never merged with defaults |
 
 `UserConfig.defaultSyncDestinations(isLocalAccount)` is the one default for `SyncDestinationDefinition`s: browser
-IndexedDB with `SYNC_LAST` for every account, plus both backend layouts with `SYNC_MAJOR` for online accounts (local
-accounts cannot sign in to the backend). Strategies: [interaction histories](interaction-history.md#strategies).
+IndexedDB keeping the whole history for every account, plus both backend layouts for online accounts (local accounts
+cannot sign in to the backend). What each receives: [interaction histories](interaction-history.md#strategies).
 
 `AllUserInfo.credentials` holds session tokens and optional database and `LlmConfiguration` overrides, edited in the
 user menu's **Session connections** form (menu opened with Shift); where they are kept and never written:

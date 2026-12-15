@@ -37,8 +37,11 @@ class RemoteHistoryCacheSpec extends FunSuite {
   /** A destination answering like a time-window store: listings send every selected event from the cursor (the
     * latest event time) on in full, details send the requested events.
     */
-  private class Destination extends RemoteHistoryReaderWriter[SyncContext, TextInteractionFormat.type] {
+  /** `local` destinations keep only what they are sent, as a browser store does. */
+  private class Destination(local: Boolean = false) extends RemoteHistoryReaderWriter[SyncContext, TextInteractionFormat.type] {
+    override def keepsOnlySelection: Boolean = local
     val persisted = State(Map.empty[SyncContext, History])
+    val removals = State(List.empty[Map[SyncContext, Set[EventId]]])
     val reads = State(List.empty[Read])
     val writes = State(List.empty[Map[SyncContext, History]])
     private def selected(key: SyncContext, strategy: EventSyncStrategy): Seq[Event] =
@@ -77,9 +80,13 @@ class RemoteHistoryCacheSpec extends FunSuite {
       override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
     val writer = new RemoteHistoryDataWriter[SyncContext, TextInteractionFormat.type] {
-      def writeAll(logger: SyncLogger, values: Map[SyncContext, History]): Future[SyncSuccess[EventId]] = {
+      def writeAll(logger: SyncLogger, values: Map[SyncContext, History], removed: Map[SyncContext, Set[EventId]]): Future[SyncSuccess[EventId]] = {
         writes.update(_ :+ values)
-        writeOperation.now()(values)
+        removals.update(_ :+ removed)
+        val held = persisted.now()
+        persisted.update(_.map((key, history) => key -> history.copy(events = history.events.selecting(event => !removed.getOrElse(key, Set.empty)(event.eventId)))))
+        val gone = removed.flatMap((key, ids) => ids.intersect(held.get(key).fold(Set.empty)(_.events.ids))).toSet
+        writeOperation.now()(values).map(_.combine(SyncSuccess.removed(gone)))
       }
       override def flush(logger: SyncLogger, forceFlush: Boolean): Unit = flushOperation.now()()
     }
@@ -150,6 +157,25 @@ class RemoteHistoryCacheSpec extends FunSuite {
       assertEquals(latest.writes.now().last(key).events.values, Set(event(4, 4)))
       assertEquals(all.writes.now().last(key).events.values, Set(event(4, 4), event(5, 5, UpdateImportance.MINOR)))
       assertEquals(reportOf(control).syncedDestinations, Set(all))
+    }
+  }
+
+  test("a store that keeps only its selection is told to remove what it holds beyond it; a server keeps everything") {
+    val browser = new Destination(local = true)
+    val server = new Destination
+    val initial = history(event(1, 1), event(2, 2))
+    browser.persisted.set(Map(key -> initial))
+    server.persisted.set(Map(key -> initial))
+    val control = cache(browser -> EventSyncStrategy.SYNC_LAST, server -> EventSyncStrategy.SYNC_SETTLED)
+    readAll(control, key).flatMap { _ =>
+      // Only events the local history holds are removed: event 1, held by the browser, is not loaded as SYNC_LAST.
+      control.requestStoreToAll(Map(key -> history(event(3, 3))))
+    }.map { _ =>
+      assertEquals(browser.persisted.now()(key).events.values, Set(event(1, 1), event(3, 3)))
+      assertEquals(browser.removals.now(), List(Map(key -> ids(event(2, 2)))))
+      assertEquals(reportOf(control).lastKnownValues(browser).knownEventIds, ids(event(3, 3)))
+      assertEquals(server.persisted.now()(key).events.values, Set(event(1, 1), event(2, 2), event(3, 3)))
+      assertEquals(server.removals.now(), List(Map.empty))
     }
   }
 
@@ -388,7 +414,7 @@ class RemoteHistoryCacheSpec extends FunSuite {
     val queued = State(Option.empty[(Map[SyncContext, History], Promise[SyncSuccess[EventId]])])
     val destination = new Destination {
       override val writer = new RemoteHistoryDataWriter[SyncContext, TextInteractionFormat.type] {
-        def writeAll(logger: SyncLogger, values: Map[SyncContext, History]) = {
+        def writeAll(logger: SyncLogger, values: Map[SyncContext, History], removed: Map[SyncContext, Set[EventId]]) = {
           val promise = Promise[SyncSuccess[EventId]]()
           writes.update(_ :+ values)
           queued.set(Some((values, promise)))

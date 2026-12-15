@@ -24,7 +24,7 @@ class SavedLoginSpec extends EditorDomSuite {
 
   private val credentials = DatabaseConfigWithCredentials("mysql", "db.example", "3306", "school", "private-user", "private-password")
   private val user = AllUserInfo.createNewUser("Student", "saved@example.invalid", UserConfig(List(
-    SyncInformation(defaultDatabase.copy(databaseConfig = credentials), EventSyncStrategy.SYNC_EVERYTHING)), isOnlineAccount = false))
+    SyncInformation(defaultDatabase.copy(databaseConfig = credentials))), isOnlineAccount = false))
 
   test("a saved login restores the user and settings, never credentials") {
     dom.window.localStorage.setItem(key, write(SavedUserPreferences(user.user, user.config.withoutCredentials)))

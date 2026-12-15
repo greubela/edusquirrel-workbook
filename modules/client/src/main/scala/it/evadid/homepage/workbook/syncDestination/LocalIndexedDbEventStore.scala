@@ -1,0 +1,206 @@
+package it.evadid.homepage.workbook.syncDestination
+
+import it.evadid.core.datastructures.storage.remote.HistoryRequest
+import it.evadid.util.logging.derived.SyncLogger
+import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.history.events.EventId
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition.LocalIndexedDbSyncDefinition
+import it.evadid.workbook.sync.destination.SyncDestinationHistoryHandler
+import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, SyncSuccess, UsageContext}
+import org.scalajs.dom
+import org.scalajs.dom.{IDBDatabase, IDBObjectStore, IDBTransaction, IDBTransactionMode}
+
+import scala.concurrent.{ExecutionContext, Future}
+import scala.scalajs.js
+import scala.util.Try
+
+/** The browser's store of the answers ([[LocalIndexedDbSyncDefinition]]): one record per event, so that a write adds
+  * or removes the events it names without reading or rewriting the rest of the history.
+  *
+  * A record holds its context, the event's ID, the context's format and the event's JSON as the current codecs wrote
+  * it. Events are immutable: one stored under an ID is kept, and a context whose stored events conflict with the
+  * sent ones keeps them all and confirms none. A context keeps one format; events of another are ignored. The
+  * synchronization decides what is kept ([[LocalIndexedDbSyncDefinition.retention]]) and names the events to remove.
+  *
+  * The store replaces the one record per context of earlier versions: opening it imports their events and deletes
+  * that store ([[LocalIndexedDbEventStore.previousStore]]).
+  */
+final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefinition, syncLogger: SyncLogger)
+    extends SyncDestinationHistoryHandler {
+  import LocalIndexedDbEventStore.*
+
+  override def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
+      (using ExecutionContext): Future[SyncSuccess[EventId]] = {
+    val keys = histories.keySet ++ removed.filter(_._2.nonEmpty).keySet
+    if keys.isEmpty then Future.successful(SyncSuccess.emptyNow()) else
+      // The events are written before the transaction starts, so that a history that cannot be written fails alone.
+      val sent = histories.flatMap((key, history) => Try(history.eventTexts).fold(error => {
+        syncLogger.logExceptionWarn(s"Could not store the history of ${key.keyForSerialisation}; the others were stored", error)
+        None
+      }, texts => Some(key -> (history -> texts))))
+      inTransaction(IDBTransactionMode.readwrite, "IndexedDB event store transaction aborted") { (_, store) =>
+        Future.sequence(keys.toSeq.map(key => IndexedDbAccess.onResult(store.getAll(rangeOf(key))) { found =>
+          write(store, key, readRows(found), sent.get(key), removed.getOrElse(key, Set.empty))
+        })).map(_.foldLeft(SyncSuccess.emptyNow[EventId]())(_.combine(_)))
+      }
+  }
+
+  /** Writes one context's events in the transaction of `store`, with `stored` its records. */
+  private def write(store: IDBObjectStore, key: SyncContext, stored: Seq[Row], sent: Option[(InteractionHistoryJson, Seq[(EventId, String)])],
+      removed: Set[EventId]): SyncSuccess[EventId] = {
+    val gone = stored.filter(row => removed(row.eventId))
+    gone.foreach(row => store.delete(row.id))
+    val kept = stored.filterNot(row => removed(row.eventId))
+    val removal = SyncSuccess.removed(gone.map(_.eventId).toSet)
+    sent.fold(removal) { (history, texts) =>
+      val byId = kept.map(row => row.eventId -> row).toMap
+      kept.headOption.map(_.format).filter(_ != history.format.name) match {
+        case Some(format) =>
+          syncLogger.logExceptionWarn(s"Ignored the history of ${key.keyForSerialisation} to store",
+            IllegalArgumentException(s"It has the format ${history.format.name}, the stored one $format"))
+          removal
+        case None => conflict(history, texts.collect { case (id, _) if byId.contains(id) => byId(id) }) match {
+          case Some(error) =>
+            syncLogger.logExceptionWarn(s"Kept the stored history of ${key.keyForSerialisation}: it conflicts with the events to store", error)
+            removal
+          case None =>
+            val added = texts.filterNot((id, _) => byId.contains(id))
+            added.foreach((id, text) => store.put(Row(key, id, history.format.name, text).toJs))
+            removal.combine(SyncSuccess.immutable(texts.map(_._1).toSet, byId.keySet, kept.map(_.eventId).toSet ++ added.map(_._1)))
+        }
+      }
+    }
+  }
+
+  /** Why `stored` (the records of sent events' IDs) conflicts with `history`: an ID that names another event. */
+  private def conflict(history: InteractionHistoryJson, stored: Seq[Row]): Option[Throwable] =
+    if stored.isEmpty then None else Try {
+      val sentEvents = history.toTyped.events.values.map(event => event.eventId -> event).toMap
+      InteractionHistoryJson.ofEvents(history.format, stored.map(_.event)).toTyped.events.values
+        .find(event => !sentEvents.get(event.eventId).contains(event))
+        .map(event => IllegalArgumentException(s"The event ${event.eventId} is stored with other contents"))
+    }.fold(Some(_), identity)
+
+  override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
+      (using ExecutionContext): Future[HistoryInformation] = {
+    val keys = request.keys.toSeq
+    if keys.isEmpty then Future.successful(HistoryInformation.empty) else
+      inTransaction(IDBTransactionMode.readonly, "IndexedDB event read aborted") { (_, store) =>
+        Future.sequence(keys.map(key => IndexedDbAccess.onResult(store.getAll(rangeOf(key)))(found => key -> readRows(found))))
+      }.map { found =>
+        val stored = found.filter(_._2.nonEmpty).toMap
+        HistoryInformation.answer(request, HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(stored)(history, strategy,
+          (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))),
+          inFull = true)
+      }
+  }
+
+  /** A context's history of its records; records of another format than the first are ignored with a warning. */
+  private def history(rows: Seq[Row]): InteractionHistoryJson = {
+    val format = rows.head.format
+    val (same, other) = rows.partition(_.format == format)
+    if other.nonEmpty then syncLogger.logExceptionWarn(s"Ignored ${other.size} stored events of another format",
+      IllegalStateException(s"The context ${rows.head.context} holds events of $format and ${other.map(_.format).distinct.mkString(", ")}"))
+    InteractionHistoryJson.ofEvents(InteractionFormat.fromName(format), same.map(_.event))
+  }
+
+  /** The records of `found`; one of another layout is left out with a warning, so that it cannot hide the others. */
+  private def readRows(found: js.Array[dom.IDBValue]): Seq[Row] = found.toSeq.flatMap(record => Row.of(record.asInstanceOf[js.Any]).fold(error => {
+    syncLogger.logExceptionWarn("Ignored an unreadable IndexedDB record", error)
+    None
+  }, Some(_)))
+
+  override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] =
+    clear(Some(rangeOf(context)), Function.const(true))
+
+  override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] =
+    clear(None, _.toUsageContext == context)
+
+  override def clearAllHistories(context: UsageContext)(using ExecutionContext): Future[SyncSuccess[SyncContext]] =
+    clear(None, Function.const(true))
+
+  /** Deletes the records in `range` (all where None) whose context `matches`; the result names those contexts. */
+  private def clear(range: Option[dom.IDBKeyRange], matches: SyncContext => Boolean)(using ExecutionContext): Future[SyncSuccess[SyncContext]] =
+    inTransaction(IDBTransactionMode.readwrite, "IndexedDB event clear aborted") { (_, store) =>
+      IndexedDbAccess.onResult(range.fold(store.getAll())(store.getAll(_))) { found =>
+        val rows = readRows(found).flatMap(row => SyncContext.serializer.tryDeserialize(row.context).toOption.filter(matches).map(_ -> row))
+        rows.foreach((_, row) => store.delete(row.id))
+        SyncSuccess.removed(rows.map(_._1).toSet)
+      }
+    }
+
+  private def inTransaction[A](mode: IDBTransactionMode, abortMessage: => String)(
+      start: (IDBTransaction, IDBObjectStore) => Future[A])(using ExecutionContext): Future[A] =
+    IndexedDbAccess.inTransaction(openDatabase(), storeName, mode, abortMessage)(start)
+
+  private def openDatabase(): Future[IDBDatabase] =
+    IndexedDbAccess.open(dbName, dbVersion) { (db, upgrade, _) =>
+      if !db.objectStoreNames.contains(storeName) then db.createObjectStore(storeName, IndexedDbAccess.keyPath("id"))
+      if db.objectStoreNames.contains(previousStore) then importPrevious(db, upgrade)
+    }
+
+  /** Splits every readable record of [[previousStore]] into its events, then deletes that store; a record that cannot
+    * be read is dropped with a warning.
+    */
+  private def importPrevious(db: IDBDatabase, upgrade: IDBTransaction): Unit = {
+    val events = upgrade.objectStore(storeName)
+    val request = upgrade.objectStore(previousStore).getAll()
+    request.onsuccess = (_: dom.Event) => {
+      val imported = request.result.toSeq.map(record => Try {
+        val stored = fields(record.asInstanceOf[js.Any])
+        val context = text(stored.id, "id")
+        val history = InteractionHistoryJson.deserialize(text(stored.value, "value"))
+        history.eventTexts.map((id, text) => Row(context, id, history.format.name, text))
+      })
+      imported.foreach(_.fold(error => syncLogger.logExceptionWarn("Dropped an unreadable history of the previous browser store", error),
+        _.foreach(row => events.put(row.toJs))))
+      db.deleteObjectStore(previousStore)
+    }
+  }
+}
+
+object LocalIndexedDbEventStore {
+  private val dbName = "EvaDidInteractionDB"
+  /** Version 2 holds [[storeName]] instead of [[previousStore]]. */
+  private val dbVersion = 2
+  private val storeName = "events"
+  /** The store of earlier versions: one record per context, holding its whole history. */
+  private[syncDestination] val previousStore = "variableHistoryStore"
+
+  /** Separates a record's context from its event's ID in its key, so that a context's records form one key range. */
+  private val separator = "\u0000"
+
+  private def rangeOf(context: SyncContext): dom.IDBKeyRange = {
+    val prefix = SyncContext.serializer.serialize(context)
+    dom.IDBKeyRange.bound(prefix + separator, prefix + "\u0001", false, true)
+  }
+
+  /** A stored record's fields; JS values are checked before they become Scala values, so that a record of another
+    * layout fails here instead of reaching readers as `undefined`.
+    */
+  private def fields(stored: js.Any): js.Dynamic =
+    if js.typeOf(stored) != "object" || stored == null then
+      throw new IllegalArgumentException(s"IndexedDB record is ${if stored == null then "null" else js.typeOf(stored)}, not an object")
+    else stored.asInstanceOf[js.Dynamic]
+
+  private def text(value: js.Any, name: String): String =
+    if js.typeOf(value) == "string" then value.asInstanceOf[String]
+    else throw new IllegalArgumentException(s"IndexedDB record field '$name' is ${js.typeOf(value)}, not a string")
+
+  private final case class Row(context: String, eventId: EventId, format: String, event: String) {
+    def id: String = context + separator + eventId.value
+    def toJs: js.Dynamic = js.Dynamic.literal(id = id, context = context, eventId = eventId.value, format = format, event = event)
+  }
+
+  private object Row {
+    def apply(context: SyncContext, eventId: EventId, format: String, event: String): Row =
+      Row(SyncContext.serializer.serialize(context), eventId, format, event)
+
+    /** A record this store wrote. */
+    def of(stored: js.Any): Try[Row] = Try {
+      val record = fields(stored)
+      Row(text(record.context, "context"), EventId(text(record.eventId, "eventId")), text(record.format, "format"), text(record.event, "event"))
+    }
+  }
+}

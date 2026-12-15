@@ -2,7 +2,6 @@ package it.evadid.core.datastructures.user
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.sync.SyncInformation
-import it.evadid.workbook.sync.EventSyncStrategy.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
 import upickle.default.*
 
@@ -25,9 +24,9 @@ object UserConfig {
     * answers only in the browser; online accounts also send committed (non-TEMPORARY) answers to both backend layouts.
     */
   def defaultSyncDestinations(isLocalAccount: Boolean): Seq[SyncInformation] =
-    SyncInformation(defaultBrowserHistory, SYNC_LAST) +: (if isLocalAccount then Seq.empty else Seq(
-      SyncInformation(defaultDatabase, SYNC_MAJOR),
-      SyncInformation(defaultBlobDatabase, SYNC_MAJOR)))
+    SyncInformation(defaultBrowserHistory) +: (if isLocalAccount then Seq.empty else Seq(
+      SyncInformation(defaultDatabase),
+      SyncInformation(defaultBlobDatabase)))
 
   def defaults(isLocalAccount: Boolean): UserConfig =
     if isLocalAccount then UserConfig() else UserConfig(defaultSyncDestinations(isLocalAccount), isOnlineAccount = true)

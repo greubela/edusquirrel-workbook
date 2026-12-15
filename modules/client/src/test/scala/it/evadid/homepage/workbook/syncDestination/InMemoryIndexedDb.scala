@@ -3,13 +3,16 @@ package it.evadid.homepage.workbook.syncDestination
 import scala.scalajs.js
 import scala.scalajs.js.timers.setTimeout
 
-/** The part of the browser's IndexedDB that [[LocalIndexedDbStorageSyncHandler]] uses, kept in memory: Node and jsdom
-  * have none. Requests answer in later tasks; a transaction completes once its last request has answered and rolls its
-  * stores back when aborted. Tests may put any record, also one the handler would never write.
+/** The part of the browser's IndexedDB that [[LocalIndexedDbStorageSyncHandler]] and [[LocalIndexedDbEventStore]] use,
+  * kept in memory: Node and jsdom have none. Requests answer in later tasks; a transaction completes once its last
+  * request has answered and rolls its stores back when aborted. Opening a newer version runs the upgrade in its own
+  * transaction before the database opens. Tests may put any record, also one the handlers would never write; a
+  * database they put records in has version 1.
   */
 final class InMemoryIndexedDb {
   /** Database name -> store name -> key -> record, as the browser would hold them. */
   private val databases = js.Map[String, js.Map[String, js.Map[String, js.Any]]]()
+  private val versions = js.Map[String, Int]()
   private val noop: js.Function1[js.Any, Unit] = _ => ()
 
   private def later(work: => Unit): Unit = { setTimeout(0)(work); () }
@@ -29,13 +32,19 @@ final class InMemoryIndexedDb {
   def records(database: String, store: String): Map[String, js.Any] =
     databases.get(database).flatMap(_.get(store)).fold(Map.empty[String, js.Any])(_.toMap)
 
-  val factory: js.Dynamic = js.Dynamic.literal(open = ((name: String, _: Int) => {
-    val request = js.Dynamic.literal(result = null, error = null)
+  val factory: js.Dynamic = js.Dynamic.literal(open = ((name: String, version: Int) => {
+    val request = js.Dynamic.literal(result = null, error = null, transaction = null)
     later {
-      val created = !databases.contains(name)
-      request.result = database(storesOf(name))
-      if created then call(request.onupgradeneeded)
-      call(request.onsuccess)
+      val oldVersion = if databases.contains(name) then versions.getOrElse(name, 1) else 0
+      val stores = storesOf(name)
+      request.result = database(stores)
+      if oldVersion < version then {
+        versions(name) = version
+        val upgrade = transaction(stores, stores.keys.toSeq, upgrading = true)
+        request.transaction = upgrade
+        upgrade.oncomplete = ((_: js.Any) => call(request.onsuccess)): js.Function1[js.Any, Unit]
+        call(request.onupgradeneeded, js.Dynamic.literal(oldVersion = oldVersion))
+      } else call(request.onsuccess)
     }
     request
   }): js.Function2[String, Int, js.Dynamic])
@@ -43,12 +52,14 @@ final class InMemoryIndexedDb {
   private def database(stores: js.Map[String, js.Map[String, js.Any]]): js.Dynamic = js.Dynamic.literal(
     objectStoreNames = js.Dynamic.literal(contains = ((name: String) => stores.contains(name)): js.Function1[String, Boolean]),
     createObjectStore = ((name: String, _: js.Any) => { stores(name) = js.Map[String, js.Any](); () }): js.Function2[String, js.Any, Unit],
+    deleteObjectStore = ((name: String) => { stores.remove(name); () }): js.Function1[String, Unit],
     close = (() => ()): js.Function0[Unit],
     onversionchange = noop,
     transaction = ((names: js.Array[String], _: String) => transaction(stores, names.toSeq)): js.Function2[js.Array[String], String, js.Dynamic])
 
-  private def transaction(stores: js.Map[String, js.Map[String, js.Any]], names: Seq[String]): js.Dynamic = {
-    val snapshot = names.map(name => name -> stores.get(name).map(_.toMap)).toMap
+  /** An upgrade transaction reaches every store, also those it creates. */
+  private def transaction(stores: js.Map[String, js.Map[String, js.Any]], names: Seq[String], upgrading: Boolean = false): js.Dynamic = {
+    val snapshot = (if upgrading then Map.empty else names.map(name => name -> stores.get(name).map(_.toMap)).toMap)
     val tx = js.Dynamic.literal(pending = 0, finished = false)
     def finishIfIdle(): Unit = later {
       if !tx.finished.asInstanceOf[Boolean] && tx.pending.asInstanceOf[Int] == 0 then {
@@ -87,6 +98,9 @@ final class InMemoryIndexedDb {
         delete = ((key: String) => { store.remove(key); request(_ => js.undefined) }): js.Function1[String, js.Dynamic],
         clear = (() => { store.clear(); request(_ => js.undefined) }): js.Function0[js.Dynamic],
         getAllKeys = (() => request(_ => js.Array(store.keys.toSeq*))): js.Function0[js.Dynamic],
+        getAll = ((range: js.UndefOr[js.Dynamic]) => request(_ => js.Array(store.toSeq.sortBy(_._1).collect {
+          case (key, record) if range.forall(InMemoryIndexedDb.inRange(_, key)) => record
+        }*))): js.Function1[js.UndefOr[js.Dynamic], js.Dynamic],
         openCursor = (() => {
           val entries = store.toSeq
           val position = js.Dynamic.literal(index = 0)
@@ -107,17 +121,36 @@ final class InMemoryIndexedDb {
 }
 
 object InMemoryIndexedDb {
+  /** Whether `key` lies in `range`, a key range of strings as [[keyRanges]] makes them. */
+  private def inRange(range: js.Dynamic, key: String): Boolean = {
+    val lower = range.lower.asInstanceOf[String]
+    val upper = range.upper.asInstanceOf[String]
+    (if range.lowerOpen.asInstanceOf[Boolean] then key > lower else key >= lower) &&
+      (if range.upperOpen.asInstanceOf[Boolean] then key < upper else key <= upper)
+  }
+
+  /** The browser's `IDBKeyRange`, for ranges of strings. */
+  private val keyRanges: js.Dynamic = js.Dynamic.literal(bound = ((lower: String, upper: String, lowerOpen: js.UndefOr[Boolean],
+      upperOpen: js.UndefOr[Boolean]) => js.Dynamic.literal(lower = lower, upper = upper, lowerOpen = lowerOpen.getOrElse(false),
+      upperOpen = upperOpen.getOrElse(false))): js.Function4[String, String, js.UndefOr[Boolean], js.UndefOr[Boolean], js.Dynamic])
+
   /** Installs a fresh, empty IndexedDB as the window's while `body` runs, and restores the previous one after it
     * has settled.
     */
   def installedDuring[T](body: InMemoryIndexedDb => scala.concurrent.Future[T])(using scala.concurrent.ExecutionContext): scala.concurrent.Future[T] = {
     val window = js.Dynamic.global.window
     val previous = js.Object.getOwnPropertyDescriptor(window.asInstanceOf[js.Object], "indexedDB")
+    val global = js.Dynamic.global.globalThis
+    val previousRanges = js.Object.getOwnPropertyDescriptor(global.asInstanceOf[js.Object], "IDBKeyRange")
     val db = InMemoryIndexedDb()
     window.updateDynamic("indexedDB")(db.factory)
-    def restore(): Unit =
+    global.updateDynamic("IDBKeyRange")(keyRanges)
+    def restore(): Unit = {
       if js.isUndefined(previous) then js.special.delete(window, "indexedDB")
       else js.Object.defineProperty(window.asInstanceOf[js.Object], "indexedDB", previous)
+      if js.isUndefined(previousRanges) then js.special.delete(global, "IDBKeyRange")
+      else js.Object.defineProperty(global.asInstanceOf[js.Object], "IDBKeyRange", previousRanges)
+    }
     scala.util.Try(body(db)).fold(scala.concurrent.Future.failed, identity).transform { result => restore(); result }
   }
 }

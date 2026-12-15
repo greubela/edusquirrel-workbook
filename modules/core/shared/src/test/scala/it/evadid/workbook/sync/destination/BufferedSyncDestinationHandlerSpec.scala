@@ -65,9 +65,10 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     /** Answers every key in full with an answer named after it. */
     val readResult = State[(HistoryRequest[SyncContext], EventSyncStrategy) => Future[HistoryInformation]]((request, _) =>
       Future.successful(HistoryInformation.empty.copy(full = request.keys.map(key => key -> saved(key.keyForSerialisation)).toMap)))
-    def storeHistory(key: SyncContext, history: InteractionHistoryJson)(using ExecutionContext) = storeHistories(Map(key -> history))
-    override def storeHistories(values: Map[SyncContext, InteractionHistoryJson])(implicit ec: ExecutionContext) = {
+    val removals = State(List.empty[Map[SyncContext, Set[EventId]]])
+    def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])(using ExecutionContext) = {
       writes.update(_ :+ values)
+      removals.update(_ :+ removed)
       storeResult.now()()
     }
     def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext) = {
@@ -79,15 +80,20 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     def clearValues(ctx: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
   }
 
-  test("one flush batches all keys, merges queued event histories and completes every caller") {
+  test("one flush batches all keys, merges queued event histories and removals in order and completes every caller") {
     val destination = new Destination
     val buffered = destination.toBuffered
+    val other = context.toSyncContext("other")
     val first = buffered.storeHistory(key, saved("old"))
-    val second = buffered.storeHistories(Map(key -> saved("new"), context.toSyncContext("other") -> saved("other")))
+    val second = buffered.storeHistories(Map(key -> saved("new"), other -> saved("other")), Map.empty)
+    // A later removal drops what an earlier request sent; a later store keeps what an earlier one removed.
+    val third = buffered.storeHistories(Map.empty, Map(key -> Set(eventId("new")), other -> Set(eventId("other"), eventId("gone"))))
+    val fourth = buffered.storeHistories(Map(other -> saved("other")), Map.empty)
     assertEquals(destination.writes.now(), Nil)
     buffered.flush(true)
-    first.flatMap(_ => second).map { _ =>
-      assertEquals(destination.writes.now(), List(Map(key -> merged("old", "new"), context.toSyncContext("other") -> saved("other"))))
+    Future.sequence(Seq(first, second, third, fourth)).map { _ =>
+      assertEquals(destination.writes.now(), List(Map(key -> saved("old"), other -> saved("other"))))
+      assertEquals(destination.removals.now(), List(Map(key -> Set(eventId("new")), other -> Set(eventId("gone")))))
     }
   }
   test("every caller of a merged batch receives the confirmations of its own events only") {
@@ -97,7 +103,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
       elementsAdded = Set(eventId("old"), eventId("other")), elementsUnchanged = Set(eventId("new")))))
     val buffered = destination.toBuffered
     val first = buffered.storeHistory(key, saved("old"))
-    val second = buffered.storeHistories(Map(key -> saved("new"), other -> saved("other")))
+    val second = buffered.storeHistories(Map(key -> saved("new"), other -> saved("other")), Map.empty)
     val third = buffered.storeHistory(other, saved("unconfirmed"))
     buffered.flush(true)
     for { a <- first; b <- second; c <- third } yield {
@@ -149,11 +155,11 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
   }
   test("the reader/writer adapter registers bulk requests before flushing") {
     val destination = new Destination
-    val bound = SyncInformation(destination.definition, EventSyncStrategy.SYNC_EVERYTHING).forContext(context, _ => destination.toBuffered)
+    val bound = SyncInformation(destination.definition).forContext(context, _ => destination.toBuffered)
     val format = InteractionFormat.TextInteractionFormat
     val typed = FormattedSyncDestination(bound, format)
     def history(value: String) = saved(value).typedAs(format)
-    val writing = typed.writer.writeAll(bound.handler.syncLogger, Map(key -> history("one"), context.toSyncContext("other") -> history("two")))
+    val writing = typed.writer.writeAll(bound.handler.syncLogger, Map(key -> history("one"), context.toSyncContext("other") -> history("two")), Map.empty)
     typed.writer.flush(bound.handler.syncLogger, true)
     writing.map(_ => assertEquals(destination.writes.now().head.size, 2))
   }
@@ -170,8 +176,8 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
   test("reads in a batch wait for its writes and observe the committed values") {
     val committed = State(Map.empty[SyncContext, InteractionHistoryJson])
     val destination = new Destination {
-      override def storeHistories(values: Map[SyncContext, InteractionHistoryJson])(implicit ec: ExecutionContext) =
-        super.storeHistories(values).map { success => committed.update(_ ++ values); success }
+      override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])(using ExecutionContext) =
+        super.storeHistories(values, removed).map { success => committed.update(_ ++ values); success }
       override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext) = {
         reads.update(_ :+ (request -> strategy))
         Future.successful(HistoryInformation.empty.copy(full = committed.now()))
@@ -202,9 +208,9 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val operations = State(List.empty[String])
     val persisted = State(Map.empty[SyncContext, InteractionHistoryJson])
     val destination = new Destination {
-      override def storeHistories(values: Map[SyncContext, InteractionHistoryJson])(implicit ec: ExecutionContext) = {
+      override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])(using ExecutionContext) = {
         operations.update(_ :+ s"write:${values(key)}")
-        super.storeHistories(values).map { success => persisted.update(_ ++ values); success }
+        super.storeHistories(values, removed).map { success => persisted.update(_ ++ values); success }
       }
       override def clearValues(ctx: UsageContext)(implicit ec: ExecutionContext) = {
         operations.update(_ :+ "clear")
@@ -273,7 +279,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
       "changed", java.time.LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC), UpdateImportance.MAJOR, eventId("first"))))
     val other = context.toSyncContext("other")
     val first = buffered.storeHistory(key, saved("first"))
-    val second = buffered.storeHistories(Map(key -> conflicting, other -> saved("other")))
+    val second = buffered.storeHistories(Map(key -> conflicting, other -> saved("other")), Map.empty)
     buffered.flush(true)
     for {
       firstStored <- first

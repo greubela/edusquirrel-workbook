@@ -28,9 +28,17 @@ object SyncDestinationDefinition {
       s"DatabaseDestination(${databaseConfig}/${format.tables.map(_.name).mkString(",")})"
   }
 
+  /** The browser's own store of the answers, one record per event (`LocalIndexedDbEventStore`). */
   @upickle.implicits.key("LocalIndexedDbSyncDefinition")
-  case class LocalIndexedDbSyncDefinition(dbName: String, storeName: String, dbVersion: Int) extends SyncDestinationDefinition derives ReadWriter {
-    override def toString: String = s"DatabaseDestination(browser/IndexedDb->${dbName}/${storeName})"
+  case class LocalIndexedDbSyncDefinition(retention: LocalRetention = LocalRetention.KEEP_ALL) extends SyncDestinationDefinition derives ReadWriter {
+    override def toString: String = s"DatabaseDestination(browser/IndexedDb, $retention)"
+  }
+
+  /** What the browser keeps of a history: all of it, or only the latest answer with its feedback (older events are
+    * then lost locally at once, also those no server holds).
+    */
+  enum LocalRetention derives ReadWriter {
+    case KEEP_ALL, KEEP_LAST
   }
 
   @upickle.implicits.key("LocalStorageSyncDefinition")
@@ -38,8 +46,7 @@ object SyncDestinationDefinition {
     override def toString: String = "DatabaseDestination(browser/localStorage->default)"
   }
 
-  val defaultBrowserHistory: LocalIndexedDbSyncDefinition =
-    LocalIndexedDbSyncDefinition("EvaDidInteractionDB", "variableHistoryStore", 1)
+  val defaultBrowserHistory: LocalIndexedDbSyncDefinition = LocalIndexedDbSyncDefinition()
 
   val defaultDatabase: SyncDestinationBasedOnHistoryDatabase =
     SyncDestinationBasedOnHistoryDatabase(BackendDatabase, DatabaseHistoryFormat.RelationalFormat, true)

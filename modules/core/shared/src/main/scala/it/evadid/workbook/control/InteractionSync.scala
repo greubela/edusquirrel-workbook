@@ -141,7 +141,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
       def update(transition: CacheState[SyncContext, F, FormattedSyncDestination[F]] => CacheState[SyncContext, F, FormattedSyncDestination[F]]): Unit =
         store.update(current => inSession(current).fold(current)(found => current.withEntry(found.copy(cache = transition(found.cache)))))
     }
-    val strategies = entry.destinations(started.connection).map(destination => destination -> destination.information.syncInformation.syncStrategy)
+    val strategies = entry.destinations(started.connection).map(destination => destination -> destination.information.syncInformation.strategy)
     new RemoteHistoryCache(entry.interaction.interactionFormat, started.connection.logger, strategies, cacheStore, history => InteractionEntry.validate(entry.interaction, history.events.values))
   }
 }

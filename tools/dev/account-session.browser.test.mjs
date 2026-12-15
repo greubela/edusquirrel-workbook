@@ -71,17 +71,20 @@ function putRecords(page, dbName, storeName, records) {
 }
 
 // Resolves the stored record's value (undefined when absent) or, without an `id`, the values of all records.
-function readStore(page, dbName, storeName, id) {
-  return page.evaluate(({dbName, storeName, id}) => new Promise((resolve, reject) => {
-    const open = indexedDB.open(dbName, 1);
+/** The `field` of the records of a store (of the one with `id`), at the database's current version. */
+function readStore(page, dbName, storeName, id, field = 'value') {
+  return page.evaluate(({dbName, storeName, id, field}) => new Promise((resolve, reject) => {
+    const open = indexedDB.open(dbName);
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
-      const db = open.result, store = db.transaction(storeName, 'readonly').objectStore(storeName);
+      const db = open.result;
+      if (!db.objectStoreNames.contains(storeName)) { db.close(); resolve(id === undefined ? [] : undefined); return; }
+      const store = db.transaction(storeName, 'readonly').objectStore(storeName);
       const request = id === undefined ? store.getAll() : store.get(id);
-      request.onsuccess = () => { db.close(); resolve(id === undefined ? request.result.map(record => record.value) : request.result?.value); };
+      request.onsuccess = () => { db.close(); resolve(id === undefined ? request.result.map(record => record[field]) : request.result?.[field]); };
       request.onerror = () => reject(request.error);
     };
-  }), {dbName, storeName, id});
+  }), {dbName, storeName, id, field});
 }
 
 const cachedValue = (page, id) => readStore(page, 'EvaDidCacheDb', 'cache', id);
@@ -95,8 +98,7 @@ describe('account session', {concurrency:true}, () => {
     const requests = [], requestHeaders = [], missingTranslations = [];
     const destinations = ['BlobFormat', 'RelationalFormat'].map(format => ({
       syncDestination: {$type:'SyncDestinationBasedOnHistoryDatabase', format, buffered:false,
-        databaseConfig: {$type:'DatabaseConfig', dbFormat:'mysql', host:'herrgreubel.lima-db.de', port:'3306', database:'db_332371_12'}},
-      syncStrategy: {$type:'KeepImportance', importance:['MAJOR']}
+        databaseConfig: {$type:'DatabaseConfig', dbFormat:'mysql', host:'herrgreubel.lima-db.de', port:'3306', database:'db_332371_12'}}
     }));
     const backend = {transportFailure:false, unknownAccount:false};
     let page, errors, close, login, connections;
@@ -232,8 +234,8 @@ describe('account session', {concurrency:true}, () => {
   describe('automatic login', {concurrency:false}, () => {
     const user = {name:'Sync student', id:'sync-reset-student', mail:'sync-reset@example.test'};
     const destinations = [
-      {syncDestination:{$type:'LocalIndexedDbSyncDefinition',dbName:'EvaDidInteractionDB',storeName:'variableHistoryStore',dbVersion:1},syncStrategy:'SYNC_EVERYTHING'},
-      {syncDestination:{$type:'LocalStorageSyncDefinition',maxValueCharakterSize:50000},syncStrategy:'SYNC_EVERYTHING'}
+      {syncDestination:{$type:'LocalIndexedDbSyncDefinition'}},
+      {syncDestination:{$type:'LocalStorageSyncDefinition',maxValueCharakterSize:50000}}
     ];
     const token = {info:{user,createdAt:'2026-01-01T00:00:00.000000000Z',expiresAt:'2099-01-01T00:00:00.000000000Z'},tokenStringWithSignature:'fixture-token'};
     const profile = {user,credentials:{signedBackendToken:token,singleAccessToken:null,llmApiConfig:null,databaseConfig:null},
@@ -242,7 +244,7 @@ describe('account session', {concurrency:true}, () => {
     const confirm = {accept:false};
     let page, errors, close, navigations = 0;
     const textarea = expected => page.waitForFunction(value => document.querySelector('.text-input-feedback textarea')?.value === value, expected);
-    const storedValues = async () => (await readStore(page, 'EvaDidInteractionDB', 'variableHistoryStore')).map(String);
+    const storedValues = async () => (await readStore(page, 'EvaDidInteractionDB', 'events', undefined, 'event')).map(String);
     const input = () => page.locator('.text-input-feedback textarea');
     const openFeedbackSection = async () => {
       await page.locator('.select-language-line > div:has(.flag-fill-british-blue)').click();
