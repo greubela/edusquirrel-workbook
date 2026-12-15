@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.vm.analysis.feedback.PythonSourceFacts
-import it.evadid.vm.analysis.feedback.PythonSourceFacts.{Import, ModuleFunction, Named}
+import it.evadid.vm.analysis.PythonSourceFacts
+import it.evadid.vm.analysis.PythonSourceFacts.{Import, ModuleFunction, Named}
 import it.evadid.vm.conversion.layer.GenericAstElement
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.layer.SourceSpan

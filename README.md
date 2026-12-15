@@ -94,7 +94,7 @@ into workbooks. See the
 | [imageRecognitionWorkbook](homepage/imageRecognitionWorkbook/index.html) | Partial image-recognition workbook with neuron/pixel experiments, robustness and school-chatbot assessment |
 | [phishingWorkbook](homepage/phishingWorkbook/index.html) | Mail simulator, warning/domain/Unicode analysis, attachment risks and checklist; partial adaptation |
 | [plantWorkshop](homepage/plantWorkshop/index.html) | Plant-workshop HTML entry page; use the native catalogue for workbook navigation |
-| [feedback-demo](homepage/feedback-demo/index.html) | Feedback demonstration |
+| [ultrichdemo](homepage/ultrichdemo/index.html) | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 | [submissionReview](homepage/submissionReview/index.html) | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
 
 See [catalogue and cache startup](docs/laminar-workbook-catalog-and-cache.md) for the public registry, IndexedDB lifecycle and startup checks.

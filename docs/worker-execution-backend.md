@@ -39,9 +39,8 @@ editors, graders) stays on the client. Eva's console and drawings use them as de
 
 A Python request supplies JSON context; its result holds a JSON-compatible value and the ordered console log
 (`stdout`/`stderr` derive from it). Packages load before execution, and jobs queue per worker so globals and output
-cannot mix. Legacy feedback uses core JS's
-`PythonExecutionClient` with its own interpreter; the Pyodide facade can also run on the main thread
-(`createInstance()`), but CPU-intensive work belongs in a worker.
+cannot mix. The feedback demo (`ultrichdemo`) sends the same command to a worker of its own; the Pyodide facade can
+also run on the main thread (`createInstance()`), but CPU-intensive work belongs in a worker.
 
 ```scala
 def pythonExample(fullInfo: FullInfo)
