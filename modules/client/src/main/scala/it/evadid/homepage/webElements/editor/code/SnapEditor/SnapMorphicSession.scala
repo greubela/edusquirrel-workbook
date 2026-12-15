@@ -12,6 +12,7 @@ import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
 import SnapProjectRuntime.*
+import scala.util.control.NonFatal
 
 /** A retained Snap/Morphic session for the interactive editor and exact previews. */
 final class SnapMorphicSession() extends SnapCodeEditorImpl:
@@ -249,7 +250,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
             refreshLanguage()
         })
         catch
-          case error: Throwable =>
+          case NonFatal(error) =>
             languageRefresh.set(None)
             throw error
       }

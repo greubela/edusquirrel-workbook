@@ -25,6 +25,7 @@ import upickle.default.*
 import scala.reflect.ClassTag
 
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 trait WorkbookInteractionGrader[T, GA] {
   /** The stable name this grader type is persisted and identified under, independent of its class name. */
@@ -59,8 +60,8 @@ trait WorkbookInteractionGrader[T, GA] {
       }
       else Future.successful(GradingResult[T, GA](this, state, NotRequested))
     } catch {
-      case (err: Throwable) => failWith(state, Right(err))
-      case any: Any => failWith(state, Left(s"Unknown grading error (${any.toString})"))
+      // A stack overflow from the student's program fails this answer, not the session; other fatal errors propagate.
+      case err @ (NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
     }
 
   protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]]

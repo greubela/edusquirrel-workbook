@@ -2,6 +2,7 @@ package it.evadid.facades
 
 import scala.scalajs.js
 import com.raquo.airstream.state.Var
+import scala.util.control.NonFatal
 
 /** Minimal model of the browser `Worker` contract: constructor arguments, posted messages and the event handlers. */
 private[evadid] class FakeWorker(val url: String, val options: js.UndefOr[js.Dynamic]) extends js.Object {
@@ -38,7 +39,7 @@ private[evadid] object FakeWorker {
       else js.Dynamic.global.Object.defineProperty(globals, "Worker", previous)
     }
     globals.updateDynamic("Worker")(js.constructorOf[FakeWorker])
-    val result = try body catch { case error: Throwable => restore(); throw error }
+    val result = try body catch { case NonFatal(error) => restore(); throw error }
     result.andThen(_ => restore())(using scala.scalajs.concurrent.JSExecutionContext.queue)
   }
 }

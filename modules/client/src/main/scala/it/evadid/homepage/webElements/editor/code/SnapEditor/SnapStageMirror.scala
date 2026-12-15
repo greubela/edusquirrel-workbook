@@ -7,6 +7,7 @@ import org.scalajs.dom.CanvasRenderingContext2D
 import org.scalajs.dom.html.Canvas
 
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 /** Runs the green flag on the editor's stage at a visible pace and copies the stage onto a target canvas until
   * its processes have finished. `editor` is the session's IDE; `keepTicking` makes sure Morphic cycles run.
@@ -32,10 +33,10 @@ private[SnapEditor] final class SnapStageMirror(editor: () => Option[IDEMorph], 
         try {
           stage.isFastTracked = false
           enableStepping()
-        } catch case _: Throwable => ()
-        try ide.stopAllScripts() catch case _: Throwable => ()
-        try stage.clearPenTrails() catch case _: Throwable => ()
-        val started = try { ide.runScripts(); true } catch case _: Throwable => false
+        } catch case NonFatal(_) => ()
+        try ide.stopAllScripts() catch case NonFatal(_) => ()
+        try stage.clearPenTrails() catch case NonFatal(_) => ()
+        val started = try { ide.runScripts(); true } catch case NonFatal(_) => false
         if !started then restoreStepping()
         else {
           state.update(_.copy(idleFrames = 0, lastMirrorAt = 0.0))
@@ -60,7 +61,7 @@ private[SnapEditor] final class SnapStageMirror(editor: () => Option[IDEMorph], 
   def stop(): Unit = {
     if state.now().frame != 0 then dom.window.cancelAnimationFrame(state.now().frame)
     state.update(_.copy(frame = 0, idleFrames = 0))
-    editor().foreach(ide => try ide.stopAllScripts() catch case _: Throwable => ())
+    editor().foreach(ide => try ide.stopAllScripts() catch case NonFatal(_) => ())
     restoreStepping()
   }
 
@@ -105,7 +106,7 @@ private[SnapEditor] final class SnapStageMirror(editor: () => Option[IDEMorph], 
             context.drawImage(source, 0, 0)
           }
         }
-      } catch case error: Throwable =>
+      } catch case NonFatal(error) =>
         println(s"Snap Execute stage mirror failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}")
     }
 }
@@ -140,17 +141,17 @@ private[SnapEditor] object SnapStageMirror {
         context.drawImage(trails, 0, 0)
         true
       }
-    } catch case _: Throwable => false
+    } catch case NonFatal(_) => false
 
   private def processesRunning(stage: StageMorph): Boolean =
     try {
       val processes = stage.asInstanceOf[js.Dynamic].selectDynamic("threads").selectDynamic("processes").asInstanceOf[js.Array[js.Dynamic]]
       processes.exists { process =>
-        val errorFlag = try process.selectDynamic("errorFlag").asInstanceOf[Boolean] catch case _: Throwable => false
-        val isDead = try process.selectDynamic("isDead").asInstanceOf[Boolean] catch case _: Throwable => false
-        val isRunning = try process.applyDynamic("isRunning")().asInstanceOf[Boolean] catch case _: Throwable => !errorFlag
+        val errorFlag = try process.selectDynamic("errorFlag").asInstanceOf[Boolean] catch case NonFatal(_) => false
+        val isDead = try process.selectDynamic("isDead").asInstanceOf[Boolean] catch case NonFatal(_) => false
+        val isRunning = try process.applyDynamic("isRunning")().asInstanceOf[Boolean] catch case NonFatal(_) => !errorFlag
         !errorFlag && !isDead && isRunning
       }
-    } catch case _: Throwable =>
-      try stage.threads.processes.length > 0 catch case _: Throwable => false
+    } catch case NonFatal(_) =>
+      try stage.threads.processes.length > 0 catch case NonFatal(_) => false
 }

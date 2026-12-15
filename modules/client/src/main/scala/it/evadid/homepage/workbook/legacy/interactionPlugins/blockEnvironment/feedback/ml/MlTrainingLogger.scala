@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.f
 
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.model.{BlockFeedbackMeta, BlockFeedbackRequest}
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 /**
  * Logs (features, weak label) to enable offline training.
@@ -23,18 +24,18 @@ object MlTrainingLogger:
 
   private def nowMillis(): Long =
     try js.Date.now().toLong
-    catch case _: Throwable => System.currentTimeMillis()
+    catch case NonFatal(_) => System.currentTimeMillis()
 
   private def hasWindow: Boolean =
     try !js.isUndefined(js.Dynamic.global.selectDynamic("window")) && js.Dynamic.global.selectDynamic("window") != null
-    catch case _: Throwable => false
+    catch case NonFatal(_) => false
 
   private def hasFetch: Boolean =
     try {
       val fetch = js.Dynamic.global.selectDynamic("fetch")
       !(js.isUndefined(fetch) || fetch == null)
     } catch {
-      case _: Throwable => false
+      case NonFatal(_) => false
     }
 
   private def toJson(example: Example): String = {
@@ -107,7 +108,7 @@ object MlTrainingLogger:
             fetch(url, opts)
             ()
         catch
-          case _: Throwable => js.Dynamic.global.console.log(jsonLine)
+          case NonFatal(_) => js.Dynamic.global.console.log(jsonLine)
       case _ =>
         try js.Dynamic.global.console.log(jsonLine)
-        catch case _: Throwable => println(jsonLine)
+        catch case NonFatal(_) => println(jsonLine)

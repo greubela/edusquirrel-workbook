@@ -10,6 +10,7 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.diagnosis.{Diagnosis, DiagnosisJson}
 import it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ml.{BlockFeedbackSignals, DecisionLayer}
+import scala.util.control.NonFatal
 
 /**
  * Prompt building + strict constraints for post-routing LLM usage.
@@ -426,7 +427,7 @@ object PromptTemplates {
 
     val diagnosisJson =
       try DiagnosisJson.toJsonString(diagnosis)
-      catch case _: Throwable => "{}"
+      catch case NonFatal(_) => "{}"
 
     val recommendedChecks =
       if diagnosis.recommendedNextChecks.isEmpty then "<none>"

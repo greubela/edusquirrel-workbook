@@ -4,6 +4,7 @@ import it.evadid.core.util.io.TypeConverter.ConverterResult
 import it.evadid.distribution.command.SerializedException
 
 import scala.util.Try
+import scala.util.control.NonFatal
 
 trait TypeConverter[I, O] {
   def convertToO(in: I): O
@@ -12,11 +13,11 @@ trait TypeConverter[I, O] {
 
   def tryConvertToO(in: I): Either[SerializedException, O] = try {
     Right(convertToO(in))
-  } catch case (err: Throwable) => Left(SerializedException(err))
+  } catch case NonFatal(err) => Left(SerializedException(err))
 
   def tryConvertToI(out: O): Either[SerializedException, I] = try {
     Right(convertToI(out))
-  } catch case (err: Throwable) => Left(SerializedException(err))
+  } catch case NonFatal(err) => Left(SerializedException(err))
 
   private def partitionConversions[A, B](values: IterableOnce[A], convert: A => B): (List[A], List[B]) = {
     val (failed, converted) = values.iterator.foldLeft((List.empty[A], List.empty[B])) {

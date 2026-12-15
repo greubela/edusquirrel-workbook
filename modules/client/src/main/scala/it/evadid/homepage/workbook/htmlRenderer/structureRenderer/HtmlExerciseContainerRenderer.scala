@@ -8,6 +8,7 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLine
 import it.evadid.homepage.workbook.htmlRenderer.{HtmlRenderFactory, HtmlWorkbookElement}
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.structure.ExerciseContainer
+import scala.util.control.NonFatal
 
 object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer] {
 
@@ -26,7 +27,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     val title = AtomarLineRendering.exerciseContainerTitleLine(fullInfo, container.containerTitle).render
     val rest = container.childrenOfThisElement.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())
     List(title) ++ rest
-  } catch case (err: Throwable) => {
+  } catch case NonFatal(err) => {
     val errMsg = "Error at drawing HtmlExerciseContainer: " + err.getLocalizedMessage
     println("err: " + errMsg)
     List(div("err"))

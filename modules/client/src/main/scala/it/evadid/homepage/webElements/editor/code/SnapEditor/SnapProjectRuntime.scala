@@ -7,6 +7,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImage
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
+import scala.util.control.NonFatal
 
 /** Native project loading and serialization shared by live sessions and previews. */
 private[SnapEditor] object SnapProjectRuntime:
@@ -17,14 +18,14 @@ private[SnapEditor] object SnapProjectRuntime:
     customBlockDefinitions(ide).foreach { definition =>
       val names =
         try definition.applyDynamic("inputNames")().asInstanceOf[js.Array[String]].toList
-        catch case _: Throwable => Nil
+        catch case NonFatal(_) => Nil
       if names.nonEmpty then
         val declarations = definition.selectDynamic("declarations")
         if !SnapJs.isAbsent(declarations) then
           names.foreach { name =>
             val present =
               try declarations.applyDynamic("has")(name).asInstanceOf[Boolean]
-              catch case _: Throwable => false
+              catch case NonFatal(_) => false
             if !present then
               declarations.applyDynamic("set")(name, js.Array[js.Any]("%n", "", js.undefined, false, false))
           }
@@ -83,7 +84,7 @@ private[SnapEditor] object SnapProjectRuntime:
     try
       spriteMorphPrototype.applyDynamic("initBlocks")()
       SnapExtraPrimitives.install()
-    catch case _: Throwable => ()
+    catch case NonFatal(_) => ()
 
   /** Snap's globals: the variables of the project's first scene ([[ProgrammingStateConverter.snapDocument]]); sprites'
     * variables lie within its stage. None for broken XML or a project without scenes.

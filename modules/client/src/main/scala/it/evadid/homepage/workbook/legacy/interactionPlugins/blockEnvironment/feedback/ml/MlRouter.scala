@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.f
 
 import scala.concurrent.ExecutionContext
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 object MlRouter:
 
@@ -10,7 +11,7 @@ object MlRouter:
 
   private def hasWindow: Boolean =
     try !js.isUndefined(js.Dynamic.global.selectDynamic("window")) && js.Dynamic.global.selectDynamic("window") != null
-    catch case _: Throwable => false
+    catch case NonFatal(_) => false
 
   /** Starts loading the model in the background (best effort). */
   def ensureLoading(modelUrl: Option[String]): Unit =
@@ -41,7 +42,7 @@ object MlRouter:
         })
       ()
     catch
-      case _: Throwable => loadStarted = false
+      case NonFatal(_) => loadStarted = false
 
   def isReady: Boolean = model.nonEmpty
 

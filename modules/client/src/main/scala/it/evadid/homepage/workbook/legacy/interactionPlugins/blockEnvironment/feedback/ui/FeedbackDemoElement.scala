@@ -28,6 +28,7 @@ import scala.scalajs.js
 import scala.scalajs.js.JSON
 import scala.scalajs.js.timers.{SetIntervalHandle, clearInterval, setInterval}
 import scala.util.{Failure, Success}
+import scala.util.control.NonFatal
 
 object FeedbackDemoElement:
 
@@ -400,7 +401,7 @@ object FeedbackDemoElement:
 
     def nowLabel: String =
       try new js.Date().toLocaleTimeString()
-      catch case _: Throwable => "time"
+      catch case NonFatal(_) => "time"
 
     def logEvent(message: String): Unit =
       val line = s"[$nowLabel] $message"
@@ -519,7 +520,7 @@ object FeedbackDemoElement:
               normalizedScore = fbD.normalizedScore.asInstanceOf[Double]
             )))
             typingDoneVar.set(true)
-        catch case _: Throwable => () // corrupt session, ignore
+        catch case NonFatal(_) => () // corrupt session, ignore
 
     loadSession()
 
@@ -528,7 +529,7 @@ object FeedbackDemoElement:
         val v = js.Dynamic.global.selectDynamic("EduSquirrelCodeMirror")
         !js.isUndefined(v) && v != null
       } catch {
-        case _: Throwable => false
+        case NonFatal(_) => false
       }
 
     def statementFor(exerciseId: String, lang: HumanLanguage): String =

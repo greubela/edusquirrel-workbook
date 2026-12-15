@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.legacy.interactionPlugins.blockEnvironment.feedback.ml
 
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 /**
  * Multiclass linear model: logits = W x + b, probs = softmax(logits)
@@ -167,7 +168,7 @@ object SoftmaxModel {
 
     val standardize =
       try root.standardize
-      catch case _: Throwable => null
+      catch case NonFatal(_) => null
 
     val meanOpt =
       if standardize == null || js.isUndefined(standardize) then None

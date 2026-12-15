@@ -5,6 +5,7 @@ import munit.FunSuite
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import scala.util.control.NonFatal
 
 /** One jsdom window per test process; suites install the globals they need and restore the previous ones. */
 private[evadid] object JsDom {
@@ -66,7 +67,7 @@ private[evadid] trait JsDomSuite extends FunSuite {
       if js.isUndefined(descriptor) then js.special.delete(globals, name)
       else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
     }
-    val result = try body catch { case error: Throwable => restore(); throw error }
+    val result = try body catch { case NonFatal(error) => restore(); throw error }
     result match {
       // The returned future completes after the restoration, so the next test starts with the previous globals.
       case future: Future[?] => future.andThen(_ => restore()).asInstanceOf[A]

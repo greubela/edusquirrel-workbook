@@ -3,6 +3,7 @@ package it.evadid.evacuation.core.io.util
 import java.io.FileNotFoundException
 import scala.concurrent.{ExecutionContext, Future}
 import scala.io.Source
+import scala.util.control.NonFatal
 
 object LocalResourceReader extends ResourceReader {
 
@@ -19,7 +20,7 @@ object LocalResourceReader extends ResourceReader {
     try {
       Source.fromResource(resourceName).getLines().toList
     } catch {
-      case ex: Throwable => throw new FileNotFoundException("Cannot load resource '" + resourceName + "'")
+      case NonFatal(ex) => throw new FileNotFoundException("Cannot load resource '" + resourceName + "'")
     }
 
 
