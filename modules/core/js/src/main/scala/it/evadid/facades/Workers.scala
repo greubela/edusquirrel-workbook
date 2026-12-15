@@ -15,8 +15,7 @@ object Workers {
     }, () => true,
       () => new dom.Worker(url, options))
 
-  def classic(url: String): ExternalDependency[dom.Worker] = dependency(url, new dom.WorkerOptions {})
-
+  /** A module worker: Pyodide 314 and later load only into module workers. */
   def module(url: String): ExternalDependency[dom.Worker] =
     dependency(url, js.Dynamic.literal(`type` = "module").asInstanceOf[dom.WorkerOptions])
 
@@ -27,7 +26,7 @@ object Workers {
   def preheat(count: Int, url: String): Unit = {
     val current = pool.now()
     val created = List.fill(math.max(0, count - current.claimed - current.available.size)) {
-      Try(classic(url).createLoadedInstance()).fold(
+      Try(module(url).createLoadedInstance()).fold(
         error => {
           dom.console.warn("Backend worker preheating failed", error.getMessage); None
         }, Some(_))
@@ -37,7 +36,7 @@ object Workers {
 
   def takeOrCreate(url: String): dom.Worker = {
     val current = pool.now()
-    val worker = current.available.headOption.getOrElse(classic(url).createLoadedInstance())
+    val worker = current.available.headOption.getOrElse(module(url).createLoadedInstance())
     pool.update(state => state.copy(
       available = state.available.drop(1), claimed = state.claimed + 1))
     worker

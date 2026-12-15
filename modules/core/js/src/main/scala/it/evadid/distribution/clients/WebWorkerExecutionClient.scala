@@ -109,7 +109,7 @@ object WebWorkerExecutionClient {
   type Connect = (Any => Unit, Throwable => Unit) => Transport
 
   def apply(scriptPath: String, timeoutMilliseconds: Double = 120000): WebWorkerExecutionClient =
-    fromWorker(Workers.classic(scriptPath).createLoadedInstance(), timeoutMilliseconds)
+    fromWorker(Workers.module(scriptPath).createLoadedInstance(), timeoutMilliseconds)
 
   def fromWorker(worker: dom.Worker, timeoutMilliseconds: Double = 120000): WebWorkerExecutionClient =
     new WebWorkerExecutionClient(DomWorkerTransport(worker, _, _), WorkerCommands.supportedCommands, timeoutMilliseconds)

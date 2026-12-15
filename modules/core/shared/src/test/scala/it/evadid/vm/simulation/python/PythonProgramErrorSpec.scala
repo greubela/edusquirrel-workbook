@@ -43,7 +43,7 @@ class PythonProgramErrorSpec extends FunSuite {
         |  File "<workbook>", line 2, in countdown
         |    return countdown(n - 1)
         |  [Previous line repeated 996 more times]
-        |  File "/lib/python3.13/site-packages/helper.py", line 4, in helper
+        |  File "/lib/python3.14/site-packages/helper.py", line 4, in helper
         |    raise RecursionError("maximum recursion depth exceeded")
         |  [Previous line repeated 2 more times]
         |RecursionError: maximum recursion depth exceeded
@@ -66,7 +66,7 @@ class PythonProgramErrorSpec extends FunSuite {
         |During handling of the above exception, another exception occurred:
         |
         |Traceback (most recent call last):
-        |  File "/lib/python313.zip/_pyodide/_base.py", line 411, in run_async
+        |  File "/lib/python314.zip/_pyodide/_base.py", line 411, in run_async
         |  File "<exec>", line 65, in __edusquirrel_run_program
         |  File "<workbook>", line 4, in <module>
         |NameError: name 'undefined_name' is not defined
@@ -97,11 +97,11 @@ object PythonProgramErrorSpec {
   /** A failed run as Pyodide reports it: the interpreter's frames, the wrapper's, then the program's. */
   val pyodideNameError: String =
     """PythonError: Traceback (most recent call last):
-      |  File "/lib/python313.zip/_pyodide/_base.py", line 597, in eval_code_async
+      |  File "/lib/python314.zip/_pyodide/_base.py", line 597, in eval_code_async
       |    await CodeRunner(
       |    ...<9 lines>...
       |    .run_async(globals, locals)
-      |  File "/lib/python313.zip/_pyodide/_base.py", line 411, in run_async
+      |  File "/lib/python314.zip/_pyodide/_base.py", line 411, in run_async
       |    coroutine = eval(self.code, globals, locals)
       |  File "<exec>", line 73, in <module>
       |  File "<exec>", line 65, in __edusquirrel_run_program

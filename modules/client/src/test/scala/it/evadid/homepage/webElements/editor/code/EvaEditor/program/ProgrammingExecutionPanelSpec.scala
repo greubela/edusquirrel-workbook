@@ -184,7 +184,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     // Pyodide's error as the worker's runtime fails with it; the worker's client pool passes it on as its cause.
     val pyodideError = js.JavaScriptException(js.Dynamic.literal(toString = (() =>
       "PythonError: Traceback (most recent call last):\n" +
-      "  File \"/lib/python313.zip/_pyodide/_base.py\", line 411, in run_async\n" +
+      "  File \"/lib/python314.zip/_pyodide/_base.py\", line 411, in run_async\n" +
       "    coroutine = eval(self.code, globals, locals)\n" +
       "  File \"<exec>\", line 65, in __edusquirrel_run_program\n" +
       "  File \"<workbook>\", line 3, in <module>\n" +

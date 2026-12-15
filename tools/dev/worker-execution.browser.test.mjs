@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
+import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 
 // What the worker needs a real browser for: loading worker.js and the pinned Pyodide runtime, keeping the page
 // responsive while jobs run, and Pyodide's own execution (streams, JSON conversion, globals). The command
@@ -11,7 +12,6 @@ import {chromium} from 'playwright';
 // in CPython). The tests share one page and worker and run in order.
 
 const root = path.resolve(import.meta.dirname, '../..');
-const pyodideRoot = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
 function result(reply) {
   function find(value) {
     if (!value || typeof value !== 'object') return;
@@ -52,19 +52,14 @@ before(async () => {
     const url = new URL(route.request().url());
     if (url.pathname === '/edusquirrel-workbook/worker-test') return route.fulfill({contentType: 'text/html', body: '<!doctype html><p id="status">Ready</p>'});
     if (url.pathname === '/edusquirrel-workbook/artifacts/newest/worker.js') return route.fulfill({contentType: 'text/javascript', body: await fs.readFile(path.join(root, 'artifacts/newest/worker.js'))});
-    if (url.href.startsWith(pyodideRoot)) {
-      const name = url.pathname.split('/').at(-1);
-      return route.fulfill({body: await fs.readFile(path.join(root, 'node_modules/pyodide', name)),
-        contentType: name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.js') ? 'text/javascript' : 'application/octet-stream',
-        headers: {'access-control-allow-origin': '*'}});
-    }
+    if (url.href.startsWith(pyodideRoot)) return fulfillPyodide(route);
     return route.abort();
   });
   page = await context.newPage();
   page.setDefaultTimeout(60000);
   await page.goto('http://localhost:9000/edusquirrel-workbook/worker-test');
   await page.evaluate(() => {
-    const worker = new Worker('/edusquirrel-workbook/artifacts/newest/worker.js');
+    const worker = new Worker('/edusquirrel-workbook/artifacts/newest/worker.js', {type: 'module'});
     const pending = new Map();
     // Progress updates precede a request's response; they are collected per request.
     window.progress = {};
@@ -231,8 +226,8 @@ test('the unit-test runner script runs in Pyodide and publishes the failed invoc
 
 test('Python also runs on the main thread, with globals independent of the worker interpreter', async () => {
   // Scala DOM tests cover facade loading; this verifies the real pinned runtime on the main thread.
-  await page.addScriptTag({url: pyodideRoot + 'pyodide.js'});
   const localValue = await page.evaluate(async indexURL => {
+    const {loadPyodide} = await import(indexURL + 'pyodide.mjs');
     const interpreter = await loadPyodide({indexURL});
     return interpreter.runPythonAsync('main_thread_only = 21\nmain_thread_only * 2');
   }, pyodideRoot);

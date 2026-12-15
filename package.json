@@ -14,6 +14,6 @@
     "basic-ftp": "6.2.6",
     "jsdom": "31.3.0",
     "playwright": "1.66.0",
-    "pyodide": "0.29.5"
+    "pyodide": "314.0.8"
   }
 }

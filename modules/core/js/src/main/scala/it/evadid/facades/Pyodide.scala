@@ -1,8 +1,8 @@
 package it.evadid.facades
 
+import com.raquo.airstream.state.Var
 import scala.concurrent.Future
 import scala.scalajs.js
-import scala.scalajs.js.annotation.JSGlobalScope
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.Try
 
@@ -18,19 +18,30 @@ import scala.util.Try
   def loadPackagesFromImports(code: String): js.Promise[js.Any] = js.native
 }
 
-/** Code readiness in a browser or classic worker; consumers own their interpreters. */
-object Pyodide extends EvaExternalDependency[PyodideRuntime] {
-  private val indexUrl = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
-  @js.native @JSGlobalScope private object Scope extends js.Object {
-    def importScripts(url: String): Unit = js.native
-    def loadPyodide(options: js.Object): js.Promise[PyodideRuntime] = js.native
-  }
-  override def preload(): Future[Unit] = {
-    if js.typeOf(js.Dynamic.global.globalThis.selectDynamic("loadPyodide")) == "function" then Future.unit
-    else if js.typeOf(js.Dynamic.global.globalThis.selectDynamic("importScripts")) == "function" then
-      Future.fromTry(Try(Scope.importScripts(indexUrl + "pyodide.js")))
-    else BrowserLoading.load(indexUrl + "pyodide.js")
-  }
-  override def createInstance(): Future[PyodideRuntime] =
-    preload().flatMap(_ => Scope.loadPyodide(js.Dynamic.literal(indexURL = indexUrl)).toFuture)
+/** The exports of Pyodide's ES module `pyodide.mjs`. */
+@js.native trait PyodideModule extends js.Object {
+  def loadPyodide(options: js.Object): js.Promise[PyodideRuntime] = js.native
 }
+
+/** Imports Pyodide's ES module once and shares it; a failed import is retried by the next call. Each instance is a new
+  * interpreter that its consumer owns. Pyodide 314 and later run only on the page or in module workers.
+  */
+class PyodideLoader(val indexUrl: String, importModule: String => js.Promise[PyodideModule])
+  extends EvaExternalDependency[PyodideRuntime] {
+  private val imported = Var(Option.empty[Future[PyodideModule]])
+
+  private def module(): Future[PyodideModule] = imported.now().getOrElse {
+    val loading = Future.fromTry(Try(importModule(indexUrl + "pyodide.mjs"))).flatMap(_.toFuture)
+    imported.set(Some(loading))
+    loading.failed.foreach(_ => imported.update(current => if current.contains(loading) then None else current))
+    loading
+  }
+
+  override def preload(): Future[Unit] = module().map(_ => ())
+
+  override def createInstance(): Future[PyodideRuntime] =
+    module().flatMap(_.loadPyodide(js.Dynamic.literal(indexURL = indexUrl)).toFuture)
+}
+
+object Pyodide extends PyodideLoader("https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
+  url => js.`import`[PyodideModule](url))
