@@ -35,11 +35,11 @@ jobs:
       - uses: sbt/setup-sbt@v1
       # Instrumented classes must not enter the ordinary incremental build caches.
       - name: Test and enforce core branch coverage
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'project coreJVM' coverage test coverageReport
+        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'project coreJVM' coverage testFull coverageReport
       - name: Upload coverage reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: core-coverage
-          path: target/coreJVM/**/scoverage-report/
+          path: target/out/jvm/**/scoverage-report/
           if-no-files-found: warn

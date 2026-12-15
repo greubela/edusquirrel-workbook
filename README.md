@@ -140,6 +140,9 @@ checks. All Scala suites, on both shared platforms:
 sbt 'coreJVM/test' 'coreJS/test' 'client/test' 'server/test' 'worker/test'
 ```
 
+sbt 2 runs `test` incrementally: it skips suites that passed and whose inputs did not change. Use `testFull`
+(for example `sbt coreJVM/testFull`) to run every suite; CI does.
+
 The [test workflow](.github/workflows/tests.yml) runs every check on pull requests and before
 publication from main.
 

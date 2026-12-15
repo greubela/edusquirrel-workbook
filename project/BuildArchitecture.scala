@@ -1,4 +1,4 @@
-import sbt.Project
+import sbt.{LocalProject, Project}
 
 import BuildCommands.*
 
@@ -8,8 +8,8 @@ object BuildArchitecture {
       workerProject: Project,
       serverProject: Project
   ): ArtifactBuildArchitecture = ArtifactBuildArchitecture(
-    client = JsArtifactModule("client", clientProject, "client.js"),
-    worker = JsArtifactModule("worker", workerProject, "worker.js"),
-    server = JvmArtifactModule("server", serverProject, "server.jar")
+    client = JsArtifactModule("client", LocalProject(clientProject.id), "client.js"),
+    worker = JsArtifactModule("worker", LocalProject(workerProject.id), "worker.js"),
+    server = JvmArtifactModule("server", LocalProject(serverProject.id), "server.jar")
   )
 }

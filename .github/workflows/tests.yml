@@ -108,9 +108,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: |
-            target/coreJVM
-            target/server
-            target/root
+            target/out/jvm
             target/streams
             project/target
           key: ${{ runner.os }}-scala-jvm-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
@@ -123,7 +121,7 @@ jobs:
       - name: Test the core, the server, accounts and both typed history layouts against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false coreJVM/test server/test 'server / MysqlIntegration / test' buildServerDev
+        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false coreJVM/testFull server/testFull 'server / MysqlIntegration / testFull' buildServerDev
       - name: Start the standalone server against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
@@ -157,10 +155,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: |
-            target/coreJS
-            target/client
-            target/worker
-            target/root
+            target/out/sjs1
             target/streams
             project/target
           key: ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
@@ -176,7 +171,7 @@ jobs:
       # coreJS runs only its platform suites (modules/core/js); the JVM-only updates complete the dependency cache
       # this job saves.
       - name: Test the Scala.js modules
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'all coreJS/test client/test worker/test' coreJVM/update server/update
+        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'all coreJS/testFull client/testFull worker/testFull' coreJVM/update server/update
 
   # Builds the bundles for the browser checks alongside scala-js, so those checks
   # need not wait for every Scala test. scala-js alone saves the Scala.js build cache.
@@ -204,10 +199,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: |
-            target/coreJS
-            target/client
-            target/worker
-            target/root
+            target/out/sjs1
             target/streams
             project/target
           key: ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}
@@ -333,10 +325,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: |
-            target/coreJS
-            target/client
-            target/worker
-            target/root
+            target/out/sjs1
             target/streams
             project/target
           key: ${{ runner.os }}-scala-js-build-${{ hashFiles('build.sbt', 'project/*.scala', 'project/*.sbt', 'project/build.properties', 'project/repositories') }}-${{ github.sha }}

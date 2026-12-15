@@ -6,7 +6,6 @@ import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport._
 object Settings {
 
   def globalSettings = Seq(
-    target := (ThisBuild / baseDirectory).value / "target" / thisProject.value.id,
     organization := "it.evadid",
     version := "0.1",
     scalaVersion := "3.10.1",
