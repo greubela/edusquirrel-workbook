@@ -53,7 +53,7 @@ const seconds = {
   'account-session': 68, 'program-errors': 62, 'snap-language': 59, 'block-editor': 58, 'monks-workbook': 56,
   'main-flags': 42, 'project-import': 34, 'monks-workbook-solution': 30, 'startup-loading': 30, 'multi-module-editing': 29,
   'gdp-deployed-answer': 26, 'java-editor-appearance': 22, 'programming-project': 22, 'codemirror-loading': 20,
-  'code-display': 20, 'snap-conversion': 17, 'text-input-feedback': 15, 'java-method-editing': 13,
+  'code-display': 20, 'snap-conversion': 17, 'text-input-feedback': 15,
   'codemirror-flowchart': 13, 'worker-execution': 12
 };
 const estimate = file => seconds[path.basename(file).replace(/(\.browser)?\.test\.mjs$/, '')] ?? 30;
