@@ -17,7 +17,7 @@ object Dependencies {
   val jsDependencies = Def.setting(Seq(
     "org.scala-js" %%% "scalajs-dom" % "2.8.1",
     "com.raquo" %%% "laminar" % "17.2.1",
-    "io.github.cquiroz" %%% "scala-java-time" % "2.8.0",
+    "io.github.cquiroz" %%% "scala-java-time" % "2.11.0",
     ("org.scala-js" %%% "scalajs-java-securerandom" % "1.0.0").cross(CrossVersion.for3Use2_13)
   ))
 }
