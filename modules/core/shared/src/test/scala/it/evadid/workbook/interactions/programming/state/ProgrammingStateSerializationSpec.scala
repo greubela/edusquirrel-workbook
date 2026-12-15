@@ -37,7 +37,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
     val draft = TextBasedProgramModule(ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000003")),
       ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "// a draft module")
-    val mixed = ProgrammingStateTextBased(rawJava match { case state: ProgrammingStateTextBased => state.modules :+ draft; case _ => Vector(draft) }, Set.empty)
+    val mixed = ProgrammingStateTextBased(rawJava.modules :+ draft, Set.empty)
     assert(serializer.serialize(mixed).contains("""{"id":{"$type":"UuidBased","uuid":"00000000-0000-4000-8000-000000000003"},"kind":"java-compilation-unit""""))
     assertEquals(serializer.deserialize(serializer.serialize(mixed)), mixed)
   }
