@@ -1,5 +1,6 @@
 package it.evadid.distribution.clients
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, ExecutionTimedOut, SerializedException}
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.facades.Workers
@@ -45,7 +46,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
           stop(ExecutionTimedOut(command.name, scala.concurrent.duration.FiniteDuration(timeoutMilliseconds.toLong, scala.concurrent.duration.MILLISECONDS)))
         }
         requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, timer, progress))))
-        Try(transport.postMessage(write(Request(id, command)))).failed.foreach(stop)
+        Try(transport.postMessage(JsonText.write(Request(id, command)))).failed.foreach(stop)
         promise.future
     }
 
@@ -57,7 +58,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
       case text: String => Success(text)
       case _ => Failure(SerializedException("Worker response must be a JSON string"))
     }
-    text.flatMap(raw => Try(read[Reply](raw))) match {
+    text.flatMap(raw => Try(JsonText.read[Reply](raw))) match {
       // Updates of a request still pending go to its progress; a failing receiver does not end the request.
       case Success(Progress(requestId, update)) => requests.now().pending.get(requestId).foreach(request => Try(request.progress.report(update)))
       case Success(reply: Response) =>

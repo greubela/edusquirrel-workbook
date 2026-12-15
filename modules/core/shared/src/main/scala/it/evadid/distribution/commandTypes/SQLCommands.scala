@@ -1,5 +1,6 @@
 package it.evadid.distribution.commandTypes
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import java.time.Instant
 import it.evadid.distribution.command.ExecutionCommandFactory
@@ -14,7 +15,7 @@ import upickle.default.*
 
 object SQLCommands {
   private def redactCredentials(payload: ujson.Value): ujson.Value = payload.objOpt.map { fields =>
-    val safe = fields.get("databaseConfig").flatMap(value => scala.util.Try(read[DatabaseConfiguration](value)).toOption)
+    val safe = fields.get("databaseConfig").flatMap(value => scala.util.Try(JsonText.read[DatabaseConfiguration](value)).toOption)
       .map(config => writeJs[DatabaseConfiguration](config.withoutCredentials)).getOrElse(ujson.Obj("redacted" -> true))
     ujson.Obj.from(fields.toList.filterNot(_._1 == "databaseConfig") :+ ("databaseConfig" -> safe))
   }.getOrElse(ujson.Obj("redacted" -> true))

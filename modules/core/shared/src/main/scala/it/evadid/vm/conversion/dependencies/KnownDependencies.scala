@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.dependencies
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -179,7 +180,7 @@ object KnownDependencies {
     dependency => entry(dependency).fold(upickle.default.writeJs[BeExpression](dependency)(using BeExpression.rw))(found => ujson.Str(found.key)),
     {
       case ujson.Str(key) => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'."))
-      case json => upickle.default.read[BeExpression](json)(using BeExpression.rw) match {
+      case json => JsonText.read[BeExpression](json)(using BeExpression.rw) match {
         case dependency: BeDependency => dependency
         case other => throw IllegalArgumentException(s"${other.getClass.getSimpleName} is no dependency.")
       }
@@ -201,7 +202,7 @@ object KnownDependencies {
     val canonical = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(upickle.default.readwriter[BeDependency])
     upickle.default.readwriter[ujson.Value].bimap[Set[BeDependency]](
       upickle.default.writeJs(_)(using canonical),
-      json => upickle.default.read(ujson.Arr.from(json.arr.filterNot {
+      json => JsonText.read(ujson.Arr.from(json.arr.filterNot {
         case ujson.Str(key) => !entries.exists(_.key == key)
         case _ => false
       }))(using canonical))

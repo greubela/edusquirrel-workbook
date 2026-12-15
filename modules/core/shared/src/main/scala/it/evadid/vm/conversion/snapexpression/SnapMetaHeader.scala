@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapexpression
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeSequence}
@@ -76,7 +77,7 @@ object SnapMetaHeader {
 
   /** The meta information of `json`; a missing, unknown or damaged entry is none, as in projects made in Snap. */
   def read(json: String): Option[SnapStateMetaInformation] =
-    scala.util.Try(upickle.default.read[SnapStateMetaInformation](json)).toOption
+    scala.util.Try(JsonText.read[SnapStateMetaInformation](json)).toOption
 
   /** The meta information a project's scene header holds. */
   def of(document: SnapScalaModel.Document): Option[SnapStateMetaInformation] =
@@ -87,7 +88,7 @@ object SnapMetaHeader {
 
   /** `document` with `meta`'s libraries, variables and blocks as its scenes' header entry, replacing an earlier one. */
   def withMeta(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapScalaModel.Document = {
-    val entry = SnapScalaModel.classify(SnapScalaModel.Element(Key, children = Vector(SnapScalaModel.Text(SnapXmlText.escape(write(meta))))))
+    val entry = SnapScalaModel.classify(SnapScalaModel.Element(Key, children = Vector(SnapScalaModel.Text(SnapXmlText.escape(JsonText.write(meta))))))
     def headers(existing: Vector[SnapScalaModel.Node]) = SnapScalaModel.classify(SnapScalaModel.Element("headers",
       children = existing.filterNot {
         case child: SnapScalaModel.SnapElement => child.element.tag == Key

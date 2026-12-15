@@ -79,6 +79,11 @@ Do not infer a format from an element ID, reconstruct histories with raw JSON, o
 add compatibility readers. See [docs/interaction-format.md](docs/interaction-format.md)
 and [docs/database/interaction-history.md](docs/database/interaction-history.md).
 
+Main code reads and writes JSON with upickle only through `JsonText` (`read`/`write` for values from text or JSON
+trees, `parse`/`render` for trees), never with upickle's own `read` and `write`: in the browser it reads and writes
+text with the engine's `JSON.parse`/`JSON.stringify`, many times faster than ujson in Scala.js, with exactly the same
+values and texts. Codecs stay plain upickle (`derives ReadWriter`, `writeJs`). `JsonTextUsageSpec` reports direct calls.
+
 ## Hover and focus styles
 
 Hovering or focusing must never move or resize anything: do not add or widen borders, padding, margins, outlines

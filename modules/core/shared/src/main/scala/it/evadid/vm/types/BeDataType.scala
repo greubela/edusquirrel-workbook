@@ -1,5 +1,6 @@
 package it.evadid.vm.types
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMap
@@ -43,13 +44,13 @@ object BeDataType {
     },
     {
       case ujson.Str("AnyType") => AnyType
-      case json: ujson.Str => read[BeDataTypeAtomic](json)(using rwAtom)
-      case json: ujson.Obj if json.obj.contains("className") => read[ClassType](json)
-      case json: ujson.Obj if json.obj.contains("listOf") => ListType(read[BeDataType](json("listOf"))(using rw))
-      case json: ujson.Obj if json.obj.contains("setOf") => SetType(read[BeDataType](json("setOf"))(using rw))
+      case json: ujson.Str => JsonText.read[BeDataTypeAtomic](json)(using rwAtom)
+      case json: ujson.Obj if json.obj.contains("className") => JsonText.read[ClassType](json)
+      case json: ujson.Obj if json.obj.contains("listOf") => ListType(JsonText.read[BeDataType](json("listOf"))(using rw))
+      case json: ujson.Obj if json.obj.contains("setOf") => SetType(JsonText.read[BeDataType](json("setOf"))(using rw))
       case json: ujson.Obj if json.obj.contains("dictOf") =>
-        DictType(read[BeDataType](json("dictOf")("key"))(using rw), read[BeDataType](json("dictOf")("value"))(using rw))
-      case json: ujson.Obj => read[BeUnionAllowedTypes](json)
+        DictType(JsonText.read[BeDataType](json("dictOf")("key"))(using rw), JsonText.read[BeDataType](json("dictOf")("value"))(using rw))
+      case json: ujson.Obj => JsonText.read[BeUnionAllowedTypes](json)
       case _ => throw new IllegalArgumentException("Invalid data type representation")
     }
   )

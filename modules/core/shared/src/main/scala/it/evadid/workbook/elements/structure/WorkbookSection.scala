@@ -1,5 +1,6 @@
 package it.evadid.workbook.elements.structure
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -59,7 +60,7 @@ object WorkbookSection {
       WorkbookSection(
         element.elementId,
         WorkbookSectionMetadata(
-          read[LanguageMapContentId](element.allConstructorFields("metadata")("sectionTitle")),
+          JsonText.read[LanguageMapContentId](element.allConstructorFields("metadata")("sectionTitle")),
           element.getAndResolveWorkbookElements[WorkbookSection]("requiredBefore", parsedElements),
           element.getAndResolveWorkbookElements[WorkbookSection]("recommendedBefore", parsedElements)
         ),
@@ -82,11 +83,11 @@ object WorkbookSection {
     ),
     value => {
       val json = value
-      val required = read[Seq[WorkbookElementReference]](json("requiredBefore"))
-      val recommended = read[Seq[WorkbookElementReference]](json("recommendedBefore"))
+      val required = JsonText.read[Seq[WorkbookElementReference]](json("requiredBefore"))
+      val recommended = JsonText.read[Seq[WorkbookElementReference]](json("recommendedBefore"))
       require(required.isEmpty && recommended.isEmpty,
         "Section dependencies require WorkbookElementFactory's element registry")
-      WorkbookSectionMetadata(read[LanguageMapContentId](json("sectionTitle")))
+      WorkbookSectionMetadata(JsonText.read[LanguageMapContentId](json("sectionTitle")))
     }
   )
 

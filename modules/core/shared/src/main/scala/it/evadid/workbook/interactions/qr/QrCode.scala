@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.qr
 
+import it.evadid.core.util.io.JsonText
 import upickle.default.*
 import java.nio.charset.StandardCharsets
 
@@ -74,5 +75,5 @@ object QrCode {
 
   given ReadWriter[QrCode] = readwriter[ujson.Value].bimap[QrCode](
     q => ujson.Obj("content" -> writeJs(q.content), "config" -> writeJs(q.config)),
-    j => apply(read[Array[Byte]](j("content")), read[QrCodeConfig](j("config"))))
+    j => apply(JsonText.read[Array[Byte]](j("content")), JsonText.read[QrCodeConfig](j("config"))))
 }

@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseRegular
 
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
@@ -161,7 +162,7 @@ object ProgrammingUnitTestGrader {
           "Publishing invocation arguments requires a boolean setting.")
         require(fields.get("publishCommandComparison").forall(_.boolOpt.isDefined),
           "Publishing command comparisons requires a boolean setting.")
-        read[Payload](ujson.Obj.from(fields - "serializedType"))
+        JsonText.read[Payload](ujson.Obj.from(fields - "serializedType"))
       }
       ProgrammingUnitTestGrader(payload.testId, payload.pythonTestCode, payload.importance, payload.publicDescription,
         payload.publishProgramObservation, payload.publishInvocationArguments, payload.publishCommandComparison, payload.sharedProgram,

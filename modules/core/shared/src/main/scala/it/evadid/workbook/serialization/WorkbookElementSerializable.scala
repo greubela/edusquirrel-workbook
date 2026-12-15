@@ -1,5 +1,6 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
 import it.evadid.core.util.io.ParsingContext
 import scala.util.control.NonFatal
@@ -30,7 +31,7 @@ case class WorkbookElementSerializable(
                                       ) derives ReadWriter {
 
   lazy val toRegularJson: String = {
-    write(allConstructorFields)
+    JsonText.write(allConstructorFields)
   }
 
   // Single Object
@@ -90,15 +91,15 @@ case class WorkbookElementSerializable(
 
   // Derived codecs read JSON null as null; a field never holds null.
   private def readField[T: Reader](value: ujson.Value): T =
-    Option(read[T](value)).getOrElse(throw IllegalArgumentException("null is not a value"))
+    Option(JsonText.read[T](value)).getOrElse(throw IllegalArgumentException("null is not a value"))
 
   // Get Multiple
   def getElements(elementKey: String): Seq[String] = {
-    read[Seq[String]](allConstructorFields(elementKey))
+    JsonText.read[Seq[String]](allConstructorFields(elementKey))
   }
 
   def getElementsAs[T](elementKey: String)(implicit rw: Reader[T]): Seq[T] = {
-    read[Seq[T]](allConstructorFields(elementKey))
+    JsonText.read[Seq[T]](allConstructorFields(elementKey))
   }
 
 

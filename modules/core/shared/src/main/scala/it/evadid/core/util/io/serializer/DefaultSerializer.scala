@@ -1,5 +1,6 @@
 package it.evadid.core.util.io.serializer
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.*
@@ -35,7 +36,7 @@ object DefaultSerializer {
     lazy val items = item
     upickle.default.readwriter[ujson.Value].bimap[Set[T]](
       set => ujson.Arr.from(set.toSeq.map(writeJs(_)(using items)).sortBy(ContentIdentity.text)),
-      json => json.arr.iterator.map(read[T](_)(using items)).toSet)
+      json => json.arr.iterator.map(JsonText.read[T](_)(using items)).toSet)
   }
 
   /** A map whose keys are not text, written as upickle writes it (an array of `[key, value]` pairs) in one order, by
@@ -48,7 +49,7 @@ object DefaultSerializer {
     upickle.default.readwriter[ujson.Value].bimap[Map[K, V]](
       map => ujson.Arr.from(map.toSeq.map((k, v) => (writeJs(k)(using keys), v)).sortBy((k, _) => ContentIdentity.text(k))
         .map((k, v) => ujson.Arr(k, writeJs(v)(using values)))),
-      json => json.arr.iterator.map(pair => read[K](pair(0))(using keys) -> read[V](pair(1))(using values)).toMap)
+      json => json.arr.iterator.map(pair => JsonText.read[K](pair(0))(using keys) -> JsonText.read[V](pair(1))(using values)).toMap)
   }
 
   lazy val serializerExceptionS: Serializer[SerializedException] = Serializer.fromUpickleJson(using SerializedException.derived$ReadWriter)

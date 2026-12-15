@@ -1,6 +1,7 @@
 package it.evadid.distribution.command
 
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
 import it.evadid.distribution.command.ExecutionInfo.*
 import it.evadid.distribution.formats.ExecutionClientResponse.AdditionalLoggingOutput
@@ -89,7 +90,7 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
 
     val start: String = "Requested Execution of Command " + command.name + " by " + client.getClass.getSimpleName + " at " + useTimestamp + "!\n"
     val mid: String = if (setTimestampRequested.nonEmpty) "    Waited for missing data until: " + timestampRequestedLocal + "\n" else ""
-    val end: String = "    Execute command with the following data: " + write(command.stripPrivacySensitiveInformation().json)
+    val end: String = "    Execute command with the following data: " + JsonText.write(command.stripPrivacySensitiveInformation().json)
 
     logger.logInfo(start + mid + end)
 

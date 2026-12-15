@@ -1,5 +1,6 @@
 package it.evadid.workbook.abstractions.annotation
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, StateReference}
 import upickle.default.*
@@ -39,8 +40,8 @@ object AnnotationRecord {
   private def decode(json: ujson.Value): AnnotationRecord[?] = typed(AnnotationFormat.fromName(json("format").str), json)
 
   private def typed[A](format: AnnotationFormat[?, A], json: ujson.Value): AnnotationRecord[A] = AnnotationRecord(
-    read[StateReference](json("state")), format, read[AnnotationStatus](json("status")),
-    read[A](json("value"))(using format.codec), read[Instant](json("time")))
+    JsonText.read[StateReference](json("state")), format, JsonText.read[AnnotationStatus](json("status")),
+    JsonText.read[A](json("value"))(using format.codec), JsonText.read[Instant](json("time")))
 }
 
 /** What is known about one annotation of one answer. */

@@ -1,5 +1,6 @@
 package it.evadid.evacuation.core.io.instances.eva.eva1
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.graph.{PositionableEdge}
 import it.evadid.evacuation.core.io.traits.encoder.IO
 import it.evadid.evacuation.eva1.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
@@ -25,11 +26,11 @@ object EvaGraphFlowJsonConverter extends IO[EvaGraphModel, String] {
   }*/
 
   private def decodeSimple(out: String): GraphData = {
-    read[GraphData](out)
+    JsonText.read[GraphData](out)
   }
 
   private def encodeSimple(in: GraphData): String = {
-    write[GraphData](in)
+    JsonText.write[GraphData](in)
   }
 
   override def encode(in: EvaGraphModel): String = {
