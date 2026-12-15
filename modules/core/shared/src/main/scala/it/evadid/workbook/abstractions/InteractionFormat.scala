@@ -1,5 +1,6 @@
 package it.evadid.workbook.abstractions
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.Serializer
@@ -127,7 +128,7 @@ object InteractionFormat {
       event => writeJs(event)(using taggedEventRW),
       json => {
         require(json.obj.contains("eventId"), "Interaction event is missing its client-generated eventId")
-        val decoded = read[InteractionEvent[F]](json)(using taggedEventRW)
+        val decoded = JsonText.read[InteractionEvent[F]](json)(using taggedEventRW)
         InteractionEvents.requireComplete(decoded)
         val event = decoded match {
           case answer: AnswerChangedEvent[F] if answer.gdpDeployedReference.isEmpty =>
@@ -138,11 +139,11 @@ object InteractionFormat {
         event
       })
     private given eventsRW: ReadWriter[InteractionEvents[F]] = readwriter[ujson.Value].bimap[InteractionEvents[F]](
-      events => ujson.Obj("values" -> writeJs(events.values)), json => InteractionEvents(read[Set[InteractionEvent[F]]](json("values"))))
+      events => ujson.Obj("values" -> writeJs(events.values)), json => InteractionEvents(JsonText.read[Set[InteractionEvent[F]]](json("values"))))
     /** A saved history holds only its events; the format is the envelope's. */
     given historyReadWriter: ReadWriter[InteractionHistory[F]] = readwriter[ujson.Value].bimap[InteractionHistory[F]](
       history => historyJson(history, _ => None),
-      json => InteractionHistory(format, read[InteractionEvents[F]](json("events"))))
+      json => InteractionHistory(format, JsonText.read[InteractionEvents[F]](json("events"))))
 
     /** The JSON [[historyReadWriter]] writes for `history`, with an event's JSON taken from `written` where it has it:
       * JSON this codec wrote for that event, as [[eventsOf]] finds it in a history it wrote.

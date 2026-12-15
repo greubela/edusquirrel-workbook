@@ -1,6 +1,7 @@
 package it.evadid.distribution.command
 
-import upickle.default.{ReadWriter, read, writeJs}
+import it.evadid.core.util.io.JsonText
+import upickle.default.{ReadWriter, writeJs}
 
 /** Where a command reports updates before its result, e.g. the log of a running program. Clients pass it along
   * with the command; transports that cannot stream (the HTTP backend) drop the updates, so a command's result must
@@ -15,5 +16,5 @@ object ExecutionProgress {
 
   /** Receives updates of type `P`; one that does not decode is dropped. */
   def of[P: ReadWriter](receive: P => Unit): ExecutionProgress =
-    ExecutionProgress(update => scala.util.Try(read[P](update)).foreach(receive))
+    ExecutionProgress(update => scala.util.Try(JsonText.read[P](update)).foreach(receive))
 }

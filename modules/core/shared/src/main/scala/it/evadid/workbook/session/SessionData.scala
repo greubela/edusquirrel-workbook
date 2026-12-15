@@ -1,5 +1,6 @@
 package it.evadid.workbook.session
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.{User, UserConfig}
 import it.evadid.core.util.InfoUtil
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
@@ -36,7 +37,7 @@ object SessionData {
     * no null reaches its readers.
     */
   def readFile(text: String, workbook: String => Option[AllWorkbookInfo]): Try[SessionData] =
-    Try(complete(read[SessionData](text))).recoverWith { case failure =>
+    Try(complete(JsonText.read[SessionData](text))).recoverWith { case failure =>
       it.evadid.workbook.interactions.programming.state.GdpDeployedData.session(text, workbook)
         .fold[Try[SessionData]](scala.util.Failure(failure))(deployed => Try(complete(deployed)))
     }

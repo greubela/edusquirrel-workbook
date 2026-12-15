@@ -1,5 +1,6 @@
 package it.evadid.server.commands
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.user.User
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest
@@ -15,7 +16,7 @@ import java.sql.Connection
 import scala.concurrent.Future
 import scala.util.Try
 import scala.util.control.NonFatal
-import upickle.default.{read, write}
+
 
 /** Records received commands in their [[CommandLog]] table of the backend database, without delaying the command. */
 final class CommandLogWriter(database: Option[DatabaseConfigWithCredentials]) {
@@ -51,11 +52,11 @@ object CommandLogWriter {
 
   /** The submitted session as typed JSON without destination credentials; an unreadable submission is not logged. */
   private[server] def submittedSessionForLog(command: ExecutionCommand): String =
-    write(read[SubmitSessionEvent](command.json).sessionData.withoutCredentials)
+    JsonText.write(JsonText.read[SubmitSessionEvent](command.json).sessionData.withoutCredentials)
 
   /** The account a feedback request names, also a local one without a `user` row; absent for unreadable requests. */
   private[server] def requestedUserId(command: ExecutionCommand): Option[String] =
-    Try(read[FeedbackLlmRequest](command.json)).toOption.flatMap(_.user).map(_.id)
+    Try(JsonText.read[FeedbackLlmRequest](command.json)).toOption.flatMap(_.user).map(_.id)
 
   /** Inserts the command's row into `log` on `connection`; returns the key of a row that is updated later. */
   private[commands] def insert(log: CommandLog, command: ExecutionCommand, context: CommandAccess.RequestContext,

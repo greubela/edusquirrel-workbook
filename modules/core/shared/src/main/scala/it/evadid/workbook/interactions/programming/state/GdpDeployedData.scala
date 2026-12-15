@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.state
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.chat.ChatParticipant
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -117,7 +118,7 @@ object GdpDeployedData {
     * names it); `None` for any other JSON.
     */
   def programTrace(json: ujson.Value): Option[ProgramTrace] =
-    scala.util.Try(read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
+    scala.util.Try(JsonText.read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
 
   /** `record`, which deployed feedback holds for its answer `answer` (as converted), with what that version did not
     * record: a run started at the program's start, the main method a plain Run starts at
@@ -138,7 +139,7 @@ object GdpDeployedData {
     * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.
     */
   def chatParticipant(json: ujson.Value): Option[ChatParticipant] =
-    json.strOpt.flatMap(text => scala.util.Try(read[ChatParticipant.BasicPerson](text)).toOption)
+    json.strOpt.flatMap(text => scala.util.Try(JsonText.read[ChatParticipant.BasicPerson](text)).toOption)
 
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
     * by its id; that version served the Monks workbook, `MonksWorkbook`): its histories (whose answers and runs this exception reads), user, configuration, open section and
@@ -150,19 +151,19 @@ object GdpDeployedData {
     val info = saved("workbookInfo")
     workbook(info("loadedWorkbook")("rootId").str).map { current =>
       val section = info("config")("activeSection").objOpt.map(_("rootId").str)
-      SessionData(read[java.time.Instant](saved("timestampStorage")),
-        read[Map[it.evadid.workbook.sync.SyncContext, it.evadid.workbook.sync.model.InteractionHistoryJson]](saved("knownUsageData")),
-        read[it.evadid.core.datastructures.user.User](saved("userInfo")),
-        read[Option[it.evadid.core.datastructures.user.UserConfig]](saved("userConfig")),
+      SessionData(JsonText.read[java.time.Instant](saved("timestampStorage")),
+        JsonText.read[Map[it.evadid.workbook.sync.SyncContext, it.evadid.workbook.sync.model.InteractionHistoryJson]](saved("knownUsageData")),
+        JsonText.read[it.evadid.core.datastructures.user.User](saved("userInfo")),
+        JsonText.read[Option[it.evadid.core.datastructures.user.UserConfig]](saved("userConfig")),
         AllWorkbookInfo(current.loadedWorkbook, WorkbookConfig(section.flatMap(id => current.loadedWorkbook.sections.find(_.elementId == id))),
-          read[Map[String, Double]](info("estimatedDurations"))))
+          JsonText.read[Map[String, Double]](info("estimatedDurations"))))
     }
   }.toOption.flatten
 
   // Deployed answers saved their libraries as `usesDependencies`, which no current schema has.
   private def payload(json: ujson.Value): Option[Payload] =
     Option.when(json.objOpt.flatMap(_.get("value")).flatMap(_.objOpt).exists(_.contains("usesDependencies")))(
-      read[Payload](json))
+      JsonText.read[Payload](json))
 
   private def deployed(json: ujson.Value): Option[DeployedAnswer] = payload(json).map(found =>
     DeployedAnswer(found.source, found.dependencies, deployedKey(ujson.Str(found.fingerprint)).fingerprint))

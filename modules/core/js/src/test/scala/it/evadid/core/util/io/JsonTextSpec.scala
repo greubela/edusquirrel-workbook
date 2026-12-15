@@ -2,15 +2,15 @@ package it.evadid.core.util.io
 
 import munit.FunSuite
 
-/** The browser reads and writes stored histories with the engine's JSON; values and texts must stay those of ujson,
-  * since stored records are decoded from them, compared and joined as text.
+/** The browser reads and writes JSON text with the engine's JSON; values and texts must stay those of upickle and
+  * ujson, since stored records are decoded from them, compared and joined as text.
   */
 class JsonTextSpec extends FunSuite {
-  private def written(json: ujson.Value)(using munit.Location): Unit = assertEquals(JsonText.write(json), ujson.write(json))
+  private def written(json: ujson.Value)(using munit.Location): Unit = assertEquals(JsonText.render(json), ujson.write(json))
 
   /** The same value, with its keys in the same order: ujson compares objects ignoring their order. */
   private def read(text: String)(using munit.Location): Unit = {
-    val value = JsonText.read(text)
+    val value = JsonText.parse(text)
     assertEquals(value, ujson.read(text))
     assertEquals(ujson.write(value), ujson.write(ujson.read(text)))
   }
@@ -60,7 +60,40 @@ class JsonTextSpec extends FunSuite {
   test("malformed text fails as with ujson") {
     Seq("", "{", "[1,]", "{\"a\":1,}", "'a'", "NaN", "[1] 2", "{\"a\" 1}").foreach { text =>
       val expected = intercept[Exception](ujson.read(text))
-      assertEquals(intercept[Exception](JsonText.read(text)).getClass, expected.getClass, text)
+      assertEquals(intercept[Exception](JsonText.parse(text)).getClass, expected.getClass, text)
     }
+  }
+
+  test("typed values are written and read as upickle writes and reads them") {
+    import it.evadid.core.datastructures.language.AppLanguage.Python
+    import it.evadid.vm.conversion.dependencies.KnownDependencies
+    import it.evadid.workbook.abstractions.InteractionFormat
+    import it.evadid.workbook.history.events.AnswerChangedEvent
+    import it.evadid.workbook.interactions.programming.state.ProgrammingState
+    import it.evadid.workbook.sync.UpdateImportance
+    import upickle.default.{ReadWriter, read as upickleRead, write as upickleWrite}
+
+    def same[T: ReadWriter](value: T)(using munit.Location): Unit = {
+      val text = upickleWrite(value)
+      assertEquals(JsonText.write(value), text)
+      assertEquals(upickleWrite(JsonText.read[T](text)), text)
+      assertEquals(JsonText.write(value, indent = 2), upickleWrite(value, indent = 2))
+    }
+    same(Seq(0L, -1L, Long.MaxValue, Long.MinValue, 9007199254740993L))
+    same(Seq(0.1f, 1.5f, Float.MaxValue, -0.0f))
+    same(Seq(0.1, 1.0, -0.0, 1e21, 1e-7, Double.MaxValue, Double.MinPositiveValue))
+    same(Seq(BigDecimal("12345678901234567890.123456789"), BigDecimal(0)))
+    same(Seq(BigInt("123456789012345678901234567890")))
+    same(Seq('a', '\u0000', '"'))
+    same(Seq[Byte](0, -128, 127))
+    same(Map(2 -> "zwei", 1 -> "eins"))
+    same(Map("2" -> 2, "1" -> 1, "b" -> 3))
+    same(Seq(Option.empty[String], Some("x"), Some("\uD83D")))
+    same(java.time.Instant.parse("2026-01-01T08:00:00.123456789Z"))(using it.evadid.core.util.io.serializer.DefaultSerializer.instantReadWriter)
+    val format = InteractionFormat.TurtleRecreateShapeInteractionFormat
+    val history = it.evadid.workbook.history.InteractionHistory.empty(format).addEvent(AnswerChangedEvent[format.type](ProgrammingState.fromRaw(
+      "from turtle import *\nforward(100) # Grüße → \"ok\"", Python, Set(KnownDependencies.turtle)),
+      java.time.Instant.parse("2026-01-01T08:00:00Z"), UpdateImportance.MINOR))
+    same(history)(using InteractionFormat.codecsFor(format).historyReadWriter)
   }
 }

@@ -1,5 +1,6 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
@@ -91,11 +92,11 @@ object WorkbookElementFactory {
   val serializerRefBasedJson: Serializer[WorkbookElement] = new Serializer[WorkbookElement]() {
     override def serialize(obj: WorkbookElement): String = {
       val ser = obj.associatedFactory.toSelfContainedElementUnsafe(obj)
-      write(ser)
+      JsonText.write(ser)
     }
 
     override def deserialize(str: String): WorkbookElement = {
-      val ser = read[WorkbookElementSerializable](str)
+      val ser = JsonText.read[WorkbookElementSerializable](str)
       parse(ser, Map())
     }
   }

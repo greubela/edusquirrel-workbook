@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.geometry
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer
@@ -36,8 +37,8 @@ final case class Point[T: Fractional](x: T, y: T) {
 object Point {
 
   given [T: Fractional](using rw: ReadWriter[T]): ReadWriter[Point[T]] = summon[ReadWriter[(String, String)]].bimap[Point[T]](
-    p =>  (write(p.x)(using rw), write(p.y)(using rw)),
-    (x, y) => Point[T](read(x)(using rw), read(y)(using rw))
+    p =>  (JsonText.write(p.x)(using rw), JsonText.write(p.y)(using rw)),
+    (x, y) => Point[T](JsonText.read(x)(using rw), JsonText.read(y)(using rw))
   )
 
 

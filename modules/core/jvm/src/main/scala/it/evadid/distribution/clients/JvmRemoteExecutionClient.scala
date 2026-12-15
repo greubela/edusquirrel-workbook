@@ -1,9 +1,9 @@
 package it.evadid.distribution.clients
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.command.*
 import it.evadid.distribution.formats.ExecutionClientResponse
 import it.evadid.util.logging.Logger
-import upickle.default.read
 
 import java.net.URI
 import java.net.http.*
@@ -30,7 +30,7 @@ case class JvmRemoteExecutionClient(hostname: String, port: Int) extends RemoteE
       throw new RuntimeException(msg)
     }
     try {
-      read[ExecutionClientResponse](response.body())
+      JsonText.read[ExecutionClientResponse](response.body())
     } catch case scala.util.control.NonFatal(e) =>
       logger.logException(e)
       throw e

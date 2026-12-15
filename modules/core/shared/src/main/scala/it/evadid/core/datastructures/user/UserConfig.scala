@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.user
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.sync.SyncInformation
 import it.evadid.workbook.sync.EventSyncStrategy.*
 import it.evadid.workbook.sync.destination.SyncDestinationDefinition.*
@@ -15,7 +16,7 @@ case class UserConfig(syncDestinations: Seq[SyncInformation] = UserConfig.defaul
     structureEditorConfig: FractionalCodeEditorConfig = FractionalCodeEditorConfig.Default) derives ReadWriter {
   def withoutCredentials: UserConfig = copy(syncDestinations = syncDestinations.map(_.withoutCredentials))
 
-  lazy val toJson: String = write(this)(using UserConfig.derived$ReadWriter)
+  lazy val toJson: String = JsonText.write(this)(using UserConfig.derived$ReadWriter)
 }
 
 

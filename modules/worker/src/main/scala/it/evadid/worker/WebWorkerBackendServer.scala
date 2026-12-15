@@ -1,6 +1,7 @@
 package it.evadid.worker
 
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress, SerializedException}
 import it.evadid.distribution.formats.ExecutionClientResponse
@@ -32,9 +33,9 @@ object WebWorkerBackendServer {
       post: String => Unit = _ => ()): Future[String] = {
     val received = Instant.now()
     val logger = Logger.withNameAndPrefixes(Some(s"WorkerBackendServerLogger(Request@$received)"), PrintToStdLogger.printWarnAndError)
-    val request = Try(read[Request](raw))
+    val request = Try(JsonText.read[Request](raw))
     val requestId = request.map(_.requestId).orElse(Try(ujson.read(raw)("requestId").str)).getOrElse("unknown")
-    def reply(response: ExecutionClientResponse): String = write[Reply](Response(requestId, response))
+    def reply(response: ExecutionClientResponse): String = JsonText.write[Reply](Response(requestId, response))
     def failed(err: Throwable): String =
       Try(reply(fail(received, err, request.toOption.map(_.command), logger))).getOrElse(reply(fail(received, err, None, logger)))
     Try {
@@ -42,7 +43,7 @@ object WebWorkerBackendServer {
       require(requestId.nonEmpty, "Missing requestId")
       require(executor.canExecuteCommand(command), s"Unsupported worker command: ${command.name}")
       executor.executeResponse(logger, command,
-        ExecutionProgress(update => post(write[Reply](Progress(requestId, update)))))
+        ExecutionProgress(update => post(JsonText.write[Reply](Progress(requestId, update)))))
     }.fold(Future.failed, identity)
       .map(response => reply(response.fixReceived(received).copy(
         additionalOutput = AdditionalLoggingOutput(response.additionalOutput.loggerOut + logger.getOut(), response.additionalOutput.loggerError + logger.getErr()))))

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeDependency}
@@ -32,7 +33,7 @@ final case class ProtectedFunctionsGrader(
   override protected def identityContent: ujson.Value = {
     import upickle.default.writeJs
     ujson.Obj("type" -> persistedType, "testId" -> testId, "importance" -> writeJs(importance),
-      "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(upickle.default.write(_)).sorted),
+      "allowedChanges" -> allowedChanges.ordinal, "functions" -> ujson.Arr.from(allowedChanges.named.toSeq.map(JsonText.write(_)).sorted),
       "startingProgram" -> writeJs(startingProgram))
   }
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
@@ -76,7 +77,7 @@ object ProtectedFunctionsGrader {
     * (data types hold functions, which case-class equality compares by identity).
     */
   private[programming] def signature(function: BeDefineFunction): (Seq[String], String) =
-    (function.inputs.map(_.name.universalInterpretation()), upickle.default.write[BeExpression](callsBySignature(function.body)))
+    (function.inputs.map(_.name.universalInterpretation()), JsonText.write[BeExpression](callsBySignature(function.body)))
 
   private def signatures(dependency: BeDependency): Set[(String, Seq[String], String)] =
     ProgrammingEditorConfig.functions(dependency).map(function => (AllowedChanges.label(BeCallableReference.of(function)), signature(function)))

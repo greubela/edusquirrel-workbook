@@ -1,5 +1,6 @@
 package it.evadid.workbook.history
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.workbook.abstractions.{GraderReference, InteractionFormat, StateReference}
 import it.evadid.workbook.abstractions.grading.GradingRecord
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingRecord
@@ -305,7 +306,7 @@ object InteractionHistory {
   def latestWrittenAnswer(history: ujson.Value): Option[ujson.Value] = {
     import it.evadid.core.util.io.serializer.DefaultSerializer.instantReadWriter
     scala.util.Try(history("events")("values").arr.toSeq.filter(_.obj.contains("newState")).maxByOption(event =>
-      order(read[Instant](event("timestamp")), read[UpdateImportance](event("updateImportance")), event("eventId").str))
+      order(JsonText.read[Instant](event("timestamp")), JsonText.read[UpdateImportance](event("updateImportance")), event("eventId").str))
       .map(_("newState"))).toOption.flatten
   }
 

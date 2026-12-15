@@ -1,5 +1,6 @@
 package it.evadid.distribution.command
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import it.evadid.sql.CommandLog
 
@@ -7,7 +8,7 @@ import scala.util.Try
 import upickle.default.*
 
 case class ExecutionCommand(name: String, json: ujson.Value) derives ReadWriter{
-  lazy val toJson: String = write(this)
+  lazy val toJson: String = JsonText.write(this)
 
   def stripPrivacySensitiveInformation(): ExecutionCommand =
     ExecutionCommandFactory.forName(name)
@@ -26,7 +27,7 @@ case class ExecutionCommand(name: String, json: ujson.Value) derives ReadWriter{
 
 object ExecutionCommand {
 
-  def fromJson(json: String): ExecutionCommand = read(json)
+  def fromJson(json: String): ExecutionCommand = JsonText.read(json)
 
   def tryParse(json: String): Try[ExecutionCommand] = Try{
     fromJson(json)

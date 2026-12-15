@@ -1,5 +1,6 @@
 package it.evadid.core.util.io.serializer
 
+import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.ConstructorLikeParserWithJsonElements.ConstructorLikeReadResult
 import it.evadid.core.util.io.{ConstructorLikeParserWithJsonElements, Serializer}
 import ujson.Value
@@ -36,12 +37,12 @@ object ConstructorLikeSerializer {
     ConstructorLikeParserWithJsonElements.parseString(str).get
 
   def deserialize[T](str: String, reader: Reader[T]): T =
-    read[T](ujson.Obj.from(deserialize(str).values))(using reader)
+    JsonText.read[T](ujson.Obj.from(deserialize(str).values))(using reader)
 
   def deserialize[T](str: String, reader: Reader[T], order: Map[Int, Seq[VariableDisplayConfig]], constructorName: String): T = {
     val raw = deserialize(str)
     require(raw.elementType == constructorName, s"Expected $constructorName, found ${raw.elementType}")
-    read[T](ujson.Obj.from(raw.valuesWithOrder(order)))(using reader)
+    JsonText.read[T](ujson.Obj.from(raw.valuesWithOrder(order)))(using reader)
   }
 }
 
