@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.facades
 
 import com.raquo.airstream.state.Var
-import it.evadid.facades.{EvaExternalDependency, ExternalDependency, Pyodide}
+import it.evadid.facades.{EvaExternalDependency, ExternalDependency, PyodideLoader, PyodideModule}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 import scala.concurrent.{Future, Promise}
@@ -59,48 +59,37 @@ class ExternalDependenciesSpec extends EditorDomSuite {
     broken.createInstance().failed.map(error => assertEquals(error.getMessage, "constructor failed"))
   }
 
-  test("Pyodide preload creates no interpreter and each instance is fresh") {
-    val global = js.Dynamic.global.globalThis
-    val previous = global.selectDynamic("loadPyodide")
-    val creations = Var(0)
-    global.updateDynamic("loadPyodide")((() => {
-      creations.update(_ + 1)
-      js.Promise.resolve(js.Dynamic.literal(globals = js.Dynamic.literal()))
-    }): js.Function0[js.Promise[js.Dynamic]])
-    Pyodide.preload().flatMap { _ =>
-      assertEquals(creations.now(), 0)
+  test("Pyodide imports its ES module once, preloading creates no interpreter and each instance is fresh") {
+    val imports = Var(List.empty[String])
+    val indexUrls = Var(List.empty[String])
+    val module = js.Dynamic.literal(loadPyodide = ((options: js.Dynamic) => {
+      indexUrls.update(_ :+ options.indexURL.asInstanceOf[String])
+      js.Promise.resolve(js.Dynamic.literal())
+    }): js.Function1[js.Dynamic, js.Promise[js.Dynamic]]).asInstanceOf[PyodideModule]
+    val loader = PyodideLoader("https://cdn.example/pyodide/", url => { imports.update(_ :+ url); js.Promise.resolve(module) })
+    loader.preload().flatMap { _ =>
+      assertEquals(indexUrls.now(), Nil)
       for {
-        a <- Pyodide.createInstance()
-        b <- Pyodide.createInstance()
+        a <- loader.createInstance()
+        b <- loader.createInstance()
       } yield {
         assert(a ne b)
-        assertEquals(creations.now(), 2)
+        assertEquals(imports.now(), List("https://cdn.example/pyodide/pyodide.mjs"))
+        assertEquals(indexUrls.now(), List.fill(2)("https://cdn.example/pyodide/"))
       }
-    }.andThen { case _ => global.updateDynamic("loadPyodide")(previous) }
+    }
   }
-  test("Pyodide can load in a browser without importScripts or an HTML script tag") {
-    val global = js.Dynamic.global.globalThis
-    val previous = global.selectDynamic("loadPyodide")
-    val previousImport = global.selectDynamic("importScripts")
-    global.updateDynamic("loadPyodide")(js.undefined)
-    global.updateDynamic("importScripts")(js.undefined)
-    val loaded = Pyodide.preload()
-    assert(loaded eq Pyodide.preload())
-    val script = org.scalajs.dom.document.querySelector("script[src$='/pyodide.js']")
-    assert(script != null)
-    assert(!loaded.isCompleted)
-    val instance = Pyodide.createInstance()
-    global.updateDynamic("loadPyodide")(((_: js.Object) => js.Promise.resolve(js.Dynamic.literal(
-      runPythonAsync = ((code: String, _: js.Object) => js.Promise.resolve(code.length)): js.Function2[String, js.Object, js.Promise[Int]]
-    ))): js.Function1[js.Object, js.Promise[js.Dynamic]])
-    val event = js.Dynamic.newInstance(org.scalajs.dom.window.asInstanceOf[js.Dynamic].Event)("load")
-    script.dispatchEvent(event.asInstanceOf[org.scalajs.dom.Event])
-    instance.flatMap(_.runPythonAsync("abc", js.Dynamic.literal()).toFuture).map { result =>
-      assertEquals(result.asInstanceOf[Int], 3)
-    }.andThen { case _ =>
-      global.updateDynamic("loadPyodide")(previous)
-      global.updateDynamic("importScripts")(previousImport)
-      script.remove()
+
+  test("a failed Pyodide import fails its consumers and the next call imports again") {
+    val attempts = Var(0)
+    val module = js.Dynamic.literal(loadPyodide = ((_: js.Dynamic) => js.Promise.resolve(js.Dynamic.literal()))
+      : js.Function1[js.Dynamic, js.Promise[js.Dynamic]]).asInstanceOf[PyodideModule]
+    val loader = PyodideLoader("https://cdn.example/pyodide/", _ => {
+      attempts.update(_ + 1)
+      if attempts.now() == 1 then js.Promise.reject(js.Error("offline")) else js.Promise.resolve(module)
+    })
+    loader.createInstance().failed.flatMap { _ =>
+      loader.createInstance().map(_ => assertEquals(attempts.now(), 2))
     }
   }
 

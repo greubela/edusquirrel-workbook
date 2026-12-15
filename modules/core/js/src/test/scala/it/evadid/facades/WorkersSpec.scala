@@ -9,15 +9,13 @@ import scala.scalajs.js
 class WorkersSpec extends JsDomSuite {
   private def created = FakeWorker.created.toList
 
-  test("classic and module workers start with their script URL and worker type") {
+  test("workers start as module workers with their script URL") {
     FakeWorker.installed {
       val url = "http://localhost/artifacts/newest/worker.js"
-      Workers.classic(url).createInstance().zip(Workers.module("http://localhost/module.js").createInstance()).map { (classic, module) =>
-        assertEquals(created.map(_.url), List(url, "http://localhost/module.js"))
-        assert(js.isUndefined(created.head.options.get.selectDynamic("type")))
-        assertEquals(created(1).options.get.selectDynamic("type").asInstanceOf[String], "module")
-        assert(classic.asInstanceOf[js.Any] eq created.head)
-        assert(module.asInstanceOf[js.Any] eq created(1))
+      Workers.module(url).createInstance().map { module =>
+        assertEquals(created.map(_.url), List(url))
+        assertEquals(created.head.options.get.selectDynamic("type").asInstanceOf[String], "module")
+        assert(module.asInstanceOf[js.Any] eq created.head)
         assertEquals(dom.document.head.querySelectorAll(s"link[rel='preload'][href='$url']").length, 1)
       }
     }
@@ -29,6 +27,7 @@ class WorkersSpec extends JsDomSuite {
       Workers.preheat(2, url)
       Workers.preheat(2, url)
       assertEquals(created.size, 2, "preheating is idempotent for the same capacity")
+      assert(created.forall(_.options.get.selectDynamic("type").asInstanceOf[String] == "module"), "pooled workers are module workers")
       val first = Workers.takeOrCreate(url)
       val second = Workers.takeOrCreate(url)
       assertEquals(List(first, second).map(_.asInstanceOf[js.Any]), created.take(2).map(_.asInstanceOf[js.Any]))

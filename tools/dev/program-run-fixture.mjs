@@ -1,4 +1,5 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
+import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 
@@ -8,7 +9,6 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 const origin = 'http://localhost:9000';
 const prefix = '/edusquirrel-workbook/';
-const pyodideRoot = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
 const mime = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
 
@@ -22,12 +22,7 @@ export async function openEditor(browser, {which = 'last', language} = {}) {
   await page.context().route('**/*', async route => {
     const url = new URL(route.request().url());
     // The run's own worker loads Pyodide from its CDN; the installed package stands in for it.
-    if (url.href.startsWith(pyodideRoot)) {
-      const name = url.pathname.split('/').at(-1);
-      return route.fulfill({body: await readFile(path.join(root, 'node_modules/pyodide', name)),
-        contentType: name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.js') ? 'text/javascript' : 'application/octet-stream',
-        headers: {'access-control-allow-origin': '*'}});
-    }
+    if (url.href.startsWith(pyodideRoot)) return fulfillPyodide(route);
     if (url.origin !== origin || !url.pathname.startsWith(prefix)) return route.abort();
     const relative = decodeURIComponent(url.pathname.slice(prefix.length));
     if (relative.split('/').includes('..')) return route.abort();

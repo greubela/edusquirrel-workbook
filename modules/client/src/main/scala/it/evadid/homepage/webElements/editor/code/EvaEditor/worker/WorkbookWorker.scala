@@ -8,5 +8,5 @@ import it.evadid.homepage.control.startup.ClientRuntimeConfig
 object WorkbookWorker {
   /** A new worker; `timeoutMilliseconds` bounds each request. Closing it terminates the worker. */
   def create(timeoutMilliseconds: Double = 30000): WebWorkerExecutionClient =
-    WebWorkerExecutionClient.fromWorker(Workers.classic(ClientRuntimeConfig.workerUrl).createLoadedInstance(), timeoutMilliseconds)
+    WebWorkerExecutionClient.fromWorker(Workers.module(ClientRuntimeConfig.workerUrl).createLoadedInstance(), timeoutMilliseconds)
 }

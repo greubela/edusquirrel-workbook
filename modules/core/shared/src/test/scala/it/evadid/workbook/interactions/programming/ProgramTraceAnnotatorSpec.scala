@@ -118,8 +118,8 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("the reason of a failure the pool reports is the Python error it keeps as its cause, not the pool's message") {
     val reported = "ExecutionClientPool: all handlers for command worker.runPython failed! 1 handlers tried; last handler failed because: " +
-      "PythonError: Traceback (most recent call last):   File \"/lib/python313.zip/_pyodide/_base.py\", line 597, in eval_code_async     " +
-      "await CodeRunner(     ...<9 lines>... .run_async(globals, locals)   File \"/lib/python313.zip/_pyodide/_base.py\", line 411, in run_async     " +
+      "PythonError: Traceback (most recent call last):   File \"/lib/python314.zip/_pyodide/_base.py\", line 597, in eval_code_async     " +
+      "await CodeRunner(     ...<9 lines>... .run_async(globals, locals)   File \"/lib/python314.zip/_pyodide/_base.py\", line 411, in run_async     " +
       "coroutine = eval(self.code, globals, locals)   File \"<exec>\", line 73, in <module>   File \"<exec>\", line 65, in __edusquirrel_run_program   " +
       "File \"<workbook>\", line 11, in <module>   File \"<workbook>\", line 10, in main NameError: name 'my_test' is not defined"
     val failure = SerializedException(reported, Some(SerializedException(PythonProgramErrorSpec.pyodideNameError)))

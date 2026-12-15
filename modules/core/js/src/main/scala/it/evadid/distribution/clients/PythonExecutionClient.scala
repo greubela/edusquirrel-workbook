@@ -20,7 +20,7 @@ object PythonExecutionClient {
   final case class Failure(message: String, stdout: String, stderr: String) extends RuntimeException(message)
 
   def worker(url: String): PythonExecutionClient = new PythonExecutionClient {
-    private val transport = WebWorkerExecutionClient.fromWorker(Workers.classic(url).createLoadedInstance())
+    private val transport = WebWorkerExecutionClient.fromWorker(Workers.module(url).createLoadedInstance())
     private val logger = Logger.withNameAndPrefixes(Some("Python"), PrintToStdLogger.printNothing)
 
     override def run(request: RunPythonRequest): Future[RunPythonResult] =

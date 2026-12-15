@@ -1,4 +1,5 @@
 import {routeCodeMirrorBundle} from './codemirror-test-modules.mjs';
+import {fulfillPyodide, pyodideRoot} from './pyodide-test-runtime.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -24,12 +25,7 @@ before(async () => {
   page.on('pageerror', error => errors.push(error.message));
   await page.context().route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.href.startsWith('https://cdn.jsdelivr.net/pyodide/v0.29.5/full/')) {
-      const file = path.basename(url.pathname);
-      const contentType = file.endsWith('.wasm') ? 'application/wasm' : mime[path.extname(file)] || 'application/octet-stream';
-      return route.fulfill({body: await readFile(path.join(root, 'node_modules/pyodide', file)), contentType,
-        headers: {'access-control-allow-origin': '*'}});
-    }
+    if (url.href.startsWith(pyodideRoot)) return fulfillPyodide(route);
     if (url.origin !== origin) return route.abort();
     const file = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
     if (!file.startsWith(root + path.sep)) return route.abort();
