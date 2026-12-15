@@ -20,7 +20,7 @@ final case class BeDependency(
   /** The case class hash, computed once: every program state holds its libraries, so hashing a state (in sets, maps
     * and caches of answers) hashes their definitions.
     */
-  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
 
   def definition(language: ProgrammingLanguage): Option[String] = addDefinitions.get(language)
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {}

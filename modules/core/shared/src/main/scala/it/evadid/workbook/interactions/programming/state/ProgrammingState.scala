@@ -327,7 +327,7 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
   /** Hashed once: conversions are cached per state ([[it.evadid.vm.conversion.ProgrammingStateConverter.convertToLanguage]]),
     * and a block answer's tree is large.
     */
-  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
 
 }
 
@@ -444,7 +444,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
   lazy val raw: it.evadid.vm.conversion.project.RawProgram = it.evadid.vm.conversion.project.RawProgram.of(modules.head, modules.tail, availableDependencies)
 
   /** The case class hash, computed once: histories and caches hash answers whenever they look one up. */
-  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
 
   /** Each module's text, in module order. */
   def moduleTexts: Vector[String] = modules.map(_.text)

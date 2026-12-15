@@ -23,7 +23,7 @@ private[evadid] object CodeIndentation {
       else {
         val c = text(index)
         // The characters consumed, their masked text, the open quote and whether a line comment continues.
-        val (consumed, output, nextQuote, nextComment): (Int, String, Option[Char], Boolean) =
+        val (consumed, output, nextQuote, nextComment) = (
           if c == '\n' then (1, "\n", None, false)
           else if comment then (1, " ", quote, true)
           else quote match {
@@ -35,7 +35,7 @@ private[evadid] object CodeIndentation {
               if c == '"' || c == '\'' then (1, c.toString, Some(c), false)
               else if (python && c == '#') || (!python && c == '/' && text.startsWith("//", index)) then (1, " ", None, true)
               else (1, c.toString, None, false)
-          }
+          }): (Int, String, Option[Char], Boolean)
         mask(index + consumed, nextQuote, nextComment, output :: masked)
       }
     mask(0, None, comment = false, Nil)

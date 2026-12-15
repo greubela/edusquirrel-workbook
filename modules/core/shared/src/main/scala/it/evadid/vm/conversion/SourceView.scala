@@ -11,10 +11,10 @@ import it.evadid.vm.conversion.layer.SourceSpan
   */
 final class SourceView private[conversion] (private[conversion] val parsed: ParsedProgram, declared: => ProgramDeclarations) {
   private val python = parsed.isInstanceOf[ParsedProgram.Python]
-  private val (text, root): (String, ParsedAstElement) = parsed match {
+  private val (text, root) = (parsed match {
     case ParsedProgram.Java(read) => read.texts.values.head -> read.program.classDefinitions.head
     case ParsedProgram.Python(read) => read.texts.values.head -> read.program.globalCode.head
-  }
+  }): (String, ParsedAstElement)
 
   /** The classes, functions and attributes the text declares as written. */
   lazy val declarations: ProgramDeclarations = declared

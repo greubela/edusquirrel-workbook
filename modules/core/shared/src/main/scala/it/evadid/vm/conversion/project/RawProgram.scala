@@ -146,7 +146,7 @@ final case class RawProgram private (modules: Vector[TextBasedProgramModule], de
   /** The case class hash, computed once: the states holding a program are hashed by histories and caches whenever
     * they look an answer up, and hashing a text reads all of it (Scala.js keeps no string hashes).
     */
-  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.productHash(this)
+  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
 
   override def raw: RawProgram = this
 
