@@ -4,11 +4,12 @@
 # core included) is cleaned once and the tasks run from scratch, so only a real compile error fails.
 # Usage: tools/dev/compile-restored-build.sh coreJVM/Test/compile server/Test/compile
 set -u
-sbt="sbt -batch -J-Xmx4G -Dsbt.supershell=false"
-# sbt 2 runs as a client of its server, which reads all arguments as one command line: separate tasks with ';'.
-# The server is shut down afterwards, so the next CI step starts one with that step's environment (SQL_PORT).
+sbt="sbt --server -batch -J-Xmx4G -Dsbt.supershell=false"
+# --server runs sbt in this process instead of through a background server: that server would keep the environment
+# of the step that started it (SQL_PORT) and give up after 300 s on a cold dependency cache. Tasks are joined with ';',
+# which both modes read as one command line.
 tasks=$(printf ' ; %s' "$@")
 tasks=${tasks# ; }
-$sbt "$tasks ; shutdown" && exit 0
+$sbt "$tasks" && exit 0
 echo "::warning::Compiling on the restored build failed; cleaning and compiling again."
-exec $sbt "coreJVM/clean ; coreJS/clean ; server/clean ; client/clean ; worker/clean ; $tasks ; shutdown"
+exec $sbt "coreJVM/clean ; coreJS/clean ; server/clean ; client/clean ; worker/clean ; $tasks"

@@ -121,7 +121,7 @@ jobs:
       - name: Test the core, the server, accounts and both typed history layouts against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'coreJVM/testFull ; server/testFull ; server / MysqlIntegration / testFull ; buildServerDev'
+        run: sbt --server -batch -J-Xmx4G -Dsbt.supershell=false 'coreJVM/testFull ; server/testFull ; server / MysqlIntegration / testFull ; buildServerDev'
       - name: Start the standalone server against MySQL
         env:
           SQL_PORT: ${{ job.services.mysql.ports['3306'] }}
@@ -171,7 +171,7 @@ jobs:
       # coreJS runs only its platform suites (modules/core/js); the JVM-only updates complete the dependency cache
       # this job saves.
       - name: Test the Scala.js modules
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'all coreJS/testFull client/testFull worker/testFull ; coreJVM/update ; server/update'
+        run: sbt --server -batch -J-Xmx4G -Dsbt.supershell=false 'all coreJS/testFull client/testFull worker/testFull ; coreJVM/update ; server/update'
 
   # Builds the bundles for the browser checks alongside scala-js, so those checks
   # need not wait for every Scala test. scala-js alone saves the Scala.js build cache.
@@ -209,7 +209,7 @@ jobs:
       - name: Compile on the restored build, cleaning it once if stale
         run: tools/dev/compile-restored-build.sh client/compile worker/compile
       - name: Build browser artifacts
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'buildClientDev ; buildWorkerDev'
+        run: sbt --server -batch -J-Xmx4G -Dsbt.supershell=false 'buildClientDev ; buildWorkerDev'
       - name: Upload browser bundles
         uses: actions/upload-artifact@v7
         with:
@@ -339,7 +339,7 @@ jobs:
       - name: Compile on the restored build, cleaning it once if stale
         run: tools/dev/compile-restored-build.sh client/compile worker/compile
       - name: Build client and worker
-        run: sbt -batch -J-Xmx4G -Dsbt.supershell=false 'buildClientDeploy ; buildWorkerDeploy'
+        run: sbt --server -batch -J-Xmx4G -Dsbt.supershell=false 'buildClientDeploy ; buildWorkerDeploy'
 
       - name: Build MathWorld
         working-directory: resources/programs/20260907MathworldMain
