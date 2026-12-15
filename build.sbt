@@ -23,7 +23,9 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
   .settings(Settings.globalSettings)
   .settings(
     name := "core",
-    libraryDependencies ++= coreDependencies.value
+    libraryDependencies ++= coreDependencies.value,
+    // A library: sbt 2 packages it for its dependents (exportJars) and would otherwise warn that it has several mains.
+    Compile / mainClass := None
   )
   .jvmSettings(
     coverageMinimumBranchTotal := 60.01,
@@ -36,7 +38,7 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
     Test / unmanagedSourceDirectories ~= (_.filterNot(_.getPath.contains(s"shared${java.io.File.separator}src${java.io.File.separator}test")))
   )
 
-lazy val MysqlIntegration = config("mysqlIntegration") extend Test
+lazy val MysqlIntegration = config("mysqlIntegration").extend(Test)
 
 lazy val server = (project in file("./modules/server"))
   .configs(MysqlIntegration)
@@ -54,8 +56,13 @@ lazy val server = (project in file("./modules/server"))
     // Histories the deployed GdP version wrote (core's `gdp-deployed` fixtures), stored as that version stored them.
     Test / unmanagedResourceDirectories +=
       (LocalRootProject / baseDirectory).value / "modules" / "core" / "shared" / "src" / "test" / "resources",
-    // Package only the schema script; the deployment scripts beside it stay out of the server JAR.
-    Compile / unmanagedResources += (LocalRootProject / baseDirectory).value / "deployment" / "database" / "setup.sql",
+    // Package only the schema script; the deployment scripts beside it stay out of the server JAR. Generated into
+    // resource_managed so the JAR maps it like any resource; uncached, since sbt 2 would key the copy on the path only.
+    Compile / resourceGenerators += Def.task { Def.uncached {
+      val packaged = (Compile / resourceManaged).value / "setup.sql"
+      IO.copyFile((LocalRootProject / baseDirectory).value / "deployment" / "database" / "setup.sql", packaged)
+      Seq(packaged)
+    }}.taskValue,
     Compile / mainClass := Some("it.evadid.server.BackendServer"),
     assembly / mainClass := Some("it.evadid.server.BackendServer"),
     assembly / assemblyJarName := "server.jar",
@@ -85,13 +92,14 @@ lazy val client = (project in file("./modules/client"))
   .dependsOn(core.js)
   .settings(
     name := "client",
-    Compile / sourceGenerators += Def.task {
+    // Uncached: it reads the language map folders, which sbt 2 would not see as inputs of a cached task.
+    Compile / sourceGenerators += Def.task { Def.uncached {
       LanguageMapInventory.generate((LocalRootProject / baseDirectory).value, (Compile / sourceManaged).value)
-    }.taskValue,
+    }}.taskValue,
     scalaJSUseMainModuleInitializer := true,
     Compile / mainClass := Some("mainApp"),
-    libraryDependencies += "org.scalameta" %%% "munit" % "1.3.6" % Test,
-    Test / jsEnv := new NodeJSEnv(),
+    libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test,
+    Test / jsEnv := Def.uncached(new NodeJSEnv()),
     // Each parallel test runner is its own Node process with its own jsdom window (EditorDomSuite), so suites that
     // share global state per process still run one at a time inside it.
     Test / parallelExecution := true
@@ -105,6 +113,6 @@ lazy val worker = (project in file("./modules/worker"))
     name := "worker",
     scalaJSUseMainModuleInitializer := true,
     Compile / mainClass := Some("it.evadid.worker.WebWorkerBackendServer"),
-    libraryDependencies += "org.scalameta" %%% "munit" % "1.3.6" % Test,
-    Test / jsEnv := new NodeJSEnv()
+    libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test,
+    Test / jsEnv := Def.uncached(new NodeJSEnv())
   )

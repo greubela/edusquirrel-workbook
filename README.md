@@ -126,7 +126,7 @@ Useful artifact tasks:
 | `sbt buildWorkerDev` | Fast-linked worker in `artifacts/newest/worker.js` |
 | `sbt buildServerDev` | Server assembly in `artifacts/newest/server.jar` |
 | `sbt buildAllDev` | All development artifacts, built sequentially |
-| `sbt buildClientDeploy buildWorkerDeploy` | Optimized JS artifacts in newest/stable/history |
+| `sbt 'buildClientDeploy ; buildWorkerDeploy'` | Optimized JS artifacts in newest/stable/history |
 | `sbt deployAll` | All deployment artifacts |
 
 Task definitions are in [BuildCommands.scala](project/BuildCommands.scala). The server depends on core JVM. After `sbt buildServerDev`, run `node tools/dev/check-server-assembly.mjs` to verify standalone startup, health and logging.
@@ -137,8 +137,11 @@ The [test guide](docs/core-package-unit-tests.md) lists the Scala, static, brows
 checks. All Scala suites, on both shared platforms:
 
 ```sh
-sbt 'coreJVM/test' 'coreJS/test' 'client/test' 'server/test' 'worker/test'
+sbt 'coreJVM/test ; coreJS/test ; client/test ; server/test ; worker/test'
 ```
+
+sbt 2 runs `test` incrementally: it skips suites that passed and whose inputs did not change. Use `testFull`
+(for example `sbt coreJVM/testFull`) to run every suite; CI does.
 
 The [test workflow](.github/workflows/tests.yml) runs every check on pull requests and before
 publication from main.
@@ -160,7 +163,7 @@ ignored `deployment/secrets/*.env` files created from their `*.example` template
 [scala.yml](.github/workflows/scala.yml) builds optimized client/worker artifacts and MathWorld on pushes to main. It runs [assemble-pages.mjs](tools/dev/assemble-pages.mjs), which publishes the homepage directory, resources, newest worker/client artifacts and root-level page redirects. It requires the MathWorld `dist/index.html` build too:
 
 ```sh
-sbt buildClientDeploy buildWorkerDeploy
+sbt 'buildClientDeploy ; buildWorkerDeploy'
 (cd resources/programs/20260907MathworldMain && npm ci && npm run build -- --base=./)
 node tools/dev/assemble-pages.mjs
 ```

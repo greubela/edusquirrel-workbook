@@ -1,5 +1,5 @@
 import org.scalajs.sbtplugin.ScalaJSPlugin.autoImport.*
-import sbt.*
+import sbt.{given, *}
 import sbt.Keys.*
 import sbtassembly.AssemblyPlugin.autoImport.*
 
@@ -26,20 +26,20 @@ object BuildCommands {
   sealed trait ArtifactModule {
     def moduleName: String
 
-    def projectRef: Project
+    def projectRef: ProjectReference
 
     def distFileName: String
   }
 
   final case class JsArtifactModule(
                                      moduleName: String,
-                                     projectRef: Project,
+                                     projectRef: ProjectReference,
                                      distFileName: String
                                    ) extends ArtifactModule
 
   final case class JvmArtifactModule(
                                       moduleName: String,
-                                      projectRef: Project,
+                                      projectRef: ProjectReference,
                                       distFileName: String
                                     ) extends ArtifactModule
 
@@ -68,7 +68,7 @@ object BuildCommands {
 
   private val TimestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm-ss")
 
-  def buildCommandSettings(architecture: ArtifactBuildArchitecture): Seq[Setting[_]] = Seq(
+  def buildCommandSettings(architecture: ArtifactBuildArchitecture): Seq[Setting[?]] = Seq(
     buildClientDev := buildJsModuleDev(architecture.client).value,
     buildClientDeploy := buildJsModuleDeploy(architecture.client).value,
     buildWorkerDev := buildJsModuleDev(architecture.worker).value,
@@ -92,7 +92,7 @@ object BuildCommands {
   private def buildJsModuleDev(module: JsArtifactModule): Def.Initialize[Task[Unit]] = Def.taskDyn {
     val report = (module.projectRef / Compile / fastLinkJS).value.data
     val outputDir = (module.projectRef / Compile / fastLinkJS / scalaJSLinkerOutputDirectory).value
-    val output = outputDir / report.publicModules.head.jsFileName
+    val output = outputDir / report.publicModules.head.moduleFileName
     publishArtifact(output, module, BuildMode.Dev)
   }
 
@@ -102,12 +102,12 @@ object BuildCommands {
     // `fullLinkJS / scalaJSLinkedFile`; reading it here would run both linkers.
     val report = (module.projectRef / Compile / fullLinkJS).value.data
     val outputDir = (module.projectRef / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value
-    val output = outputDir / report.publicModules.head.jsFileName
+    val output = outputDir / report.publicModules.head.moduleFileName
     publishArtifact(output, module, BuildMode.Deploy)
   }
 
   private def buildJvmModule(module: JvmArtifactModule, mode: BuildMode): Def.Initialize[Task[Unit]] = Def.taskDyn {
-    val assemblyJar = (module.projectRef / assembly).value
+    val assemblyJar = fileConverter.value.toPath((module.projectRef / assembly).value).toFile
     publishArtifact(assemblyJar, module, mode)
   }
 
@@ -157,7 +157,10 @@ object BuildCommands {
                                sourceFile: File,
                                module: ArtifactModule,
                                mode: BuildMode
-                             ): Def.Initialize[Task[Unit]] = Def.task {
+                             ): Def.Initialize[Task[Unit]] = Def.task { Def.uncached {
+    // Uncached: sbt 2 caches task results by their inputs, not by what lies in artifacts/. A dev build overwriting
+    // newest/, or a deleted artifacts/ folder, must still be replaced on the next run; copying takes milliseconds,
+    // while the linking and assembly it reads stay cached.
     val log = streams.value.log
     val root = (ThisBuild / baseDirectory).value
     val artifactHash = sha256(sourceFile)
@@ -180,5 +183,5 @@ object BuildCommands {
       }
       log.info(s"Copied release ${module.moduleName} build to artifacts/stable/${module.distFileName}")
     }
-  }
+  }}
 }

@@ -46,7 +46,7 @@ Fixes reach a running installation only through [deployment](deployment.md).
 ## Verification
 
 ```sh
-sbt 'server/test' 'client/test' buildJS
+sbt 'server/test ; client/test ; buildJS'
 npm run test:workbooks -- account-session
 ```
 

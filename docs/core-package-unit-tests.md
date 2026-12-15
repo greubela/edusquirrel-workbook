@@ -18,7 +18,7 @@ Compile only the platform the change needs: a fresh build of `coreJVM` and its t
 ```sh
 sbt coreJVM/test                 # core logic
 npm ci
-sbt coreJS/test client/test      # client, facades and browser-platform code
+sbt 'coreJS/test ; client/test'  # client, facades and browser-platform code
 ```
 
 Node dependencies include jsdom for DOM fixtures. Browser checks additionally
