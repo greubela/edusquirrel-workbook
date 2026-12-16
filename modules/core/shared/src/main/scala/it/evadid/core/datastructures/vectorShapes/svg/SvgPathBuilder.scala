@@ -131,11 +131,7 @@ trait SvgPathBuilder[T: Fractional] {
 
 object SvgPathBuilder {
 
-  def apply[T: Fractional](startPoint: Point[T]): SvgPathBuilder[T] = immutableBuilder(startPoint)
-
-  def mutableBuilder[T: Fractional](startPoint: Point[T]): SvgPathBuilderMutable[T] = SvgPathBuilderMutable[T](startPoint)
-
-  def immutableBuilder[T: Fractional](startPoint: Point[T]): SvgPathBuilderImmutable[T] = SvgPathBuilderImmutable[T](StartPathCommand(startPoint), List())
+  def apply[T: Fractional](startPoint: Point[T]): SvgPathBuilder[T] = SvgPathBuilderImmutable(startPoint)
 
   def fromDouble[T: Fractional](nr: Double): T = {
     val N = summon[Fractional[T]];
