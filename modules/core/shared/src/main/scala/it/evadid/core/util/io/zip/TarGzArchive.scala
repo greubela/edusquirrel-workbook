@@ -1,5 +1,7 @@
 package it.evadid.core.util.io.zip
 
+import it.evadid.core.util.io.zip.ZipArchive.check
+
 import java.nio.charset.StandardCharsets.UTF_8
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -15,9 +17,6 @@ object TarGzArchive {
   /** Whether `bytes` start like a gzip stream. */
   def isGzip(bytes: Array[Byte]): Boolean = bytes.length >= 2 && (bytes(0) & 255) == 0x1f && (bytes(1) & 255) == 0x8b
 
-  private def check(condition: Boolean, reason: String, path: Option[String] = None): Unit =
-    if !condition then throw ZipArchiveError(reason, path)
-
   /** All regular files of the archive by path. */
   def files(bytes: Array[Byte], limits: ZipArchive.Limits)(using ExecutionContext): Future[Vector[(String, Array[Byte])]] =
     Future(member(bytes, limits)).flatMap { (data, size, checksum) =>
@@ -31,8 +30,8 @@ object TarGzArchive {
   private def member(bytes: Array[Byte], limits: ZipArchive.Limits): (Array[Byte], Int, Int) = {
     check(bytes.length <= limits.maxArchiveBytes, s"The archive exceeds ${limits.maxArchiveBytes / (1024 * 1024)} MiB.")
     check(isGzip(bytes) && bytes.length >= 18 && bytes(2) == 8, "Not a gzip (DEFLATE) stream.")
-    def u16(at: Int): Int = { check(at + 2 <= bytes.length, "Truncated gzip stream."); (bytes(at) & 255) | ((bytes(at + 1) & 255) << 8) }
-    def u32(at: Int): Long = u16(at).toLong | (u16(at + 2).toLong << 16)
+    def u16(at: Int): Int = ZipArchive.u16(bytes, at, "Truncated gzip stream.")
+    def u32(at: Int): Long = ZipArchive.u32(bytes, at, "Truncated gzip stream.")
     def afterZero(at: Int): Int = {
       val end = bytes.indexOf(0.toByte, at)
       check(end >= 0, "Truncated gzip header.")
