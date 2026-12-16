@@ -62,19 +62,21 @@ object WorkbookContent {
     val separator: String = "\n\n"
   }
 
-  /** A read-only program. Its `label` names it for screen readers and wherever only text can be shown. */
-  @upickle.implicits.key("ProgramContent")
-  case class ProgramContent(label: WorkbookContent, state: ProgrammingState) extends WorkbookContent derives ReadWriter {
+  /** Content shown under a name, which names it for screen readers and wherever only text can be shown. */
+  sealed trait NamedContent extends WorkbookContent derives ReadWriter {
+    def label: WorkbookContent
+
     override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] =
       label.getInLanguage(resolver)
   }
 
-  /** A turtle drawing. Its `label` names it for screen readers and wherever only text can be shown. */
+  /** A read-only program. */
+  @upickle.implicits.key("ProgramContent")
+  case class ProgramContent(label: WorkbookContent, state: ProgrammingState) extends NamedContent derives ReadWriter
+
+  /** A turtle drawing. */
   @upickle.implicits.key("DrawingContent")
-  case class DrawingContent(label: WorkbookContent, graphic: TurtleGraphic) extends WorkbookContent derives ReadWriter {
-    override def getInLanguage(resolver: LanguageMapIdResolver)(implicit ec: ExecutionContext): Future[String] =
-      label.getInLanguage(resolver)
-  }
+  case class DrawingContent(label: WorkbookContent, graphic: TurtleGraphic) extends NamedContent derives ReadWriter
 
   @upickle.implicits.key("IdBasedContent")
   case class IdBasedContent(id: LanguageMapContentId) extends WorkbookContent derives ReadWriter {
