@@ -20,8 +20,6 @@ case class MatrixPosition(x: Int, y: Int) derives ReadWriter {
 
   def topLeft: MatrixPosition = MatrixPosition(x - 1, y - 1)
 
-  def bottomLeft: MatrixPosition = MatrixPosition(x - 1, y + 1)
-
   def bottomRight: MatrixPosition = MatrixPosition(x + 1, y + 1)
 
   def topRight: MatrixPosition = MatrixPosition(x + 1, y - 1)*/

@@ -30,10 +30,6 @@ case class WorkbookElementSerializable(
                                         allConstructorFields: Map[String, ujson.Value]
                                       ) derives ReadWriter {
 
-  lazy val toRegularJson: String = {
-    JsonText.write(allConstructorFields)
-  }
-
   // Single Object
   def withElementAdded(key: String, value: String): WorkbookElementSerializable = {
     withMapAdded(Map(key -> writeJs[String](value)))
@@ -74,10 +70,6 @@ case class WorkbookElementSerializable(
     }
   }
 
-  def getOptionalElement(elementKey: String, defaultValue: String): String = {
-    allConstructorFields.get(elementKey).map(_.str).getOrElse(defaultValue)
-  }
-
   def getOptionalElementAs[T](elementKey: String, defaultValue: T)(implicit rw: Reader[T]): T = {
     val elementValue = allConstructorFields.get(elementKey)
     if (elementValue.isEmpty) {
@@ -92,11 +84,6 @@ case class WorkbookElementSerializable(
   // Derived codecs read JSON null as null; a field never holds null.
   private def readField[T: Reader](value: ujson.Value): T =
     Option(JsonText.read[T](value)).getOrElse(throw IllegalArgumentException("null is not a value"))
-
-  // Get Multiple
-  def getElements(elementKey: String): Seq[String] = {
-    JsonText.read[Seq[String]](allConstructorFields(elementKey))
-  }
 
   def getElementsAs[T](elementKey: String)(implicit rw: Reader[T]): Seq[T] = {
     JsonText.read[Seq[T]](allConstructorFields(elementKey))

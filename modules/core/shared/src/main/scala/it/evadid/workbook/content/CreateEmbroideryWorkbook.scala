@@ -37,7 +37,6 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
         thirdSection,
         fourthSection,
         fifthSection,
-        //sixthSection,
         finalSection
       ),
       User.AndreGreubel
@@ -333,17 +332,6 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           contentDisplay("embroideryWorkbook/sec5Ex1Instr1"),
           //HtmlButtonElement.withTextLabel(fullInfo, "embroideryWorkbook/downloadWorkbookButton", _ => DownloadHelper.downloadFromUrl("workbook.pdf", URL("https://evadid.it/edusquirrel/resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf")))
         ))
-      ))
-
-  private lazy val sixthSection: WorkbookSection =
-    section(
-      "Section6",
-      "embroideryWorkbook/sec6Title",
-      List(
-        container(
-          "embroideryWorkbook/sec6Ex1Title",
-          List(contentDisplay("embroideryWorkbook/sec6Ex1Instr1"),
-          ))
       ))
 
   private lazy val finalSection: WorkbookSection =

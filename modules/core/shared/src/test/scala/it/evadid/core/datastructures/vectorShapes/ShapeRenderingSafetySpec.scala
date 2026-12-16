@@ -7,11 +7,10 @@ import it.evadid.core.datastructures.matrix.Matrix
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeCompositeControl
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement.{AppElementRendered, AppShapeComposition}
 import it.evadid.core.datastructures.vectorShapes.atomar.AppShapeDrawingRoutineElement
-import it.evadid.core.datastructures.vectorShapes.compositions.*
 import it.evadid.core.datastructures.vectorShapes.config.{AppShapeElementConfig, AppShapeRenderingConfig}
 import it.evadid.core.datastructures.vectorShapes.helper.{AlignmentInParent, RenderingDimension}
 import it.evadid.core.datastructures.vectorShapes.renderer.SvgViewport
-import it.evadid.core.datastructures.vectorShapes.svg.drawingRoutines.{CircleShape, RectangleShape}
+import it.evadid.core.datastructures.vectorShapes.TestShapes.*
 import munit.FunSuite
 
 class ShapeRenderingSafetySpec extends FunSuite {
@@ -27,7 +26,7 @@ class ShapeRenderingSafetySpec extends FunSuite {
       override def onMouseClicked(leftButton: Boolean): Unit = ()
     }
   private def rectangle(w: Double, h: Double, stroke: Double = 0) =
-    AppShapeDrawingRoutineElement(RectangleShape[Double](), config(stroke), Some(Dimension(w, h)))
+    AppShapeDrawingRoutineElement(TestRectangle[Double](), config(stroke), Some(Dimension(w, h)))
 
   private def assertContained(parent: Bounds[Double], child: Bounds[Double]): Unit = {
     assert(child.startX >= parent.startX && child.startY >= parent.startY, clue = s"$child outside $parent")
@@ -40,34 +39,9 @@ class ShapeRenderingSafetySpec extends FunSuite {
       assertChildrenContained(child)
     }
 
-  test("all compositions reject undersized targets and contain children at minimum or larger sizes") {
-    val grid = Matrix[AlignmentInParent](2, 1, _ => AlignmentInParent.BottomRight)
-    val controls: List[AppShapeCompositeControl[Double]] = List(
-      CompositionHBox(AlignmentInParent.BottomRight), CompositionVBox(AlignmentInParent.BottomRight),
-      CompositionBlockStack(AlignmentInParent.BottomRight), CompositionGrid(grid)
-    )
-    controls.foreach { control =>
-      val shape = AppShapeComposition(control, config(), List(rectangle(100, 80), rectangle(40, 30)))
-      List(Dimension(20.0, 1000.0), Dimension(1000.0, 20.0)).foreach { target =>
-        intercept[IllegalArgumentException](shape.renderComposition(rendering, Bounds(Point(10.0, 20.0), target)))
-      }
-      assertChildrenContained(shape.renderWithMinimumDimension(rendering))
-      assertChildrenContained(shape.renderComposition(rendering, Bounds(Point(10.0, 20.0), Dimension(1000.0, 1000.0))))
-    }
-  }
-
-  test("nested compositions preserve allocated bounds and reserve padding only once") {
-    val inner = AppShapeComposition(CompositionVBox[Double](AlignmentInParent.TopLeft), config(), List(rectangle(10, 20)))
-    val outer = AppShapeComposition(CompositionHBox[Double](AlignmentInParent.TopLeft), config(), List(inner))
-    val rendered = outer.renderWithMinimumDimension(rendering)
-    assertChildrenContained(rendered)
-    assertEquals(rendered.children.head.children.head.myBounds.startPoint, Point(6.0, 9.0))
-    assertEquals(SvgViewport.boundsFor(rendered), rendered.outerBounds)
-  }
-
   test("viewport preserves explicit allocation and aspect-ratio alignment") {
     val target = Bounds(Point(-100.0, 200.0), Dimension(202.0, 103.0))
-    val circle = AppShapeDrawingRoutineElement(CircleShape[Double](), config(), Some(Dimension(10.0, 10.0)))
+    val circle = AppShapeDrawingRoutineElement(TestCircle[Double](), config(), Some(Dimension(10.0, 10.0)))
       .renderComposition(rendering, target)
     assertEquals(circle.outerBounds, target)
     assertEquals(circle.myBounds, Bounds(Point(-48.0, 203.0), Dimension(100.0, 100.0)))
@@ -76,7 +50,7 @@ class ShapeRenderingSafetySpec extends FunSuite {
 
   test("viewport includes descendant stroke extents even with zero padding") {
     val zeroPadding = rendering.copy(defaultPadding = Dimension(0.0, 0.0))
-    val shape = AppShapeComposition(CompositionHBox[Double](AlignmentInParent.TopLeft), config(),
+    val shape = AppShapeComposition(TestRow[Double](AlignmentInParent.TopLeft), config(),
       List(rectangle(10, 20, stroke = 12), rectangle(20, 10, stroke = 2)))
       .renderWithMinimumDimension(zeroPadding)
     val viewport = SvgViewport.boundsFor(shape)
@@ -138,7 +112,7 @@ class ShapeRenderingSafetySpec extends FunSuite {
   test("invalid stroke widths fail before producing SVG geometry") {
     List(-1.0, Double.NaN, Double.PositiveInfinity).foreach { stroke =>
       intercept[IllegalArgumentException](SvgViewport.boundsFor(rectangle(10, 20, stroke).renderWithMinimumDimension(rendering)))
-      val composition = AppShapeComposition(CompositionHBox[Double](AlignmentInParent.TopLeft), config(stroke),
+      val composition = AppShapeComposition(TestRow[Double](AlignmentInParent.TopLeft), config(stroke),
         List(rectangle(10, 20))).renderWithMinimumDimension(rendering)
       intercept[IllegalArgumentException](SvgViewport.boundsFor(composition))
     }

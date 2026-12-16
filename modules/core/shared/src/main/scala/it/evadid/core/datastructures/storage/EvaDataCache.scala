@@ -234,14 +234,6 @@ abstract class EvaDataCacheBase[I, O] private[storage] (
     }
   }
 
-  def reloadAll()(implicit ec: ExecutionContext): Unit = syncLock.synchronized {
-    cachedRequests.synchronized {
-      val allKeys = cachedRequests.keys.toList
-      removeFromCache(allKeys)
-      allKeys.foreach(input => loadIntoVariable(input, forceReloading = true)(using ec))
-    }
-  }
-
   // logging
 
   private[storage] def formatInputForLogging(in: I): String = logging.formatInput(in)

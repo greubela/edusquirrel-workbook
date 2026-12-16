@@ -54,10 +54,6 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = workbook
 
-  private def missingElementPlaceholder(contextKey: String): WorkbookElement = {
-    contentDisplay(s"plantWorkshop/$contextKey")
-  }
-
   def wiringSlideImage(slideIndex: Int): WorkbookImageElement = {
     LanguageMapBasedWorkbookImageElement(nextId(), LanguageMapContentId(s"plantWorkshop/fileWiringSlide${slideIndex}"), ResourceLocation.WorkbookResources)
   }

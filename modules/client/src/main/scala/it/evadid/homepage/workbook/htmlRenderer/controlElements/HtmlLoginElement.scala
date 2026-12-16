@@ -24,16 +24,12 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
 
   private val logger: Logger = fullInfo.loggerSystemInfo.uiAndDomLogger
 
-  private val loginSucceededPromise: Promise[AllUserInfo] = Promise()
-
   // The last recognized user, also after an automatic login failed and its cached login was cleared.
   private val savedUser = fullInfo.userSessionControl.loginIdentity.now()
   private val identity = new LoginIdentityState(
     savedUser.map(_.name).getOrElse(""), savedUser.map(_.mail).getOrElse(""))
   private val nameVar = identity.name
   private val emailVar = identity.email
-
-  def loginSucceededFuture: Future[AllUserInfo] = loginSucceededPromise.future
 
   def titleElement(id: String, level: Int): Element = {
     def normalizedLevel: Int = math.max(0, math.min(5, level))
@@ -141,13 +137,6 @@ case class HtmlLoginElement(fullInfo: FullInfo) extends HtmlAppElement {
     List(
       uploadInput,
       HtmlButtonElement.withTextLabel(fullInfo, LanguageMapContentId("login/buttonLocalUpload"), _ => uploadInput.ref.click()).getDomElement()
-    )
-  }
-
-  private def createFileInput(): Element = {
-    input(
-      label(text <-- fullInfo.signals.textSignal(LanguageMapContentId("login/uploadFile"))),
-      typ := "file"
     )
   }
 

@@ -47,3 +47,9 @@ final case class PythonRunResult(
   error: Option[String],
   score: Double
 )
+
+object PythonRunScore {
+  /** The share of `totalWeight` that `earned` makes up, between 0 and 1; a total of 0 or less counts as 1. */
+  def of(earned: Double, totalWeight: Double): Double =
+    math.max(0.0, math.min(1.0, earned / (if totalWeight <= 0 then 1.0 else totalWeight)))
+}

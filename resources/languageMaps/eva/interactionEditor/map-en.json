@@ -331,7 +331,6 @@
   "TurtleStitch-RecreateShapeInstruction": {"markdown": "Recreate the shape with a program!"},
   "TurtleStitch-ProvidedProject": "Prepared Project",
   "TurtleStitch-UploadedProject": "Uploaded Project (Code Preview)",
-  "TurtleStitch-MissingUpload": "Uploaded Project (missing)",
   "TurtleStitch-Expected": "Desired Output",
   "TurtleStitch-UploadTitle": "Your Submission",
   "TurtleStitch-UploadButton": "Upload (XML)",

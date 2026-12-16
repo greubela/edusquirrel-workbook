@@ -37,6 +37,7 @@ teaching assets remain in `resources/`. Site assembly excludes `tmp/`.
 | Browser interaction renderers and editors | `modules/client/src/main/scala/`; tests in its matching `src/test/scala/` package |
 | Platform-specific code, worker execution or backend behavior | The corresponding core JS/JVM, worker or server module |
 | Files tests read (fixtures, saved snapshots) | The tested module's `src/test/resources/` (never published); not `resources/`, which the site publishes |
+| Test helper code shared by the JVM and Scala.js tests and the client tests (shape fixtures, `SvgPathParser`) | `modules/core/shared/src/fixtures/scala/` (Test sources of both core platforms; the client sees it through `test->test`) |
 | Workbook entry pages and presentation | `homepage/<workbook>/index.html`, `homepage/css/` and catalogue presentation in `homepage/js/` |
 | Presentation styles and shared color/dimension tokens | Dedicated files in `homepage/css/`; static styles belong here rather than in Laminar |
 | Translated workbook text | `resources/languageMaps/eva/<workbook-group>/` |
@@ -93,7 +94,6 @@ into workbooks. See the
 | [blockchainWorkbook](homepage/blockchainWorkbook/index.html) | Blockchain learner activities, mining simulator and energy/final assessment; equivalence review pending |
 | [imageRecognitionWorkbook](homepage/imageRecognitionWorkbook/index.html) | Partial image-recognition workbook with neuron/pixel experiments, robustness and school-chatbot assessment |
 | [phishingWorkbook](homepage/phishingWorkbook/index.html) | Mail simulator, warning/domain/Unicode analysis, attachment risks and checklist; partial adaptation |
-| [plantWorkshop](homepage/plantWorkshop/index.html) | Plant-workshop HTML entry page; use the native catalogue for workbook navigation |
 | [ultrichdemo](homepage/ultrichdemo/index.html) | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 | [submissionReview](homepage/submissionReview/index.html) | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/session-data-serialization.md#grading-submissions)) |
 
