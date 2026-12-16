@@ -925,6 +925,12 @@ textarea.workbook-interaction {
     flex: 0 1 auto;
 }
 
+/* A placed item keeps its own width, so its enlarge button lies over its corner. */
+.sorting-field-card__drop .matching-cell {
+    align-self: flex-start;
+    max-width: 100%;
+}
+
 @media (hover: hover) {
     .sorting-item:hover .matching-zoom,
     .sorting-field-card__title:hover .matching-zoom {
