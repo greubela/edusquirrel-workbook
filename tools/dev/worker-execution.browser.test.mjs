@@ -211,7 +211,7 @@ test('the page keeps updating during a long Python run', async () => {
 
 test('the unit-test runner script runs in Pyodide and publishes the failed invocation and its first differing command', async () => {
   const runnerSource = await fs.readFile(path.join(root, 'modules/core/shared/src/main/scala/it/evadid/vm/test/ProgrammingTestRunner.scala'), 'utf8');
-  const runner = runnerSource.match(/private val script = """([\s\S]*?\n)"""/)[1];
+  const runner = runnerSource.match(/private val script =\s*"""([\s\S]*?\n)"""/)[1];
   const report = await python('runner', {code: runner, captureStdout: false, captureStderr: false, context: {
     _eva_source: 'def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n',
     _eva_tests: "assert run_function('draw', [8])['commands'] == [['forward',10]]",
