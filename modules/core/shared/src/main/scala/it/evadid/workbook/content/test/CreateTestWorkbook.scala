@@ -28,7 +28,7 @@ import it.evadid.workbook.interactions.qr.{CreateQrCodeInteraction, QrCodeRequir
 import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfig}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
-import it.evadid.workbook.interactions.matching.MatchingContent
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 
@@ -45,23 +45,24 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   override val languages: LanguageConfig = LanguageConfig(List(German, English),
     availableProgrammingLanguages = Seq(SnapLanguage, Python, Java, JavaScript))
 
-  /** A sorting exercise whose items are a program, drawings and text, shown like matching items. */
+  /** A drawing shown on its own, then a sorting exercise whose items are a program, drawings and text. */
   lazy val section10: WorkbookSection = {
     def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
     val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
     section("sorting-content-demo", "testWorkbook/sortingContentSection", List(
-      SortingInteraction("sorting-content", Seq(MatchingContent.Text(key("sortingFieldSquare")), MatchingContent.Text(key("sortingFieldTriangle"))), Seq(
-        SortingItem(MatchingContent.Program(key("sortingItemProgram"), squareProgram), 0, key("sortingWrongSquare")),
-        SortingItem(MatchingContent.Drawing(key("sortingItemDrawingA"), polygon(3)), 1, key("sortingWrongTriangle")),
-        SortingItem(MatchingContent.Text(key("sortingItemText")), 1, key("sortingWrongTriangle")),
-        SortingItem(MatchingContent.Drawing(key("sortingItemDrawingB"), polygon(4)), 0, key("sortingWrongSquare"))))))
+      ContentDisplay("sorting-content-example", WorkbookContent.DrawingContent(WorkbookContent(key("sortingExampleDrawing")), polygon(6))),
+      SortingInteraction("sorting-content", Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
+        SortingItem(WorkbookContent.ProgramContent(WorkbookContent(key("sortingItemProgram")), squareProgram), 0, key("sortingWrongSquare")),
+        SortingItem(WorkbookContent.DrawingContent(WorkbookContent(key("sortingItemDrawingA")), polygon(3)), 1, key("sortingWrongTriangle")),
+        SortingItem(WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
+        SortingItem(WorkbookContent.DrawingContent(WorkbookContent(key("sortingItemDrawingB")), polygon(4)), 0, key("sortingWrongSquare"))))))
   }
 
   /** Language-map code in the selected programming language. */
   lazy val section9: WorkbookSection = section("code-display-demo", "testWorkbook/codeDisplaySection", List(
-    ContentDisplay("caesar-intro", LanguageMapContentId("testWorkbook/caesarIntro")),
-    ContentDisplay("caesar-code", LanguageMapContentId("testWorkbook/caesarCipher"))))
+    ContentDisplay("caesar-intro", WorkbookContent(LanguageMapContentId("testWorkbook/caesarIntro"))),
+    ContentDisplay("caesar-code", WorkbookContent(LanguageMapContentId("testWorkbook/caesarCipher")))))
 
   lazy val section7: WorkbookSection = {
 
@@ -124,24 +125,24 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     val cont1 = container("testWorkbook/Sec1Cont1", List(
       // 1
       ContentDisplay("instr-test-01",
-        LanguageMapContentId("testWorkbook/sec1Instr1")),
+        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr1"))),
       ProgrammingExercise.recreateTurtleShape("turtle-recreate-1", ProgrammingStateSnapStructured.mini.toBeExpression, exp1, comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 5)))),
       // 2
       ContentDisplay("instr-test-02",
-        LanguageMapContentId("testWorkbook/sec1Instr2")),
+        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr2"))),
       ProgrammingExercise.recreateTurtleShape("Turtle-Recreate-2", ProgrammingStateSnapStructured.mini.toBeExpression, exp2, comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))))
     ))
     val cont2 = container("testWorkbook/Sec1Cont1", List(
       // 3
       ContentDisplay("instr-test-03",
-        LanguageMapContentId("testWorkbook/sec1Instr3")),
+        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr3"))),
       ProgrammingExercise.free("prog-1", editorConfig = ProgrammingEditorConfig.beginnerTurtle),
 
       // 4
       ContentDisplay("instr-test-04",
-        LanguageMapContentId("testWorkbook/sec1Instr4")),
+        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr4"))),
 
-      ContentDisplay("java-square-pilot-instructions", javaSquareInstructions),
+      ContentDisplay("java-square-pilot-instructions", WorkbookContent(javaSquareInstructions)),
       ProgrammingExercise.java("java-square-pilot", initProgram = ProgrammingState.fromRaw(startingProgramJava, Java), graders = ProgrammingGraders(Seq.empty, Some(javaSquareInstructions)))
     ))
 
@@ -167,7 +168,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
         |roof(100)
         |""".stripMargin, Python, Set(KnownDependencies.turtle))
     val cont3 = container("testWorkbook/findLineCont", List(
-      ContentDisplay("find-line-instructions", LanguageMapContentId("testWorkbook/findLineInstr")),
+      ContentDisplay("find-line-instructions", WorkbookContent(LanguageMapContentId("testWorkbook/findLineInstr"))),
       FindLineProgrammingExercise("find-line-roof", house, lineIndex = 4)
     ))
 

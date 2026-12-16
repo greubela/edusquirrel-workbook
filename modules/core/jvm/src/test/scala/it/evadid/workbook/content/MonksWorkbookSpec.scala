@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -198,7 +199,7 @@ class MonksWorkbookSpec extends FunSuite {
       .collect { case (lead, task: ProgrammingExercise) => (lead, task) }
     assertEquals(pairs.map(_._2.elementId).toSet, editorIds.map("monks-" + _).toSet)
     pairs.foreach {
-      case (lead: ContentDisplay, task) => assertEquals(task.instructionText, Some(lead.content), task.elementId)
+      case (lead: ContentDisplay, task) => assertEquals(task.instructionText.map(WorkbookContent(_)), Some(lead.content), task.elementId)
       case (other, task) => fail(s"${task.elementId} follows ${other.elementId} instead of a lead text")
     }
   }

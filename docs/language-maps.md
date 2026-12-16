@@ -98,7 +98,7 @@ a selection field, a key type and its `LanguageKey`.
   from 95 %.
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
   `textSignal(id)` (`textSignal(id, values)` fills a template).
-- [LanguageMapContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/LanguageMapContentView.scala)
+- [WorkbookContentView](../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/displayRenderer/WorkbookContentView.scala)
   is the **only** pipeline that renders content blocks (`ContentDisplay`, choice
   options, …): text in its format, images as an `HtmlImageElement`, code in a
   `CodeView` whose tabs list the languages the entry has code for. Renderers call

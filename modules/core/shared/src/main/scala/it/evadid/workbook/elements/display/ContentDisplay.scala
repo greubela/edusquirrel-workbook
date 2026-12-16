@@ -1,13 +1,15 @@
 package it.evadid.workbook.elements.display
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.serialization.WorkbookElementFactory.NoRefsElementFactory
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
-/** A language-map entry, shown as it declares: text in its format, code in the selected programming language. */
-case class ContentDisplay(override val elementId: String, content: LanguageMapContentId) extends WorkbookDisplayElement {
+/** Any [[WorkbookContent]] on its own line: a language-map entry as it declares (text in its format, code in the selected
+  * programming language, an image), or a program or turtle drawing with its name.
+  */
+case class ContentDisplay(override val elementId: String, content: WorkbookContent) extends WorkbookDisplayElement {
   override val associatedFactory: WorkbookElementFactory[ContentDisplay] = ContentDisplay.factory
 }
 
@@ -22,6 +24,6 @@ object ContentDisplay {
       toFactoryBase(element).withElementAddedAs("content", element.content)
 
     override def fromSerializedElement(f: WorkbookElementSerializable, parsedElements: Map[String, WorkbookElement]): ContentDisplay =
-      ContentDisplay(f.elementId, f.getElementAs[LanguageMapContentId]("content"))
+      ContentDisplay(f.elementId, f.getElementAs[WorkbookContent]("content"))
   }
 }

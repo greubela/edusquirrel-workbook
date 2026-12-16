@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.slideshow
 
+import it.evadid.core.datastructures.language.WorkbookContent
+
 import java.time.Instant
 
 
@@ -15,7 +17,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class SlideshowGraderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
-  private def slide(index: Int) = ContentDisplay(s"slide-$index", LanguageMapContentId(s"test/slide$index"))
+  private def slide(index: Int) = ContentDisplay(s"slide-$index", WorkbookContent(LanguageMapContentId(s"test/slide$index")))
   private def deck = Slideshow("deck", (0 to 2).map(slide))
   test("unseen, partly viewed and completely viewed decks receive ordinary grading results") {
     val exercise = deck

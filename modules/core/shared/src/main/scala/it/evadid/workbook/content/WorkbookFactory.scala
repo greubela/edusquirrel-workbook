@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.user.User
 import it.evadid.workbook.abstractions.*
-import it.evadid.workbook.interactions.matching.MatchingContent
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.elements.display.WorkbookImageElement.LanguageMapBasedWorkbookImageElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
@@ -114,7 +114,7 @@ trait WorkbookFactory {
    */
 
   /** Language-map text shown in the format its entries declare. */
-  protected def contentDisplay(langIdContent: String): WorkbookElement = ContentDisplay(nextId(), LanguageMapContentId(langIdContent))
+  protected def contentDisplay(langIdContent: String): WorkbookElement = ContentDisplay(nextId(), WorkbookContent(LanguageMapContentId(langIdContent)))
 
   def imageResources(idWithImageLocation: LanguageMapContentId): WorkbookImageElement = {
     LanguageMapBasedWorkbookImageElement(nextId("img"), idWithImageLocation, ResourceLocation.WorkbookResources)
@@ -203,9 +203,9 @@ trait WorkbookFactory {
                                ): SortingInteraction = {
     SortingInteraction(
       elementId = id,
-      fields = fieldKeys.map(key => MatchingContent.Text(LanguageMapContentId(key))),
+      fields = fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
       items = items.map { case (labelKey, correctFieldIndex, errorKey) =>
-        SortingItem(MatchingContent.Text(LanguageMapContentId(labelKey)), correctFieldIndex, LanguageMapContentId(errorKey))
+        SortingItem(WorkbookContent(LanguageMapContentId(labelKey)), correctFieldIndex, LanguageMapContentId(errorKey))
       }
     )
   }
@@ -217,10 +217,10 @@ trait WorkbookFactory {
                                      ): SortingReasonInteraction = {
     SortingReasonInteraction(
       elementId = id,
-      fields = fieldKeys.map(key => MatchingContent.Text(LanguageMapContentId(key))),
+      fields = fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
       items = items.map { case (labelKey, correctFieldIndex, errorKey, reasonPromptKey) =>
         SortingReasonItem(
-          MatchingContent.Text(LanguageMapContentId(labelKey)),
+          WorkbookContent(LanguageMapContentId(labelKey)),
           correctFieldIndex,
           LanguageMapContentId(errorKey),
           LanguageMapContentId(reasonPromptKey)

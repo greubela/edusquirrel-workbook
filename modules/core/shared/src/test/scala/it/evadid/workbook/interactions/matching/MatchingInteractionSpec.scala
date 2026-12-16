@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.matching
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, WorkbookContent}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.support.TestExecutionContext
@@ -11,7 +11,8 @@ import scala.concurrent.{ExecutionContext, Future}
 class MatchingInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
-  private def id(s: String) = MatchingContent.Text(LanguageMapContentId(s"test/$s"))
+  private def key(s: String) = LanguageMapContentId(s"test/$s")
+  private def id(s: String) = WorkbookContent(key(s))
 
   // Three statements, four categories; category 3 is a distractor and category 0 is used twice.
   private val matching = MatchingInteraction("matching", None, List(id("l0"), id("l1"), id("l2")),
@@ -52,7 +53,7 @@ class MatchingInteractionSpec extends FunSuite {
   }
 
   test("likert ratings reuse the matching state and allow clearing a row") {
-    val likert = LikertScaleInteraction("likert", None, List(id("s0").label, id("s1").label), List(id("p0").label, id("p1").label, id("p2").label))
+    val likert = LikertScaleInteraction("likert", None, List("s0", "s1").map(key), List("p0", "p1", "p2").map(key))
     val rated = likert.rate(likert.rate(likert.defaultValue, 1, Some(2)), 0, Some(0))
     assertEquals(rated, answered(Some(0), Some(2)))
     assertEquals(likert.rate(rated, 1, None), answered(Some(0), None))
@@ -70,13 +71,13 @@ class MatchingInteractionSpec extends FunSuite {
     val program = ProgrammingState.fromRaw("forward(25)\n", Python, Set(KnownDependencies.turtle))
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0)))
     val rich = MatchingInteraction("rich", None,
-      Seq(MatchingContent.Program(id("program").label, program), id("text")),
-      Seq(MatchingContent.Drawing(id("drawing").label, graphic)), Some(Seq(0, 0)))
+      Seq(WorkbookContent.ProgramContent(id("program"), program), id("text")),
+      Seq(WorkbookContent.DrawingContent(id("drawing"), graphic)), Some(Seq(0, 0)))
     val json = WorkbookElementFactory.serializerRefBasedJson
     assertEquals(json.deserialize(json.serialize(rich)), rich)
     Seq(rich.left.head, rich.right.head).foreach { content =>
-      assertEquals(read[MatchingContent](write(content)), content)
-      assertEquals(readBinary[MatchingContent](writeBinary(content)), content)
+      assertEquals(read[WorkbookContent](write(content)), content)
+      assertEquals(readBinary[WorkbookContent](writeBinary(content)), content)
     }
     assertEquals(rich.interactionFormat.name, matching.interactionFormat.name)
     assertEquals(rich.connect(rich.defaultValue, 0, Some(0)).selectedRightIndicesByLeftIndex, Seq(Some(0), None))

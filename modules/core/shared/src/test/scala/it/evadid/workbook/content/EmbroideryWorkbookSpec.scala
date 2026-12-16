@@ -102,24 +102,29 @@ class EmbroideryWorkbookSpec extends FunSuite {
         if matching.elementId.startsWith("embroidery-tower-") => matching
   }
   private def towerPrograms = {
-    import it.evadid.workbook.interactions.matching.MatchingContent
+    import it.evadid.core.datastructures.language.WorkbookContent
     // Spacing shows programs 0, 1, 4 and rotation 2, 3, 5 of the original six; restore that order.
-    val shown = towerMatchings.flatMap(_.left).collect { case program: MatchingContent.Program => program.state }
+    val shown = towerMatchings.flatMap(_.left).collect { case program: WorkbookContent.ProgramContent => program.state }
     Seq(0, 1, 3, 4, 2, 5).map(shown)
   }
 
   test("two matching containers split spacing and rotation, with a half-overlapping spacing distractor") {
-    import it.evadid.workbook.interactions.matching.MatchingContent
+    import it.evadid.core.datastructures.language.WorkbookContent
     import it.evadid.vm.code.controlStructures.BeRepeatNr
     assertEquals(towerMatchings.map(_.elementId), Seq("embroidery-tower-spacing", "embroidery-tower-rotation"))
     assertEquals(towerMatchings.map(_.expected), Seq(Some(Seq(0, 0, 1)), Some(Seq(2, 0, 1))))
-    assertEquals(towerMatchings.map(_.left.map(_.label.entryKey)),
+    def labelKey(content: WorkbookContent): String = content match {
+      case WorkbookContent.ProgramContent(WorkbookContent.IdBasedContent(id), _) => id.entryKey
+      case WorkbookContent.DrawingContent(WorkbookContent.IdBasedContent(id), _) => id.entryKey
+      case other => fail(s"$other is no named program or drawing")
+    }
+    assertEquals(towerMatchings.map(_.left.map(labelKey)),
       Seq.fill(2)(Seq("towerprogram1", "towerprogram2", "towerprogram3")))
-    assertEquals(towerMatchings.map(_.right.map(_.label.entryKey)),
+    assertEquals(towerMatchings.map(_.right.map(labelKey)),
       Seq.fill(2)(Seq("towerdrawinga", "towerdrawingb", "towerdrawingc")))
     towerMatchings.foreach { task =>
-      val programs = task.left.collect { case MatchingContent.Program(_, state) => state }
-      val drawings = task.right.collect { case MatchingContent.Drawing(_, graphic) => graphic }
+      val programs = task.left.collect { case WorkbookContent.ProgramContent(_, state) => state }
+      val drawings = task.right.collect { case WorkbookContent.DrawingContent(_, graphic) => graphic }
       assertEquals(programs.size, 3)
       assertEquals(drawings.size, 3)
       task.expected.get.zipWithIndex.foreach { (target, index) =>
@@ -129,7 +134,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     }
     assertEquals(towerPrograms(0).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 2)
     assertEquals(towerPrograms(1).toBeExpression.expression.subtree.count(_.isInstanceOf[BeRepeatNr]), 5)
-    val distractor = towerMatchings.head.right.collect { case MatchingContent.Drawing(_, graphic) => graphic }(2)
+    val distractor = towerMatchings.head.right.collect { case WorkbookContent.DrawingContent(_, graphic) => graphic }(2)
     assertEquals(distractor.renderLines.size, 20)
     distractor.renderLines.grouped(4).zipWithIndex.foreach { (square, index) =>
       assertEqualsDouble(square.head.start.x, 0, 1e-7)
@@ -142,7 +147,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
 
   test("tower geometry retains five squares, the fan's common origin, gaps and the parallel 99-degree offset") {
-    import it.evadid.workbook.interactions.matching.MatchingContent
+    import it.evadid.core.datastructures.language.WorkbookContent
     val graphics = towerPrograms.map { state =>
       it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(
         state.toBeExpression.turtleCommandExecutionInfo.completedCommands)

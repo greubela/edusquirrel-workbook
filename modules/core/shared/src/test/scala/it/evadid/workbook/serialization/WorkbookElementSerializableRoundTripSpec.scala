@@ -17,7 +17,8 @@ import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeRequirement, CodeTaskToggleInteraction, SketchDownloadInteraction}
 import it.evadid.workbook.interactions.gpt.{GptInteractionElement, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.matching.{MatchingContent, LikertScaleInteraction, MatchingInteraction}
+import it.evadid.workbook.interactions.matching.{LikertScaleInteraction, MatchingInteraction}
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingReasonInteraction, SortingReasonItem}
 import upickle.default.*
@@ -124,19 +125,19 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       LabeledCheckboxInteraction("checkbox-1", content("label/checkbox")),
       LabeledNumberInteraction("number-1", content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
       SketchDownloadInteraction("download-1", content("label/download"), special, special, "reorder-1"),
-      ContentDisplay("display-1", content("instruction/body")),
+      ContentDisplay("display-1", WorkbookContent(content("instruction/body"))),
       CollapsibleInstructionElement("collapsible-1", content("hint/title"), content("hint/body"), initiallyCollapsed = false),
       WorkbookSubmissionElement("submission-1"),
       reorder,
       ReorderInteraction.ReorderMapIdInteraction("reorder-map-1", List(content("line/one"), content("line/two")), 9),
-      MatchingInteraction("matching-1", Some(content("matching/task")), List(content("left/one"), content("left/two")).map(MatchingContent.Text.apply),
-        List(content("right/one"), content("right/two"), content("right/three")).map(MatchingContent.Text.apply), Some(List(2, 0))),
-      MatchingInteraction("matching-ungraded", None, List(MatchingContent.Text(content("left/one"))), List(MatchingContent.Text(content("right/one"))), None),
+      MatchingInteraction("matching-1", Some(content("matching/task")), List(content("left/one"), content("left/two")).map(WorkbookContent.IdBasedContent.apply),
+        List(content("right/one"), content("right/two"), content("right/three")).map(WorkbookContent.IdBasedContent.apply), Some(List(2, 0))),
+      MatchingInteraction("matching-ungraded", None, List(WorkbookContent(content("left/one"))), List(WorkbookContent(content("right/one"))), None),
       LikertScaleInteraction("likert-1", Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       CodeTaskToggleInteraction("toggle-1", reorder, content("title/editor"), "print('hello')", List(AdvancedCodeRequirement("print", content("hint/print"))), content("success/message")),
-      SortingInteraction("sorting-1", List(MatchingContent.Text(content("field/one"))), List(SortingItem(MatchingContent.Drawing(content("item/one"), lineGraphic), 0, content("feedback/wrong"))), content("button/open")),
-      SortingReasonInteraction("sorting-reason-1", List(MatchingContent.Text(content("field/one"))), List(SortingReasonItem(MatchingContent.Text(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
+      SortingInteraction("sorting-1", List(WorkbookContent(content("field/one"))), List(SortingItem(WorkbookContent.DrawingContent(WorkbookContent(content("item/one")), lineGraphic), 0, content("feedback/wrong"))), content("button/open")),
+      SortingReasonInteraction("sorting-reason-1", List(WorkbookContent(content("field/one"))), List(SortingReasonItem(WorkbookContent(content("item/one")), 0, content("feedback/wrong"), content("reason/prompt"))), content("button/open"))
     )
   }
 

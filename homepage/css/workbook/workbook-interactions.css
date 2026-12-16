@@ -413,7 +413,7 @@ textarea.workbook-interaction {
     font-size: 0.9em;
 }
 
-/* A preview's largest height and its label's line, which also places the enlarge button (MatchingContentView,
+/* A preview's largest height and its label's line, which also places the enlarge button (WorkbookContentPreview,
    shown in matching and sorting items). */
 .matching-board,
 .sorting-exercise-fullscreen {
@@ -900,40 +900,40 @@ textarea.workbook-interaction {
     background: var(--color-surface-base);
 }
 
-/* Programs and drawings in sorting items (MatchingContentView): the items still to come show smaller previews, and the
+/* Programs and drawings in sorting items (WorkbookContentPreview): the items still to come show smaller previews, and the
    item as a whole is dragged, so its preview takes no pointer events. */
 .sorting-item--upcoming { --matching-preview-height: min(140px, var(--overview-max-height)); }
 
-.sorting-item .matching-content {
+.sorting-item .content-preview {
     max-width: 100%;
 }
 
-.sorting-item .matching-content,
-.sorting-item .matching-content *,
-.sorting-field-card__title .matching-content,
-.sorting-field-card__title .matching-content * {
+.sorting-item .content-preview,
+.sorting-item .content-preview *,
+.sorting-field-card__title .content-preview,
+.sorting-field-card__title .content-preview * {
     pointer-events: none !important;
 }
 
-.sorting-item .matching-drawing,
-.sorting-field-card__title .matching-drawing {
+.sorting-item .content-preview__drawing,
+.sorting-field-card__title .content-preview__drawing {
     width: calc(var(--matching-preview-height) * 1.25);
     max-width: 100%;
 }
 
-.sorting-source__items .matching-cell {
+.sorting-source__items .content-preview-cell {
     flex: 0 1 auto;
 }
 
 /* A placed item keeps its own width, so its enlarge button lies over its corner. */
-.sorting-field-card__drop .matching-cell {
+.sorting-field-card__drop .content-preview-cell {
     align-self: flex-start;
     max-width: 100%;
 }
 
 @media (hover: hover) {
-    .sorting-item:hover .matching-zoom,
-    .sorting-field-card__title:hover .matching-zoom {
+    .sorting-item:hover .content-preview__zoom,
+    .sorting-field-card__title:hover .content-preview__zoom {
         visibility: visible;
     }
 }
@@ -1183,18 +1183,31 @@ textarea.workbook-interaction {
 .sort-steps--sorted .sort-bar__fill { background: var(--feedback-correct); }
 @media (prefers-reduced-motion: reduce) { .sort-bar__fill { transition: none; } }
 
+/* Programs and drawings shown on their own (WorkbookContentView), under their name. */
+.workbook-content__label {
+    font-weight: 600;
+    margin-bottom: var(--space-sm);
+}
+
+.workbook-content__drawing {
+    display: block;
+    width: min(100%, 420px);
+    height: min(320px, 50vh);
+    isolation: isolate;
+}
+
 /* Rich matching items remain selectable as a whole, including their read-only previews. */
-.matching-content {
+.content-preview {
     min-width: 0;
 }
 
 /* Native graph labels set their own pointer styles. In a matching item the whole preview selects its item. */
-.matching-item .matching-content,
-.matching-item .matching-content * {
+.matching-item .content-preview,
+.matching-item .content-preview * {
     pointer-events: none !important;
 }
 
-.matching-content__label {
+.content-preview__label {
     display: block;
     font-weight: 600;
     line-height: var(--matching-label-line);
@@ -1202,30 +1215,30 @@ textarea.workbook-interaction {
 }
 
 /* A program's preview shows at most a drawing's height and its item's width; one it cuts off fades out at the end. */
-.matching-program {
+.content-preview__program {
     max-height: var(--matching-preview-height);
     overflow: hidden;
 }
 
-.matching-program--clipped {
+.content-preview__program--clipped {
     mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
 }
 
 /* The code keeps its own width, so the preview, not the code view, cuts long lines off. */
-.matching-program .code-view,
-.matching-program-zoom .code-view {
+.content-preview__program .code-view,
+.content-preview__program-zoom .code-view {
     width: max-content;
     min-width: 100%;
     text-align: left;
 }
 
-.matching-program .code-mirror-display,
-.matching-program-zoom .code-mirror-display {
+.content-preview__program .code-mirror-display,
+.content-preview__program-zoom .code-mirror-display {
     overflow: visible;
 }
 
 /* At most 30% of the window's height, so a matching task's drawings and their partners fit on smaller screens. */
-.matching-drawing {
+.content-preview__drawing {
     display: block;
     width: 100%;
     height: var(--matching-preview-height);
@@ -1234,11 +1247,11 @@ textarea.workbook-interaction {
 }
 
 /* Hovering an item shows its whole content above its neighbours; nothing in the layout moves. */
-.matching-preview-frame {
+.content-preview__frame {
     position: relative;
 }
 
-.matching-zoom {
+.content-preview__zoom {
     position: absolute;
     z-index: 3;
     visibility: hidden;
@@ -1248,7 +1261,7 @@ textarea.workbook-interaction {
     box-shadow: var(--shadow-soft);
 }
 
-.matching-drawing-zoom {
+.content-preview__drawing-zoom {
     top: 50%;
     left: 0;
     right: 0;
@@ -1257,7 +1270,7 @@ textarea.workbook-interaction {
 }
 
 /* A program's zoom starts where its preview starts and grows towards the board's middle. */
-.matching-program-zoom {
+.content-preview__program-zoom {
     top: -1px;
     left: -1px;
     width: max-content;
@@ -1268,26 +1281,26 @@ textarea.workbook-interaction {
     padding: 0;
 }
 
-.matching-item--right .matching-program-zoom {
+.matching-item--right .content-preview__program-zoom {
     left: auto;
     right: -1px;
 }
 
 @media (hover: hover) {
-    .matching-item:hover .matching-zoom {
+    .matching-item:hover .content-preview__zoom {
         visibility: visible;
     }
 }
 
-/* An item and its enlarge button (MatchingContentView), which sits on the line of the item's label. */
-.matching-cell {
+/* An item and its enlarge button (WorkbookContentPreview), which sits on the line of the item's label. */
+.content-preview-cell {
     position: relative;
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
 }
 
-.matching-enlarge__button {
+.content-enlarge__button {
     position: absolute;
     z-index: 4;
     top: calc(1px + var(--space-sm) + (var(--matching-label-line) - 30px) / 2);
@@ -1305,15 +1318,15 @@ textarea.workbook-interaction {
     cursor: zoom-in;
 }
 
-.matching-enlarge__button:hover {
+.content-enlarge__button:hover {
     background: var(--color-surface-muted);
 }
 
-.matching-enlarged::backdrop {
+.content-enlarged::backdrop {
     background: var(--color-backdrop);
 }
 
-.matching-enlarged {
+.content-enlarged {
     flex-direction: column;
     gap: var(--space-sm);
     width: min(1000px, calc(100vw - 32px));
@@ -1325,11 +1338,11 @@ textarea.workbook-interaction {
     color: var(--color-text-primary);
 }
 
-.matching-enlarged[open] {
+.content-enlarged[open] {
     display: flex;
 }
 
-.matching-enlarged__header {
+.content-enlarged__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1337,7 +1350,7 @@ textarea.workbook-interaction {
     font-weight: 600;
 }
 
-.matching-enlarged__close {
+.content-enlarged__close {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1353,24 +1366,25 @@ textarea.workbook-interaction {
     cursor: pointer;
 }
 
-.matching-enlarged__close:hover {
+.content-enlarged__close:hover {
     background: var(--color-surface-muted);
 }
 
-.matching-enlarged__drawing {
+.content-enlarged__drawing {
     flex: 1 1 auto;
     min-height: 0;
 }
 
-.matching-enlarged__program {
+.content-enlarged__program {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
 }
 
-.matching-drawing .turtle-gradig-panel,
-.matching-drawing-zoom .turtle-gradig-panel,
-.matching-enlarged__drawing .turtle-gradig-panel {
+.workbook-content__drawing .turtle-gradig-panel,
+.content-preview__drawing .turtle-gradig-panel,
+.content-preview__drawing-zoom .turtle-gradig-panel,
+.content-enlarged__drawing .turtle-gradig-panel {
     width: 100%;
     height: 100%;
     min-height: 0;

@@ -13,7 +13,9 @@ import it.evadid.core.datastructures.state.StateHelper.StateBasedVar
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.InlineMarkdown
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.workbook.interactions.matching.{MatchingContent, MatchingInteraction}
+import it.evadid.workbook.interactions.matching.MatchingInteraction
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
@@ -149,7 +151,7 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
       })
 
     val leftItems = e.left.zipWithIndex.map { (content, index) =>
-      val view = MatchingContentView(fullInfo, content)
+      val view = WorkbookContentPreview(fullInfo, content)
       div(cls := "matching-row",
         // Placed before the item so the line leaving the item's right edge never crosses it. Always rendered,
         // so connecting does not change the item width and move the anchors.
@@ -169,14 +171,14 @@ object HtmlMatchingInteractionRenderer extends LineBasedRenderingFactory[Matchin
           child.maybe <-- connectionOf(index).map(_.map { rightIndex =>
             span(cls := "sr-only",
               text <-- fullInfo.signals.textSignal((InteractionEditorLabel.MatchingEditor("ConnectedTo")))
-                .combineWith(fullInfo.signals.textSignal(e.right(rightIndex).label))
+                .combineWith(fullInfo.signals.textSignal(e.right(rightIndex)))
                 .map((prefix, category) => s" ($prefix: $category)"))
           }),
           span(cls := "matching-dot", aria.hidden := true))))
     }
 
     val rightItems = e.right.zipWithIndex.map { (content, index) =>
-      val view = MatchingContentView(fullInfo, content)
+      val view = WorkbookContentPreview(fullInfo, content)
       view.withEnlarge(button(typ := "button", cls := "matching-item matching-item--right",
         itemControls(End(Side.Right, index)),
         span(cls := "matching-dot", aria.hidden := true),

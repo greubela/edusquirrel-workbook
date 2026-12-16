@@ -55,5 +55,6 @@
   "sortingItemDrawingB": "Tegning B",
   "sortingItemText": "Tre gange: 60 skridt frem, 120° til venstre",
   "sortingWrongSquare": "Tæl hjørnerne: der er fire.",
-  "sortingWrongTriangle": "Tæl hjørnerne: der er tre."
+  "sortingWrongTriangle": "Tæl hjørnerne: der er tre.",
+  "sortingExampleDrawing": "Eksempel: en sekskant"
 }

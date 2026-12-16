@@ -9,13 +9,13 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, Work
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.interactions.matching.MatchingContent
+import it.evadid.core.datastructures.language.WorkbookContent
 import upickle.default.*
 
 /** Sorts items into fields after the student has given a reason for each. Fields and items hold any matching content. */
 case class SortingReasonInteraction(
                                      override val elementId: String,
-                                     fields: Seq[MatchingContent],
+                                     fields: Seq[WorkbookContent],
                                      items: Seq[SortingReasonItem],
                                      openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingReasonEditor("Start")
                                    ) extends WorkbookInteractionElement[SortingReasonInteractionFormat.type] {
@@ -30,7 +30,7 @@ case class SortingReasonInteraction(
 }
 
 case class SortingReasonItem(
-                              content: MatchingContent,
+                              content: WorkbookContent,
                               correctFieldIndex: Int,
                               wrongFeedback: LanguageMapContentId,
                               reasonPrompt: LanguageMapContentId
@@ -42,7 +42,7 @@ object SortingReasonInteraction  {
     override protected val constructorFieldOrder = List("elementId", "fields", "items", "openButtonLabel")
     override def finishSerialization(baseElement: WorkbookElementSerializable, e: SortingReasonInteraction): WorkbookElementSerializable = {
       baseElement
-        .withElementsAddedAs[MatchingContent]("fields", e.fields)
+        .withElementsAddedAs[WorkbookContent]("fields", e.fields)
         .withElementsAddedAs[SortingReasonItem]("items", e.items)
         .withElementAddedAs[LanguageMapContentId]("openButtonLabel", e.openButtonLabel)
     }
@@ -50,7 +50,7 @@ object SortingReasonInteraction  {
     override def finishDeserialization(f: WorkbookElementSerializable): SortingReasonInteraction = {
       SortingReasonInteraction(
         f.elementId,
-        f.getElementsAs[MatchingContent]("fields"),
+        f.getElementsAs[WorkbookContent]("fields"),
         f.getElementsAs[SortingReasonItem]("items"),
         f.getElementAs[LanguageMapContentId]("openButtonLabel")
       )

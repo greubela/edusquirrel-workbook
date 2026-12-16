@@ -55,5 +55,6 @@
   "sortingItemDrawingB": "Zeichnung B",
   "sortingItemText": "Dreimal: 60 Schritte vor, 120° nach links",
   "sortingWrongSquare": "Zähle die Ecken: Es sind vier.",
-  "sortingWrongTriangle": "Zähle die Ecken: Es sind drei."
+  "sortingWrongTriangle": "Zähle die Ecken: Es sind drei.",
+  "sortingExampleDrawing": "Beispiel: ein Sechseck"
 }

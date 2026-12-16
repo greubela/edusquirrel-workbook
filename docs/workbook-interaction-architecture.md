@@ -92,15 +92,14 @@ Decide explicitly which incomplete drafts are saved: QR keeps invalid text local
 answer tables save entered strings, and the programming structure editors save only
 [committed drafts](code-component-editor-commits.md).
 
-`MatchingInteraction` accepts `MatchingContent.Text`, `.Program` and `.Drawing` items on
-either side. Programs carry a `ProgrammingState` and use the shared read-only `CodeView`;
-drawings carry a `TurtleGraphic` and use the shared `TurtleJsxGraphRenderer` panel. Both have translated
-labels. The surrounding item owns selection and dragging. Several programs can match the
-same drawing, and unused right-hand items act as distractors. Histories still store only
-connection indices; adding graphical content changes no answer format.
-The sorting exercises (`SortingInteraction`, `SortingReasonInteraction`) hold the same `MatchingContent`
-in their fields and items and show it through the same `MatchingContentView` (preview, hover zoom, enlarge
-button); their answers store only field indices.
+Shown content is one type, `WorkbookContent` (core `datastructures/language`): language-map text, code or images
+(by id, as a map or hard-coded, or several combined), or a named `ProgramContent` (a `ProgrammingState`) or
+`DrawingContent` (a `TurtleGraphic`). `ContentDisplay`, choices, matching and sorting all hold it. The client shows it
+through `WorkbookContentView` (on its own: programs through the shared read-only `CodeView`, drawings through
+`TurtleJsxGraphRenderer`) and, inside items that own selection and dragging, through `WorkbookContentPreview`
+(inline text; programs and drawings as a bounded preview with hover zoom and an enlarge dialog). In matching,
+several programs can match the same drawing and unused right-hand items act as distractors. Matching and sorting
+histories store only indices, so the content they show changes no answer format.
 
 ## Grading and scaffolding
 

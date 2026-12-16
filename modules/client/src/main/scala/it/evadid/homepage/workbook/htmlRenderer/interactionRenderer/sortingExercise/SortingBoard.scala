@@ -6,8 +6,8 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.LabelSelection
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching.MatchingContentView
-import it.evadid.workbook.interactions.matching.MatchingContent
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
+import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.sorting.SortingAttempt
 import it.evadid.workbook.interactions.sorting.sortingExercise.AssignmentResult
 import org.scalajs.dom.DragEvent
@@ -22,7 +22,7 @@ import org.scalajs.dom.DragEvent
 final class SortingBoard[S <: SortingAttempt[S]](
     fullInfo: FullInfo,
     stateVar: Var[S],
-    fields: Seq[MatchingContent],
+    fields: Seq[WorkbookContent],
     items: Seq[SortingBoard.Item],
     rootClass: String = "sorting-exercise-fullscreen",
     canDragActive: (S, Int) => Boolean = (_: S, _: Int) => true,
@@ -76,7 +76,7 @@ final class SortingBoard[S <: SortingAttempt[S]](
 
   /** An item shows its content like a matching item: a preview, its whole content on hover and an enlarge button. */
   private def renderItemChip(itemIndex: Int, isDraggable: Boolean, extraClass: String = ""): Element = {
-    val view = MatchingContentView(fullInfo, items(itemIndex).content)
+    val view = WorkbookContentPreview(fullInfo, items(itemIndex).content)
     view.withEnlarge(div(
       cls := (if extraClass.nonEmpty then s"sorting-item $extraClass" else "sorting-item"),
       cls("sorting-item--active") := isDraggable,
@@ -94,7 +94,7 @@ final class SortingBoard[S <: SortingAttempt[S]](
       state.wrongPlacementPreview.collect { case (itemIndex, `fieldIndex`) => itemIndex }
 
   private def renderFieldCard(fieldIndex: Int): Element = {
-    val title = MatchingContentView(fullInfo, fields(fieldIndex))
+    val title = WorkbookContentPreview(fullInfo, fields(fieldIndex))
     div(
       cls := "sorting-field-card",
       cls("sorting-field-card--full-width") := SortingFieldLayoutHelper.isFullWidthField(fieldIndex, fieldCount),
@@ -176,5 +176,5 @@ final class SortingBoard[S <: SortingAttempt[S]](
 
 object SortingBoard {
   /** What the board needs to know about one item. */
-  final case class Item(content: MatchingContent, correctFieldIndex: Int, wrongFeedback: LanguageMapContentId)
+  final case class Item(content: WorkbookContent, correctFieldIndex: Int, wrongFeedback: LanguageMapContentId)
 }
