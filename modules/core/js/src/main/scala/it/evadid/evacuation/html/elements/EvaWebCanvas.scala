@@ -1,6 +1,7 @@
 package it.evadid.evacuation.html.elements
 
-import it.evadid.evacuation.core.graphic.model.{EvaColor, EvaFont, EvaImage}
+import it.evadid.core.datastructures.color.RGBColor
+import it.evadid.evacuation.core.graphic.model.{EvaFont, EvaImage}
 import it.evadid.evacuation.shared.traits.graphic.{EvaCanvas, EvaMouseListener}
 import org.scalajs.dom
 import org.scalajs.dom.html.{Canvas, Image}
@@ -32,12 +33,12 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
     (canvas, ctx)
   }
 
-  protected var fillColor: EvaColor = setFillColor(EvaColor(0, 0, 0, 255))
-  protected var strokeColor: EvaColor = setStrokeColor(EvaColor(0, 0, 0, 255))
+  protected var fillColor: RGBColor = setFillColor(RGBColor(0, 0, 0, 255))
+  protected var strokeColor: RGBColor = setStrokeColor(RGBColor(0, 0, 0, 255))
 
-  def getFillColor: EvaColor = fillColor
+  def getFillColor: RGBColor = fillColor
 
-  def getStrokeColor: EvaColor = strokeColor
+  def getStrokeColor: RGBColor = strokeColor
 
   clear()
 
@@ -49,20 +50,17 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
 
   override def getDrawingHeight: Double = height
 
-  override def setFillColor(color: EvaColor): EvaColor = {
+  override def setFillColor(color: RGBColor): RGBColor = {
     this.fillColor = color
-    ctx.fillStyle = cssColor(color)
+    ctx.fillStyle = color.webStyleRgbString
     color
   }
 
-  override def setStrokeColor(color: EvaColor): EvaColor = {
+  override def setStrokeColor(color: RGBColor): RGBColor = {
     this.strokeColor = color
-    ctx.strokeStyle = cssColor(color)
+    ctx.strokeStyle = color.webStyleRgbString
     color
   }
-
-  private def cssColor(color: EvaColor): String =
-    "rgb(" + color.red + ", " + color.green + ", " + color.blue + ", " + (color.alpha / 255.0) + ")"
 
   override def drawRect(x: Double, y: Double, width: Double, height: Double): Unit =
     ctx.strokeRect(x, y, width, height)
