@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonFixture, BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRuntimeOutcome, PythonTestResult}
 import it.evadid.homepage.ultrichdemo.runtime
-import it.evadid.homepage.ultrichdemo.runtime.{PythonFeedbackRuntime, PythonFixture, PythonRunRequest, PythonRunResult, PythonRunStatus, PythonTestStatus, PythonUnitTest, PythonTestResult as RuntimeTestResult}
+import it.evadid.homepage.ultrichdemo.runtime.{PythonFeedbackRuntime, PythonFixture, PythonRunScore, PythonRunRequest, PythonRunResult, PythonRunStatus, PythonTestStatus, PythonUnitTest, PythonTestResult as RuntimeTestResult}
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
@@ -22,14 +22,6 @@ object BlockFeedbackTestRunner:
       plan,
       (req, isolatePerTest) => PythonFeedbackRuntime.run(req, isolatePerTest = isolatePerTest)
     )
-
-  /** Test hook: execute with an injected runtime function (no real Python runtime needed). */
-  private[ultrichdemo] def executeWithRunner(
-    request: BlockFeedbackRequest,
-    plan: BlockFeedbackTestPlan,
-    runPython: PythonRunRequest => Future[PythonRunResult]
-  )(using ExecutionContext): Future[PythonRuntimeOutcome] =
-    executeWithRuntime(request, plan, (req, _) => runPython(req))
 
   /**
    * Test hook: same behavior as [[execute]], but with an injected runtime function.
@@ -76,13 +68,9 @@ object BlockFeedbackTestRunner:
       val allResults =
         visibleResults ++ (if hiddenExecuted then hiddenResults else Nil)
 
-      val total = weights.values.sum match
-        case w if w <= 0 => 1.0
-        case w           => w
-
       val passedKeys = allResults.collect { case r if r.status == PythonTestStatus.Passed => (r.name, r.isHidden) }.toSet
       val earned = weights.collect { case (k, w) if passedKeys.contains(k) => w }.sum
-      math.max(0.0, math.min(1.0, earned / total))
+      PythonRunScore.of(earned, weights.values.sum)
 
     val isolatePerTest = request.config.isolatePerTest
     val visibleReq = mkRequest(visible = plan.visibleTests, hidden = Nil)
@@ -101,46 +89,22 @@ object BlockFeedbackTestRunner:
         if runHidden then runPython(hiddenReq, isolatePerTest).map(Some(_))
         else Future.successful(None)
 
-      hiddenRunF.map {
-        case Some(hiddenRun) =>
-          val combinedTests = visibleRun.tests ++ hiddenRun.tests
-          val combinedStatus =
-            if visibleRun.status == PythonRunStatus.RuntimeError || hiddenRun.status == PythonRunStatus.RuntimeError then
-              PythonRunStatus.RuntimeError
-            else if combinedTests.exists(_.status != PythonTestStatus.Passed) then
-              PythonRunStatus.Failed
-            else
-              PythonRunStatus.Success
+      hiddenRunF.map { hiddenRun =>
+        val runs = visibleRun +: hiddenRun.toSeq
+        val tests = runs.flatMap(_.tests)
+        val status =
+          if runs.exists(_.status == PythonRunStatus.RuntimeError) then PythonRunStatus.RuntimeError
+          else if tests.exists(_.status != PythonTestStatus.Passed) then PythonRunStatus.Failed
+          else PythonRunStatus.Success
 
-          val combinedScore = combineScore(visibleRun.tests, hiddenRun.tests, hiddenExecuted = true)
-          val combinedError = visibleRun.error.orElse(hiddenRun.error)
-          val mapped = combinedTests.map(mapRuntimeTestResult)
-
-          PythonRuntimeOutcome(
-            tests = mapped,
-            runStatus = Some(combinedStatus),
-            normalizedScore = Some(combinedScore),
-            runtimeError = combinedError,
-            stdout = Some((visibleRun.stdout +: Seq(hiddenRun.stdout)).filter(_.nonEmpty).mkString("\n")).filter(_.nonEmpty),
-            stderr = Some((visibleRun.stderr +: Seq(hiddenRun.stderr)).filter(_.nonEmpty).mkString("\n")).filter(_.nonEmpty)
-          )
-
-        case None =>
-          val status =
-            if visibleRun.status == PythonRunStatus.RuntimeError then PythonRunStatus.RuntimeError
-            else if visibleRun.tests.exists(_.status != PythonTestStatus.Passed) then PythonRunStatus.Failed
-            else PythonRunStatus.Success
-          val score = combineScore(visibleRun.tests, Nil, hiddenExecuted = false)
-          val mapped = visibleRun.tests.map(mapRuntimeTestResult)
-
-          PythonRuntimeOutcome(
-            tests = mapped,
-            runStatus = Some(status),
-            normalizedScore = Some(score),
-            runtimeError = visibleRun.error,
-            stdout = Option(visibleRun.stdout).filter(_.nonEmpty),
-            stderr = Option(visibleRun.stderr).filter(_.nonEmpty)
-          )
+        PythonRuntimeOutcome(
+          tests = tests.map(mapRuntimeTestResult),
+          runStatus = Some(status),
+          normalizedScore = Some(combineScore(visibleRun.tests, hiddenRun.toSeq.flatMap(_.tests), hiddenExecuted = hiddenRun.nonEmpty)),
+          runtimeError = runs.flatMap(_.error).headOption,
+          stdout = Some(runs.map(_.stdout).filter(_.nonEmpty).mkString("\n")).filter(_.nonEmpty),
+          stderr = Some(runs.map(_.stderr).filter(_.nonEmpty).mkString("\n")).filter(_.nonEmpty)
+        )
       }
     }.recover { case NonFatal(error) =>
       runtimeFailureOutcome(error)
