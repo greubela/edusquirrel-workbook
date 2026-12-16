@@ -19,67 +19,13 @@ case class SortingInteractionState(
   wrongPlacementPreview: Option[(Int, Int)] = None
 ) extends SortingAttempt[SortingInteractionState] derives ReadWriter {
 
-  def sanitized(itemCount: Int, fieldCount: Int): SortingInteractionState = {
-    val padded = placedFieldIndexByItem.take(itemCount).padTo(itemCount, None)
-    copy(
-      placedFieldIndexByItem = padded.map(_.filter(index => index >= 0 && index < fieldCount)),
-      sessionErrorCount = sessionErrorCount.max(0),
-      lastSessionErrorCount = lastSessionErrorCount.max(0)
-    )
-  }
-
-  def activeItemIndex(itemCount: Int, fieldCount: Int): Option[Int] =
-    sanitized(itemCount, fieldCount).placedFieldIndexByItem.zipWithIndex.collectFirst {
-      case (None, index) => index
-    }
-
-  def isComplete(itemCount: Int, fieldCount: Int): Boolean =
-    sanitized(itemCount, fieldCount).placedFieldIndexByItem.forall(_.nonEmpty)
-
-  def finalizeAttempt(): SortingInteractionState =
-    copy(
-      lastSessionErrorCount = sessionErrorCount.max(0),
-      sessionErrorCount = 0,
-      wrongPlacementPreview = None
-    )
-
-  def resetAttempt(itemCount: Int): SortingInteractionState =
-    copy(
-      placedFieldIndexByItem = List.fill(itemCount)(None),
-      sessionErrorCount = 0,
-      wrongPlacementPreview = None
-    )
-
-  def recordWrongAttempt(): SortingInteractionState =
-    copy(sessionErrorCount = sessionErrorCount + 1)
-
-  def recordWrongPlacement(itemIndex: Int, fieldIndex: Int): SortingInteractionState =
-    recordWrongAttempt().copy(wrongPlacementPreview = Some((itemIndex, fieldIndex)))
-
-  def clearWrongPlacementPreview(): SortingInteractionState =
-    copy(wrongPlacementPreview = None)
-
-  def tryAssign(
-    itemIndex: Int,
-    fieldIndex: Int,
-    itemCount: Int,
-    fieldCount: Int,
-    correctFieldIndex: Int
-  ): (SortingInteractionState, AssignmentResult) = {
-    val clean = sanitized(itemCount, fieldCount)
-    if itemIndex < 0 || itemIndex >= itemCount || fieldIndex < 0 || fieldIndex >= fieldCount then
-      (clean, AssignmentResult.Wrong)
-    else if clean.activeItemIndex(itemCount, fieldCount).contains(itemIndex) then
-      if fieldIndex == correctFieldIndex then
-        (
-          clean.copy(placedFieldIndexByItem = clean.placedFieldIndexByItem.updated(itemIndex, Some(fieldIndex))),
-          AssignmentResult.Correct
-        )
-      else
-        (clean, AssignmentResult.Wrong)
-    else
-      (clean, AssignmentResult.Wrong)
-  }
+  override protected def withAttempt(
+    placedFieldIndexByItem: Seq[Option[Int]],
+    sessionErrorCount: Int,
+    lastSessionErrorCount: Int,
+    wrongPlacementPreview: Option[(Int, Int)]
+  ): SortingInteractionState =
+    copy(placedFieldIndexByItem, sessionErrorCount, lastSessionErrorCount, wrongPlacementPreview)
 }
 
 object SortingInteractionState {
