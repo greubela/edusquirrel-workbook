@@ -417,8 +417,8 @@ textarea.workbook-interaction {
    shown in matching and sorting items). */
 .matching-board,
 .sorting-exercise-fullscreen {
-    --matching-preview-height: min(280px, var(--overview-max-height));
-    --matching-label-line: 1.5rem;
+    --content-preview-height: min(280px, var(--overview-max-height));
+    --content-label-line: 1.5rem;
 }
 
 .matching-board {
@@ -902,7 +902,7 @@ textarea.workbook-interaction {
 
 /* Programs and drawings in sorting items (WorkbookContentPreview): the items still to come show smaller previews, and the
    item as a whole is dragged, so its preview takes no pointer events. */
-.sorting-item--upcoming { --matching-preview-height: min(140px, var(--overview-max-height)); }
+.sorting-item--upcoming { --content-preview-height: min(140px, var(--overview-max-height)); }
 
 .sorting-item .content-preview {
     max-width: 100%;
@@ -917,7 +917,7 @@ textarea.workbook-interaction {
 
 .sorting-item .content-preview__drawing,
 .sorting-field-card__title .content-preview__drawing {
-    width: calc(var(--matching-preview-height) * 1.25);
+    width: calc(var(--content-preview-height) * 1.25);
     max-width: 100%;
 }
 
@@ -1210,13 +1210,13 @@ textarea.workbook-interaction {
 .content-preview__label {
     display: block;
     font-weight: 600;
-    line-height: var(--matching-label-line);
+    line-height: var(--content-label-line);
     margin-bottom: var(--space-sm);
 }
 
 /* A program's preview shows at most a drawing's height and its item's width; one it cuts off fades out at the end. */
 .content-preview__program {
-    max-height: var(--matching-preview-height);
+    max-height: var(--content-preview-height);
     overflow: hidden;
 }
 
@@ -1241,7 +1241,7 @@ textarea.workbook-interaction {
 .content-preview__drawing {
     display: block;
     width: 100%;
-    height: var(--matching-preview-height);
+    height: var(--content-preview-height);
     /* Keeps the board's navigation bar, which JSXGraph raises with its own z-index, below the zoom. */
     isolation: isolate;
 }
@@ -1303,7 +1303,7 @@ textarea.workbook-interaction {
 .content-enlarge__button {
     position: absolute;
     z-index: 4;
-    top: calc(1px + var(--space-sm) + (var(--matching-label-line) - 30px) / 2);
+    top: calc(1px + var(--space-sm) + (var(--content-label-line) - 30px) / 2);
     right: var(--space-md);
     display: inline-flex;
     align-items: center;
