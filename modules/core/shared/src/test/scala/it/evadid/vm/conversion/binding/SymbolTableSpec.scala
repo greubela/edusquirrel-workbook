@@ -4,6 +4,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, KnownStructure, ParseContext}
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import munit.FunSuite
@@ -14,7 +15,7 @@ class SymbolTableSpec extends FunSuite {
   private def function(text: String, inputs: Int = 0) =
     BeDefineFunction((0 until inputs).map(i => variable(s"p$i")).toList, None, BeSequence.optionalBody(Nil), BeDefineFunction.functionInfo(name(text)))
   private def clazz(text: String) = BeDefineClass(name(text), Nil, Nil)
-  private def context(known: Seq[KnownStructure] = Nil) = ParseContext.initial(CurrentlyKnownStructures.fromKnown(known), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+  private def context(known: Seq[KnownStructure] = Nil) = ParseContext.initial(CurrentlyKnownStructures.fromKnown(known), KnownDependencies.libraries)
   private def literal(text: String) = BeUseValue(BeDataValueLiteral(text), None)
 
   test("known structures accumulate by kind and operators are grouped by symbol and arity") {
@@ -95,7 +96,7 @@ class SymbolTableSpec extends FunSuite {
   }
 
   test("operators choose the best-typed candidate and create untyped operators for unknown symbols") {
-    val ctx = ParseContext.initial(CurrentlyKnownStructures.fromKnown(SymbolTable.defaultKnownStructures), it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val ctx = ParseContext.initial(CurrentlyKnownStructures.fromKnown(SymbolTable.defaultKnownStructures), KnownDependencies.libraries)
     val (numeric, _) = ctx.resolveOperator("+", 2, List(literal("1"), literal("2")))
     assertEquals(numeric.outputs.map(_.variableType), Some(BeDataType.Int))
     val (text, _) = ctx.resolveOperator("+", 2, List(literal("\"a\""), literal("\"b\"")))

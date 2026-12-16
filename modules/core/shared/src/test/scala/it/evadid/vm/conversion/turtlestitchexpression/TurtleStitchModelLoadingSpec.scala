@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import munit.FunSuite
@@ -63,6 +64,6 @@ class TurtleStitchModelLoadingSpec extends FunSuite {
   }
 
   test("unreadable XML is rejected as unparsable") {
-    intercept[it.evadid.vm.code.errors.ProgrammingConversionException](SourceParsing.snap("not xml at all").project.toTry.get)
+    intercept[ProgrammingConversionException](SourceParsing.snap("not xml at all").project.toTry.get)
   }
 }

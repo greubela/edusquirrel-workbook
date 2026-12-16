@@ -3,6 +3,7 @@ package it.evadid.workbook.history
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerRestoredEvent, EventId}
 import it.evadid.workbook.sync.UpdateImportance
+import java.time.Instant
 
 /** Where the current answer stands among the answers a student wrote, and where the history buttons lead: reset (the
   * exercise's default), back, forward and latest. Each is an [[AnswerNavigation.Target]] to restore
@@ -48,7 +49,7 @@ object AnswerNavigation {
     */
   def restoring[F <: InteractionFormat](history: InteractionHistory[F], default: InteractionFormat.State[F],
       choose: AnswerNavigation[InteractionFormat.State[F]] => Option[Target[InteractionFormat.State[F]]],
-      timestamp: java.time.Instant): InteractionHistory[F] = {
+      timestamp: Instant): InteractionHistory[F] = {
     val navigation = of(history, default)
     choose(navigation).fold(history) { target =>
       val kept = navigation.leavingDraft.fold(history)(draft =>

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.vm.analysis.ProgramAnalysis
@@ -15,9 +16,9 @@ class MainEntrySpec extends FunSuite {
   private val twoMains = "class First {\n    static int n = 1;\n\n    public static void main(String[] args) {\n        Turtle.forward(n);\n    }\n}\n\n" +
     "class Second {\n    static int m = 2;\n\n    static void helper() {\n        Turtle.forward(m);\n    }\n\n" +
     "    public static void main(String[] args) {\n        helper();\n    }\n}"
-  private def textState(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): ProgrammingStateTextBased =
+  private def textState(text: String, language: AppLanguage.ProgrammingLanguage): ProgrammingStateTextBased =
     ProgrammingStateTextBased.fromRaw(text, language, KnownDependencies.libraries)
-  private def mains(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Vector[MainEntry] =
+  private def mains(text: String, language: AppLanguage.ProgrammingLanguage): Vector[MainEntry] =
     ProgrammingStateConverter.mainEntries(textState(text, language)).orThrow
   private def path(definitions: (StructureType, String, Option[Vector[String]])*): StructurePath =
     StructurePath(definitions.map((kind, name, parameters) => StructureDefinition(kind, name, parameters)).toVector)

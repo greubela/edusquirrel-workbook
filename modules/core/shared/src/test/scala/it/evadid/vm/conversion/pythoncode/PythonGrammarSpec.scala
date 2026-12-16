@@ -1,10 +1,10 @@
 package it.evadid.vm.conversion.pythoncode
 
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{Origin, SourceSpan}
 import munit.FunSuite
 
 class PythonGrammarSpec extends FunSuite {
-  private def module(source: String): PythonModule[?] = PythonProgramParser.parseModule(it.evadid.vm.conversion.pythoncode.PythonFrontend.module, source)
+  private def module(source: String): PythonModule[?] = PythonProgramParser.parseModule(PythonFrontend.module, source)
 
   /** The tree without positions, e.g. `PythonBinary(PythonName(a) Plus PythonName(b))`. */
   private def shape(value: Any): String = value match {
@@ -13,7 +13,7 @@ class PythonGrammarSpec extends FunSuite {
     case values: Seq[?] => values.map(shape).mkString("[", " ", "]")
     case (left, right) => s"(${shape(left)} ${shape(right)})"
     case product: Product =>
-      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[it.evadid.vm.conversion.layer.Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
+      product.productIterator.filterNot(value => value.isInstanceOf[SourceSpan] || value.isInstanceOf[Origin]).map(shape).mkString(s"${product.productPrefix}(", " ", ")")
     case other => other.toString
   }
 

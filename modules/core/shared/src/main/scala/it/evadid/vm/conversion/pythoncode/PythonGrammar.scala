@@ -8,6 +8,7 @@ import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.Origin
 import it.evadid.vm.conversion.layer.Phase.Parsed
 import it.evadid.vm.conversion.pythoncode.PythonTypeHint.*
+import it.evadid.vm.types.StringLiteral
 
 /** Module 2: the Python grammar. It reads the normalized text ([[PythonSourceText]]) and gives every node the span of
   * the `original` text. Any text is read: valid Python into its full tree, whether it has a shared form or not (the
@@ -636,8 +637,8 @@ private[pythoncode] final class PythonGrammar(original: String, input: PythonSou
     P(captured(stringPiece ~~ (SPACES.? ~~ stringPiece).rep)).map {
       case (range, (None, raw, _, Seq())) => PythonLiteral[Parsed](range, PythonLiteralKind.Text, raw)
       case (range, (None, raw, _, rest)) if rest.forall(_._1.isEmpty) =>
-        PythonLiteral[Parsed](range, PythonLiteralKind.Text, it.evadid.vm.types.StringLiteral.quote(
-          (raw +: rest.map(_._2)).map(it.evadid.vm.types.StringLiteral.content).mkString))
+        PythonLiteral[Parsed](range, PythonLiteralKind.Text, StringLiteral.quote(
+          (raw +: rest.map(_._2)).map(StringLiteral.content).mkString))
       case (range, (Some(_), _, whole, Seq())) => PythonLiteral[Parsed](range, PythonLiteralKind.PrefixedText, whole)
       case (range, (_, _, whole, rest)) => PythonAdjacentStrings[Parsed](range, (whole +: rest.map(_._3)).toVector)
     }

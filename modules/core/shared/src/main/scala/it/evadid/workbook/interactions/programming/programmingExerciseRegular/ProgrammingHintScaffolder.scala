@@ -20,8 +20,10 @@ import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInf
 import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exercise, publicTaskId: LanguageMapContentId)
   extends WorkbookInteractionScaffolder[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding] {
@@ -34,7 +36,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
       case None => Future.failed(SerializedException("Llm Scaffolding needs a LanguageMapIdResolver!"))
       case Some(resolver) =>
         Try {
-          given scala.concurrent.ExecutionContext = contextInformation.futureExecutionContext
+          given ExecutionContext = contextInformation.futureExecutionContext
           val context = prepare(currentState, evidence)
           resolver.languageFuture().zip(resolver.resolveTranslations(publicTaskId)).flatMap { (locale, translations) =>
             val task = publicTask(translations, locale)
@@ -174,7 +176,7 @@ object ProgrammingHintScaffolder {
         val value = java.lang.Double.longBitsToDouble(java.lang.Long.parseUnsignedLong(bits, 16))
         ujson.Obj("type" -> "double", "value" -> (if bits == "8000000000000000" then "-0.0" else value.toString))
     }
-    def command(value: it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]): ujson.Value =
+    def command(value: TurtleCommand[Double]): ujson.Value =
       ujson.Arr.from(Seq(ujson.Str(value.name.universalInterpretation())) ++ value.args.map(ujson.Num(_)))
     val difference = call.commandComparison.map { diff =>
       "firstDifference" -> ujson.Obj("index" -> diff.commandIndex,
@@ -230,7 +232,7 @@ object ProgrammingHintScaffolder {
 
     def request(language: HumanLanguage, task: String, state: ProgrammingState): LLMCommands.FeedbackLlmRequest = {
       val unreadable = state.associatedLanguage match {
-        case language @ (Java | Python) => it.evadid.vm.conversion.ProgrammingStateConverter.source(source, language).unreadable.nonEmpty
+        case language @ (Java | Python) => ProgrammingStateConverter.source(source, language).unreadable.nonEmpty
         case _ => false
       }
       val systemPrompt = if unreadable then tutorInstructions +

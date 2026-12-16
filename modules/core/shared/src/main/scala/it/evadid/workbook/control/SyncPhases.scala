@@ -1,7 +1,7 @@
 package it.evadid.workbook.control
 
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.Try
+import scala.util.{Failure, Success, Try}
 
 /** Sequencing of synchronization phases: a failed phase never prevents the next one, and the result reports the
   * first failure.
@@ -18,6 +18,6 @@ object SyncPhases {
 
   /** Completes once every operation has settled, with the first failure among them. */
   def settled(operations: Seq[Future[Unit]]): Future[Unit] =
-    Future.sequence(operations.map(_.transform(result => scala.util.Success(result)))).flatMap(results =>
-      results.collectFirst { case scala.util.Failure(error) => error }.fold(Future.unit)(Future.failed))
+    Future.sequence(operations.map(_.transform(result => Success(result)))).flatMap(results =>
+      results.collectFirst { case Failure(error) => error }.fold(Future.unit)(Future.failed))
 }

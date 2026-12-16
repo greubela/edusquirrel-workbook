@@ -16,6 +16,7 @@ import it.evadid.workbook.interactions.gpt.GptInteractionElement
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 
 /** Separate digital edition: preserves the original workbook and its saved responses. */
 case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
@@ -260,7 +261,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
   private lazy val fifthSection: WorkbookSection = section("Section5", "embroideryPreviewWorkbook/sec5Title", List(
     container("embroideryPreviewWorkbook/sec5Ex1Title", List(prompt("sec5ModuloIntro")) ++
       (1 to 7).toList.map(i => numberInput("embroideryPreviewWorkbook/sec5Modulo" + i,
-        it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType.IntegerLike,
+        LabeledNumberInteraction.NumberType.IntegerLike,
         defaultValue = "", elementId = "embroidery-preview-modulo-" + i))),
     container("embroideryPreviewWorkbook/sec5Ex2Title", List(
       prompt("sec5Predict"), answer("condition-prediction"),

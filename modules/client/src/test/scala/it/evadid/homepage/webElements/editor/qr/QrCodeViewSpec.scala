@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.qr
 
 import munit.FunSuite
 import it.evadid.workbook.interactions.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
+import scala.collection.mutable.HashSet
 
 class QrCodeViewSpec extends FunSuite {
   test("region paths partition dark modules at layout boundaries for every correction level") {
@@ -10,7 +11,7 @@ class QrCodeViewSpec extends FunSuite {
     // boundaries, exceptional alignment spacing and the largest symbol.
     for version <- List(1, 2, 6, 7, 9, 10, 32, 40); ecc <- QrErrorCorrection.values do {
       val code = QrCode.fromText("ä", ecc, version = Some(version), mask = Some((version + ecc.ordinal) % 8))
-      val cells = scala.collection.mutable.HashSet.empty[(Int, Int)]
+      val cells = HashSet.empty[(Int, Int)]
       QrCodeRegion.values.foreach { region =>
         val path = QrCodeView.pathData(code, Some(region))
         cellPattern.findAllMatchIn(path).foreach { m =>

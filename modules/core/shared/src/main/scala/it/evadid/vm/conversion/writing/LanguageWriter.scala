@@ -5,6 +5,10 @@ import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.javacode.{JavaStatementsWriter, JavaWriter}
+import it.evadid.vm.conversion.pythoncode.PythonWriter
+import it.evadid.vm.conversion.snapcode.SnapWriter
 
 /** What a written part of a program holds: one of its classes, keyed by the class's name in the program (the key of
   * [[it.evadid.vm.conversion.project.ArchiveLayout.classOverrides]], whichever spelling is written), its global code,
@@ -95,12 +99,12 @@ trait LanguageWriter {
 }
 
 object LanguageWriter {
-  val all: Vector[LanguageWriter] = Vector(it.evadid.vm.conversion.javacode.JavaWriter, it.evadid.vm.conversion.javacode.JavaStatementsWriter,
-    it.evadid.vm.conversion.pythoncode.PythonWriter, it.evadid.vm.conversion.snapcode.SnapWriter)
+  val all: Vector[LanguageWriter] = Vector(JavaWriter, JavaStatementsWriter,
+    PythonWriter, SnapWriter)
 
   def forKind(kind: SourceKind): Option[LanguageWriter] = all.find(_.kind == kind)
 
   /** The writer of a whole program in `language`: Java's compilation units, Python's modules, Snap's projects. */
-  def forLanguage(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage): Option[LanguageWriter] =
+  def forLanguage(language: AppLanguage.ProgrammingLanguage): Option[LanguageWriter] =
     all.find(_.kind.language == language)
 }

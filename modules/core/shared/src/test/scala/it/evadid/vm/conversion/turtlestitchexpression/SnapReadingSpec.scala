@@ -11,26 +11,29 @@ import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapexpression.SnapExpressionSupport
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
-import it.evadid.vm.conversion.snapcode.BeToSnap
+import it.evadid.vm.conversion.snapcode.{BeToSnap, SnapTestReading}
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
+import it.evadid.vm.code.controlStructures.{BeIfElse, BeRepeatNr}
+import scala.util.Try
+import it.evadid.vm.code.errors.{ProgrammingConversionException, ProgrammingConversionKind}
 
 class SnapReadingSpec extends FunSuite {
 
-  private def parse(xml: String): it.evadid.vm.conversion.snapcode.SnapTestReading.Read =
+  private def parse(xml: String): SnapTestReading.Read =
     SnapTestReading.read(xml)
 
-  private def printed(project: it.evadid.vm.conversion.snapcode.SnapTestReading.Read): String = BeToPython.script(project.expression, English)
+  private def printed(project: SnapTestReading.Read): String = BeToPython.script(project.expression, English)
 
-  private def written(project: it.evadid.vm.conversion.snapcode.SnapTestReading.Read, name: String): String =
+  private def written(project: SnapTestReading.Read, name: String): String =
     BeToSnap.project(project.expression, name, project.canvasLayout).toXml
 
-  private def assertSupported(project: it.evadid.vm.conversion.snapcode.SnapTestReading.Read): Unit =
+  private def assertSupported(project: SnapTestReading.Read): Unit =
     assert(SnapExpressionSupport.hasSupportedStatements(project.expression), clue = project.expression)
 
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
-    scala.util.Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
+    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
 
   private def appliedXml(applied: Either[String, String]): String = {
     assert(applied.isRight, clue = applied)
@@ -55,8 +58,8 @@ class SnapReadingSpec extends FunSuite {
     Seq("<project><scenes><scene><stage><sprites><sprite><scripts><script><block s=\"forward\"><l>10</l>",
         """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="gotoXY"><l>10</l><block var="x"/></block><variables><variable name="x"></variable>""")
       .foreach { truncated =>
-        val error = intercept[it.evadid.vm.code.errors.ProgrammingConversionException](parse(truncated).expression)
-        assertEquals(error.error.kind, it.evadid.vm.code.errors.ProgrammingConversionKind.Unparsable)
+        val error = intercept[ProgrammingConversionException](parse(truncated).expression)
+        assertEquals(error.error.kind, ProgrammingConversionKind.Unparsable)
       }
   }
 
@@ -110,7 +113,7 @@ class SnapReadingSpec extends FunSuite {
     val parsed = parse(xmlWithRepeatNoPentrails)
     // The green flag script is the entry function's body.
     val body = parsed.expression.subtree.toList
-    assert(body.exists(_.isInstanceOf[it.evadid.vm.code.controlStructures.BeRepeatNr]), clue = body)
+    assert(body.exists(_.isInstanceOf[BeRepeatNr]), clue = body)
     val xmlOut = written(parsed, "repeat")
     assertContainsAll(xmlOut, """s="doRepeat"""", """<l>10</l>""", """s="forward"""")
   }
@@ -121,7 +124,7 @@ class SnapReadingSpec extends FunSuite {
     val parsed = parse(xml)
     // The green flag script is the entry function's body.
     val body = parsed.expression.subtree.toList
-    assert(body.exists(_.isInstanceOf[it.evadid.vm.code.controlStructures.BeIfElse]), clue = body)
+    assert(body.exists(_.isInstanceOf[BeIfElse]), clue = body)
     val xmlOut = written(parsed, "ifelse")
     assertContainsAll(xmlOut, """s="doIfElse"""", """s="reportTrue"""")
   }

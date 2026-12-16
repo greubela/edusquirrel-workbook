@@ -14,8 +14,8 @@ import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.distribution.clients.LocalExecutionClient
-import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.WorkerCommands
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
+import it.evadid.distribution.commandTypes.{LLMCommands, WorkerCommands}
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
 import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingStatus}
@@ -35,7 +35,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
   private final class Worker(report: ujson.Value) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
     val requests = State(Vector.empty[RunPythonRequest])
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
-    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[RunPythonResult] = {
+    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: ExecutionProgress): Future[RunPythonResult] = {
       requests.update(_ :+ input)
       Future.successful(RunPythonResult(report, Nil))
     }
@@ -137,11 +137,11 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
                           |  public static void main(String[] args) {}
                           |  static void area(int width, int height) { Turtle.forward(width + height); }
                           |}""".stripMargin, Java), graders = ProgrammingGraders(Seq(grader), Some(LanguageMapContentId("test/task"))))
-    final class Llm extends LocalExecutionClient[it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, String] {
+    final class Llm extends LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       val prompts = State(Vector.empty[String])
       override def canExecuteCommand(command: ExecutionCommand): Boolean =
-        command.name == it.evadid.distribution.commandTypes.LLMCommands.feedbackLlmCommandFactory.name
-      override protected def rawExecution(logger: Logger, input: it.evadid.distribution.commandTypes.LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+        command.name == LLMCommands.feedbackLlmCommandFactory.name
+      override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         prompts.update(_ :+ input.prompt)
         Future.successful("""{"hints":[{"text":"Which line computes the result?","evidenceIds":["check-1"]}]}""")
       }

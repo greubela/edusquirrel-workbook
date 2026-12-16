@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionEditorLabel}
 import it.evadid.core.datastructures.language.{HumanAndProgrammingLanguage, LanguageSelection}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 
@@ -12,7 +12,7 @@ import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.{ExecutionClient, LocalExecutionClient}
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.LLMCommands
 import it.evadid.llm.LlmConfiguration
 import it.evadid.util.logging.Logger
@@ -21,7 +21,7 @@ import it.evadid.workbook.abstractions.FeedbackEntity.{SystemEntity, TestEntity}
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.grading.GradingImportance.HIDDEN_TEST
-import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus
+import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseWithLlmScaffoldingAndGrading
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgrammingUnitTestGrader}
 import it.evadid.workbook.interactions.programming.state.*
@@ -32,6 +32,8 @@ import it.evadid.workbook.support.TestExecutionContext
 import java.time.Instant
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import java.util.UUID
 
 /** A hint request for a Java exercise reaches the LLM backend as one well-formed feedback command. */
 class ProgrammingHintScaffolderSpec extends FunSuite {
@@ -57,7 +59,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       routed.update(_ + command.name)
       command.name == LLMCommands.feedbackLlmCommandFactory.name
     }
-    override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+    override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
       received.update(_ :+ request)
       val answer = remaining.now().headOption.getOrElse("")
       remaining.update(_.drop(1))
@@ -68,7 +70,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   }
 
   /** The control records a failed hint as an error result for the answer, with the reason. */
-  private def rejected(result: it.evadid.workbook.abstractions.scaffolding.ScaffoldingResult[ProgrammingState, ?]): Boolean =
+  private def rejected(result: ScaffoldingResult[ProgrammingState, ?]): Boolean =
     result.scaffoldingStatus match {
       case ScaffoldingStatus.ScaffoldingError(message) => message.contains("does not match the expected format")
       case _ => false
@@ -100,7 +102,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     }
   }
   private def exercise(answer: ProgrammingState, tests: Boolean = false): Answered = {
-    val element = ProgrammingExercise.java(s"java-${java.util.UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(SampleBeTest("assert sum(1, 2) == 3")).toSeq.flatMap(_.graders), Some(task)))
+    val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(SampleBeTest("assert sum(1, 2) == 3")).toSeq.flatMap(_.graders), Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, answer, UpdateImportance.MAJOR)
     Answered(element, answers)
@@ -198,8 +200,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     } yield {
       assertEquals(backend.requests.size, 1)
       assertEquals(passed.scaffoldingStatus, noEvidence.scaffoldingStatus)
-      assertEquals(passed.scaffoldingEntity, it.evadid.workbook.abstractions.FeedbackEntity.TestEntity)
-      assertEquals(noEvidence.scaffoldingEntity, it.evadid.workbook.abstractions.FeedbackEntity.SystemEntity)
+      assertEquals(passed.scaffoldingEntity, FeedbackEntity.TestEntity)
+      assertEquals(noEvidence.scaffoldingEntity, FeedbackEntity.SystemEntity)
     }
   }
 
@@ -208,7 +210,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     publishInvocationArguments = true)
 
   private def exerciseWithHidden(checks: List[ProgrammingUnitTestGrader] = List(publicCheck, hiddenCheck)): Answered = {
-    val element = ProgrammingExercise.java(s"hidden-${java.util.UUID.randomUUID()}", initProgram = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), graders = ProgrammingGraders(checks, Some(task)))
+    val element = ProgrammingExercise.java(s"hidden-${UUID.randomUUID()}", initProgram = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), graders = ProgrammingGraders(checks, Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, element.defaultValue, UpdateImportance.MAJOR)
     Answered(element, answers)
@@ -380,8 +382,8 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("a turtle exercise with a public task offers hints; one without a task does not") {
     val backend = new LlmBackend(reply.replace("source-3", "source-1"))
-    val target = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(Seq.empty[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]])
-    val shape = it.evadid.workbook.interactions.programming.ProgrammingExercise.recreateTurtleShape(s"turtle-${java.util.UUID.randomUUID()}", ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), target, instructionText = Some(task))
+    val target = it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic(Seq.empty[TurtleCommand[Double]])
+    val shape = it.evadid.workbook.interactions.programming.ProgrammingExercise.recreateTurtleShape(s"turtle-${UUID.randomUUID()}", ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), target, instructionText = Some(task))
     assertEquals(shape.copy(elementId = "no-task", instructionText = None, graders = shape.graders.copy(hintTask = None)).scaffoldingElement, None)
     OfflineController.of(context(backend), shape).feedback(shape).getOrCalculateScaffolding().map { _ =>
       assertEquals(backend.prompts.map(_("task")("text").str), Vector("Gib die Summe zweier positiver Zahlen zurück."))
@@ -441,7 +443,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), UpdateImportance.MAJOR,
       timestamp = Instant.now().minusSeconds(1))
     val backend = new LlmBackend(reply) {
-      override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = {
+      override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         answers.setStateFromUserInteraction(element, ProgrammingState.fromRaw(source + "\n// edited", Java, KnownDependencies.libraries),
           UpdateImportance.MAJOR)
         super.rawExecution(logger, request, progress)

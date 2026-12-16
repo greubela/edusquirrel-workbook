@@ -10,6 +10,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.qr.QrCodeRequirements
 import it.evadid.workbook.interactions.qr.{QrCode, QrCodeRegion, QrErrorCorrection}
+import com.raquo.laminar.codecs.StringAsIsCodec
 
 /** Text edits are live. Invalid drafts stay visible but never replace the last valid saved symbol. */
 case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: QrCodeRequirements) extends HtmlAppElement {
@@ -93,7 +94,7 @@ object QrCodeView {
   def symbol(code: QrCode): Element = svg.svg(
     svg.cls := "qr-symbol",
     svg.viewBox := s"0 0 ${code.size + 8} ${code.size + 8}",
-    svg.svgAttr("role", com.raquo.laminar.codecs.StringAsIsCodec, None) := "img",
+    svg.svgAttr("role", StringAsIsCodec, None) := "img",
     svg.titleTag(s"QR · ${code.byteCount} bytes · v${code.config.version} · ${code.config.errorCorrection} · mask ${code.config.mask}"),
     QrCodeRegion.values.toList.map(region =>
       svg.path(svg.cls := regionClass(region), svg.d := pathData(code, Some(region))))

@@ -7,6 +7,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.BeEntityName
 import munit.FunSuite
 import upickle.default.*
+import java.util.UUID
 
 class ProjectModelSpec extends FunSuite {
   private val python = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
@@ -37,7 +38,7 @@ class ProjectModelSpec extends FunSuite {
 
   test("module ids are path or UUID based, written with explicit $type literals") {
     val path: ModuleId = ModuleIdPathBased("src/ø.py")
-    val uuid: ModuleId = ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000001"))
+    val uuid: ModuleId = ModuleIdUuidBased(UUID.fromString("00000000-0000-4000-8000-000000000001"))
     assertEquals(write(path), """{"$type":"PathBased","path":"src/ø.py"}""")
     assertEquals(write(uuid), """{"$type":"UuidBased","uuid":"00000000-0000-4000-8000-000000000001"}""")
     assertEquals(read[ModuleId](write(path)), path)
@@ -66,7 +67,7 @@ class ProjectModelSpec extends FunSuite {
       ModuleId.renamed(id, from, to, kind, public, others :+ id)
     assertEquals(renamed(ModuleIdPathBased("src/Foo.java"), "Foo", "Bar"), Renaming.Renamed(ModuleIdPathBased("src/Bar.java")))
     assertEquals(renamed(ModuleIdPathBased("Foo.py"), "Foo", "Bar", SourceKind.PythonModule), Renaming.Renamed(ModuleIdPathBased("Bar.py")))
-    assertEquals(renamed(ModuleIdUuidBased(java.util.UUID.randomUUID()), "Foo", "Bar"), Renaming.Renamed(ModuleIdPathBased("Bar.java")))
+    assertEquals(renamed(ModuleIdUuidBased(UUID.randomUUID()), "Foo", "Bar"), Renaming.Renamed(ModuleIdPathBased("Bar.java")))
     assertEquals(renamed(ModuleIdPathBased("drawing.java"), "Foo", "Bar"), Renaming.Kept)
     assertEquals(renamed(ModuleIdPathBased("helpers.py"), "Foo", "Bar", SourceKind.PythonModule, public = true), Renaming.Kept)
     assertEquals(renamed(ModuleIdPathBased("drawing.java"), "Foo", "Bar", public = true), Renaming.Renamed(ModuleIdPathBased("Bar.java")))
@@ -75,7 +76,7 @@ class ProjectModelSpec extends FunSuite {
   }
 
   test("an archive writes a module without a path under its UUID with its extension") {
-    val id = ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000002"))
+    val id = ModuleIdUuidBased(UUID.fromString("00000000-0000-4000-8000-000000000002"))
     val raw = RawProgram.of(module, Vector(TextBasedProgramModule(id, python, "print(2)\n")))
     val bytes = ProjectCodec.writeProject(raw, archive, ProjectCodec.fixedTime)
     val read = ZipArchive.entries(bytes, ZipArchive.Limits.Projects).map(_.path)

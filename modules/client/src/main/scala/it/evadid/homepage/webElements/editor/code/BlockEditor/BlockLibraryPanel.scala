@@ -14,6 +14,7 @@ import it.evadid.vm.code.defining.BeDefineVariable
 import it.evadid.vm.editing.tree.{BeBlockLibrary, BeFocus, BeProgramStructure}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 /** The template library and the variable blocks, in Snap's look by Snap's categories ([[SnapPalette]]). Entries
   * start a drag in `drag`; Enter or Space on a focused entry
@@ -47,7 +48,7 @@ final class BlockLibraryPanel(program: Var[BeProgram], library: BeBlockLibrary, 
   /** Every entry with the Snap category it is offered in. */
   private def offered(config: BlockRenderingConfig, caption: VariableBlock => String): Seq[(BlockCategory, Element)] =
     library.templates.map(template => SnapPalette.offeredIn(template.statement) -> entry(DragSource.Template(template.statement),
-      it.evadid.vm.conversion.ProgrammingStateConverter.fragment(template.statement, Python, config.language),
+      ProgrammingStateConverter.fragment(template.statement, Python, config.language),
       BlockDrawing.template(template.statement, config),
       Observer(at => BlockDragging.appended(program.now(), template.statement, at).foreach(program.set)))) ++
     VariableBlock.values.toSeq.map(kind => BlockCategory.Variables -> entry(DragSource.Declaring(kind, standIn), caption(kind),

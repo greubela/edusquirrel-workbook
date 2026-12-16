@@ -1,6 +1,7 @@
 package it.evadid.workbook.abstractions.annotation
 
 import it.evadid.vm.simulation.python.ProgramTrace
+import it.evadid.workbook.interactions.programming.ProgramTraceAnnotator
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import upickle.default.*
 
@@ -40,14 +41,14 @@ object AnnotationFormat {
       * also answers its request; none where it cannot start at the requested one.
       */
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
-      ProgramTrace.empty.copy(main = it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
+      ProgramTrace.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
     def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
 
     /** A run answers a request that starts the program at the main method it ran
       * ([[it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun]]).
       */
     def answers(state: ProgrammingState, value: ProgramTrace, request: AnnotationRequest): Boolean =
-      it.evadid.workbook.interactions.programming.ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
+      ProgramTraceAnnotator.mainToRun(state, request).contains(value.main)
 
     /** Runs of the same main method. */
     override def sameRequest(first: ProgramTrace, second: ProgramTrace): Boolean = first.main == second.main

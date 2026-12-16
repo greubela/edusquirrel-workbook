@@ -2,8 +2,11 @@ package it.evadid.core.datastructures.user
 
 
 import munit.FunSuite
-import java.time.Instant
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import upickle.default.*
+import it.evadid.sql.DatabaseHistoryFormat
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition
+import it.evadid.workbook.sync.SyncInformation
 
 class UserPackageSpec extends FunSuite {
   test("user names normalize repeated spaces and tabs before email derivation") {
@@ -47,15 +50,15 @@ class UserPackageSpec extends FunSuite {
     val after = Instant.now()
     assert(first.token.matches("[0-9a-f]{40}"))
     assert(first.token != second.token)
-    assert(!first.expires.isBefore(before.plus(java.time.Duration.ofMinutes(30))))
-    assert(!first.expires.isAfter(after.plus(java.time.Duration.ofMinutes(30))))
+    assert(!first.expires.isBefore(before.plus(Duration.ofMinutes(30))))
+    assert(!first.expires.isAfter(after.plus(Duration.ofMinutes(30))))
     assertEquals(read[User.SingleAccessToken](write(first)), first)
     assertEquals(User.SingleAccessToken("existing").token, "existing")
   }
   test("token information and signed tokens preserve users and timestamps") {
     val user = User("Ada", "id", "ada@example.org")
-    val created = java.time.LocalDateTime.of(2025, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC)
-    val info = UserTokenInfo(user, created, created.plus(java.time.Duration.ofHours(1)))
+    val created = LocalDateTime.of(2025, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
+    val info = UserTokenInfo(user, created, created.plus(Duration.ofHours(1)))
     assertEquals(read[UserTokenInfo](info.toJson), info)
     val signed = UserTokenInfo.SignedToken(info, "signed-value")
     assertEquals(read[UserTokenInfo.SignedToken](signed.toJson), signed)
@@ -101,9 +104,9 @@ class UserPackageSpec extends FunSuite {
       singleAccessToken = Some(User.SingleAccessToken("login-secret")),
       llmApiConfig = Some(LlmConfiguration("https://example.com/chat", "model", Some("llm-secret"))),
       databaseConfig = Some(DatabaseConfigWithCredentials("mysql", "localhost", "3306", "history", "owner", "db-secret")))
-    val destination = it.evadid.workbook.sync.destination.SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase(
-      credentials.databaseConfig.get, it.evadid.sql.DatabaseHistoryFormat.RelationalFormat, buffered = false)
-    val config = UserConfig(List(it.evadid.workbook.sync.SyncInformation(destination)), isOnlineAccount = false)
+    val destination = SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase(
+      credentials.databaseConfig.get, DatabaseHistoryFormat.RelationalFormat, buffered = false)
+    val config = UserConfig(List(SyncInformation(destination)), isOnlineAccount = false)
     val info = AllUserInfo(user, credentials, config)
     assertEquals(read[AllUserInfo](write(info)), info)
     val saved = write(SavedUserPreferences(info.user, info.config.withoutCredentials))

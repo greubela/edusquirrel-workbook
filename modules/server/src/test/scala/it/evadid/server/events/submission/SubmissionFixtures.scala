@@ -20,12 +20,13 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.sync.{SyncContext, SyncInformation, UpdateImportance, UsageContext}
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
+import java.time.{Duration, LocalDateTime, ZoneOffset}
 
 /** A submitted session with a revised text answer, a graded choice, an unanswered task holding only its DEFAULT answer, a foreign-workbook history and
   * destination credentials that must never leave the backend. */
 object SubmissionFixtures {
   private def id(key: String) = LanguageMapContentId(s"submission/$key")
-  private val savedAt = java.time.LocalDateTime.of(2026, 11, 27, 10, 15, 30).toInstant(java.time.ZoneOffset.UTC)
+  private val savedAt = LocalDateTime.of(2026, 11, 27, 10, 15, 30).toInstant(ZoneOffset.UTC)
 
   val essay: TextInteraction = TextInteraction("essay")
   val quiz: WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction("quiz",
@@ -40,20 +41,20 @@ object SubmissionFixtures {
 
   val student: User = User("Änne Student", "student-1", "student@example.org")
 
-  val quizAnswer: ChoiceState = quiz.select(quiz.defaultValue, 0, selected = true, savedAt.minus(java.time.Duration.ofMinutes(5)))
+  val quizAnswer: ChoiceState = quiz.select(quiz.defaultValue, 0, selected = true, savedAt.minus(Duration.ofMinutes(5)))
 
   private def context(scenario: String, key: String): SyncContext = UsageContext("edusquirrel", scenario, student.id).toSyncContext(key)
 
   private val essayHistory = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
-    .addState(InteractionState("first draft", UpdateImportance.MAJOR, savedAt.minus(java.time.Duration.ofMinutes(20))))
-    .addState(InteractionState("final answer", UpdateImportance.MAJOR, savedAt.minus(java.time.Duration.ofMinutes(10)))))
+    .addState(InteractionState("first draft", UpdateImportance.MAJOR, savedAt.minus(Duration.ofMinutes(20))))
+    .addState(InteractionState("final answer", UpdateImportance.MAJOR, savedAt.minus(Duration.ofMinutes(10)))))
 
   private val quizHistory = InteractionHistoryJson.fromHistory(ChoiceInteractionFormat, InteractionHistory.empty(ChoiceInteractionFormat)
-    .addState(InteractionState(quizAnswer, UpdateImportance.MAJOR, savedAt.minus(java.time.Duration.ofMinutes(5))))
-    .addGrading(GradingResult(quiz.gradingElements.head, quizAnswer, GradingStatus.Correct, None, None, savedAt.minus(java.time.Duration.ofMinutes(4)))))
+    .addState(InteractionState(quizAnswer, UpdateImportance.MAJOR, savedAt.minus(Duration.ofMinutes(5))))
+    .addGrading(GradingResult(quiz.gradingElements.head, quizAnswer, GradingStatus.Correct, None, None, savedAt.minus(Duration.ofMinutes(4)))))
 
   private val untouchedHistory = InteractionHistoryJson.fromHistory(TextInteractionFormat, InteractionHistory.empty(TextInteractionFormat)
-    .addState(InteractionState(untouched.defaultValue, UpdateImportance.DEFAULT, savedAt.minus(java.time.Duration.ofMinutes(1)))))
+    .addState(InteractionState(untouched.defaultValue, UpdateImportance.DEFAULT, savedAt.minus(Duration.ofMinutes(1)))))
 
   /** Destination credentials are stripped before logging and mailing. */
   val credentials: DatabaseConfigWithCredentials =

@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.evacuation
 
 import munit.FunSuite
+import scala.util.Try
 import upickle.default.*
 
 class EvacuationExperimentSpec extends FunSuite {
@@ -53,6 +54,6 @@ class EvacuationExperimentSpec extends FunSuite {
     assertEquals(interaction.interactionFormat.stateSerializer.deserialize(interaction.interactionFormat.stateSerializer.serialize(answer)), answer)
     val malformed = writeJs(answer)
     malformed("settings")("speedMetresPerSecond") = 0
-    assert(scala.util.Try(read[EvacuationExperiment](malformed)).isFailure)
+    assert(Try(read[EvacuationExperiment](malformed)).isFailure)
   }
 }

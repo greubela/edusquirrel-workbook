@@ -7,16 +7,17 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.workbook.interactions.blockchain.*
 import upickle.default.*
+import upickle.implicits.key
 
 sealed trait SquareMiddleHashTask derives ReadWriter
 
-@upickle.implicits.key("ExploreSquareMiddleHash")
+@key("ExploreSquareMiddleHash")
 case class ExploreSquareMiddleHash() extends SquareMiddleHashTask derives ReadWriter
 
-@upickle.implicits.key("FindHashCollision")
+@key("FindHashCollision")
 case class FindHashCollision() extends SquareMiddleHashTask derives ReadWriter
 
-@upickle.implicits.key("FindHashPreimage")
+@key("FindHashPreimage")
 case class FindHashPreimage(target: String) extends SquareMiddleHashTask derives ReadWriter {
   require(target.matches("[0-9]{2}"), "A target hash must contain exactly two decimal digits")
 }

@@ -16,7 +16,7 @@ import org.scalajs.dom
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js.typedarray.Int8Array
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Random, Success}
 
 /** Imports a program into the answer ([[ProgramImport]]): a button beside the project download opening a modal dialog
   * (native `<dialog>`: focus stays inside, Escape and Cancel close it) with two areas, a file (chosen or dropped, read
@@ -65,7 +65,7 @@ object ProjectImportDialog {
     val text = Var("")
     val chosen = Var(Option.empty[ProgrammingLanguage])
     val dragging = Var(false)
-    val titleId = s"project-import-${scala.util.Random.nextInt(Int.MaxValue)}"
+    val titleId = s"project-import-${Random.nextInt(Int.MaxValue)}"
 
     def choose(file: dom.File): Unit = {
       val reading = Source.File(file.name, None)

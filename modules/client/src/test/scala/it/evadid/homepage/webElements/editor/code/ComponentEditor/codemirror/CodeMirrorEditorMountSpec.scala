@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.facades.CodeMirror
 import it.evadid.homepage.webElements.editor.config.CodeMirrorEditorConfig
 
-import scala.concurrent.Promise
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
@@ -24,8 +24,8 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
     val diagnosticRanges = Var(Vector.empty[(Int, Int, Int, Int)])
     val documentWrites = Var(0)
     val destroyed = Var(0)
-    val createEditor: CodeMirror.EditorConfig => scala.concurrent.Future[CodeMirror.CodeMirrorHandle] = config =>
-      scala.concurrent.Future.successful {
+    val createEditor: CodeMirror.EditorConfig => Future[CodeMirror.CodeMirrorHandle] = config =>
+      Future.successful {
         received.update(_ :+ config.flowchart.nonEmpty)
         initialLines.update(_ :+ config.firstLineNumber)
         if (received.now().size == 3) completed.success(())

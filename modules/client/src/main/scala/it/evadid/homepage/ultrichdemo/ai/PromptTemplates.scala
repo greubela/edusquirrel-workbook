@@ -10,6 +10,8 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.homepage.ultrichdemo.diagnosis.{Diagnosis, DiagnosisJson}
 import it.evadid.homepage.ultrichdemo.ml.{BlockFeedbackSignals, DecisionLayer}
 import scala.util.control.NonFatal
+import scala.collection.mutable.ArrayBuffer
+import scala.util.matching.Regex
 
 /**
  * Prompt building + strict constraints for post-routing LLM usage.
@@ -200,10 +202,10 @@ object PromptTemplates {
     val paramsOpt = pythonFunctions(code).headOption.map(_.parameters.map(_.name)).filter(_.nonEmpty)
     paramsOpt.flatMap { params =>
       params.find { param =>
-        val returnRe = s"(?i)^return\\s+${scala.util.matching.Regex.quote(param)}\\s*$$".r
+        val returnRe = s"(?i)^return\\s+${Regex.quote(param)}\\s*$$".r
         val isReturned = lines.exists(l => returnRe.findFirstIn(l).nonEmpty)
         val isReassigned = lines.exists { l =>
-          val assignRe = s"^${scala.util.matching.Regex.quote(param)}\\s*[+\\-*/|&^]?=".r
+          val assignRe = s"^${Regex.quote(param)}\\s*[+\\-*/|&^]?=".r
           assignRe.findFirstIn(l).nonEmpty
         }
         isReturned && !isReassigned
@@ -216,10 +218,10 @@ object PromptTemplates {
     val lines = code.split("\n", -1).toSeq.map(_.trim).filter(_.nonEmpty)
     val rawLines = code.split("\n", -1).toSeq
 
-    def firstMatch(re: scala.util.matching.Regex): Option[String] =
+    def firstMatch(re: Regex): Option[String] =
       lines.collectFirst { case l if re.findFirstIn(l).nonEmpty => l }
 
-    val obs = scala.collection.mutable.ArrayBuffer.empty[String]
+    val obs = ArrayBuffer.empty[String]
 
     // Highest-priority: identity return — the student returns a parameter with NO transformation.
     // This means the core logic is entirely absent. Signal this prominently.

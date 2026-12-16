@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.printing
 
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.errors.BeSingleLineComment
@@ -83,7 +84,7 @@ private[conversion] object EntryFunction {
   /** `program` without its entry function and the call of it, and that function's body: printers that start a program
     * with an entry point of their own (Java's `main(String[] args)`) run startup's other statements, then that body.
     */
-  def split(program: BeStartProgram): (BeStartProgram, Seq[it.evadid.vm.code.abstractions.BeExpression]) =
+  def split(program: BeStartProgram): (BeStartProgram, Seq[BeExpression]) =
     (program.startSequence, of(program)) match {
       case (Some(sequence), Some(main)) =>
         val rest = sequence.body.filterNot {

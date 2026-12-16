@@ -1,7 +1,7 @@
 package it.evadid.core.datastructures.vectorShapes.blocks
 
 import it.evadid.core.datastructures.geometry.{Bounds, Dimension, Point}
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent}
 import it.evadid.core.datastructures.vectorShapes.abstractions.AppShapeElement
@@ -19,10 +19,11 @@ import it.evadid.vm.editing.tree.{BeFocus, BeFreeScripts, BeNodePath, BeProgramE
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter, ValueInAssignment}
 import it.evadid.vm.types.BeScope.GlobalScope
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
+import it.evadid.vm.types.{BeChildRole, BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.snapexpression.SnapInputCodec
 import it.evadid.workbook.interactions.programming.state.snap.SnapPalette
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 /** How much of the control flow is drawn next to the blocks. */
 enum ControlFlowDisplay {
@@ -203,7 +204,7 @@ object BeExpressionBlocks {
   private def childrenWithSlots(expression: BeExpression, context: Context) =
     expression.structureInfo.getChildren(context.view.slots != SlotDisplay.Hidden, GlobalScope()).distinct
 
-  private def child(expression: BeExpression, path: BeNodePath, role: it.evadid.vm.types.BeChildRole, context: Context,
+  private def child(expression: BeExpression, path: BeNodePath, role: BeChildRole, context: Context,
                     blockRole: BeNodePath => Option[BlockRole] = _ => None): Option[Block] =
     expression.structureInfo.getChildrenAsReference(GlobalScope()).collectFirst {
       case BeExpressionReference(info, value) if info.myRoleInParent == role => node(value, path / role, context, blockRole(path / role))
@@ -273,7 +274,7 @@ object BeExpressionBlocks {
       single(FlowShape.Directed(true, true),
         around(BlockContainer.Unit, content, context.mutedOnDrag(context.paints.function), role, context), context)
     case definition: BeDefineFunction =>
-      val source = it.evadid.vm.conversion.ProgrammingStateConverter.fragment(definition, it.evadid.core.datastructures.language.AppLanguage.Python, English).replaceAll("\n", "")
+      val source = ProgrammingStateConverter.fragment(definition, AppLanguage.Python, English).replaceAll("\n", "")
       single(FlowShape.Empty, around(context.statement(BlockContainer.Rectangle, isStatement(role, path)), context.text(source, context.paints.text), context.paints.control,
         role, context), context)
     case BeSingleLineComment(comment) =>
@@ -304,7 +305,7 @@ object BeExpressionBlocks {
   }
 
   /** The expressions of a condition sequence, one below the other. */
-  private def conditionExpression(expression: BeExpression, path: BeNodePath, role: it.evadid.vm.types.BeChildRole, context: Context): AppShapeElement[Double] = {
+  private def conditionExpression(expression: BeExpression, path: BeNodePath, role: BeChildRole, context: Context): AppShapeElement[Double] = {
     val parts = child(expression, path, role, context).toList.flatMap(_.lines.flatMap(_._2))
     BlockElements.composite(Column(context.rendering, false, Horizontal.Left, Vertical.Top), parts, context.config(context.paints.control))
   }

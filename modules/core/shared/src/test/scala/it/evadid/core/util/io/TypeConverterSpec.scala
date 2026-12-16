@@ -2,6 +2,7 @@ package it.evadid.core.util.io
 
 import it.evadid.distribution.command.SerializedException
 import munit.FunSuite
+import scala.collection.mutable.ListBuffer
 
 class TypeConverterSpec extends FunSuite {
   private val converter = new TypeConverter[String, Int] {
@@ -28,7 +29,7 @@ class TypeConverterSpec extends FunSuite {
     assertEquals(error.map(_.getMessage), Some("fatal"))
   }
   test("bulk conversion evaluates duplicates in input order before deduplicating results") {
-    val seen = scala.collection.mutable.ListBuffer.empty[String]
+    val seen = ListBuffer.empty[String]
     val tracked = new TypeConverter[String, Int] {
       def convertToO(input: String): Int = { seen += input; input.toInt }
       def convertToI(output: Int): String = output.toString
@@ -42,7 +43,7 @@ class TypeConverterSpec extends FunSuite {
 
   test("deduplication errors propagate after conversions rather than becoming conversion failures") {
     val error = new IllegalStateException("hashing failed")
-    val seen = scala.collection.mutable.ListBuffer.empty[Int]
+    val seen = ListBuffer.empty[Int]
     class HashValue(val index: Int) { override def hashCode(): Int = throw error }
     val tracked = new TypeConverter[Int, HashValue] {
       def convertToO(input: Int): HashValue = { seen += input; new HashValue(input) }

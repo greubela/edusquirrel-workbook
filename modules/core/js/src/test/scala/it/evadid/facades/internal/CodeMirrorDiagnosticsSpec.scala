@@ -2,6 +2,7 @@ package it.evadid.facades.internal
 
 import it.evadid.facades.CodeMirrorSuite
 import it.evadid.facades.internal.CodeMirrorDiagnostics.*
+import scala.concurrent.Future
 import scala.scalajs.js
 
 class CodeMirrorDiagnosticsSpec extends CodeMirrorSuite {
@@ -72,7 +73,7 @@ class CodeMirrorDiagnosticsSpec extends CodeMirrorSuite {
       assertEquals(entries(shifted).map(_._1), List(0, 10, 16, 19))
       val cleared = shifted.update(js.Dynamic.literal(effects = diagnostics.effect.of(js.Array()))).state
       assertEquals(entries(cleared), Nil)
-      scala.concurrent.Future.unit
+      Future.unit
     }
   }
 }

@@ -6,6 +6,7 @@ import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRAT
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.util.Success
 
 class LanguageCacheStartupSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -106,7 +107,7 @@ class LanguageCacheStartupSpec extends FunSuite {
       () => Future.failed(new IllegalStateException("offline")), work => work(), _ => ())
     ready.transform { result =>
       assertEquals(result.failed.get.getMessage, "offline")
-      scala.util.Success(())
+      Success(())
     }
   }
 }

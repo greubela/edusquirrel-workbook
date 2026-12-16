@@ -1,8 +1,10 @@
 package it.evadid.workbook.abstractions.grading
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithScaffoldingAndGrading}
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
+import scala.collection.immutable.ListMap
 import upickle.default.*
 
 class GraderKeySpec extends munit.FunSuite {
@@ -22,9 +24,9 @@ class GraderKeySpec extends munit.FunSuite {
   test("map iteration order does not affect the content identity") {
     val one = LanguageMapContentId("test/one")
     val two = LanguageMapContentId("test/two")
-    val criteria = TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(one, scala.collection.immutable.ListMap(one -> two, two -> one))
+    val criteria = TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(one, ListMap(one -> two, two -> one))
     val grader = TextInputLlmGrader(one, None, criteria)
-    val reordered = grader.copy(gradeData = criteria.copy(goodExampleInteractions = scala.collection.immutable.ListMap(two -> one, one -> two)))
+    val reordered = grader.copy(gradeData = criteria.copy(goodExampleInteractions = ListMap(two -> one, one -> two)))
     assertEquals(grader.key, reordered.key)
     assert(grader.copy(exerciseText = two).key != grader.key)
   }
@@ -34,7 +36,7 @@ class GraderKeySpec extends munit.FunSuite {
   }
 
   test("a key is the grader's persisted type and parameters, not its class name") {
-    assertEquals(SlideshowGrader(false).key, it.evadid.core.util.crypto.ContentIdentity.key(
+    assertEquals(SlideshowGrader(false).key, ContentIdentity.key(
       ujson.Obj("type" -> "SlideshowGrader", "parameters" -> ujson.Obj("isRequired" -> false))))
   }
 

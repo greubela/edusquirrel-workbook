@@ -1,6 +1,9 @@
 package it.evadid.vm.code.defining
 
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.naming.BeEntityName
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** Who may use a class member: every language reads and writes it ([[BeDefineFunction.visibility]],
   * [[BeDefineVariable.visibility]]). Java spells it with modifiers (no modifier is [[Package]]), Python with name
@@ -9,32 +12,32 @@ import upickle.default.ReadWriter
   * Visibility is not enforced when a program runs; using a private member outside its class is warned about.
   */
 enum BeVisibility derives ReadWriter {
-  @upickle.implicits.key("Public")
+  @key("Public")
   case Public
-  @upickle.implicits.key("Protected")
+  @key("Protected")
   case Protected
-  @upickle.implicits.key("Package")
+  @key("Package")
   case Package
-  @upickle.implicits.key("Private")
+  @key("Private")
   case Private
 }
 
 object BeVisibility {
   /** A class's key in Snap's meta information: its name, independent of a language's spelling. */
-  def classKey(owner: it.evadid.vm.naming.BeEntityName): String = owner.universalInterpretation()
+  def classKey(owner: BeEntityName): String = owner.universalInterpretation()
 
   /** A class member's key in Snap's meta information: class and member name; a constructor goes by its class's name. */
-  def memberKey(owner: it.evadid.vm.naming.BeEntityName, member: it.evadid.vm.naming.BeEntityName): String =
+  def memberKey(owner: BeEntityName, member: BeEntityName): String =
     s"${owner.universalInterpretation()}.${member.universalInterpretation()}"
 
   /** Every class's visibility in `expression`, by [[classKey]]. */
-  def ofClasses(expression: it.evadid.vm.code.abstractions.BeExpression): Map[String, BeVisibility] =
+  def ofClasses(expression: BeExpression): Map[String, BeVisibility] =
     expression.subtree.collect { case owner: BeDefineClass => classKey(owner.name) -> owner.visibility }.toMap
 
   /** Every class member's visibility in `expression`, by [[memberKey]]: attributes, static attributes, methods and
     * constructors.
     */
-  def ofMembers(expression: it.evadid.vm.code.abstractions.BeExpression): Map[String, BeVisibility] =
+  def ofMembers(expression: BeExpression): Map[String, BeVisibility] =
     expression.subtree.collect { case owner: BeDefineClass => owner }.toSeq.flatMap { owner =>
       (owner.attributes ++ owner.staticAttributes).map(attribute => memberKey(owner.name, attribute.name) -> attribute.visibility) ++
         owner.methods.map(method => memberKey(owner.name, method.functionTypeInfo.isNamed.getOrElse(owner.name)) -> method.visibility)
@@ -45,7 +48,7 @@ object BeVisibility {
     */
   def lookup(kept: Map[String, BeVisibility]): PartialFunction[(String, Option[String]), BeVisibility] =
     Function.unlift { (owner: String, member: Option[String]) =>
-      val ownerName = it.evadid.vm.naming.BeEntityName.fromCodeString(owner)
-      kept.get(member.fold(classKey(ownerName))(name => memberKey(ownerName, it.evadid.vm.naming.BeEntityName.fromCodeString(name))))
+      val ownerName = BeEntityName.fromCodeString(owner)
+      kept.get(member.fold(classKey(ownerName))(name => memberKey(ownerName, BeEntityName.fromCodeString(name))))
     }
 }

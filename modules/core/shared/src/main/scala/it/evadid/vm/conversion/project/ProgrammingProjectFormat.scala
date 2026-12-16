@@ -2,7 +2,9 @@ package it.evadid.vm.conversion.project
 
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.naming.BeEntityName
+import java.util.Locale
 import upickle.default.*
+import upickle.implicits.key
 
 /** A grammar entry point, independent of how its text is packaged; Eva's text is the shared tree's state as JSON
   * ([[it.evadid.workbook.interactions.programming.state.ProgrammingState.serializer]]).
@@ -48,7 +50,7 @@ final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) derive
 object ModuleFormat {
   def forFileName(name: String): Option[ModuleFormat] = {
     val file = name.substring(name.lastIndexOf('/') + 1)
-    val extension = file.split('.').lastOption.getOrElse("").toLowerCase(java.util.Locale.ROOT)
+    val extension = file.split('.').lastOption.getOrElse("").toLowerCase(Locale.ROOT)
     for {
       kind <- SourceKind.values.toSeq
       encoding <- ModuleEncoding.values.toSeq
@@ -80,13 +82,13 @@ object ArchiveLayout {
 }
 
 enum ProgrammingProjectFormat derives ReadWriter {
-  @upickle.implicits.key("single-file") case SingleFile(module: ModuleFormat)
+  @key("single-file") case SingleFile(module: ModuleFormat)
   /** A ZIP of the modules and the `project.json` manifest. */
-  @upickle.implicits.key("archive") case Archive(layout: ArchiveLayout)
+  @key("archive") case Archive(layout: ArchiveLayout)
   /** A ZIP of one BlueJ project: a folder named after `title` with a Java compilation unit per class (the program's
     * libraries as classes too), `package.bluej` and `README.TXT`; no manifest.
     */
-  @upickle.implicits.key("bluej") case BlueJ(title: String)
+  @key("bluej") case BlueJ(title: String)
 
   /** The extension of files in this format. */
   def fileExtension: String = this match {
@@ -96,6 +98,6 @@ enum ProgrammingProjectFormat derives ReadWriter {
 }
 object ProgrammingProjectFormat {
   def forFileName(name: String): Option[ProgrammingProjectFormat] =
-    if Seq(".zip", ".tar.gz", ".tgz").exists(name.toLowerCase(java.util.Locale.ROOT).endsWith) then Some(Archive(ArchiveLayout.default))
+    if Seq(".zip", ".tar.gz", ".tgz").exists(name.toLowerCase(Locale.ROOT).endsWith) then Some(Archive(ArchiveLayout.default))
     else ModuleFormat.forFileName(name).map(SingleFile(_))
 }

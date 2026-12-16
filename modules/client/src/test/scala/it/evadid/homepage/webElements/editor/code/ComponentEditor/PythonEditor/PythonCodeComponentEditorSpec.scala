@@ -13,8 +13,13 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import scala.concurrent.Future
+import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import com.raquo.airstream.ownership.ManualOwner
+import org.scalajs.dom.{Element, Event}
+import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.ProgrammingStateConverter
 
 class PythonCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
@@ -22,14 +27,14 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   /** The editor below the toolbar controls Eva shows above it. */
   private def view(component: CodeComponentEditor) = div(component.toolbarControls, component.configControls, component.getDomElement())
   /** Switches to UML Mode unless the class diagram is shown. */
-  private def diagram(root: org.scalajs.dom.Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "UML"))
+  private def diagram(root: Element): Unit = if root.querySelector(".class-diagram") == null then click(buttonNamed(root, "UML"))
   /** The diagram's entry `label`, in UML Mode. */
-  private def entry(root: org.scalajs.dom.Element, label: String) = {
+  private def entry(root: Element, label: String) = {
     diagram(root)
     withText(root, ".uml-entry", label).find(_.textContent == label).getOrElse(fail(s"No diagram entry '$label'"))
   }
   /** The diagram's boxes, in UML Mode. */
-  private def classes(root: org.scalajs.dom.Element) = { diagram(root); all(root, ".uml-class") }
+  private def classes(root: Element) = { diagram(root); all(root, ".uml-class") }
   private lazy val english = ujson.read(js.Dynamic.global.selectDynamic("require")("fs")
     .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
     .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
@@ -54,10 +59,10 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
       temporaryAnswer = Some(temporary))
   }
   /** Presses Ctrl+S in `field`, which commits the drafts up to unreadable statements. */
-  private def save(field: org.scalajs.dom.Element): Unit = field.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
-    js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[org.scalajs.dom.Event])
+  private def save(field: Element): Unit = field.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
+    js.Dynamic.literal(key = "s", ctrlKey = true, bubbles = true, cancelable = true)).asInstanceOf[Event])
   private def later(milliseconds: Int): Future[Unit] = {
-    val done = scala.concurrent.Promise[Unit]()
+    val done = Promise[Unit]()
     js.timers.setTimeout(milliseconds)(done.success(()))
     done.future
   }
@@ -160,7 +165,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
   test("the modules a program depends on are read-only boxes; what it implies follows in unknown boxes of the analysis") {
     val state = Var(ProgrammingStateTextBased.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n", Python,
-      Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle)))
+      Set(KnownDependencies.turtle)))
     val component = editor(state,
       analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
@@ -184,11 +189,11 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
   test("the function the module code starts has a green flag on its row and on its first line, which run it") {
     val state = Var(ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
-    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
       analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
-    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
+    val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>
       diagram(root)
@@ -205,11 +210,11 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   test("after imports and a class, the main function's flag stays on its first line, in its editor and in the full source") {
     val text = "import turtle\n\nclass Box:\n    size = 1\n\ndef main():\n    forward(Box.size)\n\nmain()\n"
     val state = Var(ProgrammingStateTextBased.fromRaw(text, Python))
-    val runs = Var(Vector.empty[it.evadid.vm.conversion.layer.StructurePath])
+    val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
       analyzer = it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
-    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
-    val owner = com.raquo.airstream.ownership.ManualOwner()
+    val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
+    val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
     mountedAsync(view(component)) { root =>
       def editor = one(root, ".java-function-editor__editor-panel .code-mirror-editor")

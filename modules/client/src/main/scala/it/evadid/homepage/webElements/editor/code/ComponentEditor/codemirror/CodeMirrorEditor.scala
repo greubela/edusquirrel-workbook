@@ -20,6 +20,7 @@ import it.evadid.vm.editing.commits.SourceDiff
 import org.scalajs.dom
 import scala.scalajs.js
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.concurrent.Future
 
 /** Choosing a statement of the shown code by pointer: the statement covering the hovered line is marked, a click on it
   * chooses it. `statementOn` gives the statement a line belongs to, `chosen` the first line of the chosen statement;
@@ -35,7 +36,7 @@ case class CodeMirrorEditor(
     content: CodeMirrorEditor.Content,
     language: ProgrammingLanguage,
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
-    createEditor: EditorConfig => scala.concurrent.Future[CodeMirrorHandle] = settings => CodeMirror.editor(settings).createInstance(),
+    createEditor: EditorConfig => Future[CodeMirrorHandle] = settings => CodeMirror.editor(settings).createInstance(),
     firstLineNumber: Signal[Int] = Val(1),
     /** Equivalent documents leave the user's text, including formatting the state cannot represent, untouched. */
     sameSource: (String, String) => Boolean = _ == _,
@@ -60,7 +61,7 @@ case class CodeMirrorEditor(
       */
     definitions: Signal[String => Boolean] = Val(_ => false),
     /** The names offered at an offset of the editor's text ([[EditorConfig.completions]]). */
-    completions: Option[(String, Int) => scala.concurrent.Future[Seq[CodeCompletion]]] = None,
+    completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None,
     /** Statements chosen by clicking their lines. */
     picking: Option[StatementPicking] = None
 ) extends HtmlAppElement with CodeEditorClicks {

@@ -20,7 +20,7 @@ import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.support.GatedHistoryStore
 import munit.FunSuite
 
-import java.time.Instant
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import scala.concurrent.{ExecutionContext, Promise}
 
 /** The answers of one sync context: edits, restored records, sessions and connections. */
@@ -29,7 +29,7 @@ class InteractionControllerSpec extends FunSuite {
   private val logger = Logger.withNameAndPrefixes(Some("InteractionControllerSpec"), PrintToStdLogger.printNothing)
   private val syncLogger = SyncLogger(BasicLogger())
   private val context = UsageContext("program", "workbook", "student")
-  private val at = java.time.LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
   private type Text = TextInteractionFormat.type
   private def text(values: (String, Int)*): InteractionHistory[Text] =
     InteractionHistory(TextInteractionFormat, InteractionEvents(values.map((value, second) =>
@@ -221,7 +221,7 @@ class InteractionControllerSpec extends FunSuite {
   private def connected(store: GatedHistoryStore, interactions: WorkbookInteractionElement[? <: InteractionFormat]*) =
     store.controllerFor(interactions*)
   private def seed(store: GatedHistoryStore, interaction: TextInteraction, answer: String): Unit = store.seed(interaction,
-    InteractionHistory.empty(TextInteractionFormat).addEvent(AnswerChangedEvent(answer, Instant.now().plus(java.time.Duration.ofDays(1)), MAJOR)))
+    InteractionHistory.empty(TextInteractionFormat).addEvent(AnswerChangedEvent(answer, Instant.now().plus(Duration.ofDays(1)), MAJOR)))
 
   private def confirmed(answers: InteractionController, interaction: TextInteraction): Int =
     answers.report(interaction).destinationsWithSufficientWrites.size

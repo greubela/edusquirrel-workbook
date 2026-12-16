@@ -8,6 +8,9 @@ import munit.FunSuite
 import java.net.InetAddress
 import java.time.Instant
 import scala.concurrent.Future
+import it.evadid.server.TestServerConfig
+import it.evadid.server.database.schema.SchemaValidation
+import it.evadid.server.account.SignedTokens
 
 class CommandAccessSpec extends FunSuite {
   import CommandAccess.*
@@ -61,7 +64,7 @@ class CommandAccessSpec extends FunSuite {
   }
 
   test("every backend handler declares a rule consistent with its command") {
-    BackendCommandHandler(it.evadid.server.TestServerConfig(), it.evadid.server.account.SignedTokens("secret"),
-      it.evadid.server.database.schema.SchemaValidation())
+    BackendCommandHandler(TestServerConfig(), SignedTokens("secret"),
+      SchemaValidation())
   }
 }

@@ -1,14 +1,16 @@
 package it.evadid.vm.simulation.data
 
+import scala.annotation.tailrec
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /** A value a test passes to the function it calls: a number, or a list of whole numbers the call receives as a new
   * list (a sudoku is the list of its 81 cells, row by row).
   */
 enum ProgramArgument derives ReadWriter {
-  @upickle.implicits.key("Number")
+  @key("Number")
   case Number(value: Double)
-  @upickle.implicits.key("NumberList")
+  @key("NumberList")
   case NumberList(values: Seq[Int])
 }
 
@@ -17,13 +19,13 @@ enum ProgramArgument derives ReadWriter {
   * values of two positions ([[ListCommand.withSwaps]]).
   */
 enum ListCommand derives ReadWriter {
-  @upickle.implicits.key("Get")
+  @key("Get")
   case Get(index: Int, value: Int)
-  @upickle.implicits.key("Set")
+  @key("Set")
   case Set(index: Int, value: Int)
-  @upickle.implicits.key("Swap")
+  @key("Swap")
   case Swap(first: Int, second: Int)
-  @upickle.implicits.key("Length")
+  @key("Length")
   case Length(length: Int)
 }
 
@@ -32,7 +34,7 @@ object ListCommand {
     * positions (and only those) as one swap: what `tausche(i, j)` written with a helper variable does.
     */
   def withSwaps(initial: Seq[Int], commands: Seq[ListCommand]): List[ListCommand] = {
-    @scala.annotation.tailrec
+    @tailrec
     def loop(list: Vector[Int], rest: List[ListCommand], done: List[ListCommand]): List[ListCommand] = rest match {
       case Set(i, a) :: tail if i >= 0 && i < list.size && (tail.dropWhile(_.isInstanceOf[Get]) match {
             case Set(j, b) :: _ => j != i && j >= 0 && j < list.size && list(i) == b && list(j) == a

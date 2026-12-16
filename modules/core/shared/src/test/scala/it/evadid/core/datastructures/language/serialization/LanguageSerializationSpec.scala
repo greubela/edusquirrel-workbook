@@ -3,10 +3,11 @@ package it.evadid.core.datastructures.language.serialization
 import it.evadid.core.datastructures.file.{CopyrightInfo, FileDescription, LoadedFile}
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.core.datastructures.language.control.LanguageMapStorage
 import it.evadid.core.datastructures.language.serialization.LanguageMapInputSource.*
 import it.evadid.core.datastructures.language.serialization.abstractions.*
 import it.evadid.distribution.command.SerializedException
-import it.evadid.util.logging.BasicLogger
+import it.evadid.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
@@ -36,7 +37,7 @@ class LanguageSerializationSpec extends FunSuite {
   private def info(description: FileDescription, language: HumanLanguage): LanguageMapFileBasedSourceInfo =
     info(description, LanguageScope.Only(language))
   private def source(result: => Future[ParsedTriples]): LanguageMapInputSource = new LanguageMapInputSource {
-    def loadAllTriples(logger: it.evadid.util.logging.Logger) = result
+    def loadAllTriples(logger: Logger) = result
   }
 
   test("JSON files decode UTF-8 translations with content identifiers") {
@@ -188,7 +189,7 @@ class LanguageSerializationSpec extends FunSuite {
     val replaced = old.withOverrides(fresh)
     assertEquals(replaced.size, 5)
     assertEquals(replaced.entries.map(_.content.asString), Set("Updated", "Hallo", "fallback", "new", "kept"))
-    val store = it.evadid.core.datastructures.language.control.LanguageMapStorage(old, Set.empty)
+    val store = LanguageMapStorage(old, Set.empty)
       .withLoadedTriples(BasicLogger(), Set.empty, fresh)
     assertEquals(store.languageMaps(id).withSecond(Python).getInLanguage(German), "Hallo")
     assertEquals(replaced.withOverrides(empty), replaced)

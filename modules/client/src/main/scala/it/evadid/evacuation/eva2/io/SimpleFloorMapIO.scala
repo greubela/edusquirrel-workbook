@@ -5,6 +5,7 @@ import it.evadid.evacuation.core.io.instances.eva.SimpleFloorMatrixIdStringConve
 import it.evadid.evacuation.core.io.traits.encoder.IO
 import it.evadid.evacuation.eva2.model
 import it.evadid.evacuation.eva2.model.{EvaFloorMap, Person}
+import java.util.Base64
 
 case class SimpleFloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, String] {
 
@@ -14,10 +15,10 @@ case class SimpleFloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, Str
 
   override def encode(floorMap: EvaFloorMap): String = {
     val floorMatrixBytes = SimpleFloorMatrixIdStringConverter(spriteMap).encode(floorMap.floorMatrix)
-    val floorMatrixString = java.util.Base64.getEncoder.encodeToString(floorMatrixBytes)
+    val floorMatrixString = Base64.getEncoder.encodeToString(floorMatrixBytes)
 
     val personBytes = SimplePersonListEncoder(spriteMap, floorMap.floorMatrix.dim).encode(floorMap.persons)
-    val personString = if (personBytes.length > 0) java.util.Base64.getEncoder.encodeToString(personBytes) else "null"
+    val personString = if (personBytes.length > 0) Base64.getEncoder.encodeToString(personBytes) else "null"
 
     "default:" + floorMatrixString + ":" + personString
   }
@@ -29,13 +30,13 @@ case class SimpleFloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, Str
     assert(parts.length == 3, "String '" + out + "' is not formatted correctly, should be spriteMap:tiles:persons (but has " + parts.length + " parts)")
     assert("default".equalsIgnoreCase(parts(0)), "Must be default spritemap!")
 
-    val floorMatrixBytes = java.util.Base64.getDecoder.decode(parts(1))
+    val floorMatrixBytes = Base64.getDecoder.decode(parts(1))
     val floorMatrix = SimpleFloorMatrixIdStringConverter(spriteMap).decode(floorMatrixBytes)
     val persons =
       if ("null".equalsIgnoreCase(parts(2))) {
         Set[Person]()
       } else {
-        val personsBytes = java.util.Base64.getDecoder.decode(parts(2))
+        val personsBytes = Base64.getDecoder.decode(parts(2))
         SimplePersonListEncoder(spriteMap, floorMatrix.dim).decode(personsBytes)
       }
 

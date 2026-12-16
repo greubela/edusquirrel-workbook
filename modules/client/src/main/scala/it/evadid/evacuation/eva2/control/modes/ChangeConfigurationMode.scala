@@ -9,11 +9,11 @@ import it.evadid.evacuation.eva2.model.ProgramState
 import it.evadid.evacuation.html.EvaHtmlFactory
 import org.scalajs.dom.{Element, document}
 
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class ChangeConfigurationMode() extends Eva2ControlMode {
 
-  private implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   override def onEnteringMode(): Unit = {}
 

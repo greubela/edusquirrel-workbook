@@ -14,6 +14,7 @@ import it.evadid.core.util.io.serializer.DefaultSerializer
 import upickle.default.*
 
 import scala.collection.immutable.VectorMap
+import it.evadid.vm.conversion.views.CodeCompletion
 
 /** What a code component editor holds locally while it is shown: the committed answer (`fullProgram`, the editor's
   * modules), the module it edits (`focus`), the definition its editor shows (`currentlyShowing`, the whole program in
@@ -99,7 +100,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** The names that can be written at `offset` of the shown text ([[text]]), members after a receiver and a dot, read
     * with all modules as shown ([[ProgrammingStateConverter.completions]]).
     */
-  def completions(offset: Int): Vector[it.evadid.vm.conversion.views.CodeCompletion] = ProgrammingStateConverter.completions(whole, focus, offset)
+  def completions(offset: Int): Vector[CodeCompletion] = ProgrammingStateConverter.completions(whole, focus, offset)
 
   /** Whether drafts change the committed text ([[ProgramCommits.pending]]): a commit leaving them is MINOR. */
   lazy val pending: Boolean = ProgramCommits.pending(focused, uncommittedChanges)

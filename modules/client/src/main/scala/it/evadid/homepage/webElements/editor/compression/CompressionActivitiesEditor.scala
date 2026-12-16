@@ -11,6 +11,9 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.interactions.compression.*
 import org.scalajs.dom
+import com.raquo.laminar.DomApi
+import it.evadid.workbook.interactions.compression.CompressionExperimentInteraction
+import scala.scalajs.js.Dynamic
 
 /** Native Laminar controls for the activities that accompany the compression models. */
 case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[CompressionExperiment], initial: CompressionExperiment, locked: Signal[Boolean]) extends HtmlAppElement {
@@ -24,7 +27,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
   private def formattedDocument(v: FileInspection): Element = v.formattedContent match {
     case None => pre(cls := "compression-output", v.text)
     case Some(id) => div(child <-- fullInfo.signals.textSignal(id).map { content =>
-      foreignHtmlElement(com.raquo.laminar.DomApi.unsafeParseHtmlString(s"<div>$content</div>"))
+      foreignHtmlElement(DomApi.unsafeParseHtmlString(s"<div>$content</div>"))
     })
   }
   private def fileView(v: FileSimulation, editable: Boolean): Element = {
@@ -100,8 +103,8 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
         div(h3("bericht.docx"), formattedDocument(v))),
       List("[Content_Types].xml" -> "contentTypesDesc", "_rels/.rels" -> "relsDesc", "docProps/core.xml" -> "coreDesc",
         "docProps/app.xml" -> "appDesc", "word/document.xml" -> "documentDesc", "word/styles.xml" -> "stylesDesc").map { (file,key) =>
-        detailsTag(onMountCallback(ctx => answer.signal.foreach(v => ctx.thisNode.ref.asInstanceOf[scala.scalajs.js.Dynamic].open = v.asInstanceOf[FileInspection].expanded.contains(file))(using ctx.owner)), summaryTag(file), p(text <-- src(s"widget.fileInspector.$key")),
-          onToggle --> (event => { val opened = event.target.asInstanceOf[scala.scalajs.js.Dynamic].open.asInstanceOf[Boolean]
+        detailsTag(onMountCallback(ctx => answer.signal.foreach(v => ctx.thisNode.ref.asInstanceOf[Dynamic].open = v.asInstanceOf[FileInspection].expanded.contains(file))(using ctx.owner)), summaryTag(file), p(text <-- src(s"widget.fileInspector.$key")),
+          onToggle --> (event => { val opened = event.target.asInstanceOf[Dynamic].open.asInstanceOf[Boolean]
             if !lockedValue.now() then answer.update { a => val v = a.asInstanceOf[FileInspection]
               v.copy(expanded = if opened then (v.expanded :+ file).distinct else v.expanded.filterNot(_ == file)) } }))
       })
@@ -143,7 +146,7 @@ case class CompressionActivitiesEditor(fullInfo: FullInfo, answer: Var[Compressi
       (0 until 8).map(i => detailsTag(summaryTag(text <-- src(s"widget.filesystem.fileTypesOverview.items.$i.label")),
         p(text <-- src(s"widget.filesystem.fileTypesOverview.items.$i.text")))))
     case v: PreviousAnswer =>
-      fullInfo.current.allAvailableInteractions.collectFirst { case e: it.evadid.workbook.interactions.compression.CompressionExperimentInteraction if e.elementId == v.referenceId => e } match {
+      fullInfo.current.allAvailableInteractions.collectFirst { case e: CompressionExperimentInteraction if e.elementId == v.referenceId => e } match {
         case Some(e) =>
           val state=fullInfo.interactions.boundVar(e, MAJOR)
           blockQuote(text <-- localized(fullInfo, "comparisonEmpty").combineWith(state.signal).map((empty, a) => { val text=a.asInstanceOf[WrittenAnswer].text; if text.isEmpty then empty else text }))

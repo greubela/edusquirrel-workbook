@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.{ButtonState, Collapsible, HtmlButtonElement}
-import com.raquo.laminar.codecs.BooleanAsIsCodec
+import com.raquo.laminar.codecs.{BooleanAsIsCodec, StringAsIsCodec}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionInfoPanelIcons.{FeedbackIcon, createFeedbackIcon}
@@ -177,7 +177,7 @@ object FeedbackPanels {
           span(cls := "feedback-test-description", child.text <-- view.title(entry)),
           span(cls := "feedback-entry__meta",
             span(cls := "feedback-entry__status", child.text <-- view.label(entry.statusLabel)),
-            time.map(at => timeTag(cls := "feedback-date", htmlAttr("datetime", com.raquo.laminar.codecs.StringAsIsCodec) := at.toString,
+            time.map(at => timeTag(cls := "feedback-date", htmlAttr("datetime", StringAsIsCodec) := at.toString,
               title := InfoUtil.localDateTime(at).format(dateFormat), InfoUtil.localDateTime(at).format(timeFormat))))),
         view.feedback(entry).map(text => p(cls := "feedback-text", child.text <-- text))))
   }

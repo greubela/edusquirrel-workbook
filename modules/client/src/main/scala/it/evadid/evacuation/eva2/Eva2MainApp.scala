@@ -9,7 +9,7 @@ import org.scalajs.dom
 import org.scalajs.dom.{document, window}
 
 import java.util.Date
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 import scala.scalajs.js.annotation.JSExportTopLevel
 
 object Eva2MainApp {
@@ -44,7 +44,7 @@ object Eva2MainApp {
   }
 
   private val resourceReader: ServerResourceReader.type = ServerResourceReader
-  private implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   def setupTabs(): Unit = {
 

@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.evacuation
 
 import it.evadid.core.datastructures.matrix.*
 import it.evadid.evacuation.eva2.control.modes.ScenarioEditorMode
+import it.evadid.evacuation.eva2.model.Person
 import it.evadid.workbook.interactions.evacuation.*
 import munit.FunSuite
 
@@ -94,7 +95,7 @@ class EvacuationScenarioSpec extends FunSuite {
     val map = adapter.decode(EvacuationFloorPlan.empty(2, 2))
     intercept[IllegalArgumentException](adapter.encode(map.copy(floorMatrix =
       map.floorMatrix.replace(MatrixPosition(0, 0), adapter.floor.copy(name = "unsupported")))))
-    val outside = it.evadid.evacuation.eva2.model.Person(0, MatrixPosition(-1, 0).in(map.floorMatrix.dim), adapter.person)
+    val outside = Person(0, MatrixPosition(-1, 0).in(map.floorMatrix.dim), adapter.person)
     intercept[IllegalArgumentException](adapter.encode(map.copy(persons = Set(outside))))
     intercept[IllegalArgumentException](adapter.encode(map.copy(floorMatrix =
       Matrix(MatrixDimension(2, 2, true), map.floorMatrix.elements))))

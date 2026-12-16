@@ -17,11 +17,14 @@ import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.*
 
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
+import scala.util.Try
+import it.evadid.vm.code.usage.BeFunctionCall
 
 class SnapExpressionSupportSpec extends FunSuite {
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
-    scala.util.Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
+    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
 
   /** Snap XML converted from `python`; fails the test when the conversion is rejected. */
   private def snapXml(python: String): String = {
@@ -36,7 +39,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   private def snapSelectors(source: String): List[String] =
     SnapExpressionSupport
       .topLevelStatements(ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram)
-      .collect { case c: it.evadid.vm.code.usage.BeFunctionCall => c }
+      .collect { case c: BeFunctionCall => c }
       .map(SnapExpressionSupport.snapSelectorOf)
 
   private def firstDefinition(xml: String): String =
@@ -56,7 +59,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     )
     val program = ReadText.pythonProgram("forward(10)", KnownDependencies.libraries)
     val statements = SnapExpressionSupport.topLevelStatements(program.fullProgram)
-    val call = statements.collectFirst { case c: it.evadid.vm.code.usage.BeFunctionCall => c }.get
+    val call = statements.collectFirst { case c: BeFunctionCall => c }.get
     assertEquals(SnapExpressionSupport.pythonName(call), "forward")
     val args = call.arguments
     assert(args.forall(SnapControlFlow.isSupportedValue(_)), clue = args.map(_.getClass.getName).mkString(","))
@@ -139,7 +142,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("python to state fingerprint is stable for positional calls") {
-    val a = ProgrammingState.fromRaw(snapOf("forward(12345)").toOption.get, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage, KnownDependencies.libraries)
+    val a = ProgrammingState.fromRaw(snapOf("forward(12345)").toOption.get, AppLanguage.SnapLanguage, KnownDependencies.libraries)
     val stored = ProgrammingState.serializer.serialize(a)
     val restored = ProgrammingState.serializer.deserialize(stored)
     assert(stored.contains("12345"), clue = stored)

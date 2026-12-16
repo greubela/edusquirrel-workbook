@@ -1,19 +1,21 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.vm.code.defining.BeDefineClass
-import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.code.defining.{BeDefineClass}
+import it.evadid.vm.code.others.{BeStartProgram}
 import munit.FunSuite
 import upickle.default.*
+import it.evadid.vm.conversion.printing.EntryFunction
+import it.evadid.workbook.abstractions.InteractionFormat
 
 class StructuredProgrammingStateSpec extends FunSuite {
   private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
-    it.evadid.workbook.abstractions.InteractionFormat.referenceOf(it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat, state)
+    InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   private def name(value: String) = BeEntityName.fromCodeString(value)
   private val python = """x = 100
@@ -81,7 +83,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   test("Python's called main idiom is the program's entry function, which keeps its locals; a script is module code") {
     val idiom = ProgrammingState.fromRaw("x = 100\ndef main():\n    y = x\n    forward(y)\n\nmain()", Python, KnownDependencies.libraries)
     val entry = idiom.toBeExpression.expression match {
-      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start)
+      case start: BeStartProgram => EntryFunction.of(start)
       case _ => None
     }
     assertEquals(entry.map(_.body.body.size), Some(2), "main's body, with its local y, stays the entry function's")
@@ -165,7 +167,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val result = ProgrammingStateTextBased.fromRaw(python, Python, KnownDependencies.libraries).toJavaState
     // The turtle library is a dependency of the program, not one of its classes.
     assertEquals(result.definedClasses.keySet, Set(name("Main")))
-    assert(result.availableDependencies.contains(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
+    assert(result.availableDependencies.contains(KnownDependencies.turtle))
     assertEquals(distances(result), distances(ProgrammingStateTextBased.fromRaw(python, Python, KnownDependencies.libraries)))
     assert(result.toString.contains("static int x = 100;"), "a Python global is a static field: " + result.toString)
     assert(result.toString.contains("static void main(String[] unusableArgs)"), result.toString)
@@ -186,7 +188,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val source = ProgrammingStateTextBased.fromRaw("class Shape { int distance = 10; static int angle = 90; Shape() { forward(5); } void draw() { forward(20); } }", Java, KnownDependencies.libraries)
     val python = source.toPythonState.toString
     assert(python.contains("class Shape:") && python.contains("    angle: ClassVar[int] = 90") && python.contains("    distance: int = 10"), python)
-    val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: it.evadid.vm.code.defining.BeDefineClass => owner }.get
+    val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: BeDefineClass => owner }.get
     assertEquals(shape.staticAttributes.map(_.name.universalInterpretation()), List("angle"))
     assertEquals(shape.attributes.map(_.name.universalInterpretation()), List("distance"))
   }

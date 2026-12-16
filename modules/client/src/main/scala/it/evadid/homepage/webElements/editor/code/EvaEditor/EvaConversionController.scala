@@ -11,6 +11,7 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
 
 import scala.concurrent.Future
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule}
 
 /** Language switching of one Eva editor, independent of its DOM.
   *
@@ -148,7 +149,7 @@ object EvaConversionController {
       * analysis's locations in that module refer to: the module of that id, else the answer's only module (the forced
       * commit renamed it); `None` for another answer.
       */
-    def analysedModule(module: it.evadid.vm.conversion.project.ModuleId): Option[it.evadid.vm.conversion.project.TextBasedProgramModule] =
+    def analysedModule(module: ModuleId): Option[TextBasedProgramModule] =
       state match {
         case value: ProgrammingStateTextBased => value.modules.find(_.id == module).orElse(value.modules match {
           case Vector(only) => Some(only)
@@ -158,7 +159,7 @@ object EvaConversionController {
       }
 
     /** The only module of a Java or Python answer. */
-    private def onlyModule: Option[it.evadid.vm.conversion.project.TextBasedProgramModule] = state match {
+    private def onlyModule: Option[TextBasedProgramModule] = state match {
       case ProgrammingStateTextBased(Vector(only), _) => Some(only)
       case _ => None
     }

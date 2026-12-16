@@ -11,6 +11,7 @@ import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.conversion.layer.{PatternInfo, SourceIdentity, SourceSpan}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 
 private[conversion] object SymbolTable {
   sealed trait KnownStructure {
@@ -274,7 +275,7 @@ private[conversion] object SymbolTable {
     /** The operator overload whose parameters fit the arguments best; an untyped operator is made for unknown ones. */
     def resolveOperator(symbol: String, arity: Int, arguments: List[BeExpression]): (BeDefineFunction, ParseContext) =
       structures.operators.get(symbol -> arity).filter(_.nonEmpty) match {
-        case Some(candidates) => (it.evadid.vm.conversion.intrinsics.CoreLibrary.specializedOperator(symbol, bestCandidate(candidates, arguments), arguments), this)
+        case Some(candidates) => (CoreLibrary.specializedOperator(symbol, bestCandidate(candidates, arguments), arguments), this)
         case None =>
           val parameters = (0 until arity).map {
             case 0 => "left"
@@ -377,7 +378,7 @@ private[conversion] object SymbolTable {
     def statement(value: BeExpression, origin: SourceSpan): ParsedSources = {
       val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty)
       value match {
-        case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => located
+        case _: BeExpressionUnsupported | _: BeExpressionUnparsable => located
         case _ if origins.contains(SourceIdentity(value)) => located
         case _ => located.origin(value, origin)
       }

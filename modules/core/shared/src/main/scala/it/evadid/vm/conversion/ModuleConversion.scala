@@ -10,6 +10,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramModule}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
+import scala.util.Try
 
 /** The routes that change the modules of a text-based state ([[ProgrammingStateConverter.convertModule]],
   * [[ProgrammingStateConverter.mergeModules]]): each converts with the routes of whole states and places the one module
@@ -48,7 +49,7 @@ private[conversion] object ModuleConversion {
             written(converted.state, id.withKind).fold(PipelineResult.Failed(moduleInfo, PipelineDiagnostic(noTextModule(language), None))) { replaced =>
               val result = state.copy(modules = state.modules.map(found => if found.id == id then replaced else found),
                 availableDependencies = state.availableDependencies ++ converted.dependencies)
-              PipelineResult.of(moduleInfo, scala.util.Try(result.raw).fold(error => StepResult.Failed(PipelineDiagnostic.fromException(error)),
+              PipelineResult.of(moduleInfo, Try(result.raw).fold(error => StepResult.Failed(PipelineDiagnostic.fromException(error)),
                 _ => StepResult.Succeeded(ConvertibleReading.yielded(result, state.availableDependencies))))
             }
           }

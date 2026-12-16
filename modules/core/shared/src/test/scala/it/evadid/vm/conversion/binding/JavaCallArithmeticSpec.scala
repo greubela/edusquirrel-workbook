@@ -2,6 +2,8 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
+import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import munit.FunSuite
 
@@ -63,11 +65,11 @@ class JavaCallArithmeticSpec extends FunSuite {
     val converted = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     assert(!converted.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), converted.toString)
     Seq(converted, converted.toPythonState.toBeExpression).foreach { state =>
-      val calls = state.expression.subtree.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
+      val calls = state.expression.subtree.collect { case call: BeFunctionCall => call }
       assert(calls.exists(call => call.funcDef.universalName == "amount" &&
-        call.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.InstanceMethod]))
+        call.target.isInstanceOf[BeCallTarget.InstanceMethod]))
       assert(calls.exists(call => call.funcDef.universalName == "unit" &&
-        call.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod]))
+        call.target.isInstanceOf[BeCallTarget.StaticMethod]))
     }
   }
 
@@ -83,14 +85,14 @@ class JavaCallArithmeticSpec extends FunSuite {
     val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     Seq(original, original.toPythonState.toBeExpression).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
-      val calls = state.expression.subtree.collect { case call: it.evadid.vm.code.usage.BeFunctionCall => call }
+      val calls = state.expression.subtree.collect { case call: BeFunctionCall => call }
       val static = calls.filter(_.funcDef.universalName == "unit")
       assertEquals(static.size, 1)
-      assert(static.head.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod])
+      assert(static.head.target.isInstanceOf[BeCallTarget.StaticMethod])
       assertEquals(static.head.funcDef.functionTypeInfo.isMethodInClass.map(_.name.universalInterpretation()), Some("box"))
       val instance = calls.filter(_.funcDef.universalName == "amount")
       assertEquals(instance.size, 1)
-      assert(instance.head.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.InstanceMethod])
+      assert(instance.head.target.isInstanceOf[BeCallTarget.InstanceMethod])
     }
   }
 
@@ -113,7 +115,7 @@ class JavaCallArithmeticSpec extends FunSuite {
     val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     val returned = original.toPythonState.toBeExpression.toJavaState
     val java = returned.toJavaCode
-    val parsed = it.evadid.vm.conversion.ProgrammingStateConverter.source(java, Java)
+    val parsed = ProgrammingStateConverter.source(java, Java)
     assert(parsed.unreadable.isEmpty, java)
     assert(parsed.declarations.allFunctions.nonEmpty, java)
     parsed.declarations.allFunctions.foreach(method => assert(method.span.text(java).contains(method.name), java))

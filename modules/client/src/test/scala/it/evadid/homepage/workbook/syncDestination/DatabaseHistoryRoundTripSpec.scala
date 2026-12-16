@@ -13,8 +13,8 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{SyncDestin
 import it.evadid.workbook.sync.destination.SyncDestinationHistoryHandler
 import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson}
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvent, InteractionEvents}
-import java.time.Instant
+import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId, InteractionEvent, InteractionEvents}
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -24,7 +24,7 @@ import scala.concurrent.{ExecutionContext, Future}
 class DatabaseHistoryRoundTripSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
   private val logger = SyncLogger(BasicLogger())
-  private val at = java.time.LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(ZoneOffset.UTC)
   private val usage = UsageContext("program", "workbook", "student")
   private val text = TextInteractionFormat
   private val programming = ProgrammingExerciseWithLlmScaffoldingAndGrading
@@ -195,7 +195,7 @@ class DatabaseHistoryRoundTripSpec extends FunSuite {
     val key = usage.toSyncContext("answer")
     history.storeHistory(key, InteractionHistoryJson.fromHistory(text, textHistory("a" -> 1))).flatMap { _ =>
       history.storeHistory(key, InteractionHistoryJson.fromHistory(programming, programmingHistory)).map { stored =>
-        assertEquals(stored.elementsStored, Set.empty[it.evadid.workbook.history.events.EventId])
+        assertEquals(stored.elementsStored, Set.empty[EventId])
         assertEquals(database.rows.now()(DatabaseHistoryFormat.RelationalFormat -> key).typedAs(text).answerEvents.map(_.newState), Set("a"))
       }
     }

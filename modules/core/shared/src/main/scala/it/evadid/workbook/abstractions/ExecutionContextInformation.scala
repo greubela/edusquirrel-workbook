@@ -6,6 +6,7 @@ import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
 import it.evadid.distribution.clients.ExecutionClient
 
 import scala.concurrent.ExecutionContext
+import scala.concurrent.duration.FiniteDuration
 
 trait ExecutionContextInformation {
 
@@ -24,7 +25,7 @@ trait ExecutionContextInformation {
     * so does a request that runs longer than `timeout`, failing with [[it.evadid.distribution.command.ExecutionTimedOut]].
     * `None` where only shared clients exist.
     */
-  def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = None
+  def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = None
 
 }
 

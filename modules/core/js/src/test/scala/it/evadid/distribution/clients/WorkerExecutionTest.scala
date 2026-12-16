@@ -1,7 +1,7 @@
 package it.evadid.distribution.clients
 
 
-import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory, ExecutionInfo, ExecutionProgress, ExecutionTimedOut, SerializedException}
 import it.evadid.distribution.formats.{ExecutionClientResponse, WorkerExecutionProtocol}
 import it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps
 import it.evadid.util.logging.Logger
@@ -11,6 +11,8 @@ import upickle.default.*
 import java.time.Instant
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.collection.mutable.ListBuffer
+import scala.concurrent.Future
+import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 
 class WorkerExecutionTest extends FunSuite {
   private val logger = Logger.withNameAndPrefixes(Some("worker-test"), PrintToStdLogger.printWarnAndError)
@@ -38,8 +40,8 @@ class WorkerExecutionTest extends FunSuite {
     val second = worker.handleCommand[String](logger, command)
     fake.reply(1,"second"); fake.reply(0,"first"); fake.reply(0,"duplicate")
     first.zip(second).map { (a,b) =>
-      assertEquals(a.asInstanceOf[it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess[String]].result,"first")
-      assertEquals(b.asInstanceOf[it.evadid.distribution.command.ExecutionInfo.ExecutionSuccess[String]].result,"second")
+      assertEquals(a.asInstanceOf[ExecutionInfo.ExecutionSuccess[String]].result,"first")
+      assertEquals(b.asInstanceOf[ExecutionInfo.ExecutionSuccess[String]].result,"second")
       worker.close()
     }
   }
@@ -63,9 +65,9 @@ class WorkerExecutionTest extends FunSuite {
     a.failed.zip(b.failed).map { (error,_) =>
       assert(fake.terminated); assert(!worker.canExecuteCommand(command))
       error match {
-        case timedOut: it.evadid.distribution.command.ExecutionTimedOut =>
+        case timedOut: ExecutionTimedOut =>
           assertEquals(timedOut.command, "test")
-          assertEquals(timedOut.limit, scala.concurrent.duration.FiniteDuration(5, scala.concurrent.duration.MILLISECONDS))
+          assertEquals(timedOut.limit, FiniteDuration(5, MILLISECONDS))
         case other => fail(s"expected a typed timeout, got $other")
       }
     }
@@ -78,7 +80,7 @@ class WorkerExecutionTest extends FunSuite {
   }
   test("typed factories work with the worker client") {
     val fake = new Fake; val worker = client(fake)
-    val factory = it.evadid.distribution.command.ExecutionCommandFactory[String,String]("test")
+    val factory = ExecutionCommandFactory[String,String]("test")
     val reply = factory.sendCommandTo(worker,"外\nGrüße",Some(logger))
     assertEquals(read[WorkerExecutionProtocol.Request](fake.sent.head).command.json.str,"外\nGrüße")
     fake.reply(0,"factory result")
@@ -114,8 +116,8 @@ class WorkerExecutionTest extends FunSuite {
   }
   test("a worker failure can use the next explicitly configured pool client") {
     val fake = new Fake; val worker = client(fake)
-    val local = it.evadid.distribution.command.ExecutionCommandFactory[ujson.Value,String]("test")
-      .toLocalExecutionClient((_,_) => scala.concurrent.Future.successful("fallback"))
+    val local = ExecutionCommandFactory[ujson.Value,String]("test")
+      .toLocalExecutionClient((_,_) => Future.successful("fallback"))
     val reply = worker.pooledWith(local).handleCommand[String](logger,command)
     fake.fail(SerializedException("worker unavailable"))
     reply.map(value => assertEquals(value.resultOp,Some("fallback")))
@@ -140,7 +142,7 @@ class WorkerExecutionTest extends FunSuite {
   test("progress updates reach their pending request's receiver until its response ends it") {
     val fake = new Fake; val worker = client(fake)
     val updates = ListBuffer.empty[String]
-    val reply = worker.executeResponse(logger, command, it.evadid.distribution.command.ExecutionProgress.of[String](updates += _))
+    val reply = worker.executeResponse(logger, command, ExecutionProgress.of[String](updates += _))
     val other = worker.executeResponse(logger, command)
     fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Progress("1", ujson.Str("first"))))
     fake.receive(write[WorkerExecutionProtocol.Reply](WorkerExecutionProtocol.Progress("2", ujson.Str("other request"))))

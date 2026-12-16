@@ -5,6 +5,8 @@ import munit.FunSuite
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
+import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 class DefaultValueCodecsSpec extends FunSuite {
   private def roundTrip[T: ReadWriter](value: T): Unit = assertEquals(read[T](write(value)), value)
@@ -16,10 +18,10 @@ class DefaultValueCodecsSpec extends FunSuite {
     val sync = usage.toSyncContext("variable")
     roundTrip(usage)
     roundTrip(sync)
-    val history = write(it.evadid.workbook.history.InteractionHistory.empty(TextInteractionFormat))
+    val history = write(InteractionHistory.empty(TextInteractionFormat))
   }
   test("registry descriptors have a default codec") {
-    val descriptor = it.evadid.workbook.serialization.WorkbookElementSerializable("id", "TextInteraction", Map("value" -> ujson.Str("x")))
+    val descriptor = WorkbookElementSerializable("id", "TextInteraction", Map("value" -> ujson.Str("x")))
     roundTrip(descriptor)
   }
 

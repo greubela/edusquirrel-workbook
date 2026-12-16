@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveSvgElement
-import org.scalajs.dom.{SVGPathElement, SVGSVGElement}
+import org.scalajs.dom.{SVGElement, SVGPathElement, SVGSVGElement}
 
 object InteractionInfoPanelIcons {
 
@@ -57,7 +57,7 @@ object InteractionInfoPanelIcons {
   def createFeedbackIcon(icon: FeedbackIcon): ReactiveSvgElement[SVGSVGElement] = {
     import FeedbackIcon.*
     val circle = svg.circle(svg.cx := "12", svg.cy := "12", svg.r := "9")
-    val parts: Seq[ReactiveSvgElement[? <: org.scalajs.dom.SVGElement]] = icon match {
+    val parts: Seq[ReactiveSvgElement[? <: SVGElement]] = icon match {
       case Passed => Seq(circle, svg.path(svg.d := "m8 12.5 2.7 2.7L16 9.8"))
       case Partial => Seq(circle, svg.path(svg.d := "M12 3a9 9 0 0 1 0 18Z", svg.fill := "currentColor", svg.stroke := "none"))
       case Failed => Seq(circle, svg.path(svg.d := "m9 9 6 6m0-6-6 6"))

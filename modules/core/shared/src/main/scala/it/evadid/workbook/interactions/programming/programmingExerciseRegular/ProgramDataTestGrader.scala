@@ -18,12 +18,14 @@ import upickle.default.ReadWriter
 import java.time.Instant
 import scala.concurrent.Future
 import scala.util.control.NonFatal
+import it.evadid.vm.code.errors.BeSourcePlaceholder
+import upickle.implicits.key
 
 /** Operations on the list a test passes, for expectations about which ones a method uses. */
 enum ListOperation derives ReadWriter {
-  @upickle.implicits.key("Get") case Get
-  @upickle.implicits.key("Set") case Set
-  @upickle.implicits.key("Length") case Length
+  @key("Get") case Get
+  @key("Set") case Set
+  @key("Length") case Length
 }
 
 object ListOperation {
@@ -40,25 +42,25 @@ object ListOperation {
   * ([[ListCommand.withSwaps]]).
   */
 enum DataExpectation derives ReadWriter {
-  @upickle.implicits.key("ListEquals")
+  @key("ListEquals")
   case ListEquals(values: Seq[Int])
-  @upickle.implicits.key("SudokuSolved")
+  @key("SudokuSolved")
   case SudokuSolved
-  @upickle.implicits.key("SudokuUnchanged")
+  @key("SudokuUnchanged")
   case SudokuUnchanged
-  @upickle.implicits.key("Returns")
+  @key("Returns")
   case Returns(value: Boolean)
-  @upickle.implicits.key("UsesListOperation")
+  @key("UsesListOperation")
   case UsesListOperation(operation: ListOperation)
-  @upickle.implicits.key("AvoidsListOperation")
+  @key("AvoidsListOperation")
   case AvoidsListOperation(operation: ListOperation)
   /** Every swap exchanges neighbouring positions, as in bubble sort. */
-  @upickle.implicits.key("OnlyAdjacentSwaps")
+  @key("OnlyAdjacentSwaps")
   case OnlyAdjacentSwaps
-  @upickle.implicits.key("SwapCount")
+  @key("SwapCount")
   case SwapCount(count: Int)
   /** Values only move by swapping two positions. */
-  @upickle.implicits.key("OnlySwapChanges")
+  @key("OnlySwapChanges")
   case OnlySwapChanges
 }
 
@@ -101,7 +103,7 @@ case class ProgramDataTestGrader(
     import ProgramDataTestGrader.text
     val execution = ProgrammingStateConverter.toBeExpression(state).toEither.left.map(_.getMessage).flatMap { program =>
       try {
-        if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
+        if program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]) then
           Left("The program contains unsupported or unfinished source.")
         else Right(program.execute(ProgramEntry.Call(function, arguments), limits))
       }

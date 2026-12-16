@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.conversion.dependencies.UnknownDependencies.UnknownCall
 import it.evadid.vm.types.BeDataType
@@ -13,6 +13,9 @@ import munit.FunSuite
 
 import java.nio.file.Files
 import javax.tools.ToolProvider
+import it.evadid.core.datastructures.language.AppLanguage
+import java.io.ByteArrayOutputStream
+import it.evadid.vm.naming.BeEntityName
 
 class UnknownDependencySpec extends FunSuite {
   private val program =
@@ -29,7 +32,7 @@ class UnknownDependencySpec extends FunSuite {
       |  }
       |}""".stripMargin
 
-  private def dependency(source: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage = Java) =
+  private def dependency(source: String, language: AppLanguage.ProgrammingLanguage = Java) =
     ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression.unknownDependency
 
   test("unresolved calls are collected with their written paths; known and user definitions are not") {
@@ -46,7 +49,7 @@ class UnknownDependencySpec extends FunSuite {
     assertEquals(UnknownDependencies.attributes(expression), Seq(UnknownDependencies.UnknownAttribute(Seq("Config", "screen", "limit"))))
     val screen = dependency(program).get.memberClasses.find(_.name.spelling() == "ConfigScreen").get
     assertEquals(screen.attributes.map(attribute => attribute.name.spelling() -> attribute.variableType),
-      List("title" -> BeDataType.ClassType(it.evadid.vm.naming.BeEntityName.fromLiteral("ConfigScreenTitle")), "limit" -> BeDataType.AnyType))
+      List("title" -> BeDataType.ClassType(BeEntityName.fromLiteral("ConfigScreenTitle")), "limit" -> BeDataType.AnyType))
     assertEquals(dependency("class Main { int size = 3; void f(Main other) { Object x = other.missing; } }"), None,
       "a member of a known parameter is a type error, not a missing dependency")
   }
@@ -65,12 +68,12 @@ class UnknownDependencySpec extends FunSuite {
 
   test("qualified paths become a static root class, attribute classes and their methods") {
     val unknown = dependency(program).getOrElse(fail("unknown calls expected"))
-    def names(classes: List[it.evadid.vm.code.defining.BeDefineClass]) = classes.map(_.name.spelling())
+    def names(classes: List[BeDefineClass]) = classes.map(_.name.spelling())
     assertEquals(names(unknown.rootClasses), List("System", "Helper", "Config"))
     assertEquals(names(unknown.memberClasses), List("SystemOut2", "ConfigScreen", "ConfigScreenTitle"))
     val system = unknown.rootClasses.head
     assertEquals(system.attributes.map(attribute => attribute.name.spelling() -> attribute.variableType),
-      List("out2" -> BeDataType.ClassType(it.evadid.vm.naming.BeEntityName.fromLiteral("SystemOut2"))))
+      List("out2" -> BeDataType.ClassType(BeEntityName.fromLiteral("SystemOut2"))))
     val println = unknown.memberClasses.head.methods
     assertEquals(println.map(method => method.functionTypeInfo.displayName.spelling() -> method.inputs.size), List("println" -> 1, "println" -> 2))
     assert(println.forall(_.functionTypeInfo.funcType == BeDefineFunction.Method))
@@ -88,7 +91,7 @@ class UnknownDependencySpec extends FunSuite {
     val directory = Files.createTempDirectory("unknown-dependency")
     val file = directory.resolve("Main.java")
     Files.writeString(file, source)
-    val errors = java.io.ByteArrayOutputStream()
+    val errors = ByteArrayOutputStream()
     val compiler = Option(ToolProvider.getSystemJavaCompiler).getOrElse(fail("a JDK compiler is required"))
     val status = compiler.run(null, null, errors, "-d", directory.toString, file.toString)
     assertEquals(status, 0, s"${errors.toString}\n$source")

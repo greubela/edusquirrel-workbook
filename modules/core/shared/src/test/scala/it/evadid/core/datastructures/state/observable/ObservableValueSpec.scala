@@ -2,13 +2,13 @@ package it.evadid.core.datastructures.state.observable
 
 import it.evadid.core.datastructures.state.ExecutionMethod
 import munit.FunSuite
-import scala.collection.mutable.ListBuffer
-import scala.concurrent.{ExecutionContext, Promise}
+import scala.collection.mutable.{ListBuffer, Queue}
+import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.util.{Failure, Success}
 
 class ObservableValueSpec extends FunSuite {
   private class QueuedContext extends ExecutionContext {
-    private val tasks = scala.collection.mutable.Queue.empty[Runnable]
+    private val tasks = Queue.empty[Runnable]
     def execute(task: Runnable): Unit = tasks.enqueue(task)
     def reportFailure(error: Throwable): Unit = throw error
     def drain(): Unit = while (tasks.nonEmpty) tasks.dequeue().run()
@@ -306,7 +306,7 @@ class ObservableValueSpec extends FunSuite {
 
   test("derived observers can enqueue another input while a result is being published") {
     val source = ObservableValueImpl(Some(1))
-    val derived = source.deriveAsync(n => scala.concurrent.Future.successful(n * 10))
+    val derived = source.deriveAsync(n => Future.successful(n * 10))
     val received = ListBuffer.empty[Int]
     derived.addObserver((n: Int) => {
       received += n
@@ -320,7 +320,7 @@ class ObservableValueSpec extends FunSuite {
   test("future derivation propagates failed futures, thrown functions and base failures") {
     val source = ObservableValueImpl(Some(1))
     val error = new IllegalArgumentException("future")
-    val derived = source.deriveAsync(n => if (n == 1) scala.concurrent.Future.failed[Int](error) else if (n == 2) throw new IllegalArgumentException("function") else scala.concurrent.Future.successful(n))
+    val derived = source.deriveAsync(n => if (n == 1) Future.failed[Int](error) else if (n == 2) throw new IllegalArgumentException("function") else Future.successful(n))
     assertEquals(derived.currentValueOrWaitForUpdate.value, Some(Failure(error)))
     source.onNewValueArrived(Success(2))
     assertEquals(failureOf(derived).getMessage, "function")
@@ -333,7 +333,7 @@ class ObservableValueSpec extends FunSuite {
   test("future derivation invokes its function on the requested execution context") {
     val context = new QueuedContext
     var calls = 0
-    val derived = ConstantValueObservable(2).deriveAsync(n => { calls += 1; scala.concurrent.Future.successful(n) }, ExecutionMethod.ExecuteLocalAsync(context))
+    val derived = ConstantValueObservable(2).deriveAsync(n => { calls += 1; Future.successful(n) }, ExecutionMethod.ExecuteLocalAsync(context))
     assertEquals(calls, 0)
     context.drain()
     assertEquals(calls, 1)
@@ -359,7 +359,7 @@ class ObservableValueSpec extends FunSuite {
     val error = new IllegalArgumentException("existing failure")
     source.onNewValueArrived(Failure(error))
     val optional = source.deriveSome(n => Some(n))
-    val asynchronous = source.deriveAsync(n => scala.concurrent.Future.successful(n))
+    val asynchronous = source.deriveAsync(n => Future.successful(n))
     for (derived <- List(optional, asynchronous)) {
       assertEquals(failureOf(derived).getCause, error)
     }

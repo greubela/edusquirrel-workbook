@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
-import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.distribution.clients.{ExecutionClient, RoutedExecutionClient, TimingOutExecutionClient}
 import it.evadid.distribution.command.SerializedException
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
@@ -17,6 +17,7 @@ import munit.FunSuite
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.concurrent.duration.FiniteDuration
 
 class ProgramTraceAnnotatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -27,7 +28,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   private final class Isolated(python: (RunPythonRequest, Seq[ProgramLogEvent] => Unit) => Future[RunPythonResult]) {
     val requests = State(Vector.empty[RunPythonRequest])
     val closed = State(0)
-    val timeouts = State(Vector.empty[scala.concurrent.duration.FiniteDuration])
+    val timeouts = State(Vector.empty[FiniteDuration])
     private val client = ExecutionClient(Seq(
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main))),
       WorkerCommands.runPython.toReportingLocalExecutionClient((request, _, progress) => {
@@ -35,7 +36,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         python(request, progress.send(_))
       })))
     val execution: ExecutionContextInformation = new TestExecutionContext() {
-      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
         timeouts.update(_ :+ timeout)
         Some(IsolatedExecution(client, () => closed.update(_ + 1)))
       }
@@ -142,12 +143,12 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   test("the run's worker gets the annotator's time limit; a run past it fails with a reason saying so") {
     import scala.concurrent.duration.DurationInt
     val analysis = WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.main)))
-    val stalled = it.evadid.distribution.clients.TimingOutExecutionClient(WorkerCommands.runPython.name, 3.seconds)
-    val client = it.evadid.distribution.clients.RoutedExecutionClient(command => if command.name == WorkerCommands.runPython.name then stalled else analysis)
-    val timeouts = State(Vector.empty[scala.concurrent.duration.FiniteDuration])
+    val stalled = TimingOutExecutionClient(WorkerCommands.runPython.name, 3.seconds)
+    val client = RoutedExecutionClient(command => if command.name == WorkerCommands.runPython.name then stalled else analysis)
+    val timeouts = State(Vector.empty[FiniteDuration])
     val closed = State(0)
     val execution = new TestExecutionContext() {
-      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
         timeouts.update(_ :+ timeout)
         Some(IsolatedExecution(client, () => closed.update(_ + 1)))
       }

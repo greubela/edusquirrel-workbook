@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo
 
 import it.evadid.core.datastructures.chat.MessengerModel
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.distribution.command.SerializedException
 import it.evadid.homepage.control.info.interaction.GradingReporter
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
@@ -26,7 +27,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
   test("rows keep partial credit apart from failures") {
     val exercise = criteria(6)
     val result = summary(exercise, GradingStatus.Correct, GradingStatus.PartiallyCorrect, GradingStatus.Incorrect,
-      GradingStatus.NotFinished, GradingStatus.TestError(it.evadid.distribution.command.SerializedException("x")), GradingStatus.NotRequested)
+      GradingStatus.NotFinished, GradingStatus.TestError(SerializedException("x")), GradingStatus.NotRequested)
     assertEquals(result.entries.map(_.tone), Seq(Tone.Correct, Tone.Partial, Tone.Incorrect, Tone.Pending, Tone.Error, Tone.Neutral))
     assertEquals(result.toneCounts, Tone.values.toSeq.map(_ -> 1))
   }

@@ -1,10 +1,12 @@
 package it.evadid.util
 
+import java.util.Base64
 import org.scalajs.dom
 
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.{ArrayBuffer, DataView}
+import scala.util.Try
 
 object JsHelpers {
 
@@ -16,7 +18,7 @@ object JsHelpers {
     def fromJsOrDefault(in: TYPE_JS, default: TYPE_SCALA): TYPE_SCALA = fromJsToScala(in).getOrElse(default)
 
     /** A cast to the erased Scala type checks nothing, so every value is parsed. */
-    def fromJsToScala(in: TYPE_JS): Option[TYPE_SCALA] = scala.util.Try(parseFromJs(in)).toOption
+    def fromJsToScala(in: TYPE_JS): Option[TYPE_SCALA] = Try(parseFromJs(in)).toOption
 
     def unsafeFromJsToScala(in: TYPE_JS): TYPE_SCALA = fromJsToScala(in).get
   }
@@ -58,9 +60,9 @@ object JsHelpers {
     Array.tabulate[Byte](data.byteLength)(index => data.getInt8(index))
   }
 
-  def base64StringToByteArray(in: String): Array[Byte] = java.util.Base64.getDecoder.decode(in)
+  def base64StringToByteArray(in: String): Array[Byte] = Base64.getDecoder.decode(in)
 
-  def byteArrayToBase64String(in: Array[Byte]): String = java.util.Base64.getEncoder.encodeToString(in)
+  def byteArrayToBase64String(in: Array[Byte]): String = Base64.getEncoder.encodeToString(in)
 
   def blobToDataUrl(blob: dom.Blob): Future[String] = {
     val p = Promise[String]()

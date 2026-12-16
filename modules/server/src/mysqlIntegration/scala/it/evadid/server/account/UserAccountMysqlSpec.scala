@@ -2,29 +2,33 @@ package it.evadid.server.account
 
 import it.evadid.core.datastructures.user.UserCredentials
 import it.evadid.server.commands.{CommandAccess, CommandLogWriter}
-import it.evadid.server.database.MysqlTestDatabase
+import it.evadid.server.database.{MysqlTestDatabase, SqlStatements}
 import it.evadid.server.events.llm.LlmCompletion
 import it.evadid.server.events.mail.MailSender
 
 import it.evadid.core.datastructures.user.{AllUserInfo, User, UserConfig}
 import it.evadid.core.datastructures.user.User.{SingleAccessToken, UserInDatabase}
 import it.evadid.distribution.commandTypes.UserCommands.*
-import it.evadid.sql.DatabaseConfigWithCredentials
+import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
 import it.evadid.util.logging.BasicLogger
 import munit.FunSuite
 
 import java.sql.Connection
 import java.net.InetAddress
 import it.evadid.distribution.command.ExecutionCommand
-import it.evadid.distribution.commandTypes.{SQLCommands, LLMCommands}
+import it.evadid.distribution.commandTypes.{SQLCommands, LLMCommands, MailCommands}
 import it.evadid.distribution.commandTypes.SubmissionCommands.{SubmitSessionEvent, submitSessionCommand}
 import it.evadid.server.events.submission.SubmissionFixtures
 import it.evadid.workbook.session.SessionData
 import upickle.default.{read, writeJs}
 import java.time.{Duration, Instant}
-import scala.concurrent.{Await, Future}
+import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.concurrent.duration.*
 import scala.util.Using
+import it.evadid.llm.LlmConfiguration
+import it.evadid.workbook.sync.SyncInformation
+import java.time.temporal.ChronoUnit
+import it.evadid.workbook.sync.destination.SyncDestinationDefinition
 
 /** Explicitly invoked against a disposable local MySQL database; never sends mail. */
 class UserAccountMysqlSpec extends FunSuite {
@@ -61,7 +65,7 @@ class UserAccountMysqlSpec extends FunSuite {
       "MySQL integration tests require SQL_DATABASE=edusquirrel_account_test")
     require(sys.env.get("SQL_HOST").exists(Set("127.0.0.1", "localhost")),
       "MySQL integration tests require a disposable database on localhost")
-    withDatabase(it.evadid.server.database.MysqlTestDatabase.reset)
+    withDatabase(MysqlTestDatabase.reset)
   }
 
   override def beforeEach(context: BeforeEach): Unit = withDatabase { connection =>
@@ -93,11 +97,11 @@ class UserAccountMysqlSpec extends FunSuite {
 
   test("account writes never persist supplied session credentials") {
     val credentials = UserCredentials(singleAccessToken = Some(SingleAccessToken("ephemeral-login-secret")),
-      llmApiConfig = Some(it.evadid.llm.LlmConfiguration("https://fixture.invalid/chat", "model", Some("ephemeral-llm-secret"))),
+      llmApiConfig = Some(LlmConfiguration("https://fixture.invalid/chat", "model", Some("ephemeral-llm-secret"))),
       databaseConfig = Some(DatabaseConfigWithCredentials("mysql", "fixture.invalid", "3306", "history", "owner", "ephemeral-db-secret")))
-    val destination = it.evadid.workbook.sync.destination.SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase(
-      credentials.databaseConfig.get, it.evadid.sql.DatabaseHistoryFormat.RelationalFormat, buffered = false)
-    val settings = UserConfig(List(it.evadid.workbook.sync.SyncInformation(destination)), isOnlineAccount = true)
+    val destination = SyncDestinationDefinition.SyncDestinationBasedOnHistoryDatabase(
+      credentials.databaseConfig.get, DatabaseHistoryFormat.RelationalFormat, buffered = false)
+    val settings = UserConfig(List(SyncInformation(destination)), isOnlineAccount = true)
     val info = AllUserInfo(alice, credentials, settings)
     assert(await(accounts.handleCreateAccountCommand(CreateAccountRequest(info), logger)).accountCreated)
     assert(await(accounts.handleUpdateAccountCommand(UpdateAccountRequest(info), logger)).accountChanged)
@@ -115,7 +119,7 @@ class UserAccountMysqlSpec extends FunSuite {
 
   test("a login-code request for an unknown account reports it without sending mail") {
     val response = await(accounts.requestAuthMail(AuthMailRequest("missing@example.invalid"), logger))
-    assertEquals(response, it.evadid.distribution.commandTypes.MailCommands.SendMailResponse(None, false))
+    assertEquals(response, MailCommands.SendMailResponse(None, false))
   }
 
   test("invalid stored login codes are discarded and replaced rather than preventing login") {
@@ -183,10 +187,10 @@ class UserAccountMysqlSpec extends FunSuite {
       val stored = control.getTokenFromDb(alice.id).get
       assertEquals(stored.token, first.token)
       // MySQL rounds nanoseconds to the column's microsecond precision.
-      assert(math.abs(java.time.Duration.between(first.expires, stored.expires).toNanos) <= 1000)
+      assert(math.abs(Duration.between(first.expires, stored.expires).toNanos) <= 1000)
       assertEquals(control.ensureTokenInDb(alice.id), Some(stored))
 
-      val expired = SingleAccessToken("expired-fixture", Instant.now().minus(Duration.ofDays(1)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusNanos(123456000))
+      val expired = SingleAccessToken("expired-fixture", Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS).plusNanos(123456000))
       control.upsertToken(alice.id, expired)
       assertEquals(control.getTokenFromDb(alice.id), Some(expired))
       val renewed = control.ensureTokenInDb(alice.id).get
@@ -199,7 +203,7 @@ class UserAccountMysqlSpec extends FunSuite {
   test("login validates the stored code, account and database expiry rather than the submitted expiry") {
     assert(register().accountCreated)
     assert(register(bob).accountCreated)
-    val token = SingleAccessToken("alice-fixture", Instant.now().plus(Duration.ofHours(1)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusNanos(123456000))
+    val token = SingleAccessToken("alice-fixture", Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.SECONDS).plusNanos(123456000))
     queries(_.upsertToken(alice.id, token))
     assert(!login(alice.mail, token.copy(token = "wrong")).loginSucceeded)
     assert(!login(bob.mail, token).loginSucceeded)
@@ -273,7 +277,7 @@ class UserAccountMysqlSpec extends FunSuite {
   test("feedback requests are logged in feedbackLlmLog with the requesting account, without the API key, and get token counts later") {
     val token = register().token.get
     val request = LLMCommands.FeedbackLlmRequest("learner answer", "instructions",
-      Some(it.evadid.llm.LlmConfiguration("https://llm.example", "model", Some("private-api-key"))), user = Some(alice))
+      Some(LlmConfiguration("https://llm.example", "model", Some("private-api-key"))), user = Some(alice))
     val command = ExecutionCommand(LLMCommands.feedbackLlmCommandFactory.name, writeJs(request))
     val row = logged(command, Instant.now(), Some(token.info.user), InetAddress.getLoopbackAddress)
     assert(row.nonEmpty)
@@ -325,7 +329,7 @@ class UserAccountMysqlSpec extends FunSuite {
         Using.resource(statement.executeQuery(
           "SELECT `timestamp`, `ipAddress`, `userid`, `sessionDataSerialized` FROM `submissionLog`")) { result =>
           Iterator.continually(result.next()).takeWhile(identity).map(_ =>
-            (it.evadid.server.database.SqlStatements.instant(result.getString(1)), result.getString(2), result.getString(3), result.getString(4))).toList
+            (SqlStatements.instant(result.getString(1)), result.getString(2), result.getString(3), result.getString(4))).toList
         }
       }
     }
@@ -353,7 +357,7 @@ class UserAccountMysqlSpec extends FunSuite {
   }
 
   test("concurrent registrations of one mail address create exactly one account") {
-    given scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
+    given ExecutionContext = ExecutionContext.global
     val attempts = (1 to 8).map(index => User(s"Racer $index", s"racer-$index", "race@example.invalid"))
     val results = await(Future.traverse(attempts)(user => Future(register(user))))
     assertEquals(results.count(_.accountCreated), 1)
@@ -364,7 +368,7 @@ class UserAccountMysqlSpec extends FunSuite {
     assert(register().accountCreated)
     assert(!login(alice.mail, SingleAccessToken("guess", Instant.now().plus(Duration.ofHours(1)))).loginSucceeded)
     assertEquals(queries(_.getTokenFromDb(alice.id)), None)
-    val expired = SingleAccessToken("expired-fixture", Instant.now().minus(Duration.ofDays(1)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusNanos(123456000))
+    val expired = SingleAccessToken("expired-fixture", Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS).plusNanos(123456000))
     queries(_.upsertToken(alice.id, expired))
     assert(!login(alice.mail, expired).loginSucceeded)
     assertEquals(queries(_.getTokenFromDb(alice.id)), Some(expired))

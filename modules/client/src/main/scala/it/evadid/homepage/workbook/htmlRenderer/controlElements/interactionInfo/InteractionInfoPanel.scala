@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.{child, div, *}
-import org.scalajs.dom.HTMLDivElement
+import org.scalajs.dom.{HTMLDivElement, SVGSVGElement}
 import com.raquo.laminar.nodes.{ReactiveHtmlElement, ReactiveSvgElement}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -61,7 +61,7 @@ object InteractionInfoPanel {
    * can change the report (an editor writes its typed text on blur); a replaced element would lose the click.
    * `icon` names the SVG for a report, so the SVG is rebuilt only when that name changes.
    */
-  def statusIcon[R](fullInfo: FullInfo, cssClass: String, report: Signal[R], icon: R => (String, () => ReactiveSvgElement[org.scalajs.dom.SVGSVGElement]),
+  def statusIcon[R](fullInfo: FullInfo, cssClass: String, report: Signal[R], icon: R => (String, () => ReactiveSvgElement[SVGSVGElement]),
       tooltip: R => Signal[String], label: LanguageMapContentId, onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
     val helper = LaminarRenderHelper(fullInfo)
     val tooltipText = report.flatMapSwitch(tooltip)

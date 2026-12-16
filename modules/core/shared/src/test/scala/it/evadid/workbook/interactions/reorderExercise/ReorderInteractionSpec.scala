@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.reorderExercise
 
 import it.evadid.workbook.support.OfflineController
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.{UpdateImportance}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import munit.FunSuite
@@ -74,7 +74,7 @@ class ReorderInteractionSpec extends FunSuite {
   test("manual grading records a serializable result rather than renderer-only feedback") {
     val answer = state(0, 1, 2)
     val answers = OfflineController.of(exercise)
-    answers.setStateFromUserInteraction(exercise, answer, it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    answers.setStateFromUserInteraction(exercise, answer, UpdateImportance.MAJOR)
     answers.feedback(exercise).getOrCalculateGrading().flatMap { _ =>
       answers.feedback(exercise).getOrCalculateGrading(true)
     }.map { result =>

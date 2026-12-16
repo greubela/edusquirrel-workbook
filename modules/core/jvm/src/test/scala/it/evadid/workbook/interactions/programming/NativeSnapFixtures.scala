@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Path, StandardCopyOption}
@@ -24,7 +24,7 @@ object NativeSnapFixtures {
   /** Programs written by our Snap writer; the native export of each must mean the same program. */
   /** Java whose Main holds module code (`mainIsModule`), as the fixtures were recorded: Snap shows it as a green flag. */
   private def moduleJava(source: String): ProgrammingState = {
-    val raw = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
+    val raw = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     raw
   }
 

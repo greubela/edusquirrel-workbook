@@ -1,10 +1,12 @@
 package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.distribution.command.SerializedException
+import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionException, ProgrammingConversionKind}
 import it.evadid.vm.conversion.project.ModuleId
 import upickle.default.{ReadWriter, readwriter}
+import upickle.implicits.key
 
 /** A step's stable identity: a literal, never a class name, as it also names the step to workers. */
 final case class PipelineStepId(value: String)
@@ -43,23 +45,23 @@ final case class PipelineLocation(module: Option[ModuleId], span: SourceSpan) de
 
 object PipelineLocation {
   /** The location of the text a node stands for. */
-  def of(origin: it.evadid.vm.conversion.layer.Origin): PipelineLocation = PipelineLocation(Some(origin.module), origin.span)
+  def of(origin: Origin): PipelineLocation = PipelineLocation(Some(origin.module), origin.span)
 }
 
 /** What a diagnostic reports. */
 enum PipelineDiagnosticKind derives ReadWriter {
   /** A warning or error. */
-  @upickle.implicits.key("message")
+  @key("message")
   case Message
   /** Something of the input the step's output cannot hold (what a written language cannot express): the output
     * behaves differently ([[PipelineResult.losesFunctionality]]).
     */
-  @upickle.implicits.key("loss")
+  @key("loss")
   case Loss
   /** An automatic transformation: the step applied the pattern `pattern`, whose change is `relevant` or not
     * ([[PatternInfo.relevant]], [[it.evadid.vm.conversion.layer.AppliedPattern]]).
     */
-  @upickle.implicits.key("applied-pattern")
+  @key("applied-pattern")
   case AppliedPattern(pattern: PatternId, relevant: Boolean)
 }
 
@@ -67,15 +69,15 @@ enum PipelineDiagnosticKind derives ReadWriter {
   * conversion error.
   */
 final case class PipelineDiagnostic(message: LanguageMap[HumanLanguage], location: Option[PipelineLocation] = None,
-    cause: Option[SerializedException] = None, conversion: Option[it.evadid.vm.code.errors.ProgrammingConversionError] = None,
+    cause: Option[SerializedException] = None, conversion: Option[ProgrammingConversionError] = None,
     kind: PipelineDiagnosticKind = PipelineDiagnosticKind.Message) {
   /** The message in English, for logs and technical details. */
-  def text: String = message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English)
+  def text: String = message.getInLanguage(AppLanguage.English)
 
   /** This diagnostic as the conversion error callers of converters expect. */
-  def toConversionException: it.evadid.vm.code.errors.ProgrammingConversionException =
-    new it.evadid.vm.code.errors.ProgrammingConversionException(text,
-      conversion.getOrElse(it.evadid.vm.code.errors.ProgrammingConversionError(it.evadid.vm.code.errors.ProgrammingConversionKind.UnsupportedConstruct,
+  def toConversionException: ProgrammingConversionException =
+    new ProgrammingConversionException(text,
+      conversion.getOrElse(ProgrammingConversionError(ProgrammingConversionKind.UnsupportedConstruct,
         location.map(_.span.startLine), None, location.map(_.span))))
 }
 
@@ -83,7 +85,7 @@ object PipelineDiagnostic {
   def fromException(error: Throwable): PipelineDiagnostic = {
     val message = LanguageMap.universalMap[HumanLanguage](Option(error.getMessage).getOrElse(error.toString))
     error match {
-      case failure: it.evadid.vm.code.errors.ProgrammingConversionException =>
+      case failure: ProgrammingConversionException =>
         PipelineDiagnostic(message, failure.error.span.map(PipelineLocation(None, _)), Some(SerializedException(failure)), Some(failure.error))
       case other => PipelineDiagnostic(message, cause = Some(SerializedException(other)))
     }
@@ -116,7 +118,7 @@ sealed trait PipelineResult[+O] {
   }
 
   /** The output, or the failure as the conversion error it names. */
-  def toEither: Either[it.evadid.vm.code.errors.ProgrammingConversionException, O] = this match {
+  def toEither: Either[ProgrammingConversionException, O] = this match {
     case PipelineResult.Succeeded(output, _) => Right(output)
     case PipelineResult.Failed(_, error, _) => Left(error.toConversionException)
   }

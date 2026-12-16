@@ -26,6 +26,8 @@ import scala.scalajs.js.JSON
 import scala.scalajs.js.timers.{SetIntervalHandle, clearInterval, setInterval}
 import scala.util.{Failure, Success}
 import scala.util.control.NonFatal
+import scala.collection.mutable.{ArrayBuffer, LinkedHashMap}
+import scala.util.matching.Regex
 
 object FeedbackDemoElement:
 
@@ -266,7 +268,7 @@ object FeedbackDemoElement:
   private def extractCodeSymbols(python: String): Map[String, String] =
     if python == null || python.trim.isEmpty then Map.empty
     else
-      val result = scala.collection.mutable.LinkedHashMap.empty[String, String]
+      val result = LinkedHashMap.empty[String, String]
       val defRe = """def\s+([A-Za-z_]\w+)""".r
       for m <- defRe.findAllMatchIn(python) do
         val n = m.group(1)
@@ -301,9 +303,9 @@ object FeedbackDemoElement:
     else
       // Sort longest-first so "rotate_list" matches before "rotate"
       val sorted = symbols.keys.toSeq.sortBy(-_.length)
-      val pattern = sorted.map(k => "\\b" + scala.util.matching.Regex.quote(k) + "\\b").mkString("|")
+      val pattern = sorted.map(k => "\\b" + Regex.quote(k) + "\\b").mkString("|")
       val regex = pattern.r
-      val result = scala.collection.mutable.ArrayBuffer.empty[HtmlElement]
+      val result = ArrayBuffer.empty[HtmlElement]
       var last = 0
       for m <- regex.findAllMatchIn(text) do
         if m.start > last then result += span(text.substring(last, m.start))

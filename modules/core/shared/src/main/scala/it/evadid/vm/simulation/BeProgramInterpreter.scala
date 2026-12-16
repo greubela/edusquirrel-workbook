@@ -15,12 +15,15 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{BeModule, BeModules, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
 import it.evadid.vm.simulation.data.{ListCommand, ProgramArgument}
 import it.evadid.vm.simulation.turtle.{TurtleCommandSites, TurtleExecutionLimits, TurtleExecutionStatus}
-import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, NumericLiteral}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, NumericLiteral, StringLiteral}
 import it.evadid.vm.types.BeDataType.{AnyType, DictType, ListType, SetType}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 
 import scala.annotation.tailrec
 import scala.util.control.NonFatal
+import it.evadid.vm.conversion.intrinsics.TextIntrinsics
+import java.util.regex.Pattern
+import scala.util.Try
 
 /** Where execution starts: the program's startup code, or one function called with numbers and new lists. */
 enum ProgramEntry {
@@ -105,7 +108,7 @@ object BeProgramInterpreter {
         case _ => false
       }
       if !computable || !literalInputs then folded
-      else scala.util.Try(eval(folded, State.initial(folded))).toOption.map {
+      else Try(eval(folded, State.initial(folded))).toOption.map {
         case Value.Num(number) if folded.operatorSymbol.exists(booleanOperators) =>
           BeUseValue(BeDataValueLiteral(if number != 0 then "True" else "False"), None)
         case Value.Num(number) if number.isNaN || number.isInfinite => folded
@@ -408,7 +411,7 @@ object BeProgramInterpreter {
             val separator = text(arguments(1))
             require(separator.nonEmpty, "The separator must not be empty.")
             val limit = (maxListItems.toLong - total + 1).min(Int.MaxValue).max(1).toInt
-            created(Stored.ListItems(text(arguments.head).split(java.util.regex.Pattern.quote(separator), limit).toVector.map(Value.Text(_))))
+            created(Stored.ListItems(text(arguments.head).split(Pattern.quote(separator), limit).toVector.map(Value.Text(_))))
           case BeIntrinsic.ListIndexOf => (Value.Num(items.indexOf(arguments.head).toDouble), evaluated)
           case BeIntrinsic.ListRemoveAt =>
             val index = position(arguments.head)
@@ -603,7 +606,7 @@ object BeProgramInterpreter {
 
   /** `value` standing in an expression for what computed it; a number keeps whether it is floating-point or boolean. */
   private def literal(value: Value, dataType: BeDataType = BeDataType.AnyType): BeExpression = value match
-    case Value.Nothing => BeUseValue(it.evadid.vm.types.BeDataValueUnit(), None)
+    case Value.Nothing => BeUseValue(BeDataValueUnit(), None)
     case Value.Num(number) if dataType == BeDataType.Boolean => BeUseValue(BeDataValueLiteral(if number != 0 then "true" else "false"), None)
     case Value.Num(number) if dataType == BeDataType.Numeric && number.isFinite =>
       BeUseValue(BeDataValueLiteral(NumericLiteral.decimalText(number)), None)
@@ -671,9 +674,9 @@ object BeProgramInterpreter {
   private def stringArg(expression: BeExpression): Option[String] =
     expression match
       case BeUseValue(BeDataValueLiteral(value), _) if numericLiteral(value).isEmpty =>
-        Some(if value.trim.startsWith("\"") then scala.util.Try(ujson.read(value).str)
+        Some(if value.trim.startsWith("\"") then Try(ujson.read(value).str)
           .getOrElse(stringLiterals.deserialize(value))
-        else it.evadid.vm.types.StringLiteral.content(value))
+        else StringLiteral.content(value))
       case _ => None
 
   private def numericLiteral(value: String): Option[Double] =
@@ -684,7 +687,7 @@ object BeProgramInterpreter {
       case BeMemberAccess(BeClassReference(owner), member) => state.env.getOrElse(staticKey(owner, member), Value.Num(0.0))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
-      case BeUseValue(it.evadid.vm.types.BeDataValueUnit(), _) => Value.Nothing
+      case BeUseValue(BeDataValueUnit(), _) => Value.Nothing
       case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(collectionMarker) => Value.Ref(value.stripPrefix(collectionMarker).toInt)
       case BeUseValue(BeDataValueLiteral(value), _) =>
         value.trim.toDoubleOption.map(Value.Num(_))
@@ -698,7 +701,7 @@ object BeProgramInterpreter {
         Value.Text(call.arguments.headOption.map(shownText(_, state)).getOrElse(""))
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToBoolean) =>
         truth(call.arguments.headOption.exists(evalBool(_, state)))
-      case call: BeFunctionCall if it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
+      case call: BeFunctionCall if TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
         val arguments = call.arguments.map(eval(_, state))
         val receiver = text(arguments.head)
         call.funcDef.intrinsic.get match {

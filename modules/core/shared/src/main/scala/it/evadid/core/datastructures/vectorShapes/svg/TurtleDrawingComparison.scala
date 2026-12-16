@@ -2,6 +2,7 @@ package it.evadid.core.datastructures.vectorShapes.svg
 
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
+import scala.collection.mutable.ListBuffer
 
 /**
  * Geometric comparison of two turtle drawings.
@@ -47,7 +48,7 @@ object TurtleDrawingComparison {
 
   private def extractFromPath(path: SvgPathBuilderImmutable[Double]): Seq[Segment] = {
     var current = path.absStartPoint
-    val out = scala.collection.mutable.ListBuffer.empty[Segment]
+    val out = ListBuffer.empty[Segment]
     path.furtherCommands.foreach {
       case MoveAbs(p) =>
         current = p

@@ -24,6 +24,7 @@ import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import FeedbackPresentation.*
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 /** Presentation model shared by the overview panel and the editor sidebar; requests still belong to the interaction control. */
 private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFormat](
@@ -89,12 +90,12 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
       // The elements the graded program uses but may not, listed by their labels or as written in code.
       case (grader: ProgrammingPermissionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
         val found = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
-          scala.util.Try(grader.violations(state)).getOrElse(Nil) }.getOrElse(Nil)
+          Try(grader.violations(state)).getOrElse(Nil) }.getOrElse(Nil)
         Some(InteractionFeedbackView.notPermitted(found, label))
       // The locked functions and dependencies the graded program changed, as written in code.
       case (grader: ProtectedFunctionsGrader, _) if entry.result.exists(_.gradingStatus == GradingStatus.Incorrect) =>
         val changed = entry.result.map(_.gradedState).collect { case state: ProgrammingState =>
-          scala.util.Try(grader.changed(state)).getOrElse(Nil) }.getOrElse(Nil)
+          Try(grader.changed(state)).getOrElse(Nil) }.getOrElse(Nil)
         Some(label(ProtectedFunctionsGrader.failed).map(_.replace("{functions}", changed.mkString(", "))))
       case _ => entry.result.flatMap(_.feedbackInformation).map(fullInfo.signals.textSignal)
     }
@@ -114,7 +115,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
         result.feedback.filter(_.availableLanguages.nonEmpty).fold(status)(_.resolveText(selection)))
 
   private def request(operation: => Future[?]): Unit = {
-    val result = scala.util.Try(operation).fold(Future.failed, identity)
+    val result = Try(operation).fold(Future.failed, identity)
     result.onComplete { outcome =>
       outcome.failed.foreach(error => fullInfo.loggerSystemInfo.uiAndDomLogger.logExceptionWarn("Could not request interaction feedback", error))
     }

@@ -1,7 +1,7 @@
 package it.evadid.workbook.control
 
 
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.{FeedbackRunningBehavior, InteractionFormat}
 import it.evadid.workbook.model.*
 
 import it.evadid.core.datastructures.chat.MessengerModel
@@ -16,13 +16,14 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.sync.{SyncConnection, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, GradingCompletedEvent, GradingStartedEvent}
+import it.evadid.workbook.history.events.{AnswerChangedEvent, AnswerEvent, FeedbackEvent, GradingCompletedEvent, GradingStartedEvent, InteractionEvent}
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.support.GatedHistoryStore
 import munit.FunSuite
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 /** Grading while answers change and other devices or the server record feedback events for the same history. */
 class InteractionGradingConcurrencySpec extends FunSuite {
@@ -57,8 +58,8 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     controller.bind(InteractionScope(context, Seq(interaction), SyncConnection.offline))
     controller
   }
-  private def status[F <: it.evadid.workbook.abstractions.InteractionFormat](answers: InteractionController,
-      interaction: WorkbookInteractionElement[F], answer: it.evadid.workbook.abstractions.InteractionFormat.State[F]): GradingStatus =
+  private def status[F <: InteractionFormat](answers: InteractionController,
+      interaction: WorkbookInteractionElement[F], answer: InteractionFormat.State[F]): GradingStatus =
     answers.currentHistory(interaction).gradingForState(interaction.gradingElements, answer).testsWithResults.head.gradingStatus
 
   // A choice exercise graded only on request; its histories cross a destination.
@@ -70,14 +71,14 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   private val wrong = choice.select(choice.defaultValue, 1, true)
   private val grader = choice.gradingElements.head
   private type Choice = choice.interactionFormat.type
-  private def remote(events: it.evadid.workbook.history.events.InteractionEvent[Choice]*): InteractionHistory[Choice] =
+  private def remote(events: InteractionEvent[Choice]*): InteractionHistory[Choice] =
     events.foldLeft(InteractionHistory.empty[Choice](choice.interactionFormat))(_.addEvent(_))
-  private def ref(state: it.evadid.workbook.abstractions.InteractionFormat.State[Choice]) =
-    it.evadid.workbook.abstractions.InteractionFormat.referenceOf[Choice](choice.interactionFormat, state)
+  private def ref(state: InteractionFormat.State[Choice]) =
+    InteractionFormat.referenceOf[Choice](choice.interactionFormat, state)
   /** Whether a feedback event of `answers`' text exercise refers to `answer`. */
-  private def about(event: it.evadid.workbook.history.events.InteractionEvent[Text], answer: String) = event match {
-    case feedback: it.evadid.workbook.history.events.FeedbackEvent[Text] =>
-      feedback.state == it.evadid.workbook.abstractions.InteractionFormat.referenceOf[Text](TextInputWithLlmGradingAndScaffoldingFormat, answer)
+  private def about(event: InteractionEvent[Text], answer: String) = event match {
+    case feedback: FeedbackEvent[Text] =>
+      feedback.state == InteractionFormat.referenceOf[Text](TextInputWithLlmGradingAndScaffoldingFormat, answer)
     case answerEvent: AnswerEvent[Text] => answerEvent.newState == answer
   }
 
@@ -209,7 +210,7 @@ class InteractionGradingConcurrencySpec extends FunSuite {
       assertEquals(status(answers, choice, wrong), GradingStatus.Incorrect, "the local completion is newer than the remote start")
       answers.sync.store(choice, forceFlush = true)
     }.map { _ =>
-      val stored = it.evadid.workbook.sync.model.InteractionHistoryJson.deserialize(store.values.now().values.head).typedAs(choice.interactionFormat)
+      val stored = InteractionHistoryJson.deserialize(store.values.now().values.head).typedAs(choice.interactionFormat)
       assertEquals(stored.gradingForState(choice.gradingElements, wrong).testsWithResults.head.gradingStatus, GradingStatus.Incorrect,
         "the destination receives the completion")
     }

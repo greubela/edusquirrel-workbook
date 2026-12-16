@@ -24,6 +24,9 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, IsolatedExe
 import it.evadid.homepage.webElements.editor.code.EvaEditor.worker.WorkbookWorker
 
 import scala.concurrent.{ExecutionContext, Future}
+import com.raquo.laminar.keys.EventProp
+import org.scalajs.dom.Event
+import scala.concurrent.duration.FiniteDuration
 
 
 /** Page state and the controls derived from it. Each member only uses those declared above it, so the controls are
@@ -119,7 +122,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
       override def futureExecutionContext: ExecutionContext = ExecutionContext.global
 
       /** A new workbook worker whose requests may take `timeout`. */
-      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
         val worker = WorkbookWorker.create(timeout.toMillis.toDouble)
         Some(IsolatedExecution(worker, () => worker.close()))
       }
@@ -129,5 +132,5 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
 object FullInfo {
   /** `visibilitychange` on the window, where it arrives after the document's listeners. */
-  private val onVisibilityChange = new com.raquo.laminar.keys.EventProp[org.scalajs.dom.Event]("visibilitychange")
+  private val onVisibilityChange = new EventProp[Event]("visibilitychange")
 }

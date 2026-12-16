@@ -27,6 +27,7 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction.Reorde
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell}
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
+import it.evadid.workbook.review.ReviewScheme
 
 /** Recursion workbook "Die Mönche von Mons Komputarius".
  *
@@ -48,7 +49,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   override val workbookId: String = "MonksWorkbook"
 
-  override def reviewScheme: Option[it.evadid.workbook.review.ReviewScheme] = Some(MonksReviewScheme.scheme)
+  override def reviewScheme: Option[ReviewScheme] = Some(MonksReviewScheme.scheme)
 
   override val languages: LanguageConfig = LanguageConfig(List(AppLanguage.German, AppLanguage.English), Some(AppLanguage.German),
     CreateMonksWorkbook.EditorLanguages, Some(AppLanguage.Java))

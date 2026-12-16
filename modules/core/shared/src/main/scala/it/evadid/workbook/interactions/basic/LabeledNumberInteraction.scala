@@ -8,6 +8,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import upickle.default.ReadWriter
 import upickle.default.*
+import upickle.implicits.key
 object LabeledNumberInteraction {
 
 
@@ -18,11 +19,11 @@ object LabeledNumberInteraction {
    * such as "sin(3) + 4" while still offering numeric spinner controls.
    */
   enum NumberType derives ReadWriter {
-    @upickle.implicits.key("IntegerLike")
+    @key("IntegerLike")
     case IntegerLike
-    @upickle.implicits.key("FractionLike")
+    @key("FractionLike")
     case FractionLike
-    @upickle.implicits.key("AlgebraicLike")
+    @key("AlgebraicLike")
     case AlgebraicLike
   }
 

@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMap
 import upickle.default.*
+import upickle.implicits.key
 
 sealed trait BeEntityName derives ReadWriter{
 
@@ -51,7 +52,7 @@ object BeEntityName {
   def fromMapInCodeNotation(partsMap: Map[HumanLanguage, String]): BeEntityName = BeEntityNamePartsBased(LanguageMap.mapBasedLanguageMap(partsMap))
 
   /** A name of parts per human language. Its Snap spelling is presentation only: names equal by their parts. */
-  @upickle.implicits.key("BeEntityNamePartsBased")
+  @key("BeEntityNamePartsBased")
   private case class BeEntityNamePartsBased(languageMapWithPartsString: LanguageMap[HumanLanguage], snapName: Option[String] = None)
       extends BeEntityName derives upickle.default.ReadWriter {
 
@@ -81,7 +82,7 @@ object BeEntityName {
     override def spellings: Seq[String] = languageMapWithPartsString.entries.map(_.content.asString)
   }
 
-  @upickle.implicits.key("BeEntityNameLiteral")
+  @key("BeEntityNameLiteral")
   private case class BeEntityNameLiteral(literalName: String) extends BeEntityName derives upickle.default.ReadWriter {
     override def snapName: Option[String] = None
 

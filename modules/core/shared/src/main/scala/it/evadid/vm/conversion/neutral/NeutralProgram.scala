@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.neutral
 
 import it.evadid.vm.code.defining.BeVisibility
-import it.evadid.vm.conversion.layer.SourceSpan
+import it.evadid.vm.conversion.layer.{SourceSpan, StructureDefinition}
 import it.evadid.vm.conversion.layer.GenericAstElement
 
 /** The language-neutral layer: each language's lowering (Java's [[it.evadid.vm.conversion.javacode.JavaToNeutral]],
@@ -231,7 +231,7 @@ private[conversion] object NeutralStatement {
 
   /** Recognised syntax the shared tree cannot represent (`unparsable = false`) or broken syntax. */
   final case class Unsupported(source: String, reason: String, unparsable: Boolean, origin: Option[SourceSpan] = None,
-      definition: Option[it.evadid.vm.conversion.layer.StructureDefinition] = None) extends NeutralStatement
+      definition: Option[StructureDefinition] = None) extends NeutralStatement
 }
 
 private[conversion] sealed trait NeutralExpression extends NeutralElement

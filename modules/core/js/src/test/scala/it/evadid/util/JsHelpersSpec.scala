@@ -1,5 +1,6 @@
 package it.evadid.util
 
+import org.scalajs.dom.Blob
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 import scala.scalajs.js.typedarray.{Int8Array, Uint8Array}
@@ -38,7 +39,7 @@ class JsHelpersSpec extends JsDomSuite {
 
   test("blobs convert to data URLs through the browser file reader") {
     val blob = js.Dynamic.newInstance(window.Blob)(js.Array("hi"), js.Dynamic.literal(`type` = "text/plain"))
-    JsHelpers.blobToDataUrl(blob.asInstanceOf[org.scalajs.dom.Blob]).map(url =>
+    JsHelpers.blobToDataUrl(blob.asInstanceOf[Blob]).map(url =>
       assertEquals(url, "data:text/plain;base64,aGk="))
   }
 

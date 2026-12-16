@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{GenericAstElement, Origin, PatternInfo, PipelineLocation, Program, SameTypePattern}
+import it.evadid.vm.naming.NamingStyle
 
 /** Module 4: Java has no methods inside methods, but students write them (`static void main() { static void koch() {…} }`).
   * Every method declared as a statement of a method, in its body or in any block inside it (`if`/`else`, loops,
@@ -81,7 +82,7 @@ private[conversion] object LiftNestedMethods {
   /** A method name by its parts: writers spell names in their own style (Java `main_koch` as `mainKoch`), so names
     * equal by their parts are taken alike.
     */
-  private def key(name: String): List[String] = it.evadid.vm.naming.NamingStyle.fromAnyNotationToParts(name).map(_.toLowerCase)
+  private def key(name: String): List[String] = NamingStyle.fromAnyNotationToParts(name).map(_.toLowerCase)
 
   /** What lifting a method's nested methods changes: each nested method's new name and whether it is made static, the
     * calls of nested methods with the name they call, and the names taken then ([[key]]).

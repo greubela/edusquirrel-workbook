@@ -1,6 +1,6 @@
 package it.evadid.evacuation.config.property.discrete
 
-import it.evadid.evacuation.config.property.ObservableConfigProperty
+import it.evadid.evacuation.config.property.{ConfigProperty, ObservableConfigProperty}
 import it.evadid.evacuation.config.property.ObservableConfigProperty.PropertyListener
 import it.evadid.evacuation.config.value.ConfigValue
 
@@ -11,7 +11,7 @@ class BasicDiscreteObservableConfigProperty[T](val property: DiscreteConfigPrope
 
   override val listener: mutable.ListBuffer[PropertyListener[T]] = mutable.ListBuffer(
     new PropertyListener[T] {
-      override def onPropertyChange(property: it.evadid.evacuation.config.property.ConfigProperty[T], oldValue: ConfigValue[T], newValue: ConfigValue[T]): Unit =
+      override def onPropertyChange(property: ConfigProperty[T], oldValue: ConfigValue[T], newValue: ConfigValue[T]): Unit =
         println(property.name + " changed: " + oldValue.name + " -> " + newValue.name)
     }
   )

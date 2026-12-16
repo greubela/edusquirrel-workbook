@@ -5,8 +5,9 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapNodes, SnapSc
 import it.evadid.core.datastructures.color.{RGBColor, WebColor}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
-import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
+import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import scala.util.Try
 
 /**
  * Snap-specific literal codec. Color slots stay here rather than becoming a VM value type:
@@ -33,7 +34,7 @@ object SnapInputCodec {
     val parts = value.split(",").map(_.trim).filter(_.nonEmpty)
     if parts.length < 3 then None
     else
-      val nums = parts.take(4).flatMap(part => scala.util.Try(part.toDouble).toOption)
+      val nums = parts.take(4).flatMap(part => Try(part.toDouble).toOption)
       if nums.length < 3 then None
       else
         val red = nums(0).round.toInt
@@ -49,12 +50,12 @@ object SnapInputCodec {
   }
 
   def parseWebColor(value: String): Option[RGBColor] =
-    scala.util.Try(WebColor(value).toRGB).toOption
+    Try(WebColor(value).toRGB).toOption
 
   def pythonQuotedColor(color: RGBColor): String = {
     val hex = color.toHex("#").toLowerCase
     val named = WebColor.reverseNameMap.get(hex)
-    it.evadid.vm.types.StringLiteral.quote(named.getOrElse(s"rgb(${color.red}, ${color.green}, ${color.blue})"))
+    StringLiteral.quote(named.getOrElse(s"rgb(${color.red}, ${color.green}, ${color.blue})"))
   }
 
   def pythonQuotedColorFromRaw(raw: String): Option[String] =
@@ -78,7 +79,7 @@ object SnapInputCodec {
       case SnapInputKind.Color => parseColor(value).map(colorNode).getOrElse(plain(stripQuotes(value)))
       case SnapInputKind.Bool =>
         plain(if value.equalsIgnoreCase("true") then "true" else if value.equalsIgnoreCase("false") then "false" else value)
-      case _ => plain(it.evadid.vm.types.StringLiteral.content(value))
+      case _ => plain(StringLiteral.content(value))
   }
 
   def isValidForKind(kind: SnapInputKind, expression: BeExpression, userFunctions: Map[String, Int] = Map.empty): Boolean =

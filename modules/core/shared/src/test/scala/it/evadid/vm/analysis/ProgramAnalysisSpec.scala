@@ -5,6 +5,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
+import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
@@ -57,8 +59,8 @@ class ProgramAnalysisSpec extends FunSuite {
   test("the turtle run keeps the commands of an early stop with its status") {
     val analysis = ProgramAnalysis.of(ProgrammingState.fromRaw("forward(10)\nwhile True:\n    right(1)\n", Python, KnownDependencies.libraries))
     val run = analysis.turtle.toOption.get
-    assertEquals(run.status, it.evadid.vm.simulation.turtle.TurtleExecutionStatus.LimitExceeded)
-    assertEquals(run.commands.head, it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.Forward(10.0))
+    assertEquals(run.status, TurtleExecutionStatus.LimitExceeded)
+    assertEquals(run.commands.head, TurtleCommand.Forward(10.0))
     assert(analysis.completedCommands.isLeft)
     assertEquals(upickle.default.read[ProgramAnalysis](upickle.default.write(analysis)), analysis)
   }

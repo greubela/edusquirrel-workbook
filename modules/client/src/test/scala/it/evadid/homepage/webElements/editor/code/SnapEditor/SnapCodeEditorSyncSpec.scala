@@ -14,11 +14,15 @@ import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.facades.Snap
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.util.logging.derived.PrintToStdLogger
+import it.evadid.util.logging.Logger
 
 class SnapCodeEditorSyncSpec extends EditorDomSuite {
-  private val logger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("test"), it.evadid.util.logging.derived.PrintToStdLogger.printNothing)
-  private def withKeyboard(test: it.evadid.facades.Snap.KeyboardInput => Unit): Unit = {
-    val keyboard = dom.document.createElement("textarea").asInstanceOf[it.evadid.facades.Snap.KeyboardInput]
+  private val logger = Logger.withNameAndPrefixes(Some("test"), PrintToStdLogger.printNothing)
+  private def withKeyboard(test: Snap.KeyboardInput => Unit): Unit = {
+    val keyboard = dom.document.createElement("textarea").asInstanceOf[Snap.KeyboardInput]
     keyboard.id = "morphic_keyboard"
     dom.document.body.appendChild(keyboard)
     try test(keyboard)
@@ -179,10 +183,10 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
   test("text edits retain their exact source without rebuilding an identical block preview") {
     val java = "public class Drawing { static void line(int size) { Turtle.forward(size); } " +
       "public static void main(String[] args) { line(30); } }"
-    val python = ProgrammingState.fromRaw(java, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries).toPythonCode
+    val python = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
     for ((source, wrap) <- List[(String, String => ProgrammingState)](
-      java -> ((code: String) => ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)),
-      python -> ((code: String) => ProgrammingState.fromRaw(code, Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries))
+      java -> ((code: String) => ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)),
+      python -> ((code: String) => ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries))
     )) withRoot { container =>
       val initial = wrap(source)
       val state = Var[ProgrammingState](initial)

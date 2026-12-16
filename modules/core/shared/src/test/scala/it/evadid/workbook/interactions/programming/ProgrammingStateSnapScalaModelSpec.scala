@@ -8,6 +8,7 @@ import upickle.default.*
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
+import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 
 class ProgrammingStateSnapStructuredSpec extends FunSuite {
   // Snap 11 / TurtleStitch serializer vocabulary, including fields the legacy client mapper drops.
@@ -154,7 +155,7 @@ two</options></input></inputs>
   test("newly authored typed trees serialize, and editing a self-closing node creates a closing tag") {
     val empty = Project(Element("project", selfClosing = true))
     val withNotes = Project(empty.element.copy(children = Vector(Notes(Element("notes", children = Vector(Text("new story")))))))
-    val state = ProgrammingStateSnapStructured(Document(Vector(withNotes)), it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty))
+    val state = ProgrammingStateSnapStructured(Document(Vector(withNotes)), SnapStateMetaInformation(Set.empty))
     assertEquals(state.toSnapXml, "<project><notes>new story</notes></project>")
     assertRoundTrip(state.toSnapXml)
   }

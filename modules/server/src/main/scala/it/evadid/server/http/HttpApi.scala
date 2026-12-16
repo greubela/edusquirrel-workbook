@@ -17,6 +17,7 @@ import java.net.InetAddress
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
+import play.api.http.HeaderNames
 
 /** HTTP routes: `POST /executeCommand` (with CORS for configured origins) and `GET /health`. */
 final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, startedAt: Instant = Instant.now()) {
@@ -32,7 +33,7 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
             None, None, requestLogger("CommandBodyParser"))
           // The rest of the body is not read: closing the connection stops a client that is still sending it.
           Left(EntityTooLarge(JsonText.write(response)).as("application/json")
-            .withHeaders(cors(request) :+ (play.api.http.HeaderNames.CONNECTION -> "close")*))
+            .withHeaders(cors(request) :+ (HeaderNames.CONNECTION -> "close")*))
         case result => result
       }(using ExecutionContext.parasitic)
     }

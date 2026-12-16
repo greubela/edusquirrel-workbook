@@ -13,6 +13,7 @@ import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
+import it.evadid.vm.naming.BeEntityName
 
 /** How [[ParsedProgramBuilder]] binds calls and member reads to definitions. The receiver decides: a name that is a
   * class (and no variable) is the class itself; any other receiver's static type picks a text's or collection's
@@ -48,7 +49,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
           case _: BeClassReference => owner.staticAttributes
           case _ => owner.attributes
         }
-        members.find(_.name.universalInterpretation() == it.evadid.vm.naming.BeEntityName.fromCodeString(name).universalInterpretation())
+        members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
           .map(member => BeMemberAccess(instance, member))
       }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language))))
 
@@ -79,7 +80,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage,
     */
   private def findMethod(owner: BeDefineClass, sourceName: String, arity: Int): Option[BeDefineFunction] = {
     val overloads = owner.methods.filter(_.universalName ==
-      it.evadid.vm.naming.BeEntityName.fromCodeString(sourceName).universalInterpretation())
+      BeEntityName.fromCodeString(sourceName).universalInterpretation())
     overloads.find(_.inputs.size == arity).orElse(overloads.headOption)
   }
 

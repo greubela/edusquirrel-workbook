@@ -7,6 +7,7 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnaly
 import it.evadid.vm.analysis.{ProgramAnalysis, SourceWarning}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import java.util.UUID
 
 /** Whether a run can run what it executes: the answer as a forced commit of the editor's drafts writes it ([[of]]).
   * Every run entry shows the one state Eva derives: Run, the main methods' green flags and
@@ -60,7 +61,7 @@ object ProgramRunState {
     */
   def entry(state: Signal[ProgramRunState], label: Signal[String], labelShown: Boolean, warningClass: String,
       busy: Signal[Boolean] = Val(false)): Entry = {
-    val descriptionId = s"run-entry-${java.util.UUID.randomUUID()}"
+    val descriptionId = s"run-entry-${UUID.randomUUID()}"
     Entry(
       Seq(cls := "run-entry",
         child.maybe <-- state.map(_.warning.nonEmpty).distinct.map(Option.when(_)(UiIcon.Warning.element.amend(cls := warningClass))),

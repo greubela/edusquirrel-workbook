@@ -10,19 +10,21 @@ import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import upickle.default.*
+import it.evadid.core.datastructures.state.State
+import java.time.{LocalDateTime, ZoneOffset}
 
 class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
   private val context = UsageContext("program", "workbook", "user")
   private val key = context.toSyncContext("answer_history")
-  private val at = java.time.LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
   
   private val textFormat = InteractionFormat.TextInteractionFormat
   private val history = InteractionHistoryJson.fromHistory(textFormat,
     InteractionHistory.empty(textFormat).addState(InteractionState("saved", UpdateImportance.MAJOR, at))).serialized
 
   private class Destination(initial: Map[String, String], prohibitReads: Boolean = false) extends SyncDestinationHandlerBasic {
-    val values = it.evadid.core.datastructures.state.State(initial)
+    val values = State(initial)
     val cleared = Promise[Unit]()
     val syncLogger = SyncLogger(BasicLogger())
     val underlyingDefinition = SyncDestinationDefinition.defaultBrowserHistory

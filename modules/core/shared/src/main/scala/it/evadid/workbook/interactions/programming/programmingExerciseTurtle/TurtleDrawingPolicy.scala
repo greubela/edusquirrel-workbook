@@ -1,9 +1,10 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 enum TurtleDrawingPolicy derives ReadWriter {
-  @upickle.implicits.key("Segments") case Segments
-  @upickle.implicits.key("Strokes") case Strokes
-  @upickle.implicits.key("Coverage") case Coverage
+  @key("Segments") case Segments
+  @key("Strokes") case Strokes
+  @key("Coverage") case Coverage
 }

@@ -4,6 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorEditor
 import it.evadid.workbook.interactions.codeTaskToggle.{AdvancedCodeCheckResult, AdvancedCodeRequirement}
 
@@ -58,7 +59,7 @@ object FillInCodeEditor {
         cls := "fill-in-code-editor__toolbar",
         button(
           cls := "fill-in-code-editor__reset-btn",
-          it.evadid.homepage.webElements.basic.UiIcon.Reset.element,
+          UiIcon.Reset.element,
           span(text <-- resetButtonLabel),
           onClick --> { _ => confirmOpen.set(true) }
         )

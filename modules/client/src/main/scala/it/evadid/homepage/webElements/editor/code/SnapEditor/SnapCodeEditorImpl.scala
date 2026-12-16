@@ -5,12 +5,13 @@ import com.raquo.airstream.state.Var
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.workbook.interactions.programming.state.*
 import org.scalajs.dom.html.Canvas
+import scala.util.Try
 
 trait SnapCodeEditorImpl {
 
   /** DOM consumers must wait for the asynchronously loaded Snap scripts. */
   def whenReady(render: () => Unit, onError: Throwable => Unit): Unit =
-    scala.util.Try(render()).fold(onError, _ => ())
+    Try(render()).fold(onError, _ => ())
 
   /** Await the requested dictionary as well as the native runtime. */
   def whenReady(language: HumanLanguage, render: () => Unit, onError: Throwable => Unit): Unit =

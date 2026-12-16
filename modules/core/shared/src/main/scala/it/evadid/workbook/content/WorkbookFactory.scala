@@ -22,6 +22,8 @@ import it.evadid.workbook.interactions.sorting.sortingReasonExercise.{SortingRea
 import it.evadid.workbook.elements.structure.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.review.ReviewScheme
 
 trait WorkbookFactory {
 
@@ -55,7 +57,7 @@ trait WorkbookFactory {
   def workbookId: String
 
   /** How submissions of this workbook are graded on the review page (the client's `SubmissionReviewPage`). */
-  def reviewScheme: Option[it.evadid.workbook.review.ReviewScheme] = None
+  def reviewScheme: Option[ReviewScheme] = None
 
   /*
   Control
@@ -92,7 +94,7 @@ trait WorkbookFactory {
    * wrong. */
   protected def contentChoice(elementId: String, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
-      explanations: Map[Int, LanguageMapContentId] = Map.empty): it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction = {
+      explanations: Map[Int, LanguageMapContentId] = Map.empty): WorkbookContentChoiceInteraction = {
     import it.evadid.core.datastructures.language.WorkbookContent
     import it.evadid.workbook.interactions.choice.{ChoiceGrader, WorkbookContentChoiceInteraction}
     import WorkbookContentChoiceInteraction.*

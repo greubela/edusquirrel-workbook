@@ -13,6 +13,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.vm.conversion.printing.EntryFunction
 
 /** The expression tree a parser builds, written as a language-neutral outline.
   *
@@ -89,7 +90,7 @@ class ParsedStructureSpec extends FunSuite {
     * startup code lives (a Python script's top level, Java's main, Snap's green flag).
     */
   private def outlineOf(state: ProgrammingState): String = outline(state.toBeExpression.expression match {
-    case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
+    case start: BeStartProgram => EntryFunction.lowered(start)
     case other => other
   })
 

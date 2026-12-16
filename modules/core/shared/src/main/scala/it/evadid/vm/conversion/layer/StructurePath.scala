@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.vm.conversion.project.SourceKind
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -100,7 +101,7 @@ object StructurePath {
   /** The path of the innermost of `definitions` (of one module of `kind`) holding `offset`; outside all of them, the
     * [[moduleCode]] of a module holding one or else the [[program]].
     */
-  def at(definitions: Vector[Defined], kind: it.evadid.vm.conversion.project.SourceKind, offset: Int): StructurePath =
+  def at(definitions: Vector[Defined], kind: SourceKind, offset: Int): StructurePath =
     definitions.filter(_.span.contains(offset)).maxByOption(defined => (defined.path.definitions.size, -(defined.span.end - defined.span.start)))
       .map(_.path).getOrElse(if kind.holdsModuleCode then moduleCode else program)
 }

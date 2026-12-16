@@ -16,7 +16,7 @@ import it.evadid.workbook.interactions.gpt.{TextInputLlmGrader, TextInputWithSca
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
-import java.time.Instant
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import it.evadid.workbook.abstractions.InteractionFormat
 import munit.FunSuite
 import upickle.default.*
@@ -25,7 +25,7 @@ import upickle.default.*
 class InteractionHistoryJsonSpec extends FunSuite {
   private type FeedbackFormat = TextInputWithLlmGradingAndScaffoldingFormat.type
   private val feedbackFormat: FeedbackFormat = TextInputWithLlmGradingAndScaffoldingFormat
-  private val time = java.time.LocalDateTime.of(2026, 11, 18, 12, 13, 14, 123456789).toInstant(java.time.ZoneOffset.UTC)
+  private val time = LocalDateTime.of(2026, 11, 18, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
   private val answer = "quoted \"answer\"\\path\n学校 🧪"
   private val grader = TextInputLlmGrader(LanguageMapContentId("custom/task"), None,
     TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId("custom/criterion"), Map.empty))

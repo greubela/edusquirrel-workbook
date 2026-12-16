@@ -7,7 +7,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 final class PythonFeedbackRuntimeSpec extends FunSuite:
 
-  private given ExecutionContext = scala.concurrent.ExecutionContext.Implicits.global
+  private given ExecutionContext = ExecutionContext.Implicits.global
 
   private def mkReq(
     code: String = "print('x')",

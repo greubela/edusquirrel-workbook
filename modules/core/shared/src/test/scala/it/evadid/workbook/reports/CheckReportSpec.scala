@@ -14,13 +14,14 @@ import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTa
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.{InteractionHistory, InteractionState}
 import munit.FunSuite
+import java.time.{LocalDateTime, ZoneOffset}
 
 class CheckReportSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
   private val matching = MatchingInteraction("check-matching", None, Seq(id("a"), id("b"), id("c")).map(WorkbookContent.IdBasedContent.apply), Seq(id("x"), id("y")).map(WorkbookContent.IdBasedContent.apply), Some(Seq(0, 1, 0)))
   private val grader = matching.gradingElements.head.asInstanceOf[MatchingGrader]
   private def answer(rights: Option[Int]*) = MatchingInteractionState(rights)
-  private def at(minute: Int) = java.time.LocalDateTime.of(2026, 1, 1, 10, minute).toInstant(java.time.ZoneOffset.UTC)
+  private def at(minute: Int) = LocalDateTime.of(2026, 1, 1, 10, minute).toInstant(ZoneOffset.UTC)
 
   private def history(checks: (MatchingInteractionState, GradingStatus, Int)*): InteractionHistory[MatchingInteractionFormat.type] =
     checks.foldLeft(InteractionHistory.empty(MatchingInteractionFormat)) { case (current, (state, status, minute)) =>

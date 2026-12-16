@@ -17,10 +17,11 @@ import scala.concurrent.Future
 import upickle.default.ReadWriter
 
 import java.time.Instant
+import upickle.implicits.key
 
 enum CommandUsageMeasure derives ReadWriter {
-  @upickle.implicits.key("OccurrencesInCode") case OccurrencesInCode
-  @upickle.implicits.key("CallsDuringExecution") case CallsDuringExecution
+  @key("OccurrencesInCode") case OccurrencesInCode
+  @key("CallsDuringExecution") case CallsDuringExecution
 }
 
 /** One independently stored grading result for one command and one measure. */

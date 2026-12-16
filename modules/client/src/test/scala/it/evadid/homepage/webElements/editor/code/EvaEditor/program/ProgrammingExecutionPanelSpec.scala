@@ -33,6 +33,8 @@ import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import scala.concurrent.duration.FiniteDuration
 
 /** The program output tab over the whole chain: the exercise's feedback control runs the trace annotator, whose
   * worker of its own answers with the core analysis and a stand-in for Pyodide.
@@ -58,7 +60,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       def availableExecutionClients: Seq[ExecutionClient] = Nil
       def languageMapIdResolver = None
       def futureExecutionContext: ExecutionContext = queue
-      override def isolatedExecution(timeout: scala.concurrent.duration.FiniteDuration): Option[IsolatedExecution] = {
+      override def isolatedExecution(timeout: FiniteDuration): Option[IsolatedExecution] = {
         val worker = runWorkers(timeout.toMillis.toDouble)
         Some(IsolatedExecution(worker, () => worker.close()))
       }
@@ -243,7 +245,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
       "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
     val program = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
-    val second = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(program).orThrow(1).path
+    val second = ProgrammingStateConverter.mainEntries(program).orThrow(1).path
     val fixture = Fixture(program)
     val revealed = Var(Vector.empty[StructurePath])
     val panel = fixture.panel(reveal = Some(revealed.updater[StructurePath](_ :+ _)))
@@ -293,7 +295,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("drafts a forced commit leaves disable Run, which names where they are; meanwhile Run waits without a reason") {
     val fixture = Fixture(ProgrammingState.fromRaw("def main():\n    pass\nmain()\n", Python, KnownDependencies.libraries))
-    val main = it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries(
+    val main = ProgrammingStateConverter.mainEntries(
       ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()\n", Python)).orThrow.head.path
     val left = Var(Option(Seq(main)))
     val panel = fixture.panel(left = left.signal)

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.sorting.sortingReasonExercise
 
+import it.evadid.core.util.io.Serializer
 import it.evadid.workbook.interactions.sorting.sortingExercise.AssignmentResult
 import munit.FunSuite
 
@@ -33,8 +34,8 @@ class SortingReasonInteractionStateSpec extends FunSuite {
       lastSessionErrorCount = 3
     )
 
-    val roundTrip = it.evadid.core.util.io.Serializer.fromUpickleJson[SortingReasonInteractionState].deserialize(
-      it.evadid.core.util.io.Serializer.fromUpickleJson[SortingReasonInteractionState].serialize(state)
+    val roundTrip = Serializer.fromUpickleJson[SortingReasonInteractionState].deserialize(
+      Serializer.fromUpickleJson[SortingReasonInteractionState].serialize(state)
     )
     assertEquals(roundTrip, state)
   }

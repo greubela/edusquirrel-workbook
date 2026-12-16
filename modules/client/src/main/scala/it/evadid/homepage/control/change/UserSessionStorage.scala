@@ -6,7 +6,8 @@ import it.evadid.homepage.workbook.syncDestination.{LocalIndexedDbStorageSyncHan
 import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.SyncLogger
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Success, Try}
+import scala.util.control.NonFatal
 
 /** Browser persistence for the current session and credential-free profile preferences. */
 private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncLogger)(using ExecutionContext) {
@@ -20,7 +21,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
       case Some(user) => sessionCache.storeElementRaw(syncLogger, sessionStorageKey, JsonText.write(user))
       case None => sessionCache.removeKeyRaw(syncLogger, sessionStorageKey)
     }
-    stored.map(_ => ()).recover { case scala.util.control.NonFatal(error) =>
+    stored.map(_ => ()).recover { case NonFatal(error) =>
       logger.logExceptionWarn("Could not update cached login", error)
     }
   }
@@ -31,7 +32,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
       case Failure(error) =>
         logger.logExceptionWarn("Could not read cached login", error)
         Future.successful(None)
-      case Success(raw) => scala.util.Try(JsonText.read[AllUserInfo](raw)).map { info =>
+      case Success(raw) => Try(JsonText.read[AllUserInfo](raw)).map { info =>
         require(info != null && info.credentials != null, "The cached login has missing parts")
         requireComplete(info.user, info.config)
         info
@@ -52,10 +53,10 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
     "The login has missing parts")
 
   def loadSavedProfile(): Option[AllUserInfo] = {
-    val restored: scala.util.Try[Option[AllUserInfo]] = scala.util.Try(Option(org.scalajs.dom.window.localStorage.getItem(allUserInfoStorageKey)))
+    val restored: Try[Option[AllUserInfo]] = Try(Option(org.scalajs.dom.window.localStorage.getItem(allUserInfoStorageKey)))
       .flatMap {
         case None => Success(None)
-        case Some(raw) => scala.util.Try {
+        case Some(raw) => Try {
           val json = ujson.read(raw)
           require(json.obj.keySet.toSet == Set("user", "config"), "Saved credentials are not supported")
           val saved = JsonText.read[SavedUserPreferences](json)
@@ -63,8 +64,8 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
           Some(AllUserInfo(saved.user, UserCredentials(), saved.config))
         }
       }
-    restored.recover { case scala.util.control.NonFatal(error) =>
-      scala.util.Try(org.scalajs.dom.window.localStorage.removeItem(allUserInfoStorageKey))
+    restored.recover { case NonFatal(error) =>
+      Try(org.scalajs.dom.window.localStorage.removeItem(allUserInfoStorageKey))
       logger.logExceptionWarn("Discarded an invalid saved login; please sign in again.", error)
       None
     }.get
@@ -72,7 +73,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
 
 
   def clearSavedProfile(): Unit = {
-    scala.util.Try(LocalStorageSyncHandler.removeKey(allUserInfoStorageKey))
+    Try(LocalStorageSyncHandler.removeKey(allUserInfoStorageKey))
     ()
   }
 
@@ -85,7 +86,7 @@ private[change] final class UserSessionStorage(logger: Logger, syncLogger: SyncL
         LocalStorageSyncHandler.instance.storeElementRaw(syncLogger, allUserInfoStorageKey, serialized)
           .failed.foreach(error => logger.logExceptionWarn("Could not save user preferences", error))
       }
-    } catch case scala.util.control.NonFatal(error) =>
+    } catch case NonFatal(error) =>
       logger.logExceptionWarn("Could not update saved user preferences", error)
   }
 }

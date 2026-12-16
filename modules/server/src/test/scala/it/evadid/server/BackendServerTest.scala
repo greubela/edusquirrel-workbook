@@ -1,6 +1,6 @@
 package it.evadid.server
 
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo}
 import it.evadid.server.commands.BackendCommandHandler
 import it.evadid.server.http.HttpApi
 import it.evadid.util.logging.BasicLogger
@@ -8,6 +8,9 @@ import munit.FunSuite
 
 import java.net.InetAddress
 import java.time.Instant
+import it.evadid.distribution.commandTypes.{LLMCommands, SQLCommands}
+import scala.concurrent.ExecutionContext
+import it.evadid.distribution.formats.ExecutionClientResponse
 
 class BackendServerTest extends FunSuite {
   test("an empty command name fails the returned Future instead of throwing") {
@@ -15,7 +18,7 @@ class BackendServerTest extends FunSuite {
     commands.handleExecution(Instant.parse("2026-01-01T08:00:00Z"), ExecutionCommand("   ", ujson.Obj()), None,
       InetAddress.getLoopbackAddress, BasicLogger()).failed.map { error =>
       assert(error.getMessage.contains("must not be empty"), error.getMessage)
-    }(using scala.concurrent.ExecutionContext.global)
+    }(using ExecutionContext.global)
   }
 
   test("server failures use the response envelope understood by execution clients") {
@@ -23,16 +26,16 @@ class BackendServerTest extends FunSuite {
     val logger = BasicLogger()
     val command = ExecutionCommand("invalid", ujson.Obj())
     val response = HttpApi.fail(time, "Could not parse command", None, Some(command), logger)
-    val restored = upickle.default.read[it.evadid.distribution.formats.ExecutionClientResponse](upickle.default.write(response))
+    val restored = upickle.default.read[ExecutionClientResponse](upickle.default.write(response))
     assertEquals(restored.receivedExecutionCommand, Some(command))
     assertEquals(restored.timestamps.timestampReceived, time)
     assertEquals(restored.result.left.toOption.map(_.msg), Some("Could not parse command"))
-    assert(restored.parse[String](logger, command, time).isInstanceOf[it.evadid.distribution.command.ExecutionInfo.ExecutionFailure[?]])
+    assert(restored.parse[String](logger, command, time).isInstanceOf[ExecutionInfo.ExecutionFailure[?]])
   }
 
   test("request diagnostics remain bounded and omit values and keys for large or malformed payloads") {
-    val feedback = it.evadid.distribution.commandTypes.LLMCommands.feedbackLlmCommandFactory.name
-    val sync = it.evadid.distribution.commandTypes.SQLCommands.StoreToDbCommand.name
+    val feedback = LLMCommands.feedbackLlmCommandFactory.name
+    val sync = SQLCommands.StoreToDbCommand.name
     val commands = List(
       ExecutionCommand(feedback, ujson.Obj("prompt" -> "private source", "systemPrompt" -> "private rules", "private key" -> "private value")),
       ExecutionCommand(feedback, ujson.Str("private non-object payload")),

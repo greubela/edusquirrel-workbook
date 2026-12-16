@@ -14,7 +14,7 @@ import it.evadid.workbook.sync.{SyncConnection, UsageContext}
 
 import it.evadid.workbook.control.InteractionController
 
-import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.core.datastructures.chat.{MessengerModel, SenderRole}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.core.datastructures.language.control.LanguageMapIdResolver
@@ -66,7 +66,7 @@ class GptInteractionElementSpec extends FunSuite {
       assert(texts.contains(s"@assistant: text of ${hint.fullId}"), texts)
       assert(texts.contains("my answer"), texts)
       element.initScaffoldingIfEmpty(answers, MessengerModel.pFallbackStudent, resolver()).map { second =>
-        assertEquals(second, messages(answers, element).last.author.role == it.evadid.core.datastructures.chat.SenderRole.USER,
+        assertEquals(second, messages(answers, element).last.author.role == SenderRole.USER,
           "an existing chat is reported by its last author instead of being initialised again")
         assertEquals(messages(answers, element).map(_.text), texts)
       }

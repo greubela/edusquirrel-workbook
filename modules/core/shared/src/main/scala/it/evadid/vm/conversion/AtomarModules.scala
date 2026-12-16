@@ -2,7 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.javacode.{JavaComment, JavaImport, JavaPackage, JavaProgramParser}
-import it.evadid.vm.conversion.layer.{Program, SourceProgram, SourceSpan}
+import it.evadid.vm.conversion.layer.{Program, SourceProgram, SourceSpan, SourceText}
 import it.evadid.vm.conversion.project.{ModuleId, ModuleIdPathBased, ModuleIdUuidBased, TextBasedProgramModule}
 import it.evadid.vm.conversion.pythoncode.{PythonComment, PythonImport, PythonImportFrom, PythonProgramParser}
 
@@ -83,7 +83,7 @@ private[vm] object AtomarModules {
         ClassText(classes(index)._1, (if header.isEmpty then body.trim else s"$header\n\n${body.trim}") + "\n")
       }.toVector
       val global = Option.when(hasGlobalCode) {
-        val removed = it.evadid.vm.conversion.layer.SourceText.remove(text, ranges.map((start, end) => (start, end)))
+        val removed = SourceText.remove(text, ranges.map((start, end) => (start, end)))
         collapsed(removed).trim + "\n"
       }
       Split(texts, global)
@@ -94,7 +94,7 @@ private[vm] object AtomarModules {
     * without the blank lines they leave.
     */
   private def withoutHeaders(part: String, statements: Vector[Statement], from: Int): String =
-    collapsed(it.evadid.vm.conversion.layer.SourceText.remove(part, statements.collect {
+    collapsed(SourceText.remove(part, statements.collect {
       case Statement.Header(span, _) if span.start >= from && span.end <= from + part.length => (span.start - from, span.end - from)
     }))
 

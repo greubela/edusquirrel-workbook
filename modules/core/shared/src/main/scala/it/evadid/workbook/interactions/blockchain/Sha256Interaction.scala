@@ -7,12 +7,13 @@ import it.evadid.core.util.crypto.Sha256
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
+import upickle.implicits.key
 sealed trait Sha256Task derives ReadWriter
 
-@upickle.implicits.key("CompareSha256")
+@key("CompareSha256")
 case class CompareSha256() extends Sha256Task derives ReadWriter
 
-@upickle.implicits.key("FindSha256Prefix")
+@key("FindSha256Prefix")
 case class FindSha256Prefix(zeros: Int = 1) extends Sha256Task derives ReadWriter {
   require(zeros >= 1 && zeros <= 4, "Teaching challenges allow one to four leading hexadecimal zeros")
 }

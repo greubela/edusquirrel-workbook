@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec}
+import it.evadid.vm.conversion.snapexpression.{SnapControlFlow, SnapInputCodec, SnapMetaHeader}
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.*
 import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
 import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralExpression, NeutralListOperation, NeutralOperator, NeutralStatement}
@@ -38,7 +38,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     }))
     commands.zipWithIndex.map {
       case (declaration @ S.Declare(name, _, None, _), index) if SnapScopes.mayReadUnset(commands.drop(index + 1), SnapValueTypes.key(name)) =>
-        declaration.copy(initial = Some(E.Literal(it.evadid.vm.conversion.snapexpression.SnapMetaHeader.defaultLiteral(types.variable(name)))))
+        declaration.copy(initial = Some(E.Literal(SnapMetaHeader.defaultLiteral(types.variable(name)))))
       case (statement, _) => statement
     }
   }

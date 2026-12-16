@@ -11,7 +11,7 @@ import java.awt.Color
 import java.io.File
 import java.nio.file.Path
 import java.util.Date
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class Evacuation(initialState: EvaFloorMap, states: List[EvaFloorMap], steps: List[Int]) {
 
@@ -72,7 +72,7 @@ case class Evacuation(initialState: EvaFloorMap, states: List[EvaFloorMap], step
 
 object Evacuation {
 
-  implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   val defaultScenario: String = "default:AAAAAAUAAAADAAAADwEAAQEBAhADWAUSICJiICI=:DBIAAgEBcwEDAQEBdA=="
   val miniScenario: String = "default:AAAAAAYAAAAIAAAAMAEAAQECEREQERESEWIQERESEREQERFoEREQERFoEREQERESEREQERESEREgISEiERE=:DhgAAQEBAgEBAQIBAQECAQEBAhgAAgECAgIFAgYYAAJzBHQCcw=="

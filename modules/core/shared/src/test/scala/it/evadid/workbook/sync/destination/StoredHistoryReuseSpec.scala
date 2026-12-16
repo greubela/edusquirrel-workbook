@@ -7,15 +7,16 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference}
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.support.GatedHistoryStore
-import it.evadid.workbook.sync.{SyncContext, UpdateImportance, UsageContext}
+import it.evadid.workbook.sync.{EventSyncStrategy, SyncContext, UpdateImportance, UsageContext}
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 import upickle.default.writeJs
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryRequest}
 
 /** A saved history keeps its events through later changes, its answers are fingerprinted and converted once, and a
   * record is written in the current format from the first store on.
@@ -70,8 +71,8 @@ class StoredHistoryReuseSpec extends FunSuite {
     store.values.set(Map(SyncContext.serializer.serialize(key) -> saved))
     val handler = store.forHistory()
     def read(): Future[InteractionHistoryJson] = handler.readHistoryInformation(
-      it.evadid.core.datastructures.storage.remote.HistoryRequest(Seq(it.evadid.core.datastructures.storage.remote.HistoryQuery.AllKnown(Set(key))), Map.empty),
-      it.evadid.workbook.sync.EventSyncStrategy.SYNC_EVERYTHING).map(_.full(key))
+      HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map.empty),
+      EventSyncStrategy.SYNC_EVERYTHING).map(_.full(key))
     for {
       loaded <- read()
       _ <- handler.storeHistory(key, change(1))
@@ -104,7 +105,7 @@ class StoredHistoryReuseSpec extends FunSuite {
     val again = InteractionHistoryJson.deserialize(saved).typedAs(format).answerEvents
     assertEquals(again.size, answers)
     def converted(state: ProgrammingState) = state match {
-      case pseudo: it.evadid.workbook.interactions.programming.state.PseudoProgrammingState => pseudo.converted
+      case pseudo: PseudoProgrammingState => pseudo.converted
       case other => fail(s"a deployed answer is held unconverted, read $other")
     }
     assert(again.forall(event => first(event.eventId) == event.newState && (converted(first(event.eventId)) eq converted(event.newState))))

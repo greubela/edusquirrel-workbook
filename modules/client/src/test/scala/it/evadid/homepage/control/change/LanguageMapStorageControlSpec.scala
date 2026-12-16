@@ -16,6 +16,7 @@ import it.evadid.homepage.control.change.LanguageMapStorageControl.STARTUP_STRAT
 import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.concurrent.{ExecutionContext, Future}
+import com.raquo.airstream.ownership.ManualOwner
 
 /** Language maps load from the site's resource files into the page state, which the text signals then show. */
 class LanguageMapStorageControlSpec extends EditorDomSuite {
@@ -26,7 +27,7 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
   private def page(loggers: RecordingLoggers = RecordingLoggers()) =
     FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty), loggers.info)
   private def text(info: FullInfo, id: String): String =
-    info.signals.textSignal(LanguageMapContentId(id)).observe(using com.raquo.airstream.ownership.ManualOwner()).now()
+    info.signals.textSignal(LanguageMapContentId(id)).observe(using ManualOwner()).now()
 
   test("a full startup loads the default EVA maps and Snap translations, in every language they provide") {
     val info = page()

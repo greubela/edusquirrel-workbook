@@ -1,12 +1,13 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 
 import it.evadid.vm.modules.TurtleFunctionality
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
+import it.evadid.core.datastructures.vectorShapes.svg.{TurtleCommand, TurtlePathBuilder}
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import java.awt.Color
 
 /** The Java `Turtle` class that printed programs need on a plain JVM draws what the shared turtle
   * simulation, which grades and previews answers, draws for the same program.
@@ -34,11 +35,11 @@ class JavaTurtleLibrarySpec extends FunSuite {
     }
     segmentsOf(commands)
   }
-  private def segmentsOf(commands: List[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand[Double]]): Vector[Vector[Double]] =
+  private def segmentsOf(commands: List[TurtleCommand[Double]]): Vector[Vector[Double]] =
     commands.foldLeft((TurtlePathBuilder[Double](), Vector.empty[Vector[Double]])) { case ((builder, segments), command) =>
       val next = builder.handleCommand(command)
       val moved = (next.getX(), next.getY()) != (builder.getX(), builder.getY())
-      val kept = if command.isInstanceOf[it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.Clear.type] then Vector.empty else segments
+      val kept = if command.isInstanceOf[TurtleCommand.Clear.type] then Vector.empty else segments
       (next, if moved && builder.turtleState.penDown then kept :+ Vector(builder.getX(), builder.getY(), next.getX(), next.getY()) else kept)
     }._2
 
@@ -67,7 +68,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
     |    Turtle.speed(7);
     |  }
     |}
-    |""".stripMargin + it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.source
+    |""".stripMargin + JavaTurtleLibrary.source
 
   /** Every program's Java, by its Python source, compiled in one run. */
   private lazy val compiled = JavaTestRuntime.Batch(
@@ -96,9 +97,9 @@ class JavaTurtleLibrarySpec extends FunSuite {
   }
 
   test("the library declares exactly the Java names the printer calls") {
-    val source = it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.source
+    val source = JavaTurtleLibrary.source
     TurtleFunctionality.turtleClass.methods.foreach { method =>
-      val name = it.evadid.vm.conversion.dependencies.JavaTurtleLibrary.methodName(method)
+      val name = JavaTurtleLibrary.methodName(method)
       assert(source.contains(s"public static void $name("), name)
     }
     assert(!source.contains("public static void left(") && !source.contains("public static void goto("),
@@ -113,7 +114,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
         value.setAccessible(true)
         value.get(null)
       }
-      assertEquals(field("penColor"), new java.awt.Color(0x123456))
+      assertEquals(field("penColor"), new Color(0x123456))
       assertEquals(field("penWidth"), 4.0f)
       assertEquals(field("turtleVisible"), false)
       assertEquals(field("animationSpeed"), 7)
@@ -122,7 +123,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
       val reset = turtle.getDeclaredMethod("reset")
       reset.setAccessible(true)
       reset.invoke(null)
-      assertEquals(field("penColor"), java.awt.Color.BLACK)
+      assertEquals(field("penColor"), Color.BLACK)
       assertEquals(field("penWidth"), 1.0f)
       assertEquals(field("turtleVisible"), true)
       assertEquals(field("animationSpeed"), 3)

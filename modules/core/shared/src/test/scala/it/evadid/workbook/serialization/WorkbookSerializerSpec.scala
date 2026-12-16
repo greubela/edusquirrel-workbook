@@ -18,6 +18,7 @@ import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import munit.FunSuite
 import upickle.default.*
 import upickle.core.TraceVisitor.TraceException
+import it.evadid.distribution.command.SerializedException
 
 class WorkbookSerializerSpec extends FunSuite {
   private val workbook = Workbook(
@@ -138,7 +139,7 @@ class WorkbookSerializerSpec extends FunSuite {
     val root = workbook.toSerialized
       .withElementsAddedAs("sections", List(WorkbookElementReference("missing", Some("WorkbookSection"))))
       .withElementsAddedAs("serializedElements", List(TextInteraction("unrelated").toSerialized))
-    val error = intercept[it.evadid.distribution.command.SerializedException](WorkbookElementFactory.parse(root))
+    val error = intercept[SerializedException](WorkbookElementFactory.parse(root))
     assert(error.getMessage.contains("no progress"))
   }
 

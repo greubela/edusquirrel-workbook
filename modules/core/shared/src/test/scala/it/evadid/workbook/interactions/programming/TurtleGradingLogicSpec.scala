@@ -11,6 +11,7 @@ import TurtleGraphic.Movement
 import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
 import TurtleLineStatus.*
 import munit.FunSuite
+import it.evadid.workbook.abstractions.grading.GradingStatus
 
 class TurtleGradingLogicSpec extends FunSuite {
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
@@ -105,7 +106,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     // Target angles refer to the piece of their movement at the vertex.
     val halves = TurtleGraphicComparison(graphic(cmd("forward", 5), cmd("forward", 5), cmd("right", 90), cmd("forward", 10)),
       graphic(cmd("forward", 10), cmd("right", 90), cmd("forward", 10)))
-    assertEquals(halves.gradingStatus, it.evadid.workbook.abstractions.grading.GradingStatus.Correct)
+    assertEquals(halves.gradingStatus, GradingStatus.Correct)
     assertEquals(halves.difference.map(_.expectedIndex), List(Some(0), Some(0), Some(1)))
     assertEquals(halves.angles.map(a => (a.lineBefore, a.lineAfter)), List((1, 2)))
   }

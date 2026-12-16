@@ -7,7 +7,7 @@ import it.evadid.workbook.sync.SyncSuccess
 import upickle.default.*
 
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Success, Try}
 
 trait SyncDestinationHandlerBasic {
 
@@ -69,7 +69,7 @@ object SyncDestinationHandlerBasic {
     }
 
     def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R] =
-      scala.util.Try(basicHandler.updateElementRaw(syncLogger, key, update)).fold(Future.failed, identity)
+      Try(basicHandler.updateElementRaw(syncLogger, key, update)).fold(Future.failed, identity)
 
     def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = {
       basicHandler.readElementRaw(syncLogger, key).transform {

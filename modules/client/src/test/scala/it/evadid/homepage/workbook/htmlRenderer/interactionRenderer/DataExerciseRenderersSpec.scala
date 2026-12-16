@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
-import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.{ExerciseDataView, ProgrammingEditorConfig, ProgrammingExercise}
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
-import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.editor.code.{EditorDomSuite, EvaEditor}
 import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection.DomElementSingle
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
@@ -23,7 +23,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Promise}
+import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
 
 class DataExerciseRenderersSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -41,8 +42,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   private def java(main: String, methods: String = "") =
     ProgrammingState.fromRaw(s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}", Java)
 
-  private def numbers(values: Int*) = it.evadid.vm.simulation.data.ProgramArgument.NumberList(values)
-  private def number(value: Int) = it.evadid.vm.simulation.data.ProgramArgument.Number(value)
+  private def numbers(values: Int*) = ProgramArgument.NumberList(values)
+  private def number(value: Int) = ProgramArgument.Number(value)
   private val swapMethod = "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    int merke = liste.get(i);\n" +
     "    liste.set(i, liste.get(j));\n    liste.set(j, merke);\n  }"
   private val swapView = ExerciseDataView.NumberList("tausche", Seq(numbers(9, 3, 7, 1, 5), number(0), number(1)))
@@ -57,8 +58,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   test("the sudoku preview distinguishes givens, placed numbers and empty cells") {
     val state: Var[ProgrammingState] = Var(java("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
-    val sudoku = ExerciseDataView.Sudoku("setze", Seq(it.evadid.vm.simulation.data.ProgramArgument.NumberList(
-      it.evadid.vm.simulation.data.SudokuGrid.default.cells)))
+    val sudoku = ExerciseDataView.Sudoku("setze", Seq(ProgramArgument.NumberList(
+      SudokuGrid.default.cells)))
     val preview = new ProgramDataPreview(state, sudoku, text).getDomElement()
     val close = mount(preview)
     eventually(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
@@ -124,8 +125,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     load(sortExercise)
     val sortCard = HtmlSortListExerciseRenderer.sortStepsCard(fullInfo, sortExercise, Var(sortExercise.initProgram)).getDomElement()
     val turtleCard = HtmlProgrammingExerciseRenderer.turtleStepsCard(fullInfo, Var(ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python,
-      it.evadid.workbook.interactions.programming.ProgrammingExercise.defaultDependencies)).signal,
-      it.evadid.homepage.webElements.editor.code.EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
+      ProgrammingExercise.defaultDependencies)).signal,
+      EvaEditor.worker.LocalWorker.analyzer()).getDomElement()
     val close = mount(div(sortCard, turtleCard))
     (for {
       _ <- eventually(all(sortCard.ref, ".step-navigator__position") == Seq("0 / 1"), sortCard.ref.textContent)
@@ -149,10 +150,10 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("read-only inline projects load even when their Future completes before mounting") {
     val source = java("System.out.println(7);")
     val exercise = ProgrammingExercise("inline-read-only", source,
-      it.evadid.workbook.interactions.programming.ProgrammingEditorConfig.java.copy(readOnly = true))
+      ProgrammingEditorConfig.java.copy(readOnly = true))
     load(exercise)
     val view = HtmlProgrammingExerciseRenderer.renderAppElement(fullInfo, exercise).getDomElement()
-    val ready = scala.concurrent.Promise[Unit]()
+    val ready = Promise[Unit]()
     scala.scalajs.js.timers.setTimeout(20)(ready.success(()))
     ready.future.flatMap { _ =>
       val close = mount(view)

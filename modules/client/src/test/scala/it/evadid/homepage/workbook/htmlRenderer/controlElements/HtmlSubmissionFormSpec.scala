@@ -21,6 +21,7 @@ import org.scalajs.dom
 
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import scala.util.Try
 
 class HtmlSubmissionFormSpec extends UiDomSuite {
   private val online = AllUserInfo.createNewUser("Online Student", "online@example.org", UserConfig.defaults(isLocalAccount = false))
@@ -42,7 +43,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
-    scala.util.Try(body).fold(Future.failed, identity).andThen(_ => control.changeWorkbook(None))
+    Try(body).fold(Future.failed, identity).andThen(_ => control.changeWorkbook(None))
   }
 
   private def nameInput(root: dom.Element) = one(root, "input.login-name-input")

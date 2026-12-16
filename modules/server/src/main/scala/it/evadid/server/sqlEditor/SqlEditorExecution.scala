@@ -5,7 +5,7 @@ import it.evadid.server.ServerConfig
 import it.evadid.server.database.{Database, SqlStatements}
 import it.evadid.sql.DatabaseConfigWithCredentials
 
-import java.sql.{Connection, Statement, SQLException}
+import java.sql.{Connection, Statement, SQLException, DatabaseMetaData}
 import scala.annotation.tailrec
 import scala.util.{Try, Using}
 
@@ -75,7 +75,7 @@ object SqlEditorExecution {
     val names = SqlStatements.rows(metadata.getTables(catalog, null, "%", Array("TABLE", "VIEW")))(_.getString("TABLE_NAME")).sorted
     val columns = SqlStatements.rows(metadata.getColumns(catalog, null, "%", "%")) { rs =>
       (rs.getString("TABLE_NAME"), rs.getString("COLUMN_NAME"), rs.getString("TYPE_NAME"),
-        rs.getInt("NULLABLE") != java.sql.DatabaseMetaData.columnNoNulls)
+        rs.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls)
     }.groupBy(_._1)
     names.map { name =>
       val primaryKeys = SqlStatements.rows(metadata.getPrimaryKeys(catalog, null, name))(_.getString("COLUMN_NAME")).toSet

@@ -9,10 +9,11 @@ import it.evadid.util.logging.Logger
 import it.evadid.util.logging.derived.PrintToStdLogger
 import munit.FunSuite
 
-import java.time.Instant
+import java.time.{Duration, Instant}
 import scala.collection.mutable.ListBuffer
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.util.Success
+import it.evadid.core.util.io.Serializer
 
 private final case class LoggedOutput(content: String)
 
@@ -276,7 +277,7 @@ class EvaDataCacheSpec extends FunSuite {
       cache.loadAsFuture("a", before).flatMap { reused =>
         assertEquals(reused, "old")
         assertEquals(cache.requests.size, 1)
-        val next = cache.loadAsFuture("a", Instant.now().plus(java.time.Duration.ofDays(1)))
+        val next = cache.loadAsFuture("a", Instant.now().plus(Duration.ofDays(1)))
         assertEquals(cache.requests.size, 2)
         cache.requests.last._2.success("new")
         next.map(value => assertEquals(value, "new"))
@@ -385,7 +386,7 @@ class EvaDataCacheSpec extends FunSuite {
   }
 
   test("logging shows serialized values cut to the configured length, otherwise their type") {
-    val config = CacheLoggingConfig[String, LoggedOutput](serializerIn = Some(it.evadid.core.util.io.Serializer.rawStringIO), printMaxChars = 3)
+    val config = CacheLoggingConfig[String, LoggedOutput](serializerIn = Some(Serializer.rawStringIO), printMaxChars = 3)
     assertEquals(config.formatInput("abcdef"), "abc…")
     assertEquals(config.formatInput("ab"), "ab")
     assertEquals(config.formatOutput(LoggedOutput("secret")), "LoggedOutput")

@@ -10,16 +10,17 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
   PipelineStepInfo, SourceSpan, StructurePath}
 import it.evadid.vm.conversion.printing.EntryFunction
-import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter}
+import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter, SyntaxFailure}
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.conversion.views.ExternalUmlClasses
-import it.evadid.vm.conversion.writing.ProjectLayout
+import it.evadid.vm.conversion.writing.{ProjectLayout, WritingPattern}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
   SnapStateMetaInformation}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState}
 
 /** The public entry point of conversions: Layer 0 I/O, reading a program's modules to the shared tree, writing it back,
   * and read-only views of fixed layers. Reading is cached per program behind it; a program binds its library calls to its
@@ -99,7 +100,7 @@ object ProgrammingStateConverter {
     * from its plain text, an editor's drafts committed as a forced commit; another language is reached by
     * [[convertToLanguage]].
     */
-  def convert(convertible: it.evadid.workbook.interactions.programming.state.ConvertibleToProgrammingState, language: ProgrammingLanguage,
+  def convert(convertible: ConvertibleToProgrammingState, language: ProgrammingLanguage,
       dependencies: Set[BeDependency]): PipelineResult[ConvertedState] = ConvertibleReading.converting((convertible, language, dependencies))
 
   /** `state` with its module `module` converted to `language` (read alone with the state's dependencies, then written in
@@ -186,7 +187,7 @@ object ProgrammingStateConverter {
     * to shared built-ins, per line ([[IntrinsicLine]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
   def conversionAnalysis(state: ProgrammingState, targets: Seq[ProgrammingLanguage]): ConversionAnalysis = {
-    val text = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+    val text = ProgrammingState.readable(state) match {
       case value: ProgrammingStateTextBased => Some(value)
       case _ => None
     }
@@ -206,7 +207,7 @@ object ProgrammingStateConverter {
   /** The patterns writing a program in `language` may apply, in order, as its Writing layer: what the language cannot
     * hold as the shared tree has it, changed and reported ([[it.evadid.vm.conversion.writing.WritingPattern]]).
     */
-  def writingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = it.evadid.vm.conversion.writing.WritingPattern.of(language)
+  def writingPatterns(language: ProgrammingLanguage): Vector[LayerPatterns] = WritingPattern.of(language)
 
   /** One statement or value written in `language` (Java or Python), e.g. a block's or a flowchart node's label;
     * `withoutUnparsable` leaves unparsable source out.
@@ -241,7 +242,7 @@ object ProgrammingStateConverter {
     Pipelines.snapDocumentToBe(document -> meta).map(_.program)
 
   /** Snap XML as its lossless document model, or where the XML is broken. */
-  def snapDocument(xml: String): Either[it.evadid.vm.conversion.snapcode.SyntaxFailure, SnapScalaModel.Document] =
+  def snapDocument(xml: String): Either[SyntaxFailure, SnapScalaModel.Document] =
     SourceParsing.snap(xml).syntax
 
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.

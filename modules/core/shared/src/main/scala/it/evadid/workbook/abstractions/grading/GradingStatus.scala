@@ -2,6 +2,7 @@ package it.evadid.workbook.abstractions.grading
 
 import it.evadid.distribution.command.SerializedException
 import upickle.default.*
+import upickle.implicits.key
 
 sealed trait GradingStatus derives ReadWriter {
 
@@ -13,15 +14,15 @@ sealed trait GradingStatus derives ReadWriter {
 
 object GradingStatus {
 
-  @upickle.implicits.key("Correct")
+  @key("Correct")
   case object Correct extends GradingStatus {
     override def isCorrect: Boolean = true
   }
 
-  @upickle.implicits.key("PartiallyCorrect")
+  @key("PartiallyCorrect")
   case object PartiallyCorrect extends GradingStatus
 
-  @upickle.implicits.key("Incorrect")
+  @key("Incorrect")
   case object Incorrect extends GradingStatus
 
   object TestError {
@@ -29,18 +30,18 @@ object GradingStatus {
     def apply(error: Throwable): TestError = TestError(SerializedException.messageOf(error))
   }
 
-  @upickle.implicits.key("TestError")
+  @key("TestError")
   case class TestError(message: String) extends GradingStatus derives upickle.default.ReadWriter {
     override def isError: Boolean = true
     override def shouldRetryExecution: Boolean = true
   }
 
-  @upickle.implicits.key("NotFinished")
+  @key("NotFinished")
   case object NotFinished extends GradingStatus {
 
   }
 
-  @upickle.implicits.key("NotRequested")
+  @key("NotRequested")
   case object NotRequested extends GradingStatus {
 
     override def shouldRetryExecution: Boolean = true

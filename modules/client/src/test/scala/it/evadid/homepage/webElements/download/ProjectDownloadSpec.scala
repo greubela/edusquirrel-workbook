@@ -11,6 +11,11 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
 import org.scalajs.dom
 
 import scala.scalajs.js
+import it.evadid.core.datastructures.language.AppLanguage
+import java.time.{LocalDateTime, ZoneOffset}
+import java.nio.charset.StandardCharsets
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.core.util.{InfoUtil, LocalZone}
 
 class ProjectDownloadSpec extends EditorDomSuite {
   private final class Recorder extends ProjectDownload.Saver {
@@ -31,7 +36,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     (0 until count).foldLeft((u32(end + 16).toInt, Vector.empty[String])) { case ((at, listed), _) =>
       assertEquals(u32(at), 0x02014b50L, "central header")
       val nameLength = u16(at + 28)
-      val name = new String(bytes.slice(at + 46, at + 46 + nameLength), java.nio.charset.StandardCharsets.UTF_8)
+      val name = new String(bytes.slice(at + 46, at + 46 + nameLength), StandardCharsets.UTF_8)
       val local = u32(at + 42).toInt
       assertEquals((u32(local), (4 until 26).map(offset => bytes(local + offset)).toSeq),
         (0x04034b50L, (6 until 28).map(offset => bytes(at + offset)).toSeq), s"local header of $name")
@@ -41,7 +46,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
         f"time=${u16(at + 12)}%04x date=${u16(at + 14)}%04x crc=${u32(at + 16)}%08x sizes=${u32(at + 20)}/$size " +
         f"extra=${u16(at + 30)} comment=${u16(at + 32)} external=${u32(at + 38)}%x"
       (at + 46 + nameLength + u16(at + 30) + u16(at + 32),
-        listed :+ s"$header\n${new String(bytes.slice(start, start + size), java.nio.charset.StandardCharsets.UTF_8)}")
+        listed :+ s"$header\n${new String(bytes.slice(start, start + size), StandardCharsets.UTF_8)}")
     }._2.mkString(s"entries=$count bytes=${bytes.length}\n", "\n", "")
   }
 
@@ -53,9 +58,9 @@ class ProjectDownloadSpec extends EditorDomSuite {
     * change of the downloaded projects.
     */
   test("downloads keep their names, MIME types, entries and contents") {
-    val time = it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 27, 13, 5, 9))
-    val title = it.evadid.core.util.InfoUtil.downloadName("Turtle Quadrat", time)
-    val libraries = it.evadid.vm.conversion.dependencies.KnownDependencies.libraries
+    val time = LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))
+    val title = InfoUtil.downloadName("Turtle Quadrat", time)
+    val libraries = KnownDependencies.libraries
     val turtle = ProgrammingState.fromRaw(
       """package workbook;
         |import java.util.List;
@@ -80,22 +85,22 @@ class ProjectDownloadSpec extends EditorDomSuite {
         |}""".stripMargin, Java, libraries)
     val python = ProgrammingState.fromRaw("import turtle\n\nfor i in range(4):\n    turtle.forward(100)\n    turtle.left(90)\n", Python, libraries)
     val recorder = Recorder()
-    Seq(turtle -> Java, python -> Python, ProgrammingStateSnapStructured.mini -> SnapLanguage, python.toBeExpression -> it.evadid.core.datastructures.language.AppLanguage.EvaLanguage)
+    Seq(turtle -> Java, python -> Python, ProgrammingStateSnapStructured.mini -> SnapLanguage, python.toBeExpression -> AppLanguage.EvaLanguage)
       .foreach((state, language) => assert(ProjectDownload.download(state, language, title, recorder, () => time).isRight, language))
     val listing = recorder.calls.now().map { (name, mime, bytes) =>
-      s"== $name $mime\n" + (if mime == "application/zip" then zipEntries(bytes) else new String(bytes, java.nio.charset.StandardCharsets.UTF_8))
+      s"== $name $mime\n" + (if mime == "application/zip" then zipEntries(bytes) else new String(bytes, StandardCharsets.UTF_8))
     }.mkString("", "\n", "\n")
     if js.Dynamic.global.process.env.UPDATE_PROJECT_DOWNLOADS.asInstanceOf[js.UndefOr[String]].contains("1") then
       fs.writeFileSync(referenceFile, listing)
     assertEquals(listing, fs.readFileSync(referenceFile, "utf8").asInstanceOf[String])
   }
   private val program = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        System.out.println(Web.fetchText(\"https://example.org\"));\n    }\n}", Java,
-    Set(it.evadid.vm.conversion.dependencies.KnownDependencies.fetchText))
+    Set(KnownDependencies.fetchText))
 
   test("a Java program is saved as a BlueJ project folder named after the project") {
     val recorder = Recorder()
     val result = ProjectDownload.download(program, Java, "Tauschen üben", recorder,
-      () => java.time.LocalDateTime.of(2026, 11, 20, 8, 0).toInstant(java.time.ZoneOffset.UTC))
+      () => LocalDateTime.of(2026, 11, 20, 8, 0).toInstant(ZoneOffset.UTC))
     assertEquals(result, Right("Tauschen_ueben.zip"))
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Tauschen_ueben.zip", "application/zip")))
     ProgrammingStateConverter.readProject(recorder.calls.now().head._3, ProgrammingProjectFormat.BlueJ("Tauschen üben"))
@@ -115,7 +120,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     val recorder = Recorder()
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
     val close = mount(ProjectDownloadButton(state.signal, labels, Val(English), "brick-task", recorder,
-      () => it.evadid.core.util.LocalZone.instantOf(java.time.LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
+      () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
     val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {
       button.click()

@@ -4,6 +4,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 import it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.{BlockInputDefinition, BlockLike, BoolLiteral, ColorLiteral, Comment, Costume, CustomBlockCall, CustomBlockDefinition, Dispatch, InputValue, ListLiteral, Literal, NestedBlock, NestedScript, PrimitiveBlock, Project, Rgba, Scene, Script, Sound, Sprite, Stage, Variable}
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
+import scala.util.Try
 
 
 /** Maps the lossless Snap document ([[SnapScalaModel]]) to the program model Snap's frontend reads, without meta
@@ -307,10 +308,10 @@ private[vm] object TurtleStitchModelMapper {
     if (parts.length < 4) default
     else {
       val maybe = for {
-        r <- scala.util.Try(parts(0).toInt).toOption
-        g <- scala.util.Try(parts(1).toInt).toOption
-        b <- scala.util.Try(parts(2).toInt).toOption
-        a <- scala.util.Try(parts(3).toDouble).toOption
+        r <- Try(parts(0).toInt).toOption
+        g <- Try(parts(1).toInt).toOption
+        b <- Try(parts(2).toInt).toOption
+        a <- Try(parts(3).toDouble).toOption
       } yield Rgba(r, g, b, a)
       maybe.getOrElse(default)
     }
@@ -335,13 +336,13 @@ private[vm] object TurtleStitchModelMapper {
     attr(node, name).map(_.equalsIgnoreCase("true"))
 
   private def attrInt(node: Node, name: String): Option[Int] =
-    attr(node, name).flatMap(v => scala.util.Try(v.toInt).toOption)
+    attr(node, name).flatMap(v => Try(v.toInt).toOption)
 
   private def attrIntOpt(node: Option[Node], name: String): Option[Int] =
     node.flatMap(attrInt(_, name))
 
   private def attrDouble(node: Node, name: String): Option[Double] =
-    attr(node, name).flatMap(v => scala.util.Try(v.toDouble).toOption)
+    attr(node, name).flatMap(v => Try(v.toDouble).toOption)
 
   private def children(parent: Option[Node]): List[Node] =
     parent.toList.flatMap(children)

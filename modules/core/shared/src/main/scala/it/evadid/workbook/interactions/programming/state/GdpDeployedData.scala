@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.state
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.chat.ChatParticipant
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineVariable, BeDependency}
@@ -26,6 +26,12 @@ import it.evadid.vm.conversion.layer.StructurePath
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext
+import it.evadid.core.datastructures.user.{User, UserConfig}
+import it.evadid.workbook.sync.SyncContext
+import it.evadid.workbook.sync.model.InteractionHistoryJson
+import java.time.Instant
+import scala.collection.SeqMap
+import scala.util.Try
 
 /** Data written by the version deployed for the GdP course (branch `DEPLOYED_FOR_GDP_DO_NOT_CHANGE`, commit 9df5fe916):
   * the single exception to the persisted-data policy. Each reader here runs only after the current reader of its record
@@ -86,7 +92,7 @@ object GdpDeployedData {
   object DeployedAnswer {
     private enum SavedSource derives ReadWriter {
       @upickle.implicits.key("Text")
-      case Text(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage)
+      case Text(text: String, language: AppLanguage.ProgrammingLanguage)
       @upickle.implicits.key("Tree")
       case Tree(expression: BeExpression)
     }
@@ -118,7 +124,7 @@ object GdpDeployedData {
     * names it); `None` for any other JSON.
     */
   def programTrace(json: ujson.Value): Option[ProgramTrace] =
-    scala.util.Try(JsonText.read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
+    Try(JsonText.read[DeployedTrace](json)).toOption.map(trace => ProgramTrace(trace.entries, trace.omitted, None))
 
   /** `record`, which deployed feedback holds for its answer `answer` (as converted), with what that version did not
     * record: a run started at the program's start, the main method a plain Run starts at
@@ -139,22 +145,22 @@ object GdpDeployedData {
     * [[ChatParticipant.BasicPerson]] as JSON text inside a string; `None` for any other JSON.
     */
   def chatParticipant(json: ujson.Value): Option[ChatParticipant] =
-    json.strOpt.flatMap(text => scala.util.Try(JsonText.read[ChatParticipant.BasicPerson](text)).toOption)
+    json.strOpt.flatMap(text => Try(JsonText.read[ChatParticipant.BasicPerson](text)).toOption)
 
   /** A session file `json` the deployed version wrote, continued in the current definition of its workbook (`workbook`,
     * by its id; that version served the Monks workbook, `MonksWorkbook`): its histories (whose answers and runs this exception reads), user, configuration, open section and
     * durations. The deployed copy of the workbook's definition is not read: it defined exercises by the libraries and
     * test worlds of that version. `None` for any other file, or a workbook without a current definition.
     */
-  def session(json: String, workbook: String => Option[AllWorkbookInfo]): Option[SessionData] = scala.util.Try {
+  def session(json: String, workbook: String => Option[AllWorkbookInfo]): Option[SessionData] = Try {
     val saved = ujson.read(json)
     val info = saved("workbookInfo")
     workbook(info("loadedWorkbook")("rootId").str).map { current =>
       val section = info("config")("activeSection").objOpt.map(_("rootId").str)
-      SessionData(JsonText.read[java.time.Instant](saved("timestampStorage")),
-        JsonText.read[Map[it.evadid.workbook.sync.SyncContext, it.evadid.workbook.sync.model.InteractionHistoryJson]](saved("knownUsageData")),
-        JsonText.read[it.evadid.core.datastructures.user.User](saved("userInfo")),
-        JsonText.read[Option[it.evadid.core.datastructures.user.UserConfig]](saved("userConfig")),
+      SessionData(JsonText.read[Instant](saved("timestampStorage")),
+        JsonText.read[Map[SyncContext, InteractionHistoryJson]](saved("knownUsageData")),
+        JsonText.read[User](saved("userInfo")),
+        JsonText.read[Option[UserConfig]](saved("userConfig")),
         AllWorkbookInfo(current.loadedWorkbook, WorkbookConfig(section.flatMap(id => current.loadedWorkbook.sections.find(_.elementId == id))),
           JsonText.read[Map[String, Double]](info("estimatedDurations"))))
     }
@@ -238,7 +244,7 @@ object GdpDeployedData {
       case number: Double if number.isWhole && number.abs < 1e21 => BigDecimal(number).toBigInt.toString
       // Collections are functions too.
       case map: scala.collection.Map[?, ?] =>
-        collection(map, map.iterator.map((key, entry) => s"${apply(key)} -> ${apply(entry)}").toSeq, map.isInstanceOf[scala.collection.SeqMap[?, ?]])
+        collection(map, map.iterator.map((key, entry) => s"${apply(key)} -> ${apply(entry)}").toSeq, map.isInstanceOf[SeqMap[?, ?]])
       case set: scala.collection.Set[?] => collection(set, set.iterator.map(apply).toSeq, false)
       case iterable: Iterable[?] => collection(iterable, iterable.iterator.map(apply).toSeq, true)
       case product: Product if product.productArity == 0 => product.toString

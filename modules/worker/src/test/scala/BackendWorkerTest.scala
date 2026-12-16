@@ -1,6 +1,6 @@
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.worker.WebWorkerBackendServer
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
 import it.evadid.distribution.commandTypes.WorkerCommands.*
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Request, Response}
 import it.evadid.core.datastructures.state.State
@@ -9,6 +9,8 @@ import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import munit.FunSuite
 import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future}
+import it.evadid.distribution.formats.WorkerExecutionProtocol
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 class BackendWorkerTest extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -30,7 +32,7 @@ class BackendWorkerTest extends FunSuite {
   test("Snap XML parsing preserves nested elements, Unicode and attributes") {
     val xml = "<project><block s=\"外\"><block s=\"inner\"/></block></project>"
     send("xml", parseSnapXml.name, writeJs(ParseSnapXmlRequest(xml, "block"))).map { reply =>
-      val result = success[List[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Element]](reply)
+      val result = success[List[SnapScalaModel.Element]](reply)
       assertEquals(result.map(_.attribute("s").getOrElse("")), List("外", "inner"))
     }
   }
@@ -81,7 +83,7 @@ class BackendWorkerTest extends FunSuite {
     }.map(reply => assert(reply.response.result.isLeft))
   }
   test("every failure of a command is answered as a serialized error of its request") {
-    val command = it.evadid.distribution.command.ExecutionCommandFactory[String, String]("test.failing")
+    val command = ExecutionCommandFactory[String, String]("test.failing")
     val executor = command.toReportingLocalExecutionClient((input, _, _) =>
       if input == "throws" then throw IllegalStateException("thrown") else Future.failed(IllegalStateException("failed")))
     def failure(id: String, input: String) =
@@ -107,7 +109,7 @@ class BackendWorkerTest extends FunSuite {
 
 
   test("updates a command reports are posted as progress of its request before the response") {
-    val command = it.evadid.distribution.command.ExecutionCommandFactory[String, String]("test.progress")
+    val command = ExecutionCommandFactory[String, String]("test.progress")
     val executor = command.toReportingLocalExecutionClient((input, _, progress) => {
       progress.send(s"$input started")
       Future.successful(s"$input done")
@@ -115,8 +117,8 @@ class BackendWorkerTest extends FunSuite {
     val posted = State(Vector.empty[String])
     WebWorkerBackendServer.handleMessage(write(Request("p", ExecutionCommand(command.name, ujson.Str("job")))), executor,
       message => posted.update(_ :+ message)).map { raw =>
-      assertEquals(posted.now().map(read[it.evadid.distribution.formats.WorkerExecutionProtocol.Reply](_)),
-        Vector(it.evadid.distribution.formats.WorkerExecutionProtocol.Progress("p", ujson.Str("job started"))))
+      assertEquals(posted.now().map(read[WorkerExecutionProtocol.Reply](_)),
+        Vector(WorkerExecutionProtocol.Progress("p", ujson.Str("job started"))))
       assertEquals(success[String](read[Response](raw)), "job done")
     }
   }

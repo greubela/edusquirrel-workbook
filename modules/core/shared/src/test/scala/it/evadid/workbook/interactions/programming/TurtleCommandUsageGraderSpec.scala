@@ -21,6 +21,8 @@ import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 import upickle.default.*
 import munit.FunSuite
+import it.evadid.workbook.abstractions.StateReference
+import it.evadid.workbook.abstractions.grading.GradingRecord
 
 class TurtleCommandUsageGraderSpec extends FunSuite {
   private def grader(command: String, maximum: Int, measure: CommandUsageMeasure): TurtleCommandUsageGrader =
@@ -163,9 +165,9 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     assertEquals(read[ProgrammingTestGrader](write(g)), g)
     assertEquals(readBinary[ProgrammingTestGrader](writeBinary(g)), g)
     unforced(g, loop).map { result =>
-      val record = result.record(it.evadid.workbook.abstractions.StateReference("program"))
-      assertEquals(read[it.evadid.workbook.abstractions.grading.GradingRecord[AdditionalProgrammingTestInfo]](write(record)), record)
-      assertEquals(readBinary[it.evadid.workbook.abstractions.grading.GradingRecord[AdditionalProgrammingTestInfo]](writeBinary(record)), record)
+      val record = result.record(StateReference("program"))
+      assertEquals(read[GradingRecord[AdditionalProgrammingTestInfo]](write(record)), record)
+      assertEquals(readBinary[GradingRecord[AdditionalProgrammingTestInfo]](writeBinary(record)), record)
     }
   }
 

@@ -12,6 +12,8 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{AnswerChangedEvent, EventId}
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import java.time.{LocalDateTime, ZoneOffset}
+import java.util.UUID
 
 class BufferedSyncDestinationHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -20,10 +22,10 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
   private def saved(value: String): InteractionHistoryJson = {
     val format = InteractionFormat.TextInteractionFormat
     val history = InteractionHistory.empty(format)
-      .addEvent(AnswerChangedEvent[format.type](value, java.time.LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC), UpdateImportance.MAJOR, eventId(value)))
+      .addEvent(AnswerChangedEvent[format.type](value, LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC), UpdateImportance.MAJOR, eventId(value)))
     InteractionHistoryJson.fromHistory(format, history)
   }
-  private def eventId(value: String): EventId = EventId(new java.util.UUID(0L, value.hashCode.toLong).toString)
+  private def eventId(value: String): EventId = EventId(new UUID(0L, value.hashCode.toLong).toString)
   private def merged(values: String*): InteractionHistoryJson = values.map(saved).reduce(_.merge(_))
   /** Lists `keys` through `handler`. */
   private def read(handler: SyncDestinationHistoryHandler, keys: SyncContext*): Future[HistoryInformation] =
@@ -275,7 +277,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val buffered = destination.toBuffered
     val format = InteractionFormat.TextInteractionFormat
     val conflicting = InteractionHistoryJson.fromHistory(format, InteractionHistory.empty(format).addEvent(AnswerChangedEvent[format.type](
-      "changed", java.time.LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(java.time.ZoneOffset.UTC), UpdateImportance.MAJOR, eventId("first"))))
+      "changed", LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC), UpdateImportance.MAJOR, eventId("first"))))
     val other = context.toSyncContext("other")
     val first = buffered.storeHistory(key, saved("first"))
     val second = buffered.storeHistories(Map(key -> conflicting, other -> saved("other")), Map.empty)

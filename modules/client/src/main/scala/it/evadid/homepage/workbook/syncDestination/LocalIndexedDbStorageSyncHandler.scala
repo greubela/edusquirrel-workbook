@@ -10,6 +10,7 @@ import org.scalajs.dom.{IDBDatabase, IDBObjectStore, IDBTransaction, IDBTransact
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
 import scala.util.Try
+import scala.util.control.NonFatal
 
 /** An object store of the browser's IndexedDB. */
 final case class IndexedDbLocation(dbName: String, storeName: String, dbVersion: Int)
@@ -51,7 +52,7 @@ case class LocalIndexedDbStorageSyncHandler(definition: IndexedDbLocation) exten
           None
         }, (_, value) => Some(value))
         val (value, outcome) = try update(previous)
-        catch case scala.util.control.NonFatal(error) =>
+        catch case NonFatal(error) =>
           transaction.abort()
           throw error
         store.put(record(key, value))

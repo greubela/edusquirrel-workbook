@@ -1,5 +1,6 @@
 package it.evadid.core.util
 
+import java.util.regex.Matcher
 import scala.annotation.tailrec
 import scala.util.matching.Regex
 
@@ -146,7 +147,7 @@ final class MarkdownToHtml {
   }
 
   private def renderEmphasis(source: String): String = {
-    def literalReplacement(value: String): String = java.util.regex.Matcher.quoteReplacement(value)
+    def literalReplacement(value: String): String = Matcher.quoteReplacement(value)
     val withStrongEmphasis = strongEmRegex.replaceAllIn(source, m => literalReplacement(s"<strong><em>${m.group(2)}</em></strong>"))
     val withStrong = strongRegex.replaceAllIn(withStrongEmphasis, m => literalReplacement(s"<strong>${m.group(2)}</strong>"))
     val withStarEm = emAsteriskRegex.replaceAllIn(withStrong, m => literalReplacement(s"<em>${m.group(1)}</em>"))

@@ -3,6 +3,7 @@ package it.evadid.workbook.interactions.evacuation
 import it.evadid.workbook.interactions.evacuation.*
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import munit.FunSuite
+import scala.util.Try
 import upickle.default.*
 
 class EvacuationFloorPlanSpec extends FunSuite {
@@ -35,7 +36,7 @@ class EvacuationFloorPlanSpec extends FunSuite {
     assert(interaction.isPassed(floor))
     val bad = writeJs(floor)
     bad("people") = ujson.Arr(1)
-    assert(scala.util.Try(read[EvacuationFloorPlan](bad)).isFailure)
+    assert(Try(read[EvacuationFloorPlan](bad)).isFailure)
     for (serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
       assertEquals(serializer.deserialize(serializer.serialize(interaction)), interaction)
   }

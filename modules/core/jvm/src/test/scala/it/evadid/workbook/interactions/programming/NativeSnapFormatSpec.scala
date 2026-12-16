@@ -7,13 +7,16 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.*
 import it.evadid.workbook.interactions.programming.state.*
-import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
+import it.evadid.workbook.interactions.programming.state.snap.{SnapGeneratedImages, SnapScalaModel}
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.*
 import java.nio.charset.StandardCharsets
-import java.nio.file.Files
+import java.nio.file.{Files, Path}
 import munit.FunSuite
 import upickle.default.{read, write}
+import it.evadid.vm.code.errors.ProgrammingConversionException
+import scala.jdk.CollectionConverters
+import scala.util.Try
 
 /** Projects saved by the bundled TurtleStitch editor read losslessly into the typed Snap model, every
   * attribute of a closed vocabulary has its typed value, and what our writer produces means the same
@@ -21,9 +24,9 @@ import upickle.default.{read, write}
   */
 class NativeSnapFormatSpec extends FunSuite {
   /** XML files of a directory by file name, each read once and parsed once for the whole suite. */
-  private def projects(directory: java.nio.file.Path): Map[String, (String, ProgrammingStateSnapStructured)] = {
+  private def projects(directory: Path): Map[String, (String, ProgrammingStateSnapStructured)] = {
     val files = Files.list(directory)
-    val names = try scala.jdk.CollectionConverters.IteratorHasAsScala(files.iterator()).asScala
+    val names = try CollectionConverters.IteratorHasAsScala(files.iterator()).asScala
       .map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector finally files.close()
     names.map { name =>
       val xml = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
@@ -46,7 +49,7 @@ class NativeSnapFormatSpec extends FunSuite {
       assertEquals(document.toXml, xml, s"$name: the model writes back exactly what was saved")
       assertEquals(read[Document](write(document)), document, name)
       assertEquals(read[ProgrammingStateSnapStructured](write(state)).model.toXml,
-        it.evadid.workbook.interactions.programming.state.snap.SnapGeneratedImages.remove(xml), name)
+        SnapGeneratedImages.remove(xml), name)
       assert(document.project.exists(_.scenes.nonEmpty), name)
       if savedNatively then assert(document.project.exists(_.app.exists(_.startsWith("Snap!"))), s"$name: saved by the bundled editor")
     }
@@ -104,11 +107,11 @@ class NativeSnapFormatSpec extends FunSuite {
 
   test("published projects mean the same program before and after the native editor saved them") {
     published.foreach { case (name, (_, original)) =>
-      val before = scala.util.Try(python(original)).toEither
-      val after = scala.util.Try(python(nativeState(name))).toEither
+      val before = Try(python(original)).toEither
+      val after = Try(python(nativeState(name))).toEither
       before match {
         case Right(source) => assertEquals(after, Right(source), name)
-        case Left(error: it.evadid.vm.code.errors.ProgrammingConversionException) =>
+        case Left(error: ProgrammingConversionException) =>
           assert(error.getMessage.contains("Unsupported Snap blocks"), error.getMessage)
           assertEquals(after.left.map(_.getMessage), Left(error.getMessage), name)
         case Left(error) => throw error

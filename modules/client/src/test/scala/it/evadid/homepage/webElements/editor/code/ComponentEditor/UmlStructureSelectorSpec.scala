@@ -1,9 +1,9 @@
 package it.evadid.homepage.webElements.editor.code.ComponentEditor
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{KnownDependencies}
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import com.raquo.airstream.ownership.ManualOwner
@@ -13,6 +13,7 @@ import it.evadid.core.datastructures.uml.*
 import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 import it.evadid.vm.conversion.layer.StructurePath
 import org.scalajs.dom
+import it.evadid.vm.analysis.ProgramAnalysis
 
 class UmlStructureSelectorSpec extends EditorDomSuite {
   private val labels = UmlStructureSelector.OriginLabels(id => Val(Map("classdiagram-libraryclass" -> "library", "classdiagram-libraryclasshint" -> "view only",
@@ -59,8 +60,8 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
 
   test("the generated Turtle library is a read-only box, and so is an edited copy, which is that library") {
     // As in a downloaded project, which adds the library's class after the program.
-    val source = ProgrammingState.fromRaw("forward(10)", it.evadid.core.datastructures.language.AppLanguage.Python).toJavaCode + "\n\n" +
-      it.evadid.vm.conversion.dependencies.KnownDependencies.turtle.definition(it.evadid.core.datastructures.language.AppLanguage.Java).get
+    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" +
+      KnownDependencies.turtle.definition(AppLanguage.Java).get
     assert(source.contains("class Turtle {"), source)
     val program = Var(ProgrammingStateTextBased.fromRaw(source, Java))
     val selection = Var(Option.empty[UmlEntityKey])
@@ -92,7 +93,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
   test("library boxes and the analysis's unknown boxes are told apart; the unknown ones stay while pending") {
     val program = ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] a) { System.out.println(1); System.out2.println(2); Helper.run(4); } }",
       Java, Set(KnownDependencies.system))
-    val analysis = it.evadid.vm.analysis.ProgramAnalysis.of(program)
+    val analysis = ProgramAnalysis.of(program)
     val diagram = ProgrammingStateConverter.umlDiagram(program).including(ProgrammingStateConverter.libraryUmlDiagram(AppLanguage.Java, program.availableDependencies))
     val unknown = Var(UmlStructureSelector.Unknown(ProgrammingStateConverter.unknownUmlDiagram(analysis.unknownDependency.get), pending = false))
     val selection = Var(Option.empty[UmlEntityKey])

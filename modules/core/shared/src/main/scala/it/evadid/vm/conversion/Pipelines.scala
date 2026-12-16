@@ -20,6 +20,7 @@ import it.evadid.vm.conversion.pythoncode.PythonFrontend
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapProgram}
 import it.evadid.vm.conversion.views.{CodeCompletion, JavaUmlClasses, JavaUmlDiagram, LayoutFreeProgram, MemberAccess, MemberCompletion, PythonUmlClasses, PythonUmlDiagram}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingStateTextBased}
+import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 
 /** Module 7: the routes, assembled in one place from the language frontends' layer steps
   * ([[it.evadid.vm.conversion.layer.LanguageFrontend]]) and the language-independent steps after them. The layers'
@@ -275,7 +276,7 @@ private[conversion] object Pipelines {
       // A call that nothing defines is kept as written; converting keeps it, but no language can run it. Unsupported or
       // unreadable code, which converting refuses with its own reason, may be what defines it.
       val incomplete = program.program.subtree.exists {
-        case _: it.evadid.vm.code.errors.BeExpressionUnsupported | _: it.evadid.vm.code.errors.BeExpressionUnparsable => true
+        case _: BeExpressionUnsupported | _: BeExpressionUnparsable => true
         case _ => false
       }
       StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, read.dependencies), Vector.empty,

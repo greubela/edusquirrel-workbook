@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.state.async.{AsyncData, AsyncDataState, Asy
 import it.evadid.core.datastructures.storage.EvaDataCacheBase.*
 import it.evadid.core.datastructures.storage.CacheElementStatus.*
 import it.evadid.distribution.command.SerializedException
-import it.evadid.util.logging.Logger
+import it.evadid.util.logging.{Logger, LoggingLevel}
 
 import java.time.Instant
 import scala.collection.mutable
@@ -35,7 +35,7 @@ abstract class EvaDataCacheBase[I, O] private[storage] (
   assert(capacity.forall(_ > 0), "capacity must be positive")
   // The cache summary accompanies warnings and errors; frequent info messages stay short.
   private[storage] lazy val cacheLogger: Logger = Logger.deriveFrom(baseLogger, (msg, level) =>
-    if level == it.evadid.util.logging.LoggingLevel.INFO then msg else appendCacheInfoToMsg(msg))
+    if level == LoggingLevel.INFO then msg else appendCacheInfoToMsg(msg))
 
   // actual cache, in the order inputs were first requested
 

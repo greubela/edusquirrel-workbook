@@ -4,6 +4,7 @@ import it.evadid.core.util.InfoUtil
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.{Instant, LocalDateTime}
+import java.util.Arrays
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
@@ -36,7 +37,7 @@ object ZipArchive {
 
   private def decodeName(bytes: Array[Byte]): String = {
     val text = new String(bytes, UTF_8)
-    check(java.util.Arrays.equals(text.getBytes(UTF_8), bytes), "A ZIP path is not valid UTF-8.")
+    check(Arrays.equals(text.getBytes(UTF_8), bytes), "A ZIP path is not valid UTF-8.")
     text
   }
 
@@ -103,7 +104,7 @@ object ZipArchive {
         val localNameLength = u16(local + 26)
         val data = local + 30 + localNameLength + u16(local + 28)
         check(data.toLong + compressedSize <= centralStart, s"ZIP data overlaps the directory: $name", Some(name))
-        check(java.util.Arrays.equals(nameBytes, bytes.slice(local + 30, local + 30 + localNameLength)), s"ZIP file names disagree for $name", Some(name))
+        check(Arrays.equals(nameBytes, bytes.slice(local + 30, local + 30 + localNameLength)), s"ZIP file names disagree for $name", Some(name))
         read(next, remaining - 1, total + size, paths + name,
           if directory then found else found :+ Entry(path, method, checksum, size.toInt, bytes.slice(data, data + compressedSize)))
       }

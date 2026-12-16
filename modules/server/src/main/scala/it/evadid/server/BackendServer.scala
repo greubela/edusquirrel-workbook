@@ -7,7 +7,7 @@ import it.evadid.server.http.HttpApi
 import it.evadid.sql.{DatabaseConfigWithCredentials, DatabaseHistoryFormat}
 import play.api.mvc.*
 import play.api.routing.Router
-import play.api.{BuiltInComponents, NoHttpFiltersComponents}
+import play.api.{BuiltInComponents, Configuration, NoHttpFiltersComponents}
 import play.core.server.{NettyServerComponents, Server, ServerConfig as PlayServerConfig}
 
 import java.sql.SQLException
@@ -26,7 +26,7 @@ object BackendServer {
   private[server] def createServer(config: PlayServerConfig)(routes: (DefaultActionBuilder, PlayBodyParsers) => PartialFunction[RequestHeader, Handler]): Server =
     new NettyServerComponents with BuiltInComponents with NoHttpFiltersComponents {
       override lazy val serverConfig: PlayServerConfig = config
-      override lazy val configuration: play.api.Configuration = config.configuration
+      override lazy val configuration: Configuration = config.configuration
 
       override def router: Router = Router.from(routes(defaultActionBuilder, playBodyParsers))
     }.server

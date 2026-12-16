@@ -5,14 +5,18 @@ import it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
 import it.evadid.workbook.serialization.SerializedWorkbook
+import it.evadid.core.datastructures.state.State
+import upickle.default.ReadWriter
+import scala.reflect.ClassTag
+import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 
 object WorkbookElement {
-  given upickle.default.ReadWriter[WorkbookElement] =
+  given ReadWriter[WorkbookElement] =
     upickle.default.readwriter[SerializedWorkbook].bimap(SerializedWorkbook.fromElement, _.toElement)
 
-  private[workbook] def subtypeCodec[T <: WorkbookElement: scala.reflect.ClassTag]: upickle.default.ReadWriter[T] =
+  private[workbook] def subtypeCodec[T <: WorkbookElement: ClassTag]: ReadWriter[T] =
     upickle.default.readwriter[WorkbookElement].bimap(element => element,
-      element => summon[scala.reflect.ClassTag[T]].unapply(element)
+      element => summon[ClassTag[T]].unapply(element)
         .getOrElse(throw new IllegalArgumentException(s"Unexpected workbook element: ${element.getClass.getSimpleName}")))
 }
 
@@ -55,7 +59,7 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   override lazy val allInteractionsInThisInstance: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
     List(this) ++ childrenOfThisElement.collect { case x: WorkbookInteractionElement[? <: InteractionFormat] => x }.flatMap(_.allInteractionsInThisInstance)
-  lazy val isDisabledState: it.evadid.core.datastructures.state.State[Boolean] = it.evadid.core.datastructures.state.State(false)
+  lazy val isDisabledState: State[Boolean] = State(false)
   /** Names this interaction's history within its sync context. */
   def keyForSerialization: String = elementId + "_history"
 
@@ -76,12 +80,12 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
   val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
   val scaffoldingElement: Option[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = None
   /** The annotations this interaction can generate for its answers, at most one per format. */
-  val annotationElements: Seq[it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
+  val annotationElements: Seq[WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
 
 }
 
 object WorkbookInteractionElement {
-  given [F <: InteractionFormat](using value: ValueOf[F]): upickle.default.ReadWriter[WorkbookInteractionElement[F]] =
+  given [F <: InteractionFormat](using value: ValueOf[F]): ReadWriter[WorkbookInteractionElement[F]] =
     upickle.default.readwriter[WorkbookElement].bimap(element => element, {
       case element: WorkbookInteractionElement[?] if element.interactionFormat == value.value =>
         element.asInstanceOf[WorkbookInteractionElement[F]]
@@ -90,8 +94,8 @@ object WorkbookInteractionElement {
 }
 
 object WorkbookDisplayElement {
-  given upickle.default.ReadWriter[WorkbookDisplayElement] = WorkbookElement.subtypeCodec
+  given ReadWriter[WorkbookDisplayElement] = WorkbookElement.subtypeCodec
 }
 object WorkbookStructureElement {
-  given [T <: WorkbookElement]: upickle.default.ReadWriter[WorkbookStructureElement[T]] = WorkbookElement.subtypeCodec
+  given [T <: WorkbookElement]: ReadWriter[WorkbookStructureElement[T]] = WorkbookElement.subtypeCodec
 }

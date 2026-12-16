@@ -5,6 +5,7 @@ import munit.FunSuite
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
+import it.evadid.distribution.command.SerializedException
 
 class ParsingContextSpec extends FunSuite {
   test("typed history failures identify the entity, trimmed input, and underlying reason") {
@@ -19,7 +20,7 @@ class ParsingContextSpec extends FunSuite {
   test("serialization failures identify the object type and preserve the encoder cause") {
     val failure = IllegalArgumentException("invalid writer")
     val codec = readwriter[String].bimap[Int](_ => throw failure, _.toInt)
-    val error = intercept[it.evadid.distribution.command.SerializedException] {
+    val error = intercept[SerializedException] {
       Serializer.fromUpickleJson(using codec).serialize(123)
     }
     assert(error.msg.contains("Error serializing"))

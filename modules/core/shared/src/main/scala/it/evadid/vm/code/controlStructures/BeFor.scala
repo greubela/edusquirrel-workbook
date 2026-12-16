@@ -12,6 +12,7 @@ import it.evadid.vm.types.BeScope.InSequenceScope
 import upickle.ReadWriter
 
 import upickle.default.*
+import upickle.implicits.key
 
 /**
  * Inclusive counting loop from `start` to `end` in steps of one. `direction` says which way it counts:
@@ -59,8 +60,8 @@ case class BeFor(
 
 object BeFor {
   enum Direction derives ReadWriter {
-    @upickle.implicits.key("Either") case Either
-    @upickle.implicits.key("Up") case Up
-    @upickle.implicits.key("Down") case Down
+    @key("Either") case Either
+    @key("Up") case Up
+    @key("Down") case Down
   }
 }

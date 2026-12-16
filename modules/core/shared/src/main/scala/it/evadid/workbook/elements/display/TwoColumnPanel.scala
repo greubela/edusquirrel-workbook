@@ -4,6 +4,7 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
+import upickle.default.ReadWriter
 
 /** Two independently renderable workbook elements displayed side by side. */
 case class TwoColumnPanel(override val elementId: String, left: WorkbookElement, right: WorkbookElement) extends WorkbookDisplayElement {
@@ -12,7 +13,7 @@ case class TwoColumnPanel(override val elementId: String, left: WorkbookElement,
 }
 
 object TwoColumnPanel {
-  given upickle.default.ReadWriter[TwoColumnPanel] = WorkbookElement.subtypeCodec
+  given ReadWriter[TwoColumnPanel] = WorkbookElement.subtypeCodec
 
   val factory: WorkbookElementFactory[TwoColumnPanel] = new WorkbookElementFactory[TwoColumnPanel] {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "left", "right")

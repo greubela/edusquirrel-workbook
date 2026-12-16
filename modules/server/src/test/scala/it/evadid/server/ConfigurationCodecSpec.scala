@@ -1,8 +1,10 @@
 package it.evadid.server
 
-import it.evadid.sql.BackendDatabase
+import it.evadid.server.account.SignedTokens
+import it.evadid.sql.{BackendDatabase, DatabaseConnection}
 import it.evadid.sql.{DatabaseConfiguration, DatabaseConfigWithCredentials}
 import munit.FunSuite
+import scala.util.Try
 import upickle.default.*
 
 class ConfigurationCodecSpec extends FunSuite {
@@ -11,7 +13,7 @@ class ConfigurationCodecSpec extends FunSuite {
     for (decoded <- List(read[DatabaseConfiguration](write(value)), readBinary[DatabaseConfiguration](writeBinary(value)))) {
       assertEquals(decoded, value)
       decoded match {
-        case connection: it.evadid.sql.DatabaseConnection => assertEquals(connection.jdbcUrl, "jdbc:mysql://localhost:3306/fixture")
+        case connection: DatabaseConnection => assertEquals(connection.jdbcUrl, "jdbc:mysql://localhost:3306/fixture")
         case _ => fail("Expected a physical database connection")
       }
     }
@@ -24,7 +26,7 @@ class ConfigurationCodecSpec extends FunSuite {
     assertEquals(read[FetchHistoryInformationRequest](json).databaseConfig, BackendDatabase)
     val unsupported = ujson.read("""{"databaseOp":"db_332371_12","dbFormatOp":"mysql","hostOp":"herrgreubel.lima-db.de","portOp":"3306"}""")
     json("databaseConfig") = unsupported
-    assert(scala.util.Try(read[FetchHistoryInformationRequest](json)).isFailure)
+    assert(Try(read[FetchHistoryInformationRequest](json)).isFailure)
   }
 
   test("backend database references resolve the receiving server's environment without exposing its address") {
@@ -68,7 +70,7 @@ class ConfigurationCodecSpec extends FunSuite {
   test("the server refuses to start without a token signing secret") {
     val error = intercept[IllegalStateException](ServerConfig.from(Map.empty[String, String].get))
     assert(error.getMessage.contains("SERVER_SECRET"))
-    intercept[IllegalArgumentException](it.evadid.server.account.SignedTokens("  "))
+    intercept[IllegalArgumentException](SignedTokens("  "))
   }
 
   test("the backend database is assembled from all SQL settings and never printed with its password") {

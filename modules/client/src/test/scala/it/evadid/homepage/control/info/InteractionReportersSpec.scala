@@ -22,12 +22,14 @@ import TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.history.InteractionState
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.{SyncInformationWithContext, UpdateImportance}
 import it.evadid.workbook.reports.{InteractionSyncReport, ScaffoldingReport}
 import it.evadid.core.datastructures.chat.MessengerModel
+import it.evadid.distribution.command.SerializedException
+import java.time.{LocalDateTime, ZoneOffset}
 
 class InteractionReportersSpec extends EditorDomSuite {
-  private val at = java.time.LocalDateTime.of(2026, 11, 19, 12, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 11, 19, 12, 0).toInstant(ZoneOffset.UTC)
   private def exercise(id: String) = TextInputWithScaffoldingAndGrading(id, LanguageMapContentId("test/task"),
     contentGrading = Seq(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)),
     contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
@@ -178,7 +180,7 @@ class InteractionReportersSpec extends EditorDomSuite {
       assert(!report.now().gradingRequestable, "a result for the current answer")
       answer("second", 4)
       assert(report.now().gradingRequestable)
-      complete(full, element, GradingStatus.TestError(it.evadid.distribution.command.SerializedException("failure")), 5)
+      complete(full, element, GradingStatus.TestError(SerializedException("failure")), 5)
       assert(report.now().gradingRequestable, "a failed run may be retried")
     } finally owner.killSubscriptions()
   }
@@ -191,7 +193,7 @@ class InteractionReportersSpec extends EditorDomSuite {
     assertEquals(SyncReporter.summarize(InteractionSyncReport(Set("a", "b"), Set("a", "b"))).status, Status.Synced)
     val owner = new ManualOwner
     try {
-      val source = Var(InteractionSyncReport(Set.empty[it.evadid.workbook.sync.SyncInformationWithContext], Set.empty))
+      val source = Var(InteractionSyncReport(Set.empty[SyncInformationWithContext], Set.empty))
       val reporter = new SyncReporter(source.signal)
       val first = reporter.report.observe(using owner)
       val second = reporter.report.observe(using owner)

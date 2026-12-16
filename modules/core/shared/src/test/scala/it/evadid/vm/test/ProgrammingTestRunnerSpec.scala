@@ -3,14 +3,16 @@ package it.evadid.vm.test
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.LocalExecutionClient
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.distribution.commandTypes.WorkerCommands
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.util.logging.Logger
 import it.evadid.vm.conversion.unittest.ProgramForUnitTestExecution
+import it.evadid.vm.simulation.python.ProgramLogEvent
 import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation
 import it.evadid.workbook.interactions.programming.ProgrammingTestInvocation.Scalar
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import java.time.Instant
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -22,13 +24,13 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   private final class Worker(reply: RunPythonRequest => Future[RunPythonResult]) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
     val requests = State(Vector.empty[RunPythonRequest])
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
-    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: it.evadid.distribution.command.ExecutionProgress): Future[RunPythonResult] = {
+    override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: ExecutionProgress): Future[RunPythonResult] = {
       requests.update(_ :+ input)
       reply(input)
     }
   }
   private def worker(value: ujson.Value, stdout: String = "") =
-    new Worker(_ => Future.successful(RunPythonResult(value, it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, stdout, ""))))
+    new Worker(_ => Future.successful(RunPythonResult(value, ProgramLogEvent.printed(Instant.EPOCH, stdout, ""))))
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
   private def run(client: Worker, observeProgram: Boolean = false, observeInvocation: Boolean = false, tests: String = "assert area(2, 3) == 6") =

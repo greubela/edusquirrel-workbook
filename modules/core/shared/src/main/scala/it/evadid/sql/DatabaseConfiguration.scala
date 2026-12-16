@@ -1,13 +1,14 @@
 package it.evadid.sql
 
 import upickle.default.*
+import upickle.implicits.key
 
 sealed trait DatabaseConfiguration derives ReadWriter {
   def withoutCredentials: DatabaseConfiguration
 }
 
 /** Resolve the database exclusively from the receiving backend's environment. */
-@upickle.implicits.key("BackendDatabase")
+@key("BackendDatabase")
 case object BackendDatabase extends DatabaseConfiguration {
   def withoutCredentials: DatabaseConfiguration = this
 }
@@ -22,12 +23,12 @@ sealed trait DatabaseConnection extends DatabaseConfiguration derives ReadWriter
 }
 
 /** A complete public destination whose credentials are resolved only by the server. */
-@upickle.implicits.key("DatabaseConfig")
+@key("DatabaseConfig")
 case class DatabaseConfig(dbFormat: String, host: String, port: String, database: String)
   extends DatabaseConnection derives ReadWriter
 
 /** Transient user-supplied connection; never persist it or include it in logs. */
-@upickle.implicits.key("DatabaseConfigWithCredentials")
+@key("DatabaseConfigWithCredentials")
 case class DatabaseConfigWithCredentials(dbFormat: String, host: String, port: String, database: String,
     user: String, password: String) extends DatabaseConnection derives ReadWriter {
   override def toString: String = s"DatabaseConfigWithCredentials($dbFormat,$host,$port,$database,credentials=redacted)"

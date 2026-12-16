@@ -11,7 +11,7 @@ import scala.concurrent.{Await, ExecutionContext, Future}
 class StateObservableValueJvmAsyncTest extends FunSuite {
 
   test("JVM async derivations can run in true parallel using dedicated thread pool") {
-    val ec = scala.concurrent.ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(2))
+    val ec = ExecutionContext.fromExecutorService(Executors.newFixedThreadPool(2))
     try {
       val exec = ExecutionMethod.ExecuteLocalAsync(ec)
       val started = new CountDownLatch(2)

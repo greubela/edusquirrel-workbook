@@ -12,6 +12,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.Blo
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.{Forward, Left}
 import munit.FunSuite
+import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation
 
 /** Functions that return a value convert between Python, Java and Snap, where they are reporter and predicate blocks. */
 class ReturningFunctionConversionSpec extends FunSuite {
@@ -89,7 +90,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   test("other stop choices cannot silently become a function return") {
     for choice <- List("all", "this script", "other scripts in sprite", "") do {
       val xml = s"""<script><block s="doStopThis"><l><option>$choice</option></l></block></script>"""
-      val state = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapStructured(_, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation(Set.empty)))
+      val state = SourceParsing.snap(xml).syntax.fold(failure => fail(failure.message), ProgrammingStateSnapStructured(_, SnapStateMetaInformation(Set.empty)))
       assert(ProgrammingStateConverter.convertToLanguage(state, Python).toOption.isEmpty, choice)
     }
   }

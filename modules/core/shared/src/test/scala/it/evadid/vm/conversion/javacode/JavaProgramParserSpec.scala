@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.javacode
 import munit.FunSuite
 
 class JavaProgramParserSpec extends FunSuite {
-  private def unit(text: String) = JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, text)
+  private def unit(text: String) = JavaProgramParser.parseModule(JavaFrontend.module, text)
 
   test("a class reads into typed nodes with spans of the source") {
     val text = "public class Main {\n  static int count = 0;\n  public static void main(String[] args) {\n    count += 2;\n    forward(count);\n  }\n}"
@@ -89,7 +89,7 @@ class JavaProgramParserSpec extends FunSuite {
 
   test("unchanged modules are read once") {
     val text = "class Cached { }"
-    assert(JavaProgramParser.parseModuleStep((it.evadid.vm.conversion.javacode.JavaFrontend.module, text)).toOption.get eq
-      JavaProgramParser.parseModuleStep((it.evadid.vm.conversion.javacode.JavaFrontend.module, text)).toOption.get)
+    assert(JavaProgramParser.parseModuleStep((JavaFrontend.module, text)).toOption.get eq
+      JavaProgramParser.parseModuleStep((JavaFrontend.module, text)).toOption.get)
   }
 }

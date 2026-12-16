@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.util.logging.BasicLogger
 import it.evadid.util.logging.derived.SyncLogger
 
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 
 /** Records in the browser's IndexedDB that this handler did not write are ignored with a warning, without hiding or
@@ -58,7 +58,7 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
       val handler = LocalIndexedDbStorageSyncHandler(definition)
       val logger = SyncLogger(BasicLogger())
       for {
-        errors <- scala.concurrent.Future.traverse(malformed.map(_._1))(key => handler.readElementRaw(logger, key).failed)
+        errors <- Future.traverse(malformed.map(_._1))(key => handler.readElementRaw(logger, key).failed)
         absent <- handler.readElementRaw(logger, "absent").failed
         good <- handler.readElementRaw(logger, "good")
       } yield {

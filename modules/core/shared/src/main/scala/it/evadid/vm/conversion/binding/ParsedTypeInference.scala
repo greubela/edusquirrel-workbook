@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.neutral.*
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, MathIntrinsics}
 
 import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.code.usage.BeUseValue
@@ -185,7 +185,7 @@ private[conversion] object ParsedTypeInference {
         case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(key)
         case dict: NeutralType.DictOf if operation == NeutralCollectionOperation.ToDict => dict
       }
-      case E.Call(Seq(callee), arguments) if known(callee).flatMap(_.intrinsic).exists(it.evadid.vm.conversion.intrinsics.MathIntrinsics.integerPreserving) &&
+      case E.Call(Seq(callee), arguments) if known(callee).flatMap(_.intrinsic).exists(MathIntrinsics.integerPreserving) &&
           arguments.nonEmpty && arguments.forall(typeOf(_, locals, functions).contains(NeutralType.Integer)) => Some(NeutralType.Integer)
       case E.Call(Seq(callee), arguments) =>
         called(functions, callee, arguments.size).flatMap(_.returnType).filterNot(_ == NeutralType.AnyValue)

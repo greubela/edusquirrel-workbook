@@ -10,6 +10,7 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRende
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.workbook.interactions.sql.SqlCommandExercise
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 case object HtmlSqlCommandExerciseRenderer extends LineBasedRenderingFactory[SqlCommandExercise] {
   override protected def createRendering(fullInfo: FullInfo, exercise: SqlCommandExercise): AtomarLineRendering = {
@@ -17,7 +18,7 @@ case object HtmlSqlCommandExerciseRenderer extends LineBasedRenderingFactory[Sql
     AtomarLineRendering.basicLine(fullInfo, exercise, div(
       button(typ := "button", "Open SQL editor", onClick --> (_ =>
         fullInfo.displayControl.setFullscreen(SqlEditor(state, exercise.databaseConfig, fullInfo.backendExecutor,
-          fullInfo.signals.textSignal(it.evadid.workbook.abstractions.InteractionEditorLabel.EvaEditor("Loading")))))),
+          fullInfo.signals.textSignal(InteractionEditorLabel.EvaEditor("Loading")))))),
       pre(child.text <-- state.signal)
     ))
   }

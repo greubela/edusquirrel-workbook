@@ -2,6 +2,7 @@ package it.evadid.core.datastructures.language
 
 import it.evadid.core.util.io.Serializer
 import it.evadid.distribution.command.SerializedException
+import scala.reflect.ClassTag
 import upickle.default.*
 
 sealed trait AppLanguage {
@@ -24,7 +25,7 @@ object AppLanguage {
   given rw: ReadWriter[AppLanguage] = ser.uPickleReadWrite
 
   /** A language of kind `L`; a saved language of another kind is rejected. */
-  private def narrowed[L <: AppLanguage](kind: String)(using tag: scala.reflect.ClassTag[L]): ReadWriter[L] =
+  private def narrowed[L <: AppLanguage](kind: String)(using tag: ClassTag[L]): ReadWriter[L] =
     ser.map[L](language => tag.unapply(language).getOrElse(throw SerializedException(s"${language.name} is not a $kind language")), identity).uPickleReadWrite
 
   given rwH: ReadWriter[HumanLanguage] = narrowed[HumanLanguage]("human")

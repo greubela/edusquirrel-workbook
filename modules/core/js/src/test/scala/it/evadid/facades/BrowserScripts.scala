@@ -3,6 +3,7 @@ package it.evadid.facades
 import com.raquo.airstream.state.Var
 import org.scalajs.dom
 import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext
 import scala.util.control.NonFatal
 
 /** Models the browser's script loader: every inserted script either runs and fires `load`, fails with `error`, or
@@ -46,6 +47,6 @@ private[facades] object BrowserScripts {
   def using[A](respond: String => Outcome)(body: BrowserScripts => Future[A]): Future[A] = {
     val scripts = new BrowserScripts(respond)
     val result = try body(scripts) catch { case NonFatal(error) => scripts.close(); throw error }
-    result.andThen(_ => scripts.close())(using scala.scalajs.concurrent.JSExecutionContext.queue)
+    result.andThen(_ => scripts.close())(using JSExecutionContext.queue)
   }
 }

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -78,7 +79,7 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(beside.toBeExpression.programExecution.stdout, "8\n")
     val program = ProgrammingState.fromRaw("print(1)\n", Python).toBeExpression
     val eva = module("main.evacode", SourceKind.EvaExpression, ProgrammingState.serializer.serialize(program))
-    assertEquals(ProgrammingStateConverter.convert(eva, it.evadid.core.datastructures.language.AppLanguage.EvaLanguage, turtle).orThrow.state,
+    assertEquals(ProgrammingStateConverter.convert(eva, AppLanguage.EvaLanguage, turtle).orThrow.state,
       program.updateDependencies(_ ++ turtle), "its own libraries and those it is given")
     assert(ProgrammingStateConverter.convert(project.RawProgram.of(eva, Vector(loose)), Java, Set.empty).failure.nonEmpty, "an Eva module is read alone")
     assertEquals(project.RawProgram.fromModules(Vector.empty), None, "no modules, no program")
@@ -91,7 +92,7 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(pseudo.associatedLanguage, Java)
     val converted = pseudo.converted
     assertEquals(converted.orThrow.state, ProgrammingState.fromRaw(javaMain, Java, turtle))
-    assert(converted.notices.exists(_.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English).contains("earlier version")), converted.notices.toString)
+    assert(converted.notices.exists(_.message.getInLanguage(AppLanguage.English).contains("earlier version")), converted.notices.toString)
     // Reading it (graders, runs) reads the conversion without writing it.
     assertEquals(ProgrammingState.readable(pseudo), converted.orThrow.state)
     assertEquals(ProgrammingState.settled(pseudo), pseudo)
@@ -142,7 +143,7 @@ class ConvertibleReadingSpec extends FunSuite {
   test("one module of a program in several languages converts alone; the others stay") {
     val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
       module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
-    assertEquals(mixed.associatedLanguages, Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage](Java, Python))
+    assertEquals(mixed.associatedLanguages, Set[AppLanguage.ProgrammingLanguage](Java, Python))
     assertEquals(mixed.modulesIn(Java).map(_.modules.map(_.id.name)), Some(Vector("main.java")))
     assertEquals(mixed.modulesNotIn(Java).map(_.id.name), Vector("helper.py"))
     val converted = ProgrammingStateConverter.convertModule(mixed, ModuleIdPathBased("helper.py"), Java).orThrow.state match {
@@ -150,7 +151,7 @@ class ConvertibleReadingSpec extends FunSuite {
       case other => fail(s"expected a text-based state, converted $other")
     }
     assertEquals(converted.modules.map(_.id.name), Vector("main.java", "helper.java"))
-    assertEquals(converted.associatedLanguages, Set[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage](Java))
+    assertEquals(converted.associatedLanguages, Set[AppLanguage.ProgrammingLanguage](Java))
     assertEquals(converted.modules.head, mixed.modules.head)
     assert(converted.modules(1).text.contains("helper"), converted.modules(1).text)
     // An editor of Java writes its modules back where they were; the Python module stays.
@@ -221,6 +222,6 @@ class ConvertibleReadingSpec extends FunSuite {
       module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper(int x) {\n        Turtle.forward(x);\n    }\n\n" +
         "    public static void main(String[] args) {\n    }\n}\n")), turtle)
     assert(!merged(overloads, Python).failure.exists(_.text.contains("Several modules define")))
-    assert(merged(functions, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage).toOption.isEmpty, "only Java and Python have modules")
+    assert(merged(functions, AppLanguage.SnapLanguage).toOption.isEmpty, "only Java and Python have modules")
   }
 }

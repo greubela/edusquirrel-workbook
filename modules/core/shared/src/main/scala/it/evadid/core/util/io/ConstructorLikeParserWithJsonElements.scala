@@ -4,6 +4,7 @@ import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDispl
 import upickle.default.*
 
 import scala.util.Try
+import scala.annotation.tailrec
 
 object ConstructorLikeParserWithJsonElements {
 
@@ -42,7 +43,7 @@ object ConstructorLikeParserWithJsonElements {
     val name = input.takeWhile(c => c.isLetterOrDigit || "_$/\\.-".contains(c))
     require(name.nonEmpty, "Missing constructor name")
 
-    @scala.annotation.tailrec
+    @tailrec
     def endOfGroup(index: Int, quoted: Boolean = false, escaped: Boolean = false): Int = {
       require(index < input.length, "Unclosed constructor argument group")
       val char = input(index)
@@ -54,7 +55,7 @@ object ConstructorLikeParserWithJsonElements {
       else endOfGroup(index + 1, char == '"', false)
     }
 
-    @scala.annotation.tailrec
+    @tailrec
     def groups(index: Int, collected: Vector[String]): Seq[String] = {
       val start = input.indexWhere(!_.isWhitespace, index)
       if start == -1 then collected

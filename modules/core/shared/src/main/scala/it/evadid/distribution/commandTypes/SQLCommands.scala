@@ -10,10 +10,11 @@ import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson
 import it.evadid.core.datastructures.storage.remote.HistoryRequest
 import it.evadid.workbook.history.events.EventId
 import upickle.default.*
+import scala.util.Try
 
 object SQLCommands {
   private def redactCredentials(payload: ujson.Value): ujson.Value = payload.objOpt.map { fields =>
-    val safe = fields.get("databaseConfig").flatMap(value => scala.util.Try(JsonText.read[DatabaseConfiguration](value)).toOption)
+    val safe = fields.get("databaseConfig").flatMap(value => Try(JsonText.read[DatabaseConfiguration](value)).toOption)
       .map(config => writeJs[DatabaseConfiguration](config.withoutCredentials)).getOrElse(ujson.Obj("redacted" -> true))
     ujson.Obj.from(fields.toList.filterNot(_._1 == "databaseConfig") :+ ("databaseConfig" -> safe))
   }.getOrElse(ujson.Obj("redacted" -> true))

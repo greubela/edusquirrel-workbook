@@ -5,6 +5,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
 
 import java.util.UUID
+import com.raquo.airstream.ownership.{Owner, Subscription}
 
 /** Tabs with one content panel, shared by every tabbed component so that all look and behave alike: a WAI-ARIA
   * tab list with a roving tab stop (arrow keys, Home and End move the focus; a click selects), then the panel holding
@@ -107,12 +108,12 @@ final class HtmlTabbedElement[C, T <: HtmlTabElement[C]](
     }
   }
 
-  private def watchWidth(list: dom.html.Element, owner: com.raquo.airstream.ownership.Owner): Unit =
+  private def watchWidth(list: dom.html.Element, owner: Owner): Unit =
     if scalajs.js.typeOf(scalajs.js.Dynamic.global.ResizeObserver) == "function" then {
       val observer = new dom.ResizeObserver((_, _) => fitCaptions(list))
       observer.observe(list)
       Option(list.parentElement).foreach(observer.observe)
-      new com.raquo.airstream.ownership.Subscription(owner, () => observer.disconnect())
+      new Subscription(owner, () => observer.disconnect())
     }
 
   /** The tab list. The focused tab holds the tab stop; otherwise the selected one, otherwise the first. */

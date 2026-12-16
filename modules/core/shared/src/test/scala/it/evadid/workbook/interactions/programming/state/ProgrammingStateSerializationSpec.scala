@@ -7,6 +7,11 @@ import it.evadid.vm.code.abstractions.BeExpression
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.FunSuite
+import it.evadid.core.util.crypto.ContentIdentity
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
+import java.time.Instant
+import java.util.UUID
 
 /** States persist as their text, Java and Python as their internal representation's Layer 0 program, Snap with its meta
   * information.
@@ -34,7 +39,7 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     assertEquals(serializer.serialize(rawJava),
       """{"$type":"TextBased","value":{"modules":[{"id":{"$type":"PathBased","path":"main.java"},"kind":"java-compilation-unit","text":"class Main { public static void main(String[] args) { Turtle.forward(1); } }"}],"dependencies":["Turtle"]}}""")
     import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdUuidBased, SourceKind, TextBasedProgramModule}
-    val draft = TextBasedProgramModule(ModuleIdUuidBased(java.util.UUID.fromString("00000000-0000-4000-8000-000000000003")),
+    val draft = TextBasedProgramModule(ModuleIdUuidBased(UUID.fromString("00000000-0000-4000-8000-000000000003")),
       ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), "// a draft module")
     val mixed = ProgrammingStateTextBased(rawJava.modules :+ draft, Set.empty)
     assert(serializer.serialize(mixed).contains("""{"id":{"$type":"UuidBased","uuid":"00000000-0000-4000-8000-000000000003"},"kind":"java-compilation-unit""""))
@@ -66,13 +71,13 @@ class ProgrammingStateSerializationSpec extends FunSuite {
 
   test("Snap's meta information has its own codec, by persisted names") {
     val all: Seq[ProgrammingStateMetaInformation] = Seq(
-      SnapStateMetaInformation(Set.empty, Map("main.count" -> VariableConfig(it.evadid.vm.naming.BeEntityName.fromCodeString("count"),
-        it.evadid.vm.types.BeDataType.Int, VariablePosition.StaticOf(it.evadid.vm.naming.BeEntityName.fromCodeString("Main")))),
-        Map("main.twice" -> FunctionConfig(Map("n" -> it.evadid.vm.types.BeDataType.Int), Some(it.evadid.vm.types.BeDataType.Int)))))
+      SnapStateMetaInformation(Set.empty, Map("main.count" -> VariableConfig(BeEntityName.fromCodeString("count"),
+        BeDataType.Int, VariablePosition.StaticOf(BeEntityName.fromCodeString("Main")))),
+        Map("main.twice" -> FunctionConfig(Map("n" -> BeDataType.Int), Some(BeDataType.Int)))))
     all.foreach(meta => assertEquals(upickle.default.read[ProgrammingStateMetaInformation](upickle.default.write(meta)), meta))
     assertEquals(all.map(meta => upickle.default.writeJs(meta).obj("$type").str),
       Seq("SnapStateMetaInformation"))
-    Seq(VariablePosition.Program, VariablePosition.LocalOf(it.evadid.vm.naming.BeEntityName.fromCodeString("main")))
+    Seq(VariablePosition.Program, VariablePosition.LocalOf(BeEntityName.fromCodeString("main")))
       .foreach(position => assertEquals(upickle.default.read[VariablePosition](upickle.default.write(position)), position))
   }
 
@@ -109,14 +114,14 @@ class ProgrammingStateSerializationSpec extends FunSuite {
     import it.evadid.workbook.sync.model.InteractionHistoryJson
     val format = InteractionFormat.TurtleRecreateShapeInteractionFormat
     val grader = ProgrammingUnitTestGrader("draws", "assert True")
-    val time = java.time.Instant.parse("2026-12-07T12:00:00Z")
+    val time = Instant.parse("2026-12-07T12:00:00Z")
     val history = InteractionHistory.empty(format).addState(InteractionState(rawJava, UpdateImportance.MAJOR, time))
       .addGrading(GradingResult(grader, rawJava, GradingStatus.Correct, None, None, time))
     val written = ujson.read(InteractionHistoryJson.fromHistory(format, history).serialized)
     val answer = written("historyJson")("events")("values").arr.find(_.obj.contains("newState")).get("newState")
     val currentKey = InteractionFormat.referenceOf(format, rawJava).fingerprint
     answer("value")("dependencies") = ujson.Arr("Turtle", "WorkbookMath")
-    val writtenKey = it.evadid.core.util.crypto.ContentIdentity.key(answer)
+    val writtenKey = ContentIdentity.key(answer)
     val read = InteractionHistoryJson.deserialize(written.render().replace(currentKey, writtenKey)).typedAs(format)
     assertEquals(read.latestAnswer.map(_.value), Some(rawJava))
     assertEquals(read.gradingForState(Seq(grader), rawJava).graderResultMap(grader).gradingStatus, GradingStatus.Correct)

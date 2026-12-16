@@ -29,6 +29,9 @@ import java.sql.{Connection, PreparedStatement, ResultSet}
 import java.time.{Instant, LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import scala.util.Using
+import it.evadid.core.util.io.serializer.DefaultSerializer
+import java.util.UUID
+import scala.io.{Codec, Source}
 
 /** What both history layouts ask of the database: the statements and bound values they send and how they read the
   * rows they get back, against a scripted JDBC connection. `InteractionHistoryMysqlSpec` keeps the checks that need
@@ -44,7 +47,7 @@ class HistoryStatementsSpec extends FunSuite {
   private val transcript = MessengerModel(List(Message("entity-specific transcript", MessengerModel.pAgent)))
   private def grader(index: Int) = TextInputLlmGrader(LanguageMapContentId("test/task"), None,
     TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
-  private def fixtureId(value: String): EventId = EventId(java.util.UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
+  private def fixtureId(value: String): EventId = EventId(UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
 
   /** An answer with two gradings and a scaffolding, with IDs fixed by its value and time. */
   private def history(value: String = "first", at: Instant = time): History = {
@@ -162,7 +165,7 @@ class HistoryStatementsSpec extends FunSuite {
       case _: AnnotationEvent[F] => "annotation_event"
     }.map((table, events) => table -> events.zipWithIndex.map { (event, index) =>
       Seq("id" -> (index + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> eventJson(format, event),
-        "timestamp_nano" -> it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)) ++
+        "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
         (event match { case annotation: AnnotationEvent[F] => Seq("annotation_format" -> annotation.format.name); case _ => Nil })
     })
   /** Answers a relational read of `history` and the per-event lookups of its stored events. */
@@ -447,7 +450,7 @@ class HistoryStatementsSpec extends FunSuite {
   private object Deployed {
     type Program = InteractionFormat.ProgrammingExerciseFormat.type
     val format: Program = InteractionFormat.ProgrammingExerciseFormat
-    val text: String = Using.resource(scala.io.Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using scala.io.Codec.UTF8))(_.mkString)
+    val text: String = Using.resource(Source.fromResource("gdp-deployed/samples/ProgrammingExerciseFormat.json")(using Codec.UTF8))(_.mkString)
     val events: Seq[(ujson.Value, InteractionEvent[Program])] = ujson.read(text)("historyJson")("events")("values").arr.toSeq
       .map(json => json -> InteractionFormat.codecsFor(format).eventSerializer.deserialize(json.render()))
     val ids: Set[EventId] = events.map(_._2.eventId).toSet
@@ -461,7 +464,7 @@ class HistoryStatementsSpec extends FunSuite {
       }
       def row(json: ujson.Value, event: InteractionEvent[Program]): Row =
         Seq("id" -> (events.indexWhere(_._2 == event) + 1).toLong, "event_id" -> event.eventId.value, "serialized_data" -> json.render(),
-          "timestamp_nano" -> it.evadid.core.util.io.serializer.DefaultSerializer.instantText(event.timestamp)) ++
+          "timestamp_nano" -> DefaultSerializer.instantText(event.timestamp)) ++
           (event match { case annotation: AnnotationEvent[Program] => Seq("annotation_format" -> annotation.format.name); case _ => Nil })
       {
         case (sql, _) if sql.startsWith("SELECT id,variable_id") || sql.startsWith("SELECT id,format") =>

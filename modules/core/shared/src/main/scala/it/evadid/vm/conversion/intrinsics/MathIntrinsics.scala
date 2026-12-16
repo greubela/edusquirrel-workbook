@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.conversion.neutral.NeutralOperator
 
 /** Numeric functions: `abs`, `max`, `min`, `sqrt`, `random`. Python's `abs`, `max` and `min` are the shared names. */
 private[vm] object MathIntrinsics extends IntrinsicTheme {
@@ -22,7 +23,7 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(Python, Seq("random", "randint"), Some(2), Some("random"), shared("randint")),
     IntrinsicSpelling(Python, Seq("randint"), Some(2), Some("randint"), shared("randint")),
     IntrinsicSpelling(Python, Seq("math", "floor"), Some(1), Some("math"), {
-      case Seq(E.Binary(it.evadid.vm.conversion.neutral.NeutralOperator.Plus, value, E.Literal("0.5"))) => Some(E.Call(Seq("round_half_up"), Seq(value)))
+      case Seq(E.Binary(NeutralOperator.Plus, value, E.Literal("0.5"))) => Some(E.Call(Seq("round_half_up"), Seq(value)))
       case _ => None
     }),
     IntrinsicSpelling(Java, Seq("Math", "abs"), None, None, shared("abs")),

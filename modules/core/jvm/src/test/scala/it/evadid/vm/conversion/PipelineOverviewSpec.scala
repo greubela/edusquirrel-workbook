@@ -10,6 +10,7 @@ import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter}
 import it.evadid.vm.conversion.writing.ProjectLayout
 
 import java.nio.file.{Files, Path}
+import java.time.Instant
 
 /** The pipeline overview (`docs/programming-pipeline-overview.html`) lists exactly the steps the pipelines report, each
   * at its layer, and exactly the reading and writing patterns with their relevance; each step is defined by one of its pipelines,
@@ -67,7 +68,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
       "StateConversion.rewritten" -> AppLanguage.programmingLanguages.toVector.flatMap(StateConversion.rewritten(_).steps),
       "WritingSteps.module" -> Pipelines.textLanguages.flatMap(WritingSteps.module(_).steps),
       "MainEntry.starting" -> MainEntry.starting.steps,
-      "ProjectLayout.packing" -> ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), java.time.Instant.EPOCH).steps,
+      "ProjectLayout.packing" -> ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), Instant.EPOCH).steps,
       "ConvertibleReading.converting" -> ConvertibleReading.converting.steps,
       "ModuleConversion.converting" -> ModuleConversion.converting.steps,
       "ModuleConversion.merging" -> ModuleConversion.merging.steps)
@@ -81,7 +82,7 @@ class PipelineOverviewSpec extends munit.FunSuite {
     WritingSteps.pythonForExecution.steps, snapcode.SnapWriter.written(English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), English).steps,
     ProjectLayout.writing(ProgrammingProjectFormat.BlueJ("Program"), English).steps,
-    ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), java.time.Instant.EPOCH).steps
+    ProjectLayout.packing(ProgrammingProjectFormat.Archive(ArchiveLayout.default), Instant.EPOCH).steps
   )).flatten.distinctBy(_.id)
 
   /** The step a member of [[ProgrammingStateConverter]] defines for itself (readState's language check). */

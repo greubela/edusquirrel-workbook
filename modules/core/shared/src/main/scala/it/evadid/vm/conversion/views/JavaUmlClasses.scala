@@ -7,6 +7,7 @@ import it.evadid.vm.naming.BeEntityName
 
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineStepInfo, StepResult, SyncPipeline}
 import it.evadid.vm.conversion.Pipelines.Declared
+import it.evadid.core.datastructures.language.AppLanguage
 
 
 /** A Java program's classes in the language-independent UML model, read from its syntax tree as written (before
@@ -28,7 +29,7 @@ private[conversion] object JavaUmlClasses {
   /** The boxes and relations of the program's declarations ([[ProgramDeclarations]], the structure editors' reading). */
   def apply(read: Declared): UmlClassDiagram = {
     val classes = read.declarations.classes
-    val paths = StructurePath.definitions(read.declarations, it.evadid.core.datastructures.language.AppLanguage.Java)
+    val paths = StructurePath.definitions(read.declarations, AppLanguage.Java)
     UmlClassDiagram(classes.map(box(read.source, _, paths)), classes.filterNot(_.library).flatMap(relations).distinct)
   }
 

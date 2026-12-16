@@ -1,5 +1,7 @@
 package it.evadid.vm.editing.commits
 
+import scala.annotation.tailrec
+
 /** The uncommitted changes of a source: the regions where the text an editor shows (`shown`) differs from the committed
   * text the changes refer to (`committed`). Lines are compared first; within each run of differing lines, the common
   * start and end of its text stay unchanged.
@@ -82,7 +84,7 @@ object SourceDiff {
     val common = Array.ofDim[Int](n + 1, m + 1)
     for i <- (n - 1) to 0 by -1; j <- (m - 1) to 0 by -1 do
       common(i)(j) = if before(i) == after(j) then common(i + 1)(j + 1) + 1 else common(i + 1)(j).max(common(i)(j + 1))
-    @scala.annotation.tailrec
+    @tailrec
     def walk(i: Int, j: Int, start: Option[(Int, Int)], found: Vector[((Int, Int), (Int, Int))]): Vector[((Int, Int), (Int, Int))] = {
       def closed = start.fold(found)((from, shownFrom) => found :+ ((from, i), (shownFrom, j)))
       if i == n && j == m then closed

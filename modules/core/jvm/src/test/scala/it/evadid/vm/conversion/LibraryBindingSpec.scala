@@ -8,6 +8,8 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.sync.UpdateImportance
 
 /** Library calls bind to the libraries the state itself depends on; nothing outside the state changes its meaning. */
 class LibraryBindingSpec extends FunSuite {
@@ -61,8 +63,8 @@ class LibraryBindingSpec extends FunSuite {
     import scala.concurrent.Await
     import scala.concurrent.duration.*
     val grader = RecreateShapeGrader(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"), GradingImportance.REQUIRED_TEST)
-    def grade(state: ProgrammingState) = Await.result(grader.gradeStateSafe(state, true, it.evadid.workbook.sync.UpdateImportance.MAJOR,
-      it.evadid.workbook.abstractions.ExecutionContextInformation.default), 10.seconds).gradingStatus
+    def grade(state: ProgrammingState) = Await.result(grader.gradeStateSafe(state, true, UpdateImportance.MAJOR,
+      ExecutionContextInformation.default), 10.seconds).gradingStatus
     assertEquals(grade(python("forward(10)\n", Set(turtle))), GradingStatus.Correct)
     // Without the turtle library, `forward` is undefined code and draws nothing.
     assertNotEquals(grade(python("forward(10)\n", Set(system, fetchText))), GradingStatus.Correct)

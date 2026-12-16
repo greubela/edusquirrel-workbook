@@ -2,6 +2,8 @@ package it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror
 
 
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
+import it.evadid.facades.CodeMirror
+import it.evadid.util.logging.Logger
 
 /** Draws a [[FlowchartGutter.Chart]] as the block editor's control-flow column: connector backgrounds with the flow
   * lines on top, without expression shapes. Each source line is as high as the larger of its text and its rows'
@@ -9,7 +11,7 @@ import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
   * the editor applies to its lines, and draws each line's slice at the resulting height.
   */
 object CodeMirrorFlowchartGutter {
-  private val gutterLogger = it.evadid.util.logging.Logger.withNameAndPrefixes(Some("CodeMirrorFlowchartGutter"))
+  private val gutterLogger = Logger.withNameAndPrefixes(Some("CodeMirrorFlowchartGutter"))
   /** The height of a line the editor has not reported. */
   private val fallbackLineHeight = 20.0
   /** The control-flow unit in pixels; flow lines are a third of it (2 px) wide. */
@@ -23,7 +25,7 @@ object CodeMirrorFlowchartGutter {
     * header line above the first (0 without one). A graph's start that shares its line with other rows moves up
     * onto the line above where that line is free, as closing rows move down.
     */
-  def render(chart: FlowchartGutter.Chart, lineHeights: Seq[Double]): it.evadid.facades.CodeMirror.Flowchart = {
+  def render(chart: FlowchartGutter.Chart, lineHeights: Seq[Double]): CodeMirror.Flowchart = {
     import it.evadid.facades.CodeMirror.{Flowchart, FlowchartRow, FlowchartSlice}
     import it.evadid.core.datastructures.vectorShapes.blocks.{BlockElements, BlockRenderingConfig, FlowLayout, FlowLine, FlowShape}
     import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer

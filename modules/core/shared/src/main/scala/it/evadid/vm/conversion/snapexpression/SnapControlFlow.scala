@@ -14,6 +14,7 @@ import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 /**
  * Shared helpers for Snap control-flow blocks ↔ BeProgram AST mapping.
@@ -219,7 +220,7 @@ object SnapControlFlow {
               call.arguments.forall(arg => isSupportedCondition(arg, userFunctions) || isSupportedValue(arg, userFunctions))
           case _ =>
             isUserReporterCall(call, userFunctions) ||
-              (ListFunctionality.isListOperation(call.funcDef) || it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains)) && isSupportedValue(call, userFunctions)
+              (ListFunctionality.isListOperation(call.funcDef) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains)) && isSupportedValue(call, userFunctions)
       case _ => false
 
   /** @param userFunctions the program's own functions (name -> arity); those returning a value are Snap reporters */
@@ -233,7 +234,7 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
-          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) => call.arguments.forall(isSupportedValue(_, userFunctions))
+          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) => call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
             (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))

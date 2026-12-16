@@ -6,6 +6,7 @@ import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.history.events.*
 import it.evadid.workbook.interactions.slideshow.{SlideshowGrader, SlideshowState}
 import it.evadid.workbook.sync.UpdateImportance
+import java.time.{LocalDateTime, ZoneOffset}
 import munit.FunSuite
 import upickle.default.*
 
@@ -36,7 +37,7 @@ class PersistedNamesSpec extends FunSuite {
 
   test("events are saved under their declared tags") {
     val format = TextInputWithLlmGradingAndScaffoldingFormat
-    val event: InteractionEvent[format.type] = AnswerChangedEvent[format.type]("answer", java.time.LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(java.time.ZoneOffset.UTC),
+    val event: InteractionEvent[format.type] = AnswerChangedEvent[format.type]("answer", LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(ZoneOffset.UTC),
       UpdateImportance.MAJOR, EventId("00000000-0000-4000-8000-000000000001"))
     val json = ujson.read(format.codecs.eventSerializer.serialize(event))
     assertEquals(json("$type").str, "AnswerChangedEvent")

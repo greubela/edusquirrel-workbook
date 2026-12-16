@@ -7,6 +7,7 @@ import it.evadid.workbook.abstractions.{WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.WorkbookLabel
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import upickle.default.*
+import upickle.implicits.key
 
 case class LabeledWorkbookElement[T <: WorkbookElement](override val elementId: String, baseElement: T, label: WorkbookLabel) extends WorkbookDisplayElement {
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List(baseElement)
@@ -39,25 +40,25 @@ object LabeledWorkbookElement {
   }
 
 
-  @upickle.implicits.key("WorkbookLabel")
+  @key("WorkbookLabel")
   case class WorkbookLabel(contentId: LanguageMapContentId, labelType: LabelType) derives ReadWriter
 
   sealed trait LabelType(val associatedCssString: String) derives ReadWriter
 
-  @upickle.implicits.key("SafetyLabel")
+  @key("SafetyLabel")
   case object SafetyLabel extends LabelType("instruction-safety");
 
-  @upickle.implicits.key("GoalLabel")
+  @key("GoalLabel")
   case object GoalLabel extends LabelType("instruction-goal");
 
-  @upickle.implicits.key("TaskLabel")
+  @key("TaskLabel")
   case object TaskLabel extends LabelType("instruction-task");
 
-  @upickle.implicits.key("HintLabel")
+  @key("HintLabel")
   case object HintLabel extends LabelType("instruction-hint")
 
   /** Marks what a migrated workbook does not offer yet, so that it stays visible until it is done. */
-  @upickle.implicits.key("TodoLabel")
+  @key("TodoLabel")
   case object TodoLabel extends LabelType("instruction-todo")
 
 }

@@ -1,7 +1,7 @@
 package it.evadid.distribution.clients
 
 import com.sun.net.httpserver.{HttpExchange, HttpHandler, HttpServer}
-import it.evadid.distribution.command.{ExecutionCommand}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionHistory}
 import it.evadid.util.logging.BasicLogger
 import munit.FunSuite
 import it.evadid.distribution.formats.ExecutionClientResponse
@@ -12,6 +12,7 @@ import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
 import scala.concurrent.Await
 import scala.concurrent.duration.DurationInt
+import java.time.Instant
 
 class ServerExecutionTest extends FunSuite {
 
@@ -33,11 +34,11 @@ class ServerExecutionTest extends FunSuite {
       val requestBody = new String(exchange.getRequestBody.readAllBytes(), StandardCharsets.UTF_8)
       val command = ExecutionCommand.fromJson(requestBody)
 
-      val history = it.evadid.distribution.command.ExecutionHistory(
-        java.time.Instant.parse("2026-01-01T08:00:00Z"),
-        java.time.Instant.parse("2026-01-01T08:00:01Z"),
-        java.time.Instant.parse("2026-01-01T08:00:02Z"),
-        java.time.Instant.parse("2026-01-01T08:00:03Z")
+      val history = ExecutionHistory(
+        Instant.parse("2026-01-01T08:00:00Z"),
+        Instant.parse("2026-01-01T08:00:01Z"),
+        Instant.parse("2026-01-01T08:00:02Z"),
+        Instant.parse("2026-01-01T08:00:03Z")
       )
       val response = ExecutionClientResponse.forValue(ExecutionClientResponseTimestamps(history.timestampCommandReceived, history.timestampExecutionStarted, history.timestampExecutionFinished), command.json, command, AdditionalLoggingOutput("ok", ""))
 

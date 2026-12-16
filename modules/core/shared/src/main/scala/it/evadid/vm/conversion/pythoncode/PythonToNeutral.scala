@@ -11,6 +11,8 @@ import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpre
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.pythoncode.PythonProgramFacts.*
+import it.evadid.vm.types.{NumericLiteral, StringLiteral}
+import java.util.regex.Pattern
 
 /** What lowering a Python module needs of the whole program: the names of the functions and classes all modules define
   * (`callables`, which are no built-ins), the stems of the program's own modules (`modules`, imports between them are
@@ -42,7 +44,7 @@ private[conversion] object PythonProgramContext {
 
   /** Whether `text` reads the attribute `name` through its class `owner`: `Owner.name`. */
   def readThroughClass(owner: String, name: String, text: String): Boolean =
-    s"""\\b${java.util.regex.Pattern.quote(owner)}\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b""".r.findFirstIn(text).nonEmpty
+    s"""\\b${Pattern.quote(owner)}\\s*\\.\\s*${Pattern.quote(name)}\\b""".r.findFirstIn(text).nonEmpty
 
   /** The context of the module of summary `own` in the program of `all` summaries (its own among them) and module `texts`. */
   def of(own: Summary, all: Vector[Summary], texts: Vector[String]): PythonProgramContext =
@@ -194,7 +196,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonAssignment(_, PythonName(_, name), hint, None) => Seq(S.Declare(name, hint.map(parsedType).getOrElse(NeutralType.AnyValue)))
     case declaration: PythonAssignment[Adjusted] => Seq(unsupported(declaration, "This type annotation is not supported."))
     case PythonExpressionStatement(_, literal: PythonLiteral[Adjusted]) if literal.kind == PythonLiteralKind.Text =>
-      Seq(S.Comment(it.evadid.vm.types.StringLiteral.content(literal.raw)))
+      Seq(S.Comment(StringLiteral.content(literal.raw)))
     case PythonExpressionStatement(_, evaluated) => Seq(S.Evaluate(expression(evaluated)))
     case PythonDelete(_, PythonSubscript(_, receiver, Vector(index))) => Seq(S.DeleteIndex(expression(receiver), expression(index)))
     case node: PythonDelete[Adjusted] => Seq(unsupported(node, "Only del of one entry (del d[k]) is supported."))
@@ -331,7 +333,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       // or the program uses it as `Owner.name` and no method uses it through `self`; otherwise it is an instance field's
       // default.
       val classText = text(definition)
-      def usedThroughSelf(name: String) = s"""\\bself\\s*\\.\\s*${java.util.regex.Pattern.quote(name)}\\b""".r.findFirstIn(classText).nonEmpty
+      def usedThroughSelf(name: String) = s"""\\bself\\s*\\.\\s*${Pattern.quote(name)}\\b""".r.findFirstIn(classText).nonEmpty
       def usedThroughClass(name: String) = context.throughClass(definition.name -> name)
       // In the class body an earlier class attribute is read by its plain name, as the class does not exist yet.
       val defaults = classFields.foldLeft(Vector.empty[S.Field]) { (done, field) =>
@@ -375,8 +377,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       case PythonLiteralKind.Integer => raw.replace("_", "")
       case PythonLiteralKind.Float =>
         val number = raw.replace("_", "")
-        if number.toDouble.isFinite then it.evadid.vm.types.NumericLiteral.decimalText(number.toDouble) else number
-      case PythonLiteralKind.Text => it.evadid.vm.types.StringLiteral.quote(it.evadid.vm.types.StringLiteral.content(raw))
+        if number.toDouble.isFinite then NumericLiteral.decimalText(number.toDouble) else number
+      case PythonLiteralKind.Text => StringLiteral.quote(StringLiteral.content(raw))
       case _ => raw
     })
     case tuple: PythonTuple[Adjusted] => E.Unsupported(literalText(tuple))
@@ -480,7 +482,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       : NeutralExpression =
     ending match {
       case literal @ PythonLiteral(_, PythonLiteralKind.Text, raw) =>
-        val text = it.evadid.vm.types.StringLiteral.content(raw)
+        val text = StringLiteral.content(raw)
         val shown = values.map(expression)
         if text == "\n" then E.Call(path, shown)
         else E.Call(Seq(inline), if text.isEmpty then shown else shown.lastOption.fold(Seq(expression(literal)))(last =>

@@ -14,6 +14,8 @@ import scala.util.Using
 import java.net.URI
 import java.net.http.{HttpClient, HttpRequest, HttpResponse}
 import upickle.default.*
+import java.time.Duration
+import java.util.Optional
 
 class BackendCommandHttpSpec extends FunSuite {
   private case class Backend(server: Server, client: HttpClient) {
@@ -35,7 +37,7 @@ class BackendCommandHttpSpec extends FunSuite {
   override def munitFixtures: Seq[AnyFixture[?]] = List(backend)
 
   /** A request that hangs fails its test instead of stalling the suite. */
-  private val requestTimeout = java.time.Duration.ofSeconds(60)
+  private val requestTimeout = Duration.ofSeconds(60)
 
   private def send(request: HttpRequest.Builder): HttpResponse[String] =
     backend().client.send(request.timeout(requestTimeout).build(), HttpResponse.BodyHandlers.ofString())
@@ -134,15 +136,15 @@ class BackendCommandHttpSpec extends FunSuite {
       def allowedOrigin(response: HttpResponse[String]) = response.headers().firstValue("Access-Control-Allow-Origin")
       val preflight = request("http://localhost:8000", "OPTIONS")
       assertEquals(preflight.statusCode(), 204)
-      assertEquals(allowedOrigin(preflight), java.util.Optional.of("http://localhost:8000"))
+      assertEquals(allowedOrigin(preflight), Optional.of("http://localhost:8000"))
       assert(preflight.headers().firstValue("Access-Control-Allow-Headers").get().contains("Authorization"))
-      assertEquals(allowedOrigin(request("http://localhost:8000", "POST")), java.util.Optional.of("http://localhost:8000"))
-      assertEquals(allowedOrigin(request("https://attacker.example", "OPTIONS")), java.util.Optional.empty[String]())
-      assertEquals(allowedOrigin(request("https://attacker.example", "POST")), java.util.Optional.empty[String]())
+      assertEquals(allowedOrigin(request("http://localhost:8000", "POST")), Optional.of("http://localhost:8000"))
+      assertEquals(allowedOrigin(request("https://attacker.example", "OPTIONS")), Optional.empty[String]())
+      assertEquals(allowedOrigin(request("https://attacker.example", "POST")), Optional.empty[String]())
       client.close()
     } finally server.stop()
     val default = send(commandRequest.header("Origin", "http://localhost:8000")
       .POST(HttpRequest.BodyPublishers.ofString(write(ExecutionCommand("requires-login", ujson.Obj())))))
-    assertEquals(default.headers().firstValue("Access-Control-Allow-Origin"), java.util.Optional.empty[String](), "no configured origin means no CORS headers")
+    assertEquals(default.headers().firstValue("Access-Control-Allow-Origin"), Optional.empty[String](), "no configured origin means no CORS headers")
   }
 }

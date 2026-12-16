@@ -1,7 +1,7 @@
 package it.evadid.workbook.history
 
 import it.evadid.core.datastructures.chat.MessengerModel
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.abstractions.{FeedbackEntity, InteractionFormat}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInputWithLlmGradingAndScaffoldingFormat
 import it.evadid.workbook.abstractions.grading.{GradedState, GradingResult, GradingStatus, WorkbookInteractionGrader}
@@ -13,6 +13,7 @@ import it.evadid.workbook.sync.UpdateImportance.*
 import it.evadid.workbook.history.events.*
 import munit.FunSuite
 import upickle.default.{read, write}
+import java.time.{LocalDateTime, ZoneOffset}
 
 /** The projections every editor, renderer and cache reads from an event history. */
 class InteractionHistorySpec extends FunSuite {
@@ -21,7 +22,7 @@ class InteractionHistorySpec extends FunSuite {
   private def ref(value: String) = InteractionFormat.referenceOf(format, value)
   private def refs(values: String*) = values.map(ref).toSet
   private type Event = InteractionEvent[F]
-  private val at = java.time.LocalDateTime.of(2026, 5, 4, 10, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val at = LocalDateTime.of(2026, 5, 4, 10, 0).toInstant(ZoneOffset.UTC)
   private def t(second: Int) = at.plusSeconds(second)
   private def grader(task: String): WorkbookInteractionGrader[String, MessengerModel] =
     TextInputLlmGrader(LanguageMapContentId(s"spec/$task"), None, ContentForLlmInteraction(LanguageMapContentId("spec/criterion"), Map.empty))
@@ -40,7 +41,7 @@ class InteractionHistorySpec extends FunSuite {
     GradingStartedEvent[F](ref(value), t(second), by.reference)
   private def hint(value: String, second: Int) =
     ScaffoldingResult[String, MessengerModel](value, ScaffoldingStatus.ScaffoldingFeedback(
-      it.evadid.core.datastructures.language.LanguageMap.universalMap(s"hint for $value")), tutor, None, t(second))
+      LanguageMap.universalMap(s"hint for $value")), tutor, None, t(second))
   private def hintDone(value: String, second: Int): Event = ScaffoldingCompletedEvent[F](hint(value, second).record(ref(value)))
   private def hintStarted(value: String, second: Int): Event = ScaffoldingStartedEvent[F](ref(value), t(second), tutor)
   private def history(events: Event*) = InteractionHistory[F](format, InteractionEvents(events.toSet))

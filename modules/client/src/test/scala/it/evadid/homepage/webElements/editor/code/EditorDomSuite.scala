@@ -14,11 +14,15 @@ import com.raquo.laminar.nodes.RootNode
 import org.scalajs.dom
 import scala.scalajs.js
 import scala.util.control.NonFatal
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
+import scala.util.Try
+import scala.concurrent.{ExecutionContext, Future, Promise}
 
 /** Real mount ownership for editor tests, including unmount cleanup. */
 trait EditorDomSuite extends FunSuite {
   /** UI elements under test belong to the page's state, as on a page. */
-  protected def pageInfo: it.evadid.homepage.control.model.FullInfo = it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
+  protected def pageInfo: FullInfo = HtmlFullWorkbookApp.fullInfo
 
   /** Opens a one-section workbook holding `interactions` in the page's own state while `body` runs. */
   protected def inOpenWorkbook[T](interactions: WorkbookElement*)(body: => T): T = {
@@ -27,12 +31,12 @@ trait EditorDomSuite extends FunSuite {
   }
 
   /** Opens the workbook of [[inOpenWorkbook]] until `body`'s future completes. */
-  protected def inOpenWorkbookAsync[T](interactions: WorkbookElement*)(body: => scala.concurrent.Future[T]): scala.concurrent.Future[T] = {
+  protected def inOpenWorkbookAsync[T](interactions: WorkbookElement*)(body: => Future[T]): Future[T] = {
     openWorkbook(interactions)
-    scala.util.Try(body).fold(scala.concurrent.Future.failed, identity).transform { outcome =>
+    Try(body).fold(Future.failed, identity).transform { outcome =>
       pageInfo.workbookNavigationControl.changeWorkbook(None)
       outcome
-    }(using scala.concurrent.ExecutionContext.global)
+    }(using ExecutionContext.global)
   }
 
   private def openWorkbook(interactions: Seq[WorkbookElement]): Unit = {
@@ -59,10 +63,10 @@ trait EditorDomSuite extends FunSuite {
     }
   }
   /** Polls until `condition` holds, for views that compute in Futures or after a debounce. */
-  protected def eventually(condition: => Boolean, clue: => String = "", attempts: Int = 300): scala.concurrent.Future[Unit] = {
-    val promise = scala.concurrent.Promise[Unit]()
+  protected def eventually(condition: => Boolean, clue: => String = "", attempts: Int = 300): Future[Unit] = {
+    val promise = Promise[Unit]()
     def poll(remaining: Int): Unit =
-      if scala.util.Try(condition).getOrElse(false) then promise.success(())
+      if Try(condition).getOrElse(false) then promise.success(())
       else if remaining <= 0 then promise.failure(AssertionError(s"Condition not reached. $clue"))
       else scala.scalajs.js.timers.setTimeout(10)(poll(remaining - 1))
     poll(attempts)
@@ -113,7 +117,7 @@ trait EditorDomSuite extends FunSuite {
   override def afterEach(context: AfterEach): Unit = {
     val body = EditorDomSuite.window.document.body.asInstanceOf[dom.Element]
     try {
-      mounts.now().foreach(mounted => scala.util.Try(release(mounted)))
+      mounts.now().foreach(mounted => Try(release(mounted)))
       val failed = unmountFailures.now()
       assert(failed.isEmpty, s"unmounting failed: ${failed.mkString("; ")}")
       val left = (0 until body.children.length).map(index => body.children(index).outerHTML.take(200))

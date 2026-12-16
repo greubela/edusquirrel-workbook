@@ -1,5 +1,8 @@
 package it.evadid.vm.conversion.turtlestitchexpression
 
+import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
+import upickle.implicits.key
+
 /**
  * The program view of a Snap document ([[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document]],
  * the state's form), mapped by [[TurtleStitchModelMapper]] inside Snap's frontend only. It holds what the document
@@ -154,7 +157,7 @@ private[vm] object TurtleStitchProgramModel {
   }
 
   /** `<block s="selector"> ... </block>` and `<block var="..."/>`. */
-  @upickle.implicits.key("PrimitiveBlock")
+  @key("PrimitiveBlock")
   final case class PrimitiveBlock(
       selector: Option[String] = None,
       variable: Option[String] = None,
@@ -163,7 +166,7 @@ private[vm] object TurtleStitchProgramModel {
   ) extends BlockLike
 
   /** `<custom-block s="..." ...> ... </custom-block>`. */
-  @upickle.implicits.key("CustomBlockCall")
+  @key("CustomBlockCall")
   final case class CustomBlockCall(
       semanticSpec: String,
       scope: Option[String] = None,
@@ -180,23 +183,23 @@ private[vm] object TurtleStitchProgramModel {
       case _ => Vector.empty
     }
   }
-  @upickle.implicits.key("Literal")
+  @key("Literal")
   final case class Literal(value: String) extends InputValue
-  @upickle.implicits.key("BoolLiteral")
+  @key("BoolLiteral")
   final case class BoolLiteral(value: Boolean) extends InputValue
-  @upickle.implicits.key("ColorLiteral")
+  @key("ColorLiteral")
   final case class ColorLiteral(value: Rgba) extends InputValue
-  @upickle.implicits.key("ListLiteral")
+  @key("ListLiteral")
   final case class ListLiteral(items: Vector[InputValue]) extends InputValue
-  @upickle.implicits.key("NestedScript")
+  @key("NestedScript")
   final case class NestedScript(value: Script) extends InputValue
   final case class NestedBlock(value: BlockLike) extends InputValue
 
   final case class CustomBlockDefinition(
       spec: String,
-      blockType: it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockType,
-      category: it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory =
-        it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory.Other,
+      blockType: SnapVocabulary.BlockType,
+      category: SnapVocabulary.BlockCategory =
+        SnapVocabulary.BlockCategory.Other,
       selector: Option[String] = None,
       primitive: Option[String] = None,
       helper: Option[String] = None,

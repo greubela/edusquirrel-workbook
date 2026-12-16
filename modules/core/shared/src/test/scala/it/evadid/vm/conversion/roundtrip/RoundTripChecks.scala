@@ -12,6 +12,8 @@ import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
 
 import scala.util.{Failure, Success, Try}
+import it.evadid.vm.conversion.writing.LanguageWriter
+import it.evadid.vm.modules.BeModules
 
 /** The round trips of one language, source → BeExpression → source → BeExpression, and through the other one.
   *
@@ -33,7 +35,7 @@ object RoundTripChecks {
 
   /** `program` as `language`'s writer changes it before writing ([[it.evadid.vm.conversion.writing.WritingPattern]]). */
   def throughPatterns(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): ProgrammingStateBeExpression =
-    it.evadid.vm.conversion.writing.LanguageWriter.forLanguage(language).get.prepared(English)(program).orThrow
+    LanguageWriter.forLanguage(language).get.prepared(English)(program).orThrow
 
   def normalized(source: String, language: ProgrammingLanguage): LayoutFreeProgram = {
     val reading = Pipelines.textReading(language).getOrElse(throw IllegalArgumentException(s"$language has no text reading"))
@@ -48,7 +50,7 @@ object RoundTripChecks {
   /** What a run shows: output, errors, drawing and how it ended. */
   def behaviour(program: ProgrammingStateBeExpression): String = {
     val run = program.programExecution
-    s"stdout=${run.stdout}|stderr=${run.stderr}|turtle=${run.moduleCommands(it.evadid.vm.modules.BeModules.Turtle)}|status=${run.status}"
+    s"stdout=${run.stdout}|stderr=${run.stderr}|turtle=${run.moduleCommands(BeModules.Turtle)}|status=${run.status}"
   }
 
   def diff(expected: String, obtained: String): String = {

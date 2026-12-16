@@ -12,6 +12,7 @@ import munit.FunSuite
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
+import java.time.{LocalDateTime, ZoneOffset}
 
 class TypedPayloadCodecSpec extends FunSuite {
   test("the default codec imports do not provide a catch-all ReadWriter[Any]") {
@@ -25,7 +26,7 @@ class TypedPayloadCodecSpec extends FunSuite {
     val payload: ujson.Value = ujson.Obj("number" -> 42, "bool" -> true, "nothing" -> ujson.Null,
       "nested" -> ujson.Arr("学校", 1.25, false, ujson.Obj("value" -> "text")))
     val result = ScaffoldingResult[String, ujson.Value]("draft", ScaffoldingStatus.ScaffoldingRequestedButNotFinished(),
-      FeedbackEntity.SystemEntity, Some(payload), java.time.LocalDateTime.of(2026, 11, 10, 12, 0).toInstant(java.time.ZoneOffset.UTC))
+      FeedbackEntity.SystemEntity, Some(payload), LocalDateTime.of(2026, 11, 10, 12, 0).toInstant(ZoneOffset.UTC))
     val record = result.record(StateReference("draft"))
     assertEquals(read[ScaffoldingRecord[ujson.Value]](write(record)), record)
     assertEquals(readBinary[ScaffoldingRecord[ujson.Value]](writeBinary(record)), record)

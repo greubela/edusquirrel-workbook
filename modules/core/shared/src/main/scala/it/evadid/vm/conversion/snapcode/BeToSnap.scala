@@ -18,13 +18,17 @@ import it.evadid.vm.conversion.snapexpression.SnapStaticMembers
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic, BeVisibility}
 import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.printing.EntryFunction
+import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, SnapStateMetaInformation}
 
 /**
  * The one writer of Snap: a `BeExpression` as a Snap/TurtleStitch project ([[document]], used by
@@ -41,9 +45,9 @@ object BeToSnap {
   /** `program` as a Snap document, with the meta information its structure implies ([[metaInformation]]).
     * @throws ProgrammingConversionException for programs without a Snap form
     */
-  def document(program: it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpression,
-      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English)
-      : (SnapScalaModel.Document, it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation) = {
+  def document(program: ProgrammingStateBeExpression,
+      humanLanguage: AppLanguage.HumanLanguage = AppLanguage.English)
+      : (SnapScalaModel.Document, SnapStateMetaInformation) = {
     SnapExpressionSupport.validateSubset(program.expression).left.foreach(message => throw ProgrammingConversionException.unsupported(message))
     val spelling = SnapSpelling.of(program.expression, humanLanguage)
     (SnapScalaModel.Document(Vector(project(BeProgram(program.expression).fullProgram, spelling = spelling,
@@ -54,17 +58,17 @@ object BeToSnap {
 
   /** The project of the mini program, which draws with the turtle library its header names, and of the empty program. */
   lazy val mini: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeProgram.miniProgram().fullProgram,
-    dependencies = Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))))
+    dependencies = Set(KnownDependencies.turtle))))
 
   lazy val empty: SnapScalaModel.Document = SnapScalaModel.Document(Vector(project(BeStartProgram(None))))
 
   private def lowered(program: BeExpression): BeExpression = program match {
-    case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.lowered(start)
+    case start: BeStartProgram => EntryFunction.lowered(start)
     case other => other
   }
   /** The program's own variables, before the entry function's become project variables too. */
   private def ownVariables(program: BeExpression): Set[String] = (program match {
-    case start: BeStartProgram => SnapControlFlow.declaredVariables(it.evadid.vm.conversion.printing.EntryFunction.split(start)._1,
+    case start: BeStartProgram => SnapControlFlow.declaredVariables(EntryFunction.split(start)._1,
       includeFunctions = false)
     case other => SnapControlFlow.declaredVariables(other, includeFunctions = false)
   }).map(_._1).toSet
@@ -78,8 +82,8 @@ object BeToSnap {
     * has no types: each project variable's place (the program's, a local of `main`, a static member `Main.count`) and
     * type, and each custom block's parameter, result and own variable types, by Snap name.
     */
-  def metaInformation(program: BeExpression, dependencies: Set[it.evadid.vm.code.defining.BeDependency], spelling: SnapSpelling = SnapSpelling.universal)
-      : it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation = {
+  def metaInformation(program: BeExpression, dependencies: Set[BeDependency], spelling: SnapSpelling = SnapSpelling.universal)
+      : SnapStateMetaInformation = {
     import it.evadid.workbook.interactions.programming.state.{FunctionConfig, SnapStateMetaInformation, VariableConfig, VariablePosition}
     def kept(dataType: BeDataType) = if SnapMetaHeader.keeps(dataType) then dataType else BeDataType.AnyType
     val expression = lowered(SnapStaticMembers.flattened(program))
@@ -106,8 +110,8 @@ object BeToSnap {
           .map((name, t) => spelling.variable(name) -> t).toMap)
     }.toMap
     // Snap shows no visibility: what is not the default (package-private classes, public members) is kept.
-    val visibilities = it.evadid.vm.code.defining.BeVisibility.ofMembers(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Public) ++
-      it.evadid.vm.code.defining.BeVisibility.ofClasses(program).filter(_._2 != it.evadid.vm.code.defining.BeVisibility.Package)
+    val visibilities = BeVisibility.ofMembers(program).filter(_._2 != BeVisibility.Public) ++
+      BeVisibility.ofClasses(program).filter(_._2 != BeVisibility.Package)
     SnapStateMetaInformation(dependencies, variables, functions, visibilities)
   }
 
@@ -123,8 +127,8 @@ object BeToSnap {
       canvasLayout: SnapCanvasLayout = SnapCanvasLayout.empty,
       newBlockCategory: SnapVocabulary.BlockCategory = SnapRendering.DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal,
-      dependencies: Set[it.evadid.vm.code.defining.BeDependency] = Set.empty,
-      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage = it.evadid.core.datastructures.language.AppLanguage.English
+      dependencies: Set[BeDependency] = Set.empty,
+      humanLanguage: AppLanguage.HumanLanguage = AppLanguage.English
   ): SnapElement = {
     val program = SnapStaticMembers.flattened(original)
     val (entryComments, withoutEntryComments) = this.entryComments(program)
@@ -140,7 +144,7 @@ object BeToSnap {
     val sceneVariables = SnapControlFlow.declaredVariables(expression, includeFunctions = false)
     // The entry function's locals declared without a value are its script variables, not project variables.
     val entryScriptVariables = (program match {
-      case start: BeStartProgram => it.evadid.vm.conversion.printing.EntryFunction.of(start).toSeq.flatMap { entry =>
+      case start: BeStartProgram => EntryFunction.of(start).toSeq.flatMap { entry =>
         val inEntry = entry.subtree
         declaredInPlace.filter(variable => inEntry.exists(_ eq variable))
       }
@@ -196,7 +200,7 @@ object BeToSnap {
     * function, and `program` without them (lowering it removes the function they precede).
     */
   private def entryComments(program: BeExpression): (Vector[BeSingleLineComment], BeExpression) = program match {
-    case start: BeStartProgram => (it.evadid.vm.conversion.printing.EntryFunction.of(start), start.startSequence) match {
+    case start: BeStartProgram => (EntryFunction.of(start), start.startSequence) match {
       case (Some(main), Some(sequence)) =>
         val (before, rest) = sequence.body.splitAt(sequence.body.indexWhere(_ eq main))
         val comments = before.reverse.takeWhile(_.isInstanceOf[BeSingleLineComment]).reverse.collect { case comment: BeSingleLineComment => comment }

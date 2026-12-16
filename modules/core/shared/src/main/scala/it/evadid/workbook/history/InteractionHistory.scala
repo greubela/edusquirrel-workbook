@@ -13,6 +13,7 @@ import it.evadid.workbook.interactions.programming.state.GdpDeployedData
 
 import java.time.Instant
 import upickle.default.*
+import scala.util.Try
 
 /** Canonical interaction history: all saved state and feedback live in timestamped events. The format derives the
   * references feedback events use for answers.
@@ -93,7 +94,7 @@ case class InteractionHistory[F <: InteractionFormat](
   }
 
   /** Whether the learner answered: the latest answer is not the interaction's default. */
-  def interacted: Boolean = latestAnswer.exists(_.updateImportance != it.evadid.workbook.sync.UpdateImportance.DEFAULT)
+  def interacted: Boolean = latestAnswer.exists(_.updateImportance != UpdateImportance.DEFAULT)
 
   def timestampLastChanged: Option[Instant] = events.timestampLastChanged
   def size: Int = events.values.size
@@ -300,7 +301,7 @@ object InteractionHistory {
     */
   def latestWrittenAnswer(history: ujson.Value): Option[ujson.Value] = {
     import it.evadid.core.util.io.serializer.DefaultSerializer.instantReadWriter
-    scala.util.Try(history("events")("values").arr.toSeq.filter(_.obj.contains("newState")).maxByOption(event =>
+    Try(history("events")("values").arr.toSeq.filter(_.obj.contains("newState")).maxByOption(event =>
       EventMetadata.order(JsonText.read[Instant](event("timestamp")), JsonText.read[UpdateImportance](event("updateImportance")), event("eventId").str))
       .map(_("newState"))).toOption.flatten
   }

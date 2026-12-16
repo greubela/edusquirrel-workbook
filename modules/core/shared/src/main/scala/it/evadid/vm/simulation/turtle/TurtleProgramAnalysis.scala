@@ -3,6 +3,7 @@ package it.evadid.vm.simulation.turtle
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.TurtlePathBuilder
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.modules.BeModules
 import it.evadid.vm.simulation.BeProgramInterpreter
 
 /**
@@ -14,7 +15,7 @@ object TurtleProgramAnalysis {
   def apply(expression: BeExpression, limits: TurtleExecutionLimits = TurtleExecutionLimits(),
       isCancelled: () => Boolean = () => false): TurtleCommandExecutionInfo[Double] = {
     val execution = BeProgramInterpreter.run(expression, limits = limits, isCancelled = isCancelled)
-    TurtleCommandExecutionInfo(execution.moduleCommands(it.evadid.vm.modules.BeModules.Turtle), commandSites(expression), execution.status)
+    TurtleCommandExecutionInfo(execution.moduleCommands(BeModules.Turtle), commandSites(expression), execution.status)
   }
 
   /** Static analysis can also be requested without executing the program. */

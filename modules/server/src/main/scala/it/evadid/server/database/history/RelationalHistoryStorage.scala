@@ -12,6 +12,7 @@ import it.evadid.workbook.history.events.*
 import java.sql.Connection
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import java.time.Instant
+import scala.util.Try
 
 /** One row per event, in a table per event kind; each event is independent of the others. */
 class RelationalHistoryStorage(connection: Connection, logger: Logger) extends HistorySql(connection, logger) {
@@ -49,7 +50,7 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
     */
   protected def stored(keys: Set[SyncContext], strategy: EventSyncStrategy): Map[SyncContext, HistoryInformation.Stored] =
     contextRows(keys)(row => row.getLong("id") -> row.getString("format")).flatMap { case (key, (sync, name)) =>
-      scala.util.Try {
+      Try {
         val format = InteractionFormat.fromName(name)
         val rows = readEvents[format.type](sync, format)
         val history = InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(rows.map(_._2).toSet)))
@@ -69,7 +70,7 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
     EventTable.values.toSeq.flatMap { table =>
       statements.query(table.selectAll, sync) { row =>
         val eventId = row.getString("event_id")
-        scala.util.Try(storedEvent(format, table.name, eventId, row.getString("timestamp_nano"), row.getString("serialized_data"),
+        Try(storedEvent(format, table.name, eventId, row.getString("timestamp_nano"), row.getString("serialized_data"),
           row.getString("annotation_format")))
           .fold(error => { logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error); None },
             event => Some((table, row.getLong("id")) -> event))

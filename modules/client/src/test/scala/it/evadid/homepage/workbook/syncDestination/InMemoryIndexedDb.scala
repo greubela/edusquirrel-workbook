@@ -1,7 +1,9 @@
 package it.evadid.homepage.workbook.syncDestination
 
+import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 import scala.scalajs.js.timers.setTimeout
+import scala.util.Try
 
 /** The part of the browser's IndexedDB that [[LocalIndexedDbStorageSyncHandler]] and [[LocalIndexedDbEventStore]] use,
   * kept in memory: Node and jsdom have none. Requests answer in later tasks; a transaction completes once its last
@@ -137,7 +139,7 @@ object InMemoryIndexedDb {
   /** Installs a fresh, empty IndexedDB as the window's while `body` runs, and restores the previous one after it
     * has settled.
     */
-  def installedDuring[T](body: InMemoryIndexedDb => scala.concurrent.Future[T])(using scala.concurrent.ExecutionContext): scala.concurrent.Future[T] = {
+  def installedDuring[T](body: InMemoryIndexedDb => Future[T])(using ExecutionContext): Future[T] = {
     val window = js.Dynamic.global.window
     val previous = js.Object.getOwnPropertyDescriptor(window.asInstanceOf[js.Object], "indexedDB")
     val global = js.Dynamic.global.globalThis
@@ -151,6 +153,6 @@ object InMemoryIndexedDb {
       if js.isUndefined(previousRanges) then js.special.delete(global, "IDBKeyRange")
       else js.Object.defineProperty(global.asInstanceOf[js.Object], "IDBKeyRange", previousRanges)
     }
-    scala.util.Try(body(db)).fold(scala.concurrent.Future.failed, identity).transform { result => restore(); result }
+    Try(body(db)).fold(Future.failed, identity).transform { result => restore(); result }
   }
 }

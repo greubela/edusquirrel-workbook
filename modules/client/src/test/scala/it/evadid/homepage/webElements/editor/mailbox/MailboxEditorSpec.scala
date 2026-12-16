@@ -9,6 +9,7 @@ import it.evadid.workbook.interactions.emailSimulator.*
 import org.scalajs.dom
 
 import java.time.Instant
+import scala.concurrent.ExecutionContext
 
 class MailboxEditorSpec extends UiDomSuite {
   private val htmlBody = """<p style="text-align: center">Dear customer,</p><script>alert(1)</script>""" +
@@ -108,7 +109,7 @@ class MailboxEditorSpec extends UiDomSuite {
         assertEquals(state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => (h.mailId, h.hoveredDestination) },
           Seq("m1" -> "https://bank.example.invalid/login"))
         assertEquals(state.now().uncheckedLinkClicks, Nil)
-      }(using scala.concurrent.ExecutionContext.global)
+      }(using ExecutionContext.global)
     }
   }
 

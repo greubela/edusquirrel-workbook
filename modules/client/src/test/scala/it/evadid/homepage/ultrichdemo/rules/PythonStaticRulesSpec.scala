@@ -1,5 +1,6 @@
 package it.evadid.homepage.ultrichdemo.rules
 
+import it.evadid.core.datastructures.language.AppLanguage
 import munit.FunSuite
 
 final class PythonStaticRulesSpec extends FunSuite {
@@ -32,7 +33,7 @@ final class PythonStaticRulesSpec extends FunSuite {
   }
 
   private def rule(code: String, id: String): RuleResult =
-    PythonStaticRules.runAll(code, it.evadid.core.datastructures.language.AppLanguage.English)
+    PythonStaticRules.runAll(code, AppLanguage.English)
       .find(_.id == id).getOrElse(fail(s"Expected rule $id"))
 
   test("metrics count non-empty lines and report trailing whitespace and blank-line streaks by line") {
@@ -69,9 +70,9 @@ final class PythonStaticRulesSpec extends FunSuite {
   }
 
   test("messages follow the requested human language") {
-    val german = PythonStaticRules.runAll("", it.evadid.core.datastructures.language.AppLanguage.German).head
+    val german = PythonStaticRules.runAll("", AppLanguage.German).head
     assert(german.message.startsWith("Es wurde kein Python-Code"))
-    val english = PythonStaticRules.runAll(null, it.evadid.core.datastructures.language.AppLanguage.English).head
+    val english = PythonStaticRules.runAll(null, AppLanguage.English).head
     assertEquals(english.id, "PY_EMPTY")
     assert(english.message.startsWith("No Python code found"))
   }

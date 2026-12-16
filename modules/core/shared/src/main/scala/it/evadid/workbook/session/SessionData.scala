@@ -9,7 +9,8 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import upickle.default.*
 
 import java.time.Instant
-import scala.util.Try
+import scala.util.{Failure, Try}
+import it.evadid.workbook.interactions.programming.state.GdpDeployedData
 
 /** A learner's saved session: identity, public configuration, workbook definition and format-coded histories. */
 case class SessionData(
@@ -38,8 +39,8 @@ object SessionData {
     */
   def readFile(text: String, workbook: String => Option[AllWorkbookInfo]): Try[SessionData] =
     Try(complete(JsonText.read[SessionData](text))).recoverWith { case failure =>
-      it.evadid.workbook.interactions.programming.state.GdpDeployedData.session(text, workbook)
-        .fold[Try[SessionData]](scala.util.Failure(failure))(deployed => Try(complete(deployed)))
+      GdpDeployedData.session(text, workbook)
+        .fold[Try[SessionData]](Failure(failure))(deployed => Try(complete(deployed)))
     }
 
   private def complete(session: SessionData): SessionData = {

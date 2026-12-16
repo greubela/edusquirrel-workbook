@@ -1,6 +1,10 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.vm.analysis.{ProgramAnalysis, SourceWarning}
+import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import munit.FunSuite
 
@@ -110,11 +114,11 @@ class ListConversionSpec extends FunSuite {
         |                System.out.println(i);
         |    }
         |}
-        |""".stripMargin, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
-    assertEquals(it.evadid.vm.analysis.ProgramAnalysis.of(sieve).warnings.map(warning => (warning.kind, warning.subject, warning.startLine)),
-      Seq((it.evadid.vm.analysis.SourceWarning.Kind.Redeclared, "p", 9)))
+        |""".stripMargin, Java, KnownDependencies.libraries)
+    assertEquals(ProgramAnalysis.of(sieve).warnings.map(warning => (warning.kind, warning.subject, warning.startLine)),
+      Seq((SourceWarning.Kind.Redeclared, "p", 9)))
     val notices = ProgrammingStateConverter.conversionAnalysis(sieve, Seq(Python)).reading.collect {
-      case ConversionChange(_, _, it.evadid.vm.conversion.layer.PipelineDiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at)) =>
+      case ConversionChange(_, _, PipelineDiagnosticKind.AppliedPattern(pattern, true), _, _, Some(at)) =>
         pattern.value -> at.span.startLine
     }
     assertEquals(notices, Vector("java-array-brackets-after-name" -> 5, "java-increment" -> 6, "java-increment" -> 9,
@@ -130,7 +134,7 @@ class ListConversionSpec extends FunSuite {
 
   test("indexing a value that is not known to be a list stays unsupported") {
     val state = python("def first(values):\n    return values[0]\n")
-    assert(state.toBeExpression.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported]))
+    assert(state.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnsupported]))
   }
 
   test("negative Python indices count from the end: xs[-1] is xs.get(xs.size() - 1) in Java") {

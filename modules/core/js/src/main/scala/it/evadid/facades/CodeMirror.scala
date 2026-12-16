@@ -12,6 +12,7 @@ import scala.scalajs.js
 import scala.scalajs.js.annotation.*
 import scala.scalajs.js.timers.{clearTimeout, setTimeout}
 import scala.util.Try
+import org.scalajs.dom.html.Div
 
 object CodeMirror {
   private[evadid] object Api {
@@ -153,7 +154,7 @@ object CodeMirror {
 
     @js.native trait View extends js.Object {
       val state: State = js.native
-      val dom: org.scalajs.dom.html.Div = js.native
+      val dom: Div = js.native
       val visibleRanges: js.Array[VisibleRange] = js.native
       val hasFocus: Boolean = js.native
 

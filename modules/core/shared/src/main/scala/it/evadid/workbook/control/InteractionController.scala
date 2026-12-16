@@ -16,6 +16,8 @@ import it.evadid.workbook.reports.InteractionSyncReport
 
 import java.time.Instant
 import scala.util.Try
+import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import scala.concurrent.{ExecutionContext, Future}
 
 /** Every change of the [[InteractionInfo]] held by `store`, and the feedback computed for it.
   *
@@ -179,10 +181,10 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     * starts the automatic grading of the new answer; the forced grading follows it, as a forced request joining a
     * pending grading would not run the graders that run only on request.
     */
-  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): scala.concurrent.Future[?] = {
+  def requestGrading[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Future[?] = {
     val control = feedback(interaction)
     if requestCommit(interaction) then
-      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using scala.concurrent.ExecutionContext.parasitic)
+      control.getOrCalculateGrading().transformWith(_ => control.getOrCalculateGrading(forceGrading = true))(using ExecutionContext.parasitic)
     else control.getOrCalculateGrading(forceGrading = true)
   }
 
@@ -194,8 +196,8 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     updateHistory(interaction)(history => history.latestAnswer.filter(_.updateImportance == UpdateImportance.TEMPORARY)
       .fold(history)(last => history.addState(InteractionState((last.value: Any) match {
         // The answer's format determines its type: a program stays a program.
-        case program: it.evadid.workbook.interactions.programming.state.ProgrammingState =>
-          it.evadid.workbook.interactions.programming.state.ProgrammingState.settled(program).asInstanceOf[InteractionFormat.State[F]]
+        case program: ProgrammingState =>
+          ProgrammingState.settled(program).asInstanceOf[InteractionFormat.State[F]]
         case _ => last.value
       }, UpdateImportance.MAJOR, Instant.now()))))
 

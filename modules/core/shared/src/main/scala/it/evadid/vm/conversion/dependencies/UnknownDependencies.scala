@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.BeSequence
+import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeUnknownDependency}
 import it.evadid.vm.code.controlStructures.BeFor
 import it.evadid.vm.code.errors.BeExpressionUnsupported
@@ -45,7 +45,7 @@ object UnknownDependencies {
       case definition: BeDefineVariable => definition.name
       case assignment: BeAssignVariable => assignment.target.name
       case loop: BeFor => loop.variable.name
-      case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable.name
+      case loop: BeForEach => loop.variable.name
       case definition: BeDefineClass => definition.name
     } ++ nodes.collect { case definition: BeDefineFunction => definition.inputs.map(_.name) }.flatten)
       .map(_.universalInterpretation()).toSet ++ Set("self", "this")

@@ -6,7 +6,7 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
-import it.evadid.core.datastructures.matrix.PositionInMatrix
+import it.evadid.core.datastructures.matrix.{MatrixDimension, PositionInMatrix}
 import it.evadid.evacuation.eva2.model.EvaFloorMap
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.interactions.evacuation.EvacuationTile
@@ -16,7 +16,7 @@ case class EvacuationFloorView(fullInfo: FullInfo, floorMap: Signal[EvaFloorMap]
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
   private val planSignal = floorMap.map(EvacuationFloorAdapter.encode)
   // Rebuild only when dimensions change, so painting keeps the focused cell mounted.
-  private def grid(dim: it.evadid.core.datastructures.matrix.MatrixDimension): Element =
+  private def grid(dim: MatrixDimension): Element =
     div(cls := "evacuation-grid", (0 until dim.rows).map(row => div(cls := "evacuation-row",
       (0 until dim.cols).map(col => {
         val index = row * dim.cols + col

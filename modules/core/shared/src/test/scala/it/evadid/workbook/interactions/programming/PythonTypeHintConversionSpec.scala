@@ -12,11 +12,13 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.BeDataType
 import munit.FunSuite
+import it.evadid.vm.code.errors.BeExpressionUnsupported
+import scala.util.Try
 
 class PythonTypeHintConversionSpec extends FunSuite {
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
-    scala.util.Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
+    Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
   private def converted(source: String): ProgrammingState =
     ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.toPythonState
 
@@ -150,7 +152,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
       |}
       |""".stripMargin
     val java = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
-    assert(java.toBeExpression.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeExpressionUnsupported]))
+    assert(java.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnsupported]))
     intercept[IllegalArgumentException](java.toPythonState)
     intercept[IllegalArgumentException](java.toSnapXml)
     assertEquals(java.toJavaCode, source.trim)

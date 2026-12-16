@@ -3,16 +3,18 @@ package it.evadid.homepage.webElements.editor.code.EvaEditor
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionFailure, EvaConversionTexts, EvaEditorLabels}
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
-import it.evadid.vm.conversion.{ConversionChange, TargetConversion}
+import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter, TargetConversion}
 import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineStepId, StructureDefinition, StructurePath,
   StructureType}
 import it.evadid.vm.conversion.layer.{PipelineLocation, SourceSpan}
 import munit.FunSuite
+import it.evadid.homepage.webElements.editor.code.EvaEditor
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 class EvaConversionTextsSpec extends FunSuite {
   private val german = EvaConversionTexts("Nicht lesbar", "Nicht übertragbar", "Zeile {line}", "Mit Änderungen:", "Wird geprüft …",
@@ -54,10 +56,10 @@ class EvaConversionTextsSpec extends FunSuite {
   test("a run's changes quote the code of the analysed answer they change") {
     val source = "public class Main {\n  public static void main(String[] args) {\n    int n = 0;\n    n++;\n    int i = 0;\n" +
       "    while (i < 3) {\n      i = i + 1;\n    }\n  }\n}"
-    val state = it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.fromRaw(source,
-      it.evadid.core.datastructures.language.AppLanguage.Java)
-    val analysed = it.evadid.homepage.webElements.editor.code.EvaEditor.EvaConversionController.Analysed(state,
-      it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis(state, Seq(it.evadid.core.datastructures.language.AppLanguage.Python)))
+    val state = ProgrammingStateTextBased.fromRaw(source,
+      AppLanguage.Java)
+    val analysed = EvaEditor.EvaConversionController.Analysed(state,
+      ProgrammingStateConverter.conversionAnalysis(state, Seq(AppLanguage.Python)))
     assertEquals(analysed.running.map(analysed.code), Vector(Some("n++;"), Some("while (i < 3) {")))
     assertEquals(german.running(analysed.running, German, analysed.code).map(_.linesIterator.drop(1).map(_.takeWhile(_ != '–')).toSeq),
       Some(Seq("• Main.main(String[]), Zeile 4: n++; ", "• Main.main(String[]), Zeile 6: while (i < 3) { ")))

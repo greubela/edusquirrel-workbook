@@ -7,6 +7,7 @@ import it.evadid.distribution.command.ExecutionCommandFactory
 import upickle.default.*
 import it.evadid.llm.LlmConfiguration
 import it.evadid.sql.CommandLog
+import scala.util.Try
 
 object LLMCommands {
 
@@ -30,7 +31,7 @@ object LLMCommands {
       */
     given ReadWriter[FeedbackLlmRequest] = readwriter[ujson.Value].bimap[FeedbackLlmRequest](writeJs(_)(using fields), json =>
       Option.when(json.objOpt.exists(fields => List("prompt", "systemPrompt").forall(field => fields.get(field).exists(_.strOpt.nonEmpty))))(json)
-        .flatMap(valid => scala.util.Try(JsonText.read[FeedbackLlmRequest](valid)(using fields)).toOption)
+        .flatMap(valid => Try(JsonText.read[FeedbackLlmRequest](valid)(using fields)).toOption)
         .getOrElse(throw IllegalArgumentException("Invalid feedback request.")))
   }
 
@@ -51,7 +52,7 @@ object LLMCommands {
     * `userid` stays the verified account or Anonymous. A malformed request stores only the prompt lengths.
     */
   private def feedbackRequestForCommandLog(payload: ujson.Value): ujson.Value =
-    scala.util.Try(JsonText.read[FeedbackLlmRequest](payload)).toOption
+    Try(JsonText.read[FeedbackLlmRequest](payload)).toOption
       .fold(feedbackLengthsForLog(payload))(request =>
         writeJs(request.copy(llmConfiguration = request.llmConfiguration.map(_.copy(apiKey = None)))))
 

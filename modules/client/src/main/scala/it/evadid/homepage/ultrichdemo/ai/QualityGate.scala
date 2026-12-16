@@ -2,6 +2,8 @@ package it.evadid.homepage.ultrichdemo.ai
 
 import it.evadid.homepage.ultrichdemo.ml.DecisionLayer
 import it.evadid.vm.analysis.PythonSourceFacts
+import java.util.regex.Pattern
+import scala.collection.mutable.{ArrayBuffer, ListBuffer}
 
 /**
  * Post-processing / validation for LLM output.
@@ -197,7 +199,7 @@ $originalPrompt
     text: String,
     constraints: PromptTemplates.OutputConstraints
   ): Seq[String] = {
-    val reasons = scala.collection.mutable.ListBuffer.empty[String]
+    val reasons = ListBuffer.empty[String]
 
     if constraints.forbidProvidingFullSolution then {
       val lines = text.replace("\r\n", "\n").split("\n", -1).toSeq
@@ -318,7 +320,7 @@ $originalPrompt
         .replaceFirst("(?i)[:\\s]*here are (a few|some|the) steps[^.]*$", "")
         .trim
 
-      val steps = scala.collection.mutable.ArrayBuffer.empty[String]
+      val steps = ArrayBuffer.empty[String]
       rawLines.drop(firstStep).filterNot(isMetaLine).foreach { line =>
         stepContent(line) match
           case Some(content) => steps += content
@@ -525,7 +527,7 @@ $originalPrompt
     requiredTestNames: Seq[String],
     sourceCode: String
   ): Seq[String] = {
-    val reasons = scala.collection.mutable.ListBuffer.empty[String]
+    val reasons = ListBuffer.empty[String]
 
     if text.isEmpty then reasons += "empty"
 
@@ -626,7 +628,7 @@ $originalPrompt
     // Word-boundary matching to avoid false positives on German verbs like
     // "versetze"/"setze" (⊃ "set") or English "predict"/"verdict" (⊃ "dict").
     def matchesWord(haystack: String, word: String): Boolean =
-      s"(?i)\\b${java.util.regex.Pattern.quote(word)}\\b".r.findFirstIn(haystack).isDefined
+      s"(?i)\\b${Pattern.quote(word)}\\b".r.findFirstIn(haystack).isDefined
 
     // "set" is both an English verb ("set the value") and a data structure name
     // ("use a set"). We look for data-structure context patterns to avoid

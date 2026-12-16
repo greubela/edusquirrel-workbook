@@ -26,16 +26,17 @@ import scala.reflect.ClassTag
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
+import it.evadid.core.util.crypto.ContentIdentity
 
 trait WorkbookInteractionGrader[T, GA] {
   /** The stable name this grader type is persisted and identified under, independent of its class name. */
   def persistedType: String
   /** The grader's persisted type and parameters; two graders of one type differ by their parameters. */
   protected def identityContent: ujson.Value = this match {
-    case product: Product => it.evadid.core.util.crypto.ContentIdentity.typed(persistedType, product)
+    case product: Product => ContentIdentity.typed(persistedType, product)
     case _ => throw IllegalArgumentException(s"$persistedType graders need an explicit identityContent")
   }
-  private lazy val contentKey: String = it.evadid.core.util.crypto.ContentIdentity.key(identityContent)
+  private lazy val contentKey: String = ContentIdentity.key(identityContent)
   def key: String = contentKey
   /** How saved feedback refers to this grader. */
   final def reference: GraderReference = GraderReference(key)

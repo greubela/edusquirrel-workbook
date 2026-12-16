@@ -12,6 +12,7 @@ import it.evadid.vm.types.*
 import it.evadid.vm.types.BeChildRole.BodySequence
 import it.evadid.vm.types.BeScope.InSequenceScope
 import upickle.default.*
+import upickle.implicits.key
 
 
 
@@ -102,22 +103,22 @@ object BeDefineFunction {
 
   sealed trait BeFunctionType derives ReadWriter
 
-  @upickle.implicits.key("Lambda")
+  @key("Lambda")
   case object Lambda extends BeFunctionType
 
-  @upickle.implicits.key("Method")
+  @key("Method")
   case object Method extends BeFunctionType
 
-  @upickle.implicits.key("StaticMethod")
+  @key("StaticMethod")
   case object StaticMethod extends BeFunctionType
 
-  @upickle.implicits.key("Constructor")
+  @key("Constructor")
   case object Constructor extends BeFunctionType
 
-  @upickle.implicits.key("Function")
+  @key("Function")
   case object Function extends BeFunctionType
 
-  @upickle.implicits.key("Operator")
+  @key("Operator")
   case class Operator(nameBeforeChildNr: Int) extends BeFunctionType derives upickle.default.ReadWriter
 
   def methodFunctionInfo(methodInClass: BeDefineClass, name: BeEntityName): BeFunctionTypeInfo = {

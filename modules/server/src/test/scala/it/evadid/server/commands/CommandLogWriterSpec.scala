@@ -12,6 +12,7 @@ import java.lang.reflect.{InvocationHandler, Method, Proxy}
 import java.net.InetAddress
 import java.sql.{Connection, PreparedStatement, ResultSet}
 import java.time.Instant
+import scala.util.Success
 import scala.util.chaining.*
 import upickle.default.{read, writeJs}
 
@@ -167,6 +168,6 @@ class CommandLogWriterSpec extends munit.FunSuite {
     val command = ExecutionCommand("another-command", ujson.Obj())
     val context = CommandAccess.RequestContext(Instant.now(), InetAddress.getLoopbackAddress, None)
     val written = CommandLogWriter(None).record(command, context, BasicLogger())
-    assertEquals(written.value, Some(scala.util.Success(None)))
+    assertEquals(written.value, Some(Success(None)))
   }
 }

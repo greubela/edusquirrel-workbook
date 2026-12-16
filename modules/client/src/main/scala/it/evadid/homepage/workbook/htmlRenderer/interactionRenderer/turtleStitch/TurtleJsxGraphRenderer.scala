@@ -13,6 +13,7 @@ import upickle.default.*
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 import scala.util.control.NonFatal
+import scala.util.{Failure, Success, Try}
 
 
 /** Renders and compares a turtle trace on a JSXGraph board.
@@ -46,19 +47,19 @@ object TurtleJsxGraphRenderer:
   def render(scene: Scene, title: String): Element = {
     val board = Var(Option.empty[JSXGraph.Board])
     def show(container: dom.html.Div): Unit =
-      scala.util.Try(render(container, scene, title)) match {
-        case scala.util.Success(created) =>
+      Try(render(container, scene, title)) match {
+        case Success(created) =>
           board.set(Some(created))
           container.classList.remove("turtle-gradig-panel--unavailable")
           container.setAttribute("aria-busy", "false")
-        case scala.util.Failure(error) => showError(container, error)
+        case Failure(error) => showError(container, error)
       }
     div(
       cls := "turtle-gradig-panel",
       aria.busy := true,
       onMountBind(context => libraryLoaded --> {
-        case Some(scala.util.Success(_)) => if board.now().isEmpty then show(context.thisNode.ref)
-        case Some(scala.util.Failure(error)) => showError(context.thisNode.ref, error)
+        case Some(Success(_)) => if board.now().isEmpty then show(context.thisNode.ref)
+        case Some(Failure(error)) => showError(context.thisNode.ref, error)
         case None => ()
       }),
       onUnmountCallback { _ =>
@@ -69,12 +70,12 @@ object TurtleJsxGraphRenderer:
   }
 
   /** Loads JSXGraph on demand; the signal completes with the loading outcome. */
-  private def libraryLoaded: Signal[Option[scala.util.Try[Unit]]] = {
+  private def libraryLoaded: Signal[Option[Try[Unit]]] = {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    if facades.JSXGraph.available then Val(Some(scala.util.Success(())))
-    else scala.util.Try(facades.JSXGraph.preload()).fold(
-      error => Val(Some(scala.util.Failure(error))),
-      loading => Signal.fromFuture(loading.transform(outcome => scala.util.Success(outcome))))
+    if facades.JSXGraph.available then Val(Some(Success(())))
+    else Try(facades.JSXGraph.preload()).fold(
+      error => Val(Some(Failure(error))),
+      loading => Signal.fromFuture(loading.transform(outcome => Success(outcome))))
   }
 
   private def showError(container: dom.html.Div, error: Throwable): Unit = {

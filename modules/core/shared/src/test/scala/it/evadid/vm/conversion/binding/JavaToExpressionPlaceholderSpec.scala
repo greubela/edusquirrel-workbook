@@ -9,6 +9,8 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import munit.FunSuite
+import it.evadid.vm.code.usage.BeFunctionCall
+import scala.util.Try
 
 class JavaToExpressionPlaceholderSpec extends FunSuite {
   private def program(body: String, members: String = "") =
@@ -30,7 +32,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
       program("switch (1) { case 1: Turtle.forward(1); break; default: Turtle.forward(2); }") -> "switch statements",
       program("double x = 1;\nTurtle.forward(x > 0 ? x : -x);") -> "? ... :",
       program("Runnable r = () -> Turtle.forward(1);") -> "(...) -> ...")
-    val outcomes = cases.map((source, expected) => source -> scala.util.Try(placeholders(source)).fold(error => s"rejected: ${error.getMessage}",
+    val outcomes = cases.map((source, expected) => source -> Try(placeholders(source)).fold(error => s"rejected: ${error.getMessage}",
       found => if found.exists(_.contains(expected)) then "ok" else s"placeholders $found"))
     assertEquals(outcomes.filterNot(_._2 == "ok").toList, Nil)
     // Arrays of arrays have no shared form; their creation stays a visible placeholder.
@@ -60,7 +62,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
       assert(unsupported.exists(_.originalSource.contains("new int[")), source)
       assert(!expression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]), source)
       assert(expression.expression.subtree.exists {
-        case call: it.evadid.vm.code.usage.BeFunctionCall =>
+        case call: BeFunctionCall =>
           call.funcDef.universalName == "forward"
         case _ => false
       })

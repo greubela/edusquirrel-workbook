@@ -9,11 +9,13 @@ import it.evadid.workbook.interactions.compression.*
 import org.scalajs.dom
 import scala.concurrent.ExecutionContext
 import scala.scalajs.js
+import it.evadid.workbook.content.wip.CreateCompressionWorkbook
+import it.evadid.workbook.sync.UpdateImportance
 
 /** The inline compression activities: written answers, reflections, bit flips, file inspection, transfers and the file simulator. */
 class CompressionActivitiesEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
-  private def src(key: String) = loadingText("compressionWorkbook/" + it.evadid.workbook.content.wip.CreateCompressionWorkbook.sourceKey(key))
+  private def src(key: String) = loadingText("compressionWorkbook/" + CreateCompressionWorkbook.sourceKey(key))
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
   private def activity[T <: CompressionExperiment](initial: T, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
     val answer = Var[CompressionExperiment](initial)
@@ -197,7 +199,7 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
       mounted(element) { root =>
         assert(one(root, "blockquote").textContent.contains(text("comparisonEmpty")))
         pageInfo.interactions.setStateFromUserInteraction(earlier, WrittenAnswer("Smaller files load faster"),
-          it.evadid.workbook.sync.UpdateImportance.MAJOR)
+          UpdateImportance.MAJOR)
         assertEquals(one(root, "blockquote").textContent, "Smaller files load faster")
       }
     }

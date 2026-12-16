@@ -14,6 +14,7 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.{Duration, DurationInt, FiniteDuration}
+import java.time.Instant
 
 /** Runs a program dynamically and annotates it with its console log ([[ProgramTraceFormat]]): it converts the
   * program to Python through the shared BeExpression and runs it in Pyodide with traced turtle calls, on a worker of
@@ -84,7 +85,7 @@ object ProgramTraceAnnotator {
     * ran.
     */
   def startNotes(state: ProgrammingState, main: Option[StructurePath]): Seq[ProgramLogEvent] = (ProgramAnalysis.mainsOf(state), main) match {
-    case (mains, Some(ran)) if mains.size > 1 => Seq(ProgramLogEvent(java.time.Instant.now(), ProgramLogKind.Warning,
+    case (mains, Some(ran)) if mains.size > 1 => Seq(ProgramLogEvent(Instant.now(), ProgramLogKind.Warning,
       s"Several main methods were found (in ${mains.map(_.owner.label).mkString(", ")}); only ${StructurePath(ran.definitions.dropRight(1)).label}.main was run.\n"))
     case _ => Nil
   }
@@ -106,7 +107,7 @@ object ProgramTraceAnnotator {
   /** Whether `state` runs as the text the student wrote: Python does; other languages run as the Python their
     * BeExpression prints ([[ProgramAnalysis.python]]).
     */
-  def runsAsWritten(state: ProgrammingState): Boolean = it.evadid.workbook.interactions.programming.state.ProgrammingState.readable(state) match {
+  def runsAsWritten(state: ProgrammingState): Boolean = ProgrammingState.readable(state) match {
     case text: ProgrammingStateTextBased => text.associatedLanguage == Python
     case _ => false
   }

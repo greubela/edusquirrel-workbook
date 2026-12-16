@@ -17,15 +17,18 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.Future
 import upickle.default.ReadWriter
+import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import upickle.implicits.key
 
 /** Structural requirements are inspected in parsed programs, never by searching source text. */
 enum ProgramStructureRequirement derives ReadWriter {
-  @upickle.implicits.key("UsesLoop") case UsesLoop
-  @upickle.implicits.key("NoLoops") case NoLoops
-  @upickle.implicits.key("NoFunctions") case NoFunctions
-  @upickle.implicits.key("OnlyCommands")
+  @key("UsesLoop") case UsesLoop
+  @key("NoLoops") case NoLoops
+  @key("NoFunctions") case NoFunctions
+  @key("OnlyCommands")
   case OnlyCommands(commands: Seq[String])
-  @upickle.implicits.key("DefinesFunction")
+  @key("DefinesFunction")
   case DefinesFunction(name: String, parameters: Seq[String] = Seq.empty)
 }
 
@@ -73,7 +76,7 @@ case class ProgramStructureGrader(
   private def satisfies(expression: BeExpression): Boolean = {
     val nodes = nodesOf(expression)
     val entry = expression match {
-      case start: it.evadid.vm.code.others.BeStartProgram => it.evadid.vm.conversion.ProgrammingStateConverter.entryFunction(start)
+      case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start)
       case _ => None
     }
     requirement match {

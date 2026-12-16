@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.serialization.abstractions.{Langua
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
 import it.evadid.util.logging.Logger
 
+import scala.annotation.tailrec
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.*
 import scala.util.control.NonFatal
@@ -144,7 +145,7 @@ object LanguageMapSourceFileBased {
         s"a string literal at offset $from of a Snap translation script")
       val quote = text.charAt(from)
       // `pieces`: the literal's characters as read so far, last first.
-      @scala.annotation.tailrec
+      @tailrec
       def read(at: Int, pieces: List[String]): (String, Int) = {
         require(at < text.length, "a string literal of a Snap translation script is closed")
         text.charAt(at) match {

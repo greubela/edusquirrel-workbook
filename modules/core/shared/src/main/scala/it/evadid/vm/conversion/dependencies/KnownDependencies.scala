@@ -9,6 +9,8 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.javacode.JavaProgramParser
+import it.evadid.core.util.io.serializer.DefaultSerializer
+import upickle.default.ReadWriter
 
 /** The libraries programs may depend on, and how printers and parsers treat their definitions.
   *
@@ -174,7 +176,7 @@ object KnownDependencies {
   /** A registry library persists as its name (`"Turtle"`); any other definition (a teacher's, in an exercise) in full, as
     * the tree codec writes it. A name the registry does not hold fails here; a program's set of libraries leaves it out.
     */
-  given upickle.default.ReadWriter[BeDependency] = upickle.default.readwriter[ujson.Value].bimap(
+  given ReadWriter[BeDependency] = upickle.default.readwriter[ujson.Value].bimap(
     dependency => entry(dependency).fold(upickle.default.writeJs[BeExpression](dependency)(using BeExpression.rw))(found => ujson.Str(found.key)),
     {
       case ujson.Str(key) => entries.find(_.key == key).map(_.dependency).getOrElse(throw IllegalArgumentException(s"Unknown dependency '$key'."))
@@ -196,8 +198,8 @@ object KnownDependencies {
     * and its text names them only where it calls them. An answer read without them keeps the reference its feedback
     * uses ([[it.evadid.workbook.abstractions.InteractionFormat.Typed]]).
     */
-  given upickle.default.ReadWriter[Set[BeDependency]] = {
-    val canonical = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(upickle.default.readwriter[BeDependency])
+  given ReadWriter[Set[BeDependency]] = {
+    val canonical = DefaultSerializer.canonicalSet(upickle.default.readwriter[BeDependency])
     upickle.default.readwriter[ujson.Value].bimap[Set[BeDependency]](
       upickle.default.writeJs(_)(using canonical),
       json => JsonText.read(ujson.Arr.from(json.arr.filterNot {

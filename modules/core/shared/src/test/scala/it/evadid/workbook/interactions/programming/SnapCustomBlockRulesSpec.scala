@@ -6,11 +6,12 @@ import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 import it.evadid.workbook.interactions.programming.state.*
 
 import munit.FunSuite
+import scala.util.Try
 
 class SnapCustomBlockRulesSpec extends FunSuite {
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
-    scala.util.Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
+    Try(ProgrammingState.fromRaw(python, Python).toSnapXml).toEither.left.map(_.toString)
 
   private def project(blocks: String, scripts: String, palette: String = ""): String =
     s"""<project name="t" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="t"><notes></notes>$palette<hidden></hidden><headers></headers><code></code><blocks>$blocks</blocks><primitives></primitives><stage name="Stage" width="480" height="360"><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1"><blocks></blocks><variables></variables><scripts>$scripts</scripts></sprite></sprites></stage><variables></variables></scene></scenes></project>"""

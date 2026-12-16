@@ -3,6 +3,7 @@ package it.evadid.workbook.interactions.programming.state.snap
 import it.evadid.vm.conversion.snapexpression.SnapCustomBlockRules
 
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 /**
  * Canonical Snap selector ↔ Python name ↔ TurtleCommand mapping.
@@ -13,21 +14,21 @@ import upickle.default.ReadWriter
 object SnapTurtleCatalog {
 
   enum PaletteTab derives ReadWriter:
-    @upickle.implicits.key("Motion") case Motion
-    @upickle.implicits.key("Pen") case Pen
-    @upickle.implicits.key("Control") case Control
-    @upickle.implicits.key("Operators") case Operators
-    @upickle.implicits.key("Variables") case Variables
-    @upickle.implicits.key("Other") case Other
+    @key("Motion") case Motion
+    @key("Pen") case Pen
+    @key("Control") case Control
+    @key("Operators") case Operators
+    @key("Variables") case Variables
+    @key("Other") case Other
 
     /** The Snap category of the tab's blocks. */
     def category: SnapVocabulary.BlockCategory = SnapVocabulary.BlockCategory.fromXml(toString.toLowerCase)
 
   enum SnapInputKind derives ReadWriter:
-    @upickle.implicits.key("Numeric") case Numeric
-    @upickle.implicits.key("String") case String
-    @upickle.implicits.key("Bool") case Bool
-    @upickle.implicits.key("Color") case Color
+    @key("Numeric") case Numeric
+    @key("String") case String
+    @key("Bool") case Bool
+    @key("Color") case Color
 
   final case class ExtraBlockSpec(
       spec: String,

@@ -8,6 +8,9 @@ import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
+import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaCompilationUnit, JavaFrontend}
+import it.evadid.vm.conversion.layer.Phase
 
 /** A Java class with a start holds global code ([[it.evadid.vm.conversion.javacode.MoveMainMethodsToGlobalCode]]): its
   * static members are the program's variables and functions, its `main` the entry function.
@@ -66,7 +69,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     val hidden = ReadText.javaProgram("class Main {\n    static int n = 7;\n    static void draw(int n) {\n        Turtle.forward(Main.n + n);\n    }\n\n" +
       "    public static void main(String[] args) {\n        draw(1);\n    }\n}", KnownDependencies.libraries).expression
     assert(hidden.subtree.exists {
-      case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part.originalSource == "Main.n" && part.reason.contains("hides a module field")
+      case part: BeExpressionUnsupported => part.originalSource == "Main.n" && part.reason.contains("hides a module field")
       case _ => false
     }, hidden.toString)
   }
@@ -75,7 +78,7 @@ class JavaGlobalCodeSpec extends FunSuite {
     val mixed = parsed("class Main {\n    double size = 1;\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}")
     assert(!mixed.subtree.exists(_.isInstanceOf[BeDefineClass]), mixed.toString)
     assert(mixed.subtree.exists {
-      case part: it.evadid.vm.code.errors.BeExpressionUnsupported => part.originalSource == "double size = 1;"
+      case part: BeExpressionUnsupported => part.originalSource == "double size = 1;"
       case _ => false
     }, mixed.toString)
     assertEquals(parsed("class Main {\n    public static void main(String[] args) {\n    }\n}\n"), parsed(""))
@@ -97,13 +100,13 @@ class JavaGlobalCodeSpec extends FunSuite {
   test("the pattern moves the class with the start to global code") {
     import it.evadid.vm.conversion.layer.Program
     import it.evadid.vm.conversion.javacode.{JavaProgramParser, MoveMainMethodsToGlobalCode}
-    val original = Program(classDefinitions = Vector(JavaProgramParser.parseModule(it.evadid.vm.conversion.javacode.JavaFrontend.module, classText)))
-    val pattern = MoveMainMethodsToGlobalCode[it.evadid.vm.conversion.layer.Phase.Parsed]()
+    val original = Program(classDefinitions = Vector(JavaProgramParser.parseModule(JavaFrontend.module, classText)))
+    val pattern = MoveMainMethodsToGlobalCode[Phase.Parsed]()
     val (moved, info) = pattern.applyTo(original)
     assert(info.nonEmpty)
     assertEquals(moved.globalCode.size, 1)
-    def classes(program: Program[it.evadid.vm.conversion.javacode.JavaCompilationUnit[?]]) =
-      program.classDefinitions.flatMap(_.statements).collect { case owner: it.evadid.vm.conversion.javacode.JavaClassDef[?] => owner.name }
+    def classes(program: Program[JavaCompilationUnit[?]]) =
+      program.classDefinitions.flatMap(_.statements).collect { case owner: JavaClassDef[?] => owner.name }
     assertEquals(classes(original), Vector("Main"))
     assertEquals(classes(moved), Vector.empty)
   }

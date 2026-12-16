@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.core.datastructures.vectorShapes.blocks.BlockRole
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.editing.tree.{BeFocus, BeFreeScripts, BeNodePath, BeProgramEditing, BeSequenceSlot}
 
 /** Hit testing and drop decisions; pure functions of the program and its laid-out roles. */
@@ -70,7 +71,7 @@ object BlockDragging {
   private def isWholeFreeScript(program: BeProgram, path: BeNodePath): Boolean =
     path.parent.flatMap(_.parent).exists(BeFreeScripts.isFreeScript(program, _)) &&
       path.parent.flatMap(BeProgramEditing.find(program, _)).exists {
-        case sequence: it.evadid.vm.code.controlStructures.BeSequence => sequence.body.size == 1
+        case sequence: BeSequence => sequence.body.size == 1
         case _ => false
       }
 

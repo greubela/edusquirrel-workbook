@@ -5,6 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.CodeRepresentationConfig
 import it.evadid.workbook.interactions.programming.state.snap.{PaletteLayout, ProgrammingEditorPalette, SnapPalette, SnapPaletteCatalog, SnapTurtleCatalog}
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.BlockCategory
+import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
 
 /** A primitive in the Snap palette.
  *
@@ -111,7 +112,7 @@ object SnapCodeEditorConfig:
   /** Native palette choices derived from shared permissions, never from an exercise-authored Snap selector list.
     * `groupedPalette` shows them in Snap's categories rather than one list ([[SnapCodeEditorConfig.groupedBy]]).
     */
-  def forProgramming(config: it.evadid.workbook.interactions.programming.ProgrammingEditorConfig): SnapCodeEditorConfig = {
+  def forProgramming(config: ProgrammingEditorConfig): SnapCodeEditorConfig = {
     import it.evadid.workbook.interactions.programming.ProgramStructure
     import it.evadid.vm.code.defining.BeIntrinsic
     import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics

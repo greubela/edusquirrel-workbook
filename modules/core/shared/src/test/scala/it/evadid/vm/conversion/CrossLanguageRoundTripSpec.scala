@@ -6,6 +6,9 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.workbook.interactions.programming.state.*
 import munit.FunSuite
 import scala.util.control.NonFatal
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
 
 /** Language A → BeExpression → language B → BeExpression → language A, after normalising A once.
   *
@@ -62,7 +65,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         val backText = rendered(back, origin)
         if Set(origin, target).subsetOf(Set(Python, Java)) then {
           // What the target's writing patterns change (Python's overloads, visibilities) stays changed, with a warning.
-          val changed = writing.LanguageWriter.forLanguage(target).get.prepared(it.evadid.core.datastructures.language.AppLanguage.English)(normalized.toBeExpression).orThrow
+          val changed = writing.LanguageWriter.forLanguage(target).get.prepared(AppLanguage.English)(normalized.toBeExpression).orThrow
           val expectedBack = rendered(converted(changed, origin), origin)
           check(backText == expectedBack, s"$route changed the text\n${diff(expectedBack, backText)}")
         }
@@ -82,10 +85,10 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     (source +: others).foreach(assertRoundTrips(_, all, expectedCommands))
   }
   private def forward(distance: Double) = "Forward" -> Seq(distance)
-  private def name(text: String) = it.evadid.vm.naming.BeEntityName.fromCodeString(text)
-  private val int = it.evadid.vm.types.BeDataType.Int
-  private val float = it.evadid.vm.types.BeDataType.Numeric
-  private val bool = it.evadid.vm.types.BeDataType.Boolean
+  private def name(text: String) = BeEntityName.fromCodeString(text)
+  private val int = BeDataType.Int
+  private val float = BeDataType.Numeric
+  private val bool = BeDataType.Boolean
   private val ofMain = VariablePosition.LocalOf(name("main"))
   private def snapMeta(state: ProgrammingState) = converted(state.toBeExpression, SnapLanguage).asInstanceOf[ProgrammingStateSnapStructured].metaInformation
   /** Snap XML without its meta information, as a project made in Snap's own editor. */
@@ -203,7 +206,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     Seq("total" -> int, "ok" -> bool, "nested" -> int, "i" -> int, "looped" -> int).foreach((variable, dataType) =>
       assertEquals(meta.variables(variable), VariableConfig(name(variable), dataType, ofMain)))
     assertEquals(meta.functions("twice"), FunctionConfig(Map("n" -> int), Some(int), Map("doubled" -> int, "flag" -> bool,
-      "items" -> it.evadid.vm.types.BeDataType.ListType(int), "later" -> int, "inner" -> int)))
+      "items" -> BeDataType.ListType(int), "later" -> int, "inner" -> int)))
     assertEquals(meta.functions("draw"), FunctionConfig(Map("size" -> float, "count" -> int), None, Map("k" -> int, "j" -> int)))
     assert(xml.contains("<metaInformation>") && !xml.contains("<header>def "), xml)
     assert(!xml.contains("reportJoinWords"), xml)
@@ -843,7 +846,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
                     |    }
                     |}""".stripMargin)
     assertEquals(reportedPatterns(java), Vector("java-loop-variable-kept"))
-    assert(java.messages.exists(_.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English).contains("heading")), java.messages)
+    assert(java.messages.exists(_.message.getInLanguage(AppLanguage.English).contains("heading")), java.messages)
   }
 
   test("a Snap project converts to Python as expected, reporting how it reads Snap's own constructs") {

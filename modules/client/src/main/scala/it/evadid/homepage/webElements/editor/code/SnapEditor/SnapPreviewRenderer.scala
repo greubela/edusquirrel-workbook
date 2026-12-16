@@ -9,6 +9,7 @@ import org.scalajs.dom.html.Canvas
 import scala.scalajs.js
 
 import SnapProjectRuntime.*
+import scala.util.Try
 
 /** Renders a project image in a temporary native world and always releases it. */
 private[SnapEditor] object SnapPreviewRenderer:
@@ -106,7 +107,7 @@ private[SnapEditor] object SnapPreviewRenderer:
         val text = comment.text().asInstanceOf[String]
         numberIn(text).map { number =>
           val rest = withoutNumber(text)
-          if rest.trim.isEmpty || scala.util.Try {
+          if rest.trim.isEmpty || Try {
               comment.selectDynamic("contents").updateDynamic("text")(rest)
               comment.selectDynamic("contents").fixLayout()
               comment.layoutChanged()

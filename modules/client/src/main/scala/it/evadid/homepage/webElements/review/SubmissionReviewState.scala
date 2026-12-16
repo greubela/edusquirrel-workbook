@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
-import scala.util.{Failure, Success}
+import scala.util.{Failure, Success, Try}
 
 /** The workbook under review and its grading scheme. */
 final case class ReviewedWorkbook(workbookId: String, scheme: ReviewScheme)
@@ -174,7 +174,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   private def queueRegrade(reviewed: ReviewedSubmission, saved: Map[(String, String), InteractionHistoryJson]): Unit = {
     val key = reviewed.key
     val all = reviewed.scheme.regrade.toSeq.sortBy(_._1).flatMap((id, regrade) => reviewed.submission.interaction(id).filter(_.regradable(regrade)).map((id, regrade, _)))
-    val restored = all.flatMap((id, regrade, answer) => saved.get(key -> id).flatMap(history => scala.util.Try(answer.regraded(regrade, history)).toOption).map(id -> _))
+    val restored = all.flatMap((id, regrade, answer) => saved.get(key -> id).flatMap(history => Try(answer.regraded(regrade, history)).toOption).map(id -> _))
     submissions.update(_.map(current => if current.key == key then restored.foldLeft(current) { case (before, (id, summary)) => before.regraded(id, summary) } else current))
     val answers = all.filterNot((id, _, _) => restored.exists(_._1 == id))
     regrading.update(_ ++ answers.map((id, _, _) => key -> id))

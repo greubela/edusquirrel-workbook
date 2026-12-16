@@ -3,9 +3,10 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.types.BeDataType.{AnyType, Boolean => BooleanType, Numeric => NumericType, String => StringType}
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
+import it.evadid.vm.code.usage.BeUseValue
 
 /** Module 5: the core library, which every program has: the shared operators and built-in functions (`str`, `int`,
   * `abs`, `max`, `print`, …), always available, like any library a dependency ([[dependency]]). How each language writes
@@ -50,7 +51,7 @@ private[vm] object CoreLibrary {
       name: String,
       parameters: List[(String, BeDataType)],
       returnType: Option[BeDataType],
-      intrinsic: Option[it.evadid.vm.code.defining.BeIntrinsic] = None
+      intrinsic: Option[BeIntrinsic] = None
   ): NamedFunction = {
     val inputs = parameters.map { case (paramName, dataType) =>
       BeDefineVariable(BeEntityName.fromUniversalNameInParts(paramName), dataType)
@@ -128,16 +129,16 @@ private[vm] object CoreLibrary {
 
   /** The conversions and numeric functions, by the names Python gives them (`str`, `abs`), which its binder reads. */
   val namedFunctions: List[NamedFunction] = List(
-    builtinFunctionDefinition("str", List("value" -> AnyType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToText)),
-    builtinFunctionDefinition("int", List("value" -> AnyType), Some(BeDataType.Int), Some(it.evadid.vm.code.defining.BeIntrinsic.ToInteger)),
-    builtinFunctionDefinition("float", List("value" -> AnyType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToNumber)),
-    builtinFunctionDefinition("bool", List("value" -> AnyType), Some(BooleanType), Some(it.evadid.vm.code.defining.BeIntrinsic.ToBoolean)),
-    builtinFunctionDefinition("abs", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Absolute)),
-    builtinFunctionDefinition("max", List("first" -> NumericType, "second" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Maximum)),
-    builtinFunctionDefinition("min", List("first" -> NumericType, "second" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Minimum)),
-    builtinFunctionDefinition("sqrt", List("value" -> NumericType), Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.SquareRoot)),
-    builtinFunctionDefinition("random", Nil, Some(NumericType), Some(it.evadid.vm.code.defining.BeIntrinsic.Random)),
-    builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(it.evadid.vm.code.defining.BeIntrinsic.FetchText))
+    builtinFunctionDefinition("str", List("value" -> AnyType), Some(StringType), Some(BeIntrinsic.ToText)),
+    builtinFunctionDefinition("int", List("value" -> AnyType), Some(BeDataType.Int), Some(BeIntrinsic.ToInteger)),
+    builtinFunctionDefinition("float", List("value" -> AnyType), Some(NumericType), Some(BeIntrinsic.ToNumber)),
+    builtinFunctionDefinition("bool", List("value" -> AnyType), Some(BooleanType), Some(BeIntrinsic.ToBoolean)),
+    builtinFunctionDefinition("abs", List("value" -> NumericType), Some(NumericType), Some(BeIntrinsic.Absolute)),
+    builtinFunctionDefinition("max", List("first" -> NumericType, "second" -> NumericType), Some(NumericType), Some(BeIntrinsic.Maximum)),
+    builtinFunctionDefinition("min", List("first" -> NumericType, "second" -> NumericType), Some(NumericType), Some(BeIntrinsic.Minimum)),
+    builtinFunctionDefinition("sqrt", List("value" -> NumericType), Some(NumericType), Some(BeIntrinsic.SquareRoot)),
+    builtinFunctionDefinition("random", Nil, Some(NumericType), Some(BeIntrinsic.Random)),
+    builtinFunctionDefinition("fetch_text", List("url" -> StringType), Some(StringType), Some(BeIntrinsic.FetchText))
   )
 
   private val standardFunctions: List[NamedFunction] = namedFunctions ++ SystemIntrinsics.sharedName.toList.map((intrinsic, name) =>
@@ -159,7 +160,7 @@ private[vm] object CoreLibrary {
 
   /** Integer powers have a statically nonnegative whole exponent; other powers retain decimal semantics. */
   def specializedOperator(symbol: String, function: BeDefineFunction, arguments: Seq[BeExpression]): BeDefineFunction =
-    if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).flatMap(it.evadid.vm.code.usage.BeUseValue.wholeNumber).exists(_ >= 0) then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
+    if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).flatMap(BeUseValue.wholeNumber).exists(_ >= 0) then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
       outputs = function.outputs.map(_.copy(variableType = BeDataType.Int))) else function
 
   /** Integer-preserving numeric functions keep the operand type, just as their real APIs do. */
@@ -171,7 +172,7 @@ private[vm] object CoreLibrary {
     else function
 
   /** The core library as a dependency: always available, so states do not list it. */
-  lazy val dependency: it.evadid.vm.code.defining.BeDependency = it.evadid.vm.code.defining.BeDependency(
+  lazy val dependency: BeDependency = BeDependency(
       BeEntityName.fromLiteral("Core"), Map.empty, definedFunctions = (operatorDefinitions ++ builtinFunctionsByName.values))
 }
 

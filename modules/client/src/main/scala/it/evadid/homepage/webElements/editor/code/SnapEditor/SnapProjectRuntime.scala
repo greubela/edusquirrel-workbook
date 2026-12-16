@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.SnapEditor
 
+import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.SnapEditor.execution.{SnapExtraPrimitives, SnapHyperZipDefinition}
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -87,7 +88,7 @@ private[SnapEditor] object SnapProjectRuntime:
       noExitWarning = true,
       preserveTitle = true
     )
-    val ide = it.evadid.facades.Snap.editor(js.Dynamic.global.Object.assign(shared, options).asInstanceOf[js.Object]).createLoadedInstance()
+    val ide = Snap.editor(js.Dynamic.global.Object.assign(shared, options).asInstanceOf[js.Object]).createLoadedInstance()
     ide.openIn(world)
     ide
 

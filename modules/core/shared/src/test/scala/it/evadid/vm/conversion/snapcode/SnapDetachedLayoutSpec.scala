@@ -8,6 +8,7 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapCanvasLayout,
 import it.evadid.vm.conversion.snapcode.SnapTestReading
 import it.evadid.vm.conversion.snapmodelxml.SnapModelToXml.toXml
 import munit.FunSuite
+import it.evadid.core.datastructures.language.AppLanguage
 
 class SnapDetachedLayoutSpec extends FunSuite {
   private val program = ProgrammingState.fromRaw(
@@ -20,7 +21,7 @@ class SnapDetachedLayoutSpec extends FunSuite {
     val xml = BeToSnap.project(program.expression, canvasLayout = layout).toXml
     val parsed = read(xml)
     assertEquals(parsed.canvasLayout, layout)
-    assertEquals(ProgrammingState.fromRaw(xml, it.evadid.core.datastructures.language.AppLanguage.SnapLanguage, KnownDependencies.libraries)
+    assertEquals(ProgrammingState.fromRaw(xml, AppLanguage.SnapLanguage, KnownDependencies.libraries)
       .toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(1.0))
   }
 

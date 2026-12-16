@@ -10,6 +10,8 @@ import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.vm.naming.BeEntityName
+import java.util.Base64
 
 class ProgramImportSpec extends FunSuite {
   private val javaClass = "public class Main {\n  public static void main(String[] args) {\n    int x = 3;\n    System.out.println(x * 2);\n  }\n}"
@@ -71,7 +73,7 @@ class ProgramImportSpec extends FunSuite {
   }
 
   /** `tar --format=pax -czf` of `Project/Main.java` (printing 7) beside a macOS resource fork `Project/._Main.java`. */
-  private val tarGz = java.util.Base64.getDecoder.decode("H4sIAAAAAAAAA+3Xy2rCQBQG4Kx9ilnqJiYzmUykdN9NQXBZSpnGIBFjJJmIpfjuPREDEry1JNHi/20megIzXv5ziD0c681LpKdRlg/HWTqPQmM1zCG+5+1WUl8dV3DLlcJRSvmC032u63uOxTZNH+SYIjc6o6N0sdcdEg5LTJxEz64aKS4DT3I78IWQIxXwHlX12Wp4unrrTwbX2Ed+2OYeZcaVlCfzX17X8s/L/Ms2D1Wp8p+l6dnGd6n+T1W//8EUsD9edby053qtm9nj9/1fSFrQ/zuA/v/Yqvw3HvoDl/JPHaCef1cJi3WSyQfv/530WLhbR+Z/443gD/OfXmD+dwHz/7FV+W9v+l+Rf1l//uN0gfnfhVXxuYhDFi50nrPyT8C+e4zs36cvx9CyTuMpS6jan5gsXs7e3pnOZvlgf3Np8pWbKLHTwtgrusUsln01eNqVt70tugEAAAAAAAAAAMAN/AAMuWv4ACgAAA==")
+  private val tarGz = Base64.getDecoder.decode("H4sIAAAAAAAAA+3Xy2rCQBQG4Kx9ilnqJiYzmUykdN9NQXBZSpnGIBFjJJmIpfjuPREDEry1JNHi/20megIzXv5ziD0c681LpKdRlg/HWTqPQmM1zCG+5+1WUl8dV3DLlcJRSvmC032u63uOxTZNH+SYIjc6o6N0sdcdEg5LTJxEz64aKS4DT3I78IWQIxXwHlX12Wp4unrrTwbX2Ed+2OYeZcaVlCfzX17X8s/L/Ms2D1Wp8p+l6dnGd6n+T1W//8EUsD9edby053qtm9nj9/1fSFrQ/zuA/v/Yqvw3HvoDl/JPHaCef1cJi3WSyQfv/530WLhbR+Z/443gD/OfXmD+dwHz/7FV+W9v+l+Rf1l//uN0gfnfhVXxuYhDFi50nrPyT8C+e4zs36cvx9CyTuMpS6jan5gsXs7e3pnOZvlgf3Np8pWbKLHTwtgrusUsln01eNqVt70tugEAAAAAAAAAAMAN/AAMuWv4ACgAAA==")
 
   test("files are read in the format their name gives; unknown extensions are refused") {
     for {
@@ -126,7 +128,7 @@ class ProgramImportSpec extends FunSuite {
       val answer = plan.answer.getOrElse(fail(s"imports: ${plan.conversion.failure}")).asInstanceOf[ProgrammingStateTextBased]
       assertEquals(answer.modules.map(_.id.name), Vector("Main.java", "Helper.java"), "one module per class file, the library class left out")
       assertEquals(answer.modules.flatMap(module => ProgrammingStateTextBased(Vector(module), Set.empty).definedClasses.keys).toSet,
-        Set("Main", "Helper").map(it.evadid.vm.naming.BeEntityName.fromCodeString))
+        Set("Main", "Helper").map(BeEntityName.fromCodeString))
       assertEquals(answer.toBeExpression.turtleCommandExecutionInfo.completedCommands.size, 1)
       val withoutTurtle = ProgramImport.plan(read, Set.empty, Java)
       assertEquals(withoutTurtle.notAllowed, Set(KnownDependencies.turtle))

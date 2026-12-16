@@ -1,7 +1,7 @@
 package it.evadid.distribution.clients
 
 
-import it.evadid.distribution.command.ExecutionCommand
+import it.evadid.distribution.command.{ExecutionCommand, SerializedException}
 import it.evadid.util.logging.BasicLogger
 import munit.FunSuite
 import org.scalajs.dom.Response
@@ -9,6 +9,10 @@ import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.distribution.formats.ExecutionClientResponse
+import scala.util.Success
+import scala.collection.mutable.ListBuffer
+import java.time.{Duration, Instant}
 
 class JsRemoteExecutionClientSpec extends FunSuite {
   private def localClient = JsRemoteExecutionClient("localhost", 443, None)
@@ -141,11 +145,11 @@ class JsRemoteExecutionClientSpec extends FunSuite {
   }
 
   test("HTTP errors containing an execution envelope preserve the actionable server reason") {
-    val time = java.time.Instant.parse("2026-11-10T12:00:00Z")
-    val envelope = it.evadid.distribution.formats.ExecutionClientResponse(
-      it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps(time, time, time),
-      Left(it.evadid.distribution.command.SerializedException("Execution command exceeds the byte request limit. Reduce the saved history.")),
-      None, it.evadid.distribution.formats.ExecutionClientResponse.AdditionalLoggingOutput.empty)
+    val time = Instant.parse("2026-11-10T12:00:00Z")
+    val envelope = ExecutionClientResponse(
+      ExecutionClientResponse.ExecutionClientResponseTimestamps(time, time, time),
+      Left(SerializedException("Execution command exceeds the byte request limit. Reduce the saved history.")),
+      None, ExecutionClientResponse.AdditionalLoggingOutput.empty)
     val failed = response(ok = false, 413, "Payload Too Large")(js.Promise.resolve[String](upickle.default.write(envelope)))
     localClient.handleResponse(BasicLogger(), failed).failed.map { error =>
       assert(error.getMessage.contains("413"))
@@ -161,10 +165,10 @@ class JsRemoteExecutionClientSpec extends FunSuite {
   }
 
   test("commands are posted to the configured backend address and decode the execution response") {
-    val time = java.time.Instant.parse("2026-11-20T09:00:00Z")
+    val time = Instant.parse("2026-11-20T09:00:00Z")
     val command = ExecutionCommand("health", ujson.Obj())
-    val envelope = it.evadid.distribution.formats.ExecutionClientResponse.forValue(
-      it.evadid.distribution.formats.ExecutionClientResponse.ExecutionClientResponseTimestamps(time, time, time), "ok", command)
+    val envelope = ExecutionClientResponse.forValue(
+      ExecutionClientResponse.ExecutionClientResponseTimestamps(time, time, time), "ok", command)
     val requests = js.Array[(String, dom.RequestInit)]()
     withFetch((url: String, init: dom.RequestInit) => {
       requests.push(url -> init)
@@ -220,11 +224,11 @@ class JsRemoteExecutionClientSpec extends FunSuite {
     import it.evadid.distribution.commandTypes.{SQLCommands, UserCommands}
     import java.time.Instant
     def signed(expiresAt: Instant) = Some(SignedToken(UserTokenInfo(User.createNewUser("Ada", "ada@school.example"),
-      Instant.now().minus(java.time.Duration.ofDays(1)), expiresAt), "signature"))
-    val requests = scala.collection.mutable.ListBuffer.empty[String]
+      Instant.now().minus(Duration.ofDays(1)), expiresAt), "signature"))
+    val requests = ListBuffer.empty[String]
     def execute(token: Option[SignedToken], name: String) =
       JsRemoteExecutionClient("localhost", 443, token).executeResponse(BasicLogger(), ExecutionCommand(name, ujson.Obj()))
-        .transform(result => scala.util.Success(result.failed.toOption.map(_.getMessage)))
+        .transform(result => Success(result.failed.toOption.map(_.getMessage)))
     val store = SQLCommands.bulkStoreToDbCommand.name
     withFetch((_: String, init: dom.RequestInit) => {
       requests += init.body.asInstanceOf[String]
@@ -232,10 +236,10 @@ class JsRemoteExecutionClientSpec extends FunSuite {
     }) {
       for {
         withoutToken <- execute(None, store)
-        expired <- execute(signed(Instant.now().minus(java.time.Duration.ofMinutes(1))), SQLCommands.fetchHistoryInformationCommand.name)
+        expired <- execute(signed(Instant.now().minus(Duration.ofMinutes(1))), SQLCommands.fetchHistoryInformationCommand.name)
         _ = assertEquals(requests.toList, Nil, "nothing is sent that the backend would refuse")
         _ <- execute(None, UserCommands.loginCommand.name)
-        _ <- execute(signed(Instant.now().plus(java.time.Duration.ofDays(1))), store)
+        _ <- execute(signed(Instant.now().plus(Duration.ofDays(1))), store)
       } yield {
         assert(withoutToken.exists(_.contains("requires a signed-in account")), withoutToken)
         assert(expired.exists(_.contains("expired")), expired)
@@ -252,7 +256,7 @@ class JsRemoteExecutionClientSpec extends FunSuite {
       js.Promise.resolve[dom.Response](new dom.Response("{}"))
     }) {
       val response = RemoteExecutionConfig.deferredExecutor(config.future, None)
-        .executeResponse(BasicLogger(), ExecutionCommand("deferred", ujson.Obj())).transform(outcome => scala.util.Success(outcome))
+        .executeResponse(BasicLogger(), ExecutionCommand("deferred", ujson.Obj())).transform(outcome => Success(outcome))
       Future.unit.flatMap { _ =>
         assert(!requested.isCompleted, "nothing is sent before the configuration is known")
         config.success(RemoteExecutionConfig.fromUrl("http://localhost:9000"))
@@ -263,7 +267,7 @@ class JsRemoteExecutionClientSpec extends FunSuite {
 
   test("a failed backend configuration fails each command with its reason") {
     RemoteExecutionConfig.deferredExecutor(Future.failed(IllegalArgumentException("invalid backend URL")), None)
-      .executeResponse(BasicLogger(), ExecutionCommand("deferred", ujson.Obj())).transform(outcome => scala.util.Success(outcome))
+      .executeResponse(BasicLogger(), ExecutionCommand("deferred", ujson.Obj())).transform(outcome => Success(outcome))
       .map(outcome => assert(outcome.failed.toOption.exists(_.getMessage.contains("invalid backend URL")), outcome.toString))
   }
 }

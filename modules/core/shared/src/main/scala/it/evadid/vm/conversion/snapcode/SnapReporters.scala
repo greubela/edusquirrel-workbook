@@ -18,9 +18,12 @@ import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.ListFunctionality
-import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference, StringLiteral}
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference, StringLiteral}
 import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.SnapInputKind
 import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.{BlockCategory, BlockType}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.code.errors.ProgrammingConversionException
+import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 
 /** What [[BeToSnap]] and [[SnapReporters]] share while rendering: the `<block-definition>` each function is written as
@@ -93,7 +96,7 @@ private[snapcode] object SnapRendering {
   /** Snap's block type for a definition: one returning a truth value is a predicate, any other value a reporter. */
   def blockTypeOf(defn: BeDefineFunction): BlockType = defn.outputs match {
     case None => BlockType.Command
-    case Some(output) if output.variableType == it.evadid.vm.types.BeDataType.Boolean => BlockType.Predicate
+    case Some(output) if output.variableType == BeDataType.Boolean => BlockType.Predicate
     case Some(_) => BlockType.Reporter
   }
 
@@ -122,12 +125,12 @@ private[snapcode] object SnapRendering {
       plans: CustomBlockPlans,
       parameterSlots: Map[String, String] = Map.empty,
       spelling: SnapSpelling = SnapSpelling.universal,
-      humanLanguage: it.evadid.core.datastructures.language.AppLanguage.HumanLanguage =
-        it.evadid.core.datastructures.language.AppLanguage.English,
+      humanLanguage: AppLanguage.HumanLanguage =
+        AppLanguage.English,
       /** The declarations without a value written as `script variables` where they stand
         * ([[it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.declaredInPlace]]).
         */
-      declaredInPlace: Seq[it.evadid.vm.code.defining.BeDefineVariable] = Vector.empty
+      declaredInPlace: Seq[BeDefineVariable] = Vector.empty
   ) {
     def forDefinition(plan: CustomBlockPlan): RenderContext = copy(parameterSlots = plan.parameterSlots)
 
@@ -158,7 +161,7 @@ private[snapcode] object SnapReporters {
     else if SnapControlFlow.isToText(call) then renderJoin(call.arguments)
     else if SnapControlFlow.isMathReporter(call) then renderMath(call)
     else if call.isOperator then renderOperator(call)
-    else if it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) then renderText(call)
+    else if TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) then renderText(call)
     else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
     else renderOrdinaryCall(call)
   }
@@ -319,7 +322,7 @@ private[snapcode] object SnapReporters {
       def snapModulo(a: Double, b: Double) = ((a % b) + b) % b
       val actual = if signed then math.signum(left) * snapModulo(left.abs, right.abs) else snapModulo(left, right)
       if right == 0 || java.lang.Double.compare(expected, actual) != 0 then
-        throw it.evadid.vm.code.errors.ProgrammingConversionException.unsupported(s"Snap cannot represent the remainder of $left and $right exactly.")
+        throw ProgrammingConversionException.unsupported(s"Snap cannot represent the remainder of $left and $right exactly.")
     }
   }
 

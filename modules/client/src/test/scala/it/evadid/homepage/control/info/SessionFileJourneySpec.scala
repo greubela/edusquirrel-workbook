@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.LanguageSelection
 
 import it.evadid.core.datastructures.language.LanguageConfig
 
-import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
+import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -27,6 +27,7 @@ import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMeta
 import it.evadid.workbook.sync.UpdateImportance
 import scala.concurrent.{ExecutionContext, Future, Promise}
 import scala.scalajs.js
+import it.evadid.workbook.content.CreateMonksWorkbook
 
 /** A learner downloads their session and continues it elsewhere through the same entry points the page uses. */
 class SessionFileJourneySpec extends EditorDomSuite {
@@ -134,7 +135,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     (current :+ deployed).foreach { text =>
       val page = client(None, Some(user))
       page.workbookNavigationControl.changeWorkbook(Some(
-        it.evadid.workbook.content.CreateMonksWorkbook().createEverything))
+        CreateMonksWorkbook().createEverything))
       val received = InteractionHistoryJson.deserialize(text)
       // Superseded DEFAULT answers are initial placeholders, not submitted solutions.
       val original = received.typedAs(TurtleRecreateShapeInteractionFormat).cleanedHistory()
@@ -158,7 +159,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   test("the existing session recovery restores live monk answers without reading obsolete exercise definitions") {
     val first = client(None, Some(user))
-    val current = it.evadid.workbook.content.CreateMonksWorkbook().createEverything
+    val current = CreateMonksWorkbook().createEverything
     first.workbookNavigationControl.changeWorkbook(Some(current))
     val task = interaction(first, "monks-e1").asInstanceOf[ProgrammingExercise]
     val answer = ProgrammingState.fromRaw("forward(17)\n", Python, ProgrammingExercise.defaultDependencies)
@@ -176,7 +177,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     }
     val obsoleteGraph = replacing(graph, "elements", ujson.Arr.from(definitions))
     val text = ujson.write(replacing(saved, "workbookInfo", replacing(info, "loadedWorkbook", obsoleteGraph)))
-    intercept[Exception](upickle.default.read[it.evadid.workbook.session.SessionData](text))
+    intercept[Exception](upickle.default.read[SessionData](text))
 
     val second = client(None, None)
     second.userSessionControl.tryContinueWithSessionFile(uploaded(text)).map { _ =>

@@ -7,6 +7,8 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.distribution.command.SerializedException
 import upickle.ReadWriter
 import upickle.default.*
+import it.evadid.core.util.io.serializer.DefaultSerializer
+import scala.util.Try
 
 sealed trait BeDataType {
 
@@ -161,7 +163,7 @@ object BeDataType {
   }
 
   // Hand-written: a union's members are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
-  private given ReadWriter[Set[BeDataType]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(rw)
+  private given ReadWriter[Set[BeDataType]] = DefaultSerializer.canonicalSet(rw)
 
   @upickle.implicits.key("BeUnionAllowedTypes")
   case class BeUnionAllowedTypes(dataTypes: Set[BeDataType]) extends BeUnionType derives ReadWriter {
@@ -293,7 +295,7 @@ object BeDataType {
   val Numeric = BeDataTypeAtomic(
     LanguageMap.mapBasedLanguageMap(Map(Python -> "float", Java -> "double")),
     str => LanguageMap.universalMap(BigDecimal(str.trim).toDouble.toString),
-    str => scala.util.Try(BigDecimal(str.trim)).isSuccess,
+    str => Try(BigDecimal(str.trim)).isSuccess,
     Set(String))
 
   // Separate integer type, useful for languages like C++ where int/float matters.
@@ -301,7 +303,7 @@ object BeDataType {
   val Int = BeDataTypeAtomic(
     LanguageMap.mapBasedLanguageMap(Map(Python -> "int", Java -> "int", Cpp -> "int")),
     str => LanguageMap.universalMap(str.trim),
-    str => scala.util.Try(BigInt(str.trim)).isSuccess,
+    str => Try(BigInt(str.trim)).isSuccess,
     Set(Numeric, String)
   )
 

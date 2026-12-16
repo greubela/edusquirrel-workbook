@@ -6,6 +6,7 @@ import it.evadid.util.logging.derived.SyncLogger
 import it.evadid.workbook.sync.SyncSuccess
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import scala.util.Try
 
 class SyncDestinationHandlerForTypeSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -21,7 +22,7 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
       val (value, result) = update(records.get(key))
       storeElement(key, value).map(_ => result)
     }
-    override def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.fromTry(scala.util.Try(records(key)))
+    override def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.fromTry(Try(records(key)))
     override def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = storeBulk(Map(key -> value))
     override def storeBulk(values: Map[String, String])(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
       stored.trySuccess(values)

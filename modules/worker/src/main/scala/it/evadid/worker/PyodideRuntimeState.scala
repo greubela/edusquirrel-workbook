@@ -2,7 +2,7 @@ package it.evadid.worker
 
 import it.evadid.facades.PyodideRuntime
 import it.evadid.vm.simulation.python.{ProgramLogEvent, ProgramLogKind}
-import java.time.Instant
+import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Success
 
@@ -54,7 +54,7 @@ private[worker] object PyodideRuntimeState {
   }
   object JobOutput {
     val empty: JobOutput = JobOutput(Vector.empty, 0, 0, Instant.EPOCH, 0)
-    val reportWindow: java.time.Duration = java.time.Duration.ofMillis(50)
+    val reportWindow: Duration = Duration.ofMillis(50)
     val reportsPerWindow = 20
     val maxCalls = 10000
     val callsOmitted = s"… further calls are not shown (limit: $maxCalls)"

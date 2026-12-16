@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.findLine
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.InteractionFormat.FindLineInteractionFormat
@@ -31,10 +32,10 @@ class FindLineProgrammingExerciseSpec extends FunSuite {
       |roof(100)
       |""".stripMargin, Python, Set(KnownDependencies.turtle))
 
-  private def chosen(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, place: Int) =
+  private def chosen(language: AppLanguage.ProgrammingLanguage, place: Int) =
     FindLineAnswer(Some(ChosenStatement(language, place)))
 
-  private def source(language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
+  private def source(language: AppLanguage.ProgrammingLanguage) =
     WrittenStatements.of(house, language).toOption.collect { case written: WrittenStatements.Source => written }.get
 
   test("the statement whose call drew the highlighted line is correct in every language, statements and blocks around it are not") {

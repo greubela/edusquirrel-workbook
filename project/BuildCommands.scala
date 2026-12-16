@@ -3,7 +3,7 @@ import sbt.{given, *}
 import sbt.Keys.*
 import sbtassembly.AssemblyPlugin.autoImport.*
 
-import java.io.BufferedInputStream
+import java.io.{BufferedInputStream, FileInputStream}
 import java.security.MessageDigest
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -120,7 +120,7 @@ object BuildCommands {
 
   private def sha256(file: File): String = {
     val digest = MessageDigest.getInstance("SHA-256")
-    val input = new BufferedInputStream(new java.io.FileInputStream(file))
+    val input = new BufferedInputStream(new FileInputStream(file))
     val buffer = new Array[Byte](64 * 1024)
     try {
       var read = input.read(buffer)

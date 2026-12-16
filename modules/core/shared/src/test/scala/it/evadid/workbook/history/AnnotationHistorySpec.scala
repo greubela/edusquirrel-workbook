@@ -13,6 +13,7 @@ import munit.FunSuite
 import upickle.default.*
 
 import java.time.Instant
+import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
 
 /** Saved annotations: their events, codecs and the projections and cleanups that include them. */
 class AnnotationHistorySpec extends FunSuite {
@@ -128,8 +129,8 @@ class AnnotationHistorySpec extends FunSuite {
     assertEquals(parts, trace)
     intercept[IllegalArgumentException](ProgramTrace(Vector.fill(ProgramTrace.maxEntries + 1)(log.head), 0, None))
     // Parts name the main method their run started at; the trace keeps it.
-    val main = it.evadid.vm.conversion.layer.StructurePath.moduleCode / it.evadid.vm.conversion.layer.StructureDefinition(
-      it.evadid.vm.conversion.layer.StructureType.Function, "main")
+    val main = StructurePath.moduleCode / StructureDefinition(
+      StructureType.Function, "main")
     val started = ProgramTraceFormat.append(ProgramTrace.empty, ProgramTrace.of(many.take(5), Some(main)))
     assertEquals(ProgramTraceFormat.append(started, ProgramTrace.of(many.drop(5), Some(main))), trace.copy(main = Some(main)))
     assertEquals(read[ProgramTrace](write(trace.copy(main = Some(main)))).main, Some(main))

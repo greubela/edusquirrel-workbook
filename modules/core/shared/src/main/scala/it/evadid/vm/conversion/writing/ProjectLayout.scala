@@ -11,6 +11,8 @@ import it.evadid.workbook.interactions.programming.state.{ProgrammingState, Prog
   ProgrammingStateSnapStructured}
 import scala.collection.immutable.VectorMap
 import scala.util.Try
+import it.evadid.vm.code.defining.BeDependency
+import java.time.Instant
 
 /** Writing a program as a project (B.4 of the layered pipeline): a single file of the program's own kind holds it as
   * written ([[asWritten]]), a BlueJ project its Java classes as written ([[blueJ]]); otherwise every writer the format
@@ -55,7 +57,7 @@ private[conversion] object ProjectLayout {
   /** Laid out modules packed as the bytes of `format` ([[ProjectCodec.writeProject]]), an archive's entries modified at
     * `modified`; a [[ProjectError]] fails the step, its reason (English, as storage states it) in a localized message.
     */
-  def packing(format: ProgrammingProjectFormat, modified: java.time.Instant): SyncPipeline[RawProgram, Array[Byte]] =
+  def packing(format: ProgrammingProjectFormat, modified: Instant): SyncPipeline[RawProgram, Array[Byte]] =
     Pipeline.syncFromFunction(packInfo) { (raw: RawProgram) =>
       try StepResult.Succeeded(ProjectCodec.writeProject(raw, format, modified))
       catch {
@@ -152,7 +154,7 @@ private[conversion] object ProjectLayout {
     }
   }
 
-  private def names(dependencies: Set[it.evadid.vm.code.defining.BeDependency]): String =
+  private def names(dependencies: Set[BeDependency]): String =
     dependencies.map(_.structureName.universalInterpretation()).toVector.sorted.mkString(", ")
 
   private def archive(layout: ArchiveLayout, written: Written): StepResult[RawProgram] = {

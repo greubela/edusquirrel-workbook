@@ -13,6 +13,7 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{LocalIndex
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
 import java.time.Instant
+import java.util.UUID
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 
@@ -25,7 +26,7 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
   private val usage = UsageContext("program", "workbook", "student")
   private val text = TextInteractionFormat
   private def answer(value: String, second: Int, importance: UpdateImportance = UpdateImportance.MAJOR): InteractionEvent[text.type] =
-    AnswerChangedEvent[text.type](value, at.plusSeconds(second), importance, EventId(new java.util.UUID(0L, s"$value/$second".hashCode.toLong).toString))
+    AnswerChangedEvent[text.type](value, at.plusSeconds(second), importance, EventId(new UUID(0L, s"$value/$second".hashCode.toLong).toString))
   private def history(events: InteractionEvent[text.type]*): InteractionHistory[text.type] = InteractionHistory(text, InteractionEvents(events.toSet))
   private def json(events: InteractionEvent[text.type]*): InteractionHistoryJson = InteractionHistoryJson.fromHistory(text, history(events*))
 

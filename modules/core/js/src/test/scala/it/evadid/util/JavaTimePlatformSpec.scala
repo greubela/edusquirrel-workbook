@@ -1,7 +1,7 @@
 package it.evadid.util
 
 import it.evadid.core.util.{InfoUtil, LocalZone}
-import java.time.Instant
+import java.time.{Instant, LocalDateTime}
 import munit.FunSuite
 import scala.scalajs.js
 
@@ -24,9 +24,9 @@ class JavaTimePlatformSpec extends FunSuite {
       assertEquals((local.getYear, local.getMonthValue, local.getDayOfMonth, local.getHour, local.getMinute, local.getNano / 1000000),
         (date.getFullYear().toInt, date.getMonth().toInt + 1, date.getDate().toInt, date.getHours().toInt, date.getMinutes().toInt, date.getMilliseconds().toInt), text)
     }
-    val summer = java.time.LocalDateTime.of(2026, 7, 1, 12, 0, 0, 5)
+    val summer = LocalDateTime.of(2026, 7, 1, 12, 0, 0, 5)
     assertEquals(InfoUtil.localDateTime(LocalZone.instantOf(summer)), summer)
-    assertEquals(InfoUtil.localDateTime(Instant.MIN), java.time.LocalDateTime.MIN)
-    assertEquals(InfoUtil.localDateTime(Instant.MAX), java.time.LocalDateTime.MAX)
+    assertEquals(InfoUtil.localDateTime(Instant.MIN), LocalDateTime.MIN)
+    assertEquals(InfoUtil.localDateTime(Instant.MAX), LocalDateTime.MAX)
   }
 }

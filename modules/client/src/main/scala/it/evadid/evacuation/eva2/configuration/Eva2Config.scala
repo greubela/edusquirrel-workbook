@@ -9,11 +9,11 @@ import it.evadid.evacuation.eva2.algorithm.escaping.{EvacuationStrategy, PersonO
 import it.evadid.evacuation.eva2.configuration.ui.ShowMovementOption
 import it.evadid.evacuation.eva2.control.Eva2Control
 
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class Eva2Config() {
 
-  private implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   val previewInsertion: ObservableDiscreteConfigProperty[Boolean] = BasicDiscreteObservableConfigProperty(BasicDiscreteConfigProperty.createBooleanProperty("preview-insertion", "Preview Insertion"))
 

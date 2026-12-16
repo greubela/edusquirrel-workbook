@@ -1,6 +1,6 @@
 package it.evadid.distribution.clients
 
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo, SerializedException}
+import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo, ExecutionProgress, SerializedException}
 import it.evadid.util.logging.{BasicLogger, Logger}
 import munit.FunSuite
 
@@ -14,7 +14,7 @@ class ExecutionClientPoolTest extends FunSuite {
   private def client(accepts: ExecutionCommand => Boolean)(run: => Future[Result]): ExecutionClient =
     new LocalExecutionClient[ujson.Value, Result] {
       override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = accepts(executionCommand)
-      override protected def rawExecution(logger: Logger, input: ujson.Value, progress: it.evadid.distribution.command.ExecutionProgress): Future[Result] = run
+      override protected def rawExecution(logger: Logger, input: ujson.Value, progress: ExecutionProgress): Future[Result] = run
     }
 
   private def failingClient(commandName: String, failure: Throwable = Exception("database connection failed")): ExecutionClient =

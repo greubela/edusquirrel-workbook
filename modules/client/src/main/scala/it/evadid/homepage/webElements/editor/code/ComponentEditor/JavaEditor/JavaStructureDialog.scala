@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.*
 
-import it.evadid.vm.editing.text.JavaMethodEditing
+import it.evadid.vm.editing.text.{JavaMethodEditing, ProgramOwners, PythonMethodEditing}
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.basic.ModalDialog
@@ -39,7 +39,7 @@ final class JavaStructureDialog(
 
   /** A class's adding actions; a `.jsh` module's module code box has none (its members are written in Class Mode). */
   override def addMembers(umlClass: UmlClass): Seq[Action] =
-    if umlClass.sourceKey == it.evadid.vm.editing.text.PythonMethodEditing.module then Nil
+    if umlClass.sourceKey == PythonMethodEditing.module then Nil
     else Seq(Action(labels(Key.AddAttribute), () => addField(umlClass.sourceKey))) ++
       Option.when(!umlClass.isInterface)(Action(labels(Key.AddConstructor), () => addConstructor(umlClass.sourceKey))) :+
       Action(labels(Key.AddFunction), () => addFunction(umlClass.sourceKey))
@@ -141,7 +141,7 @@ final class JavaStructureDialog(
     val current = state.now()
     val key = BeEntityName.fromCodeString(name)
     if !validName(name) then error.set(Some(Key.InvalidClassName))
-    else if current.definedClasses.keys.exists(it.evadid.vm.editing.text.ProgramOwners.sameName(_, key)) then error.set(Some(Key.ClassExists))
+    else if current.definedClasses.keys.exists(ProgramOwners.sameName(_, key)) then error.set(Some(Key.ClassExists))
     else if addModule(name, s"class $name {\n}\n") then {
       close()
       reveal(key, None)

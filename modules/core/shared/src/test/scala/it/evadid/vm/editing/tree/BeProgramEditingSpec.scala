@@ -8,12 +8,13 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateBeExpression, ProgrammingState}
 import munit.FunSuite
+import it.evadid.vm.code.defining.BeDefineFunction
 
 class BeProgramEditingSpec extends FunSuite {
   private val main = BeNodePath.root / BodySequence(0)
@@ -116,11 +117,11 @@ class BeProgramEditingSpec extends FunSuite {
     val program = ReadText.pythonProgram("def add(a: float, b: float) -> float:\n    return a + b\n\nforward(1)\n", KnownDependencies.libraries)
     val forwardPath = BeProgramEditing.slots(program).collectFirst { case slot if slot.sequence == main => slot }
       .map(slot => main / ExpressionInSequence(slot.index)).get
-    val sequencePath = BeProgramEditing.find(program, main).collect { case seq: it.evadid.vm.code.controlStructures.BeSequence =>
+    val sequencePath = BeProgramEditing.find(program, main).collect { case seq: BeSequence =>
       main / ExpressionInSequence(seq.body.indexWhere(_.isInstanceOf[BeFunctionCall])) }.get
     val distance = sequencePath / FunctionParameter(0)
     val edited = BeValueInput.update(program, distance, "add(1, 2*3)").toOption.get
-    val defined = edited.fullProgram.subtree.collect { case d: it.evadid.vm.code.defining.BeDefineFunction
+    val defined = edited.fullProgram.subtree.collect { case d: BeDefineFunction
       if d.universalName == "add" => d }.head
     assertEquals(valueAt(edited, distance).collect { case call: BeFunctionCall => call.funcDef }, Some(defined))
     assertEquals(BeValueInput.textAt(edited, distance), Some("add(1.0, 6.0)"))

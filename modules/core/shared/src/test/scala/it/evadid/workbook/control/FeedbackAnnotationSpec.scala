@@ -21,6 +21,7 @@ import munit.FunSuite
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Promise}
+import it.evadid.core.datastructures.language.AppLanguage
 
 class FeedbackAnnotationSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -154,7 +155,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     value.answer(ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n    }\n}\n\n" +
-      "class Second {\n    public static void main(String[] args) {\n    }\n}", it.evadid.core.datastructures.language.AppLanguage.Java))
+      "class Second {\n    public static void main(String[] args) {\n    }\n}", AppLanguage.Java))
     val pending = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
     val first = annotator.last
     assertEquals(first.request, AnnotationRequest.OfAnswer)
@@ -186,7 +187,7 @@ class FeedbackAnnotationSpec extends FunSuite {
     val annotator = DrivenTrace()
     val value = exercise(annotator)
     val program = ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n    }\n}\n\n" +
-      "class Second {\n    public static void main(String[] args) {\n    }\n}", it.evadid.core.datastructures.language.AppLanguage.Java)
+      "class Second {\n    public static void main(String[] args) {\n    }\n}", AppLanguage.Java)
     value.answer(program)
     val plain = value.control.getOrCalculateAnnotation(ProgramTraceFormat)
     value.state(program) match {

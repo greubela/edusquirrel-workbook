@@ -10,6 +10,7 @@ import upickle.default.*
 import java.time.Instant
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.ScaffoldingError
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 
 case class ScaffoldingResult[T, SA](
                                     forState: T,
@@ -63,9 +64,9 @@ object ScaffoldingResult {
     val remaining = if preferred == first then second else first
     (status(remaining), status(preferred)) match {
       case (ScaffoldingFeedback(previous), ScaffoldingFeedback(current)) =>
-        val languages = it.evadid.core.datastructures.language.AppLanguage.humanLanguages
+        val languages = AppLanguage.humanLanguages
         if languages.forall(language => previous.contentIn(language).map(_.asString).isEmpty || current.contentIn(language).map(_.asString).nonEmpty) then preferred
-        else withStatus(preferred, ScaffoldingFeedback(it.evadid.core.datastructures.language.LanguageMap.mapBasedLanguageMap(
+        else withStatus(preferred, ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(
           languages.flatMap(language => current.contentIn(language).map(_.asString).orElse(previous.contentIn(language).map(_.asString)).map(language -> _)).toMap)))
       case _ => preferred
     }

@@ -5,11 +5,11 @@ import it.evadid.evacuation.core.io.instances.eva
 import it.evadid.evacuation.core.io.instances.eva.config.{DefaultMetaConfig, SpriteMapMetaConfig, TopDownMetaConfig}
 import it.evadid.evacuation.core.io.util.ResourceReader
 
-import scala.concurrent.{ExecutionContextExecutor, Future}
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor, Future}
 
 object SpriteMapResourceLoader {
 
-  private implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
 
   def loadSpriteMap(id: SpriteMapResourceIdentifier, resourceName: String, config: SpriteMapMetaConfig)(implicit resourceReader: ResourceReader): Future[EvaSpriteMap] = {

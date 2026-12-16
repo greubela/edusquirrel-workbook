@@ -13,6 +13,11 @@ import it.evadid.vm.types.*
 import it.evadid.vm.types.BeScope.GlobalScope
 import upickle.default.*
 import scala.reflect.ClassTag
+import it.evadid.core.datastructures.language.AppLanguage
+import scala.deriving.Mirror
+import it.evadid.vm.types.BeScope
+import it.evadid.vm.modules.BeModule
+import it.evadid.core.util.io.serializer.DefaultSerializer
 
 object BeExpression {
 
@@ -23,7 +28,7 @@ object BeExpression {
     */
   def rewritten(expression: BeExpression)(replace: PartialFunction[BeExpression, BeExpression]): BeExpression =
     replace.applyOrElse(expression, (other: BeExpression) => {
-      val children = other.structureInfo.getChildren(false, it.evadid.vm.types.BeScope.GlobalScope()).collect {
+      val children = other.structureInfo.getChildren(false, BeScope.GlobalScope()).collect {
         case it.evadid.vm.code.tree.BeExpressionReference(info, child) => info.myRoleInParent -> rewritten(child)(replace)
       }.toMap
       if children.isEmpty then other else other.structureInfo.withReplacedChildren(children)
@@ -38,15 +43,15 @@ object BeExpression {
   // Hand-written: maps are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalMap): a call's
   // arguments by parameter, a library's definitions by language.
   private given callArguments: ReadWriter[Map[BeDefineVariable, BeExpression]] =
-    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[BeDefineVariable], rw)
-  private given libraryDefinitions: ReadWriter[Map[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage, String]] =
-    it.evadid.core.util.io.serializer.DefaultSerializer.canonicalMap(readwriter[it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage], readwriter[String])
+    DefaultSerializer.canonicalMap(readwriter[BeDefineVariable], rw)
+  private given libraryDefinitions: ReadWriter[Map[AppLanguage.ProgrammingLanguage, String]] =
+    DefaultSerializer.canonicalMap(readwriter[AppLanguage.ProgrammingLanguage], readwriter[String])
 
 
   // BeExpression is open, so its case-class codecs have no automatic sealed
   // parent tag. Explicitly tag them before merging the recursive expression codec.
   /** `label` is the persisted `$type` of this expression kind, independent of its class name. */
-  private inline def taggedExpressionRW[T <: BeExpression](label: String)(using tag: ClassTag[T], mirror: scala.deriving.Mirror.Of[T]): ReadWriter[T] = {
+  private inline def taggedExpressionRW[T <: BeExpression](label: String)(using tag: ClassTag[T], mirror: Mirror.Of[T]): ReadWriter[T] = {
     val reader = annotate(macroR[T], "$type", label, label)
     val writer = annotate(macroW[T].asInstanceOf[ObjectWriter[T]], "$type", label, label)
     ReadWriter.join(using reader, writer)
@@ -104,7 +109,7 @@ trait BeExpression {
   def subtree: Vector[BeExpression] = this +: children.flatMap(_.subtree)
 
   /** The calls of `module`'s functions in this subtree, in source order. */
-  def moduleCalls(module: it.evadid.vm.modules.BeModule[?]): Vector[BeFunctionCall] =
+  def moduleCalls(module: BeModule[?]): Vector[BeFunctionCall] =
     subtree.collect { case call: BeFunctionCall if module.owns(call.funcDef) => call }
 
   def recToTree(withExtensions: Boolean, myPosition: BeChildInfo): BeExpressionTree = {

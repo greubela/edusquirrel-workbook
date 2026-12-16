@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.layer
 
+import scala.collection.Searching
+
 /** Characters `[start, end)` of a source with the 1-based lines of its first and last character. */
 final case class SourceSpan(start: Int, end: Int, startLine: Int, endLine: Int) derives upickle.default.ReadWriter {
   require(start >= 0 && end >= start && startLine >= 1 && endLine >= startLine, s"Invalid source span $this.")
@@ -25,8 +27,8 @@ final class SourceLines(source: String) {
   def line(offset: Int): Int = {
     val searched = starts.search(offset.max(0))
     searched match {
-      case scala.collection.Searching.Found(index) => index + 1
-      case scala.collection.Searching.InsertionPoint(index) => index
+      case Searching.Found(index) => index + 1
+      case Searching.InsertionPoint(index) => index
     }
   }
 

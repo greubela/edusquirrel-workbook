@@ -11,6 +11,7 @@ import it.evadid.vm.simulation.ProgramEntry
 import it.evadid.workbook.interactions.programming.state.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Script
 import munit.FunSuite
+import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 
 /** A project built in the native Snap editor (`say-join-free-scripts.xml`): loops, a coordinate jump, `say`,
   * `say … for … secs` and `join` in a green-flag script, plus free scripts that never run. Through Python or
@@ -48,7 +49,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
     assert(drawing.nonEmpty)
     assert(!startup.contains("Hallo!"), "free scripts never run")
     assertEquals(unused.trim, "Hallo!")
-    assertEquals(turned, List(it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.SetHeading(90.0)))
+    assertEquals(turned, List(TurtleCommand.SetHeading(90.0)))
   }
 
   for (language <- Seq(Python, Java)) test(s"Snap -> $language -> Snap -> $language keeps the program") {

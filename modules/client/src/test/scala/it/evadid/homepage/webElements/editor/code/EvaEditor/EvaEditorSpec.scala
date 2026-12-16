@@ -15,6 +15,9 @@ import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import java.time.Instant
+import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 class EvaEditorSpec extends EditorDomSuite {
   private val specLabels = EvaEditorLabels.fromContent(_ => Val("_"))
@@ -28,7 +31,7 @@ class EvaEditorSpec extends EditorDomSuite {
 
     val exercise = ProgrammingExercise.free("reset-program")
     inOpenWorkbook(exercise) {
-      val start = java.time.Instant.now().minusSeconds(60)
+      val start = Instant.now().minusSeconds(60)
       val written = Seq("print(1)", "print(2)").map(ProgrammingStateTextBased.fromRaw(_, Python))
       written.zipWithIndex.foreach((answer, second) =>
         pageInfo.interactions.setStateFromUserInteraction(exercise, answer, UpdateImportance.MINOR, start.plusSeconds(second)))
@@ -171,7 +174,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
   test("switching tabs keeps a program built from reporters: Snap blocks, Java methods and back to Python") {
     val source = ProgrammingState.fromRaw("def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 5\n\nif big(double(3)):\n    forward(double(5))\n", Python,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
     val expected = drawing(source)
     assertEquals(expected.flatMap(_.args), List(10.0))
@@ -180,7 +183,7 @@ class EvaEditorSpec extends EditorDomSuite {
       assertEquals(f.state.now().associatedLanguage, SnapLanguage)
       assertEquals(drawing(f.state.now()), expected)
       val types = f.state.now().toSnapStructured.toSnapStructured.model.root.descendants.collect {
-        case definition: it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.BlockDefinition => definition.blockType.map(_.xml)
+        case definition: SnapScalaModel.BlockDefinition => definition.blockType.map(_.xml)
       }
       assertEquals(types.toSet, Set[Option[String]](Some("reporter"), Some("predicate")))
       f.editor.setActiveTab(Java)
@@ -199,7 +202,7 @@ class EvaEditorSpec extends EditorDomSuite {
   test("a Java answer edited to public class Main keeps it through Python and back") {
     def main(modifier: String) = ProgrammingState.fromRaw(
       s"${modifier}class Main {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val f = new Fixture(main(""), List(Java, Python))
     f.state.set(main("public "))
     f.editor.setActiveTab(Python).flatMap { _ =>
@@ -353,10 +356,10 @@ class EvaEditorSpec extends EditorDomSuite {
   test("other tabs follow the current draft: enabled when it reads completely, blocked when unfinished, the latest draft decides") {
     val valid = ProgrammingState.fromRaw(
       "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n}\n\n\t  ", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val unfinished = ProgrammingState.fromRaw(
       "public class Drawing {\n  public static void main(String[] args) {\n    Turtle.forward(12);\n  }\n\n\t  ", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val f = new Fixture(valid, analyzer = LocalWorker.analyzer())
     def others = Seq("Python", "Snap!").map(tab)
     /** Python and Snap! once the analysis of the current draft offers them, or blocks them naming its reason. */
@@ -377,9 +380,9 @@ class EvaEditorSpec extends EditorDomSuite {
 
   test("every re-analysis disables the other tabs and a click meanwhile is ignored; once analysed, a click switches") {
     val first = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(1);\n  }\n}\n", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val committed = ProgrammingState.fromRaw("class Main {\n  static void main(String[] args) {\n    forward(2);\n  }\n}\n", Java,
-      it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      KnownDependencies.libraries)
     val f = new Fixture(first, List(Java, Python), analyzer = LocalWorker.analyzer())
     eventually(tab("Python").getAttribute("aria-disabled") == "false", "the first analysis enables Python", attempts = 1000).flatMap { _ =>
       // As pressing a tab commits an editor's pending input: the answer changes just before the click.
@@ -402,7 +405,7 @@ class EvaEditorSpec extends EditorDomSuite {
   }
 
   test("a converted deployed answer keeps the other tabs disabled until its analysis arrives; a click on the workbook's language then converts") {
-    val libraries = it.evadid.vm.conversion.dependencies.KnownDependencies.libraries
+    val libraries = KnownDependencies.libraries
     val text = "import turtle\n\ndef main():\n    turtle.forward(10)\nmain()"
     val deployed = PseudoProgrammingState.of(GdpDeployedData.DeployedAnswer(
       ConvertibleToProgrammingState.LegacySource.Text(text, Python), libraries, "sha256:deployed"))

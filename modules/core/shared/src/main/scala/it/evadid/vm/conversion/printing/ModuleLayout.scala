@@ -2,12 +2,13 @@ package it.evadid.vm.conversion.printing
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeSingleLineComment, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.DefinitionOrder
-import it.evadid.vm.naming.NamingStyle
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
 
 /** Where printers place the parts of a program around its entry point.
@@ -98,7 +99,7 @@ private[conversion] object ModuleLayout {
     }
   }
 
-  private def entityName(entity: it.evadid.vm.naming.BeEntityName): String = entity.getNameIn(English, NamingStyle.SnakeCase)
+  private def entityName(entity: BeEntityName): String = entity.getNameIn(English, NamingStyle.SnakeCase)
 
   private def callName(call: BeFunctionCall): String = call.target match {
     case BeCallTarget.Constructor(definition) => definition.functionTypeInfo.isMethodInClass.fold(entityName(definition.functionTypeInfo.displayName))(owner =>
@@ -111,7 +112,7 @@ private[conversion] object ModuleLayout {
   /** Variables a statement writes, in source order: assignment targets and the variables of loops. */
   def assigned(statement: BeExpression): Seq[BeDefineVariable] = statement.subtree.collect {
     case BeAssignVariable(target, _) => target
-    case loop: it.evadid.vm.code.controlStructures.BeFor => loop.variable
-    case loop: it.evadid.vm.code.controlStructures.BeForEach => loop.variable
+    case loop: BeFor => loop.variable
+    case loop: BeForEach => loop.variable
   }
 }

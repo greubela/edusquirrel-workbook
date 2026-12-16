@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
-import com.raquo.airstream.ownership.Subscription
+import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{ModalDialog, UiIcon}
@@ -53,7 +53,7 @@ object WorkbookContentPreview {
   }
 
   /** Sets `clipped` whenever the preview or its content changes size; the content arrives after mounting. */
-  private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], owner: com.raquo.airstream.ownership.Owner): Unit = {
+  private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], owner: Owner): Unit = {
     def update(): Unit = clipped.set(preview.scrollHeight > preview.clientHeight + 1 || preview.scrollWidth > preview.clientWidth + 1)
     val observer = new dom.ResizeObserver((_, _) => update())
     observer.observe(preview)

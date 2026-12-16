@@ -2,9 +2,12 @@ package it.evadid.vm.test
 
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.commandTypes.WorkerCommands.{RunPythonRequest, RunPythonResult, runPython}
+import it.evadid.vm.simulation.python.{ProgramLogEvent, PythonTurtleCalls}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
+import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 /** Runs worker Python requests in a local CPython, as the Pyodide worker does: the request context becomes
   * the globals, and the value of a final expression is the result. Only the features the unit-test runner
@@ -26,10 +29,10 @@ finally:
 output.write(json.dumps({"value": value, "stdout": stdout.getvalue(), "stderr": stderr.getvalue()}, allow_nan=False))
 """
 
-  lazy val available: Boolean = scala.util.Try(new ProcessBuilder("python3", "--version").start().waitFor() == 0).getOrElse(false)
+  lazy val available: Boolean = Try(new ProcessBuilder("python3", "--version").start().waitFor() == 0).getOrElse(false)
 
   def run(request: RunPythonRequest): RunPythonResult = {
-    require(request.packages.isEmpty && request.turtleCalls == it.evadid.vm.simulation.python.PythonTurtleCalls.Native, "Unsupported worker request")
+    require(request.packages.isEmpty && request.turtleCalls == PythonTurtleCalls.Native, "Unsupported worker request")
     val script = Files.createTempFile("worker-harness", ".py")
     try {
       Files.writeString(script, harness)
@@ -40,7 +43,7 @@ output.write(json.dumps({"value": value, "stdout": stdout.getvalue(), "stderr": 
       val output = new String(process.getInputStream.readAllBytes(), UTF_8)
       require(process.waitFor() == 0, "Python execution failed")
       val reply = ujson.read(output)
-      RunPythonResult(reply("value"), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.now(),
+      RunPythonResult(reply("value"), ProgramLogEvent.printed(Instant.now(),
         if request.captureStdout then reply("stdout").str else "", if request.captureStderr then reply("stderr").str else ""))
     } finally Files.deleteIfExists(script)
   }

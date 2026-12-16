@@ -10,13 +10,14 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.simulation.ProgramExecution
-import it.evadid.vm.simulation.data.SudokuGrid
+import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.TurtleExecutionStatus
 
 import it.evadid.workbook.interactions.programming.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
+import it.evadid.vm.code.errors.BeSourcePlaceholder
 
 /**
  * The list or sudoku the exercise's call ([[ExerciseDataView.call]]) passes, as it is afterwards, derived from the
@@ -28,7 +29,7 @@ final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataV
   private def run(value: ProgrammingState): Either[String, ProgramExecution] =
     ProgrammingStateConverter.toBeExpression(value).toEither.left.map(_.getMessage).flatMap { program =>
       try {
-        if program.expression.subtree.exists(_.isInstanceOf[it.evadid.vm.code.errors.BeSourcePlaceholder]) then
+        if program.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]) then
           Left("The program contains unsupported or unfinished source.")
         else Right(program.execute(view.call))
       }
@@ -66,7 +67,7 @@ final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataV
             case _: ExerciseDataView.NumberList => listView(after)
             // Givens are the cells the call received filled.
             case ExerciseDataView.Sudoku(_, arguments) =>
-              val puzzle = arguments.collectFirst { case it.evadid.vm.simulation.data.ProgramArgument.NumberList(cells) => cells }.getOrElse(Nil)
+              val puzzle = arguments.collectFirst { case ProgramArgument.NumberList(cells) => cells }.getOrElse(Nil)
               sudokuView(SudokuGrid(after.map(value => if value.isWhole && value >= 0 && value <= 9 then value.toInt else 0).padTo(81, 0).take(81),
                 puzzle.indices.filter(puzzle(_) != 0).toSet))
           }

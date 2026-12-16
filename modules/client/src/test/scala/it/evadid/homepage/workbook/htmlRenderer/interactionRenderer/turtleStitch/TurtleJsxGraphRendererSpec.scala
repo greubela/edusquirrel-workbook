@@ -4,7 +4,7 @@ import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 
-import it.evadid.workbook.interactions.programming.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.state.{ProgrammingState}
 import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer.LineResult
@@ -12,10 +12,14 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Re
 import munit.FunSuite
 import com.raquo.airstream.state.Var
 import scala.util.Try
+import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.analysis.ProgramAnalysis
 
-class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.code.EditorDomSuite {
-  private def reference(state: it.evadid.workbook.interactions.programming.state.ProgrammingState) =
-    it.evadid.workbook.abstractions.InteractionFormat.referenceOf(it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat, state)
+class TurtleJsxGraphRendererSpec extends EditorDomSuite {
+  private def reference(state: ProgrammingState) =
+    InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   private def coverage(commands: List[TurtleCommand[Double]], target: TurtleGraphic) =
     TurtleDrawingGrading.assess(commands, target, TurtleDrawingPolicy.Coverage)
@@ -30,7 +34,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
       ("forward(5)\nforward(5)", "M0 0 L10 0"),
       ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
     Future.traverse(cases) { (code, path) =>
-      val source = ProgrammingState.fromRaw(code, Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      val source = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(TurtleDrawingPolicy.values.toList) { policy =>
         val visual = TurtleDrawingGrading.assess(source.toBeExpression.turtleCommandExecutionInfo.completedCommands, target, policy)
@@ -45,12 +49,12 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
 
   private def previewAssessment(state: ProgrammingState): Try[TurtleDrawingGrading.Assessment] =
     CompareShapePreview(pageInfo, Var(state).signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), TurtleDrawingPolicy.Strokes)
-      .assessment(it.evadid.vm.analysis.ProgramAnalysis.of(state))
+      .assessment(ProgramAnalysis.of(state))
 
   test("previews compare the analysed commands as graders compare the state") {
-    val state = ProgrammingState.fromRaw("forward(12)", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val state = ProgrammingState.fromRaw("forward(12)", Python, KnownDependencies.libraries)
     val target = TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0")
-    val commands = it.evadid.vm.analysis.ProgramAnalysis.of(state).completedCommands.toOption.get
+    val commands = ProgramAnalysis.of(state).completedCommands.toOption.get
     TurtleDrawingPolicy.values.toList.foreach { policy =>
       val preview = TurtleDrawingGrading.assess(commands, target, policy)
       val graded = state.toBeExpression.turtleComparison(target, policy)
@@ -60,7 +64,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
 
   test("preview conversion retains Java drafts it cannot display") {
     List("class Drawing {").foreach { code =>
-      val state = ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+      val state = ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)
       val fingerprint = reference(state)
       assert(previewAssessment(state).isFailure)
       assertEquals(reference(state), fingerprint)
@@ -70,7 +74,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
 
   test("shape preview evaluates complete Java classes through the shared expression tree") {
     val code = "class Drawing { static void main(String[] args) { Turtle.forward(12); } }"
-    val state = ProgrammingState.fromRaw(code, Java, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)
+    val state = ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)
     val assessment = previewAssessment(state).get
     assert(assessment.matches)
     assertEquals(state.toJavaCode, code)
@@ -79,7 +83,7 @@ class TurtleJsxGraphRendererSpec extends it.evadid.homepage.webElements.editor.c
   }
 
   test("shape preview assesses supported turtle commands") {
-    val assessment = previewAssessment(ProgrammingState.fromRaw("forward(12)", Python, it.evadid.vm.conversion.dependencies.KnownDependencies.libraries)).get
+    val assessment = previewAssessment(ProgrammingState.fromRaw("forward(12)", Python, KnownDependencies.libraries)).get
     assert(assessment.matches)
     assert(assessment.scene.lines.forall(_.result == LineResult.Correct))
   }

@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.table
 
 import it.evadid.workbook.support.OfflineController
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.sync.{UpdateImportance}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -87,7 +87,7 @@ class AnswerTableInteractionSpec extends FunSuite {
   test("per-cell results are persisted with their registered table graders") {
     val answer = TableAnswer(Seq("1", "hello", "reflection"))
     val answers = OfflineController.of(table)
-    answers.setStateFromUserInteraction(table, answer, it.evadid.workbook.sync.UpdateImportance.MAJOR)
+    answers.setStateFromUserInteraction(table, answer, UpdateImportance.MAJOR)
     val control = answers.feedback(table)
     // Saving starts an automatic grading, which skips the cells; the check runs them once it finished.
     control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true)).map { result =>

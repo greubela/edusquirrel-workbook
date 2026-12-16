@@ -1,12 +1,14 @@
 package it.evadid.workbook.interactions.evacuation
 
+import it.evadid.core.util.io.serializer.DefaultSerializer
 import upickle.default.*
+import upickle.implicits.key
 
 /** Browser-independent answer format. Rendering and simulation use the existing EVA2 floor model. */
 enum EvacuationTile derives ReadWriter {
-  @upickle.implicits.key("Floor") case Floor
-  @upickle.implicits.key("Wall") case Wall
-  @upickle.implicits.key("Exit") case Exit
+  @key("Floor") case Floor
+  @key("Wall") case Wall
+  @key("Exit") case Exit
 }
 
 case class EvacuationFloorPlan(cols: Int, rows: Int, tiles: Seq[EvacuationTile], people: Set[Int] = Set.empty) derives ReadWriter {
@@ -23,7 +25,7 @@ object EvacuationFloorPlan {
   val maxDimension = 40
 
   // Hand-written: the people's cells are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalSet).
-  private given ReadWriter[Set[Int]] = it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet(readwriter[Int])
+  private given ReadWriter[Set[Int]] = DefaultSerializer.canonicalSet(readwriter[Int])
 
   def empty(cols: Int = 8, rows: Int = 6): EvacuationFloorPlan = {
     require(cols >= 1 && cols <= maxDimension && rows >= 1 && rows <= maxDimension,

@@ -1,5 +1,7 @@
 package it.evadid.core.util.crypto
 
+import java.math.MathContext
+
 /** Canonical parameter encoding: maps/sets are unordered; sequences retain their order. Nested products are
   * identified by their constructor name and parameters, not their package.
   */
@@ -69,7 +71,7 @@ object ContentIdentity {
     else {
       val written = new java.math.BigDecimal(java.lang.Double.toString(value.abs)).stripTrailingZeros
       // The JVM writes two digits where one also reads back (4.9E-324); ECMAScript writes the one (5e-324).
-      val one = written.round(new java.math.MathContext(1))
+      val one = written.round(new MathContext(1))
       val decimal = if written.precision == 2 && one.doubleValue == value.abs then one.stripTrailingZeros else written
       val digits = decimal.unscaledValue.toString
       val size = digits.length

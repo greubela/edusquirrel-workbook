@@ -14,7 +14,7 @@ import it.evadid.evacuation.html.EvaHtmlFactory
 import org.scalajs.dom.Element
 
 import scala.collection.mutable
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: Evacuation, evacuationMetaData: EvacuationMetaData,
     writeFloor: EvaFloorMap => Unit = floor => ProgramState.instance.floorMap.setValue(floor),
@@ -208,7 +208,7 @@ case class ScenarioPlayerMode(enteringState: EvaFloorMap, evacuationSimulation: 
 
 object ScenarioPlayerMode {
 
-  private implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   def apply(): ScenarioPlayerMode = {
 

@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.layer
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
+import upickle.default.ReadWriter
 
 /** A pattern's stable identity: a literal, never a class name. Applied-pattern diagnostics and the origins of the
   * nodes a pattern creates ([[Origin.Replaced]]) name it; a same-layer pattern's step has the same id.
@@ -9,7 +10,7 @@ import it.evadid.core.datastructures.language.LanguageMap
 final case class PatternId(value: String)
 
 object PatternId {
-  given upickle.default.ReadWriter[PatternId] = upickle.default.readwriter[String].bimap(_.value, PatternId(_))
+  given ReadWriter[PatternId] = upickle.default.readwriter[String].bimap(_.value, PatternId(_))
 }
 
 /** A pattern as documentation and the UI list it: its identity, what it changes and whether that change is relevant. A

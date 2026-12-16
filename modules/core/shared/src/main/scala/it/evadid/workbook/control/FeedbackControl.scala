@@ -20,6 +20,8 @@ import it.evadid.workbook.model.InteractionEntry
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future, Promise}
+import java.util.concurrent.CancellationException
+import scala.util.{Failure, Success, Try}
 
 /** How feedback reads and records the history of its interaction in one session. */
 trait FeedbackTarget[F <: InteractionFormat] {
@@ -109,8 +111,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
   /** Runs `selected` graders on `state`, each once, and collects their results. */
   private def grade(selected: Seq[Grader], state: InteractionStateType, forceGrading: Boolean, importance: UpdateImportance): Future[Graded] = {
     given ExecutionContext = target.execution.futureExecutionContext
-    Future.traverse(selected.distinctBy(_.key))(grader => scala.util.Try(grader.gradeStateSafe(state, forceGrading, importance, target.execution))
-      .fold(Future.failed, identity).transform(outcome => scala.util.Success(checked(grader, state, outcome))))
+    Future.traverse(selected.distinctBy(_.key))(grader => Try(grader.gradeStateSafe(state, forceGrading, importance, target.execution))
+      .fold(Future.failed, identity).transform(outcome => Success(checked(grader, state, outcome))))
       .map(results => GradedState(state, results.map(result => result.grader -> result).toMap))
   }
 
@@ -118,8 +120,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     * as the grader's error instead.
     */
   private def checked(grader: Grader, state: InteractionStateType,
-      outcome: scala.util.Try[GradingResult[InteractionStateType, GradingInfoType]]): GradingResult[InteractionStateType, GradingInfoType] =
-    outcome.flatMap(result => scala.util.Try {
+      outcome: Try[GradingResult[InteractionStateType, GradingInfoType]]): GradingResult[InteractionStateType, GradingInfoType] =
+    outcome.flatMap(result => Try {
       require(!InteractionEntry.isMissing(result) && Seq(result.grader, result.gradingStatus).forall(!InteractionEntry.isMissing(_)),
         "The grader returned no result")
       require(result.grader.key == grader.key, s"The grader returned the result of another grader (${result.grader.key})")
@@ -256,22 +258,22 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
             result.trySuccess(record)
           }
         // A part that cannot be added (the format's append rejects it) is reported and ignored; the run goes on.
-        def addPart(part: A): Unit = scala.util.Try {
+        def addPart(part: A): Unit = Try {
           require(!InteractionEntry.isMissing(part), "The part is missing")
           buffer.add(forState, running, part)
         }.failed.foreach(error =>
           target.logger.logExceptionWarn(s"Ignored a malformed part of the ${format.name} annotation of ${interaction.keyForSerialization}", error))
-        scala.util.Try(annotator.annotate(forState, request, target.execution, addPart)) match {
-          case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
-          case scala.util.Success(run) =>
+        Try(annotator.annotate(forState, request, target.execution, addPart)) match {
+          case Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
+          case Success(run) =>
             annotationStops.update(_.updated(running.request, () => { finish(AnnotationStatus.Stopped, identity); run.cancel() }))
             run.result.onComplete {
-              case scala.util.Success(value) if InteractionEntry.isMissing(value) =>
+              case Success(value) if InteractionEntry.isMissing(value) =>
                 target.logger.logExceptionWarn(s"Recorded the missing ${format.name} annotation of ${interaction.keyForSerialization} as failed",
                   IllegalStateException("The annotator completed without a result"))
                 finish(AnnotationStatus.Failed("The annotator completed without a result"), identity)
-              case scala.util.Success(value) => finish(AnnotationStatus.Completed, _ => value)
-              case scala.util.Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
+              case Success(value) => finish(AnnotationStatus.Completed, _ => value)
+              case Failure(error) => finish(AnnotationStatus.Failed(messageOf(error)), identity)
             }(using ExecutionContext.parasitic)
         }
         result.future
@@ -294,7 +296,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   /** Reports a failure of a run nobody waits for; one cancelled because its session ended is expected. */
   private def warnUnlessEnded(what: String)(error: Throwable): Unit = error match {
-    case _: java.util.concurrent.CancellationException => ()
+    case _: CancellationException => ()
     case _ => target.logger.logExceptionWarn(what, error)
   }
 
@@ -336,7 +338,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     */
   private def shared[K, A](cache: EvaDataCacheWithContext[K, FeedbackControl.Request[A], A], key: K)(
       request: Option[A] => FeedbackControl.Request[A]): Future[A] =
-    if !target.isCurrent then Future.failed(new java.util.concurrent.CancellationException("Feedback session ended"))
+    if !target.isCurrent then Future.failed(new CancellationException("Feedback session ended"))
     else cache.loadWithContext(key)(request)
 }
 

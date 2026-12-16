@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralListOperation, NeutralOperator, NeutralProgram}
+import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralListOperation, NeutralOperator, NeutralProgram, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import munit.FunSuite
@@ -46,7 +46,7 @@ class SnapToNeutralSpec extends FunSuite {
       """<variable name="total"><l>0</l></variable><variable name="size"><l>1</l></variable>""", block)).program
     val grow = program.statements.collectFirst { case function: S.FunctionDef if function.name == "grow" => function }.get
     assertEquals(grow.body.head, S.Global(Seq("total")))
-    assert(grow.body.contains(S.Assign("size", Some(it.evadid.vm.conversion.neutral.NeutralType.Numeric), E.Name("by"))), grow.body)
-    assert(program.statements.contains(S.Assign("total", Some(it.evadid.vm.conversion.neutral.NeutralType.Numeric), E.Literal("0"))), program)
+    assert(grow.body.contains(S.Assign("size", Some(NeutralType.Numeric), E.Name("by"))), grow.body)
+    assert(program.statements.contains(S.Assign("total", Some(NeutralType.Numeric), E.Literal("0"))), program)
   }
 }

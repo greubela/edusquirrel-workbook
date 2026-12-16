@@ -3,9 +3,10 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.BeDataType
+import it.evadid.vm.types.{BeDataType}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.code.abstractions.BeExpression
 
 /** How a language writes a call of a shared built-in or library function: the call `path` with `arity` arguments (any
   * arity when none) means `meaning` of its arguments in the neutral layer, unless the program defines `shadowedBy`
@@ -20,7 +21,7 @@ final case class IntrinsicSpelling(language: ProgrammingLanguage, path: Seq[Stri
 trait IntrinsicTheme {
   def spellings: Seq[IntrinsicSpelling]
 
-  def definitions: Seq[(String, it.evadid.vm.code.defining.BeDefineFunction)] = Seq.empty
+  def definitions: Seq[(String, BeDefineFunction)] = Seq.empty
 
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
     * values have the type is known only when binding, so the binder reads these.
@@ -52,12 +53,12 @@ trait NamedIntrinsicTheme extends IntrinsicTheme {
 }
 
 private[intrinsics] object IntrinsicTheme {
-  def function(name: String, parameters: Seq[(String, it.evadid.vm.types.BeDataType)],
-      output: it.evadid.vm.types.BeDataType, intrinsic: BeIntrinsic): (String, it.evadid.vm.code.defining.BeDefineFunction) = {
+  def function(name: String, parameters: Seq[(String, BeDataType)],
+      output: BeDataType, intrinsic: BeIntrinsic): (String, BeDefineFunction) = {
     import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
     import it.evadid.vm.naming.BeEntityName
     name -> BeDefineFunction(parameters.map((name, kind) => BeDefineVariable(BeEntityName.fromLiteral(name), kind)).toList,
-      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), it.evadid.vm.code.abstractions.BeExpression.pass,
+      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), BeExpression.pass,
       BeDefineFunction.functionInfo(BeEntityName.fromLiteral(name)), Some(intrinsic))
   }
   def binary(operator: NeutralOperator): Seq[NeutralExpression] => Option[NeutralExpression] = {

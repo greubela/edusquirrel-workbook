@@ -13,6 +13,7 @@ import java.time.Instant
 import scala.concurrent.Future
 import scala.scalajs.js
 import scala.util.control.NonFatal
+import scala.util.Try
 
 private case class JsRemoteExecutionClient(hostname: String, port: Int, token: Option[SignedToken]) extends RemoteExecutionClient {
 
@@ -48,7 +49,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
       Future.unit.flatMap { _ => dom.fetch(pDest, init).toFuture }.recoverWith { case NonFatal(error) =>
         val name = error match {
           case jsError: js.JavaScriptException =>
-            scala.util.Try(jsError.exception.asInstanceOf[js.Dynamic].selectDynamic("name").asInstanceOf[String]).getOrElse("")
+            Try(jsError.exception.asInstanceOf[js.Dynamic].selectDynamic("name").asInstanceOf[String]).getOrElse("")
           case _ => ""
         }
         val reason = name match {
@@ -69,10 +70,10 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
       Future.failed(SerializedException(s"Could not read backend response body (HTTP ${response.status}); the connection closed or the response was interrupted."))
     }.flatMap { text =>
       if (!response.ok) {
-        val error = scala.util.Try(handleText(logger, text)).toOption.flatMap(_.result.left.toOption)
-        val detail = error.map(_.msg).getOrElse(scala.util.Try(ujson.read(text)("error").str).getOrElse(response.statusText))
+        val error = Try(handleText(logger, text)).toOption.flatMap(_.result.left.toOption)
+        val detail = error.map(_.msg).getOrElse(Try(ujson.read(text)("error").str).getOrElse(response.statusText))
         Future.failed(SerializedException(s"Server responded with status ${response.status}: $detail"))
-      } else Future.fromTry(scala.util.Try(handleText(logger, text)))
+      } else Future.fromTry(Try(handleText(logger, text)))
     }
   }
 

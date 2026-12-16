@@ -19,14 +19,15 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.io.ByteArrayInputStream
 import java.util.Properties
 import java.util.zip.ZipInputStream
-import java.time.Duration
+import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 import scala.util.Using
+import it.evadid.server.ManualClock
 
 class SessionSubmissionSpec extends FunSuite {
   import SubmissionFixtures.*
 
   private val address = InetAddress.getByName("2001:db8::7")
-  private val receivedAt = java.time.LocalDateTime.of(2026, 11, 27, 10, 16).toInstant(java.time.ZoneOffset.UTC)
+  private val receivedAt = LocalDateTime.of(2026, 11, 27, 10, 16).toInstant(ZoneOffset.UTC)
 
   /** The single entry of attachment `index`: its name and text. */
   private def unzipped(request: SendMailRequest, index: Int): (String, String) =
@@ -150,7 +151,7 @@ class SessionSubmissionSpec extends FunSuite {
   }
 
   test("each mail address submits once per minute; one request address may submit for a whole class") {
-    val clock = it.evadid.server.ManualClock(java.time.Instant.parse("2026-11-27T10:16:00Z"))
+    val clock = ManualClock(Instant.parse("2026-11-27T10:16:00Z"))
     val limit = SessionSubmission.submissionLimit(clock)
     val submission = SessionSubmission(archiveRecipient, MailSender(None), limit)
     assertEquals(submitted(session(), submission = submission)._2.size, 2)

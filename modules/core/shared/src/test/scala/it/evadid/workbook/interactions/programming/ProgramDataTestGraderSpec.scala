@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, LanguageMapContentId}
 import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
 import it.evadid.vm.simulation.turtle.TurtleExecutionLimits
 import it.evadid.workbook.abstractions.InteractionFormat
@@ -17,6 +17,7 @@ import munit.FunSuite
 import upickle.default.*
 
 import scala.concurrent.ExecutionContext
+import it.evadid.workbook.serialization.WorkbookElementFactory
 
 class ProgramDataTestGraderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -24,7 +25,7 @@ class ProgramDataTestGraderSpec extends FunSuite {
   private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python)
   private def grader(function: String, argument: ProgramArgument, expectations: DataExpectation*) =
     ProgramDataTestGrader("data-test", description, function, Seq(argument), expectations)
-  private def german(result: (GradingStatus, Option[it.evadid.core.datastructures.language.LanguageMap[it.evadid.core.datastructures.language.AppLanguage.HumanLanguage]])) =
+  private def german(result: (GradingStatus, Option[LanguageMap[AppLanguage.HumanLanguage]])) =
     result._2.map(_.getInLanguage(German)).getOrElse("")
 
   private val swap = "def tausche(liste: list[int], i, j):\n    gemerkt = liste[i]\n    liste[i] = liste[j]\n    liste[j] = gemerkt\n\n"
@@ -154,8 +155,8 @@ class ProgramDataTestGraderSpec extends FunSuite {
 
   test("full Java exercises keep their data view and instruction through serialization") {
     val element = ProgrammingExercise.java("java-data", instructionText = Some(description), dataView = Some(ExerciseDataView.Sudoku("loese", Seq(puzzle))))
-    val restored = it.evadid.workbook.serialization.WorkbookElementFactory.serializerRefBasedJson.deserialize(
-      it.evadid.workbook.serialization.WorkbookElementFactory.serializerRefBasedJson.serialize(element))
+    val restored = WorkbookElementFactory.serializerRefBasedJson.deserialize(
+      WorkbookElementFactory.serializerRefBasedJson.serialize(element))
     assertEquals(restored, element)
   }
 }

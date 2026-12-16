@@ -14,6 +14,7 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
+import it.evadid.core.datastructures.language.AppLanguage
 
 /** A learner's submitted session file under review, read with [[SessionData.readFile]] against the current definition
   * of its workbook, which the session then holds. `fileName` identifies it among the reviewed files.
@@ -136,6 +137,6 @@ object AnswerText {
   }
 
   private def converted(program: ProgrammingState): AnswerText =
-    Try(AnswerText(program.toJavaCode, Some(it.evadid.core.datastructures.language.AppLanguage.Java)))
+    Try(AnswerText(program.toJavaCode, Some(AppLanguage.Java)))
       .getOrElse(AnswerText(program.toString, None))
 }

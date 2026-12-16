@@ -17,6 +17,7 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{LayoutStyle, PipelineDiagnostic}
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
+import it.evadid.core.util.CodeStringBuilderMutable
 
 
 /** The one writer of Java: a `BeExpression` as Java text in the normalized form the reading patterns produce (`i = i + 1`,
@@ -307,7 +308,7 @@ private[vm] object BeToJava {
       */
     private def indentBody(text: String): String = {
       val lines = text.split("\n").toIndexedSeq
-      val continued = it.evadid.core.util.CodeStringBuilderMutable.continuesLiteral(lines)
+      val continued = CodeStringBuilderMutable.continuesLiteral(lines)
       if text.isEmpty then ""
       else lines.indices.map(index => "\n" + (if continued(index) || lines(index).isEmpty then lines(index)
         else " " * LayoutStyle.java.indent + lines(index))).mkString

@@ -6,11 +6,11 @@ import it.evadid.evacuation.eva2.configuration.{Eva2Config, Eva2GraphicConfig}
 import it.evadid.evacuation.eva2.control.Eva2Control
 import it.evadid.evacuation.eva2.io.{FloorMapTransformer, ScenarioCache, ServerResourceReader}
 
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class ProgramState(cache: ScenarioCache, spriteMap: ObservableVar[EvaSpriteMap], floorMap: ObservableVar[EvaFloorMap], config: Eva2Config, graphicConfig: Eva2GraphicConfig) {
 
-  private implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  private implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   def setScenario(sid: SpriteMapResourceIdentifier, sm: EvaSpriteMap, fm: EvaFloorMap): Unit = {
 

@@ -8,6 +8,7 @@ import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement, Lab
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.elements.display.ResourceLocation
 import it.evadid.workbook.interactions.emailSimulator.*
+import java.util.UUID
 
 /** The simulated mailbox of a [[MailboxInteraction]], bound to its central answer state. Grading is not its concern:
   * the renderer places the shared feedback panel beside it and passes the messages a failed check found misplaced.
@@ -87,7 +88,7 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, st
   }
 
   private def composeForm(d: MailDraft): Element = form(cls := "mail-compose",
-    onSubmit.preventDefault --> (_ => send(java.util.UUID.randomUUID().toString, interaction.account)),
+    onSubmit.preventDefault --> (_ => send(UUID.randomUUID().toString, interaction.account)),
     h2(text <-- labelText(Label.Compose)),
     draftField(Label.To, d.to, multiline = false)((current, v) => current.copy(to = v)),
     draftField(Label.Subject, d.subject, multiline = false)((current, v) => current.copy(subject = v)),

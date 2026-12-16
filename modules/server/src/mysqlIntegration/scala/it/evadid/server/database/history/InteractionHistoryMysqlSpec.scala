@@ -9,7 +9,7 @@ import it.evadid.sql.DatabaseHistoryFormat.*
 import it.evadid.distribution.commandTypes.SQLCommands.*
 import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.core.datastructures.user.{User, UserTokenInfo}
+import it.evadid.core.datastructures.user.{User, UserConfig, UserTokenInfo}
 import it.evadid.workbook.abstractions.InteractionFormat.{TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
@@ -32,6 +32,9 @@ import java.util.zip.GZIPOutputStream
 import scala.util.Using
 import munit.FunSuite
 import upickle.default.*
+import java.sql.SQLException
+import java.util.UUID
+import java.util.concurrent.{CountDownLatch, TimeUnit}
 
 /** What the history storage needs MySQL itself for: the HTTP commands end to end, rollback, the text order of
   * timestamps, exact matching under the schema's collations, row locks and schema inspection. The statements each
@@ -51,7 +54,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
   private def grader(index: Int) = TextInputLlmGrader(LanguageMapContentId("test/task"), None,
     TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
   private val transcript = MessengerModel(List(Message("transcript", MessengerModel.pAgent)))
-  private def fixtureId(value: String): EventId = EventId(java.util.UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
+  private def fixtureId(value: String): EventId = EventId(UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
 
   /** An answer at `at` with two gradings one second and a scaffolding two seconds later, with IDs fixed by both. */
   private def history(value: String = "first", at: Instant = time): History = {
@@ -109,7 +112,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     val server = BackendServer.createServer(TestPlayServerConfig())(BackendServer.routes(MysqlTestDatabase.serverConfig))
     val client = HttpClient.newHttpClient()
     val user = User("Sync test", context.userId, "sync-test@example.test")
-    MysqlTestDatabase.withConnection(AccountRows(_, logger).insertUser(user, it.evadid.core.datastructures.user.UserConfig.defaults(isLocalAccount = false)))
+    MysqlTestDatabase.withConnection(AccountRows(_, logger).insertUser(user, UserConfig.defaults(isLocalAccount = false)))
     val token = SignedTokens(MysqlTestDatabase.serverConfig.tokenSecret).createToken(user)
     def send(command: ExecutionCommand): ExecutionClientResponse = {
       val compressed = new ByteArrayOutputStream()
@@ -173,7 +176,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       // Contexts are locked in key order: the valid one is written before the oversized key fails.
       val request = BulkStoreToDbRequest(Seq(sync, context.toSyncContext("oversized-key-" + "x" * 300)),
         Seq(encoded(history()), encoded(history("other"))), config, storage)
-      val error = intercept[java.sql.SQLException](histories.run(request, logger)(_.storeAll(request)))
+      val error = intercept[SQLException](histories.run(request, logger)(_.storeAll(request)))
       assert(error.getMessage.contains("column limits"), error.getMessage)
       assertEquals(fetch(fetchRequest(storage)), Map.empty[SyncContext, InteractionHistoryJson], storage.toString)
       store(history(), storage)
@@ -246,11 +249,11 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     import scala.concurrent.duration.*
     given ExecutionContext = ExecutionContext.global
     MysqlTestDatabase.withConnection(MysqlTestDatabase.clearSchema)
-    val ready = new java.util.concurrent.CountDownLatch(2)
+    val ready = new CountDownLatch(2)
     val attempts = List.fill(2)(Future {
       MysqlTestDatabase.withConnection { connection =>
         ready.countDown()
-        assert(ready.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assert(ready.await(5, TimeUnit.SECONDS))
         DatabaseSchemaSetup.setupIfEmpty(connection, logger)
       }
     })

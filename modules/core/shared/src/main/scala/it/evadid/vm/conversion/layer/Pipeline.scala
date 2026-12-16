@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache, 
 import it.evadid.util.logging.derived.ConsoleLogger
 
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 import scala.util.control.NonFatal
 
 /** A chain of steps from `I` to `O`. Atomic steps do the work; every other pipeline composes them, so each
@@ -109,7 +110,7 @@ private[conversion] object Pipeline {
     new AsyncPipeline[I, O] {
       override val steps: Vector[PipelineStepInfo] = Vector(info)
       override def apply(input: I): Future[PipelineResult[O]] =
-        Future.fromTry(scala.util.Try(function(input))).flatten
+        Future.fromTry(Try(function(input))).flatten
           .recover { case NonFatal(error) => StepResult.Failed(PipelineDiagnostic.fromException(error)) }
           .map(PipelineResult.of(info, _))
     }

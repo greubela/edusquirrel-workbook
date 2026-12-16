@@ -2,6 +2,7 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.conversion.javacode.{JavaFrontend, JavaMethodDef}
 import it.evadid.vm.conversion.pythoncode.{PythonFrontend, PythonFunctionDef}
+import it.evadid.vm.naming.BeEntityName
 import munit.FunSuite
 
 /** Which definition of the shared tree each function as written became ([[it.evadid.vm.conversion.ReadProgram.sourceFunctions]]). */
@@ -33,7 +34,7 @@ class SourceBindingSpec extends FunSuite {
       pythonFunctions(text).map(function => bound.get(function.span))
     }
     assertEquals(definitions("def main():\n    forward(10)\nmain()\n").map(_.map(_.universalName)),
-      Vector(Some(it.evadid.vm.naming.BeEntityName.fromCodeString("main").universalInterpretation())))
+      Vector(Some(BeEntityName.fromCodeString("main").universalInterpretation())))
     assertEquals(definitions("def main():\n    pass\nmain()\n"), Vector(None), "an empty main starts nothing and is dropped")
   }
 }

@@ -9,6 +9,8 @@ import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.code.defining.BeDefineClass
 
 class ProjectLayoutSpec extends FunSuite {
   private val program: ProgrammingStateBeExpression = ProgrammingState.fromRaw(
@@ -33,7 +35,7 @@ class ProjectLayoutSpec extends FunSuite {
       |}""".stripMargin, Java).toBeExpression
 
   private val counter: BeEntityName = program.expression.subtree.collectFirst {
-    case owner: it.evadid.vm.code.defining.BeDefineClass if owner.name.universalInterpretation() == "counter" => owner.name
+    case owner: BeDefineClass if owner.name.universalInterpretation() == "counter" => owner.name
   }.get
 
   private def source(kind: SourceKind) = ModuleFormat(kind, ModuleEncoding.Source)
@@ -46,11 +48,11 @@ class ProjectLayoutSpec extends FunSuite {
   private def raw(format: ProgrammingProjectFormat, of: ProgrammingState = program): RawProgram =
     ProgrammingStateConverter.toRaw(of, format) match {
       case PipelineResult.Succeeded(output, _) => output
-      case failed: PipelineResult.Failed => fail(failed.error.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English))
+      case failed: PipelineResult.Failed => fail(failed.error.message.getInLanguage(AppLanguage.English))
     }
 
   private def failure(format: ProgrammingProjectFormat, of: ProgrammingState = program): String = ProgrammingStateConverter.toRaw(of, format) match {
-    case failed: PipelineResult.Failed => failed.error.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.English)
+    case failed: PipelineResult.Failed => failed.error.message.getInLanguage(AppLanguage.English)
     case PipelineResult.Succeeded(output, _) => fail(s"expected a failure, got $output")
   }
 
@@ -156,7 +158,7 @@ class ProjectLayoutSpec extends FunSuite {
     ProgrammingStateConverter.toBytes(huge, ProgrammingProjectFormat.SingleFile(java)) match {
       case failed: PipelineResult.Failed =>
         assertEquals(failed.step.id.value, "write-project-bytes")
-        assertEquals(failed.error.message.getInLanguage(it.evadid.core.datastructures.language.AppLanguage.German),
+        assertEquals(failed.error.message.getInLanguage(AppLanguage.German),
           "Das Projekt lässt sich nicht packen: A project file exceeds 16 MiB.")
       case succeeded => fail(s"expected a failure, got ${succeeded.toString.take(80)}")
     }

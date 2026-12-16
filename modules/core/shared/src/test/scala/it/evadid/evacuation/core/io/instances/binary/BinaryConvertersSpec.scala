@@ -2,6 +2,7 @@ package it.evadid.evacuation.core.io.instances.binary
 
 import it.evadid.evacuation.core.datastructures.seqs.BitSequence
 import munit.FunSuite
+import scala.util.Random
 
 class BinaryConvertersSpec extends FunSuite {
   private val samples = List(Array.emptyByteArray, Array[Byte](0), Array[Byte](-1),
@@ -17,7 +18,7 @@ class BinaryConvertersSpec extends FunSuite {
     val codec = new BitplaneConverter
     samples.foreach(v => assertEquals(codec.reconstruct(codec.convert(v)).toList, v.toList))
     assertEquals(codec.convert(Array[Byte](-128, 0)).toList, List[Byte](-128, 0))
-    val random = new scala.util.Random(42)
+    val random = new Random(42)
     for (size <- 0 to 40) {
       val bytes = Array.fill[Byte](size)(random.nextInt(256).toByte)
       assertEquals(codec.reconstruct(codec.convert(bytes)).toList, bytes.toList, s"length $size")

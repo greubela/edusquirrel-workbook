@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.conversion.snapexpression.SnapControlFlow
 import it.evadid.workbook.interactions.programming.state.snap.SnapNodes.*
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.{Node, SnapElement}
 
@@ -95,7 +96,7 @@ private[snapcode] object SnapIntrinsicBlocks {
     BeIntrinsic.ListSlice -> slice, BeIntrinsic.Pi -> pi, BeIntrinsic.ToNumber -> float)
   def owns(spec: String): Boolean = reporters.values.exists(_.spec == spec)
   def definitions(program: BeExpression): Vector[Node] = program.subtree.collect {
-    case call: BeFunctionCall if call.arguments.exists(it.evadid.vm.conversion.snapexpression.SnapControlFlow.shownWidening(call, _)) => Some(float)
+    case call: BeFunctionCall if call.arguments.exists(SnapControlFlow.shownWidening(call, _)) => Some(float)
     case call: BeFunctionCall if !call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) => call.funcDef.intrinsic.flatMap(reporters.get)
   }.flatten.toVector.flatMap(reporter => if reporter == contains then Vector(split, reporter) else Vector(reporter)).distinct.map(_.definition)
   def call(intrinsic: BeIntrinsic, arguments: Seq[Node]): SnapElement =

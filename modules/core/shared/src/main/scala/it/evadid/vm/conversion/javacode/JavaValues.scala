@@ -8,7 +8,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.conversion.printing.SourceNames
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
@@ -89,7 +89,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   }
 
   private def call(call: BeFunctionCall, scope: JavaScope): String = call.funcDef.intrinsic match {
-    case Some(intrinsic) if it.evadid.vm.conversion.intrinsics.TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
+    case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
     case Some(BeIntrinsic.Pi) => "Math.PI"
     case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"

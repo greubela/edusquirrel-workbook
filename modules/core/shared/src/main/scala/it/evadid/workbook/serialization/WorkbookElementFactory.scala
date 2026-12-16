@@ -42,6 +42,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Tu
 import it.evadid.workbook.interactions.sorting.sortingExercise.SortingInteraction
 import it.evadid.workbook.interactions.sorting.sortingReasonExercise.SortingReasonInteraction
 import it.evadid.workbook.interactions.text.UnicodeComparisonInteraction
+import it.evadid.core.datastructures.language.LanguageMapContentId
 
 object WorkbookElementFactory {
 
@@ -78,7 +79,7 @@ object WorkbookElementFactory {
   trait SingleContentElementFactory[T <: WorkbookElement] extends SimpleWorkbookElementFactory[T] {
     override protected val constructorFieldOrder: Seq[String] = List("elementId", "content")
 
-    def readContent(infoElement: T): it.evadid.core.datastructures.language.LanguageMapContentId
+    def readContent(infoElement: T): LanguageMapContentId
 
     override def finishSerialization(baseElement: WorkbookElementSerializable, infoElement: T): WorkbookElementSerializable =
       baseElement.withElementAddedAs("content", readContent(infoElement))
@@ -86,7 +87,7 @@ object WorkbookElementFactory {
     override def finishDeserialization(element: WorkbookElementSerializable): T =
       finishDeserialization(element.elementId, element.getElementAs("content"))
 
-    def finishDeserialization(elementId: String, content: it.evadid.core.datastructures.language.LanguageMapContentId): T
+    def finishDeserialization(elementId: String, content: LanguageMapContentId): T
   }
 
   val serializerRefBasedJson: Serializer[WorkbookElement] = new Serializer[WorkbookElement]() {

@@ -8,13 +8,13 @@ import it.evadid.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.emailSimulator.*
 
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 class HtmlMailboxRendererSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
 
   /** Opens a workbook holding `exercise` until the returned Future of `body` completes; grading needs it open. */
-  private def whileOpen[T](exercise: MailboxInteraction)(body: => scala.concurrent.Future[T]): scala.concurrent.Future[T] = {
+  private def whileOpen[T](exercise: MailboxInteraction)(body: => Future[T]): Future[T] = {
     val section = WorkbookSection("mailbox", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
     val workbook = Workbook("mailbox", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))

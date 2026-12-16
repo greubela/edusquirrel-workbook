@@ -4,7 +4,7 @@ import it.evadid.util.logging.BasicLogger
 import munit.FunSuite
 
 import java.lang.reflect.{InvocationHandler, Method, Proxy}
-import java.sql.{Connection, PreparedStatement, ResultSet}
+import java.sql.{Connection, PreparedStatement, ResultSet, SQLException}
 import java.time.Instant
 
 class AccountRowsSpec extends FunSuite {
@@ -44,7 +44,7 @@ class AccountRowsSpec extends FunSuite {
     val result = stub(classOf[ResultSet]) { (method, args) => method match {
       case "next" => row += 1; java.lang.Boolean.valueOf(row == 0)
       case "getString" =>
-        if (row != 0) throw new java.sql.SQLException("Cursor is not on a row")
+        if (row != 0) throw new SQLException("Cursor is not on a row")
         fields(args(0).toString)
       case _ => null
     }}
@@ -64,7 +64,7 @@ class AccountRowsSpec extends FunSuite {
       case "getString" =>
         if (row < 0 || row >= rows.size) {
           prematureReads += 1
-          throw new java.sql.SQLException("Cursor is not on a row")
+          throw new SQLException("Cursor is not on a row")
         }
         rows(row)(args(0).toString)
       case _ => null

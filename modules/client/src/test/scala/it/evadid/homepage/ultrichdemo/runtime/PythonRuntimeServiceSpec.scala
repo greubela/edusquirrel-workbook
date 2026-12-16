@@ -12,8 +12,10 @@ import org.scalajs.dom
 import scala.scalajs.js
 import scala.scalajs.js.timers.setTimeout
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-import java.time.Instant
+import java.time.{Instant}
 import upickle.default.*
+import it.evadid.vm.simulation.python.ProgramLogEvent
+import scala.concurrent.Future
 
 /** The demo runs its tests through the workbook's `runPython` command on a worker of its own. */
 class PythonRuntimeServiceSpec extends EditorDomSuite {
@@ -38,7 +40,7 @@ class PythonRuntimeServiceSpec extends EditorDomSuite {
       val timestamps = ExecutionClientResponseTimestamps(now, now, now)
       val response = if failing.now() then ExecutionClientResponse.forError(timestamps, SerializedException("bad Python"),
         request.command, AdditionalLoggingOutput("before error", "traceback"))
-      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), it.evadid.vm.simulation.python.ProgramLogEvent.printed(java.time.Instant.EPOCH, "output", "")), request.command)
+      else ExecutionClientResponse.forValue(timestamps, RunPythonResult(value.now(), ProgramLogEvent.printed(Instant.EPOCH, "output", "")), request.command)
       setTimeout(0) {
         message.now().get(js.Dynamic.literal(data = write(Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
       }
@@ -46,7 +48,7 @@ class PythonRuntimeServiceSpec extends EditorDomSuite {
   }
 
   /** Runs `body` with the fake as the page's worker; the service's worker is terminated afterwards. */
-  private def withWorker[A](failure: Boolean)(body: => scala.concurrent.Future[A]): scala.concurrent.Future[A] = {
+  private def withWorker[A](failure: Boolean)(body: => Future[A]): Future[A] = {
     val global = js.Dynamic.global.globalThis
     val previous = global.selectDynamic("Worker")
     failing.set(failure); terminated.set(false); sent.set(None)

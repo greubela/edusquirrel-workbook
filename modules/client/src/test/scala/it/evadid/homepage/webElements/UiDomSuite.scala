@@ -4,8 +4,9 @@ import com.raquo.laminar.api.L.*
 
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
+import scala.util.Try
 
 /** DOM queries and user actions for editor suites: elements are found by what a learner sees and driven by real events. */
 trait UiDomSuite extends EditorDomSuite {
@@ -22,8 +23,8 @@ trait UiDomSuite extends EditorDomSuite {
   /** Mounts `element` until `body`'s future completes. */
   protected def mountedAsync[T](element: Element)(body: dom.Element => Future[T]): Future[T] = {
     val unmount = mount(element)
-    val result = scala.util.Try(body(element.ref)).fold(Future.failed, identity)
-    result.transform { outcome => unmount(); outcome }(using scala.concurrent.ExecutionContext.global)
+    val result = Try(body(element.ref)).fold(Future.failed, identity)
+    result.transform { outcome => unmount(); outcome }(using ExecutionContext.global)
   }
 
   protected def all(root: dom.Element, selector: String): List[dom.Element] =

@@ -21,6 +21,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import upickle.default.*
 import it.evadid.homepage.control.RecordingLoggers
 import it.evadid.homepage.control.RecordingLoggers.recovered
+import it.evadid.util.logging.BasicLogger
 
 /** A downloaded session file brings the learner back to the same workbook with the same answers. */
 class SessionDataRoundTripSpec extends EditorDomSuite {
@@ -85,12 +86,12 @@ class SessionDataRoundTripSpec extends EditorDomSuite {
     val broken = session.copy(knownUsageData = session.knownUsageData.updated(firstKey,
       InteractionHistoryJson(session.knownUsageData(firstKey).format, "{\"not\": \"a history\"}")))
     val target = client(Some(workbook("workbook/part-1", "first", "second")))
-    val logger = it.evadid.util.logging.BasicLogger()
+    val logger = BasicLogger()
     target.interactions.restoreHistories(logger, broken.knownUsageData)
     assertEquals(answers(target), Map("first" -> "", "second" -> "my second answer"))
     assert(recovered(logger, "Discarded the stored history of first_history"), logger.getOut())
     val elsewhere = client(Some(workbook("workbook/part-2", "first", "second")))
-    elsewhere.interactions.restoreHistories(it.evadid.util.logging.BasicLogger(), session.knownUsageData)
+    elsewhere.interactions.restoreHistories(BasicLogger(), session.knownUsageData)
     assertEquals(answers(elsewhere), Map("first" -> "", "second" -> ""))
   }
 

@@ -12,9 +12,10 @@ import it.evadid.workbook.sync.model.{HistoryInformation, InteractionHistoryJson
 import it.evadid.workbook.history.events.EventId
 
 import scala.concurrent.*
+import it.evadid.sql.DatabaseConfiguration
 
 case class DatabaseSyncViaBackendServerHandler(pSyncLogger: SyncLogger, definition: SyncDestinationBasedOnHistoryDatabase,
-    backend: ExecutionClient, databaseConfig: it.evadid.sql.DatabaseConfiguration) extends SyncDestinationHistoryHandler {
+    backend: ExecutionClient, databaseConfig: DatabaseConfiguration) extends SyncDestinationHistoryHandler {
 
   private given ec: ExecutionContext = ExecutionContext.global
 

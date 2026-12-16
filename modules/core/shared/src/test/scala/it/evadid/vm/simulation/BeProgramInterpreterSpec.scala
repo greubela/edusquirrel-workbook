@@ -8,6 +8,8 @@ import it.evadid.vm.simulation.turtle.{TurtleExecutionLimits, TurtleExecutionSta
 import it.evadid.workbook.interactions.programming.state.{ProgrammingStateTextBased, ProgrammingState}
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
+import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.vm.code.usage.BeCallTarget
 
 class BeProgramInterpreterSpec extends FunSuite {
   private def java(body: String) = ProgrammingStateTextBased.fromRaw(s"public class Main {\n$body\n}", Java, KnownDependencies.libraries)
@@ -43,7 +45,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     val calls = expression.expression.moduleCalls(BeModules.System)
     assertEquals(calls.map(_.funcDef.universalName).toList,
       List("printToOut", "printToErr", "printToErr"))
-    assert(calls.forall(_.target.isInstanceOf[it.evadid.vm.code.usage.BeCallTarget.StaticMethod]))
+    assert(calls.forall(_.target.isInstanceOf[BeCallTarget.StaticMethod]))
     assertEquals(expression.programExecution.stdout, "out\n")
     assertEquals(expression.programExecution.stderr, "error\n\n")
     assertEquals(expression.turtleCommandExecutionInfo.completedCommands, Nil)
@@ -60,7 +62,7 @@ class BeProgramInterpreterSpec extends FunSuite {
     val expression = written.toBeExpression
     assertEquals(expression.programExecution.stderr, "a 1\n")
     assertEquals(expression.programExecution.stdout, "b\n")
-    val unsupported = expression.expression.subtree.collect { case value: it.evadid.vm.code.errors.BeExpressionUnsupported => value }
+    val unsupported = expression.expression.subtree.collect { case value: BeExpressionUnsupported => value }
     assertEquals(unsupported.size, 1, expression.expression.toString)
     val java = ProgrammingState.fromRaw("import sys\nprint(\"a\", file=sys.stderr)\n", Python, KnownDependencies.libraries).toJavaCode
     assert(java.contains("System.err.println(\"a\");"), java)

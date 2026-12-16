@@ -6,6 +6,7 @@ import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralListOperation, NeutralOperator, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
+import it.evadid.core.datastructures.language.AppLanguage
 
 /** How Snap types values, read on the neutral layer. Snap's variables have no types: a value has the type its form
   * makes evident (Snap's arithmetic always reports a number, its comparisons a truth value) or the type of the variable
@@ -115,7 +116,7 @@ object SnapValueTypes {
     case BeDataType.Date => NeutralType.Date
     case BeDataType.Unit => NeutralType.Unit
     case BeDataType.ListType(element) => NeutralType.ListOf(neutral(element))
-    case BeDataType.ClassType(name) => NeutralType.Named(name.spelling(it.evadid.core.datastructures.language.AppLanguage.English))
+    case BeDataType.ClassType(name) => NeutralType.Named(name.spelling(AppLanguage.English))
     case BeDataType.BeUnionAllowedTypes(options) => NeutralType.Union(options.toSeq.map(neutral))
     case _ => NeutralType.AnyValue
   }

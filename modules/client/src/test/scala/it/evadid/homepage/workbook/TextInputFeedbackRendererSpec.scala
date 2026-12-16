@@ -19,6 +19,8 @@ import java.time.Instant
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading
 import it.evadid.workbook.interactions.gpt.TextInputWithScaffoldingAndGrading.ContentForLlmInteraction
+import it.evadid.distribution.command.SerializedException
+import org.scalajs.dom.HTMLButtonElement
 
 
 class TextInputFeedbackRendererSpec extends EditorDomSuite {
@@ -63,13 +65,13 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
         ScaffoldingResult[String, MessengerModel]("", status, FeedbackEntity.TestEntity, None, time.plusSeconds(offset))))
       try {
         val panel = element.ref.querySelector(".interaction-hint-panel")
-        val button = element.ref.querySelector("button.scaffolding-info").asInstanceOf[org.scalajs.dom.HTMLButtonElement]
+        val button = element.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]
         assert(panel.hasAttribute("hidden"))
         save(ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), 1)
         assert(button.disabled)
         assertEquals(button.getAttribute("aria-busy"), "true")
         assert(panel.hasAttribute("hidden"))
-        save(ScaffoldingStatus.ScaffoldingError(it.evadid.distribution.command.SerializedException("PRIVATE ERROR")), 2)
+        save(ScaffoldingStatus.ScaffoldingError(SerializedException("PRIVATE ERROR")), 2)
         assert(!button.disabled)
         assert(panel.hasAttribute("hidden"))
         assert(!element.ref.textContent.contains("PRIVATE ERROR"))

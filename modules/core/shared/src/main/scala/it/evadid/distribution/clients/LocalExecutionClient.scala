@@ -11,6 +11,7 @@ import upickle.default.*
 import java.time.Instant
 import scala.concurrent.Future
 import scala.util.{Failure, Success, Try}
+import scala.util.control.NonFatal
 
 /** Executes a typed local command and builds its transport response. */
 trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient {
@@ -19,7 +20,7 @@ trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient
   private def decodeRequest(command: ExecutionCommand): Try[I] = Try {
     val safe = command.stripPrivacySensitiveInformation().json
     try JsonText.read[I](command.json)
-    catch case scala.util.control.NonFatal(error) =>
+    catch case NonFatal(error) =>
       // Parser messages can echo rejected values. Apply the command's existing
       // privacy policy to the entire diagnostic chain, not just its preview.
       def strings(value: ujson.Value): Set[String] = value match {

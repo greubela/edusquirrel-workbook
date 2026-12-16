@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathParser
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.ComponentEditor.codemirror.CodeMirrorFlowchartGutter
-import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.core.datastructures.vectorShapes.renderer.FlowchartGutter
 import it.evadid.util.logging.Logger
 import it.evadid.vm.BeProgram
@@ -19,11 +19,12 @@ import org.scalajs.dom
 
 import scala.scalajs.js
 import scala.scalajs.js.URIUtils.decodeURIComponent
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 /** The block drawings match those of the replaced legacy shape renderer, recorded with the same text metrics. */
 class BlockShapeFixtureSpec extends EditorDomSuite {
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+    ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
   override def beforeAll(): Unit = {
     super.beforeAll()

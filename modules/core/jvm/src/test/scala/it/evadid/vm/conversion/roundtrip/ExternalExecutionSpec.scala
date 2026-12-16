@@ -10,6 +10,9 @@ import java.nio.file.{Files, Path}
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.util.Try
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import java.util.concurrent.TimeUnit
 
 /** The corpora run by the real languages: a supported program, its printed form in its own language and its Java and
   * Python forms print the same output. Runs where `python3` and `javac` exist (developer machines, CI); skipped
@@ -30,7 +33,7 @@ class ExternalExecutionSpec extends FunSuite {
   private lazy val directory: Path = Files.createTempDirectory("roundtrip-execution")
 
   private def waitFor(process: Process, description: String, seconds: Int = 30): Unit =
-    if !process.waitFor(seconds, java.util.concurrent.TimeUnit.SECONDS) then {
+    if !process.waitFor(seconds, TimeUnit.SECONDS) then {
       process.destroyForcibly()
       throw IllegalStateException(s"$description exceeded $seconds seconds.")
     }
@@ -129,13 +132,13 @@ class ExternalExecutionSpec extends FunSuite {
 
   private def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): Either[String, String] =
     Try(withLibraries(RoundTripChecks.text(program, language), program.availableDependencies ++
-      it.evadid.vm.conversion.dependencies.KnownDependencies.requiredBy(program.expression), language))
+      KnownDependencies.requiredBy(program.expression), language))
       .toEither.left.map(error => s"conversion fails: ${error.getMessage}")
 
   /** The program with the Java classes of the libraries it uses, as a project export adds them; Python's printer
     * writes its helpers and imports itself.
     */
-  private def withLibraries(source: String, libraries: Set[it.evadid.vm.code.defining.BeDependency], language: ProgrammingLanguage): String =
+  private def withLibraries(source: String, libraries: Set[BeDependency], language: ProgrammingLanguage): String =
     if language != Java then source
     else (source +: libraries.toSeq.flatMap(_.definition(Java)).filterNot(source.contains)).mkString("\n\n")
 

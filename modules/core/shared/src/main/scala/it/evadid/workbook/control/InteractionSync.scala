@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.model.{InteractionEntry, InteractionInfo}
 import it.evadid.workbook.sync.{FormattedSyncDestination, SyncContext}
 
-import java.time.Instant
+import java.time.{Duration, Instant}
 import scala.concurrent.{ExecutionContext, Future}
 
 /** Synchronization of the answers in `store` with the destinations of their connection, owned by an
@@ -75,7 +75,7 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
 
   def fetchEntry(key: String, forceFlush: Boolean = false, state: InteractionInfo = info): Future[Unit] =
     onEntry(key, state)([F <: InteractionFormat] => (cache: EntryCache[F], entry: InteractionEntry[F]) =>
-      cache.refresh(Set(entry.syncContext), Instant.now().minus(java.time.Duration.ofMinutes(5)), forceFlush))
+      cache.refresh(Set(entry.syncContext), Instant.now().minus(Duration.ofMinutes(5)), forceFlush))
 
   /** Sends the buffered requests of every destination of the current connection; a destination that fails to send
     * them is reported ([[it.evadid.workbook.sync.SyncConnection.flush]]).

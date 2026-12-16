@@ -3,6 +3,7 @@ package it.evadid.distribution.commandTypes
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.workbook.interactions.sql.SqlDatabaseConfig
 import upickle.default.*
+import upickle.implicits.key
 
 object SqlEditorCommands {
   final case class Request(databaseConfig: SqlDatabaseConfig, sql: Option[String] = None) derives upickle.default.ReadWriter
@@ -12,10 +13,10 @@ object SqlEditorCommands {
   final case class Result(columns: Seq[String] = Nil, rows: Seq[Seq[Option[String]]] = Nil,
       affectedRows: Option[Int] = None, truncated: Boolean = false) derives upickle.default.ReadWriter
   enum Status derives upickle.default.ReadWriter {
-    @upickle.implicits.key("Ready") case Ready
-    @upickle.implicits.key("Unreachable") case Unreachable
-    @upickle.implicits.key("ConfigurationError") case ConfigurationError
-    @upickle.implicits.key("QueryError") case QueryError
+    @key("Ready") case Ready
+    @key("Unreachable") case Unreachable
+    @key("ConfigurationError") case ConfigurationError
+    @key("QueryError") case QueryError
   }
   final case class Response(status: Status, message: String = "", results: Seq[Result] = Nil,
       schema: Seq[Table] = Nil, schemaError: Option[String] = None) derives upickle.default.ReadWriter

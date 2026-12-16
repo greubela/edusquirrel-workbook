@@ -22,13 +22,14 @@ import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 import munit.FunSuite
 
-import java.time.Instant
+import java.time.{Instant, LocalDateTime, ZoneOffset}
 import scala.collection.immutable.ListMap
+import java.util.regex.Pattern
 
 /** Saved feedback refers to its grader and answer instead of copying them. */
 class FeedbackReferencesSpec extends FunSuite {
   private val format = TextInputWithLlmGradingAndScaffoldingFormat
-  private val time = java.time.LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(java.time.ZoneOffset.UTC)
+  private val time = LocalDateTime.of(2026, 11, 28, 12, 0).toInstant(ZoneOffset.UTC)
   private val criterion = "a long confidential criterion"
   private val grader = TextInputLlmGrader(LanguageMapContentId("spec/task"), None,
     ContentForLlmInteraction(LanguageMapContentId("spec/criterion"), Map.empty))
@@ -38,7 +39,7 @@ class FeedbackReferencesSpec extends FunSuite {
     val history = InteractionHistory.empty(format).addState(InteractionState(answer, UpdateImportance.MAJOR, time))
       .addGrading(GradingResult(grader, answer, GradingStatus.Correct, None, None, time))
     val saved = InteractionHistoryJson.fromHistory(format, history).serialized
-    assertEquals(saved.split(java.util.regex.Pattern.quote(answer), -1).length - 1, 1, "the answer is saved once, in its answer event")
+    assertEquals(saved.split(Pattern.quote(answer), -1).length - 1, 1, "the answer is saved once, in its answer event")
     assert(saved.contains(s"\"GraderReference(${grader.key})\""), saved)
     assert(saved.contains(s"\"StateReference(${history.referenceOf(answer).fingerprint})\""), saved)
     assert(!saved.contains("spec/criterion"), "the grader's definition is not copied")

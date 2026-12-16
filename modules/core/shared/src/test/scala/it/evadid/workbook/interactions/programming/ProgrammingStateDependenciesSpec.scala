@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -12,7 +13,7 @@ import munit.FunSuite
 class ProgrammingStateDependenciesSpec extends FunSuite {
   import KnownDependencies.{system, turtle, fetchText}
 
-  private def state(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) =
+  private def state(text: String, language: AppLanguage.ProgrammingLanguage) =
     ProgrammingStateTextBased.fromRaw(text, language)
 
   test("raw text without a context has no dependencies; reading reports the libraries it calls") {

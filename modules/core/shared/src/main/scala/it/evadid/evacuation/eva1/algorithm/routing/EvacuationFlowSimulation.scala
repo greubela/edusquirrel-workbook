@@ -10,6 +10,7 @@ import it.evadid.evacuation.eva1.algorithm.routing.FlowRoutingMap.FlowRoutingMap
 import it.evadid.evacuation.eva1.algorithm.strategy.ClosestGoalStrategy
 import it.evadid.evacuation.eva1.model.evagraph.EvaGraphTypes.EvaGraph
 import it.evadid.evacuation.eva1.model.evagraph.{ConnectionInfo, EvaGraphModel, EvaPerson, Router}
+import scala.annotation.tailrec
 
 
 
@@ -56,7 +57,7 @@ object EvacuationFlowSimulation {
   private val MaxStates = 10000
 
   private def collectStates(initial: EvacuationState, strategy: FlowStrategy): List[EvacuationState] = {
-    @scala.annotation.tailrec
+    @tailrec
     def collect(current: EvacuationState, remaining: Int, previous: List[EvacuationState]): List[EvacuationState] =
       if remaining == 1 then (current :: previous).reverse
       else current.calculateNextState(strategy) match {

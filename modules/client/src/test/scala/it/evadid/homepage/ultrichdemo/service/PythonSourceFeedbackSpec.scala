@@ -3,7 +3,7 @@ package it.evadid.homepage.ultrichdemo.service
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
-import it.evadid.core.datastructures.language.LanguageMap
+import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.homepage.ultrichdemo.ai.LlmClient
 import it.evadid.homepage.ultrichdemo.config.BlockFeedbackConfig
 import it.evadid.homepage.ultrichdemo.model.BlockFeedbackRequest
@@ -12,10 +12,11 @@ import munit.FunSuite
 
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
+import it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased
 
 final class PythonSourceFeedbackSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
-    it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased.single(it.evadid.core.datastructures.language.AppLanguage.Python, source,
+    ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
   private val noLlm = new LlmClient:
     def complete(prompt: String, systemPrompt: Option[String]): Future[String] =

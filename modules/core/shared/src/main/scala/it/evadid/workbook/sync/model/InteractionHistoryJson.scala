@@ -7,6 +7,8 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.{EventId, EventMetadata, InteractionEvent}
 import it.evadid.workbook.sync.model.InteractionHistoryJson.WrittenEvent
 import upickle.default.*
+import scala.util.Try
+import scala.util.hashing.MurmurHash3
 
 /** Self-describing transport and storage boundary; decoding never needs a workbook registry. The history is nested
   * as JSON, not as an escaped string.
@@ -21,7 +23,7 @@ case class InteractionHistoryJson(format: InteractionFormat, historyJson: ujson.
   /** Computed once: the structural hash walks the whole JSON tree, and envelopes are kept in sets and maps (e.g.
     * [[HistoryInformation]]) on every synchronization. Envelopes are not changed after construction, so it stays valid.
     */
-  override lazy val hashCode: Int = scala.util.hashing.MurmurHash3.caseClassHash(this)
+  override lazy val hashCode: Int = MurmurHash3.caseClassHash(this)
 
   /** The history, decoded once. */
   lazy val toTyped: InteractionHistory[format.type] =
@@ -136,7 +138,7 @@ object InteractionHistoryJson {
   def readable[K, S](stored: Iterable[(K, S)])(decode: S => InteractionHistoryJson, strategy: EventSyncStrategy,
       discarded: (K, Throwable) => Unit): Map[K, InteractionHistoryJson] =
     stored.flatMap { (key, value) =>
-      scala.util.Try(decode(value).selected(strategy)).fold(
+      Try(decode(value).selected(strategy)).fold(
         error => { discarded(key, error); None }, history => Some(key -> history))
     }.toMap
 }

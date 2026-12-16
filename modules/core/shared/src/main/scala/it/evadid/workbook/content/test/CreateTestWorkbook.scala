@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.core.datastructures.language.LanguageConfig
-import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionElement}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingPolicy}
@@ -31,6 +31,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand
 import it.evadid.core.datastructures.language.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGraphic
 import it.evadid.workbook.interactions.sorting.sortingExercise.{SortingInteraction, SortingItem}
+import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
 
 case class CreateTestWorkbook() extends WorkbookFactory {
 
@@ -229,7 +230,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   /** Hands in this workbook's answers by e-mail without creating an account. */
   lazy val section8: WorkbookSection = section("submission-demo", "login/submissionTitle", List(
     container("login/submissionTitle", List(
-      it.evadid.workbook.elements.display.WorkbookSubmissionElement("submission-demo-form")
+      WorkbookSubmissionElement("submission-demo-form")
     ))
   ))
 
@@ -238,7 +239,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   lazy val section5: WorkbookSection = section("evacuation-construction", "digitalWorkbooks/evacuationTitle", List(
     container("digitalWorkbooks/evacuationTitle", List(
       contentDisplay("digitalWorkbooks/evacuationExampleTask"),
-      it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction("evacuation-construct-floor")
+      EvacuationConstructFloorInteraction("evacuation-construct-floor")
     ))
   ))
 

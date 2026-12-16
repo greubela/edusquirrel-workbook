@@ -9,6 +9,7 @@ import it.evadid.workbook.sync.SyncSuccess
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class SyncDestinationKeyedAccessSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -28,7 +29,7 @@ class SyncDestinationKeyedAccessSpec extends FunSuite {
       records.update(_.updated(key, value))
       Future.successful(result)
     }
-    override def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.fromTry(scala.util.Try(records.now()(key)))
+    override def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.fromTry(Try(records.now()(key)))
     override def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
       updateElement(key, previous => value -> SyncSuccess.written(key, previous, value))
     override def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {

@@ -3,6 +3,7 @@ package it.evadid.server.events.submission
 import munit.FunSuite
 import it.evadid.server.ManualClock
 import java.time.{Duration, Instant}
+import scala.concurrent.ExecutionContext
 
 class RateLimitSpec extends FunSuite {
   test("attempts beyond a key's limit are refused until the window has passed, without recording them") {
@@ -26,7 +27,7 @@ class RateLimitSpec extends FunSuite {
   extension (attempts: Range) private def par(limit: RateLimit[String]): Int = {
     import scala.concurrent.{Await, Future}
     import scala.concurrent.duration.*
-    given scala.concurrent.ExecutionContext = scala.concurrent.ExecutionContext.global
+    given ExecutionContext = ExecutionContext.global
     Await.result(Future.traverse(attempts.toList)(_ => Future(limit.tryAcquire(Set("key")))), 10.seconds).count(identity)
   }
 }

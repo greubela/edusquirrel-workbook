@@ -13,6 +13,7 @@ import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.js.timers.{SetTimeoutHandle, clearTimeout, setTimeout}
 import scala.util.{Failure, Success, Try}
+import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 
 /** A reusable ExecutionClient backed by a dedicated browser worker. The client creates its transport and hands it
   * its handlers at that moment, so no message can arrive before the client is ready to receive it. The worker answers
@@ -42,7 +43,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
         val promise = Promise[ExecutionClientResponse]()
         // A worker that runs past the limit is terminated, which also stops a program that never ends.
         val timer = setTimeout(timeoutMilliseconds) {
-          stop(ExecutionTimedOut(command.name, scala.concurrent.duration.FiniteDuration(timeoutMilliseconds.toLong, scala.concurrent.duration.MILLISECONDS)))
+          stop(ExecutionTimedOut(command.name, FiniteDuration(timeoutMilliseconds.toLong, MILLISECONDS)))
         }
         requests.update(current => current.copy(nextId = current.nextId + 1, pending = current.pending + (id -> Pending(command, promise, timer, progress))))
         Try(transport.postMessage(JsonText.write(Request(id, command)))).failed.foreach(stop)

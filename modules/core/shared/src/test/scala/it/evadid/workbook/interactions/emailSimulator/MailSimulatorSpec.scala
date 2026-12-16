@@ -9,6 +9,7 @@ import it.evadid.workbook.support.TestExecutionContext
 import scala.concurrent.{ExecutionContext, Future}
 
 import java.time.Instant
+import it.evadid.distribution.command.SerializedException
 
 class MailSimulatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -131,7 +132,7 @@ class MailSimulatorSpec extends FunSuite {
       MailboxInteraction("practice", Nil, "c@d.com", allowCompose = true, imageDirectory = Some("phishing/pics/")))
     for (element <- elements)
       assertEquals(WorkbookElementFactory.serializerRefBasedJson.deserialize(WorkbookElementFactory.serializerRefBasedJson.serialize(element)), element)
-    intercept[it.evadid.distribution.command.SerializedException](WorkbookElementFactory.parse(WorkbookElementSerializable("mail", "MailboxInteraction", Map.empty)))
+    intercept[SerializedException](WorkbookElementFactory.parse(WorkbookElementSerializable("mail", "MailboxInteraction", Map.empty)))
   }
 
   test("only a mailbox with exercise messages is graded: sorting is required, checking links is optional") {

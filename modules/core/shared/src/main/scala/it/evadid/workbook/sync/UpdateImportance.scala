@@ -1,14 +1,15 @@
 package it.evadid.workbook.sync
 
 import upickle.default.*
+import upickle.implicits.key
 
 enum UpdateImportance derives ReadWriter{
-  @upickle.implicits.key("DEFAULT")
+  @key("DEFAULT")
   case DEFAULT // default value for new variables
-  @upickle.implicits.key("TEMPORARY")
+  @key("TEMPORARY")
   case TEMPORARY // keep until the next real event comes
-  @upickle.implicits.key("MINOR")
+  @key("MINOR")
   case MINOR // keep until the next major event comes
-  @upickle.implicits.key("MAJOR")
+  @key("MAJOR")
   case MAJOR // always keep in history
 }

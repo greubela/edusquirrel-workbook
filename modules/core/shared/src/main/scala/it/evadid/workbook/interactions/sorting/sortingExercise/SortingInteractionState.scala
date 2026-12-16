@@ -2,11 +2,12 @@ package it.evadid.workbook.interactions.sorting.sortingExercise
 
 import it.evadid.workbook.interactions.sorting.SortingAttempt
 import upickle.default.*
+import upickle.implicits.key
 
 enum AssignmentResult derives upickle.default.ReadWriter {
-  @upickle.implicits.key("Correct")
+  @key("Correct")
   case Correct
-  @upickle.implicits.key("Wrong")
+  @key("Wrong")
   case Wrong
 }
 

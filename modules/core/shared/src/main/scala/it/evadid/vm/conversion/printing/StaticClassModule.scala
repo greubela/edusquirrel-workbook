@@ -6,7 +6,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.BeUseValueReference
+import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 
 /** A class of static members only as module code: its static fields become program variables and its static methods
   * functions, named by `name(owner, member)`. Snap keeps such classes as `Owner.member` variables and blocks
@@ -40,7 +40,7 @@ private[conversion] object StaticClassModule {
       def usedAsClass(owner: BeDefineClass) = program.subtree.exists {
         case BeFunctionCall(BeCallTarget.Constructor(definition), _) =>
           definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == owner.name.universalInterpretation())
-        case variable: BeDefineVariable => variable.variableType == it.evadid.vm.types.BeDataType.ClassType(owner.name)
+        case variable: BeDefineVariable => variable.variableType == BeDataType.ClassType(owner.name)
         case _ => false
       }
       val owners = sequence.body.collect {

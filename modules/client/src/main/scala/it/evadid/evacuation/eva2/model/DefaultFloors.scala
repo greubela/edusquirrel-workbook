@@ -6,7 +6,7 @@ import it.evadid.evacuation.core.graphic.sprites.traits.FloorSprite
 import it.evadid.evacuation.core.io.util.LocalResourceReader
 import it.evadid.evacuation.eva2.io.{FloorMapIO, ScenarioCache}
 
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 object DefaultFloors {
 
@@ -45,7 +45,7 @@ object DefaultFloors {
 
 
   def main(args: Array[String]): Unit = {
-    val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+    val context: ExecutionContextExecutor = ExecutionContext.global
 
     ScenarioCache.localInstance.loadScenario("topdown48f:AQMAAQwDAAEIAwABYAEBYIU=:AA==")
 

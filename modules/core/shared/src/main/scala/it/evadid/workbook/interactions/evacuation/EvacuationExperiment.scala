@@ -1,16 +1,18 @@
 package it.evadid.workbook.interactions.evacuation
 
+import scala.util.Try
 import upickle.default.*
+import upickle.implicits.key
 
 enum EvacuationNeighbourhood derives ReadWriter {
-  @upickle.implicits.key("Four") case Four
-  @upickle.implicits.key("Eight") case Eight
+  @key("Four") case Four
+  @key("Eight") case Eight
 }
 
 enum EvacuationOutcome derives ReadWriter {
-  @upickle.implicits.key("Evacuated") case Evacuated
-  @upickle.implicits.key("Blocked") case Blocked
-  @upickle.implicits.key("StepLimit") case StepLimit
+  @key("Evacuated") case Evacuated
+  @key("Blocked") case Blocked
+  @key("StepLimit") case StepLimit
 }
 
 case class EvacuationSettings(neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four,
@@ -26,7 +28,7 @@ case class EvacuationSettings(neighbourhood: EvacuationNeighbourhood = Evacuatio
 }
 
 object EvacuationSettings {
-  def parseSpeed(value: String): Option[Double] = scala.util.Try(value.trim.replace(',', '.').toDouble).toOption
+  def parseSpeed(value: String): Option[Double] = Try(value.trim.replace(',', '.').toDouble).toOption
     .filter(v => v.isFinite && v >= 0.01 && v <= 20)
 }
 

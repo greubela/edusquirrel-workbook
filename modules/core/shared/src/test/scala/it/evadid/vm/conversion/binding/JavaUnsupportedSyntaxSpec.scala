@@ -10,6 +10,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
 import munit.FunSuite
 
 import scala.util.chaining.*
+import scala.util.Try
 
 /** Valid Java without a shared form becomes [[BeExpressionUnsupported]] with a reason; broken Java stays
   * [[BeExpressionUnparsable]].
@@ -31,7 +32,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     tree(java).expression.subtree.collect { case value: BeExpressionUnparsable => value }.toSeq
 
   /** Why `java` does not hold exactly the expected unsupported placeholder, if it does not. */
-  private def problem(java: String, reason: String): Option[String] = scala.util.Try {
+  private def problem(java: String, reason: String): Option[String] = Try {
     val parsed = tree(java).expression.subtree.toSeq
     val broken = parsed.collect { case value: BeExpressionUnparsable => value.originalSource }
     val found = parsed.collect { case value: BeExpressionUnsupported => value }
@@ -108,7 +109,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     Seq("assert ;", "int a = 1, ;", "outer: ;;; for (", "int values[ = {1};", "x instanceof ;", "long big = 10LL;")
       .foreach { statement =>
         val java = program(statement)
-        assert(scala.util.Try(unparsable(java)).fold(_ => true, _.nonEmpty), s"$statement should stay unparsable")
+        assert(Try(unparsable(java)).fold(_ => true, _.nonEmpty), s"$statement should stay unparsable")
       }
   }
 

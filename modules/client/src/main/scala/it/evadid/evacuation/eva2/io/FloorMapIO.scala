@@ -7,8 +7,9 @@ import it.evadid.evacuation.core.io.traits.encoder.IO
 import it.evadid.evacuation.eva2.model
 import it.evadid.evacuation.eva2.model.{EvaFloorMap, Person}
 
+import java.util.Base64
 import scala.collection.immutable.HashSet
-import scala.concurrent.ExecutionContextExecutor
+import scala.concurrent.{ExecutionContext, ExecutionContextExecutor}
 
 case class FloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, String] {
 
@@ -20,8 +21,8 @@ case class FloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, String] {
     val floorMatCompressed = new MinimalEncoder().convert(floorMatrixBytes)
     val personsCompressed = new MinimalEncoder().convert(personBytes)
 
-    val floorMatrixString = java.util.Base64.getEncoder.encodeToString(floorMatCompressed)
-    val personString = if (personsCompressed.length > 0) java.util.Base64.getEncoder.encodeToString(personsCompressed) else "null"
+    val floorMatrixString = Base64.getEncoder.encodeToString(floorMatCompressed)
+    val personString = if (personsCompressed.length > 0) Base64.getEncoder.encodeToString(personsCompressed) else "null"
 
     val res = spriteMap.id.layout + spriteMap.id.size + ":" + floorMatrixString + ":" + personString
     res
@@ -34,7 +35,7 @@ case class FloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, String] {
     assert(parts.length == 3, "String '" + out + "' is not formatted correctly, should be spriteMap:tiles:persons (but has " + parts.length + " parts)")
     //assert("default".equalsIgnoreCase(parts(0)), "Must be default spritemap!")
 
-    val floorMatrixBytesCompressed = java.util.Base64.getDecoder.decode(parts(1))
+    val floorMatrixBytesCompressed = Base64.getDecoder.decode(parts(1))
     val floorMatrixBytes: Array[Byte] = new MinimalEncoder().reconstruct(floorMatrixBytesCompressed)
 
     val floorMatrix = SimpleFloorMatrixIdStringConverter(spriteMap).decode(floorMatrixBytes)
@@ -42,7 +43,7 @@ case class FloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, String] {
       if ("null".equalsIgnoreCase(parts(2))) {
         HashSet[Person]()
       } else {
-        val personsBytesCompressed = java.util.Base64.getDecoder.decode(parts(2))
+        val personsBytesCompressed = Base64.getDecoder.decode(parts(2))
         val personBytes: Array[Byte] = new MinimalEncoder().reconstruct(personsBytesCompressed)
         SimplePersonListEncoder(spriteMap, floorMatrix.dim).decode(personBytes)
       }
@@ -55,7 +56,7 @@ case class FloorMapIO(spriteMap: EvaSpriteMap) extends IO[EvaFloorMap, String] {
 
 object FloorMapIO {
 
-  implicit val context: ExecutionContextExecutor = scala.concurrent.ExecutionContext.global
+  implicit val context: ExecutionContextExecutor = ExecutionContext.global
 
   def actualMain(spriteMap: EvaSpriteMap, floorMap: EvaFloorMap): Unit = {
     println("called actual main :-)")
