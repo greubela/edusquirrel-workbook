@@ -23,6 +23,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
 
   private val unparsable = ProgrammingConversionKind.Unparsable
   private val unsupported = ProgrammingConversionKind.UnsupportedConstruct
+
   private def java(body: String) = s"class Main {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
 
   private val cases = Seq(
@@ -107,8 +108,10 @@ class IncompleteSourceConversionSpec extends FunSuite {
       "if:", "else", "return", "x =", "= 3", "forward(", "Turtle.", "public static void main(String[] args) {", "<project>", "<", "\t\tx")
     for fragment <- fragments; origin <- Seq[ProgrammingLanguage](Python, Java, SnapLanguage); target <- languages do {
       val state = if origin == SnapLanguage then Try(ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)).getOrElse(ProgrammingStateSnapStructured.empty)
-        else ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)
-      val result = try ProgrammingStateConverter.convertToLanguage(state, target) catch { case NonFatal(error) => fail(s"$origin `$fragment` -> $target threw $error") }
+      else ProgrammingState.fromRaw(fragment, origin, KnownDependencies.libraries)
+      val result = try ProgrammingStateConverter.convertToLanguage(state, target) catch {
+        case NonFatal(error) => fail(s"$origin `$fragment` -> $target threw $error")
+      }
       assert(result.toOption.nonEmpty || result.losesFunctionality, s"$origin `$fragment` -> $target")
     }
   }
@@ -128,7 +131,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
 
   test("every turtle import spelling is the library; an aliased import is reported, not skipped") {
     Seq("from turtle import *\nforward(10)\n", "import turtle\nturtle.forward(10)\n", "from turtle import forward\nforward(10)\n",
-        "forward(10)\nimport turtle\n").foreach { source =>
+      "forward(10)\nimport turtle\n").foreach { source =>
       val state = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
       assertEquals(state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args), List(10.0), source)
       assert(!ProgrammingStateConverter.convertToLanguage(state, Java).losesFunctionality, source)

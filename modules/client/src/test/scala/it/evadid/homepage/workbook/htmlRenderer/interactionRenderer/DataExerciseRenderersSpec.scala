@@ -28,22 +28,31 @@ import it.evadid.vm.simulation.data.{ProgramArgument, SudokuGrid}
 
 class DataExerciseRenderersSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val previousWorkbook = Var(Option.empty[AllWorkbookInfo])
+
   override def beforeEach(context: BeforeEach): Unit = previousWorkbook.set(fullInfo.homepageInfoNow().workbookInfo)
+
   override def afterEach(context: AfterEach): Unit = fullInfo.workbookNavigationControl.changeWorkbook(previousWorkbook.now())
+
   private def load(elements: WorkbookElement*): Unit = {
     val section = WorkbookSection("data-tests", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
     val workbook = Workbook("data-tests", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
+
   private def text(id: LanguageMapContentId): Signal[String] = Val(Map("programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:").getOrElse(id.entryKey, id.entryKey))
+
   private def all(root: dom.Element, selector: String): Seq[String] =
     (0 until root.querySelectorAll(selector).length).map(root.querySelectorAll(selector)(_).textContent)
+
   private def java(main: String, methods: String = "") =
     ProgrammingState.fromRaw(s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}", Java)
 
   private def numbers(values: Int*) = ProgramArgument.NumberList(values)
+
   private def number(value: Int) = ProgramArgument.Number(value)
+
   private val swapMethod = "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    int merke = liste.get(i);\n" +
     "    liste.set(i, liste.get(j));\n    liste.set(j, merke);\n  }"
   private val swapView = ExerciseDataView.NumberList("tausche", Seq(numbers(9, 3, 7, 1, 5), number(0), number(1)))

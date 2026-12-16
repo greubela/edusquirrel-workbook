@@ -15,7 +15,9 @@ class ExternalDependenciesSpec extends EditorDomSuite {
     val gate = Promise[Unit]()
     val dependency: EvaExternalDependency[Int] = new ExternalDependency(
       () => gate.future.map { _ => loaded.set(true) }, () => loaded.now(),
-      () => { creations.update(_ + 1); creations.now() })
+      () => {
+        creations.update(_ + 1); creations.now()
+      })
     val preloaded = dependency.preload()
     val created = dependency.createInstance()
     assertEquals(creations.now(), 0)
@@ -41,8 +43,12 @@ class ExternalDependenciesSpec extends EditorDomSuite {
     val creations = Var(0)
     val dependency = new ExternalDependency(
       () => if failed.now() then Future.failed(IllegalStateException("offline"))
-        else { available.set(true); Future.unit },
-      () => available.now(), () => { creations.update(_ + 1); creations.now() })
+      else {
+        available.set(true); Future.unit
+      },
+      () => available.now(), () => {
+        creations.update(_ + 1); creations.now()
+      })
     dependency.createInstance().failed.flatMap { error =>
       assertEquals(error.getMessage, "offline")
       assertEquals(creations.now(), 0)
@@ -66,7 +72,9 @@ class ExternalDependenciesSpec extends EditorDomSuite {
       indexUrls.update(_ :+ options.indexURL.asInstanceOf[String])
       js.Promise.resolve(js.Dynamic.literal())
     }): js.Function1[js.Dynamic, js.Promise[js.Dynamic]]).asInstanceOf[PyodideModule]
-    val loader = PyodideLoader("https://cdn.example/pyodide/", url => { imports.update(_ :+ url); js.Promise.resolve(module) })
+    val loader = PyodideLoader("https://cdn.example/pyodide/", url => {
+      imports.update(_ :+ url); js.Promise.resolve(module)
+    })
     loader.preload().flatMap { _ =>
       assertEquals(indexUrls.now(), Nil)
       for {

@@ -8,7 +8,7 @@ import it.evadid.homepage.workbook.htmlRenderer.{HtmlRenderFactory, HtmlWorkbook
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 
-case class HtmlLabeledWorkbookElementRenderer[T <: WorkbookElement](entry: LabeledWorkbookElement[T]) extends LineBasedRenderingFactory[LabeledWorkbookElement[T]]  {
+case class HtmlLabeledWorkbookElementRenderer[T <: WorkbookElement](entry: LabeledWorkbookElement[T]) extends LineBasedRenderingFactory[LabeledWorkbookElement[T]] {
 
   override protected def createRendering(fullInfo: FullInfo, workbookElement: LabeledWorkbookElement[T]): AtomarLineRendering = {
     val base: HtmlWorkbookElement[WorkbookElement, AtomarLineRendering] = HtmlRenderFactory.renderWorkbookElement(fullInfo, workbookElement.baseElement)

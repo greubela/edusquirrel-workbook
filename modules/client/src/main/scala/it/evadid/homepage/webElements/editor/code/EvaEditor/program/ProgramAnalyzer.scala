@@ -17,6 +17,7 @@ import scala.util.{Failure, Success}
   * are shared by all consumers and remembered per request.
   */
 final class ProgramAnalyzer(worker: SharedWorker) {
+
   import ProgramAnalyzer.Status
 
   private val results = SharedWorkerCache(WorkerCommands.programAnalysis, identity[WorkerCommands.ProgramAnalysisRequest], worker)
@@ -61,6 +62,7 @@ object ProgramAnalyzer {
       case Status.Pending => last
       case Status.Failed(_) => empty
     }
+
     status.scanLeft(step(empty, _))(step)
   }
 

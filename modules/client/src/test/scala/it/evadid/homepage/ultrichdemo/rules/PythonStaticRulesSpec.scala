@@ -23,7 +23,7 @@ final class PythonStaticRulesSpec extends FunSuite {
 
   test("PY_LONG_LINES should warn when a line is very long") {
     val longLine = List.fill(120)("a").mkString
-    val rules    = PythonStaticRules.runAll(longLine)
+    val rules = PythonStaticRules.runAll(longLine)
 
     val longRule = rules.find(_.id == "PY_LONG_LINES").getOrElse(
       fail("Expected PY_LONG_LINES rule.")

@@ -139,6 +139,8 @@ object InteractionHistoryJson {
       discarded: (K, Throwable) => Unit): Map[K, InteractionHistoryJson] =
     stored.flatMap { (key, value) =>
       Try(decode(value).selected(strategy)).fold(
-        error => { discarded(key, error); None }, history => Some(key -> history))
+        error => {
+          discarded(key, error); None
+        }, history => Some(key -> history))
     }.toMap
 }

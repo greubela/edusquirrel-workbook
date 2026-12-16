@@ -9,11 +9,15 @@ import scala.scalajs.js
 class HomepageWorkerDefaultsSpec extends EditorDomSuite {
   private val created = Var(0)
   private val terminated = Var(false)
+
   private class FakeWorker(url: String) extends js.Object {
     created.update(_ + 1)
+
     def postMessage(value: String): Unit = ()
+
     def terminate(): Unit = terminated.set(true)
   }
+
   test("defaults retain one execution client whether its worker is preheated or created on demand") {
     val root = js.Dynamic.global.globalThis
     val previousWorker = root.selectDynamic("Worker")

@@ -16,7 +16,7 @@ enum EvacuationOutcome derives ReadWriter {
 }
 
 case class EvacuationSettings(neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four,
-                              speedMetresPerSecond: Double = 1.0) derives ReadWriter {
+    speedMetresPerSecond: Double = 1.0) derives ReadWriter {
   require(speedMetresPerSecond.isFinite && speedMetresPerSecond >= 0.01 && speedMetresPerSecond <= 20,
     "Speed must be finite and between 0.01 and 20 metres per second")
 
@@ -33,7 +33,7 @@ object EvacuationSettings {
 }
 
 case class EvacuationMeasurement(label: String, floor: EvacuationFloorPlan, settings: EvacuationSettings,
-                                 steps: Int, remainingPeople: Int, outcome: EvacuationOutcome) derives ReadWriter {
+    steps: Int, remainingPeople: Int, outcome: EvacuationOutcome) derives ReadWriter {
   require(label.trim.nonEmpty && label.length <= 80, "Run label must contain 1 to 80 characters")
   require(steps >= 0 && steps <= EvacuationExperiment.maxSteps, "Invalid step count")
   require(remainingPeople >= 0 && remainingPeople <= floor.people.size, "Invalid remaining person count")
@@ -44,7 +44,7 @@ case class EvacuationMeasurement(label: String, floor: EvacuationFloorPlan, sett
 }
 
 case class EvacuationExperiment(floor: EvacuationFloorPlan, settings: EvacuationSettings = EvacuationSettings(),
-                                measurements: Seq[EvacuationMeasurement] = Nil) derives ReadWriter {
+    measurements: Seq[EvacuationMeasurement] = Nil) derives ReadWriter {
   require(measurements.size <= EvacuationExperiment.maxMeasurements, "Keep at most 12 comparison runs")
 
   def record(run: EvacuationMeasurement): EvacuationExperiment = {

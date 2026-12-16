@@ -11,6 +11,7 @@ class NodeBasedTreeImpl[D](protected val firstLayerNodes: List[NodeBasedTreeNode
     def visit(info: NodeBasedTraversalInformation[D]): Iterator[NodeBasedTraversalInformation[D]] =
       if bottomUp then info.traversalInfoForChildren.iterator.flatMap(visit) ++ Iterator.single(info)
       else Iterator.single(info) ++ info.traversalInfoForChildren.iterator.flatMap(visit)
+
     firstLayerTravelInfo.iterator.flatMap(visit)
   }
 
@@ -48,6 +49,7 @@ class NodeBasedTreeImpl[D](protected val firstLayerNodes: List[NodeBasedTreeNode
   override def addSubtreeAsChildNr(insertAtPosition: NodeBasedTreePosition, childNr: Int, subtree: Tree[NodeBasedTreePosition, D]): Tree[NodeBasedTreePosition, D] = {
     def copyNode(position: NodeBasedTreePosition): NodeBasedTreeNode[D] =
       NodeBasedTreeNode(subtree.getData(position).get, subtree.getChildren(position).map(copyNode))
+
     insertChildren(insertAtPosition, childNr, subtree.getChildren(subtree.rootPosition).map(copyNode))
   }
 
@@ -56,6 +58,7 @@ class NodeBasedTreeImpl[D](protected val firstLayerNodes: List[NodeBasedTreeNode
       val children = info.traversalInfoForChildren.map(updateNode)
       NodeBasedTreeNode(info.curValue, if info.curPosition == position then children.patch(index, nodes, 0) else children)
     }
+
     NodeBasedTreeImpl(if position.isRoot then firstLayerNodes.patch(index, nodes, 0) else firstLayerTravelInfo.map(updateNode))
   }
 

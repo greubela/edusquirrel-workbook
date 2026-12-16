@@ -9,7 +9,7 @@ import scala.collection.immutable.BitSet
 import upickle.implicits.key
 
 /** A sealed trait representing turtle graphics that can be converted to turtle commands or SVG path data. */
-sealed trait TurtleGraphic derives ReadWriter{
+sealed trait TurtleGraphic derives ReadWriter {
   def toTurtleProgram: Seq[TurtleCommand[Double]]
 
   def toSvgPathDString: String
@@ -29,20 +29,24 @@ sealed trait TurtleGraphic derives ReadWriter{
 object TurtleGraphic {
 
   def apply[T: Fractional](lines: Seq[TurtleCommand[T]]): TurtleGraphic = {
-    val res : Seq[TurtleCommand[Double]] = lines.map(_.asDouble)
+    val res: Seq[TurtleCommand[Double]] = lines.map(_.asDouble)
     TurtleGraphicProgram(res)
   }
 
   case class Movement(start: Point[Double], end: Point[Double], jump: Boolean = false) derives ReadWriter {
     def line: Line[Double] = Line(start, end)
   }
+
   /** Signed turtle turn, with references to the adjacent nonzero movements. */
   case class Angle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int) derives ReadWriter
+
   /** A text written at `position` (SVG coordinates). */
   case class Label(position: Point[Double], text: String) derives ReadWriter
+
   private case class PendingAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int)
 
   private def normal(degrees: Double): Double = ((degrees % 360.0) + 360.0) % 360.0
+
   private def svgY(turtleY: Double): Double = if turtleY == 0.0 then 0.0 else -turtleY
 
   /** The turtle and its recorded geometry after some commands. Positions are SVG coordinates (y down, as
@@ -175,8 +179,8 @@ object TurtleGraphic {
   }
 
   /** A turtle graphic represented directly by an SVG path D string.
-   * The SVG path is converted to turtle commands when needed.
-   */
+    * The SVG path is converted to turtle commands when needed.
+    */
   @key("TurtleGraphicSvgString")
   case class TurtleGraphicSvgString(svgPathDString: String) extends TurtleGraphic derives upickle.default.ReadWriter {
     lazy val toTurtleProgram: Seq[TurtleCommand[Double]] = convert(svgPathDString)
@@ -185,7 +189,7 @@ object TurtleGraphic {
   }
 
   /** A turtle graphic represented directly as a list of turtle commands.
-   */
+    */
   @key("TurtleGraphicProgram")
   case class TurtleGraphicProgram(program: Seq[TurtleCommand[Double]]) extends TurtleGraphic derives upickle.default.ReadWriter {
     lazy val toTurtleProgram: Seq[TurtleCommand[Double]] = program
@@ -198,9 +202,9 @@ object TurtleGraphic {
   }
 
   /** A turtle graphic represented as a list of lines, with automatic calculation of jumps and rotations.
-   * Lines are drawn with the pen down; jumps between lines (pen up/down) are automatically calculated
-   * following the same rules as SVG to turtle conversion (no rotation > 180°).
-   */
+    * Lines are drawn with the pen down; jumps between lines (pen up/down) are automatically calculated
+    * following the same rules as SVG to turtle conversion (no rotation > 180°).
+    */
   @key("TurtleLineBasedProgram")
   case class TurtleLineBasedProgram(lines: Seq[Line[Double]]) extends TurtleGraphic derives upickle.default.ReadWriter {
     lazy val toTurtleProgram: Seq[TurtleCommand[Double]] =

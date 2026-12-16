@@ -61,9 +61,11 @@ class SnapPhasesSpec extends FunSuite {
   }
 
   test("frontend order is checked by the types") {
-    assert(typeCheckErrors("""it.evadid.vm.conversion.snapcode.SnapFrontend.lower(
+    assert(typeCheckErrors(
+      """it.evadid.vm.conversion.snapcode.SnapFrontend.lower(
       it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
-    assert(typeCheckErrors("""it.evadid.vm.conversion.snapcode.SnapFrontend.adjust(
+    assert(typeCheckErrors(
+      """it.evadid.vm.conversion.snapcode.SnapFrontend.adjust(
       it.evadid.vm.conversion.snapcode.SnapProgram.fromProject(it.evadid.vm.conversion.turtlestitchexpression.TurtleStitchProgramModel.Project()))""").nonEmpty)
   }
 
@@ -80,8 +82,9 @@ class SnapPhasesSpec extends FunSuite {
 
   /** The patterns a reading applied, by id, with their English messages. */
   private def applied(result: PipelineResult[?]): Vector[(String, String)] =
-    result.diagnostics.collect { case diagnostic @ PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id, _)) =>
-      id.value -> diagnostic.text }
+    result.diagnostics.collect { case diagnostic@PipelineDiagnostic(_, None, _, _, PipelineDiagnosticKind.AppliedPattern(id, _)) =>
+      id.value -> diagnostic.text
+    }
 
   test("timed speech says and thinks without its duration, reported once per block on the Adjusted layer") {
     val result = read("<block s=\"doSayFor\"><l>hi</l><l>2</l></block><block s=\"doThinkFor\"><l>hm</l><l>1</l></block>")
@@ -110,7 +113,7 @@ class SnapPhasesSpec extends FunSuite {
 
   test("every unsupported block is reported with its reason, and the failure names them all in each language") {
     read("<block s=\"reportMonadic\"><l>sin</l><l>2</l></block><block s=\"reportRandom\"><list><l>1</l><l>2</l></list></block>") match {
-      case failed @ PipelineResult.Failed(step, error, warnings) =>
+      case failed@PipelineResult.Failed(step, error, warnings) =>
         assertEquals(step.id.value, "snap-adjust-unsupported")
         val reasons = Vector("Snap's function reporter needs a chosen function; only 'abs of', 'id of', 'neg of', 'sqrt of' and 'floor of' a quotient have a translation.", "Snap random needs two bounds.")
         assertEquals(applied(failed), reasons.map(reason => "snap-unsupported-block" -> s"Not supported: $reason"))

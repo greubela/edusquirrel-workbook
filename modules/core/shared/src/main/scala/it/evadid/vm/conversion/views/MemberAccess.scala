@@ -36,9 +36,12 @@ private[conversion] object MemberAccess {
     val touched = tokens.at(offset) - 1
     val within = touched >= 0 && offset <= tokens(touched).end
     val previous = if within && tokens.kind(touched).contains(TokenKind.Word) then touched - 1 else touched
+
     def lineComment = tokens.kind(previous).contains(TokenKind.Comment) && Seq("//", "#").exists(tokens.text(previous).startsWith) &&
       !tokens.source.substring(tokens(previous).end, offset).contains('\n')
+
     def inside = within && tokens.kind(touched).exists(Set(TokenKind.Literal, TokenKind.Number, TokenKind.Comment))
+
     !inside && !lineComment && !tokens.is(previous, ".")
   }
 

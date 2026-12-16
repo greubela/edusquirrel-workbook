@@ -11,7 +11,7 @@ case class BasicLogger() extends Logger {
 
   def getErr(): String = synchronized(err.toString())
 
-  override def log(msg: String, level: LoggingLevel): Unit = synchronized(level.match{
+  override def log(msg: String, level: LoggingLevel): Unit = synchronized(level.match {
     case INFO => out.append(msg).append("\n")
     case WARN => out.append(msg).append("\n")
     case ERROR => err.append(msg).append("\n")

@@ -26,6 +26,7 @@ import java.time.{Duration, LocalDateTime, ZoneOffset}
   * destination credentials that must never leave the backend. */
 object SubmissionFixtures {
   private def id(key: String) = LanguageMapContentId(s"submission/$key")
+
   private val savedAt = LocalDateTime.of(2026, 11, 27, 10, 15, 30).toInstant(ZoneOffset.UTC)
 
   val essay: TextInteraction = TextInteraction("essay")

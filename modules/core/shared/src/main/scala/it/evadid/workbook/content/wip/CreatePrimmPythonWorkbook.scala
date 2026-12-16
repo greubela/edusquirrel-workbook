@@ -33,9 +33,13 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
 
   private def key(name: String): String = s"$group/$name"
+
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
+
   private def text(name: String): WorkbookElement = contentDisplay(key(name))
+
   private def collapsible(title: String, body: String): WorkbookElement = instructionCollapsibleHint(key(title), key(body))
+
   private def todo(body: String): WorkbookElement = labeledInstruction(key("todoTitle"), key(body), TodoLabel)
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
@@ -95,7 +99,9 @@ object CreatePrimmPythonWorkbook {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreview = if program.contains("from turtle import") then ExercisePreview.Turtle else ExercisePreview.Console
   }
+
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
+
   /** `todos` are keys of what the subtask lacks compared with the original (Max's staged hints, input). */
   case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, todos: Seq[String])
 

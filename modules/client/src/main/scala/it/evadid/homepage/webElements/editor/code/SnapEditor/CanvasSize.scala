@@ -11,10 +11,12 @@ import scala.scalajs.js
   */
 private[SnapEditor] object CanvasSize:
   def width(canvas: dom.HTMLCanvasElement): Double = canvas.asInstanceOf[js.Dynamic].width.asInstanceOf[Double]
+
   def height(canvas: dom.HTMLCanvasElement): Double = canvas.asInstanceOf[js.Dynamic].height.asInstanceOf[Double]
 
   /** Whole pixels for the Int setters. */
   def roundedWidth(canvas: dom.HTMLCanvasElement): Int = math.round(width(canvas)).toInt
+
   def roundedHeight(canvas: dom.HTMLCanvasElement): Int = math.round(height(canvas)).toInt
 
   /** Whether the bitmap differs from `width` x `height`; retina rounding stays below one pixel. */

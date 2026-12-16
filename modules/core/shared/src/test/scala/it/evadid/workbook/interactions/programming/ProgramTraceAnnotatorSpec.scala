@@ -21,7 +21,9 @@ import scala.concurrent.duration.FiniteDuration
 
 class ProgramTraceAnnotatorSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val annotator = ProgramTraceAnnotator()
+
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
   /** A worker of its own: the core analysis, and Python that `python` answers, reporting parts first. */
@@ -45,7 +47,9 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("a program runs as traced Python on a worker of its own; parts arrive while it runs and the worker closes") {
     val log = Seq(entry(ProgramLogKind.Output, "hello\n"), entry(ProgramLogKind.Call, "Turtle -> forward(10)"))
-    val isolated = Isolated((_, report) => { report(log.take(1)); report(log.drop(1)); Future.successful(RunPythonResult(ujson.Null, log)) })
+    val isolated = Isolated((_, report) => {
+      report(log.take(1)); report(log.drop(1)); Future.successful(RunPythonResult(ujson.Null, log))
+    })
     val parts = State(Vector.empty[ProgramTrace])
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); Turtle.forward(10); } }", Java)
     val main = Some(mainOf("Main"))
@@ -61,12 +65,15 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   private val twoMains = ProgrammingState.fromRaw("class First {\n    public static void main(String[] args) {\n        System.out.println(1);\n    }\n}\n\n" +
     "class Second {\n    public static void main(String[] args) {\n        System.out.println(2);\n    }\n}", Java)
+
   private def mainOf(owner: String) = StructurePath(Vector(StructureDefinition(StructureType.Class, owner),
     StructureDefinition(StructureType.Function, "main", Some(Vector("String[]")))))
 
   test("a run starts at the requested main method, else at the first one; a note names the one that ran") {
     val isolated = Isolated((_, _) => Future.successful(RunPythonResult(ujson.Null, Nil)))
+
     def run(request: AnnotationRequest) = annotator.annotate(twoMains, request, isolated.execution, _ => ()).result
+
     assertEquals(ProgramTraceAnnotator.mainToRun(twoMains, AnnotationRequest.OfAnswer), Right(Some(mainOf("First"))))
     assertEquals(ProgramTraceAnnotator.mainToRun(ProgrammingState.fromRaw("print(1)\n", Python), AnnotationRequest.OfAnswer), Right(None))
     run(AnnotationRequest.OfAnswer).zip(run(AnnotationRequest.RunMain(mainOf("Second")))).map { (first, second) =>
@@ -104,7 +111,9 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       report(Seq(entry(ProgramLogKind.Call, "main()")))
       Future.failed(Exception(PythonProgramErrorSpec.pyodideNameError))
     })
+
     def failure(state: ProgrammingState) = annotator.annotate(state, AnnotationRequest.OfAnswer, isolated.execution, _ => ()).result.failed
+
     val python = ProgrammingState.fromRaw("def main():\n    my_test()\n\nmain()\n", Python)
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java)
     failure(python).zip(failure(java)).map { (written, converted) =>

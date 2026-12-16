@@ -8,7 +8,7 @@ import it.evadid.evacuation.eva1.model.evagraph.{ConnectionInfo, EvaGraphModel, 
 
 import scala.io.{BufferedSource, Source}
 
-object EvaFlowGraphBase64Converter extends IO[EvaGraphModel, String]{
+object EvaFlowGraphBase64Converter extends IO[EvaGraphModel, String] {
 
 
   override def decode(out: String): EvaGraphModel = {

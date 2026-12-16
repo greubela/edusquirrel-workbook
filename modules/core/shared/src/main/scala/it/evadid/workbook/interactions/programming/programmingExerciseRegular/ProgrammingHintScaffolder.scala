@@ -37,6 +37,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
       case Some(resolver) =>
         Try {
           given ExecutionContext = contextInformation.futureExecutionContext
+
           val context = prepare(currentState, evidence)
           resolver.languageFuture().zip(resolver.resolveTranslations(publicTaskId)).flatMap { (locale, translations) =>
             val task = publicTask(translations, locale)
@@ -84,7 +85,7 @@ final class ProgrammingHintScaffolder(exercise: ProgrammingHintScaffolder.Exerci
   }
 
   private def hintResult(state: ProgrammingState, locale: HumanLanguage, text: String, entity: FeedbackEntity,
-                         info: Option[AdditionalInfoLlmScaffolding]): ScaffoldingResult[ProgrammingState, AdditionalInfoLlmScaffolding] =
+      info: Option[AdditionalInfoLlmScaffolding]): ScaffoldingResult[ProgrammingState, AdditionalInfoLlmScaffolding] =
     ScaffoldingResult(state, ScaffoldingFeedback(LanguageMap.mapBasedLanguageMap(Map(locale -> text))), entity, info)
 
   private def verifyChecks(state: ProgrammingState, evidence: ScaffoldingEvidence.Reader[ProgrammingState, AdditionalProgrammingTestInfo],
@@ -152,8 +153,8 @@ object ProgrammingHintScaffolder {
   private val evidenceStatuses = Set("correct", "partially-correct", "incorrect")
 
   private case class PublicCheck(id: String, required: Boolean, status: String, description: Option[String],
-                                 programObservation: Option[ProgrammingTestProgramObservation] = None, feedback: Option[String] = None,
-                                 invocation: Option[ProgrammingTestInvocation] = None, drawingOnly: Boolean = false) {
+      programObservation: Option[ProgrammingTestProgramObservation] = None, feedback: Option[String] = None,
+      invocation: Option[ProgrammingTestInvocation] = None, drawingOnly: Boolean = false) {
     def outputId: String = s"$id-program-output"
 
     def toJson: ujson.Value = ujson.Obj.from(List("id" -> ujson.Str(id), "required" -> ujson.Bool(required),
@@ -176,8 +177,10 @@ object ProgrammingHintScaffolder {
         val value = java.lang.Double.longBitsToDouble(java.lang.Long.parseUnsignedLong(bits, 16))
         ujson.Obj("type" -> "double", "value" -> (if bits == "8000000000000000" then "-0.0" else value.toString))
     }
+
     def command(value: TurtleCommand[Double]): ujson.Value =
       ujson.Arr.from(Seq(ujson.Str(value.name.universalInterpretation())) ++ value.args.map(ujson.Num(_)))
+
     val difference = call.commandComparison.map { diff =>
       "firstDifference" -> ujson.Obj("index" -> diff.commandIndex,
         "actualCount" -> diff.actualCount, "expectedCount" -> diff.expectedCount,
@@ -195,6 +198,7 @@ object ProgrammingHintScaffolder {
         val texts = AdditionalProgrammingTestInfo.descriptions(map)
         texts.get(language).orElse(texts.get(English))
       }
+
       latest.map { result =>
         val status = statusName(result.gradingStatus)
         if !evidenceStatuses.contains(status) then PublicCheck(id, required, status, None)
@@ -221,8 +225,8 @@ object ProgrammingHintScaffolder {
   }
 
   private case class Context(sourceLanguage: String, source: String, sourceLines: Vector[(String, String)],
-                             checks: Seq[Check], answer: Option[InteractionState[ProgrammingState]],
-                             hiddenChecksPassed: Boolean, editorLanguage: String, template: (String, String)) {
+      checks: Seq[Check], answer: Option[InteractionState[ProgrammingState]],
+      hiddenChecksPassed: Boolean, editorLanguage: String, template: (String, String)) {
     def localizedChecks(language: HumanLanguage): Seq[PublicCheck] = checks.map(_.localized(language))
 
     def evidenceIds(language: HumanLanguage): Set[String] = sourceLines.map(_._1).toSet ++ localizedChecks(language).flatMap {
@@ -232,7 +236,7 @@ object ProgrammingHintScaffolder {
 
     def request(language: HumanLanguage, task: String, state: ProgrammingState): LLMCommands.FeedbackLlmRequest = {
       val unreadable = state.associatedLanguage match {
-        case language @ (Java | Python) => ProgrammingStateConverter.source(source, language).unreadable.nonEmpty
+        case language@(Java | Python) => ProgrammingStateConverter.source(source, language).unreadable.nonEmpty
         case _ => false
       }
       val systemPrompt = if unreadable then tutorInstructions +

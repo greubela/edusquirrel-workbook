@@ -30,7 +30,7 @@ class SystematicClientCodecSpec extends FunSuite {
     import Workbook.WorkbookMetadata
     val user = User("Fixture", "fixture", "fixture@example.com")
     val workbook = Workbook("fixture", WorkbookMetadata(Set(user), Set.empty, LanguageMapContentId("fixture/title"), LanguageConfig(List(English))), Nil)
-    
+
     val value = SessionData(LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(ZoneOffset.UTC), Map.empty[SyncContext, InteractionHistoryJson], user, Some(UserConfig(Nil, isOnlineAccount = false)),
       AllWorkbookInfo(workbook, WorkbookConfig(None), Map.empty))
     roundTrip(value)

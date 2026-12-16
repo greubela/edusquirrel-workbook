@@ -12,7 +12,8 @@ import it.evadid.workbook.interactions.programming.state.SnapStateMetaInformatio
 
 class ProgrammingStateSnapStructuredSpec extends FunSuite {
   // Snap 11 / TurtleStitch serializer vocabulary, including fields the legacy client mapper drops.
-  private val fullProject = """<?xml version="1.0"?>
+  private val fullProject =
+    """<?xml version="1.0"?>
 <project name='Unicode &#x1F422; &amp; &quot;project&quot;' app="Snap!" version="2" temp="true" xmlns:ext="urn:test">
 <notes>hello &lt;stage&gt; &#10; &amp;lt;<![CDATA[<literal>]]></notes><thumbnail>data:image/png;base64,AA==</thumbnail>
 <scenes select="2"><scene name="First" role="tutorial" strict="true" palette="single" buttons="false">

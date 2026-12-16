@@ -15,9 +15,9 @@ import org.scalajs.dom.DragEvent
 /** The drag-and-drop board shared by the sorting exercises: fields, the source list, the toolbar and the popups,
   * all derived from the attempt in `stateVar`.
   *
-  * @param canDragActive    whether the active item may be dragged yet (sorting with reasons waits for a reason)
-  * @param sourceExtras     content shown under the source label, e.g. the reason form
-  * @param onReset          resets transient content that belongs to the caller
+  * @param canDragActive whether the active item may be dragged yet (sorting with reasons waits for a reason)
+  * @param sourceExtras  content shown under the source label, e.g. the reason form
+  * @param onReset       resets transient content that belongs to the caller
   */
 final class SortingBoard[S <: SortingAttempt[S]](
     fullInfo: FullInfo,
@@ -37,7 +37,9 @@ final class SortingBoard[S <: SortingAttempt[S]](
   private val errorPopupContentId: Var[Option[LanguageMapContentId]] = Var(None)
 
   private def text(id: LanguageMapContentId): Signal[String] = contentIdSignal(id)
+
   private def contentIdSignal(contentId: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(contentId)
+
   private def current: Signal[S] = stateVar.signal.map(_.sanitized(itemCount, fieldCount))
 
   /** A wrong drop stays visible for a second; a newer wrong drop restarts that second. */

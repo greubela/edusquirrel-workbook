@@ -26,13 +26,16 @@ class NativeSnapRoundTripSpec extends FunSuite {
     assert(!result.losesFunctionality, s"$language lost functionality: ${result.messages}\n$state")
     result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
   }
+
   private def text(state: ProgrammingState, language: ProgrammingLanguage): String = language match {
     case Python => state.toPythonState.toString
     case Java => state.toJavaState.toString
     case _ => state.toSnapXml
   }
+
   private def freeScripts(state: ProgrammingState): Seq[String] =
     BeFreeScripts.of(BeProgram(state.toBeExpression.expression)).map(_._2.universalName)
+
   /** What the startup run and a call of each free script, by its name in the state's language, print and draw. */
   private def behaviour(state: ProgrammingState): Seq[(String, List[Any], String)] = {
     val scripts = if state.associatedLanguage == Java then Seq("unusedCode", "unusedCode2") else freeScripts(native)

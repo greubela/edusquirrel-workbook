@@ -7,6 +7,7 @@ import scala.scalajs.js
   * marked `cm-edusquirrel-link`; an empty range removes the mark, as does any document change.
   */
 private[evadid] final class CodeMirrorLinkMark {
+
   import CodeMirrorApi.*
 
   val effect: EffectType[js.Array[Int]] = Libraries.StateEffect.define[js.Array[Int]]()

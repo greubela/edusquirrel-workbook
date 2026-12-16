@@ -12,7 +12,9 @@ import upickle.default.*
 class SystematicDerivedCodecSpec extends FunSuite {
   private def copies[T: ReadWriter](value: T): List[T] =
     List(read[T](write(value)), readBinary[T](writeBinary(value)))
+
   private def roundTrip[T: ReadWriter](value: T): Unit = copies(value).foreach(assertEquals(_, value))
+
   test("protocol request records expose their own derived codec") {
     roundTrip(SendMailRequest("a@example.com", "学校", "body\nline two", Nil))
   }
@@ -69,6 +71,7 @@ class SystematicDerivedCodecSpec extends FunSuite {
       assertEquals(writeJs(value), ujson.read(serializer.serialize(value)))
       assertEquals(read[T](serializer.serialize(value)), value)
     }
+
     compatible(MatchingInteractionState(List(Some(1), None)), MatchingInteractionState.serializer)
     roundTrip(CodeTaskToggleState(false, "print('hello')"))
     roundTrip(SortingReasonInteractionState.initial(3))

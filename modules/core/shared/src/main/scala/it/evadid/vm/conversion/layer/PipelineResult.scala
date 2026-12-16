@@ -102,6 +102,7 @@ sealed trait StepResult[+O]
 
 object StepResult {
   final case class Succeeded[+O](output: O, warnings: Vector[PipelineDiagnostic] = Vector.empty) extends StepResult[O]
+
   final case class Failed(error: PipelineDiagnostic, warnings: Vector[PipelineDiagnostic] = Vector.empty) extends StepResult[Nothing]
 }
 
@@ -177,12 +178,14 @@ sealed trait PipelineResult[+O] {
 
 object PipelineResult {
   final case class Succeeded[+O](output: O, warnings: Vector[StepDiagnostics] = Vector.empty) extends PipelineResult[O]
+
   final case class Failed(step: PipelineStepInfo, error: PipelineDiagnostic, warnings: Vector[StepDiagnostics] = Vector.empty)
-      extends PipelineResult[Nothing]
+    extends PipelineResult[Nothing]
 
   /** `result` of the step `step`. */
   def of[O](step: PipelineStepInfo, result: StepResult[O]): PipelineResult[O] = {
     def attributed(warnings: Vector[PipelineDiagnostic]) = Option.when(warnings.nonEmpty)(StepDiagnostics(step, warnings)).toVector
+
     result match {
       case StepResult.Succeeded(output, warnings) => Succeeded(output, attributed(warnings))
       case StepResult.Failed(error, warnings) => Failed(step, error, attributed(warnings))

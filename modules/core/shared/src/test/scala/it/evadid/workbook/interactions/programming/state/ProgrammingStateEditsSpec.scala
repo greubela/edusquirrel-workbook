@@ -12,7 +12,9 @@ import munit.FunSuite
 /** Edits keep a state's libraries and Snap's meta information (see `docs/programming-state-meta-information.md`). */
 class ProgrammingStateEditsSpec extends FunSuite {
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
+
   private def module(java: ProgrammingStateTextBased) = java
+
   private val java = module(ProgrammingStateTextBased.fromRaw(
     """class Main {
       |    static void step(double size) {

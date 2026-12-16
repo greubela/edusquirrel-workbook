@@ -15,6 +15,7 @@ class LanguageMapStorageSpec extends FunSuite {
   test("storage reports triple counts and numeric language coverage without dumping translations") {
     def text(contentId: LanguageMapContentId, language: HumanLanguage, value: String) =
       LanguageMapEntry(contentId, LanguageScope.Only(language), LanguageMapContent.plain(value))
+
     val entries = Set(text(id, English, "private English text"), text(id, German, "private German text"),
       text(LanguageMapContentId("test", "other"), English, "private other text"))
     val logger = BasicLogger()
@@ -41,6 +42,7 @@ class LanguageMapStorageSpec extends FunSuite {
     def source = new LanguageMapInputSource {
       def loadAllTriples(logger: Logger): Future[ParsedTriples] = throw AssertionError("Unexpected IO")
     }
+
     val previous = source
     val additional = source
     val storage = LanguageMapStorage(ParsedTriples.empty, Set(previous))

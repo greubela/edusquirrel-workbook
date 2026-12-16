@@ -23,6 +23,7 @@ import it.evadid.core.datastructures.storage.remote.{HistoryQuery, HistoryReques
   */
 class StoredHistoryReuseSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private type Program = InteractionFormat.ProgrammingExerciseFormat.type
   private val format: Program = InteractionFormat.ProgrammingExerciseFormat
   private val context = UsageContext("program", "reuse", "user")
@@ -32,11 +33,15 @@ class StoredHistoryReuseSpec extends FunSuite {
 
   private def text(variant: Int): String =
     s"public class Main {\n    public static void main(String[] args) {\n        Turtle.forward($variant);\n    }\n}\n"
+
   private def at(index: Int): Instant = start.plusSeconds(index * 60L)
+
   private def id(index: Int, kind: Int): EventId = EventId(f"30000000-0000-4000-8000-${index * 10 + kind}%012d")
+
   private def requested(reference: StateReference, index: Int): ujson.Value =
     ujson.Obj("$type" -> "AnnotationRequestedEvent", "state" -> writeJs(reference),
       "timestamp" -> DefaultSerializer.instantText(at(index).plusSeconds(1)), "format" -> "ProgramTrace", "eventId" -> id(index, 2).value)
+
   private def record(events: Seq[ujson.Value]): String =
     ujson.Obj("format" -> format.name, "historyJson" -> ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr.from(events)))).render()
 
@@ -53,7 +58,7 @@ class StoredHistoryReuseSpec extends FunSuite {
     val answer = ujson.Obj("$type" -> "JavaStructured", "value" -> ujson.Obj("$type" -> "ProgrammingStateJavaStructured",
       "definedClasses" -> ujson.Arr(ujson.Arr(name, text(index))), "usesDependencies" -> ujson.Arr("Turtle")))
     Seq(ujson.Obj("$type" -> "AnswerChangedEvent", "newState" -> answer, "timestamp" -> DefaultSerializer.instantText(at(index)),
-        "updateImportance" -> "MAJOR", "eventId" -> id(index, 1).value),
+      "updateImportance" -> "MAJOR", "eventId" -> id(index, 1).value),
       requested(StateReference(ContentIdentity.key(ujson.Str(s"java:${text(index)}"))), index))
   })
 
@@ -70,9 +75,11 @@ class StoredHistoryReuseSpec extends FunSuite {
     val store = new GatedHistoryStore(context)
     store.values.set(Map(SyncContext.serializer.serialize(key) -> saved))
     val handler = store.forHistory()
+
     def read(): Future[InteractionHistoryJson] = handler.readHistoryInformation(
       HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key))), Map.empty),
       EventSyncStrategy.SYNC_EVERYTHING).map(_.full(key))
+
     for {
       loaded <- read()
       _ <- handler.storeHistory(key, change(1))
@@ -104,10 +111,12 @@ class StoredHistoryReuseSpec extends FunSuite {
     val first = InteractionHistoryJson.deserialize(saved).typedAs(format).answerEvents.map(event => event.eventId -> event.newState).toMap
     val again = InteractionHistoryJson.deserialize(saved).typedAs(format).answerEvents
     assertEquals(again.size, answers)
+
     def converted(state: ProgrammingState) = state match {
       case pseudo: PseudoProgrammingState => pseudo.converted
       case other => fail(s"a deployed answer is held unconverted, read $other")
     }
+
     assert(again.forall(event => first(event.eventId) == event.newState && (converted(first(event.eventId)) eq converted(event.newState))))
   }
 }

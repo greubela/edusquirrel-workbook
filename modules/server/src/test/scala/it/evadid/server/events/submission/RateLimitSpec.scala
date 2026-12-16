@@ -28,6 +28,7 @@ class RateLimitSpec extends FunSuite {
     import scala.concurrent.{Await, Future}
     import scala.concurrent.duration.*
     given ExecutionContext = ExecutionContext.global
+
     Await.result(Future.traverse(attempts.toList)(_ => Future(limit.tryAcquire(Set("key")))), 10.seconds).count(identity)
   }
 }

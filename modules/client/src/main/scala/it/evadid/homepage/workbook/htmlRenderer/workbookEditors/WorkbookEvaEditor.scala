@@ -41,7 +41,7 @@ object WorkbookEvaEditor {
       structureEditorConfig = fullInfo.homepage.structureEditorConfig)
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
-      (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
+                                   (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =
     EvaEditor(answer, Var(config), environment(fullInfo, exercise), language = Some(fullInfo.homepage.programmingLanguage))
 
   /** The exercise text shown in the editor's side panel. */

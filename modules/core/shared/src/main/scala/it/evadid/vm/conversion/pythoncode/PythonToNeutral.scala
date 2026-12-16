@@ -39,7 +39,8 @@ private[conversion] object PythonProgramContext {
       program.subtree.collect { case owner: PythonClassDef[Adjusted] @unchecked => owner.members.collect {
         case PythonAssignment(_, PythonName(_, name), _, _) => owner.name -> name
         case PythonAssignment(_, PythonSubscript(_, PythonName(_, name), _), _, _) => owner.name -> name
-      } }.flatten.toSet)
+      }
+      }.flatten.toSet)
   }
 
   /** Whether `text` reads the attribute `name` through its class `owner`: `Owner.name`. */
@@ -92,9 +93,10 @@ private[conversion] object PythonToNeutral {
   private def withClassInitializers(statements: Seq[NeutralStatement]): Seq[NeutralStatement] = statements match {
     case (owner: S.ClassDef) +: rest =>
       def open(field: S.Field) = field.isStatic && field.initial.isEmpty
+
       val (values, after) = rest.foldLeft((Vector.empty[(String, NeutralExpression)], Vector.empty[NeutralStatement])) {
         case ((values, Seq()), S.AssignMember(E.Name(name), member, value, _)) if name == owner.name &&
-            !values.exists(_._1 == member) && owner.fields.exists(field => field.name == member && open(field)) =>
+          !values.exists(_._1 == member) && owner.fields.exists(field => field.name == member && open(field)) =>
           (values :+ (member -> value), Vector.empty)
         case ((values, after), statement) => (values, after :+ statement)
       }
@@ -112,14 +114,17 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
 
   /** The text of the module `node` was read from. */
   private def source(node: PythonAstElement[Adjusted]): String = texts(node.origin.module)
+
   private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
 
   /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
   private val ownModules: Set[String] = context.modules
+
   private def parsedType(hint: PythonTypeHint): NeutralType = PythonTypeLowering.lowered(hint)
 
   lazy val part: PythonModulePart = {
     given ProgramNames = ProgramNames(context.observed, context.moduleAssigned, context.classes)
+
     PythonModulePart(pythonProgram.globalCode.flatMap(_.statements).map(value => PythonLoweredStatement(statement(value), isStart(value), isStartCall(value))),
       pythonProgram.unusedCode.flatMap(_.statements).flatMap(statement))
   }
@@ -170,7 +175,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonImportFrom(_, module, _, _, _, _) => Seq(S.Unsupported(s"import $module", "Imports are not supported", unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
     case PythonIf(_, condition, thenBlock, elseBlock) => Seq(S.If(expression(condition), block(thenBlock), elseBlock.fold(Nil)(block)))
-    case loop @ PythonWhile(_, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(loop.span)))
+    case loop@PythonWhile(_, condition, body, None) => Seq(S.While(expression(condition), block(body), Some(loop.span)))
     case loop: PythonWhile[Adjusted] => Seq(unsupported(loop, "while/else is not supported."))
     case loop: PythonFor[Adjusted] => forLoop(loop)
     case definition: PythonFunctionDef[Adjusted] =>
@@ -187,9 +192,9 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonExpressionStatement(_, evaluated) if turtleObject(evaluated).nonEmpty => Seq(turtleObjectUnsupported(evaluated))
     // `a |= b` changes a set in place, unlike `a = a | b`; which it is, only the binder knows from the type.
     case PythonAssignment(Origin.Replaced(NormalizePython.augmentedAssignment.id, _), PythonName(_, name), None,
-        Some(PythonBinary(_, PythonName(_, changed), operator @ (PythonBinaryOperator.BitOr | PythonBinaryOperator.BitAnd |
-          PythonBinaryOperator.Minus | PythonBinaryOperator.BitXor), change)))
-        if changed == name && !(operator == PythonBinaryOperator.Minus && E.wholeNumber(expression(change)).nonEmpty) =>
+      Some(PythonBinary(_, PythonName(_, changed), operator@(PythonBinaryOperator.BitOr | PythonBinaryOperator.BitAnd |
+                                                             PythonBinaryOperator.Minus | PythonBinaryOperator.BitXor), change)))
+      if changed == name && !(operator == PythonBinaryOperator.Minus && E.wholeNumber(expression(change)).nonEmpty) =>
       Seq(S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(NeutralOperator.bySymbol(operator.symbol).get), E.Name(name),
         Seq(expression(change)))))
     case PythonAssignment(_, target, hint, Some(assigned)) => Seq(assign(target, hint, expression(assigned)))
@@ -229,7 +234,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     }
     callee.filter {
       case Seq("turtle", "Turtle" | "Screen") => true
-      case Seq(name @ ("Turtle" | "Screen")) => !program.classes(name)
+      case Seq(name@("Turtle" | "Screen")) => !program.classes(name)
       case _ => false
     }.map(_.mkString("."))
   }
@@ -260,7 +265,10 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     * value iterates a collection ([[NeutralStatement.ForEach]]), `for k in d.keys()` the dictionary's keys.
     */
   private def forLoop(loop: PythonFor[Adjusted])(using used: ProgramNames): Seq[NeutralStatement] = (loop.target, loop.iterable) match {
-    case _ if loop.iterable match { case PythonLiteral(_, PythonLiteralKind.Text, _) => true; case _ => false } => Seq(unsupported(loop, "Only collections can be iterated."))
+    case _ if loop.iterable match {
+      case PythonLiteral(_, PythonLiteralKind.Text, _) => true;
+      case _ => false
+    } => Seq(unsupported(loop, "Only collections can be iterated."))
     case _ if loop.elseBlock.nonEmpty || loop.isAsync => Seq(S.Unsupported("for ... else", "for/else and async for are not supported", unparsable = false))
     case (PythonName(_, name), PythonCall(_, PythonName(_, "range"), arguments)) if arguments.size >= 1 && arguments.size <= 3 =>
       val (start, stop) = if arguments.size == 1 then (E.Literal("0"), expression(arguments.head)) else (expression(arguments.head), expression(arguments(1)))
@@ -317,7 +325,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     else {
       val parsedMethods = methods.map { method =>
         val kind = if method.decorators.contains("staticmethod") then NeutralFunctionKind.StaticMethod
-          else if method.name == "__init__" then NeutralFunctionKind.Constructor else NeutralFunctionKind.Method
+        else if method.name == "__init__" then NeutralFunctionKind.Constructor else NeutralFunctionKind.Method
         val all = parameters(method.parameters)
         if kind != NeutralFunctionKind.StaticMethod then
           if !all.headOption.exists(_.name == "self") then
@@ -325,16 +333,21 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val explicit = if kind == NeutralFunctionKind.StaticMethod then all else all.tail
         S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body)(using summon[ProgramNames].copy(insideFunction = true)), kind, Some(method.span))
       }
-      val instanceFields = methods.zip(parsedMethods).flatMap { (method, parsed) => selfAssignments(method.body.statements).collect {
-        case PythonAssignment(_, PythonAttribute(_, _, name), hint, value) =>
-          S.Field(name, hint.map(parsedType), None, value.map(value => expression(value) -> parsed.parameters))
-      } }
+      val instanceFields = methods.zip(parsedMethods).flatMap { (method, parsed) =>
+        selfAssignments(method.body.statements).collect {
+          case PythonAssignment(_, PythonAttribute(_, _, name), hint, value) =>
+            S.Field(name, hint.map(parsedType), None, value.map(value => expression(value) -> parsed.parameters))
+        }
+      }
       // A class attribute is the class's own (static) variable, read as `Owner.name`, when it is annotated `ClassVar[T]`
       // or the program uses it as `Owner.name` and no method uses it through `self`; otherwise it is an instance field's
       // default.
       val classText = text(definition)
+
       def usedThroughSelf(name: String) = s"""\\bself\\s*\\.\\s*${Pattern.quote(name)}\\b""".r.findFirstIn(classText).nonEmpty
+
       def usedThroughClass(name: String) = context.throughClass(definition.name -> name)
+
       // In the class body an earlier class attribute is read by its plain name, as the class does not exist yet.
       val defaults = classFields.foldLeft(Vector.empty[S.Field]) { (done, field) =>
         val name = fieldName(field.target).get
@@ -398,11 +411,11 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonBinary(_, PythonLiteral(_, PythonLiteralKind.Text, _), PythonBinaryOperator.Remainder, _) => E.Unsupported("text formatting", reason = "Text formatting has no shared form.")
     case PythonBinary(_, left, operator, right) => binary(operator, left, right)
     // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
-    case PythonCall(span, callee @ PythonAttribute(_, _, "pop"), Vector(key, PythonLiteral(_, PythonLiteralKind.NoneValue, _))) =>
+    case PythonCall(span, callee@PythonAttribute(_, _, "pop"), Vector(key, PythonLiteral(_, PythonLiteralKind.NoneValue, _))) =>
       expressionValue(PythonCall(span, callee, Vector(key)))
     // The integer signed remainder written for Java's int % keeps its type (math.fmod alone always returns float).
     case PythonCall(_, PythonName(_, "int"), Vector(PythonCall(_, PythonAttribute(_, PythonName(_, "math"), "fmod"), Vector(left, right))))
-        if !ownCallables("int") && !ownCallables("math") =>
+      if !ownCallables("int") && !ownCallables("math") =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Fmod, expression(left), expression(right))))
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
@@ -456,7 +469,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = "Only two numeric arguments have a shared form.")
     else if !ownCallables(path.head) && IntrinsicSpellings.of(Python, path).nonEmpty &&
-        IntrinsicSpellings.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
+      IntrinsicSpellings.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
       E.Unsupported(path.mkString("."), reason = "These arguments have no shared form.")
     else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
@@ -479,9 +492,9 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     * `print(end="")` prints nothing inline). Other endings have no shared form.
     */
   private def printEnding(path: Seq[String], inline: String, values: Seq[PythonExpression[Adjusted]], ending: PythonExpression[Adjusted])
-      : NeutralExpression =
+  : NeutralExpression =
     ending match {
-      case literal @ PythonLiteral(_, PythonLiteralKind.Text, raw) =>
+      case literal@PythonLiteral(_, PythonLiteralKind.Text, raw) =>
         val text = StringLiteral.content(raw)
         val shown = values.map(expression)
         if text == "\n" then E.Call(path, shown)

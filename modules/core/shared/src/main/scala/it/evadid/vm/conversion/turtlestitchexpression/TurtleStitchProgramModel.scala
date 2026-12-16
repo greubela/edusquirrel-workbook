@@ -4,24 +4,24 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary
 import upickle.implicits.key
 
 /**
- * The program view of a Snap document ([[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document]],
- * the state's form), mapped by [[TurtleStitchModelMapper]] inside Snap's frontend only. It holds what the document
- * holds and no meta information: that stays the state's [[it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation]].
- *
- * Important upstream references in TurtleStitch/Snap (for compatibility audits):
- * - `src/scenes.js`: `Project` / `Scene` constructors (lines ~65 and ~114).
- * - `src/store.js`: `Project.prototype.toXML` (line ~2021),
- *   `Scene.prototype.toXML` (line ~2048),
- *   `StageMorph.prototype.toXML` (line ~2116),
- *   `SpriteMorph.prototype.toXML` (line ~2224),
- *   `ScriptsMorph.prototype.toXML` (line ~2424),
- *   `BlockMorph.prototype.toScriptXML` / `toBlockXML` (line ~2436+).
- */
+  * The program view of a Snap document ([[it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel.Document]],
+  * the state's form), mapped by [[TurtleStitchModelMapper]] inside Snap's frontend only. It holds what the document
+  * holds and no meta information: that stays the state's [[it.evadid.workbook.interactions.programming.state.SnapStateMetaInformation]].
+  *
+  * Important upstream references in TurtleStitch/Snap (for compatibility audits):
+  * - `src/scenes.js`: `Project` / `Scene` constructors (lines ~65 and ~114).
+  * - `src/store.js`: `Project.prototype.toXML` (line ~2021),
+  * `Scene.prototype.toXML` (line ~2048),
+  * `StageMorph.prototype.toXML` (line ~2116),
+  * `SpriteMorph.prototype.toXML` (line ~2224),
+  * `ScriptsMorph.prototype.toXML` (line ~2424),
+  * `BlockMorph.prototype.toScriptXML` / `toBlockXML` (line ~2436+).
+  */
 private[vm] object TurtleStitchProgramModel {
 
   /**
-   * Mirrors `<project ...>` and multi-scene support in Snap/TurtleStitch.
-   */
+    * Mirrors `<project ...>` and multi-scene support in Snap/TurtleStitch.
+    */
   final case class Project(
       name: String = "Untitled",
       app: String = "",
@@ -33,6 +33,7 @@ private[vm] object TurtleStitchProgramModel {
       creator: Option[String] = None,
       origCreator: Option[String] = None,
       origName: Option[String] = None,
+
       /** Blocks the document contains outside scripts and block definitions; they have no meaning here. */
       unreadBlocks: Vector[String] = Vector.empty
   ) {
@@ -52,8 +53,8 @@ private[vm] object TurtleStitchProgramModel {
   }
 
   /**
-   * Mirrors `<scene ...>`.
-   */
+    * Mirrors `<scene ...>`.
+    */
   final case class Scene(
       name: String = "Untitled",
       notes: String = "",
@@ -73,8 +74,8 @@ private[vm] object TurtleStitchProgramModel {
   )
 
   /**
-   * Mirrors `<stage ...>` attributes and child elements.
-   */
+    * Mirrors `<stage ...>` attributes and child elements.
+    */
   final case class Stage(
       name: String = "Stage",
       width: Int = 480,
@@ -106,8 +107,8 @@ private[vm] object TurtleStitchProgramModel {
   )
 
   /**
-   * Mirrors `<sprite ...>` attributes and child elements.
-   */
+    * Mirrors `<sprite ...>` attributes and child elements.
+    */
   final case class Sprite(
       name: String = "Sprite",
       idx: Int = 1,
@@ -138,8 +139,8 @@ private[vm] object TurtleStitchProgramModel {
   )
 
   /**
-   * `<script x="..." y="...">...</script>`.
-   */
+    * `<script x="..." y="...">...</script>`.
+    */
   final case class Script(
       x: Option[Double] = None,
       y: Option[Double] = None,
@@ -183,23 +184,29 @@ private[vm] object TurtleStitchProgramModel {
       case _ => Vector.empty
     }
   }
+
   @key("Literal")
   final case class Literal(value: String) extends InputValue
+
   @key("BoolLiteral")
   final case class BoolLiteral(value: Boolean) extends InputValue
+
   @key("ColorLiteral")
   final case class ColorLiteral(value: Rgba) extends InputValue
+
   @key("ListLiteral")
   final case class ListLiteral(items: Vector[InputValue]) extends InputValue
+
   @key("NestedScript")
   final case class NestedScript(value: Script) extends InputValue
+
   final case class NestedBlock(value: BlockLike) extends InputValue
 
   final case class CustomBlockDefinition(
       spec: String,
       blockType: SnapVocabulary.BlockType,
       category: SnapVocabulary.BlockCategory =
-        SnapVocabulary.BlockCategory.Other,
+      SnapVocabulary.BlockCategory.Other,
       selector: Option[String] = None,
       primitive: Option[String] = None,
       helper: Option[String] = None,

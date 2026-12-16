@@ -21,20 +21,24 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 class ContentChoiceRendererSpec extends EditorDomSuite {
   private val previous = Var(Option.empty[AllWorkbookInfo])
   private val language = Var[HumanLanguage](English)
+
   override def beforeEach(context: BeforeEach): Unit = {
     previous.set(fullInfo.homepageInfoNow().workbookInfo)
     language.set(fullInfo.signals.languageSelection.now().human)
     fullInfo.displayControl.changeHumanLanguage(English)
   }
+
   override def afterEach(context: AfterEach): Unit = {
     fullInfo.workbookNavigationControl.changeWorkbook(previous.now())
     fullInfo.displayControl.changeHumanLanguage(language.now())
   }
+
   private def load(exercise: WorkbookContentChoiceInteraction): Unit = {
     val section = WorkbookSection("choices", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), Seq(exercise))
     val workbook = Workbook("choices", Workbook.WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section))
     fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(section)), Map.empty)))
   }
+
   test("content options localize without changing selections and use the shared grading panel") {
     val options = Seq("First" -> "Erste", "Second" -> "Zweite").map { (en, de) =>
       ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> en, German -> de))),
@@ -91,12 +95,18 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     val close = mount(element)
     val control = fullInfo.interactions.feedback(exercise)
     val context = fullInfo.workbookContextInformation
+
     // Selecting starts an automatic grading that skips the manual grader; the check runs it afterwards.
     def check() = control.getOrCalculateGrading().flatMap(_ => control.getOrCalculateGrading(forceGrading = true))
+
     def option(index: Int) = element.ref.querySelectorAll(".choice-interaction label")(index)
+
     def marked(index: Int) = option(index).classList.contains("answer-part--wrong")
+
     def tracker = Option(element.ref.querySelector(".interaction-info__attempts"))
+
     def select(index: Int) = option(index).querySelector("input").asInstanceOf[dom.html.Input].click()
+
     Future.unit.flatMap { _ =>
       select(1)
       control.getOrCalculateGrading()

@@ -2,6 +2,7 @@ package it.evadid.server.database.schema
 
 /** Pure comparison: no JDBC handles or metadata queries. */
 private[database] object DatabaseSchemaComparison {
+
   import DatabaseSchema.*
 
   def compare(expected: Table, actual: Table): Seq[String] = {

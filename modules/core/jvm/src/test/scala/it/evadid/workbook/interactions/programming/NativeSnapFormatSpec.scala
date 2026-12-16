@@ -33,11 +33,16 @@ class NativeSnapFormatSpec extends FunSuite {
       name -> (xml, ProgrammingStateSnapStructured.fromRaw(xml, KnownDependencies.libraries))
     }.toMap
   }
+
   private lazy val native = projects(NativeSnapFixtures.directory)
   private lazy val published = projects(NativeSnapFixtures.embroideryProjects)
+
   private def nativeState(name: String): ProgrammingStateSnapStructured = native(name)._2
+
   private def model(name: String): Document = nativeState(name).model
+
   private def nodes(document: Document): Vector[SnapElement] = document.root +: document.root.descendants
+
   private def python(state: ProgrammingState): String = state.toPythonState.toString
 
   test("native exports and published projects read losslessly, and the history codec drops only generated images") {
@@ -59,9 +64,12 @@ class NativeSnapFormatSpec extends FunSuite {
     test(s"$name: every native element has a typed node and every closed-vocabulary attribute a typed value") {
       val document = model(name)
       assertEquals(nodes(document).collect { case e: Extension => e.element.tag }.distinct, Vector.empty[String])
+
       def readable[A](present: SnapElement => Boolean, typed: SnapElement => Option[A], label: String): Unit =
         nodes(document).filter(present).foreach(node => assert(typed(node).nonEmpty, s"$label of ${node.element.tag}: ${node.element.attributes}"))
+
       def has(attribute: String)(node: SnapElement) = node.element.attribute(attribute).nonEmpty
+
       readable(n => n.isInstanceOf[Sprite] && has("pen")(n), { case s: Sprite => s.penPoint; case _ => None }, "pen")
       readable(n => n.isInstanceOf[Sprite] && has("rotation")(n), { case s: Sprite => s.rotationStyle; case _ => None }, "rotation")
       readable(n => n.isInstanceOf[Sprite] && has("color")(n), { case s: Sprite => s.color; case _ => None }, "sprite color")
@@ -97,6 +105,7 @@ class NativeSnapFormatSpec extends FunSuite {
   test("every native export draws the same turtle commands through its Python conversion") {
     def commands(state: ProgrammingState) =
       ProgramAnalysis.of(state).turtle.map(_.commands)
+
     native.foreach { case (name, (_, state)) =>
       val analysis = ProgramAnalysis.of(state)
       analysis.python.foreach { code =>

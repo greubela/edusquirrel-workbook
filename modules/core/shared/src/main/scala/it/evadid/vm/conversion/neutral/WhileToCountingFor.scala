@@ -39,9 +39,11 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
   override protected def astWithReplacement(in: NeutralProgram): NeutralProgram = replaced(in)
 
   /** The while loops written as such that become counting loops. */
+
   /** The neutral layer keeps only spans, not their modules. */
   override def replacedLocations(ast: NeutralProgram): Seq[PipelineLocation] = {
     def origins(program: NeutralProgram) = program.subtree.collect { case S.While(_, _, Some(origin)) => origin }.toSeq
+
     val remaining = origins(replaced(ast)).toSet
     origins(ast).filterNot(remaining).map(PipelineLocation(None, _))
   }
@@ -63,7 +65,7 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
   }
 
   private def loops(statements: List[NeutralStatement], whole: Seq[NeutralStatement], foreign: Set[String]): List[NeutralStatement] = statements match {
-    case (init @ S.Assign(counter, typeHint, start, _)) :: (loop: S.While) :: rest =>
+    case (init@S.Assign(counter, typeHint, start, _)) :: (loop: S.While) :: rest =>
       counting(counter, typeHint, start, loop, whole, foreign) match {
         // The counting loop stands where its counter was set (a Java `for` loop's header).
         case Some(replacement) => replacement.toList.map(statement => init.origin.fold(statement)(S.located(statement, _))) ++ loops(rest, whole, foreign)
@@ -79,7 +81,7 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
   private def counting(counter: String, typeHint: Option[NeutralType], start: NeutralExpression, loop: S.While,
       whole: Seq[NeutralStatement], foreign: Set[String]): Option[Seq[NeutralStatement]] = (loop.condition, loop.body.lastOption) match {
     case (E.Binary(comparison, E.Name(`counter`), bound), Some(S.Assign(`counter`, None, E.Binary(change, E.Name(`counter`), amount), _)))
-        if (ascending(comparison) || descending(comparison)) && (change == NeutralOperator.Plus || change == NeutralOperator.Minus) =>
+      if (ascending(comparison) || descending(comparison)) && (change == NeutralOperator.Plus || change == NeutralOperator.Minus) =>
       val body = loop.body.init
       val step = E.wholeNumber(amount).map(value => if change == NeutralOperator.Plus then value else -value).filter(_ != 0)
       val assignedInBody = body.flatMap(assigned).toSet

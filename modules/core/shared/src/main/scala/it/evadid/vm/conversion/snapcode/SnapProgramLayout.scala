@@ -23,6 +23,7 @@ import it.evadid.vm.types.{BeDataType, StringLiteral}
   * its variables. A block's own inputs, script variables and counters hide project variables of their name.
   */
 private[vm] object SnapProgramLayout {
+
   import SnapValueTypes.key
 
   /** A lowered custom block, with the names it owns (its inputs and script variables) by key and the lines of its
@@ -41,7 +42,9 @@ private[vm] object SnapProgramLayout {
     val (active, detached) = scripts.partition(_.hasReceiveGo)
     // Startup's commands without their comments, which stay before their command wherever it is placed.
     val (startup, commentsBefore) = withoutComments(active.flatMap(_.statements))
+
     def commented(statements: Seq[(NeutralStatement, Int)]) = statements.flatMap((statement, index) => commentsBefore.getOrElse(index, Nil) :+ statement)
+
     val unused = detached.map(_.statements).filter(_.nonEmpty).zipWithIndex.map { (body, index) =>
       S.FunctionDef(BeProgram.unusedCodeName(index + 1).universalInterpretation(), Nil, None, body, NeutralFunctionKind.Function)
     }
@@ -53,32 +56,42 @@ private[vm] object SnapProgramLayout {
     }.size
     val initialized = startup.take(initialCount).collect { case assignment: S.Assign => key(assignment.name) }.toSet
     val types = SnapMetaHeader.typedVariables(meta)
+
     def typeOf(name: String) = types.getOrElse(name.trim, BeDataType.AnyType)
+
     val typeByKey = types.map((name, dataType) => key(name) -> dataType)
+
     def keyedType(name: String) = typeByKey.getOrElse(key(name), BeDataType.AnyType)
+
     val shared = definitions.flatMap(definition => SnapScopes.names(definition.function) -- definition.own --
       definition.function.parameters.map(parameter => key(parameter.name)) -- SnapScopes.counters(definition.function.body)).toSet ++
       unused.flatMap(SnapScopes.names) ++ SnapMetaHeader.globalVariables(project, meta).map(key)
+
     // A variable that only startup uses and that its first statement using it declares needs no saved value: the
     // saved value would be assigned twice.
     def setFirst(name: String) = !shared(name) && SnapScopes.setFirst(startup, name)
+
     // A program variable that startup sets before anything (a custom block called earlier included) can read it is
     // declared by that assignment. SnapWritingPatterns.ProgramVariablesStartWithValue mirrors this: it gives a value to
     // the program variables declared without one that this would not declare without one again.
     val userFunctions = (functions ++ unused).map(_.name).toSet
+
     def callsUserFunction(statement: NeutralStatement) = SnapScopes.calls(statement).exists(userFunctions)
+
     val globalSetters: Map[String, Int] = shared.flatMap { name =>
       val index = startup.indexWhere(SnapScopes.mentions(_, name))
       Option.when(index >= 0)(startup(index)).collect {
         case S.Assign(target, _, value, _) if key(target) == name && !SnapScopes.mentions(value, name) &&
-            !startup.take(index).exists(callsUserFunction) => name -> index
+          !startup.take(index).exists(callsUserFunction) => name -> index
       }
     }.toMap
     val hoisted = globalSetters.values.filter(index => startup(index) match {
       case S.Assign(_, _, _: E.Literal, _) => true
       case _ => false
     }).toSet
+
     def isList(variable: TurtleStitchProgramModel.Variable) = typeOf(variable.name).isInstanceOf[BeDataType.ListType]
+
     // Project variables start with their saved value; a list variable gets its list from the program.
     val saved = project.variables.filter { variable =>
       val name = key(variable.name)
@@ -94,10 +107,12 @@ private[vm] object SnapProgramLayout {
       }
       S.Assign(variable.name, None, E.Literal(literal))
     }
+
     def isShared(statement: NeutralStatement) = statement match {
       case S.Assign(target, _, _, _) => shared(key(target))
       case _ => false
     }
+
     val (savedShared, savedLocal) = saved.toList.partition(isShared)
     // The program variables' leading literal assignments and those that declare them, in startup's order.
     val moduleVariables = commented(startup.zipWithIndex.filter((statement, index) => hoisted(index) || index < initialCount && isShared(statement)))
@@ -110,12 +125,14 @@ private[vm] object SnapProgramLayout {
     val programVariables = SnapScopes.typed(savedShared ++ moduleVariables ++ declarations, _ => true, keyedType)
     val entryBody = localValues ++ commented(startup.zipWithIndex.drop(initialCount).filterNot((_, index) => hoisted(index))) ++
       commentsBefore.getOrElse(startup.size, Nil)
+
     // Functions use the program's variables; a block named main would be shadowed by the entry function, so such a
     // program keeps its green flag at startup.
     def withGlobals(function: S.FunctionDef, own: Set[String]) = {
       val globals = (SnapScopes.names(function) -- own -- function.parameters.map(parameter => key(parameter.name))).filter(shared).toSeq.sorted
       function.copy(body = (if globals.isEmpty then Nil else Seq(S.Global(originalNames(function, globals)))) ++ function.body)
     }
+
     val ownMain = functions.exists(function => EntryFunction.isMainName(BeEntityName.fromUniversalNameInParts(function.name)))
     val entryStatements = SnapScopes.typed(entryBody, name => !shared(name), keyedType)
     val entry =

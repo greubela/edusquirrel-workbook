@@ -16,7 +16,9 @@ trait Sprite {
 
 
 object Sprite {
+
   import it.evadid.evacuation.core.graphic.sprites.*
+
   private case class StoredSprite(kind: String, payload: ujson.Value) derives upickle.default.ReadWriter
 
   given ReadWriter[Sprite] = upickle.default.readwriter[StoredSprite].bimap(
@@ -40,7 +42,7 @@ object Sprite {
       case other => throw new IllegalArgumentException(s"Unknown sprite: $other")
     })
 
-  private[traits] def subtypeCodec[T <: Sprite: ClassTag]: ReadWriter[T] =
+  private[traits] def subtypeCodec[T <: Sprite : ClassTag]: ReadWriter[T] =
     upickle.default.readwriter[Sprite].bimap(value => value, value =>
       summon[ClassTag[T]].unapply(value)
         .getOrElse(throw new IllegalArgumentException("Unexpected sprite type")))

@@ -30,11 +30,11 @@ object SQLCommands {
   }
 
   case class StoreToDbRequest(
-                               syncContext: SyncContext,
-                               history: InteractionHistoryJson,
-                               databaseConfig: DatabaseConfiguration,
-                               databaseFormat: DatabaseHistoryFormat
-                             ) extends DbRequest derives ReadWriter {
+      syncContext: SyncContext,
+      history: InteractionHistoryJson,
+      databaseConfig: DatabaseConfiguration,
+      databaseFormat: DatabaseHistoryFormat
+  ) extends DbRequest derives ReadWriter {
 
     lazy val usageContext: UsageContext = syncContext.toUsageContext
 
@@ -48,6 +48,7 @@ object SQLCommands {
   ) extends DbRequest derives ReadWriter {
     require(syncContexts.size == histories.size, "Every history requires exactly one sync context")
     require(syncContexts.distinct.size == syncContexts.size, "Bulk histories must have distinct sync contexts")
+
     def entries: Seq[StoreToDbRequest] = syncContexts.zip(histories).map((context, history) =>
       StoreToDbRequest(context, history, databaseConfig, databaseFormat))
 
@@ -75,12 +76,12 @@ object SQLCommands {
   }
 
   case class DeleteInDbRequest(
-                                usageContext: UsageContext,
-                                limitToKey: Option[String],
-                                databaseConfig: DatabaseConfiguration,
-                                databaseFormat: DatabaseHistoryFormat,
-                                allWorkbooks: Boolean = false
-                              ) extends DbRequest derives ReadWriter {
+      usageContext: UsageContext,
+      limitToKey: Option[String],
+      databaseConfig: DatabaseConfiguration,
+      databaseFormat: DatabaseHistoryFormat,
+      allWorkbooks: Boolean = false
+  ) extends DbRequest derives ReadWriter {
     require(!allWorkbooks || limitToKey.isEmpty, "An all-workbook reset cannot be restricted to one variable.")
 
     def ownerUserIds: Seq[String] = Seq(usageContext.userId)

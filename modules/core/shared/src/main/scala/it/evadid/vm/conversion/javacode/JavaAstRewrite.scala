@@ -7,6 +7,7 @@ package it.evadid.vm.conversion.javacode
 private[conversion] object JavaAstRewrite {
   def apply[P, T <: JavaAstElement[P]](node: T)(rewrite: PartialFunction[JavaAstElement[P], JavaAstElement[P]]): T = {
     def go[A <: JavaAstElement[P]](value: A): A = rewrite.applyOrElse(children(value, go), identity).asInstanceOf[A]
+
     go(node)
   }
 
@@ -17,10 +18,15 @@ private[conversion] object JavaAstRewrite {
   /** `node` with each child replaced by `rewritten(that child)`. */
   def children[P](node: JavaAstElement[P], rewritten: JavaAstElement[P] => JavaAstElement[P]): JavaAstElement[P] = {
     def child[A <: JavaAstElement[P]](value: A): A = rewritten(value).asInstanceOf[A]
+
     def e(value: JavaExpression[P]): JavaExpression[P] = child(value)
+
     def s(value: JavaStatement[P]): JavaStatement[P] = child(value)
+
     def b(value: JavaBlock[P]): JavaBlock[P] = child(value)
+
     def v(value: JavaVariableDeclaration[P]): JavaVariableDeclaration[P] = child(value)
+
     node match {
       case value: JavaCompilationUnit[P] => value.copy(statements = value.statements.map(s))
       case value: JavaBlock[P] => value.copy(statements = value.statements.map(s))

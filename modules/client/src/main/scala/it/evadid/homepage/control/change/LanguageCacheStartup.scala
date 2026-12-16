@@ -14,11 +14,11 @@ import scala.util.control.NonFatal
   */
 private[homepage] object LanguageCacheStartup {
   def run(strategy: STARTUP_STRATEGY,
-          readLocal: () => Future[ParsedTriples],
-          installLocal: ParsedTriples => Unit,
-          refresh: () => Future[?],
-          scheduleRefresh: (() => Unit) => Unit,
-          reportFailure: Throwable => Unit)(using ExecutionContext): Future[Unit] = {
+      readLocal: () => Future[ParsedTriples],
+      installLocal: ParsedTriples => Unit,
+      refresh: () => Future[?],
+      scheduleRefresh: (() => Unit) => Unit,
+      reportFailure: Throwable => Unit)(using ExecutionContext): Future[Unit] = {
     val ready = Promise[Unit]()
     if (strategy == CONTINUE_IMMEDIATELY) ready.trySuccess(())
 

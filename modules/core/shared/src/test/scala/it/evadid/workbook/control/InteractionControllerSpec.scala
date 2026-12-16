@@ -26,11 +26,13 @@ import scala.concurrent.{ExecutionContext, Promise}
 /** The answers of one sync context: edits, restored records, sessions and connections. */
 class InteractionControllerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val logger = Logger.withNameAndPrefixes(Some("InteractionControllerSpec"), PrintToStdLogger.printNothing)
   private val syncLogger = SyncLogger(BasicLogger())
   private val context = UsageContext("program", "workbook", "student")
   private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
   private type Text = TextInteractionFormat.type
+
   private def text(values: (String, Int)*): InteractionHistory[Text] =
     InteractionHistory(TextInteractionFormat, InteractionEvents(values.map((value, second) =>
       AnswerChangedEvent[Text](value, at.plusSeconds(second), MINOR): InteractionEvent[Text]).toSet))
@@ -91,10 +93,12 @@ class InteractionControllerSpec extends FunSuite {
     val essay = TextInteraction("essay")
     val answers = controllerFor(essay)
     Seq("a", "b", "c").zipWithIndex.foreach((value, second) => answers.setStateFromUserInteraction(essay, value, MINOR, at.plusSeconds(second)))
+
     def go(choose: AnswerNavigation[String] => Option[AnswerNavigation.Target[String]], second: Int): String = {
       answers.navigate(essay, choose, at.plusSeconds(second))
       answers.currentValue(essay)
     }
+
     assertEquals(answers.navigation(essay).forward, None, "the latest answer has nothing after it")
     assertEquals(Seq(go(_.back, 10), go(_.back, 11), go(_.back, 12)), Seq("b", "a", ""), "back reaches the default after the first answer")
     assertEquals(answers.navigation(essay).back, None)
@@ -140,7 +144,9 @@ class InteractionControllerSpec extends FunSuite {
     val essay = TextInteraction("essay")
     val answers = controllerFor(essay)
     val seen = State(Vector.empty[(String, String)])
-    answers.applyUserChange(essay, "a", change => { seen.update(_ :+ (change.lastState.value -> change.newState.value)); MAJOR })
+    answers.applyUserChange(essay, "a", change => {
+      seen.update(_ :+ (change.lastState.value -> change.newState.value)); MAJOR
+    })
     answers.applyUserChange(essay, "a", _ => MINOR)
     assertEquals(seen.now(), Vector("" -> "a"))
     assertEquals(answers.currentState(essay).updateImportance, MAJOR, "an unchanged answer is not recorded again")
@@ -218,8 +224,10 @@ class InteractionControllerSpec extends FunSuite {
   // SYNCHRONIZATION
 
   private def connection(store: GatedHistoryStore): SyncConnection = store.connection()
+
   private def connected(store: GatedHistoryStore, interactions: WorkbookInteractionElement[? <: InteractionFormat]*) =
-    store.controllerFor(interactions*)
+    store.controllerFor(interactions *)
+
   private def seed(store: GatedHistoryStore, interaction: TextInteraction, answer: String): Unit = store.seed(interaction,
     InteractionHistory.empty(TextInteractionFormat).addEvent(AnswerChangedEvent(answer, Instant.now().plus(Duration.ofDays(1)), MAJOR)))
 

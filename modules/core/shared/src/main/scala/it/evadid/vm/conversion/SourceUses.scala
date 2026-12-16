@@ -38,11 +38,13 @@ private[conversion] object SourceUses {
 
   private def python(paths: Set[Seq[String]])(node: PythonAstElement[Parsed]): Vector[(Seq[String], SourceSpan)] = {
     def children(node: PythonAstElement[Parsed]) = node.children.collect { case child: PythonAstElement[Parsed] @unchecked => child }
+
     def path(node: PythonAstElement[Parsed]): Option[Seq[String]] = node match {
       case PythonName(_, name) => Some(Seq(name))
       case PythonAttribute(_, receiver, name) => path(receiver).map(_ :+ name)
       case _ => None
     }
+
     val use: Option[(PythonExpression[Parsed], Seq[PythonAstElement[Parsed]])] = node match {
       case PythonCall(_, callee, arguments) => Some((callee, arguments))
       case PythonAssignment(_, target, _, value) => Some((target, value.toSeq))

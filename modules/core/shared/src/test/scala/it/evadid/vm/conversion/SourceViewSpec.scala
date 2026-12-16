@@ -13,6 +13,7 @@ import munit.FunSuite
   */
 class SourceViewSpec extends FunSuite {
   private def java(text: String) = ProgrammingStateConverter.source(text, Java)
+
   private def python(text: String) = ProgrammingStateConverter.source(text, Python)
 
   test("a text's view holds its declarations, unreadable parts and balance") {

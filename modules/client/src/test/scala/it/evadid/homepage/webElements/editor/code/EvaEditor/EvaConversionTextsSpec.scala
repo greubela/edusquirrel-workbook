@@ -9,8 +9,10 @@ import it.evadid.homepage.webElements.editor.code.EvaEditor.{EvaConversionFailur
 import it.evadid.homepage.webElements.editor.code.EvaEditor.program.ProgramAnalyzer.Status
 import it.evadid.vm.code.errors.{ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.conversion.{ConversionChange, ProgrammingStateConverter, TargetConversion}
-import it.evadid.vm.conversion.layer.{PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineStepId, StructureDefinition, StructurePath,
-  StructureType}
+import it.evadid.vm.conversion.layer.{
+  PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineStepId, StructureDefinition, StructurePath,
+  StructureType
+}
 import it.evadid.vm.conversion.layer.{PipelineLocation, SourceSpan}
 import munit.FunSuite
 import it.evadid.homepage.webElements.editor.code.EvaEditor
@@ -34,6 +36,7 @@ class EvaConversionTextsSpec extends FunSuite {
   test("a language tab is disabled while its conversion is analysed and when it is blocked, warned with its changes") {
     def change(message: String, path: Option[StructurePath]) = ConversionChange(PipelineLayer.Normalized, PipelineStepId("spec"),
       PipelineDiagnosticKind.Message, LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> message, German -> s"$message (de)")), path)
+
     val draw = StructurePath(Vector(StructureDefinition(StructureType.Class, "Main"), StructureDefinition(StructureType.Function, "draw", Some(Vector("int")))))
     assertEquals(german.availability(Status.Pending, German), Availability.Pending("Wird geprüft …"))
     assertEquals(german.availability(Status.Ready(TargetConversion.Lossless), German), Availability.Available)

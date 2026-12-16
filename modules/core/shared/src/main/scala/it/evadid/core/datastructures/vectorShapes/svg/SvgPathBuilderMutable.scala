@@ -86,8 +86,8 @@ case class SvgPathBuilderMutable[T: Fractional](override val absStartPoint: Poin
 
   /** C: absolute cubic Bézier */
   def cubicBezierToAbs(controlPointStart: Point[T],
-                       controlPointEnd: Point[T],
-                       endPoint: Point[T]): this.type = {
+      controlPointEnd: Point[T],
+      endPoint: Point[T]): this.type = {
     controlLines += ControlLine[T](cornerPoints.last, controlPointStart)
     cornerPoints += endPoint
     controlLines += ControlLine[T](cornerPoints.last, controlPointEnd)
@@ -96,8 +96,8 @@ case class SvgPathBuilderMutable[T: Fractional](override val absStartPoint: Poin
   }
 
   def cubicBezierToRel(controlDimensionStart: Dimension[T],
-                       controlDimensionEnd: Dimension[T],
-                       endPointDimension: Dimension[T]): this.type = {
+      controlDimensionEnd: Dimension[T],
+      endPointDimension: Dimension[T]): this.type = {
     cubicBezierToAbs(
       current.withDimension(controlDimensionStart).endPoint,
       current.withDimension(controlDimensionEnd).endPoint,
@@ -119,11 +119,11 @@ case class SvgPathBuilderMutable[T: Fractional](override val absStartPoint: Poin
   // arcs
 
   def arcToAbs(radiusX: T,
-               radiusY: T,
-               xAxisRotationDeg: T,
-               largeArc: Boolean,
-               sweep: Boolean,
-               endPoint: Point[T]): this.type = {
+      radiusY: T,
+      xAxisRotationDeg: T,
+      largeArc: Boolean,
+      sweep: Boolean,
+      endPoint: Point[T]): this.type = {
     cornerPoints += endPoint
     append(
       s" A ${num(N.toDouble(radiusX))},${num(N.toDouble(radiusY))} ${num(N.toDouble(xAxisRotationDeg))} ${flag(largeArc)},${flag(sweep)} ${pointStr(endPoint)}"
@@ -131,11 +131,11 @@ case class SvgPathBuilderMutable[T: Fractional](override val absStartPoint: Poin
   }
 
   def arcToRel(radiusX: T,
-               radiusY: T,
-               xAxisRotationDeg: T,
-               largeArc: Boolean,
-               sweep: Boolean,
-               dimension: Dimension[T]): this.type = {
+      radiusY: T,
+      xAxisRotationDeg: T,
+      largeArc: Boolean,
+      sweep: Boolean,
+      dimension: Dimension[T]): this.type = {
     val endPoint = calcNextPoint(dimension)
     arcToAbs(radiusX, radiusY, xAxisRotationDeg, largeArc, sweep, endPoint)
   }

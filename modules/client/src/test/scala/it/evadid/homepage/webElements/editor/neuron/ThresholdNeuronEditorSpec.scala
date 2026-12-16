@@ -14,7 +14,9 @@ class ThresholdNeuronEditorSpec extends UiDomSuite {
     NeuronExample(LanguageMapContentId("neuron/one"), Seq(1, 0), false),
     NeuronExample(LanguageMapContentId("neuron/both"), Seq(1, 1), true))
   private val initial = NeuronParameters(Seq(1, 1), 1)
+
   private def rows(root: dom.Element) = all(root, "tbody tr").map(row => all(row, "td").map(_.textContent))
+
   private def inputs(root: dom.Element) = all(root, "input[type=number]")
 
   test("weights and threshold drive the weighted sums, outputs and comparisons for every example") {

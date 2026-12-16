@@ -8,6 +8,7 @@ class GraphPackageSpec extends FunSuite {
   private class GraphImpl(ns: List[String] = Nil, es: List[Edge[String, Int]] = Nil)
     extends ImmutableGraphListImpl[String, Int, Edge[String, Int]](ns, es) {
     override def createEdge(start: String, dest: String, info: Int): Edge[String, Int] = Edge(start, dest, info)
+
     override protected def createInstance(nodes: Seq[String], edges: Seq[Edge[String, Int]]): this.type =
       new GraphImpl(nodes.toList, edges.toList).asInstanceOf[this.type]
   }
@@ -56,11 +57,11 @@ class GraphPackageSpec extends FunSuite {
 
   test("ObservableGraph replaces directed edges and removes edges when an endpoint is removed") {
     val graph = new ObservableGraph[String, Int]
-    graph.+=> ("a", "b", 1)
-    graph.+=> ("a", "b", 2)
+    graph.+=>("a", "b", 1)
+    graph.+=>("a", "b", 2)
     assertEquals(graph.nodes.toList, List("a", "b"))
     assertEquals(graph.edges.toList, List(Edge("a", "b", 2)))
-    graph.+=> ("c", "a", 3)
+    graph.+=>("c", "a", 3)
     assertEquals(graph.getEdgesTo("a"), Seq(Edge("c", "a", 3)))
     graph.replaceNode("a", "new")
     assertEquals(graph.edges.toList.toSet, Set(Edge("new", "b", 2), Edge("c", "new", 3)))
@@ -73,11 +74,11 @@ class GraphPackageSpec extends FunSuite {
     val graph = new ObservableGraph[String, Int]
     graph.+=(Edge("a", "b", 4))
     assertEquals(graph.getReverseEdges(Edge("a", "b", 4)), Seq(Edge("b", "a", 4)))
-    graph.-=> ("a", "b")
+    graph.-=>("a", "b")
     assertEquals(graph.edges.toList, List(Edge("b", "a", 4)))
     graph.-=("a", "b")
     assertEquals(graph.edges.toList, Nil)
-    graph.+=> ("a", "a", 1)
+    graph.+=>("a", "a", 1)
     graph.replaceNode("a", "self")
     assertEquals(graph.getEdges("self", "self"), List(Edge("self", "self", 1)))
     assert(!graph.nodes.contains("a"))
@@ -87,8 +88,12 @@ class GraphPackageSpec extends FunSuite {
   }
 
   test("PositionableEdge computes the midpoint and endpoint distance") {
-    val a = new Positionable { val pos = Position(0, 0) }
-    val b = new Positionable { val pos = Position(6, 8) }
+    val a = new Positionable {
+      val pos = Position(0, 0)
+    }
+    val b = new Positionable {
+      val pos = Position(6, 8)
+    }
     val edge = new PositionableEdge(a, b, "label")
     assertEquals(edge.pos, Position(3, 4))
     assertEqualsDouble(edge.pxDist, 10.0, 1e-10)

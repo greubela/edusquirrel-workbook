@@ -89,6 +89,7 @@ object ProgrammingExercise {
 
   val factory: WorkbookElementFactory[ProgrammingExercise] = new WorkbookElementFactory.SimpleWorkbookElementFactory[ProgrammingExercise] {
     override protected val constructorFieldOrder = List("elementId", "initProgram", "editorConfig", "graders", "instructionText", "dataView", "providedProject", "previews")
+
     override def finishSerialization(base: WorkbookElementSerializable, element: ProgrammingExercise): WorkbookElementSerializable =
       base.withElementAddedAs("initProgram", element.initProgram)
         .withElementAddedAs("editorConfig", element.editorConfig)
@@ -97,6 +98,7 @@ object ProgrammingExercise {
         .withElementAddedAs("dataView", element.dataView)
         .withElementAddedAs("providedProject", element.providedProject)
         .withElementAddedAs("previews", element.previews)
+
     override def finishDeserialization(element: WorkbookElementSerializable): ProgrammingExercise =
       ProgrammingExercise(element.elementId,
         element.getElementAs[ProgrammingState]("initProgram"),

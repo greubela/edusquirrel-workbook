@@ -5,7 +5,6 @@ import org.scalajs.dom.CanvasRenderingContext2D
 import org.scalajs.dom.html.Canvas
 
 
-
 /** Observes renderer output without modifying it. */
 private[SnapEditor] object CanvasVisibility:
 
@@ -26,6 +25,7 @@ private[SnapEditor] object CanvasVisibility:
   private def uniqueColorCount(canvas: Canvas, stopAfter: Int): Int =
     val context = canvas.getContext("2d").asInstanceOf[CanvasRenderingContext2D]
     val pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+
     def color(index: Int): Int =
       (pixels(index).toInt << 24) | (pixels(index + 1).toInt << 16) | (pixels(index + 2).toInt << 8) | pixels(index + 3).toInt
     // Distinct colors seen so far, stopping once `stopAfter` are known.

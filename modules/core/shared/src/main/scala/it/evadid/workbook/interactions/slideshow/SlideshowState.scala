@@ -13,13 +13,13 @@ import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import java.time.Instant
 
 /**
- * Stores the interaction history for a slideshow without owning any UI rendering details.
- * Transition recording lives here so renderers only decide when navigation happened while the model decides how that navigation is represented.
- */
+  * Stores the interaction history for a slideshow without owning any UI rendering details.
+  * Transition recording lives here so renderers only decide when navigation happened while the model decides how that navigation is represented.
+  */
 case class SlideshowState(
-                           allPanels: Seq[WorkbookElementReference],
-                           events: Set[SlideshowProceededEvent]
-                         ) derives ReadWriter {
+    allPanels: Seq[WorkbookElementReference],
+    events: Set[SlideshowProceededEvent]
+) derives ReadWriter {
 
   lazy val seenPanels: Set[WorkbookElementReference] = events.flatMap(state => List(state.newPanel, state.oldPanel)).toSet
 
@@ -28,9 +28,9 @@ case class SlideshowState(
   private lazy val eventsSorted: Seq[SlideshowProceededEvent] = events.toList.sortBy(_.proceededAt)
 
   /**
-   * Records that the user moved from one panel index to another and returns the updated slideshow state.
-   * Both indices are resolved against `allPanels`, keeping event creation tied to the model's panel list rather than to a specific renderer.
-   */
+    * Records that the user moved from one panel index to another and returns the updated slideshow state.
+    * Both indices are resolved against `allPanels`, keeping event creation tied to the model's panel list rather than to a specific renderer.
+    */
   def recordTransitionByIndex(oldPanelIndex: Int, newPanelIndex: Int, proceededAt: Instant = Instant.now()): SlideshowState = {
     val event = SlideshowProceededEvent(allPanels(oldPanelIndex), allPanels(newPanelIndex), proceededAt)
     copy(events = events + event)

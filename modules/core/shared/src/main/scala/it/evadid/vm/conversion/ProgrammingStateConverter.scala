@@ -7,8 +7,10 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.conversion.layer.{LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
-  PipelineStepInfo, SourceSpan, StructurePath}
+import it.evadid.vm.conversion.layer.{
+  LayerPatterns, Pipeline, PipelineDiagnostic, PipelineDiagnosticKind, PipelineLayer, PipelineMessage, PipelineResult,
+  PipelineStepInfo, SourceSpan, StructurePath
+}
 import it.evadid.vm.conversion.printing.EntryFunction
 import it.evadid.vm.conversion.snapcode.{SnapFrontend, SnapWriter, SyntaxFailure}
 import it.evadid.vm.conversion.project.*
@@ -16,8 +18,10 @@ import it.evadid.vm.conversion.views.ExternalUmlClasses
 import it.evadid.vm.conversion.writing.{ProjectLayout, WritingPattern}
 import it.evadid.vm.conversion.snapcode.SourceParsing
 import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
-  SnapStateMetaInformation}
+import it.evadid.workbook.interactions.programming.state.{
+  ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
+  SnapStateMetaInformation
+}
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.workbook.interactions.programming.state.{ConvertibleToProgrammingState, ProgrammingState}
@@ -38,6 +42,7 @@ object ProgrammingStateConverter {
     RawProgram.single(text, kind, dependencies)
 
   /** `raw` as the bytes of `format`, an archive's entries modified at `modified`.
+    *
     * @throws ProjectError when `format` cannot store `raw`
     */
   def writeProject(raw: RawProgram, format: ProgrammingProjectFormat, modified: Instant = ProjectCodec.fixedTime): Array[Byte] =
@@ -74,12 +79,14 @@ object ProgrammingStateConverter {
     * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
     */
   def readState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty)
-      : PipelineResult[ProgrammingState] = language match {
+  : PipelineResult[ProgrammingState] = language match {
     case AppLanguage.Java | AppLanguage.Python =>
       val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language)
-        else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
+      else if language == AppLanguage.Python then pythoncode.PythonEmptyBodies.filled(typed).trim else typed.trim
+
       def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateTextBased.single(language, program,
         dependencies ++ libraries)
+
       val read = ProgrammingStateTextBased.single(language, text, dependencies)
       Pipeline.continue(parse(read)) {
         case ParsedProgram.Java(parsed) =>
@@ -158,7 +165,7 @@ object ProgrammingStateConverter {
     * tokens and comments and reads as the same program. Fails where the code there cannot be read.
     */
   def formatted(module: ProgrammingStateTextBased.SingleModule, at: StructurePath = StructurePath.program)
-      : PipelineResult[ProgrammingStateTextBased.SingleModule] =
+  : PipelineResult[ProgrammingStateTextBased.SingleModule] =
     Pipelines.textReading(module.associatedLanguage).fold[PipelineResult[ProgrammingStateTextBased.SingleModule]](
       PipelineResult.Failed(stateInfo, PipelineDiagnostic(PipelineMessage(s"${module.associatedLanguage} source cannot be formatted.",
         s"${module.associatedLanguage}-Quelltext lässt sich nicht formatieren."))))(
@@ -194,7 +201,7 @@ object ProgrammingStateConverter {
     val definitions = ConversionAnalysis.definitionsOf(text)
     val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
-        .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
+      .filter(_.kind.isInstanceOf[PipelineDiagnosticKind.AppliedPattern])),
       targets.distinct.map(language => language -> ConversionAnalysis.target(convertToLanguage(state, language), definitions)).toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)))
   }
@@ -211,6 +218,7 @@ object ProgrammingStateConverter {
 
   /** One statement or value written in `language` (Java or Python), e.g. a block's or a flowchart node's label;
     * `withoutUnparsable` leaves unparsable source out.
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for a language without fragments
     */
   def fragment(expression: BeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English,
@@ -226,13 +234,13 @@ object ProgrammingStateConverter {
     * ([[writingPatterns]]); a language without text modules fails.
     */
   def writtenModule(program: ProgrammingStateBeExpression, language: ProgrammingLanguage, humanLanguage: HumanLanguage = English)
-      : PipelineResult[String] = WritingSteps.module(language, humanLanguage)(program)
+  : PipelineResult[String] = WritingSteps.module(language, humanLanguage)(program)
 
   /** `program` as a Snap document with the meta information its structure implies, names spelled in `humanLanguage`:
     * the Snap writer's document step ([[SnapWriter.document]]).
     */
   def toSnapDocument(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage = English)
-      : PipelineResult[(SnapScalaModel.Document, SnapStateMetaInformation)] =
+  : PipelineResult[(SnapScalaModel.Document, SnapStateMetaInformation)] =
     SnapWriter.document(humanLanguage)(program)
 
   /** A Snap document with its meta information read to the shared tree, bound to the meta information's dependencies
@@ -246,6 +254,7 @@ object ProgrammingStateConverter {
     SourceParsing.snap(xml).syntax
 
   /** A Java or Python text as written, as editors read it: declarations, unreadable parts, balance; kept per text.
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for another language
     */
   def source(text: String, language: ProgrammingLanguage): SourceView = Pipelines.textReading(language)

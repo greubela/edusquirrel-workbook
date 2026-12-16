@@ -85,7 +85,9 @@ class JsRemoteExecutionClientSpec extends FunSuite {
   test("while the page is hidden, requests survive its closing where the browser allows: plain and kept alive") {
     val small = ujson.write(ujson.Obj("history" -> ("x" * 5000)))
     val large = ujson.write(ujson.Obj("history" -> ("x" * 70000)))
+
     def keptAlive(init: dom.RequestInit): Boolean = init.asInstanceOf[js.Dynamic].keepalive.asInstanceOf[Boolean]
+
     // Node has no document: one of a hidden page stands in while the requests are sent.
     val global = js.Dynamic.global.globalThis
     global.document = js.Dynamic.literal(visibilityState = "hidden")
@@ -192,7 +194,9 @@ class JsRemoteExecutionClientSpec extends FunSuite {
   test("a failing browser compressor names the command instead of sending a corrupt request") {
     val sent = js.Array[String]()
     withCompressionStream(js.constructorOf[RejectingCompressionStream]) {
-      withFetch((url: String, _: dom.RequestInit) => { sent.push(url); js.Promise.resolve[dom.Response](new dom.Response("{}")) }) {
+      withFetch((url: String, _: dom.RequestInit) => {
+        sent.push(url); js.Promise.resolve[dom.Response](new dom.Response("{}"))
+      }) {
         send("save-history", "x" * 4096)
       }.failed.map { error =>
         assertEquals(error.getMessage, "Could not encode backend request for command save-history; browser request compression failed.")
@@ -225,10 +229,13 @@ class JsRemoteExecutionClientSpec extends FunSuite {
     import java.time.Instant
     def signed(expiresAt: Instant) = Some(SignedToken(UserTokenInfo(User.createNewUser("Ada", "ada@school.example"),
       Instant.now().minus(Duration.ofDays(1)), expiresAt), "signature"))
+
     val requests = ListBuffer.empty[String]
+
     def execute(token: Option[SignedToken], name: String) =
       JsRemoteExecutionClient("localhost", 443, token).executeResponse(BasicLogger(), ExecutionCommand(name, ujson.Obj()))
         .transform(result => Success(result.failed.toOption.map(_.getMessage)))
+
     val store = SQLCommands.bulkStoreToDbCommand.name
     withFetch((_: String, init: dom.RequestInit) => {
       requests += init.body.asInstanceOf[String]

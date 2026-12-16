@@ -5,6 +5,7 @@ private[qr] object QrCodeEncoder {
   private def blockGroups(version: Int, ecc: QrErrorCorrection): Vector[(Int, Int, Int)] =
     QrCodeTables.blocks((version - 1) * 4 + ecc.ordinal).grouped(3)
       .map(g => (g(0), g(1), g(2))).toVector
+
   def dataCapacity(version: Int, ecc: QrErrorCorrection): Int =
     blockGroups(version, ecc).map((count, _, data) => count * data).sum
 
@@ -45,6 +46,7 @@ private[qr] object QrCodeEncoder {
 
   private[qr] def codewords(content: Array[Byte], config: QrCodeConfig): Vector[Int] = {
     def bits(value: Int, count: Int): Vector[Boolean] = (count - 1 to 0 by -1).map(i => (value >>> i & 1) != 0).toVector
+
     val segment = (if config.utf8 then bits(7, 4) ++ bits(26, 8) else Vector.empty) ++ bits(4, 4) ++
       bits(content.length, if config.version < 10 then 8 else 16) ++ content.toVector.flatMap(b => bits(b & 255, 8))
     val capacity = dataCapacity(config.version, config.errorCorrection)
@@ -78,11 +80,16 @@ private[qr] object QrCodeEncoder {
     val function = Array.fill(size, size)(false)
     val regions = Array.fill(size, size)(QrCodeRegion.Remainder)
     var activeRegion = QrCodeRegion.Timing
+
     def set(x: Int, y: Int, value: Boolean): Unit = {
-      if x >= 0 && y >= 0 && x < size && y < size then { modules(y)(x) = value; function(y)(x) = true; regions(y)(x) = activeRegion }
+      if x >= 0 && y >= 0 && x < size && y < size then {
+        modules(y)(x) = value; function(y)(x) = true; regions(y)(x) = activeRegion
+      }
     }
     // Timing first; finder and alignment patterns override their intersections.
-    for i <- 0 until size do { set(6, i, i % 2 == 0); set(i, 6, i % 2 == 0) }
+    for i <- 0 until size do {
+      set(6, i, i % 2 == 0); set(i, 6, i % 2 == 0)
+    }
     for (cx, cy) <- Vector((3, 3), (size - 4, 3), (3, size - 4)); dy <- -4 to 4; dx <- -4 to 4 do {
       val distance = math.max(math.abs(dx), math.abs(dy))
       activeRegion = if distance == 4 then QrCodeRegion.Separator else QrCodeRegion.Finder
@@ -95,17 +102,21 @@ private[qr] object QrCodeEncoder {
     }
     activeRegion = QrCodeRegion.Alignment
     for i <- centers.indices; j <- centers.indices
-      if !((i == 0 && j == 0) || (i == 0 && j == centers.size - 1) || (i == centers.size - 1 && j == 0))
-      dy <- -2 to 2; dx <- -2 to 2 do
+        if !((i == 0 && j == 0) || (i == 0 && j == centers.size - 1) || (i == centers.size - 1 && j == 0))
+        dy <- -2 to 2; dx <- -2 to 2 do
       set(centers(i) + dx, centers(j) + dy, math.max(math.abs(dx), math.abs(dy)) != 1)
 
     activeRegion = QrCodeRegion.Format
     val formatData = config.errorCorrection.formatBits * 8 + config.mask
     val formatRemainder = (0 until 10).foldLeft(formatData)((r, _) => (r << 1) ^ (if (r >>> 9) != 0 then 0x537 else 0))
     val format = ((formatData << 10) | formatRemainder) ^ 0x5412
+
     def formatBit(i: Int): Boolean = (format >>> i & 1) != 0
+
     for i <- 0 until 6 do set(8, i, formatBit(i))
-    set(8, 7, formatBit(6)); set(8, 8, formatBit(7)); set(7, 8, formatBit(8))
+    set(8, 7, formatBit(6));
+    set(8, 8, formatBit(7));
+    set(7, 8, formatBit(8))
     for i <- 9 until 15 do set(14 - i, 8, formatBit(i))
     for i <- 0 until 8 do set(size - 1 - i, 8, formatBit(i))
     for i <- 8 until 15 do set(8, size - 15 + i, formatBit(i))
@@ -141,9 +152,9 @@ private[qr] object QrCodeEncoder {
       val bit = bitIndex < data.size * 8 && ((data(bitIndex / 8) >>> (7 - bitIndex % 8)) & 1) != 0
       modules(y)(x) = bit ^ maskBit(config.mask, x, y)
       regions(y)(x) = if bitIndex >= data.size * 8 then QrCodeRegion.Remainder
-        else if bitIndex / 8 >= dataOffsets.size then QrCodeRegion.ErrorCorrection
-        else if dataOffsets(bitIndex / 8) * 8 + bitIndex % 8 < headerBits then QrCodeRegion.Encoding
-        else QrCodeRegion.Data
+      else if bitIndex / 8 >= dataOffsets.size then QrCodeRegion.ErrorCorrection
+      else if dataOffsets(bitIndex / 8) * 8 + bitIndex % 8 < headerBits then QrCodeRegion.Encoding
+      else QrCodeRegion.Data
     }
     QrCodeSymbol(modules.map(_.toVector).toVector, regions.map(_.toVector).toVector)
   }

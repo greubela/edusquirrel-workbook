@@ -3,7 +3,7 @@ package it.evadid.core.datastructures.geometry
 import upickle.default.*
 
 /** Represents a line segment from a start point to an end point.
- */
+  */
 case class Line[T: Fractional](start: Point[T], end: Point[T])
 
 object Line {

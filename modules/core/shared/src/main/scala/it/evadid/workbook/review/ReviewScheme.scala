@@ -27,7 +27,7 @@ final case class ReviewRegrade[F <: InteractionFormat](format: F, select: Workbo
   * shows an answer whose history could not be read ([[ReviewedSubmission.automatic]]).
   */
 final case class ReviewCriterion(id: String, label: LanguageMapContentId, points: Int, shows: Seq[String],
-                                 decide: ReviewFacts => Option[Boolean])
+    decide: ReviewFacts => Option[Boolean])
 
 /** A further column: a value read from a submission, `None` where it holds none. */
 final case class ReviewDetail(label: LanguageMapContentId, value: Submission => Option[ReviewValue])
@@ -40,10 +40,13 @@ enum ReviewValue {
 /** What criteria decide from: a submission and the summaries of its answers graded again ([[ReviewScheme.regrade]]). */
 final case class ReviewFacts(submission: Submission, regraded: Map[String, GradingSummary]) {
   def interactions(ids: Seq[String]): Seq[InteractionReview[?]] = ids.flatMap(submission.interaction)
+
   /** How many of `ids` are finished ([[InteractionReview.finished]]). */
   def finished(ids: Seq[String]): Int = interactions(ids).count(_.finished)
+
   /** The failed checks of `ids` together ([[InteractionReview.failedChecks]]). */
   def failedChecks(ids: Seq[String]): Int = interactions(ids).map(_.failedChecks).sum
+
   /** Whether the graders `select` picks passed when `id` was graded again; `None` if it was not, none ran, or one could
     * not judge it (an error, such as a run past its time limit), which leaves the decision to the reviewer.
     */
@@ -60,9 +63,12 @@ final case class ReviewFacts(submission: Submission, regraded: Map[String, Gradi
   */
 final case class ReviewDecisions(marks: Map[(String, String), Boolean], notes: Map[String, String]) {
   def mark(submission: String, criterion: String): Option[Boolean] = marks.get(submission -> criterion)
+
   def marked(submission: String, criterion: String, met: Option[Boolean]): ReviewDecisions =
     copy(marks = met.fold(marks - (submission -> criterion))(value => marks.updated(submission -> criterion, value)))
+
   def note(submission: String): String = notes.getOrElse(submission, "")
+
   def noted(submission: String, text: String): ReviewDecisions =
     copy(notes = if text.trim.isEmpty then notes - submission else notes.updated(submission, text))
 }
@@ -76,20 +82,27 @@ object ReviewDecisions {
   */
 final case class ReviewedSubmission(facts: ReviewFacts, scheme: ReviewScheme) {
   def submission: Submission = facts.submission
+
   def key: String = submission.fileName
+
   /** With `summary` as the answer of the interaction `id` graded again. */
   def regraded(id: String, summary: GradingSummary): ReviewedSubmission =
     copy(facts = facts.copy(regraded = facts.regraded.updated(id, summary)))
+
   /** What the scheme decides alone: nothing where a shown answer's history could not be read, as its facts are not
     * the learner's.
     */
   lazy val automatic: Map[String, Option[Boolean]] = scheme.criteria.map(criterion => criterion.id ->
     Option.when(facts.interactions(criterion.shows).forall(_.history.isSuccess))(criterion.decide(facts)).flatten).toMap
+
   def met(criterion: ReviewCriterion, decisions: ReviewDecisions): Option[Boolean] =
     decisions.mark(key, criterion.id).orElse(automatic(criterion.id))
+
   def points(criterion: ReviewCriterion, decisions: ReviewDecisions): Option[Int] =
     met(criterion, decisions).map(if _ then criterion.points else 0)
+
   def total(decisions: ReviewDecisions): Int = scheme.criteria.flatMap(points(_, decisions)).sum
+
   /** The criteria neither the scheme nor the reviewer decided. */
   def open(decisions: ReviewDecisions): Seq[ReviewCriterion] = scheme.criteria.filter(met(_, decisions).isEmpty)
 }

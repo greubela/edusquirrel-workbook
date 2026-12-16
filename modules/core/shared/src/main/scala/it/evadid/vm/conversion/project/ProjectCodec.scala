@@ -22,18 +22,24 @@ private[conversion] object ProjectCodec {
 
   private case class Envelope(schema: String, version: Int, kind: SourceKind, text: String,
       dependencies: Vector[BeDependency]) derives ReadWriter
+
   private case class ManifestModule(path: String, format: ModuleFormat) derives ReadWriter
+
   private case class Manifest(schema: String, version: Int, modules: Vector[ManifestModule],
       dependencies: Vector[BeDependency]) derives ReadWriter
 
   private def check(condition: Boolean, reason: String): Unit = if !condition then throw ProjectError(reason)
+
   private def description(error: Throwable): String = Option(error.getMessage).getOrElse(error.getClass.getSimpleName).take(200)
+
   private def archivePaths(ids: Vector[String]): Unit = {
     val paths = ids.toSet
     val conflict = ids.find(path => path.indices.exists(index => path(index) == '/' && paths(path.take(index))))
     check(conflict.isEmpty, s"A project file is also used as a directory: ${conflict.getOrElse("")}")
   }
+
   private def dependencies(values: Set[BeDependency]): Vector[BeDependency] = values.toVector.sortBy(value => JsonText.write(value))
+
   private def bounded(bytes: Array[Byte]): Array[Byte] = {
     check(bytes.length <= ZipArchive.Limits.Projects.maxFileBytes, "A project file exceeds 16 MiB.")
     bytes
@@ -45,11 +51,13 @@ private[conversion] object ProjectCodec {
       check(bytes.length <= ZipArchive.Limits.Projects.maxArchiveBytes, "The project exceeds 64 MiB.")
       bytes.clone()
     }
-    Future.fromTry(input).flatMap { copied => format match {
-      case ProgrammingProjectFormat.SingleFile(module) => Future(readSingle(copied, module))
-      case ProgrammingProjectFormat.Archive(_) => archiveFiles(copied).map(readArchive)
-      case ProgrammingProjectFormat.BlueJ(_) => archiveFiles(copied).map(readBlueJ)
-    }}.map[Either[ProjectError, RawProgram]](Right(_)).recover {
+    Future.fromTry(input).flatMap { copied =>
+      format match {
+        case ProgrammingProjectFormat.SingleFile(module) => Future(readSingle(copied, module))
+        case ProgrammingProjectFormat.Archive(_) => archiveFiles(copied).map(readArchive)
+        case ProgrammingProjectFormat.BlueJ(_) => archiveFiles(copied).map(readBlueJ)
+      }
+    }.map[Either[ProjectError, RawProgram]](Right(_)).recover {
       case failure: ProjectError => Left(failure)
       case NonFatal(error) => Left(ProjectError(s"Cannot read project: ${description(error)}",
         underlying = Some(error)))

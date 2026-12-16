@@ -89,6 +89,7 @@ object GdpDeployedData {
     */
   final case class DeployedAnswer(source: ConvertibleToProgrammingState.LegacySource, availableDependencies: Set[BeDependency],
       hash: String) extends ConvertibleToProgrammingState.LegacyProgrammingState
+
   object DeployedAnswer {
     private enum SavedSource derives ReadWriter {
       @upickle.implicits.key("Text")
@@ -96,7 +97,9 @@ object GdpDeployedData {
       @upickle.implicits.key("Tree")
       case Tree(expression: BeExpression)
     }
+
     private final case class Saved(source: SavedSource, dependencies: Set[BeDependency], hash: String) derives ReadWriter
+
     given ReadWriter[DeployedAnswer] = readwriter[Saved].bimap(
       answer => Saved(answer.source match {
         case ConvertibleToProgrammingState.LegacySource.Text(text, language) => SavedSource.Text(text, language)
@@ -212,16 +215,21 @@ object GdpDeployedData {
       case Expression(value) => value.usesDependencies
     }
   }
+
   private sealed trait Saved
+
   private object Saved {
     // Saved without a type tag, unlike the other states. Classes are kept in their saved order, the order the deployed
     // version joined them in.
     final case class Snap(model: SnapScalaModel.Document, usesDependencies: Set[BeDependency]) derives ReadWriter
+
     @upickle.implicits.key("ProgrammingStateJavaStructured")
     final case class Java(definedClasses: Seq[(ujson.Value, String)], usesDependencies: Set[BeDependency]) extends Saved derives ReadWriter
+
     @upickle.implicits.key("ProgrammingStatePythonStructured")
     final case class Python(definedClasses: Seq[(ujson.Value, String)], mainScript: String, usesDependencies: Set[BeDependency])
-        extends Saved derives ReadWriter
+      extends Saved derives ReadWriter
+
     @upickle.implicits.key("ProgrammingStateBeExpression")
     final case class Expression(expression: BeExpression, usesDependencies: Set[BeDependency]) extends Saved derives ReadWriter
   }
@@ -271,14 +279,17 @@ object GdpDeployedData {
     private val spellings: Seq[(BeDataType, String)] =
       Seq(BeDataType.Int -> "int", BeDataType.Numeric -> "float", BeDataType.Boolean -> "bool", BeDataType.String -> "str")
     private val ListSpelling = "list\\[(.+)\\]".r
+
     private def dataType(spelling: String): Option[BeDataType] = spelling.trim match {
       case ListSpelling(item) => dataType(item).map(BeDataType.ListType(_))
       case name => spellings.collectFirst { case (dataType, `name`) => dataType }
     }
+
     private val identifier = "[A-Za-z_][A-Za-z0-9_]*"
     private val typeSpelling = "[A-Za-z_][A-Za-z0-9_\\[\\]]*"
     private val Signature = s"\\s*def\\s+$identifier\\s*\\((.*)\\)\\s*(?:->\\s*($typeSpelling)\\s*)?:\\s*".r
     private val Typed = s"\\s*($identifier)\\s*:\\s*($typeSpelling)\\s*".r
+
     private def typed(entries: Seq[String]): Seq[(String, BeDataType)] =
       entries.collect { case Typed(name, spelled) => dataType(spelled).map(name -> _) }.flatten
 

@@ -14,11 +14,11 @@ import it.evadid.workbook.interactions.programming.state.GdpDeployedData
 
 /** A learner's saved session: identity, public configuration, workbook definition and format-coded histories. */
 case class SessionData(
-                        timestampStorage: Instant,
-                        knownUsageData: Map[SyncContext, InteractionHistoryJson],
-                        userInfo: User,
-                        userConfig: Option[UserConfig],
-                        workbookInfo: AllWorkbookInfo) derives ReadWriter {
+    timestampStorage: Instant,
+    knownUsageData: Map[SyncContext, InteractionHistoryJson],
+    userInfo: User,
+    userConfig: Option[UserConfig],
+    workbookInfo: AllWorkbookInfo) derives ReadWriter {
   /** The workbook to continue: the open one when it is this session's workbook, else the copy stored in the file. */
   def workbookToContinue(open: Option[AllWorkbookInfo]): AllWorkbookInfo =
     open.filter(_.loadedWorkbook.workbookId == workbookInfo.loadedWorkbook.workbookId).getOrElse(workbookInfo)

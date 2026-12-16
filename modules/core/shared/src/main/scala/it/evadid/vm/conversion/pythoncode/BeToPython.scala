@@ -33,7 +33,7 @@ object BeToPython {
     * program's.
     */
   def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false)
-      : (Vector[WrittenPart], String, Map[BeEntityName, Int], Option[String]) = {
+  : (Vector[WrittenPart], String, Map[BeEntityName, Int], Option[String]) = {
     val module = asProgram(program) match {
       case start: BeStartProgram => entryPoint(start)
     }
@@ -45,8 +45,8 @@ object BeToPython {
       case _ => true
     }
     val (classes, lines, placed, _) = statements.foldLeft(
-        (Vector.empty[WrittenPart], Vector.empty[String], Vector.empty[Int], scope)) {
-      case ((classes, lines, before, current), source @ BeExpressionUnsupported.OfClass(name)) =>
+      (Vector.empty[WrittenPart], Vector.empty[String], Vector.empty[Int], scope)) {
+      case ((classes, lines, before, current), source@BeExpressionUnsupported.OfClass(name)) =>
         (classes :+ WrittenPart(PartRole.ClassDefinition(name), name, writer.names.className(name), source.sourceFor(Python)), lines,
           before :+ lines.size, current)
       case ((classes, lines, before, current), owner: BeDefineClass) =>
@@ -118,9 +118,12 @@ object BeToPython {
   private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
     val names: PythonNames = PythonNames(humanLanguage,
       root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet)
+
     import names.*
+
     val initialScope: PythonScope = PythonScope(Set.empty, Set.empty)
     private val values = PythonValues(names, humanLanguage, withoutUnparsable, node)
+
     import values.{typedValue, value}
 
     /** Variables declared or assigned by module-level statements of the program being written. */
@@ -183,7 +186,7 @@ object BeToPython {
         val name = entityName(target.name)
         val written = typedValue(assigned, target.variableType, scope)
         (if written.trim.startsWith("lambda ") || scope.declared(name) then s"$name = $written"
-          else s"$name: ${typeName(target.variableType)} = $written") -> scope.declaring(name)
+        else s"$name: ${typeName(target.variableType)} = $written") -> scope.declaring(name)
       case BeReturn(result) => result.fold("return")(returned =>
         s"return ${scope.returnType.fold(value(returned, scope))(typedValue(returned, _, scope))}") -> scope
       case other => value(other, scope) -> scope
@@ -215,6 +218,7 @@ object BeToPython {
 
     private def ifElse(condition: BeSequence, thenBody: BeSequence, elseBody: BeSequence, scope: PythonScope): (String, PythonScope) = {
       val (thenText, afterThen) = node(thenBody, scope)
+
       // An else branch holding only another if is written as an elif chain.
       def branches(otherwise: BeSequence, current: PythonScope): (String, PythonScope) = otherwise.body match {
         case Seq(BeIfElse(nextCondition, nextThen, nextElse)) =>
@@ -226,6 +230,7 @@ object BeToPython {
           val (text, after) = node(otherwise, current)
           s"\nelse:\n${indented(blockBody(text))}" -> after
       }
+
       val (rest, after) = branches(elseBody, afterThen)
       s"if ${conditionText(condition, scope)}:\n${indented(blockBody(thenText))}$rest" -> after
     }
@@ -280,7 +285,7 @@ object BeToPython {
       val outputType = typeName(function.outputs.map(_.variableType).getOrElse(BeDataType.Unit))
       val defined = memberName(info.displayName, function.visibility)
       val plain = if outputType == typeName(BeDataType.Unit) then s"def $defined$parameterList:"
-        else s"def $defined$parameterList -> $outputType:"
+      else s"def $defined$parameterList -> $outputType:"
       val header = info.funcType match {
         case BeDefineFunction.Constructor => s"def __init__$parameterList:"
         case BeDefineFunction.StaticMethod => "@staticmethod\n" + plain
@@ -311,7 +316,7 @@ object BeToPython {
       val (attributes, _) = statements(plain ++ owner.attributes, inner)
       val methods = owner.methods.map(function(_, inner))
       val body = if attributes.isEmpty && methods.isEmpty then "pass"
-        else (attributes ++ Option.when(attributes.nonEmpty && methods.nonEmpty)("") ++ methods).mkString("\n")
+      else (attributes ++ Option.when(attributes.nonEmpty && methods.nonEmpty)("") ++ methods).mkString("\n")
       val definition = s"class ${className(owner.name)}:\n${indented(body)}"
       val assignments = after.flatMap(attribute => attribute.initValue.map(initial =>
         value(BeAssignMember(BeClassReference(owner.name), attribute.copy(initValue = None), initial), scope)))

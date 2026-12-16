@@ -16,14 +16,18 @@ private[snapcode] object SnapPatterns {
       case primitive: PrimitiveBlock => primitive.copy(inputs = primitive.inputs.map(input))
       case custom: CustomBlockCall => custom.copy(inputs = custom.inputs.map(input))
     })
+
     def input(value: InputValue): InputValue = value match {
       case NestedBlock(nested) => NestedBlock(block(nested))
       case NestedScript(nested) => NestedScript(script(nested))
       case ListLiteral(items) => ListLiteral(items.map(input))
       case other => other
     }
+
     def script(value: Script): Script = value.copy(blocks = value.blocks.map(block))
+
     def definition(value: CustomBlockDefinition): CustomBlockDefinition = value.copy(body = value.body.map(script))
+
     project.copy(scenes = project.scenes.map(scene => scene.copy(customBlocks = scene.customBlocks.map(definition),
       primitiveBlocks = scene.primitiveBlocks.map(definition), stage = scene.stage.copy(blocks = scene.stage.blocks.map(definition),
         scripts = scene.stage.scripts.map(script), sprites = scene.stage.sprites.map(sprite =>
@@ -80,7 +84,7 @@ private[snapcode] object SnapPatterns {
       "doThinkFor" -> ("doThink", "think … for … secs", "think …", "denke … für … Sek.", "denke …"))
 
     override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
-      case primitive @ PrimitiveBlock(Some(selector), _, inputs, _) if untimed.contains(selector) =>
+      case primitive@PrimitiveBlock(Some(selector), _, inputs, _) if untimed.contains(selector) =>
         val (replacement, timed, plain, timedGerman, plainGerman) = untimed(selector)
         Some(primitive.copy(selector = Some(replacement), inputs = inputs.take(1)) -> PipelineMessage(
           s"'$timed' becomes '$plain'; its duration is dropped.", s"'$timedGerman' wird '$plainGerman'; seine Dauer entfällt."))
@@ -105,7 +109,7 @@ private[snapcode] object SnapPatterns {
       "reportVariadicLessThanOrEquals", "reportVariadicGreaterThanOrEquals", "reportVariadicNotEquals")
 
     override protected def replaced(block: BlockLike): Option[(BlockLike, LanguageMap[HumanLanguage])] = block match {
-      case primitive @ PrimitiveBlock(Some(selector), _, Vector(ListLiteral(items)), _) if comparisons(selector) && items.size > 2 =>
+      case primitive@PrimitiveBlock(Some(selector), _, Vector(ListLiteral(items)), _) if comparisons(selector) && items.size > 2 =>
         val pairs = items.sliding(2).toVector.map(pair => NestedBlock(PrimitiveBlock(Some(selector), inputs = Vector(ListLiteral(pair)))))
         Some(primitive.copy(selector = Some("reportVariadicAnd"), inputs = Vector(ListLiteral(pairs))) -> PipelineMessage(
           s"The comparison '$selector' of ${items.size} values becomes an 'and' of the ${items.size - 1} neighbouring pairs.",

@@ -12,13 +12,16 @@ import it.evadid.workbook.interactions.plot.PlotAxis
 /** Partial adaptation of the original grid-automaton PDF. The classic PDF remains available. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
   override val workbookId = "workbookEvacuation"
+
   private def doorPlot(id: String, title: String): CoordinatePlotInteraction = CoordinatePlotInteraction(id,
     LanguageMapContentId(s"digitalWorkbooks/$title"), LanguageMapContentId("digitalWorkbooks/evacuationDoorWidth"),
     LanguageMapContentId("digitalWorkbooks/evacuationDoorTime"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10))
+
   private def relationship(id: String, prompt: String): WorkbookContentChoiceInteraction = contentChoice(id,
     LanguageMapContentId(s"digitalWorkbooks/$prompt"),
     List("Linear", "Quadratic", "Exponential", "Inverse", "Direct", "Other")
       .map(kind => LanguageMapContentId(s"digitalWorkbooks/plotRelationship$kind")))
+
   override def createWorkbook: Workbook = workbook("digitalWorkbooks/evacuationWorkbookTitle", List(
     section("evacuation-introduction", "digitalWorkbooks/evacuationIntroduction", List(
       container("digitalWorkbooks/evacuationIntroduction", List(
@@ -78,6 +81,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
         contentDisplay("digitalWorkbooks/evacuationStumbleTask"), createTextInput("evacuation-stumble-analysis")))))
   ), User.AndreGreubel)
 }
+
 object CreateEvacuationWorkbook {
   // Narrow corridor: deterministic one-person-wide bottleneck, not a reconstruction of the PDF sports hall.
   val corridor = EvacuationFloorPlan(7, 3,

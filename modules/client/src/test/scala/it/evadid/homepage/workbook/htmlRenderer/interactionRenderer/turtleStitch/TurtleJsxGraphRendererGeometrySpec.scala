@@ -13,7 +13,9 @@ import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 
 class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "Event"
+
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
+
   private def point(actual: Point[Double], x: Double, y: Double): Unit =
     assertEqualsDouble(actual.x, x, 1e-7)
     assertEqualsDouble(actual.y, y, 1e-7)
@@ -26,7 +28,9 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
         on = ((event: String, callback: js.Function1[js.Any, Unit]) => events(event) = callback): js.Function2[String, js.Function1[js.Any, Unit], Unit],
         setAttribute = ((next: js.Dynamic) => js.Object.keys(next.asInstanceOf[js.Object]).foreach(key => attrs.updateDynamic(key)(next.selectDynamic(key)))): js.Function1[js.Dynamic, Unit]
       )
+
       def fire(event: String): Unit = events(event)(js.undefined)
+
     val objects = ListBuffer.empty[Obj]
     var bounds = js.Array[Double]()
     var renderer = ""
@@ -36,6 +40,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
     val initialized = ListBuffer.empty[(dom.html.Div, js.Dynamic)]
     val freed = ListBuffer.empty[js.Dynamic]
     val updateCalls = ListBuffer.empty[(String, Int)]
+
     private def board(): js.Dynamic =
       val created = js.Dynamic.literal(
         create = ((kind: String, parents: js.Array[js.Dynamic], attrs: js.Dynamic) => {
@@ -44,12 +49,19 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
           objects += obj
           obj.value
         }): js.Function3[String, js.Array[js.Dynamic], js.Dynamic, js.Dynamic],
-        update = (() => { updateCalls += (("update", objects.size)); () }): js.Function0[Unit]
+        update = (() => {
+          updateCalls += (("update", objects.size)); ()
+        }): js.Function0[Unit]
       )
       if batchUpdates then
-        created.updateDynamic("suspendUpdate")((() => { updateCalls += (("suspend", objects.size)); () }): js.Function0[Unit])
-        created.updateDynamic("unsuspendUpdate")((() => { updateCalls += (("resume", objects.size)); () }): js.Function0[Unit])
+        created.updateDynamic("suspendUpdate")((() => {
+          updateCalls += (("suspend", objects.size)); ()
+        }): js.Function0[Unit])
+        created.updateDynamic("unsuspendUpdate")((() => {
+          updateCalls += (("resume", objects.size)); ()
+        }): js.Function0[Unit])
       created
+
     def withLibrary[A](test: => A): A =
       val previous = js.Dynamic.global.globalThis.selectDynamic("JXG")
       js.Dynamic.global.globalThis.updateDynamic("JXG")(js.Dynamic.literal(JSXGraph = js.Dynamic.literal(
@@ -65,29 +77,40 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       )))
       try test
       finally js.Dynamic.global.globalThis.updateDynamic("JXG")(previous)
+
     private def container(): dom.html.Div = js.Dynamic.literal(id = "test-board", classList = js.Dynamic.literal(
       add = ((value: String) => containerClass = value): js.Function1[String, Unit]
     )).asInstanceOf[dom.html.Div]
+
     def render(program: List[TurtleCommand[Double]], expected: List[LineToRender[Double]] = Nil, graphic: Option[TurtleGraphic] = None): Unit =
       withLibrary {
         graphic match
           case Some(value) => TurtleJsxGraphRenderer.render(container(), program, value)
           case None => TurtleJsxGraphRenderer.render(container(), program, expected)
       }
+
     def renderScene(scene: Scene, label: String): Unit =
-      withLibrary { TurtleJsxGraphRenderer.render(container(), scene, label) }
+      withLibrary {
+        TurtleJsxGraphRenderer.render(container(), scene, label)
+      }
+
     def ofKind(kind: String): List[Obj] = objects.filter(_.kind == kind).toList
+
     def parent(obj: Obj, index: Int): Obj = objects.find(_.value == obj.parents(index)).get
+
     def coords(obj: Obj): Point[Double] = Point(obj.parents(0).asInstanceOf[Double], obj.parents(1).asInstanceOf[Double])
+
     /** A sector curve's vertex, first and last arc points: it starts and ends at the vertex. */
     def sector(curve: Obj): (Point[Double], Point[Double], Point[Double]) =
       val xs = curve.parents(0).asInstanceOf[js.Array[Double]]
       val ys = curve.parents(1).asInstanceOf[js.Array[Double]]
       assertEquals((xs.head, ys.head), (xs.last, ys.last))
       (Point(xs.head, ys.head), Point(xs(1), ys(1)), Point(xs(xs.length - 2), ys(ys.length - 2)))
+
     def radius(curve: Obj): Double =
       val (vertex, first, _) = sector(curve)
       math.hypot(first.x - vertex.x, first.y - vertex.y)
+
     /** The hover label of an angle, if it was created; it shows the degrees while visible. */
     def angleLabel: Option[(String, Boolean)] = ofKind("text").headOption.map(text =>
       (text.parents(2).asInstanceOf[String], js.isUndefined(text.attrs.visible) || text.attrs.visible.asInstanceOf[Boolean]))
@@ -263,6 +286,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       val firstHeading = if effectiveTurn > 0 then after else radians + math.Pi
       val lastHeading = if effectiveTurn > 0 then radians + math.Pi else after
       val cornerDegrees = math.abs(180.0 - math.abs(signed) % 360.0)
+
       def verifyCoordinates(): Unit =
         segments.zip(expected).foreach { (segment, line) =>
           point(graph.coords(graph.parent(segment, 0)), line.start.x, -line.start.y)
@@ -280,6 +304,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
           assert(xy.x >= graph.bounds(0) && xy.x <= graph.bounds(2))
           assert(xy.y <= graph.bounds(1) && xy.y >= graph.bounds(3))
         }
+
       verifyCoordinates()
       assertEquals(graph.angleLabel, None, "angle labels are created on first hover")
       (segments :+ arc).foreach { obj =>
@@ -376,6 +401,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
       val radians = math.toRadians(signed)
       val start = Point(50 - radius, 0.0)
       val end = Point(50 + radius * math.cos(radians), radius * math.sin(radians))
+
       def verifyCoordinates(): Unit =
         val effectiveTurn = ((signed + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
         val (first, last) = if effectiveTurn > 0 then (end, start) else (start, end)
@@ -388,6 +414,7 @@ class TurtleJsxGraphRendererGeometrySpec extends EditorDomSuite:
           point(graph.coords(graph.parent(segment, 1)), line.end.x, -line.end.y)
           assertEquals(segment.attrs.cssClass.asInstanceOf[String].split(" ").contains("turtle-line--jump"), line.jump)
         }
+
       verifyCoordinates()
       (graph.ofKind("segment") :+ arc).foreach { obj =>
         obj.fire("over")

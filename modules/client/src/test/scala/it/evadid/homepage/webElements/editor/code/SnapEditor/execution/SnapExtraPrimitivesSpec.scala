@@ -19,6 +19,7 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     globals.updateDynamic("SpriteMorph")(sprite)
     prototype
   }
+
   override def afterEach(context: AfterEach): Unit = saved.foreach((name, value) => globals.updateDynamic(name)(value))
 
   private def selectors(prototype: js.Dynamic): Set[String] = js.Object.keys(prototype.selectDynamic("blocks").asInstanceOf[js.Object]).toSet

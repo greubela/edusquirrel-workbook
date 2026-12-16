@@ -27,11 +27,12 @@ import scala.util.Try
   * that store ([[LocalIndexedDbEventStore.previousStore]]).
   */
 final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefinition, syncLogger: SyncLogger)
-    extends SyncDestinationHistoryHandler {
+  extends SyncDestinationHistoryHandler {
+
   import LocalIndexedDbEventStore.*
 
   override def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-      (using ExecutionContext): Future[SyncSuccess[EventId]] = {
+    (using ExecutionContext): Future[SyncSuccess[EventId]] = {
     val keys = histories.keySet ++ removed.filter(_._2.nonEmpty).keySet
     if keys.isEmpty then Future.successful(SyncSuccess.emptyNow()) else
       // The events are written before the transaction starts, so that a history that cannot be written fails alone.
@@ -83,7 +84,7 @@ final case class LocalIndexedDbEventStore(definition: LocalIndexedDbSyncDefiniti
     }.fold(Some(_), identity)
 
   override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
-      (using ExecutionContext): Future[HistoryInformation] = {
+    (using ExecutionContext): Future[HistoryInformation] = {
     val keys = request.keys.toSeq
     if keys.isEmpty then Future.successful(HistoryInformation.empty) else
       inTransaction(IDBTransactionMode.readonly, "IndexedDB event read aborted") { (_, store) =>
@@ -190,6 +191,7 @@ object LocalIndexedDbEventStore {
 
   private final case class Row(context: String, eventId: EventId, format: String, event: String) {
     def id: String = context + separator + eventId.value
+
     def toJs: js.Dynamic = js.Dynamic.literal(id = id, context = context, eventId = eventId.value, format = format, event = event)
   }
 

@@ -17,7 +17,9 @@ private[conversion] object PythonModuleText {
       case -1 => script.length
       case end => end
     }).stripSuffix("\r"))
+
     def isImport(line: String) = line.startsWith("import ") || line.startsWith("from ")
+
     val leading = lines.takeWhile(line => line.trim.isEmpty || line.trim.startsWith("#") || isImport(line)).lastIndexWhere(isImport) + 1
     if leading == 0 then 0 else starts.lift(leading).getOrElse(script.length)
   }

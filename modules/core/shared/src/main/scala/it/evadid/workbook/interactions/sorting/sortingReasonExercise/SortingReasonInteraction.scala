@@ -10,11 +10,11 @@ import upickle.default.*
 
 /** Sorts items into fields after the student has given a reason for each. Fields and items hold any matching content. */
 case class SortingReasonInteraction(
-                                     override val elementId: String,
-                                     fields: Seq[WorkbookContent],
-                                     items: Seq[SortingReasonItem],
-                                     openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingReasonEditor("Start")
-                                   ) extends WorkbookInteractionElement[SortingReasonInteractionFormat.type] {
+    override val elementId: String,
+    fields: Seq[WorkbookContent],
+    items: Seq[SortingReasonItem],
+    openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingReasonEditor("Start")
+) extends WorkbookInteractionElement[SortingReasonInteractionFormat.type] {
 
   override val associatedFactory = SortingReasonInteraction.factory
 
@@ -26,16 +26,17 @@ case class SortingReasonInteraction(
 }
 
 case class SortingReasonItem(
-                              content: WorkbookContent,
-                              correctFieldIndex: Int,
-                              wrongFeedback: LanguageMapContentId,
-                              reasonPrompt: LanguageMapContentId
-                            ) derives ReadWriter
+    content: WorkbookContent,
+    correctFieldIndex: Int,
+    wrongFeedback: LanguageMapContentId,
+    reasonPrompt: LanguageMapContentId
+) derives ReadWriter
 
-object SortingReasonInteraction  {
+object SortingReasonInteraction {
 
-   val factory = new SimpleWorkbookElementFactory[SortingReasonInteraction]() {
+  val factory = new SimpleWorkbookElementFactory[SortingReasonInteraction]() {
     override protected val constructorFieldOrder = List("elementId", "fields", "items", "openButtonLabel")
+
     override def finishSerialization(baseElement: WorkbookElementSerializable, e: SortingReasonInteraction): WorkbookElementSerializable = {
       baseElement
         .withElementsAddedAs[WorkbookContent]("fields", e.fields)

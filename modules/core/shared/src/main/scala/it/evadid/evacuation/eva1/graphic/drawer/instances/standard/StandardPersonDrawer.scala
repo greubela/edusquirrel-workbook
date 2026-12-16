@@ -27,7 +27,7 @@ class StandardPersonDrawer(evaCanvas: EvaCanvas[?]) extends StatedPersonDrawer {
 
         val pos = Position.between(edge.start.pos, edge.dest.pos, percentFinished)
         evaCanvas.setFillColor(standardPersonColor(person))
-        evaCanvas.fillCircle(pos.x , pos.y , 6)
+        evaCanvas.fillCircle(pos.x, pos.y, 6)
 
       })
 

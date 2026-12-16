@@ -13,6 +13,6 @@ trait AnimatedSprite extends Sprite {
 
 }
 
-object AnimatedSprite{
+object AnimatedSprite {
 
 }

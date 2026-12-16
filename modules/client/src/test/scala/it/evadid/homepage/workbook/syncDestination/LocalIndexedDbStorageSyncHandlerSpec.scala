@@ -13,7 +13,9 @@ import scala.scalajs.js
   */
 class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val definition = IndexedDbLocation("SpecDb", "store", 1)
+
   private def record(key: String, value: js.Any): js.Any = js.Dynamic.literal(id = key, value = value)
 
   /** Records of other layouts: no value, values that are no strings, no object at all. */
@@ -35,8 +37,10 @@ class LocalIndexedDbStorageSyncHandlerSpec extends EditorDomSuite {
       withMalformed(db)
       db.put(definition.dbName, definition.storeName, "unrequested", record("unrequested", "left"))
       val handler = LocalIndexedDbStorageSyncHandler(definition)
+
       def warnings(logger: BasicLogger): Int =
         logger.getOut().split("Recovered from exception by: Ignored an unreadable IndexedDB record", -1).length - 1
+
       val fullLogger = BasicLogger()
       val keyedLogger = BasicLogger()
       for {

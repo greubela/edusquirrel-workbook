@@ -14,7 +14,7 @@ case class SimplePersonListEncoder(spriteMap: EvaSpriteMap, dim: MatrixDimension
   private def encode(in: Person): Array[Byte] = ByteFixedLengthIntIO.encode(in.pos.cPos.x) ++ ByteFixedLengthIntIO.encode(in.pos.cPos.y) ++ ByteFixedLengthIntIO.encode(in.sprite.id)
 
   override def encode(persons: Set[Person]): Array[Byte] = {
-      persons.foldLeft(new Array[Byte](0))(_ ++ encode(_))
+    persons.foldLeft(new Array[Byte](0))(_ ++ encode(_))
 
   }
 

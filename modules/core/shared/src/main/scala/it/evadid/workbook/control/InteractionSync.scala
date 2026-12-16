@@ -16,8 +16,9 @@ import scala.concurrent.{ExecutionContext, Future}
   * Changed histories are stored when `schedule` runs the store, so changes made together share one write.
   * Phases keep the state they started with; the requests of one connection share its buffered destinations.
   */
-final class InteractionSync private[control] (store: State[InteractionInfo], schedule: (() => Unit) => Unit) {
+final class InteractionSync private[control](store: State[InteractionInfo], schedule: (() => Unit) => Unit) {
   private given ExecutionContext = ExecutionContext.global
+
   private type AnyInteraction = WorkbookInteractionElement[? <: InteractionFormat]
 
   private def info: InteractionInfo = store.now()
@@ -119,7 +120,9 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
     */
   private def batch(state: InteractionInfo, keys: Seq[String], forceFlush: Boolean)(operation: String => Future[Unit]): Future[Unit] = {
     val operations = keys.map(key => SyncPhases.attempt(operation(key)))
-    val flushing = if forceFlush then SyncPhases.attempt { state.connection.flush(); Future.unit } else Future.unit
+    val flushing = if forceFlush then SyncPhases.attempt {
+      state.connection.flush(); Future.unit
+    } else Future.unit
     SyncPhases.settled(operations :+ flushing)
   }
 
@@ -136,8 +139,10 @@ final class InteractionSync private[control] (store: State[InteractionInfo], sch
   private def cacheOf[F <: InteractionFormat](started: InteractionInfo, entry: InteractionEntry[F]): EntryCache[F] = {
     def inSession(current: InteractionInfo): Option[InteractionEntry[F]] =
       Option.when(current.session == started.session)(current.entryOption(entry.interaction)).flatten
+
     val cacheStore = new CacheStore[SyncContext, F, FormattedSyncDestination[F]] {
       def now(): CacheState[SyncContext, F, FormattedSyncDestination[F]] = inSession(info).getOrElse(entry).cache
+
       def update(transition: CacheState[SyncContext, F, FormattedSyncDestination[F]] => CacheState[SyncContext, F, FormattedSyncDestination[F]]): Unit =
         store.update(current => inSession(current).fold(current)(found => current.withEntry(found.copy(cache = transition(found.cache)))))
     }

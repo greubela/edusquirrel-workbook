@@ -9,12 +9,17 @@ import scala.util.{Failure, Success}
 class ObservableValueSpec extends FunSuite {
   private class QueuedContext extends ExecutionContext {
     private val tasks = Queue.empty[Runnable]
+
     def execute(task: Runnable): Unit = tasks.enqueue(task)
+
     def reportFailure(error: Throwable): Unit = throw error
+
     def drain(): Unit = while (tasks.nonEmpty) tasks.dequeue().run()
   }
+
   private val derivationPolicies =
     List(ObserverDerivationLogic.DeriveAllValues -> List(1, 2, 3), ObserverDerivationLogic.DeriveOnlyLastValues -> List(1, 3))
+
   /** The failure an observable currently holds; fails the test when it holds none or a value. */
   private def failureOf(observable: ObservableValue[?]): Throwable = observable.currentValueOrWaitForUpdate.value.get.failed.get
 
@@ -244,7 +249,9 @@ class ObservableValueSpec extends FunSuite {
       val context = new QueuedContext
       val source = ObservableValueImpl(Some(1))
       val seen = ListBuffer.empty[Int]
-      val derived = source.deriveValue((n: Int) => { seen += n; n * 2 }, ExecutionMethod.ExecuteLocalAsync(context), policy)
+      val derived = source.deriveValue((n: Int) => {
+        seen += n; n * 2
+      }, ExecutionMethod.ExecuteLocalAsync(context), policy)
       val pending = derived.currentValueOrWaitForUpdate
       source.onNewValueArrived(Success(2))
       source.onNewValueArrived(Success(3))
@@ -258,7 +265,9 @@ class ObservableValueSpec extends FunSuite {
   test("optional derivation evaluates the initial input once and keeps the last accepted value") {
     val source = ObservableValueImpl(Some(1))
     var calls = 0
-    val derived = source.deriveSome(n => { calls += 1; if (n > 0) Some(n * 2) else None })
+    val derived = source.deriveSome(n => {
+      calls += 1; if (n > 0) Some(n * 2) else None
+    })
     assertEquals(calls, 1)
     source.onNewValueArrived(Success(0))
     assertEquals(derived.now(), Some(2))
@@ -291,7 +300,10 @@ class ObservableValueSpec extends FunSuite {
       val source = ObservableValueImpl(Some(1))
       val seen = ListBuffer.empty[Int]
       val promises = scala.collection.mutable.Map.empty[Int, Promise[Int]]
-      val derived = source.deriveAsync(n => { seen += n; val p = Promise[Int](); promises(n) = p; p.future }, deriveLogic = policy)
+      val derived = source.deriveAsync(n => {
+        seen += n;
+        val p = Promise[Int](); promises(n) = p; p.future
+      }, deriveLogic = policy)
       val pending = derived.currentValueOrWaitForUpdate
       source.onNewValueArrived(Success(2))
       source.onNewValueArrived(Success(3))
@@ -333,7 +345,9 @@ class ObservableValueSpec extends FunSuite {
   test("future derivation invokes its function on the requested execution context") {
     val context = new QueuedContext
     var calls = 0
-    val derived = ConstantValueObservable(2).deriveAsync(n => { calls += 1; Future.successful(n) }, ExecutionMethod.ExecuteLocalAsync(context))
+    val derived = ConstantValueObservable(2).deriveAsync(n => {
+      calls += 1; Future.successful(n)
+    }, ExecutionMethod.ExecuteLocalAsync(context))
     assertEquals(calls, 0)
     context.drain()
     assertEquals(calls, 1)
@@ -345,7 +359,9 @@ class ObservableValueSpec extends FunSuite {
       val context = new QueuedContext
       val source = ObservableValueImpl(Some(1))
       val seen = ListBuffer.empty[Int]
-      val derived = source.deriveSome(n => { seen += n; Some(n) }, ExecutionMethod.ExecuteLocalAsync(context), policy)
+      val derived = source.deriveSome(n => {
+        seen += n; Some(n)
+      }, ExecutionMethod.ExecuteLocalAsync(context), policy)
       source.onNewValueArrived(Success(2))
       source.onNewValueArrived(Success(3))
       context.drain()

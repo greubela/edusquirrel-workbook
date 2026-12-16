@@ -31,13 +31,17 @@ import it.evadid.core.util.crypto.ContentIdentity
 trait WorkbookInteractionGrader[T, GA] {
   /** The stable name this grader type is persisted and identified under, independent of its class name. */
   def persistedType: String
+
   /** The grader's persisted type and parameters; two graders of one type differ by their parameters. */
   protected def identityContent: ujson.Value = this match {
     case product: Product => ContentIdentity.typed(persistedType, product)
     case _ => throw IllegalArgumentException(s"$persistedType graders need an explicit identityContent")
   }
+
   private lazy val contentKey: String = ContentIdentity.key(identityContent)
+
   def key: String = contentKey
+
   /** How saved feedback refers to this grader. */
   final def reference: GraderReference = GraderReference(key)
 
@@ -49,7 +53,7 @@ trait WorkbookInteractionGrader[T, GA] {
   }
 
   /** Two independent reasons to run: the caller requested grading (`forceGrading`, e.g. the user's check button),
-   * or, unrequested, this grader's `runningBehavior` runs it automatically for an answer of `importance`. */
+    * or, unrequested, this grader's `runningBehavior` runs it automatically for an answer of `importance`. */
   def shouldRunGrader(forceGrading: Boolean, importance: UpdateImportance): Boolean =
     forceGrading || runningBehavior.runsAutomatically(importance)
 
@@ -62,7 +66,7 @@ trait WorkbookInteractionGrader[T, GA] {
       else Future.successful(GradingResult[T, GA](this, state, NotRequested))
     } catch {
       // A stack overflow from the student's program fails this answer, not the session; other fatal errors propagate.
-      case err @ (NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
+      case err@(NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
     }
 
   protected def handleGrading(state: T, contextInformation: ExecutionContextInformation): Future[GradingResult[T, GA]]
@@ -87,8 +91,10 @@ object WorkbookInteractionGrader {
   def readWriter[T, A](codecs: Codec[? <: WorkbookInteractionGrader[T, A]]*): ReadWriter[WorkbookInteractionGrader[T, A]] = {
     val byName = codecs.map(codec => codec.persistedType -> codec).toMap
     require(byName.size == codecs.size, s"Grader types must have distinct persisted names: ${codecs.map(_.persistedType)}")
+
     def codecOf(name: String): Codec[? <: WorkbookInteractionGrader[T, A]] =
       byName.getOrElse(name, throw SerializedException(s"No grader codec registered for '$name' (known: ${byName.keySet})"))
+
     readwriter[ujson.Value].bimap[WorkbookInteractionGrader[T, A]](
       grader => {
         val codec = codecOf(grader.persistedType).asInstanceOf[Codec[WorkbookInteractionGrader[T, A]]]
@@ -112,5 +118,5 @@ object WorkbookInteractionGrader {
     MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec)
 
   given [T, A]: ReadWriter[WorkbookInteractionGrader[T, A]] =
-    readWriter(knownCodecs.map(_.asInstanceOf[Codec[? <: WorkbookInteractionGrader[T, A]]])*)
+    readWriter(knownCodecs.map(_.asInstanceOf[Codec[? <: WorkbookInteractionGrader[T, A]]]) *)
 }

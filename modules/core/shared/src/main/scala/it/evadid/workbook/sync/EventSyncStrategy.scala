@@ -9,6 +9,7 @@ import upickle.default.*
 import upickle.implicits.key
 
 /** Applies uniformly to answers, grading and scaffolding, without removing related events implicitly. */
+
 /** `stateOf` names the answer an event belongs to, as its history derives it. */
 sealed trait EventSyncStrategy derives ReadWriter {
   def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference): Set[InteractionEvent[F]]
@@ -37,6 +38,7 @@ object EventSyncStrategy {
   @key("KeepLatestCount")
   case class KeepLatestCount(count: Int) extends EventSyncStrategy derives ReadWriter {
     require(count > 0, "Event count must be positive")
+
     override def selectEvents[F <: InteractionFormat](events: Set[InteractionEvent[F]], stateOf: InteractionEvent[F] => StateReference) = {
       val boundary = events.toList.sortBy(_.timestamp).takeRight(count).headOption.map(_.timestamp)
       events.filter(event => boundary.exists(time => !event.timestamp.isBefore(time)))
@@ -93,7 +95,7 @@ object EventSyncStrategy {
     * asks, never every answer of the history ([[it.evadid.workbook.history.InteractionHistory.stateOf]]).
     */
   private def withAnswerOf[F <: InteractionFormat](selected: Set[AnswerEvent[F]], stateOf: InteractionEvent[F] => StateReference)
-      : InteractionEvent[F] => Boolean = {
+  : InteractionEvent[F] => Boolean = {
     lazy val references = selected.map(stateOf)
     {
       case answer: AnswerEvent[F] => selected.exists(_.newState == answer.newState)

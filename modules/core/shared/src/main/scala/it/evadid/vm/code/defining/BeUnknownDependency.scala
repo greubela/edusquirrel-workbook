@@ -27,12 +27,15 @@ final case class BeUnknownDependency(
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {}
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeUnknownDependency](this) {
     override def withReplacedChildren(children: Map[BeChildRole, BeExpression]): BeUnknownDependency = {
-      def replaced[T <: BeDefineStructure: ClassTag](values: List[T], offset: Int): List[T] = values.zipWithIndex.map((value, index) =>
+      def replaced[T <: BeDefineStructure : ClassTag](values: List[T], offset: Int): List[T] = values.zipWithIndex.map((value, index) =>
         children.get(BeChildRole.ExpressionInSequence(offset + index)).collect { case definition: T => definition }.getOrElse(value))
+
       BeUnknownDependency(replaced(rootClasses, 0), replaced(memberClasses, rootClasses.size),
         replaced(definedFunctions, rootClasses.size + memberClasses.size))
     }
+
     override def toJavaStyleLines(info: BeChildInfo): Seq[BeSegmentedCodeElement] = asExpressionLine(ControlFlowDown, info)
+
     override def getChildrenAndExtension(scope: BeScope): Seq[BeExpressionNode] =
       allDefinedStructures.zipWithIndex.map((value, index) => BeExpressionReference(BeChildInfo(BeChildRole.ExpressionInSequence(index), scope), value))
   }

@@ -12,6 +12,7 @@ class EvacuationGraphicSpec extends FunSuite {
     assertEquals(read[T](write(value)), value)
     assertEquals(readBinary[T](writeBinary(value)), value)
   }
+
   test("RGB primaries and secondaries have the expected hue") {
     val colors = List(EvaColor(255, 0, 0), EvaColor(255, 255, 0), EvaColor(0, 255, 0), EvaColor(0, 255, 255), EvaColor(0, 0, 255), EvaColor(255, 0, 255))
     colors.zipWithIndex.foreach { (color, index) =>
@@ -61,7 +62,7 @@ class EvacuationGraphicSpec extends FunSuite {
   }
   test("every floor flag enables its corresponding neighboring cell") {
     val origin = MatrixPosition(10, 20)
-    val deltas = List((0,-1), (-1,-1), (-1,0), (-1,1), (0,1), (1,1), (1,0), (1,-1))
+    val deltas = List((0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1))
     deltas.zipWithIndex.foreach { (delta, index) =>
       val flags = List.tabulate(8)(i => if (i == index) '1' else '0').mkString
       val properties = FloorSpriteProperties(flags).get

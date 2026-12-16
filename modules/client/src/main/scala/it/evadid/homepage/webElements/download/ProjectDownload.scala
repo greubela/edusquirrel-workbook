@@ -15,10 +15,10 @@ import scala.scalajs.js
 import scala.scalajs.js.typedarray.*
 
 /**
- * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
- * ([[ProgrammingStateConverter.toBytes]]): a BlueJ project for Java, the program's file for Python and Snap, the shared
- * tree's JSON for Eva. The browser steps are injectable so the flow can be tested without a real download.
- */
+  * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
+  * ([[ProgrammingStateConverter.toBytes]]): a BlueJ project for Java, the program's file for Python and Snap, the shared
+  * tree's JSON for Eva. The browser steps are injectable so the flow can be tested without a real download.
+  */
 object ProjectDownload {
   /** Starts a browser download of `bytes` named `fileName`. */
   trait Saver {
@@ -28,7 +28,9 @@ object ProjectDownload {
   /** Blob URL plus a temporary `<a download>` link, the standard browser download path. */
   object BrowserSaver extends Saver {
     override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = {
-      val blob = new dom.Blob(js.Array(bytes.toTypedArray.buffer), new dom.BlobPropertyBag { `type` = mimeType })
+      val blob = new dom.Blob(js.Array(bytes.toTypedArray.buffer), new dom.BlobPropertyBag {
+        `type` = mimeType
+      })
       val url = dom.URL.createObjectURL(blob)
       val link = dom.document.createElement("a").asInstanceOf[dom.HTMLAnchorElement]
       link.href = url
@@ -47,6 +49,7 @@ object ProjectDownload {
   /** The project format of a download in `language` named `title`, if `language` has one. */
   def format(language: ProgrammingLanguage, title: String): Option[ProgrammingProjectFormat] = {
     def file(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(ModuleFormat(kind, ModuleEncoding.Source))
+
     language match {
       case Java => Some(ProgrammingProjectFormat.BlueJ(title))
       case Python => Some(file(SourceKind.PythonModule))
@@ -68,7 +71,7 @@ object ProjectDownload {
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
       saver: Saver = BrowserSaver, now: () => Instant = () => Instant.now()): Either[LanguageMap[HumanLanguage], String] =
     format(language, title).toRight(PipelineMessage(s"Downloading ${language.name} projects is not supported.",
-      s"${language.name}-Projekte können nicht heruntergeladen werden."))
+        s"${language.name}-Projekte können nicht heruntergeladen werden."))
       .flatMap { format =>
         ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
           case PipelineResult.Succeeded(bytes, _) =>

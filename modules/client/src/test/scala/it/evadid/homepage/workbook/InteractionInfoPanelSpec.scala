@@ -85,7 +85,9 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
       fullInfo.displayControl.changeHumanLanguage(English)
       assertEquals(element.ref.getAttribute("data-tooltip"), "Hint")
       assertEquals(saved.scaffoldingStatus, ScaffoldingStatus.ScaffoldingFeedback(feedback))
-    } finally { fullInfo.displayControl.changeHumanLanguage(originalLanguage); close() }
+    } finally {
+      fullInfo.displayControl.changeHumanLanguage(originalLanguage); close()
+    }
   }
 
   test("a status icon keeps its element and click handler while its report changes") {
@@ -93,7 +95,7 @@ class InteractionInfoPanelSpec extends EditorDomSuite {
     val activations = Var(0)
     val element = InteractionInfoPanel.statusIcon(fullInfo, "test-info", report.signal,
       (done: Boolean) => if done then ("done", () => InteractionInfoPanelIcons.createGradingAllPassed())
-        else ("open", () => InteractionInfoPanelIcons.createGradingUnrequested()),
+      else ("open", () => InteractionInfoPanelIcons.createGradingUnrequested()),
       done => Val(if done then "done" else "open"), WorkbookLabel.GradingIcon("Label"), () => activations.update(_ + 1))
     val close = mount(element)
     try {

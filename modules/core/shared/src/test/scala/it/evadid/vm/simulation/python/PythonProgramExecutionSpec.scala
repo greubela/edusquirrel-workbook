@@ -15,18 +15,21 @@ class PythonProgramExecutionSpec extends FunSuite {
   test("Python state sends its complete source to the worker and returns captured console output") {
     val state = ProgrammingStateTextBased.fromRaw("from turtle import *\nforward(100)\nprintln(\"hai\")\n", Python)
     val expected = RunPythonResult(ujson.Null, it.evadid.vm.simulation.python.ProgramLogEvent.printed(Instant.EPOCH, "forward(100)\nhai\n", ""))
+
     given ExecutionClient = runPython.toLocalExecutionClient((request, _) => {
       assertEquals(request.code, state.toString)
       assertEquals(request.turtleCalls, it.evadid.vm.simulation.python.PythonTurtleCalls.Logged)
       assert(request.captureStdout && request.captureStderr)
       Future.successful(expected)
     })
+
     state.startExecution().map(result => assertEquals(result, expected))
   }
 
   test("Python execution failures remain failed futures") {
     given ExecutionClient = runPython.toLocalExecutionClient((_, _) =>
       Future.failed(IllegalArgumentException("Python execution failed")))
+
     ProgrammingStateTextBased.fromRaw("raise ValueError('bad')", Python).startExecution().transform {
       case Failure(error) => Try(assert(error.getMessage.contains("Python execution failed")))
       case Success(_) => Failure(new AssertionError("The failed execution must not succeed."))

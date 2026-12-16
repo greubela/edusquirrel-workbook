@@ -16,9 +16,9 @@ import org.scalajs.dom
   * with the drop point in drawing coordinates, for its dialog to complete it.
   */
 final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(BlockRole, Bounds[Double])]], workspace: BlockWorkspace,
-                                clicked: Observer[(BlockRole, Bounds[Double])],
-                                declare: Observer[(VariableBlock, Placement, Point[Double])],
-                                reach: Double = BlockDragging.defaultReach) {
+    clicked: Observer[(BlockRole, Bounds[Double])],
+    declare: Observer[(VariableBlock, Placement, Point[Double])],
+    reach: Double = BlockDragging.defaultReach) {
   private val press = Var(Option.empty[Press])
 
   /** What is being dragged, once the press became a drag. */
@@ -44,10 +44,11 @@ final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(Bloc
   /** Starts a press on the program drawing: on the innermost statement and value under the pointer. */
   def pressProgram: Modifier[HtmlElement] =
     onPointerDown.compose(_.filter(_.button == 0).map(event => event -> workspace.programPoint(event)).withCurrentValueOf(roles, program.signal)) --> {
-      (event, point, placed, current) => point.foreach { position =>
-        val (source, value) = BlockDragging.pressAt(current, placed, position)
-        start(event, source, value, Some(position).filter(_ => source.nonEmpty))
-      }
+      (event, point, placed, current) =>
+        point.foreach { position =>
+          val (source, value) = BlockDragging.pressAt(current, placed, position)
+          start(event, source, value, Some(position).filter(_ => source.nonEmpty))
+        }
     }
 
   /** Follows the press anywhere in the document; Escape or a cancelled pointer abandons it. */
@@ -69,7 +70,7 @@ final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(Bloc
   }
 
   private def finish(event: dom.PointerEvent, decided: Option[DropDecision], current: BeProgram,
-                     placed: Seq[(BlockRole, Bounds[Double])]): Unit = {
+      placed: Seq[(BlockRole, Bounds[Double])]): Unit = {
     press.now().foreach { finished =>
       if finished.active then finished.source.foreach {
         case DragSource.Declaring(kind, _) => if !overLibrary(event) then for {
@@ -78,7 +79,7 @@ final class BlockDragController(program: Var[BeProgram], roles: Signal[Seq[(Bloc
         } declare.onNext((kind, placement, point))
         case source =>
           val result = if overLibrary(event) then BlockDragging.discard(current, source)
-            else decided.fold(Right(current))(BlockDragging.apply(current, source, _))
+          else decided.fold(Right(current))(BlockDragging.apply(current, source, _))
           result.toOption.filter(_ != current).foreach(program.set)
       } else finished.clicked.foreach { role =>
         placed.collectFirst { case (`role`, bounds) => role -> bounds }.foreach(clicked.onNext)

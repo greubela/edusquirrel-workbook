@@ -106,7 +106,7 @@ class WritingRoundTripLawSpec extends FunSuite {
     * Java as that program.
     */
   for (name, program, language) <- programs.map((name, source, language) => (name, ProgrammingState.fromRaw(source, language), language)) :+
-      ("unused code", detached, Python) do
+    ("unused code", detached, Python) do
     test(s"$name: global code written as .jsh reads back as written as .java") {
       val expression = program.toBeExpression
       val raw = ProgrammingStateConverter.toRaw(expression, ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source)))

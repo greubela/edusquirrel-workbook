@@ -10,10 +10,13 @@ import munit.FunSuite
 
 class EvacuationPlaybackSpec extends FunSuite {
   private val corridor = EvacuationFloorPlan(4, 1, List.fill(3)(EvacuationTile.Floor) :+ EvacuationTile.Exit, Set(0, 1))
+
   private def controller = new EvacuationPlayback(_ => () => ())
+
   private def simulate(plan: EvacuationFloorPlan, limit: Int = 250) = EvacuationStep.calculateEvacuation(
     EvacuationFloorAdapter.decode(plan), Neighbourhood.neumann,
     ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true), limit)
+
   test("workbook comparison presets are bounded, repeatable and evacuate without discarding people") {
     import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
     val baseline = CreateEvacuationWorkbook.lockerHall
@@ -51,7 +54,7 @@ class EvacuationPlaybackSpec extends FunSuite {
   }
   test("blocked or exit-free scenarios retain an initial playback state and accurate failure metadata") {
     for (plan <- List(corridor.copy(tiles = List(EvacuationTile.Floor, EvacuationTile.Wall, EvacuationTile.Wall, EvacuationTile.Exit), people = Set(0)),
-        corridor.copy(tiles = List.fill(4)(EvacuationTile.Floor)))) {
+      corridor.copy(tiles = List.fill(4)(EvacuationTile.Floor)))) {
       val simulation = simulate(plan)
       assert(simulation.states.nonEmpty)
       assert(simulation.states.last.persons.nonEmpty)
@@ -99,30 +102,43 @@ class EvacuationPlaybackSpec extends FunSuite {
     val player = controller
     player.prepare(EvacuationExperiment(corridor))
     intercept[IllegalArgumentException](player.measurement("Too early"))
-    player.next(); assertEquals(player.step.now(), 1)
-    player.previous(); assertEquals(player.step.now(), 0)
+    player.next();
+    assertEquals(player.step.now(), 1)
+    player.previous();
+    assertEquals(player.step.now(), 0)
     while (!player.atEnd.now()) player.next()
     val run = player.measurement("  Completed  ")
     assertEquals(run.label, "Completed")
     assertEquals(run.steps, 3)
     assertEquals(run.remainingPeople, 0)
     assertEquals(run.floor, corridor)
-    player.reset(); assertEquals(player.step.now(), 0)
+    player.reset();
+    assertEquals(player.step.now(), 0)
     assert(!player.atEnd.now())
-    player.clear(); assert(!player.ready.now())
+    player.clear();
+    assert(!player.ready.now())
   }
   test("scheduled playback cancels on pause and clear, including callbacks already queued") {
     var pending = List.empty[() => Unit]
     var cancelled = 0
-    val player = new EvacuationPlayback(callback => { pending = pending :+ callback; () => cancelled += 1 })
+    val player = new EvacuationPlayback(callback => {
+      pending = pending :+ callback; () => cancelled += 1
+    })
     player.prepare(EvacuationExperiment(corridor))
-    player.play(); assert(player.running.now())
+    player.play();
+    assert(player.running.now())
     val old = pending.head
-    player.pause(); old(); assertEquals(player.step.now(), 0)
+    player.pause();
+    old();
+    assertEquals(player.step.now(), 0)
     assert(cancelled > 0)
-    player.play(); pending.last(); assertEquals(player.step.now(), 1)
+    player.play();
+    pending.last();
+    assertEquals(player.step.now(), 1)
     val stale = pending.last
-    player.clear(); stale(); assertEquals(player.step.now(), 0)
+    player.clear();
+    stale();
+    assertEquals(player.step.now(), 0)
     assert(!player.running.now())
   }
   test("four versus eight neighbours reuse EVA2 routing and preserve separate measurements") {
@@ -137,7 +153,7 @@ class EvacuationPlaybackSpec extends FunSuite {
   }
   test("browser preparation budgets reject oversized scenarios before creating playback") {
     for (plan <- List(EvacuationFloorPlan.empty(40, 40), EvacuationFloorPlan.empty(11, 10).copy(people = (0 until 101).toSet),
-        EvacuationFloorPlan(9, 1, List.fill(9)(EvacuationTile.Exit)))) {
+      EvacuationFloorPlan(9, 1, List.fill(9)(EvacuationTile.Exit)))) {
       val player = controller
       intercept[IllegalArgumentException](player.prepare(EvacuationExperiment(plan)))
       assert(!player.ready.now())

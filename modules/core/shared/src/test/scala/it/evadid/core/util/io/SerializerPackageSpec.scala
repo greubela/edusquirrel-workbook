@@ -7,6 +7,7 @@ import upickle.default.*
 class SerializerPackageSpec extends FunSuite {
   private val plainString = new Serializer[String] {
     def serialize(value: String): String = value
+
     def deserialize(value: String): String = value
   }
   test("constructor-like wrappers trim outer whitespace without losing payload characters") {
@@ -18,6 +19,7 @@ class SerializerPackageSpec extends FunSuite {
   test("safe sequence decoding retains valid entries around serialized failures") {
     val io = new Serializer[Int] {
       def serialize(value: Int): String = value.toString
+
       def deserialize(value: String): Int = if (value == "bad") throw SerializedException("bad") else value.toInt
     }
     assertEquals(read[Seq[Int]]("[\"1\",\"bad\",\"2\"]")(using io.safeSeqReadWriter), Seq(1, 2))
@@ -30,6 +32,7 @@ class SerializerPackageSpec extends FunSuite {
   test("mapped serializers retain the original failure cause") {
     val numbers = new Serializer[BigInt] {
       def serialize(value: BigInt): String = value.toString
+
       def deserialize(value: String): BigInt = BigInt(value)
     }
     val io = numbers.map(_.toInt, BigInt(_))
@@ -43,12 +46,21 @@ class SerializerPackageSpec extends FunSuite {
   test("serializer adapters do not hide fatal errors behind a parsing fallback") {
     val fatal = new Serializer[String] {
       def serialize(value: String): String = throw new LinkageError("fatal serialize")
+
       def deserialize(value: String): String = throw new LinkageError("fatal read")
     }
     val mapped = fatal.map(identity, identity)
-    val writeError = try { mapped.serialize("x"); None } catch { case e: LinkageError => Some(e) }
+    val writeError = try {
+      mapped.serialize("x"); None
+    } catch {
+      case e: LinkageError => Some(e)
+    }
     assertEquals(writeError.map(_.getMessage), Some("fatal serialize"))
-    val readError = try { mapped.deserialize("x"); None } catch { case e: LinkageError => Some(e) }
+    val readError = try {
+      mapped.deserialize("x"); None
+    } catch {
+      case e: LinkageError => Some(e)
+    }
     assertEquals(readError.map(_.getMessage), Some("fatal read"))
   }
 
@@ -57,6 +69,7 @@ class SerializerPackageSpec extends FunSuite {
     val convertError = new IllegalStateException("conversion")
     val base = new Serializer[String] {
       def serialize(value: String): String = value
+
       def deserialize(value: String): String = if value == "bad" then throw parseError else value
     }
     val mapped = base.map[Int](_ => throw convertError, _.toString)

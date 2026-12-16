@@ -30,8 +30,11 @@ private[conversion] trait WrittenForms {
 private[conversion] object WrittenForms {
   val none: WrittenForms = new WrittenForms {
     override val patterns: Vector[PatternInfo] = Vector.empty
+
     override def taken(value: BeExpression, wanted: BeDataType): Option[PatternInfo] = None
+
     override def loop(head: NeutralCountingHead, loop: BeExpression): Option[PatternInfo] = None
+
     override def division(dividend: BeExpression, divisor: BeExpression): Option[(BeExpression, BeExpression, Option[PatternInfo])] = None
   }
 

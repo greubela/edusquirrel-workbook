@@ -38,8 +38,11 @@ class JavaGlobalCodeSpec extends FunSuite {
     assert(!result.losesFunctionality, s"$language: ${result.messages}")
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
+
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
+
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
+
   private def parsed(java: String) = ReadText.javaProgram(java, KnownDependencies.libraries).expression
     .asInstanceOf[BeStartProgram]
 
@@ -105,8 +108,10 @@ class JavaGlobalCodeSpec extends FunSuite {
     val (moved, info) = pattern.applyTo(original)
     assert(info.nonEmpty)
     assertEquals(moved.globalCode.size, 1)
+
     def classes(program: Program[JavaCompilationUnit[?]]) =
       program.classDefinitions.flatMap(_.statements).collect { case owner: JavaClassDef[?] => owner.name }
+
     assertEquals(classes(original), Vector("Main"))
     assertEquals(classes(moved), Vector.empty)
   }

@@ -20,6 +20,7 @@ import munit.FunSuite
 class ConvertibleReadingSpec extends FunSuite {
   private val turtle = Set(KnownDependencies.turtle)
   private val javaMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n"
+
   private def module(path: String, kind: SourceKind, text: String) =
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
 
@@ -161,11 +162,14 @@ class ConvertibleReadingSpec extends FunSuite {
   }
 
   private val callingMain = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n        helper();\n    }\n}\n"
+
   private def merged(state: ProgrammingStateTextBased, language: ProgrammingLanguage) = ProgrammingStateConverter.mergeModules(state, language)
+
   private def textBased(state: ProgrammingState) = state match {
     case value: ProgrammingStateTextBased => value
     case other => fail(s"expected a text-based state, merged $other")
   }
+
   private def commands(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
 
   test("modules merge into one module of a language, modules of definitions first; the merged program runs as before") {

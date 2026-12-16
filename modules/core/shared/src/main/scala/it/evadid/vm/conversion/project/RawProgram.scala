@@ -39,6 +39,7 @@ final case class ModuleIdPathBased(path: String) extends ModuleId {
   require(ModuleId.valid(path), s"Invalid module path: $path")
 
   override def name: String = path
+
   override def fileName(kind: SourceKind): String = path
 
   /** The path without its file's extension. */
@@ -59,8 +60,11 @@ final case class ModuleIdPathBased(path: String) extends ModuleId {
 @key("UuidBased")
 final case class ModuleIdUuidBased(uuid: UUID) extends ModuleId {
   override def name: String = uuid.toString
+
   override def fileName(kind: SourceKind): String = s"$uuid.${kind.extension}"
+
   override def withKind(kind: SourceKind): ModuleId = this
+
   override def holdsUnusedCode: Boolean = false
 }
 
@@ -130,7 +134,7 @@ object ModuleId {
   * ([[it.evadid.workbook.interactions.programming.state.ProgrammingStateTextBased]]).
   */
 final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text: String)
-    extends ConvertibleToProgrammingState.RawText {
+  extends ConvertibleToProgrammingState.RawText {
   override def raw: RawProgram = RawProgram.of(this)
 
   /** The module split into its atomic modules, each class's text as written: one per top-level class (with the module's
@@ -146,8 +150,8 @@ final case class TextBasedProgramModule(id: ModuleId, format: ModuleFormat, text
   * module by construction ([[RawProgram.of]]; [[RawProgram.fromModules]] for modules read from outside, where none is
   * a reading error).
   */
-final case class RawProgram private (modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency])
-    extends ConvertibleToProgrammingState.RawText {
+final case class RawProgram private(modules: Vector[TextBasedProgramModule], dependencies: Set[BeDependency])
+  extends ConvertibleToProgrammingState.RawText {
   require(modules.map(_.id).distinct.size == modules.size, "Module ids must be unique.")
 
   /** The case class hash, computed once: the states holding a program are hashed by histories and caches whenever
@@ -158,6 +162,7 @@ final case class RawProgram private (modules: Vector[TextBasedProgramModule], de
   override def raw: RawProgram = this
 
   def module(id: ModuleId): Option[TextBasedProgramModule] = modules.find(_.id == id)
+
   def languages: Set[AppLanguage.ProgrammingLanguage] = modules.map(_.format.kind.language).toSet
 
   def withModule(module: TextBasedProgramModule): RawProgram = {
@@ -191,7 +196,7 @@ object RawProgram {
 
 /** A storage-boundary error; the optional module identifies the offending archive entry. */
 final case class ProjectError(message: String, module: Option[ModuleId] = None, underlying: Option[Throwable] = None)
-    extends IllegalArgumentException(message, underlying.orNull)
+  extends IllegalArgumentException(message, underlying.orNull)
 
 object ProjectError {
   /** A project holding no module (an empty archive, a BlueJ project without classes): no program to read. Importing

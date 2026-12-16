@@ -7,8 +7,11 @@ import munit.FunSuite
 class LoggerSpec extends FunSuite {
   private final class Recording(out: String = "", err: String = "") extends Logger {
     val entries = State(Vector.empty[(String, LoggingLevel)])
+
     override def log(msg: String, level: LoggingLevel): Unit = entries.update(_ :+ (msg -> level))
+
     override def getOut(): String = out
+
     override def getErr(): String = err
   }
 

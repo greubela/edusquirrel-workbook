@@ -40,19 +40,21 @@ class PythonGrammarSpec extends FunSuite {
   private def assertSpans(source: String): Unit = {
     val root = module(source)
     assertEquals((root.span.start, root.span.end), (0, source.length), clue = source)
+
     def visit(node: PythonAstElement[?]): Unit = node.children.collect { case child: PythonAstElement[?] => child }.foreach { child =>
       assert(child.span.start >= node.span.start && child.span.end <= node.span.end, clue = (source, node, child))
       assert(child.span.start < child.span.end, clue = (source, child))
       visit(child)
     }
+
     visit(root)
   }
 
   test("literals keep their spelling and a typed kind") {
     assertEquals(shape(value("value = None")), "PythonLiteral(NoneValue None)")
     for (source, kind) <- Seq("True" -> PythonLiteralKind.Boolean, "False" -> PythonLiteralKind.Boolean, "None" -> PythonLiteralKind.NoneValue,
-        "12" -> PythonLiteralKind.Integer, "0x1F" -> PythonLiteralKind.HexInteger, "0o17" -> PythonLiteralKind.OctalInteger,
-        "0b101" -> PythonLiteralKind.BinaryInteger, "1.5e3" -> PythonLiteralKind.Float, "'Ada'" -> PythonLiteralKind.Text) do
+      "12" -> PythonLiteralKind.Integer, "0x1F" -> PythonLiteralKind.HexInteger, "0o17" -> PythonLiteralKind.OctalInteger,
+      "0b101" -> PythonLiteralKind.BinaryInteger, "1.5e3" -> PythonLiteralKind.Float, "'Ada'" -> PythonLiteralKind.Text) do
       statement(source) match {
         case PythonLiteral(_, found, raw) => assertEquals((found, raw), (kind, source))
         case other => fail(s"$source: $other")
@@ -202,6 +204,6 @@ class PythonGrammarSpec extends FunSuite {
     assertEquals((call.arguments.head.span.text(source), call.arguments.head.span.startLine), ("10", 3))
     assertEquals((note.text, note.span.text(source)), ("done", "# done"))
     for checked <- Seq(source, "class Box:\n    count = 0\n    def grow(self, by: int = 1):\n        self.count += by\n\nprint(Box().count)\n",
-        "for i in range(3):\n    if i > 1:\n        print([i, (i, 2), {'a': i}])\n    elif i:\n        pass\n") do assertSpans(checked)
+      "for i in range(3):\n    if i > 1:\n        print([i, (i, 2), {'a': i}])\n    elif i:\n        pass\n") do assertSpans(checked)
   }
 }

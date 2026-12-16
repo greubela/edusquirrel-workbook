@@ -8,65 +8,65 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapVocabulary.Blo
 import it.evadid.workbook.interactions.programming.ProgrammingEditorConfig
 
 /** A primitive in the Snap palette.
- *
- * `id` is Snap's stable selector (for example `gotoXY`). It is also the value
- * persisted in the `s` attribute of the resulting `<block>` element. The
- * description may replace the visible native label. Underscores are expanded
- * to the corresponding native input type, so `go to x: _ y: _` keeps the two
- * numeric input morphs belonging to `gotoXY`.
- */
+  *
+  * `id` is Snap's stable selector (for example `gotoXY`). It is also the value
+  * persisted in the `s` attribute of the resulting `<block>` element. The
+  * description may replace the visible native label. Underscores are expanded
+  * to the corresponding native input type, so `go to x: _ y: _` keeps the two
+  * numeric input morphs belonging to `gotoXY`.
+  */
 case class LibraryBlock(id: String, snap_description_line: String, associatedExpression: BeExpression)
 
 /** One named, ordered and allow-listed palette tab. An empty tab is valid.
- *
- * `color` is the Snap category whose colour the tab takes (resolved at runtime from blockColor).
- * When `useNativeCategory` is true, the tab shows Snap's native blocks for that
- * color role instead of `selectableElements`.
- */
+  *
+  * `color` is the Snap category whose colour the tab takes (resolved at runtime from blockColor).
+  * When `useNativeCategory` is true, the tab shows Snap's native blocks for that
+  * color role instead of `selectableElements`.
+  */
 case class LibraryTab(
-                       id: String,
-                       name: String,
-                       selectableElements: Seq[LibraryBlock],
-                       color: BlockCategory = BlockCategory.Other,
-                       includeVariableControls: Boolean = false,
-                       includeMakeBlockButton: Boolean = false,
-                       useNativeCategory: Boolean = false
-                     )
+    id: String,
+    name: String,
+    selectableElements: Seq[LibraryBlock],
+    color: BlockCategory = BlockCategory.Other,
+    includeVariableControls: Boolean = false,
+    includeMakeBlockButton: Boolean = false,
+    useNativeCategory: Boolean = false
+)
 
 /** Visibility of the independently configurable parts of the embedded IDE.
- *
- * Snap calls the palette the library. `spriteControls` includes its scripts /
- * costumes / sounds headline, the sprite corral and the stage resize handle.
- * Thus the small, programming-only editor requested by most exercises is
- * `SnapEditorParts(headline = false, stage = false, spriteControls = false)`:
- * it contains the library and scripts workspace, but no costumes tab, project
- * menu, green flag, stage, or sprite controls.
- */
+  *
+  * Snap calls the palette the library. `spriteControls` includes its scripts /
+  * costumes / sounds headline, the sprite corral and the stage resize handle.
+  * Thus the small, programming-only editor requested by most exercises is
+  * `SnapEditorParts(headline = false, stage = false, spriteControls = false)`:
+  * it contains the library and scripts workspace, but no costumes tab, project
+  * menu, green flag, stage, or sprite controls.
+  */
 case class SnapEditorParts(
-                            headline: Boolean = true, // file saving etc
-                            palette: Boolean = true, // library
-                            libraryCategories: Boolean = true, //
-                            stage: Boolean = true, // executable area right
-                            spriteControls: Boolean = true // scripts / costumes / sound headline
-                          )
+    headline: Boolean = true, // file saving etc
+    palette: Boolean = true, // library
+    libraryCategories: Boolean = true, //
+    stage: Boolean = true, // executable area right
+    spriteControls: Boolean = true // scripts / costumes / sound headline
+)
 
 /** Canvas bitmap dimensions are runtime geometry; presentation lives in CSS. */
 case class SnapEditorVisuals(
-                              CanvasWidth: Int = 900,
-                              CanvasHeight: Int = 520
-                            )
+    CanvasWidth: Int = 900,
+    CanvasHeight: Int = 520
+)
 
 /** `groupByCategory` asks the editor to show the blocks of `libraryTabs` in Snap's own categories ([[groupedBy]]).
   * `interactions` limits right-click menus, running and other features to building the program by default.
   */
 case class SnapCodeEditorConfig(
-                                 parts: SnapEditorParts = SnapEditorParts(),
-                                 interactions: SnapInteractions = SnapInteractions.Building,
-                                 libraryTabs: Seq[LibraryTab] = Nil,
-                                 codeRepresentation: CodeRepresentationConfig = CodeRepresentationConfig(Python, English, skipUnparsable = false),
-                                 visuals: SnapEditorVisuals = SnapEditorVisuals(),
-                                 groupByCategory: Boolean = false
-                               ):
+    parts: SnapEditorParts = SnapEditorParts(),
+    interactions: SnapInteractions = SnapInteractions.Building,
+    libraryTabs: Seq[LibraryTab] = Nil,
+    codeRepresentation: CodeRepresentationConfig = CodeRepresentationConfig(Python, English, skipUnparsable = false),
+    visuals: SnapEditorVisuals = SnapEditorVisuals(),
+    groupByCategory: Boolean = false
+):
   /** With `groupByCategory`, one tab per Snap category holding the tabs' blocks ([[SnapPalette.grouped]]), given the
     * category Snap stores for each selector (which also colors the block); Variables holds the buttons that create
     * variables and blocks.
@@ -121,7 +121,7 @@ object SnapCodeEditorConfig:
     val turtleNames = functions.filter(_.intrinsic.contains(BeIntrinsic.Turtle))
       .map(_.functionTypeInfo.displayName).toSet
     val turtle = SnapTurtleCatalog.Primitives.filter(primitive =>
-      TurtleIntrinsics.named(primitive.turtleCommand).exists(named => turtleNames(named.name)))
+        TurtleIntrinsics.named(primitive.turtleCommand).exists(named => turtleNames(named.name)))
       .map(_.snapSelector)
     val system = functions.flatMap(_.intrinsic).toSet
     val library = Seq(
@@ -129,8 +129,10 @@ object SnapCodeEditorConfig:
       Option.when(system(BeIntrinsic.PrintErr))("doThink"),
       Option.when(config.allowedDependencies.contains(KnownDependencies.fetchText) && config.allowedCommands.isEmpty)("reportURL")
     ).flatten
+
     def enabled(kind: ProgramStructure, selectors: String*): Seq[String] =
       if config.allowedStructures(kind) then selectors else Nil
+
     val control = Seq("receiveGo") ++
       enabled(ProgramStructure.Repeat, "doRepeat") ++
       enabled(ProgramStructure.Conditional, "doIf", "doIfElse") ++
@@ -186,13 +188,13 @@ object SnapCodeEditorConfig:
 
   /** One tab with blocks from any Snap categories (native block colors unchanged). */
   def mixedTab(
-                id: String,
-                name: String,
-                blocks: Seq[LibraryBlock],
-                color: BlockCategory = BlockCategory.Other,
-                includeVariableControls: Boolean = false,
-                includeMakeBlockButton: Boolean = false
-              ): LibraryTab =
+      id: String,
+      name: String,
+      blocks: Seq[LibraryBlock],
+      color: BlockCategory = BlockCategory.Other,
+      includeVariableControls: Boolean = false,
+      includeMakeBlockButton: Boolean = false
+  ): LibraryTab =
     LibraryTab(
       id = id,
       name = name,
@@ -205,11 +207,11 @@ object SnapCodeEditorConfig:
 
   /** Flatten several tabs into one mixed tab (block order preserved). */
   def flattenToMixedTab(
-                         id: String,
-                         name: String,
-                         tabs: Seq[LibraryTab],
-                         color: BlockCategory = BlockCategory.Other
-                       ): LibraryTab =
+      id: String,
+      name: String,
+      tabs: Seq[LibraryTab],
+      color: BlockCategory = BlockCategory.Other
+  ): LibraryTab =
     mixedTab(
       id = id,
       name = name,

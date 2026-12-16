@@ -16,7 +16,8 @@ import java.time.{LocalDateTime, ZoneOffset}
 
 class TypedPayloadCodecSpec extends FunSuite {
   test("the default codec imports do not provide a catch-all ReadWriter[Any]") {
-    assert(compileErrors("""
+    assert(compileErrors(
+      """
       import it.evadid.core.util.io.serializer.DefaultSerializer.given
       summon[upickle.default.ReadWriter[Any]]
     """).nonEmpty)

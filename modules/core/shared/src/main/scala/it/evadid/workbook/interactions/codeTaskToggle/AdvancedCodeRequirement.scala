@@ -5,8 +5,8 @@ import upickle.default.*
 
 /** A checklist item for advanced-mode free-text code: all `mustContain` fragments must appear. */
 case class AdvancedCodeRequirement(
-  mustContain: Seq[String],
-  missingHint: LanguageMapContentId
+    mustContain: Seq[String],
+    missingHint: LanguageMapContentId
 ) derives ReadWriter
 
 object AdvancedCodeRequirement {

@@ -50,7 +50,7 @@ class SnapExpressionSupportSpec extends FunSuite {
 
   /** Asserts a block with each Snap selector, written `s="selector"`. */
   private def assertBlocks(xml: String, selectors: String*): Unit =
-    assertContains(xml, selectors.map(selector => s"""s="$selector"""")*)
+    assertContains(xml, selectors.map(selector => s"""s="$selector"""") *)
 
   test("allowed python names include forward") {
     assert(
@@ -68,10 +68,11 @@ class SnapExpressionSupportSpec extends FunSuite {
 
   test("applyPython puts all Python statements below one green-flag hat") {
     val xml = snapXml("forward(10)\nturn(90)")
-    val script = """(?s)<script x="156" y="66">(.*?)</script>""".r
-      .findFirstMatchIn(xml)
-      .map(_.group(1))
-      .getOrElse(fail(s"Missing generated script in $xml"))
+    val script =
+      """(?s)<script x="156" y="66">(.*?)</script>""".r
+        .findFirstMatchIn(xml)
+        .map(_.group(1))
+        .getOrElse(fail(s"Missing generated script in $xml"))
 
     assert(script.startsWith("""<block s="receiveGo"></block>"""), clue = script)
     assertEquals("""s="receiveGo""".r.findAllIn(script).size, 1)
@@ -134,7 +135,6 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertContains(python, "if 1 < 2:", "while 3 > 1:")
     assert(!python.contains("<("), clue = python)
   }
-
 
 
   test("empty python clears scripts") {
@@ -337,17 +337,6 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
     xml
   }
-
-
-
-
-
-
-
-
-
-
-
 
 
   test("applyPython rejects two defs that would share one block") {

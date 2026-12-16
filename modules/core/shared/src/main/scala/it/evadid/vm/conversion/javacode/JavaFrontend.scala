@@ -93,6 +93,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
   private val adjustedInProgram: SyncPipeline[(SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere), SourceProgram[JavaCompilationUnit[Adjusted]]] =
     new SyncPipeline[(SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere), SourceProgram[JavaCompilationUnit[Adjusted]]] {
       override val steps: Vector[PipelineStepInfo] = inProgram(Elsewhere(Set.empty, Set.empty)).steps
+
       override def apply(input: (SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere)): PipelineResult[SourceProgram[JavaCompilationUnit[Adjusted]]] =
         inProgram(input._2)(input._1)
     }.cachedBy((read, elsewhere) => (read.texts, elsewhere), Some(128))
@@ -122,6 +123,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
       private val adjusted = Pipeline.each(adjustedInProgram)
       private val lowered = Pipeline.each(lowering)
       override val steps: Vector[PipelineStepInfo] = adjusted.steps ++ lowered.steps
+
       override def apply(modules: Vector[SourceProgram[JavaCompilationUnit[Normalized]]]): PipelineResult[Vector[JavaModulePart]] = {
         val entries = modules.map(read => MoveMainMethodsToGlobalCode.entryNames(read.program))
         val loose = modules.map(read => JavaUnsupported.looseMethods(read.program))

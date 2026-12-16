@@ -81,16 +81,16 @@ object ProgramRunState {
       analyzer: ProgramAnalyzer, labels: EvaEditorLabels): Signal[ProgramRunState] =
     analyzer.statusOf(answer).combineWith(left, warning, labels.execution.unavailable, labels.execution.draftsLeft,
       labels.sourceWarnings.all, labels.conversion).map {
-        case (_, None, _, _, _, _, _) => Pending
-        case (_, Some(paths), _, _, draftsLeft, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
-        case (Status.Pending, _, _, _, _, _, _) => Pending
-        case (Status.Failed(reason), _, _, unavailable, _, _, _) => Blocked(s"$unavailable ($reason)")
-        case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion) => analysis.python.fold(
-          reason => Blocked(located(analysis, Set(SourceWarning.Kind.Unreadable, SourceWarning.Kind.Unsupported), texts, conversion.line)
-            .fold(s"$unavailable ($reason)")(listed(unavailable, _))),
-          _ => located(analysis, Set(SourceWarning.Kind.Unreadable), texts, conversion.line)
-            .fold(Runnable(found))(unread => Blocked(listed(unavailable, unread))))
-      }.distinct
+      case (_, None, _, _, _, _, _) => Pending
+      case (_, Some(paths), _, _, draftsLeft, _, _) if paths.nonEmpty => Blocked(listed(draftsLeft, paths.map(where).filter(_.nonEmpty).distinct))
+      case (Status.Pending, _, _, _, _, _, _) => Pending
+      case (Status.Failed(reason), _, _, unavailable, _, _, _) => Blocked(s"$unavailable ($reason)")
+      case (Status.Ready(analysis), _, found, unavailable, _, texts, conversion) => analysis.python.fold(
+        reason => Blocked(located(analysis, Set(SourceWarning.Kind.Unreadable, SourceWarning.Kind.Unsupported), texts, conversion.line)
+          .fold(s"$unavailable ($reason)")(listed(unavailable, _))),
+        _ => located(analysis, Set(SourceWarning.Kind.Unreadable), texts, conversion.line)
+          .fold(Runnable(found))(unread => Blocked(listed(unavailable, unread))))
+    }.distinct
 
   /** `heading` with one line per item. */
   private def listed(heading: String, items: Seq[String]): String = (heading +: items.map("• " + _)).mkString("\n")

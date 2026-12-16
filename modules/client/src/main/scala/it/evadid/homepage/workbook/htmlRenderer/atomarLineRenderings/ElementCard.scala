@@ -24,7 +24,7 @@ case class ElementCard(fullInfo: FullInfo, headline: LanguageMapContentId, conte
 
   lazy val contentElement: Element = {
     val body: Seq[Modifier[HtmlElement]] = Seq(cls := "element-card-content", children <-- content.allElementsSignal)
-    section.fold(div(body*))(_.body(body*))
+    section.fold(div(body *))(_.body(body *))
   }
 
   lazy val domElement: Element = div(cls := "element-card", labelElement, contentElement)

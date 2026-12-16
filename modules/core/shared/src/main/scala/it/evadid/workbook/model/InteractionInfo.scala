@@ -119,6 +119,7 @@ object InteractionInfo {
   def create(scope: InteractionScope): InteractionInfo = {
     def entryFor[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionEntry[F] =
       InteractionEntry.create(interaction, scope.usageContext.toSyncContext(interaction.keyForSerialization), scope.connection)
+
     InteractionInfo(Session(UUID.randomUUID().toString), scope.usageContext, scope.connection,
       scope.interactions.reverse.map(interaction => interaction.keyForSerialization -> entryFor(interaction)).toMap)
   }

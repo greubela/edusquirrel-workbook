@@ -22,11 +22,13 @@ class ExternalExecutionSpec extends FunSuite {
   override val munitTimeout = 10.minutes
 
   private def available(command: String*): Boolean =
-    Try(new ProcessBuilder(command*).redirectErrorStream(true).start().waitFor() == 0).getOrElse(false)
+    Try(new ProcessBuilder(command *).redirectErrorStream(true).start().waitFor() == 0).getOrElse(false)
+
   private lazy val canRun = available("python3", "--version") && available("javac", "-version")
 
   private final case class Output(stdout: String, stderr: String) {
     def normalized: Output = Output(ExternalExecutionSpec.normalize(stdout), ExternalExecutionSpec.normalize(stderr))
+
     override def toString: String = s"stdout:\n$stdout${if stderr.nonEmpty then s"\nstderr:\n$stderr" else ""}"
   }
 
@@ -68,7 +70,7 @@ class ExternalExecutionSpec extends FunSuite {
         |    name = os.path.basename(path)[:-3]
         |    sys.stdout.write(f"====={name}\n{out.getvalue()}-----\n{err.getvalue()}#####\n")
         |""".stripMargin, UTF_8)
-    val builder = new ProcessBuilder((Seq("python3", runner.toString) ++ files)*).redirectErrorStream(true)
+    val builder = new ProcessBuilder((Seq("python3", runner.toString) ++ files) *).redirectErrorStream(true)
     builder.environment().put("PYTHONIOENCODING", "utf-8")
     val process = builder.start()
     val textFuture = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
@@ -106,10 +108,11 @@ class ExternalExecutionSpec extends FunSuite {
          |    }
          |  }
          |}""".stripMargin, UTF_8)
+
     @annotation.tailrec
     def compile(names: Set[String], rejected: Map[String, String]): (Set[String], Map[String, String]) = {
       val process = new ProcessBuilder((Seq("javac", "-encoding", "UTF-8", "-nowarn", "-Xmaxerrs", "10000", "-d", root.resolve("classes").toString) ++
-        names.toSeq.map(files) :+ runner.toString)*).redirectErrorStream(true).start()
+        names.toSeq.map(files) :+ runner.toString) *).redirectErrorStream(true).start()
       val logFuture = Future(new String(process.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
       waitFor(process, "javac")
       val log = Await.result(logFuture, 1.minute)
@@ -120,9 +123,10 @@ class ExternalExecutionSpec extends FunSuite {
         else compile(names -- failing, rejected ++ failing.map(name => name -> log.linesIterator.filter(_.contains(files(name) + ":")).mkString("\n")))
       }
     }
+
     val (compiled, rejected) = compile(programs.map(_._1).toSet, Map.empty)
     val ran = if compiled.isEmpty then Map.empty[String, Output] else {
-      val run = new ProcessBuilder((Seq("java", "-cp", root.resolve("classes").toString, "Runner") ++ compiled.toSeq)*).start()
+      val run = new ProcessBuilder((Seq("java", "-cp", root.resolve("classes").toString, "Runner") ++ compiled.toSeq) *).start()
       val textFuture = Future(new String(run.getInputStream.readAllBytes(), UTF_8))(using ExecutionContext.global)
       waitFor(run, "the Java corpus")
       outputs(Await.result(textFuture, 1.minute))
@@ -151,6 +155,7 @@ class ExternalExecutionSpec extends FunSuite {
     */
   private lazy val runs: Map[String, Run] = if !canRun then Map.empty else {
     given ExecutionContext = ExecutionContext.global
+
     val examples = externalCases(PythonCorpus.cases).zipWithIndex.map((example, index) => (s"py$index", example, Python)) ++
       externalCases(JavaCorpus.cases).zipWithIndex.map((example, index) => (s"jv$index", example, Java))
     val prepared = examples.map { (id, example, origin) =>

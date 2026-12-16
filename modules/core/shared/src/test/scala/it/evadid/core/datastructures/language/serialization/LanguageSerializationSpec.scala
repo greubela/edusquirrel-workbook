@@ -14,28 +14,38 @@ import upickle.default.*
 
 class LanguageSerializationSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val id = LanguageMapContentId("lesson", "hello")
+
   private def text(language: LanguageScope[HumanLanguage], value: String, contentId: LanguageMapContentId = id) =
     LanguageMapEntry(contentId, language, LanguageMapContent.plain(value))
+
   private val regular = text(LanguageScope.Only(English), "Hello")
   private val universal = text(LanguageScope.AllLanguages, "fallback")
   private val empty = ParsedTriples.empty
+
   private def selection(language: HumanLanguage) = LanguageSelection(language, Python)
 
   private def file(name: String, content: String, failure: Option[Throwable] = None, synchronous: Boolean = false): FileDescription = new FileDescription {
     def copyrightInfo = CopyrightInfo.unknownCopyrightInfo
+
     def asUrlString = name
+
     def loadData(): Future[LoadedFile] = failure match {
       case Some(error) if synchronous => throw error
       case Some(error) => Future.failed(error)
       case None => Future.successful(LoadedFile(this, content.getBytes("UTF-8")))
     }
+
     def getChildrenFile(name: String, copyright: CopyrightInfo): Option[FileDescription] = Some(file(asUrlString + "/" + name, content))
   }
+
   private def info(description: FileDescription, language: LanguageScope[HumanLanguage]) =
     LanguageMapFileBasedSourceInfo(description, "lesson", language, summon[ExecutionContext])
+
   private def info(description: FileDescription, language: HumanLanguage): LanguageMapFileBasedSourceInfo =
     info(description, LanguageScope.Only(language))
+
   private def source(result: => Future[ParsedTriples]): LanguageMapInputSource = new LanguageMapInputSource {
     def loadAllTriples(logger: Logger) = result
   }
@@ -87,8 +97,14 @@ class LanguageSerializationSpec extends FunSuite {
   test("synchronous fatal loader errors are not converted into missing translations") {
     val fatal = new LinkageError("fatal dependency error")
     val loader = LanguageMapSourceFileBased.forEvaFile(info(file("map.json", "", Some(fatal), synchronous = true), English)).get
+
     def thrownBy(action: => Any): Option[LinkageError] =
-      try { action; None } catch { case error: LinkageError => Some(error) }
+      try {
+        action; None
+      } catch {
+        case error: LinkageError => Some(error)
+      }
+
     assert(thrownBy(loader.loadAllTriples(BasicLogger())).contains(fatal))
     val failing = source(throw fatal)
     val collection = LanguageMapCollectionSource(Set(failing), summon[ExecutionContext])

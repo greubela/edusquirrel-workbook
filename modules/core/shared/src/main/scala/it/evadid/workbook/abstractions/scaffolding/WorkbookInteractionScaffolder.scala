@@ -9,6 +9,7 @@ import scala.concurrent.Future
 import scala.util.control.NonFatal
 
 import it.evadid.workbook.abstractions.*
+
 /** What the history recorded for an answer that a hint is about: the latest answer and the results graded for it. */
 final case class ScaffoldingEvidence[T, GA](latestAnswer: Option[InteractionState[T]], gradings: Seq[GradingResult[T, GA]])
 
@@ -30,7 +31,7 @@ trait WorkbookInteractionScaffolder[T, GA, SA] {
       }(using contextInformation.futureExecutionContext)
     } catch {
       // A stack overflow from the student's program fails this hint, not the session; other fatal errors propagate.
-      case err @ (NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
+      case err@(NonFatal(_) | _: StackOverflowError) => failWith(state, Right(err))
     }
 
 

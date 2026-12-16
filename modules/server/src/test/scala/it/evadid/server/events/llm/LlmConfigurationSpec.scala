@@ -16,7 +16,9 @@ import it.evadid.distribution.command.ExecutionCommand
 
 class LlmConfigurationSpec extends FunSuite {
   private val environment = Map("OPENAI_API_URL" -> "https://backend.example/v1/chat/completions", "OPENAI_API_KEY" -> "backend-secret", "OPENAI_MODEL" -> "backend-model")
-  private def serverDefaults(settings: Map[String, String]) = TestServerConfig(settings.toSeq*).llm
+
+  private def serverDefaults(settings: Map[String, String]) = TestServerConfig(settings.toSeq *).llm
+
   private val completion = LlmCompletion(serverDefaults(Map.empty))
   test("absent configuration uses server defaults; supplied configuration is used without merging") {
     val defaults = LlmCompletion.resolve(None, serverDefaults(environment))
@@ -70,7 +72,9 @@ class LlmConfigurationSpec extends FunSuite {
     assertEquals(LlmCompletion.resolve(None, serverDefaults(environment - "OPENAI_MODEL")).map(_.model), LlmConfiguration.defaultModels)
 
     def answer(model: String) = LlmCompletion.Completion(model, LlmCompletion.TokenUsage(None, None))
+
     def failing(model: String) = IllegalStateException(s"LLM request failed (HTTP 404): no $model")
+
     assertEquals(LlmCompletion.firstCompletion(listed)(c => answer(c.model)).text, "first")
     assertEquals(LlmCompletion.firstCompletion(listed)(c => if c.model == "first" then throw failing("first") else answer(c.model)).text, "second")
 

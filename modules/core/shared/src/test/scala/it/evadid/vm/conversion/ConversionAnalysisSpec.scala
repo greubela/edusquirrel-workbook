@@ -16,8 +16,11 @@ class ConversionAnalysisSpec extends FunSuite {
     }
 
   private def path(definitions: StructureDefinition*): StructurePath = StructurePath(definitions.toVector)
+
   private def cls(name: String) = StructureDefinition(StructureType.Class, name)
+
   private def function(name: String, parameters: String*) = StructureDefinition(StructureType.Function, name, Some(parameters.toVector))
+
   private def pythonFunction(name: String) = StructureDefinition(StructureType.Function, name)
 
   private val java = state(

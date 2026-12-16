@@ -16,6 +16,7 @@ class WorkbookRenderingSpec extends EditorDomSuite {
     "HTMLSpanElement", "HTMLCanvasElement", "HTMLImageElement", "HTMLAnchorElement", "SVGElement", "Text", "Event",
     "MouseEvent", "KeyboardEvent", "CustomEvent", "DOMParser", "XMLSerializer", "MutationObserver", "getComputedStyle",
     "localStorage", "sessionStorage")
+
   private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
     ("design" -> (() => CreateTestWorkbook()))
   private val placeholders = List("Cannot render Element", "cannot yet render")
@@ -27,7 +28,9 @@ class WorkbookRenderingSpec extends EditorDomSuite {
       val workbook = HtmlFullWorkbookApp.fullInfo.current.workbookInfo.getOrElse(fail("the workbook did not open")).loadedWorkbook
       val current = Var("")
       val errors = Var(List.empty[String])
+
       def report(message: String): Unit = errors.update(_ :+ s"${current.now()}: ${message.take(300)}")
+
       val record: Throwable => Unit = error => report(String.valueOf(error))
       AirstreamError.registerUnhandledErrorCallback(record)
       try workbook.sections.foreach { section =>

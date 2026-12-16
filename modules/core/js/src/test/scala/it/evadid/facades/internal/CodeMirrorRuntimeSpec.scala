@@ -37,8 +37,12 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     val console = js.Dynamic.global.console
     val original = console.warn
     val warnings = js.Array[String]()
-    console.warn = ((message: String, _: js.Any) => { warnings.push(message); () }): js.Function2[String, js.Any, Unit]
-    val result = try body(warnings) catch { case NonFatal(error) => console.warn = original; throw error }
+    console.warn = ((message: String, _: js.Any) => {
+      warnings.push(message); ()
+    }): js.Function2[String, js.Any, Unit]
+    val result = try body(warnings) catch {
+      case NonFatal(error) => console.warn = original; throw error
+    }
     result.andThen(_ => console.warn = original)
   }
 
@@ -75,8 +79,11 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       val parent = host()
       val handle = CodeMirrorRuntime.createEditor(EditorConfig(parent, "x = 1", readOnly = true))
       val view = viewIn(libs, parent)
+
       def readOnly = view.state.readOnly.asInstanceOf[Boolean]
+
       def editable = parent.querySelector(".cm-content").getAttribute("contenteditable")
+
       assert(readOnly)
       assertEquals(editable, "false")
       handle.setDoc("x = 2")
@@ -178,7 +185,9 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     withLibraries { _ =>
       val parent = host()
       val handle = editor(parent, "a = [1]\nb = a[0]\nc = 2")
+
       def signs(selector: String) = parent.querySelectorAll(selector).toList
+
       handle.setLineNotes(js.Array[js.Object](
         js.Dynamic.literal(line = 1, message = "new list", severity = "info", icon = "info.svg"),
         js.Dynamic.literal(line = 2, message = "rewritten", severity = "warning"),
@@ -197,9 +206,12 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     withLibraries { _ =>
       val parent = host()
       val handle = editor(parent, "a\nb\nc")
+
       def flags = parent.querySelectorAll(".cm-edusquirrel-run-flag").toList
+
       def flag(line: Int, title: String, warning: String = "", disabled: Boolean = false) = js.Dynamic.literal(line = line,
         title = title, label = s"run $line", icon = "flag.svg", description = warning, warning = warning, disabled = disabled)
+
       handle.setRunFlags(js.Array[js.Object](flag(1, "run"), flag(3, "cannot run", disabled = true)))
       tick().flatMap { _ =>
         assertEquals(flags.map(flag => (flag.getAttribute("data-line"), flag.getAttribute("title"), flag.hasAttribute("disabled"))),
@@ -220,7 +232,9 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
     withLibraries { libs =>
       val parent = host()
       val handle = editor(parent, "x = y\nprint(x)")
+
       def count(selector: String) = parent.querySelectorAll(selector).length
+
       val diagnostic = js.Array[js.Object](js.Dynamic.literal(line = 1, fromCh = 4, toCh = 5, severity = "error", message = "y?"))
       handle.setDiagnostics(diagnostic)
       assertEquals(count(".cm-edusquirrel-diagnostic-error"), 1)
@@ -246,7 +260,9 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       val view = viewIn(libs, parent)
       val measures = Var(0)
       val original = view.requestMeasure
-      view.requestMeasure = (() => { measures.update(_ + 1); original.call(view) }): js.Function0[Unit]
+      view.requestMeasure = (() => {
+        measures.update(_ + 1); original.call(view)
+      }): js.Function0[Unit]
       parent.setAttribute("style", "font-size: 20px")
       tick().flatMap { _ =>
         assert(measures.now() >= 1)
@@ -265,7 +281,9 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       val parent = themed.appendChild(dom.document.createElement("div")).asInstanceOf[dom.Element]
       val handle = editor(parent, "class A {}", "java")
       val view = viewIn(libs, parent)
+
       def dark: Boolean = view.state.facet(libs.EditorView.darkTheme).asInstanceOf[Boolean]
+
       edit(view, 0, 0, "// edited\n")
       select(view, 5, 5)
       assert(!dark)
@@ -293,10 +311,13 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         val handle = editor(parent, doc, language)
         val view = viewIn(libs, parent)
         val names = js.Array[String]()
-        libs.syntaxTree(view.state).iterate(js.Dynamic.literal(enter = ((node: js.Dynamic) => { names.push(node.name.asInstanceOf[String]); () }): js.Function1[js.Dynamic, Unit]))
+        libs.syntaxTree(view.state).iterate(js.Dynamic.literal(enter = ((node: js.Dynamic) => {
+          names.push(node.name.asInstanceOf[String]); ()
+        }): js.Function1[js.Dynamic, Unit]))
         handle.destroy()
         names.mkString(",")
       }
+
       assertEquals(tree("sql", "SELECT 1"), "Script,Statement,Keyword,Number")
       assert(tree("cpp", "int x;").startsWith("Program"))
       assertEquals(tree("c", "int x;"), tree("c++", "int x;"))
@@ -360,7 +381,9 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         js.Promise.resolve[js.Any](js.JSON.parse(upickle.default.write(chart)))
       }
       val handle = facade.createEditor(js.Dynamic.literal(parent = charted, doc = "x = 1", language = "python",
-        onDocChange = ((value: String) => { changes.push(value); () }): js.Function1[String, Unit], firstLineNumber = 3,
+        onDocChange = ((value: String) => {
+          changes.push(value); ()
+        }): js.Function1[String, Unit], firstLineNumber = 3,
         flowchart = analysis)).asInstanceOf[CodeMirrorHandle]
       waitUntil(charted.querySelector(".cm-flowchart-row[title='Start']") != null).map { _ =>
         assertEquals(sources.toList, List("x = 1"))

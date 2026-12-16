@@ -1,0 +1,16 @@
+# Code style for IntelliJ IDEA (Scala plugin): its defaults except for the settings below, so that Reformat Code gives the
+# same result on every machine. Run Code > Reformat Code (with Optimize imports off) to apply it.
+root = true
+
+[*]
+charset = utf-8
+
+[*.{scala,sbt}]
+indent_style = space
+indent_size = 2
+# Scaladoc keeps its leading asterisks under the second asterisk of /**.
+ij_scala_use_scaladoc2_formatting = true
+# Parameters that continue on new lines are indented, not aligned to the opening parenthesis.
+ij_scala_align_multiline_parameters = false
+# Parameters that continue on new lines get the alternate continuation indent of 4 spaces.
+ij_scala_use_alternate_continuation_indent_for_params = true

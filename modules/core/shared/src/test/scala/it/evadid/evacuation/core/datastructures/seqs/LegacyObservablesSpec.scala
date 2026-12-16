@@ -56,7 +56,9 @@ class LegacyObservablesSpec extends FunSuite {
   test("listeners removed during delivery do not skip another listener") {
     val seq = new MutableObservableSeq[Int]
     val seen = ListBuffer.empty[String]
-    lazy val first: Int => Any = _ => { seen += "first"; seq.removeAddedListener(first) }
+    lazy val first: Int => Any = _ => {
+      seen += "first"; seq.removeAddedListener(first)
+    }
     seq.addAddedListener(first)
     seq.addAddedListener(_ => seen += "second")
     seq += 1
@@ -96,7 +98,9 @@ class LegacyObservablesSpec extends FunSuite {
   test("observable variable listeners may detach themselves during delivery") {
     val value = ObservableVar("first")
     val seen = ListBuffer.empty[String]
-    lazy val listener: (String, String) => Any = (_, _) => { seen += "first"; value.removeListener(listener) }
+    lazy val listener: (String, String) => Any = (_, _) => {
+      seen += "first"; value.removeListener(listener)
+    }
     value.addListener(listener)
     value.addListener((_, _) => seen += "second")
     value.setValue("next")

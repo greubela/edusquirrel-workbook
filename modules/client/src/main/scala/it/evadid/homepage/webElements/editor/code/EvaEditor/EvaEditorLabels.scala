@@ -21,6 +21,7 @@ final case class EvaEditorLabels(
     noSettings: Signal[String],
     outputTab: Signal[String],
     reset: Signal[String],
+
     /** The answer's history buttons beside reset: their group, back, forward and latest. */
     history: Signal[String],
     historyBack: Signal[String],

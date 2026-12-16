@@ -25,15 +25,20 @@ class PipelinesSpec extends FunSuite {
 
   test("Python's frontend supplies its layers in the assembled order, built-in spellings read before the neutral layer") {
     val steps = Pipelines.python.toNeutral.andThen(Pipelines.neutralReading).steps.map(_.id.value)
+
     def at(id: String) = steps.indexOf(id).ensuring(_ >= 0, s"$id in $steps")
+
     assert(at("python-syntax") < at("python-normalize") && at("python-normalize") < at("python-lowering"), steps)
     assert(at("python-lowering") < at("intrinsics-read-python") && at("intrinsics-read-python") < at("neutral-while-to-counting-for"), steps)
   }
 
   test("a text's Normalized layer and its module's module-local layers are kept per text") {
     val text = "x = 1\nx += 2\nprint(x)\n"
+
     def normalized = Pipelines.python.normalized(PythonFrontend.single(text)).toOption.get
+
     def local = Pipelines.python.local(PythonFrontend.single(text).head).toOption.get
+
     assert(normalized eq normalized)
     assert(local eq local)
   }
@@ -42,11 +47,14 @@ class PipelinesSpec extends FunSuite {
     import it.evadid.vm.conversion.project.*
     def module(path: String, text: String) =
       TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)
+
     val main = module("Main.java", "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2) / 2);\n    }\n}\n")
+
     def read(helper: String) = {
       val locals = Vector(main, module("Helper.java", helper)).map(Pipelines.java.local(_).orThrow)
       (locals, JavaFrontend.inProgram(locals).orThrow)
     }
+
     val (localsBefore, before) = read("class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
     val (localsBody, body) = read("class Helper {\n    static int twice(int x) { return x + x; }\n}\n")
     assert(localsBefore.head eq localsBody.head, "the unchanged module's module-local layers are the kept ones")
@@ -85,11 +93,14 @@ class PipelinesSpec extends FunSuite {
     import it.evadid.vm.conversion.project.*
     def module(path: String, text: String) =
       TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)
+
     val main = module("Main.java", "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2));\n    }\n}\n")
+
     def units(helper: String) = Pipelines.parse(RawProgram.of(main, Vector(module("Helper.java", helper)))).orThrow match {
       case ParsedProgram.Java(read) => read.program.classDefinitions
       case other => fail(s"Java expected: $other")
     }
+
     val before = units("class Helper {\n    static int twice(int x) { return 2 * x; }\n}\n")
     val after = units("class Helper {\n    static int twice(int x) { return x + x; }\n}\n")
     assert(before.head eq after.head, "the unchanged module's tree is the cached one")
@@ -104,13 +115,17 @@ class PipelinesSpec extends FunSuite {
       "    static double nextLength() { seed += 15.0; return seed; }\n" +
       "    public static void main(String[] args) {\n        Turtle.forward(first);\n    }\n}\n"
     val python = "def main():\n    pass\n\nmain()\n"
+
     def module(kind: SourceKind, text: String) = TextBasedProgramModule(ModuleId.forKind(kind), ModuleFormat(kind, ModuleEncoding.Source), text)
+
     def read(modules: TextBasedProgramModule*) = Pipelines.rawToBe(RawProgram.fromModules(modules.toVector,
       KnownDependencies.libraries).get).orThrow
+
     def functions(found: ReadProgram) = found.program.expression match {
       case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }
       case _ => Nil
     }
+
     val alone = read(module(SourceKind.JavaCompilationUnit, java))
     val mixed = read(module(SourceKind.JavaCompilationUnit, java), module(SourceKind.PythonModule, python))
     assertEquals(functions(read(module(SourceKind.PythonModule, python))), Nil, "Python alone leaves its empty entry function out")
@@ -121,6 +136,7 @@ class PipelinesSpec extends FunSuite {
 
   test("a program of one text language reaches its reading by one dispatch, whose routes list both languages' steps") {
     def ids(pipeline: SyncPipeline[?, ?]) = pipeline.steps.map(_.id.value)
+
     assertEquals(ids(Pipelines.rawComparable), "text-modules" +: (ids(Pipelines.java.comparable) ++ ids(Pipelines.python.comparable)))
     assertEquals(ids(Pipelines.definitionPaths), Vector("text-modules", "java-syntax", "java-source-view", "java-declarations",
       "python-library-code", "python-syntax", "python-source-view", "python-declarations"))

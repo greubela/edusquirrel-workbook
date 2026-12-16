@@ -29,7 +29,7 @@ trait ExecutionClient {
   protected def defaultLogger: Logger = Logger.withNameAndPrefixes(Some(this.getClass.getSimpleName), PrintToStdLogger.printWarnAndError)
 
   def handleCommand[T: ReadWriter](logger: Logger, executionCommand: ExecutionCommand,
-      progress: ExecutionProgress = ExecutionProgress.ignored): Future[ExecutionInfo[T]] = {
+                                      progress: ExecutionProgress = ExecutionProgress.ignored): Future[ExecutionInfo[T]] = {
     val timestampRequested: Instant = Instant.now()
     handleCommandExecution(logger, executionCommand, progress)
       .map { response =>

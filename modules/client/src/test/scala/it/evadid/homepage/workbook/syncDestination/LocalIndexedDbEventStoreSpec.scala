@@ -22,13 +22,17 @@ import scala.scalajs.js
   */
 class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val at = Instant.parse("2026-03-01T09:00:00Z")
   private val usage = UsageContext("program", "workbook", "student")
   private val text = TextInteractionFormat
+
   private def answer(value: String, second: Int, importance: UpdateImportance = UpdateImportance.MAJOR): InteractionEvent[text.type] =
     AnswerChangedEvent[text.type](value, at.plusSeconds(second), importance, EventId(new UUID(0L, s"$value/$second".hashCode.toLong).toString))
+
   private def history(events: InteractionEvent[text.type]*): InteractionHistory[text.type] = InteractionHistory(text, InteractionEvents(events.toSet))
-  private def json(events: InteractionEvent[text.type]*): InteractionHistoryJson = InteractionHistoryJson.fromHistory(text, history(events*))
+
+  private def json(events: InteractionEvent[text.type]*): InteractionHistoryJson = InteractionHistoryJson.fromHistory(text, history(events *))
 
   /** Every stored event of `keys`, by context. */
   private def stored(store: LocalIndexedDbEventStore, keys: SyncContext*): Future[Map[SyncContext, InteractionHistoryJson]] =
@@ -44,10 +48,12 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
       val store = LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), SyncLogger(logger))
       val key = usage.toSyncContext("answer")
       val checkbox = usage.toSyncContext("checkbox")
+
       def previous(name: String, record: String => js.Any): Unit = {
         val id = SyncContext.serializer.serialize(usage.toSyncContext(name))
         db.put("EvaDidInteractionDB", "variableHistoryStore", id, record(id))
       }
+
       previous("answer", id => js.Dynamic.literal(id = id, value = json(answer("a", 1), answer("b", 2)).serialized))
       previous("checkbox", id => js.Dynamic.literal(id = id, value = InteractionHistoryJson.fromHistory(LabeledCheckboxInteractionFormat,
         InteractionHistory.empty(LabeledCheckboxInteractionFormat).addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, at,
@@ -85,20 +91,23 @@ class LocalIndexedDbEventStoreSpec extends EditorDomSuite {
   test("a browser store keeping the latest answer drops older ones; keeping everything holds the whole history") {
     InMemoryIndexedDb.installedDuring { _ =>
       val logger = SyncLogger(BasicLogger())
+
       def session(retention: LocalRetention) = {
         val definition = LocalIndexedDbSyncDefinition(retention)
         val information = SyncInformation(definition)
         val target = FormattedSyncDestination(SyncInformationWithContext(information, usage, _ => LocalIndexedDbEventStore(definition, logger)), text)
         target -> RemoteHistoryCache[SyncContext, text.type, FormattedSyncDestination[text.type]](text, logger, Seq(target -> information.strategy))
       }
+
       def edit(retention: LocalRetention, events: InteractionEvent[text.type]*): Future[Seq[String]] = {
         val key = usage.toSyncContext(retention.toString)
         val (target, cache) = session(retention)
         cache.refresh(Set(key), Instant.MAX)
-          .flatMap(_ => cache.requestStore(target, Map(key -> history(events*))))
+          .flatMap(_ => cache.requestStore(target, Map(key -> history(events *))))
           .flatMap(_ => stored(LocalIndexedDbEventStore(LocalIndexedDbSyncDefinition(), logger), key))
           .map(found => found.get(key).fold(Seq.empty)(values))
       }
+
       for {
         everything <- edit(LocalRetention.KEEP_ALL, answer("a", 1), answer("b", 2, UpdateImportance.MINOR))
         more <- edit(LocalRetention.KEEP_ALL, answer("c", 3))

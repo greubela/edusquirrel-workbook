@@ -10,22 +10,22 @@ import it.evadid.vm.conversion.views.PythonSourceFactsReading
   * The grammar keeps some parts as text: decorators, type hints, f-string fields and unreadable lines. The names they
   * mention count as uses, so an import used only there is not reported unused.
   *
-  * @param imports              each import statement's line and the names it binds (none for `from m import *`)
-  * @param unusedImports        the names imports bind that the program never uses
-  * @param functions            the module's functions (top-level `def`s), in source order
-  * @param printCalls           calls of `print`
-  * @param inputCalls           calls of `input`
-  * @param sleepCalls           calls of `time.sleep` (also through an alias or as an imported `sleep`)
-  * @param randomUses           uses of `random`'s members (`random.choice`, or `choice` imported from it)
-  * @param passStatements       `pass` statements
-  * @param endlessLoops         `while True:` loops
-  * @param loopDepth            the deepest nesting of `for` and `while` loops (1 for a loop without a loop inside)
-  * @param appendingNestedFor   whether a `for` loop holds a `for` loop that appends once and does not `break`
-  * @param listComprehensions   whether a list comprehension is used
-  * @param dictionariesOrSets   whether a dictionary or set is built: a display, comprehension or `dict`, `set`,
-  *                             `frozenset`, `defaultdict` or `Counter` call
-  * @param underscoreVariables  assignments to names starting with `_` (`_tmp = …`), with their lines
-  * @param statementLines       the number of lines a statement other than a comment starts on
+  * @param imports             each import statement's line and the names it binds (none for `from m import *`)
+  * @param unusedImports       the names imports bind that the program never uses
+  * @param functions           the module's functions (top-level `def`s), in source order
+  * @param printCalls          calls of `print`
+  * @param inputCalls          calls of `input`
+  * @param sleepCalls          calls of `time.sleep` (also through an alias or as an imported `sleep`)
+  * @param randomUses          uses of `random`'s members (`random.choice`, or `choice` imported from it)
+  * @param passStatements      `pass` statements
+  * @param endlessLoops        `while True:` loops
+  * @param loopDepth           the deepest nesting of `for` and `while` loops (1 for a loop without a loop inside)
+  * @param appendingNestedFor  whether a `for` loop holds a `for` loop that appends once and does not `break`
+  * @param listComprehensions  whether a list comprehension is used
+  * @param dictionariesOrSets  whether a dictionary or set is built: a display, comprehension or `dict`, `set`,
+  *                            `frozenset`, `defaultdict` or `Counter` call
+  * @param underscoreVariables assignments to names starting with `_` (`_tmp = …`), with their lines
+  * @param statementLines      the number of lines a statement other than a comment starts on
   */
 final case class PythonSourceFacts(imports: Vector[PythonSourceFacts.Import], unusedImports: Vector[PythonSourceFacts.Named],
     functions: Vector[PythonSourceFacts.ModuleFunction], printCalls: Int, inputCalls: Int, sleepCalls: Int, randomUses: Int,

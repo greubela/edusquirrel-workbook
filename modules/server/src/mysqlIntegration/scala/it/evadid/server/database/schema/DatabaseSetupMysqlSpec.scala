@@ -14,17 +14,21 @@ class DatabaseSetupMysqlSpec extends FunSuite {
   private lazy val statements: Seq[String] = Using.resource(Source.fromResource(DatabaseSqlScripts.name)) { source =>
     CCJSqlParserUtil.parseStatements(source.mkString).asScala.toSeq.map(_.toString)
   }
+
   private def executeScript(connection: Connection): Unit = Using.resource(connection.createStatement()) { statement =>
     statements.foreach(sql => statement.execute(sql))
   }
+
   private def execute(connection: Connection, sql: String): Unit =
     Using.resource(connection.createStatement())(_.execute(sql))
+
   private def tables(connection: Connection): Set[String] =
     Using.resource(connection.getMetaData.getTables(connection.getCatalog, null, "%", Array("TABLE", "VIEW"))) { rows =>
       Iterator.continually(rows.next()).takeWhile(identity).map(_ => rows.getString("TABLE_NAME")).toSet
     }
 
   override def beforeEach(context: BeforeEach): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
+
   override def afterAll(): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
 
   test("standalone setup creates all tables in the selected empty database without changing its catalog") {

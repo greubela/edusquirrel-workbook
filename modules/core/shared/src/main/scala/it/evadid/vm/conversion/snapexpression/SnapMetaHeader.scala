@@ -61,6 +61,7 @@ object SnapMetaHeader {
 
   /** `meta` with the entries of the variables and blocks `document` (a project edited in Snap's editor) still has; a
     * block's entry is under its name, or its name and number of inputs for overloads.
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for a document that is no Snap project or fragment
     */
   def kept(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapStateMetaInformation = {
@@ -91,11 +92,13 @@ object SnapMetaHeader {
   /** `document` with `meta`'s libraries, variables and blocks as its scenes' header entry, replacing an earlier one. */
   def withMeta(document: SnapScalaModel.Document, meta: SnapStateMetaInformation): SnapScalaModel.Document = {
     val entry = SnapScalaModel.classify(SnapScalaModel.Element(Key, children = Vector(SnapScalaModel.Text(Markup.escape(JsonText.write(meta))))))
+
     def headers(existing: Vector[SnapScalaModel.Node]) = SnapScalaModel.classify(SnapScalaModel.Element("headers",
       children = existing.filterNot {
         case child: SnapScalaModel.SnapElement => child.element.tag == Key
         case _ => false
       } :+ entry))
+
     document.transform { node =>
       if node.element.tag != "scene" then node
       else {
@@ -142,6 +145,7 @@ object SnapMetaHeader {
       case loop: BeForEach => loop.variable +: loop.children.flatMap(variables)
       case other => other.children.flatMap(variables)
     }
+
     val typed = statements.flatMap(variables).map(variable => SnapControlFlow.variableName(variable) -> variable.variableType)
     val types = typed.groupMap(_._1)(_._2).view.mapValues(_.distinct).toMap
     typed.distinctBy(_._1).filter((name, _) => types(name).size == 1)

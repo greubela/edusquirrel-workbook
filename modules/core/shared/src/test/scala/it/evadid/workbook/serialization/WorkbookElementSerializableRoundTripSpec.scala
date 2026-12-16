@@ -64,6 +64,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
   import it.evadid.vm.conversion.dependencies.KnownDependencies
 
   private def content(id: String) = LanguageMapContentId(id)
+
   private val lineGraphic = TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")
   private val twoForwards = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
   private val turtleConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = twoForwards)
@@ -113,7 +114,7 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
       GptInteractionElement("gpt", input, content("exercise/text"), List(content("hint/text")), List(content("criterion/text"))),
       ProgrammingExercise.exploreProject("turtle-explore", special),
       TurtleStitchRecreateShapeInteractionLegacy("turtle-legacy", special),
-      ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards) .copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
+      ProgrammingExercise.recreateTurtleShape("turtle-shape", ProgrammingState.fromRaw("forward(10)", Python), lineGraphic, editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
       ProgrammingExercise.free("programming", editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(SampleBeTest("assert True").graders)),
       FindLineProgrammingExercise("find-line",
         ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), 0, Seq(SnapLanguage, Java, Python)),

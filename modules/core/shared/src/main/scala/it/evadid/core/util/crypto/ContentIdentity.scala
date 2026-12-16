@@ -39,6 +39,7 @@ object ContentIdentity {
     */
   def text(value: ujson.Value): String = {
     val out = new java.lang.StringBuilder()
+
     def render(value: ujson.Value): Unit = value match {
       case value: ujson.Obj =>
         out.append('{')
@@ -58,6 +59,7 @@ object ContentIdentity {
       case ujson.Num(value) if !value.isNaN && !value.isInfinite => out.append(number(value))
       case value => out.append(value.render())
     }
+
     render(value)
     out.toString
   }

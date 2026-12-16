@@ -13,12 +13,12 @@ import it.evadid.workbook.abstractions.scaffolding.ScaffoldingStatus.Scaffolding
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 
 case class ScaffoldingResult[T, SA](
-                                    forState: T,
-                                    scaffoldingStatus: ScaffoldingStatus,
-                                    scaffoldingEntity: FeedbackEntity,
-                                    additionalInformation: Option[SA],
-                                    scaffoldingTime: Instant = Instant.MIN
-                                  ) {
+    forState: T,
+    scaffoldingStatus: ScaffoldingStatus,
+    scaffoldingEntity: FeedbackEntity,
+    additionalInformation: Option[SA],
+    scaffoldingTime: Instant = Instant.MIN
+) {
   /** This hint as saved in a history, with its answer's `state` reference. */
   def record(state: StateReference): ScaffoldingRecord[SA] =
     ScaffoldingRecord(state, scaffoldingStatus, scaffoldingEntity, additionalInformation, scaffoldingTime)
@@ -33,11 +33,11 @@ case class ScaffoldingResult[T, SA](
   * answer it asks about.
   */
 case class ScaffoldingRecord[SA](
-  state: StateReference,
-  scaffoldingStatus: ScaffoldingStatus,
-  scaffoldingEntity: FeedbackEntity,
-  additionalInformation: Option[SA],
-  scaffoldingTime: Instant
+    state: StateReference,
+    scaffoldingStatus: ScaffoldingStatus,
+    scaffoldingEntity: FeedbackEntity,
+    additionalInformation: Option[SA],
+    scaffoldingTime: Instant
 ) derives ReadWriter {
   def resolve[T](forState: T): ScaffoldingResult[T, SA] =
     ScaffoldingResult(forState, scaffoldingStatus, scaffoldingEntity, additionalInformation, scaffoldingTime)
@@ -73,9 +73,9 @@ object ScaffoldingResult {
   }
 
   def apply[T, SA](forState: T,
-                  scaffoldingStatus: ScaffoldingStatus,
-                  scaffoldingEntity: FeedbackEntity,
-                  additionalInformation: Option[SA]): ScaffoldingResult[T, SA] = ScaffoldingResult[T, SA](forState, scaffoldingStatus, scaffoldingEntity, additionalInformation, Instant.now())
+                      scaffoldingStatus: ScaffoldingStatus,
+                      scaffoldingEntity: FeedbackEntity,
+                      additionalInformation: Option[SA]): ScaffoldingResult[T, SA] = ScaffoldingResult[T, SA](forState, scaffoldingStatus, scaffoldingEntity, additionalInformation, Instant.now())
 
   def forError[T, SA](state: T, errEither: Either[String, Throwable], entity: FeedbackEntity): ScaffoldingResult[T, SA] = {
     val error = errEither.fold(SerializedException(_), identity)

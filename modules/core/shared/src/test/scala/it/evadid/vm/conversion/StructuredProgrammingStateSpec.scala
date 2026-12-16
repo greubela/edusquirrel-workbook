@@ -18,27 +18,33 @@ class StructuredProgrammingStateSpec extends FunSuite {
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
   private def name(value: String) = BeEntityName.fromCodeString(value)
-  private val python = """x = 100
-    |def doSomething():
-    |    forward(20)
-    |    forward(20)
-    |    forward(20)
-    |def main():
-    |    doSomething()
-    |    forward(x)
-    |main()
-    |""".stripMargin
-  private val java = """class Main {
-    | static int x = 100;
-    | static void doSomething() { forward(20); forward(20); forward(20); }
-    | static void main(String[] unusableArgs) { doSomething(); forward(x); }
-    |}
-    |""".stripMargin
+
+  private val python =
+    """x = 100
+      |def doSomething():
+      |    forward(20)
+      |    forward(20)
+      |    forward(20)
+      |def main():
+      |    doSomething()
+      |    forward(x)
+      |main()
+      |""".stripMargin
+  private val java =
+    """class Main {
+      | static int x = 100;
+      | static void doSomething() { forward(20); forward(20); forward(20); }
+      | static void main(String[] unusableArgs) { doSomething(); forward(x); }
+      |}
+      |""".stripMargin
+
   private def distances(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   private val languages = Seq(SnapLanguage, Python, Java)
+
   private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
     ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"$state could not be converted to $language"))
+
   private def assertEmptyIn(state: ProgrammingState, language: ProgrammingLanguage, clue: String): Unit = language match {
     case SnapLanguage =>
       val xml = state.toSnapXml
@@ -60,6 +66,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       case BeStartProgram(None) => true
       case _ => false
     }
+
     languages.foreach { origin =>
       val raw = ProgrammingState.fromRaw("", origin, KnownDependencies.libraries)
       assert(isEmpty(raw), s"raw empty $origin")
@@ -94,15 +101,16 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("Python's top-level classes are its owners; nested classes stay where they are written") {
-    val state = ProgrammingStateTextBased.fromRaw("""x = 1
-      |def build():
-      |    class Nested:
-      |        def hello(self):
-      |            print('hello')
-      |class Other:
-      |    pass
-      |forward(x)
-      |""".stripMargin, Python, KnownDependencies.libraries)
+    val state = ProgrammingStateTextBased.fromRaw(
+      """x = 1
+        |def build():
+        |    class Nested:
+        |        def hello(self):
+        |            print('hello')
+        |class Other:
+        |    pass
+        |forward(x)
+        |""".stripMargin, Python, KnownDependencies.libraries)
     assertEquals(state.definedClasses.keySet, Set(name("Other")))
     assert(state.mainScript.contains("class Nested:"), state.mainScript)
     assert(state.toString.indexOf("x = 1") < state.toString.indexOf("class Other"), "the text stays as written")
@@ -218,8 +226,10 @@ class StructuredProgrammingStateSpec extends FunSuite {
     assertEquals(distances(restored), List(20.0, 20.0, 20.0, 100.0))
     assertEquals(distances(restored.toJavaState.toPythonState.toSnapStructured.toPythonState), distances(restored))
     val repeated = (1 to 3).foldLeft(snap)((state, _) => state.toPythonState.toJavaState.toPythonState.toSnapStructured)
+
     def setVariableBlocks(xml: String) = SourceParsing.snap(xml).syntax.toOption.get
       .root.descendants.count(_.element.attribute("s").contains("doSetVar"))
+
     assertEquals(setVariableBlocks(repeated.toSnapXml), setVariableBlocks(snap.toSnapXml))
     assertEquals(distances(repeated), distances(restored))
   }

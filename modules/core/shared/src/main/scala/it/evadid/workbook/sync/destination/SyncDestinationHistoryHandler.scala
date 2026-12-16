@@ -30,7 +30,7 @@ trait SyncDestinationHistoryHandler {
     * none could be stored.
     */
   def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-      (using ExecutionContext): Future[SyncSuccess[EventId]]
+    (using ExecutionContext): Future[SyncSuccess[EventId]]
 
   final def storeHistory(context: SyncContext, history: InteractionHistoryJson)(using ExecutionContext): Future[SyncSuccess[EventId]] =
     storeHistories(Map(context -> history), Map.empty)
@@ -62,7 +62,7 @@ object SyncDestinationHistoryHandler {
     * others; the result fails only when none could be written.
     */
   private[destination] def eachKey(keys: Iterable[SyncContext], logger: SyncLogger)(storeKey: SyncContext => Future[SyncSuccess[EventId]])
-      (using ExecutionContext): Future[SyncSuccess[EventId]] =
+    (using ExecutionContext): Future[SyncSuccess[EventId]] =
     Future.traverse(keys.toList)(key => Try(storeKey(key)).fold(Future.failed, identity)
       .transform(outcome => Success(key -> outcome))).flatMap { outcomes =>
       val failed = outcomes.collect { case (key, Failure(error)) => key -> error }
@@ -90,7 +90,7 @@ object SyncDestinationHistoryHandler {
           .map(_.foldLeft(SyncSuccess.emptyNow[SyncContext]())(_.combine(_))))
 
       override def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-          (using ExecutionContext): Future[SyncSuccess[EventId]] = {
+        (using ExecutionContext): Future[SyncSuccess[EventId]] = {
         // A key only to remove from is written only where a record exists.
         val removeOnly = removed.keySet -- histories.keySet
         readRecords(removeOnly.toSeq).flatMap(found => eachKey(histories.keySet ++ found.keySet, syncLogger)(key =>
@@ -98,7 +98,7 @@ object SyncDestinationHistoryHandler {
       }
 
       private def update(context: SyncContext, incoming: Option[InteractionHistoryJson], removed: Set[EventId])
-          (using ExecutionContext): Future[SyncSuccess[EventId]] =
+        (using ExecutionContext): Future[SyncSuccess[EventId]] =
         basic.updateElement(SyncContext.serializer.serialize(context), previous => {
           val saved = previous.flatMap(decoded(_, syncLogger))
           val kept = saved.map(record => record.only(id => !removed(id)))
@@ -131,7 +131,7 @@ object SyncDestinationHistoryHandler {
       }
 
       override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
-          (using ExecutionContext): Future[HistoryInformation] =
+        (using ExecutionContext): Future[HistoryInformation] =
         readRecords(request.keys.toSeq).map(found => HistoryInformation.answer(request,
           HistoryInformation.Stored.byEventTime(InteractionHistoryJson.readable(found)(identity, strategy,
             (key, error) => syncLogger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))),

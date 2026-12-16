@@ -61,7 +61,7 @@ object AtomarLineRendering {
 
   /** A line holding only the [[editorCard]]. */
   def editorCardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, headline: LanguageMapContentId, preview: DomElementCollection,
-                     openEditor: () => HtmlAppElement): AtomarLineRendering =
+      openEditor: () => HtmlAppElement): AtomarLineRendering =
     cardLine(fullInfo, workbookElement, List(editorCard(fullInfo, headline, preview, openEditor)))
 
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection, additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
@@ -69,7 +69,6 @@ object AtomarLineRendering {
     case s: WorkbookStructureElement[?] => RenderingStructureLine(s, content, additionalCssString)
     case i: WorkbookInteractionElement[? <: InteractionFormat] => RenderingInteractionLine(fullInfo, i, content, additionalCssString)
   }
-
 
 
 }

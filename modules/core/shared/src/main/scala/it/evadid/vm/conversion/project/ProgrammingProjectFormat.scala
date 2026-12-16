@@ -22,6 +22,7 @@ enum SourceKind(val language: ProgrammingLanguage, val extension: String, val pe
     */
   def holdsModuleCode: Boolean = this == PythonModule || this == JavaStatements
 }
+
 object SourceKind {
   /** The kind a whole program written as one text of `language` is: a Java compilation unit, a Python module, a Snap
     * project or an Eva expression.
@@ -36,6 +37,7 @@ enum ModuleEncoding(val persistedName: String) {
   case Source extends ModuleEncoding("source")
   case Annotated extends ModuleEncoding("annotated")
 }
+
 object ModuleEncoding {
   given ReadWriter[ModuleEncoding] = readwriter[String].bimap(_.persistedName,
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module encoding: $name")))
@@ -47,6 +49,7 @@ final case class ModuleFormat(kind: SourceKind, encoding: ModuleEncoding) derive
     case ModuleEncoding.Annotated => if kind == SourceKind.SnapProject then "evasnap" else "eva" + kind.extension
   }
 }
+
 object ModuleFormat {
   def forFileName(name: String): Option[ModuleFormat] = {
     val file = name.substring(name.lastIndexOf('/') + 1)
@@ -64,6 +67,7 @@ enum ModuleSplitting(val persistedName: String) {
   case OneModulePerClass extends ModuleSplitting("one-module-per-class")
   case OneModulePerPart extends ModuleSplitting("one-module-per-part")
 }
+
 object ModuleSplitting {
   given ReadWriter[ModuleSplitting] = readwriter[String].bimap(_.persistedName,
     name => values.find(_.persistedName == name).getOrElse(throw IllegalArgumentException(s"Unknown module splitting: $name")))
@@ -75,6 +79,7 @@ object ModuleSplitting {
   */
 final case class ArchiveLayout(classes: ModuleFormat, classOverrides: Map[BeEntityName, ModuleFormat],
     globalCode: ModuleFormat, unusedCode: Option[ModuleFormat], splitting: ModuleSplitting) derives ReadWriter
+
 object ArchiveLayout {
   val default: ArchiveLayout = ArchiveLayout(ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), Map.empty,
     ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source), Some(ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source)),
@@ -96,6 +101,7 @@ enum ProgrammingProjectFormat derives ReadWriter {
     case _: Archive | _: BlueJ => "zip"
   }
 }
+
 object ProgrammingProjectFormat {
   def forFileName(name: String): Option[ProgrammingProjectFormat] =
     if Seq(".zip", ".tar.gz", ".tgz").exists(name.toLowerCase(Locale.ROOT).endsWith) then Some(Archive(ArchiveLayout.default))

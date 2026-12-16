@@ -50,7 +50,7 @@ private[conversion] object ModuleLayout {
     val (stayingDefinitions, mainItems) = ordered.rest.map(item => item.last match {
       case BeDefineVariable(_, _, None, _) | _: BeDefineFunction | _: BeDefineClass => Left(item)
       case source: BeExpressionUnsupported if source.definition.nonEmpty => Left(item)
-      case variable @ BeDefineVariable(_, _, Some(value), _) => Right(item.init :+ BeAssignVariable(variable.copy(initValue = None), value))
+      case variable@BeDefineVariable(_, _, Some(value), _) => Right(item.init :+ BeAssignVariable(variable.copy(initValue = None), value))
       case _ => Right(item)
     }).partitionMap(identity)
     val module = ordered.definitions ++ stayingDefinitions
@@ -76,7 +76,9 @@ private[conversion] object ModuleLayout {
       case BeAssignVariable(target, _) => name(target)
       case call: BeFunctionCall => callName(call)
     }.toSet
+
     def calls(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect { case call: BeFunctionCall => callName(call) }.toSet
+
     item.last match {
       case owner: BeDefineClass =>
         val values = (owner.attributes ++ owner.staticAttributes).flatMap(_.initValue)

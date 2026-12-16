@@ -166,13 +166,13 @@ private[vm] object CoreLibrary {
   /** Integer-preserving numeric functions keep the operand type, just as their real APIs do. */
   def specialized(function: BeDefineFunction, arguments: Seq[BeExpression]): BeDefineFunction =
     if function.intrinsic.exists(MathIntrinsics.integerPreserving) && arguments.nonEmpty &&
-        arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) then
+      arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) then
       function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
         outputs = function.outputs.map(_.copy(variableType = BeDataType.Int)))
     else function
 
   /** The core library as a dependency: always available, so states do not list it. */
   lazy val dependency: BeDependency = BeDependency(
-      BeEntityName.fromLiteral("Core"), Map.empty, definedFunctions = (operatorDefinitions ++ builtinFunctionsByName.values))
+    BeEntityName.fromLiteral("Core"), Map.empty, definedFunctions = (operatorDefinitions ++ builtinFunctionsByName.values))
 }
 

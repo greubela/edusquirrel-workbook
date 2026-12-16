@@ -28,12 +28,14 @@ class EvaEditorTabSpec extends FunSuite {
   test("conversions bind the draft's library calls to its own dependencies") {
     def java(dependencies: Set[BeDependency]) =
       tabs.find(_.language == Java).get.convert(ProgrammingState.fromRaw("forward(10)\n", Python, dependencies)).toOption.get
+
     val withTurtle = java(Set(KnownDependencies.turtle))
     assert(withTurtle.availableDependencies.contains(KnownDependencies.turtle), withTurtle.toString)
     assert(withTurtle.toString.contains("Turtle.forward"), withTurtle.toString)
     assert(!withTurtle.toString.contains("class Turtle"), "the library is a dependency, not program code")
     assert(!java(Set.empty).toString.contains("Turtle.forward"), "without the library the call is not a library call: " + java(Set.empty))
   }
+
   private def current(signal: Signal[String]): String = {
     val owner = new ManualOwner
     try signal.observe(using owner).now() finally owner.killSubscriptions()

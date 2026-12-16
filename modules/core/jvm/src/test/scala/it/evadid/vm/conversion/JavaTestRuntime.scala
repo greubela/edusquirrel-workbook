@@ -17,7 +17,7 @@ object JavaTestRuntime {
     */
   def withLibraries(code: String): String = {
     val program = ProgrammingState.fromRaw(code,
-      AppLanguage.Java, KnownDependencies.libraries)
+        AppLanguage.Java, KnownDependencies.libraries)
       .toBeExpression.expression
     val libraries = KnownDependencies.definitionsFor(program, AppLanguage.Java)
       .filterNot(library => code.contains(library.trim))
@@ -29,12 +29,16 @@ object JavaTestRuntime {
     */
   final class CompiledProgram(loader: ClassLoader, packageName: String) {
     def loadClass(name: String): Class[?] = loader.loadClass(s"$packageName.$name")
+
     private lazy val ran: Unit = {
       val main = loadClass("Main").getDeclaredMethod("main", classOf[Array[String]])
       main.setAccessible(true) // the generated classes are package-private
       main.invoke(null, Array.empty[String].asInstanceOf[Object])
     }
-    def run[A](inspect: CompiledProgram => A): A = { ran; inspect(this) }
+
+    def run[A](inspect: CompiledProgram => A): A = {
+      ran; inspect(this)
+    }
   }
 
   /** Programs compiled together on first use ([[compileAll]]), each source computed (e.g. converted) and given its
@@ -45,7 +49,9 @@ object JavaTestRuntime {
       val sources = programs.map((name, source) => name -> Try(withLibraries(source())).toEither.left.map(error => s"no source: $error"))
       compileAll(sources.collect { case (name, Right(code)) => name -> code }) ++ sources.collect { case (name, Left(error)) => name -> Left(error) }
     }
+
     def program(name: String): CompiledProgram = results(name).fold(log => throw AssertionError(log), identity)
+
     def run[A](name: String)(inspect: CompiledProgram => A): A = program(name).run(inspect)
   }
 
@@ -62,6 +68,7 @@ object JavaTestRuntime {
         Files.writeString(file, s"package p$index;\n$code", UTF_8)
         name -> (s"p$index", file, code)
       }.toMap
+
       @annotation.tailrec
       def compile(names: Set[String], rejected: Map[String, String]): (Set[String], Map[String, String]) = if names.isEmpty then (names, rejected) else {
         val classes = Files.createDirectories(directory.resolve("classes"))
@@ -69,20 +76,25 @@ object JavaTestRuntime {
         val diagnostics = DiagnosticCollector[JavaFileObject]()
         val output = new ByteArrayOutputStream()
         val compiled = try compiler.getTask(PrintWriter(output), fileManager, diagnostics,
-            List("-encoding", "UTF-8", "-nowarn", "-d", classes.toString).asJava, null,
-            fileManager.getJavaFileObjectsFromPaths(names.toSeq.map(sources(_)._2).asJava)).call()
-          finally fileManager.close()
+          List("-encoding", "UTF-8", "-nowarn", "-d", classes.toString).asJava, null,
+          fileManager.getJavaFileObjectsFromPaths(names.toSeq.map(sources(_)._2).asJava)).call()
+        finally fileManager.close()
         if compiled then (names, rejected)
         else {
           val errors = diagnostics.getDiagnostics.asScala.filter(_.getKind == Diagnostic.Kind.ERROR)
+
           def errorsOf(name: String) = errors.filter(error => Option(error.getSource).exists(_.toUri == sources(name)._2.toUri))
+
           val failing = names.filter(errorsOf(_).nonEmpty)
+
           def report(name: String, messages: Iterable[Diagnostic[? <: JavaFileObject]]) =
             name -> s"${messages.map(error => s"line ${error.getLineNumber}: ${error.getMessage(null)}").mkString("\n")}$output\n${sources(name)._3}"
+
           if failing.isEmpty then (Set.empty, rejected ++ names.map(report(_, errors)))
           else compile(names -- failing, rejected ++ failing.map(name => report(name, errorsOf(name))))
         }
       }
+
       val (compiled, rejected) = compile(sources.keySet, Map.empty)
       val classes = directory.resolve("classes")
       val bytes = if !Files.exists(classes) then Map.empty[String, Array[Byte]] else {

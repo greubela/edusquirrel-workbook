@@ -49,43 +49,57 @@ final class CodeComponentEditor(
     config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+
     /** The latest conversion analysis of what a forced commit writes: what reading it into the shared tree changes. */
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
     humanLanguage: Signal[HumanLanguage] = Val(English),
+
     /** The central answer written as a MINOR change, for commits that leave drafts; `answer` without one. */
     partialAnswer: Option[Var[ProgrammingStateTextBased]] = None,
+
     /** The central answer written as a TEMPORARY change, for the opened answer's definition order; without one, the
       * opened answer is not reordered (a reorder on opening never writes a MAJOR change).
       */
     temporaryAnswer: Option[Var[ProgrammingStateTextBased]] = None,
+
     /** Requests to commit the drafts up to unreadable statements at once, e.g. before running or switching languages. */
     commitRequests: EventStream[Unit] = EventStream.empty,
+
     /** Runs the answer from its main method at a path ([[EvaEditorContext.runMain]]); without it, no main has a flag. */
     runMain: Option[StructurePath => Unit] = None,
+
     /** Whether what running executes can run ([[EvaEditorContext.run]]), which the green flags follow as Run does. */
     runState: Signal[ProgramRunState] = Val(ProgramRunState.Runnable(None)),
+
     /** The pause in typing after which readable drafts commit; tests shorten it. */
     commitDelay: Int = DraftCommits.commitDelayMillis,
+
     /** How the editor is used: its exercise, and its owner's language switches, which «Show in original language»
       * requests. These are outward requests to the owner (Eva switches its tab), not editor-listener callbacks.
       */
     mode: EditorMode = EditorMode.Standalone(),
+
     /** The central answer `answer` shows (part of); without one, the editor neither asks about modules of other
       * languages nor keeps drafts as a pseudo answer.
       */
     central: Option[CodeComponentEditor.Central] = None,
+
     /** The definition to select once shown (`StructurePath.program`: the whole program), e.g. after its owner showed
       * the answer in this language for «Show in original language».
       */
     target: Signal[Option[StructurePath]] = Val(None),
+
     /** The exercise's starting program in this language ([[it.evadid.vm.editing.commits.TemplateFunctions.of]]), to
       * which the diagram resets each function that differs from it, as a MINOR change; without one, nothing is reset.
       */
     template: Signal[Option[ProgrammingStateTextBased]] = Val(None)
 ) extends HtmlAppElement with EvaToolbarControls with EvaConfigControls with EvaCommitControls {
+
   import CodeComponentEditor.*
   import CodeComponentNavigation.isFunction
+
   private val labels = language.labels
+
   private given sources: FragmentSource = language.sources
 
   /** The editor's own state: the committed answer, what it shows and its drafts. Released (its drafts dropped) once the
@@ -106,12 +120,15 @@ final class CodeComponentEditor(
   /** The class diagram of the committed program, which the mode, the selection and what the editor shows follow. */
   private val committedDiagram: StrictSignal[UmlClassDiagram] = state.signal.mapLazy(_.committedDiagram)
   private val navigation = CodeComponentNavigation(config.modeVar, language.entryPoint(state.now()), committedDiagram)
+
   /** The definitions of the shown program text that the exercise locks ([[AllowedChanges.lockedSpans]]). */
   private def lockingExercise: Option[ProgrammingExercise] = mode.configuredExercise.collect {
     case exercise: ProgrammingExercise if exercise.editorConfig.allowedChanges.restricts => exercise
   }
+
   private def lockedSpans: Signal[Seq[SourceSpan]] = lockingExercise.fold[Signal[Seq[SourceSpan]]](Val(Nil))(exercise => state.signal.map(current => (current.focused, current.written.text)).distinct
     .map((focused, text) => exercise.editorConfig.allowedChanges.lockedSpans(exercise.initProgram, focused.withModuleText(text).state)))
+
   /** Whether a class diagram's entry is a function the exercise locks: the diagram offers no action changing it. */
   private val lockedEntry: UmlEntityKey => Boolean = {
     val locked = lockingExercise.toSeq.flatMap(exercise => exercise.editorConfig.allowedChanges.lockedFunctions(exercise.initProgram))
@@ -134,6 +151,7 @@ final class CodeComponentEditor(
 
   private val commits = CodeComponentCommits(state, answer, partialAnswer, temporaryAnswer, commitRequests, commitDelay,
     switchesView, central)
+
   override def commitPreview: Signal[CommitPreview] = commits.commitPreview
 
   private val selection = CodeComponentSelection(state, navigation, commits, committedDiagram, target)
@@ -162,7 +180,9 @@ final class CodeComponentEditor(
   /** The question about a module of another language; «Show in original language» commits, then asks the owner. */
   private val moduleDialog: Signal[Option[Element]] = central.fold(Val(Option.empty[Element]))(found =>
     ForeignModuleDialog(found, sources.language, humanLanguage, moduleLanguage =>
-      mode.switchLanguageCallback.get(moduleLanguage).map(show => () => { commits.forceCommit(); show(StructurePath.program) })).element)
+      mode.switchLanguageCallback.get(moduleLanguage).map(show => () => {
+        commits.forceCommit(); show(StructurePath.program)
+      })).element)
 
   private val presentation = appearance.getOrElse(new EditorAppearance)
 
@@ -204,6 +224,7 @@ final class CodeComponentEditor(
   private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], diagramHeading: String,
       classes: UmlClassDiagram): String = {
     def moduleCode(found: UmlEntityKey) = classes.pathOf(UmlEntityKey(found.className, None)).contains(StructurePath.moduleCode)
+
     view match {
       case Panel.Uml => diagramHeading
       case Panel.Function => key.fold("")(found => language.heading(found, ofFunction = true, moduleCode(found)))
@@ -216,7 +237,7 @@ final class CodeComponentEditor(
     div(cls := "java-function-editor__workspace",
       div(cls := "java-function-editor__workspace-heading",
         div(h3(cls := "java-function-editor__section-title",
-            child.text <-- panel.combineWith(selection.shown, labels.all, labels.diagramHeading, committedDiagram).map(heading))),
+          child.text <-- panel.combineWith(selection.shown, labels.all, labels.diagramHeading, committedDiagram).map(heading))),
         span(cls := "java-function-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status)),
         // A rename whose module path another module has keeps the module's path.
@@ -232,11 +253,11 @@ final class CodeComponentEditor(
             span(child.text <-- labels(Key.ChooseEntryHint)))
         },
         span(cls <-- structureReady.map(if _ then "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"
-            else "java-function-editor__draft-warning"),
+        else "java-function-editor__draft-warning"),
           child.text <-- labels(Key.DraftWarning)),
         // A draft whose commit would switch the view waits for an explicit commit, which this says.
         span(cls <-- switchesView.map(if _ then "java-function-editor__draft-warning"
-            else "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"),
+        else "java-function-editor__draft-warning java-function-editor__draft-warning--hidden"),
           role := "status", child.text <-- labels(Key.CommitSwitchesViewHint))))
 
   override lazy val toolbarControls: Element = controls.toolbar
@@ -251,13 +272,13 @@ final class CodeComponentEditor(
     onMountCallback(ctx => presentation.watch(ctx.owner)),
     commits.binders,
     selection.binders,
-    runMain.fold(emptyMod)(run => EventStream.merge(codeEditors.map(_.mainRuns)*) --> (run(_))),
+    runMain.fold(emptyMod)(run => EventStream.merge(codeEditors.map(_.mainRuns) *) --> (run(_))),
     resetRequests.events.withCurrentValueOf(template).collect { case (key, Some(found)) => (key, found) } -->
       ((key, found) => commits.resetFunction(found, key)),
     selection.shown --> (_.foreach(open)),
     selection.targeting,
     // Ctrl/Cmd+click on a name chooses its definition, as a click in the diagram does.
-    EventStream.merge(codeEditors.map(_.definitionClicks)*) --> (selection.goTo(_)),
+    EventStream.merge(codeEditors.map(_.definitionClicks) *) --> (selection.goTo(_)),
     onCommit(functionEditor)(_.targetInAnswer) --> (_.foreach((function, program) => navigation.follow(language.functionKey(program, function)))),
     onCommit(functionEditor)(_.widened).changes.collect { case Some(scope) => scope } --> (widen(_)),
     // An editor opened on an empty program (a pseudo answer before it is converted) opens at the entry point of the

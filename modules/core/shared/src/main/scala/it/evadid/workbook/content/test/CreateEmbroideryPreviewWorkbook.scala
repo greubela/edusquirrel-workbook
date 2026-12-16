@@ -48,7 +48,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
   }
 
   private def recreate(id: String, target: TurtleGraphic,
-                       initialCode: String = ""): ProgrammingExercise =
+      initialCode: String = ""): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), target, comparisonPolicy = TurtleDrawingPolicy.Strokes, editorConfig = ProgrammingEditorConfig.embroidery)
 
   private def createRecreateShapeInteraction(shape: String): WorkbookElement =
@@ -256,6 +256,7 @@ case class CreateEmbroideryPreviewWorkbook() extends WorkbookFactory {
       ))
 
   private def prompt(name: String): WorkbookElement = contentDisplay("embroideryPreviewWorkbook/" + name)
+
   private def answer(id: String): WorkbookElement = createTextInput("embroidery-preview-" + id)
 
   private lazy val fifthSection: WorkbookSection = section("Section5", "embroideryPreviewWorkbook/sec5Title", List(

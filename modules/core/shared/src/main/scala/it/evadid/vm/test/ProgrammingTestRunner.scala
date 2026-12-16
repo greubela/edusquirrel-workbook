@@ -20,10 +20,13 @@ private[evadid] object ProgrammingTestRunner {
       drawingOwnerRanges: Seq[(Int, Int)] = Nil)
 
   private given ExecutionContext = ExecutionContext.global
+
   private val unavailable = Result(BeTestResult.Error("Unit-test execution is unavailable."))
+
   /** A run that failed, with its reason: the client's serialized error says what went wrong. */
   private def failedRun(error: Throwable) =
     Result(BeTestResult.Error(s"Unit-test execution failed: ${Option(error.getMessage).getOrElse(error.getClass.getSimpleName)}"))
+
   private val invalidResult = Result(BeTestResult.Error("The unit-test service returned an invalid result."))
   private val turtlePrimitivesByCommand = SnapTurtleCatalog.Primitives.map(p => p.turtleCommand -> p).toMap
   private val turtlePrimitives = ujson.Obj.from(SnapTurtleCatalog.Primitives.flatMap { primitive =>
@@ -47,7 +50,7 @@ private[evadid] object ProgrammingTestRunner {
         "_eva_turtle_primitives" -> turtlePrimitives) ++ Option.when(collectDrawing)("_eva_collect_drawing" -> ujson.True) ++
         Option.when(checkDrawingUsesRecursion)("_eva_check_drawing_recursion" -> ujson.True) ++
         drawingOwner.map(name => "_eva_drawing_owner" -> ujson.Str(name)) ++ program.sharedModule.map(module =>
-          "_eva_shared_module" -> ujson.Obj("startup" -> module.startup, "functions" -> writeJs(module.functions.toSeq.sorted))),
+        "_eva_shared_module" -> ujson.Obj("startup" -> module.startup, "functions" -> writeJs(module.functions.toSeq.sorted))),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython
       val command = ExecutionCommand(factory.name, writeJs(request))
@@ -105,6 +108,7 @@ private[evadid] object ProgrammingTestRunner {
         invocation.target.forall(name => program.sharedModule.exists(_.functions(name)))
       }
     }.flatten
+
     def drawing(rows: ujson.Value): List[TurtleCommand[Double]] = {
       require(rows.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
       rows.arr.toList.map { row =>
@@ -125,6 +129,7 @@ private[evadid] object ProgrammingTestRunner {
         TurtleCommand.fromText[Double](name, args, inputs.flatMap(_.strOpt))
       }
     }
+
     val drawn = value.obj.get("drawing").map(drawing)
     val ranges = value.obj.get("drawingOwnerRanges").toList.flatMap { data =>
       require(data.arr.size <= ProgrammingTestProgramObservation.MaxCommands)
@@ -142,7 +147,8 @@ private[evadid] object ProgrammingTestRunner {
       value.obj.get("drawingWithoutRecursion").filterNot(_ == ujson.Null).map(drawing), ranges)
   }.getOrElse(invalidResult)
 
-  private val script = """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None):
+  private val script =
+    """def _eva_evaluate(source, tests, turtle_primitives, observe_program, publish_invocation=False, publish_comparison=False, shared_module=None, collect_drawing=False, check_drawing_recursion=False, drawing_owner=None):
     import ast
     import math
     import sys

@@ -39,12 +39,13 @@ case class ProgramStructureGrader(
     importance: GradingImportance = GradingImportance.REQUIRED_TEST
 ) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = ProgramStructureGrader.codec.persistedType
+
   require(testId.nonEmpty && testId == testId.trim, "A structure test needs a nonempty ID.")
   override val runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ProgrammingState, context: ExecutionContextInformation)
-      : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
+  : Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] = Future {
     val passed = satisfies(state.toBeExpression.expression)
     GradingResult(this, state, if passed then GradingStatus.Correct else GradingStatus.Incorrect)
   }(using context.futureExecutionContext)
@@ -59,9 +60,9 @@ case class ProgramStructureGrader(
   }
 
   private def containsLoop(nodes: Seq[BeExpression]): Boolean = nodes.exists {
-      case _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeWhile => true
-      case _ => false
-    }
+    case _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeWhile => true
+    case _ => false
+  }
 
   /** The program's own functions: neither its entry function (the program's start, Java's and Python's `main`, Snap's
     * green flag) nor Snap's detached scripts.

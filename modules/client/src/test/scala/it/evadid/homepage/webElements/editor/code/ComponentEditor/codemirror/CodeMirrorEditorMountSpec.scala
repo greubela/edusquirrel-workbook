@@ -33,7 +33,9 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
         val doc = Var(config.doc)
         js.Dynamic.literal(
           getDoc = (() => doc.now()): js.Function0[String],
-          setDoc = ((value: String) => { documentWrites.update(_ + 1); doc.set(value) }): js.Function1[String, Unit],
+          setDoc = ((value: String) => {
+            documentWrites.update(_ + 1); doc.set(value)
+          }): js.Function1[String, Unit],
           setChangeMarks = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
           setLockedRanges = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
           setLineNotes = ((_: js.Array[js.Object]) => ()): js.Function1[js.Array[js.Object], Unit],
@@ -51,7 +53,9 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
           }): js.Function1[Int, Unit],
           setReadOnly = ((_: Boolean) => ()): js.Function1[Boolean, Unit],
           focus = (() => ()): js.Function0[Unit],
-          destroy = (() => { destroyed.update(_ + 1) }): js.Function0[Unit]
+          destroy = (() => {
+            destroyed.update(_ + 1)
+          }): js.Function0[Unit]
         ).asInstanceOf[CodeMirror.CodeMirrorHandle]
       }
     val mounts = List((Python, false), (Python, true), (Java, true)).map { (language, enabled) =>
@@ -60,7 +64,7 @@ class CodeMirrorEditorMountSpec extends EditorDomSuite {
         diagnostics = Val(if language == Java then Seq(CodeMirrorEditor.Diagnostic(2, Some(2), Some(0), Some(5))) else Nil),
         firstLineNumber = if language == Java then firstLine.signal else Val(1))
       mount(if language == Python && !enabled then div(child <-- rebuild.signal.map(_ => editor.getDomElement()))
-        else editor.getDomElement())
+      else editor.getDomElement())
     }
     assertEquals(received.now(), Nil, "even a cached facade is not mounted synchronously")
     completed.future.flatMap { _ =>

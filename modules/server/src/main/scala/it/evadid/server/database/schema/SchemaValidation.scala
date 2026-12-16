@@ -13,6 +13,7 @@ import scala.concurrent.{Await, Future}
   * Schemas changed while the server runs are therefore detected only after a restart.
   */
 final class SchemaValidation {
+
   import SchemaValidation.*
 
   private val logger = ConsoleLogger("SchemaValidation")

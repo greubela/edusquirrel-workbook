@@ -12,6 +12,7 @@ import scala.scalajs.js
   * bitmap changed. Fits are coalesced: one per animation frame after layout, one per debounce after resizes.
   */
 private[SnapEditor] final class SnapCanvasLayout(mounted: () => Option[(Canvas, SnapCodeEditorConfig)], relayout: Canvas => Unit) {
+
   import SnapCanvasLayout.*
 
   private val handles = Var(Handles())

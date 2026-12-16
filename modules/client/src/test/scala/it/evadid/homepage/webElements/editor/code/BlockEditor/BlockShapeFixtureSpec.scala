@@ -26,6 +26,7 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
     ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
+
   override def beforeAll(): Unit = {
     super.beforeAll()
     // Deterministic text metrics: jsdom has no canvas implementation.
@@ -54,6 +55,7 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
         case hex => hex.toLowerCase
       }
     }.getOrElse(absent)
+
     val nodes = root.querySelectorAll("path, text")
     (0 until nodes.length).toList.map(nodes(_)).map { node =>
       val fill = color(node.getAttribute("fill"), "#000000")

@@ -7,10 +7,10 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookEle
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 /** Ungraded survey matrix: every statement is rated on the same scale (for example a five point agreement scale).
- * The state stores the chosen scale index per statement; `None` means no answer.
- */
+  * The state stores the chosen scale index per statement; `None` means no answer.
+  */
 case class LikertScaleInteraction(override val elementId: String, instruction: Option[LanguageMapContentId],
-                                  statements: Seq[LanguageMapContentId], scale: Seq[LanguageMapContentId])
+    statements: Seq[LanguageMapContentId], scale: Seq[LanguageMapContentId])
   extends WorkbookInteractionElement[LikertScaleInteractionFormat.type] {
 
   require(statements.nonEmpty && scale.size >= 2, "A scale needs statements and at least two scale points")

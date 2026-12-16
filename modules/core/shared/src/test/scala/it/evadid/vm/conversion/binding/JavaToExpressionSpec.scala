@@ -63,10 +63,11 @@ class JavaToExpressionSpec extends FunSuite {
   }
 
   test("field initializers can call later methods in field order") {
-    val java = program("Turtle.forward(first); Turtle.forward(second);", """    static double seed = 10.0;
-      |    static double first = nextLength();
-      |    static double second = nextLength();
-      |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
+    val java = program("Turtle.forward(first); Turtle.forward(second);",
+      """    static double seed = 10.0;
+        |    static double first = nextLength();
+        |    static double second = nextLength();
+        |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
     val code = python(java)
     val order = List("seed: float = 10.0", "def next_length", "first: float = next_length()", "second: float = next_length()")
       .map(code.indexOf(_))
@@ -175,11 +176,12 @@ class JavaToExpressionSpec extends FunSuite {
   }
 
   test("field initializers call the global functions in field order, also in Python") {
-    val java = program("Turtle.forward(first); Turtle.forward(second); Turtle.forward(third);", """    static double seed = 10.0;
-      |    static double first = nextLength();
-      |    static double third = 1;
-      |    static double second = nextLength() + third;
-      |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
+    val java = program("Turtle.forward(first); Turtle.forward(second); Turtle.forward(third);",
+      """    static double seed = 10.0;
+        |    static double first = nextLength();
+        |    static double third = 1;
+        |    static double second = nextLength() + third;
+        |    static double nextLength() { seed += 15.0; return seed; }""".stripMargin)
     assertEquals(expression(java).turtleCommandExecutionInfo.completedCommands.map(_.args.head), List(25.0, 41.0, 1.0))
     val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
     val python = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, AppLanguage.Python)

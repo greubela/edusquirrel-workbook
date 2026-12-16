@@ -37,38 +37,43 @@ class AccountRowsSpec extends FunSuite {
   }
 
   for ((code, expiry) <- List("secret" -> "2026-10-13T01:40:00.123456000Z", "" -> "2026-10-13T01:40:00.123456000Z",
-      "secret" -> "invalid expiry", "secret" -> "2026-10-13T01:40:00", "secret" -> null)) {
-  test(s"stored token with blank code=${code.isEmpty} and expiry=$expiry is read or safely discarded") {
-    var row = -1
-    val fields = Map("userId" -> "user-1", "token" -> code, "tokenExpires" -> expiry)
-    val result = stub(classOf[ResultSet]) { (method, args) => method match {
-      case "next" => row += 1; java.lang.Boolean.valueOf(row == 0)
-      case "getString" =>
-        if (row != 0) throw new SQLException("Cursor is not on a row")
-        fields(args(0).toString)
-      case _ => null
-    }}
-    val token = AccountRows(answering(result, "test token query"), BasicLogger()).getTokenFromDb("user-1")
-    if code.nonEmpty && expiry == "2026-10-13T01:40:00.123456000Z" then {
-      assertEquals(token.map(_.token), Some("secret"))
-      assertEquals(token.map(_.expires), Some(Instant.parse("2026-10-13T01:40:00.123456Z")))
-    } else assertEquals(token, None)
+    "secret" -> "invalid expiry", "secret" -> "2026-10-13T01:40:00", "secret" -> null)) {
+    test(s"stored token with blank code=${code.isEmpty} and expiry=$expiry is read or safely discarded") {
+      var row = -1
+      val fields = Map("userId" -> "user-1", "token" -> code, "tokenExpires" -> expiry)
+      val result = stub(classOf[ResultSet]) { (method, args) =>
+        method match {
+          case "next" => row += 1; java.lang.Boolean.valueOf(row == 0)
+          case "getString" =>
+            if (row != 0) throw new SQLException("Cursor is not on a row")
+            fields(args(0).toString)
+          case _ => null
+        }
+      }
+      val token = AccountRows(answering(result, "test token query"), BasicLogger()).getTokenFromDb("user-1")
+      if code.nonEmpty && expiry == "2026-10-13T01:40:00.123456000Z" then {
+        assertEquals(token.map(_.token), Some("secret"))
+        assertEquals(token.map(_.expires), Some(Instant.parse("2026-10-13T01:40:00.123456Z")))
+      } else assertEquals(token, None)
+    }
   }
-  }
+
   /** A result set answering `getString` by column name for `rows`, failing reads before the first row. */
   private def accounts(rows: List[Map[String, String]]): (ResultSet, () => Int) = {
     var row = -1
     var prematureReads = 0
-    val result = stub(classOf[ResultSet]) { (method, args) => method match {
-      case "next" => row += 1; java.lang.Boolean.valueOf(row < rows.size)
-      case "getString" =>
-        if (row < 0 || row >= rows.size) {
-          prematureReads += 1
-          throw new SQLException("Cursor is not on a row")
-        }
-        rows(row)(args(0).toString)
-      case _ => null
-    }}
+    val result = stub(classOf[ResultSet]) { (method, args) =>
+      method match {
+        case "next" => row += 1; java.lang.Boolean.valueOf(row < rows.size)
+        case "getString" =>
+          if (row < 0 || row >= rows.size) {
+            prematureReads += 1
+            throw new SQLException("Cursor is not on a row")
+          }
+          rows(row)(args(0).toString)
+        case _ => null
+      }
+    }
     result -> (() => prematureReads)
   }
 

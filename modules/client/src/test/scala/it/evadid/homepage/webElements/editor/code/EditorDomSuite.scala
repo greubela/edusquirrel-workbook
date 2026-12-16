@@ -47,28 +47,36 @@ trait EditorDomSuite extends FunSuite {
   }
 
   private val globals = js.Dynamic.global.globalThis
+
   /** jsdom window properties installed as globals for the suite; a suite may add the ones its components use. */
   protected def jsdomGlobals: List[String] = List("window", "document", "Element", "HTMLElement", "Node", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLButtonElement", "ResizeObserver")
+
   private lazy val names = jsdomGlobals.distinct
   private val previous = Var(List.empty[(String, js.Dynamic)])
+
   private def window = EditorDomSuite.window
+
   override def beforeAll(): Unit = {
     previous.set(names.map(name => name -> js.Dynamic.global.Object.getOwnPropertyDescriptor(globals, name)))
     names.foreach(name => globals.updateDynamic(name)(if name == "window" then window else window.selectDynamic(name)))
   }
+
   override def afterAll(): Unit = {
     previous.now().foreach { (name, descriptor) =>
       if js.isUndefined(descriptor) then js.special.delete(globals, name)
       else js.Dynamic.global.Object.defineProperty(globals, name, descriptor)
     }
   }
+
   /** Polls until `condition` holds, for views that compute in Futures or after a debounce. */
   protected def eventually(condition: => Boolean, clue: => String = "", attempts: Int = 300): Future[Unit] = {
     val promise = Promise[Unit]()
+
     def poll(remaining: Int): Unit =
       if Try(condition).getOrElse(false) then promise.success(())
       else if remaining <= 0 then promise.failure(AssertionError(s"Condition not reached. $clue"))
       else scala.scalajs.js.timers.setTimeout(10)(poll(remaining - 1))
+
     poll(attempts)
     promise.future
   }
@@ -107,7 +115,9 @@ trait EditorDomSuite extends FunSuite {
     if mounts.now().exists(_ eq mounted) then {
       mounts.update(_.filterNot(_ eq mounted))
       try mounted._2.unmount()
-      catch { case NonFatal(failure) => unmountFailures.update(_ :+ failure); throw failure }
+      catch {
+        case NonFatal(failure) => unmountFailures.update(_ :+ failure); throw failure
+      }
       finally mounted._1.remove()
     }
 
@@ -153,7 +163,7 @@ object EditorDomSuite {
     if js.isUndefined(window.requestAnimationFrame) then {
       window.updateDynamic("requestAnimationFrame")(((callback: js.Function1[Double, Any]) =>
         window.setTimeout((() => callback(window.performance.now().asInstanceOf[Double])): js.Function0[Any], 0)
-      ): js.Function1[js.Function1[Double, Any], js.Dynamic])
+        ): js.Function1[js.Function1[Double, Any], js.Dynamic])
       window.updateDynamic("cancelAnimationFrame")(((handle: js.Any) => window.clearTimeout(handle)): js.Function1[js.Any, js.Dynamic])
     }
     val dialogs = window.HTMLDialogElement.prototype
@@ -165,7 +175,9 @@ object EditorDomSuite {
 
   private final class NoLayoutResizeObserver(callback: js.Any) extends js.Object {
     def observe(target: js.Any): Unit = ()
+
     def unobserve(target: js.Any): Unit = ()
+
     def disconnect(): Unit = ()
   }
 }

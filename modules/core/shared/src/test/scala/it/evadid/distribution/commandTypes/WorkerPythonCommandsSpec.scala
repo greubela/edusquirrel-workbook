@@ -22,6 +22,4 @@ class WorkerPythonCommandsSpec extends FunSuite {
   }
 
 
-
-
 }

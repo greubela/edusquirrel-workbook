@@ -30,6 +30,7 @@ final class ProgrammingExecutionPanel(
     actions: Seq[Element] = Nil,
     reveal: Option[Observer[StructurePath]] = None
 ) extends HtmlAppElement {
+
   import ProgrammingExecutionPanel.{executedMethod, lineClass, lines}
 
   override def getDomElement(): Element = {
@@ -54,7 +55,7 @@ final class ProgrammingExecutionPanel(
       case (Some(_: (AnnotationState.Running[?] | AnnotationState.Requested[?])), _, _) => labels.running
       case (Some(AnnotationState.Generated(AnnotationStatus.Stopped, _, _)), _, _) => labels.stopped
       case (_, _, Some(reason)) => Val(reason)
-      case (shown @ Some(AnnotationState.Generated(AnnotationStatus.Completed, _, at)), requested, _) =>
+      case (shown@Some(AnnotationState.Generated(AnnotationStatus.Completed, _, at)), requested, _) =>
         val finished = if lines(shown).isEmpty then labels.finishedWithoutOutput else labels.finished
         if requested.exists(_.isAfter(at)) then labels.unchanged.combineWith(finished).map(_ + " " + _) else finished
       case _ => Val("")
@@ -125,7 +126,9 @@ object ProgrammingExecutionPanel {
     val trace = annotation.flatMap(traceOf).getOrElse(ProgramTrace.empty)
     val failure = annotation.collect { case AnnotationState.Generated(AnnotationStatus.Failed(message), _, _) => message }
     val entries = trace.entries
+
     def endsLine(index: Int) = index < 0 || entries(index).kind == ProgramLogKind.Call || entries(index).message.endsWith("\n")
+
     val omitted = Option.when(trace.omitted > 0)(Line(-1, ProgramLogKind.Call, "…\n"))
     val shown = entries.indices.map { index =>
       val event = entries(index)

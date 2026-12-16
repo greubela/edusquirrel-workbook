@@ -15,10 +15,10 @@ import upickle.default
 import upickle.default.*
 
 case class Workbook(
-                     elementId: String,
-                     metadata: WorkbookMetadata,
-                     sections: Seq[WorkbookSection],
-                   ) extends WorkbookStructureElement[WorkbookSection] {
+    elementId: String,
+    metadata: WorkbookMetadata,
+    sections: Seq[WorkbookSection],
+) extends WorkbookStructureElement[WorkbookSection] {
 
   val workbookId: String = elementId
 
@@ -45,12 +45,12 @@ object Workbook {
 
   /** `sectionLayout` places the sections in the header's overview. */
   case class WorkbookMetadata(
-                               author: Set[User],
-                               contributors: Set[User],
-                               workbookTitle: LanguageMapContentId,
-                               languages: LanguageConfig,
-                               sectionLayout: SectionLayout = SectionLayout.Line
-                             ) derives ReadWriter
+      author: Set[User],
+      contributors: Set[User],
+      workbookTitle: LanguageMapContentId,
+      languages: LanguageConfig,
+      sectionLayout: SectionLayout = SectionLayout.Line
+  ) derives ReadWriter
 
 
   lazy val factory: WorkbookElementFactory[Workbook] = new WorkbookElementFactory[Workbook]() {
@@ -79,6 +79,7 @@ object Workbook {
         3 -> List(VariableDisplayConfig("serializedElements", false))
       )
     }
+
     override def toSerializableElement(workbook: Workbook): WorkbookElementSerializable =
       toFactoryBase(workbook).withElementAddedAs("metadata", workbook.metadata)
         .withElementsAddedAs[WorkbookElementReference]("sections", workbook.sections.map(_.asRef))

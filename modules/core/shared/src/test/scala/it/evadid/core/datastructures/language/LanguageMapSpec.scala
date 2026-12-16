@@ -7,7 +7,9 @@ import upickle.default.*
 
 class LanguageMapSpec extends FunSuite {
   private def text(value: String) = LanguageMapContent.plain(value)
+
   private def code(language: ProgrammingLanguage, value: String) = LanguageMapContent.Code(language, value)
+
   private def entry(human: LanguageScope[HumanLanguage], programming: LanguageScope[ProgrammingLanguage], content: LanguageMapContent) =
     LanguageMap.Entry[HumanAndProgrammingLanguage](CombinedLanguage(human, programming), content)
 

@@ -33,6 +33,7 @@ abstract class FragmentCodeEditor[I](
     loadingLabel: Signal[String],
     overlays: ProgramOverlays
 )(using sources: FragmentSource) extends HtmlAppElement with CodeEditorClicks {
+
   import FragmentCodeEditor.{Fragment, Scope}
 
   private val fragment: Var[Option[Fragment[I]]] = Var(None)
@@ -237,7 +238,9 @@ abstract class FragmentCodeEditor[I](
       Future(placePendingCursor())
       val lifetime = new Subscription(ctx.owner, () => ())
       // Write after the transaction settles, so a newly selected fragment cannot receive the previous draft.
-      local.signal.changes.distinct.foreach(draft => Future { if !lifetime.isKilled then write(draft) })(using ctx.owner)
+      local.signal.changes.distinct.foreach(draft => Future {
+        if !lifetime.isKilled then write(draft)
+      })(using ctx.owner)
     },
     // Child CodeMirror commits buffered text during unmount, after these subscriptions may be gone. It is written while
     // the sources are those the fragment was shown in (the state may change otherwise, e.g. what its editor shows).
@@ -261,7 +264,9 @@ object FragmentCodeEditor {
   /** The most local view that shows a whole draft holding more than its fragment: its owner's source (a method
     * with further code of its class, such as another method or an attribute) or the whole program (a second class).
     */
-  enum Scope { case Owner, Program }
+  enum Scope {
+    case Owner, Program
+  }
 }
 
 /** Edits one member (a method), shown without its owner's indentation and stored with it. It widens to its owner's
@@ -270,7 +275,7 @@ object FragmentCodeEditor {
   */
 abstract class MemberCodeEditor[I](logger: Logger, state: Var[CodeComponentEditorState], editorConfig: Var[CodeMirrorEditorConfig],
     loadingLabel: Signal[String], overlays: ProgramOverlays)(using FragmentSource)
-    extends FragmentCodeEditor[I](logger, state, editorConfig, loadingLabel, overlays) {
+  extends FragmentCodeEditor[I](logger, state, editorConfig, loadingLabel, overlays) {
   /** The complete members the draft at `range` holds; a member that is itself unfinished is not among them. */
   protected def members(source: CodeComponentEditorState, range: FragmentRange): Seq[SourceSpan]
 
@@ -279,8 +284,11 @@ abstract class MemberCodeEditor[I](logger: Logger, state: Var[CodeComponentEdito
     Option.when(closed(source, range) && (found.size > 1 || onlyTriviaAround(source, range, found) == found.isEmpty))(
       FragmentCodeEditor.Scope.Owner)
   }
+
   final override protected def present(stored: String): String = SourceText.dedent(stored)
+
   final override protected def store(draft: String, stored: String): String = SourceText.indentedLike(draft, stored)
+
   final override protected def cssClass: String = "java-function-editor__method"
 }
 
@@ -290,7 +298,7 @@ abstract class MemberCodeEditor[I](logger: Logger, state: Var[CodeComponentEdito
   */
 abstract class OwnerCodeEditor(logger: Logger, state: Var[CodeComponentEditorState], editorConfig: Var[CodeMirrorEditorConfig],
     loadingLabel: Signal[String], overlays: ProgramOverlays)(using FragmentSource)
-    extends FragmentCodeEditor[BeEntityName](logger, state, editorConfig, loadingLabel, overlays) {
+  extends FragmentCodeEditor[BeEntityName](logger, state, editorConfig, loadingLabel, overlays) {
   /** The spans of the owner's own declaration in its source `code`, e.g. a class with its imports; none for an owner
     * that never widens (Python's module).
     */
@@ -298,11 +306,14 @@ abstract class OwnerCodeEditor(logger: Logger, state: Var[CodeComponentEditorSta
 
   final override protected def locate(source: CodeComponentEditorState, owner: BeEntityName): Option[FragmentRange] =
     sourceOf(source, owner).map(text => FragmentRange(owner, 0, text.length))
+
   final override protected def identify(source: CodeComponentEditorState, range: FragmentRange, previous: BeEntityName): Option[BeEntityName] =
     Some(range.owner)
+
   final override protected def widening(source: CodeComponentEditorState, range: FragmentRange): Option[FragmentCodeEditor.Scope] = {
     val declared = sourceOf(source, range.owner).toSeq.flatMap(declaration(range.owner, _))
     Option.when(closed(source, range) && declared.nonEmpty && !onlyTriviaAround(source, range, declared))(FragmentCodeEditor.Scope.Program)
   }
+
   final override protected def cssClass: String = "java-function-editor__class"
 }

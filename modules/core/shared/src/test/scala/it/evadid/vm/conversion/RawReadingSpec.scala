@@ -36,7 +36,9 @@ class RawReadingSpec extends FunSuite {
       |}""".stripMargin, Java).toBeExpression
 
   private def source(kind: SourceKind) = ModuleFormat(kind, ModuleEncoding.Source)
+
   private def single(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(source(kind))
+
   private def perClass(kind: SourceKind) =
     ProgrammingProjectFormat.Archive(ArchiveLayout(source(kind), Map.empty, source(kind), None, ModuleSplitting.OneModulePerClass))
 
@@ -139,7 +141,9 @@ class RawReadingSpec extends FunSuite {
         |}""".stripMargin, Java).toBeExpression
     val writing = ProgrammingStateConverter.toRaw(visible, ProgrammingProjectFormat.SingleFile(ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Annotated)))
     assert(writing.appliedPatterns.exists(_.patternId.value == "python-package-members-public"), writing.toString)
+
     def visibilities(program: ProgrammingStateBeExpression) = BeVisibility.ofMembers(program.expression)
+
     val size = BeVisibility.memberKey(BeEntityName.fromCodeString("Box"),
       BeEntityName.fromCodeString("size"))
     assertEquals(visibilities(visible)(size), BeVisibility.Package)

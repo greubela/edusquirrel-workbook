@@ -84,5 +84,5 @@ final class CodeComponentSelection(state: Var[CodeComponentEditorState], navigat
     * Bound after the editors open what is [[shown]].
     */
   val targeting: Modifier[HtmlElement] = target --> (_.foreach(path => if path.isProgram then navigation.switchTo(Mode.Uml)
-    else committedDiagram.now().entityOf(path).foreach(navigation.choose.onNext)))
+  else committedDiagram.now().entityOf(path).foreach(navigation.choose.onNext)))
 }

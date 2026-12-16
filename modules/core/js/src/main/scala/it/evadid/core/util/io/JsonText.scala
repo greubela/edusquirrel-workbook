@@ -37,8 +37,10 @@ object JsonText {
   /** The text `ujson.write` writes for `json`, as one flat string. */
   def render(json: ujson.Value): String = {
     val pieces = js.Array[String]()
+
     def string(text: String): Unit =
       pieces.push(if loneSurrogate.test(text) then ujson.write(ujson.Str(text)) else js.JSON.stringify(text))
+
     def value(json: ujson.Value): Unit = json match {
       case ujson.Str(text) => string(text)
       case ujson.Obj(fields) =>
@@ -63,6 +65,7 @@ object JsonText {
         pieces.push("]")
       case other => pieces.push(ujson.write(other))
     }
+
     value(json)
     pieces.join("")
   }

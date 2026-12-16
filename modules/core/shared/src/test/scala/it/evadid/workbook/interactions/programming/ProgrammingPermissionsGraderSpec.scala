@@ -15,6 +15,7 @@ import upickle.default.*
 class ProgrammingPermissionsGraderSpec extends FunSuite {
   private val dependencies = Set(KnownDependencies.turtle, KnownDependencies.system)
   private val forwardOnly = ProgrammingEditorConfig(allowedCommands = Some(Set(BeCallableReference.turtle("forward"))))
+
   private def state(code: String, java: Boolean = false): ProgrammingState =
     ProgrammingState.fromRaw(code, if java then Java else Python, dependencies)
 

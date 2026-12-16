@@ -7,7 +7,9 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** UI strings of [[CodeComponentEditor]]: the shared [[Key]]s and the labels naming the language (`languageLabels`). */
 final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], languageLabels: CodeComponentLabels.LanguageLabels) {
+
   import CodeComponentLabels.Key
+
   val warnings: SourceWarningLabels = SourceWarningLabels(text)
   val uml: UmlStructureSelector.OriginLabels = UmlStructureSelector.OriginLabels(text)
 
@@ -15,8 +17,10 @@ final class CodeComponentLabels(text: LanguageMapContentId => Signal[String], la
 
   /** The diagram's accessible name, e.g. "Java classes and members". */
   def navigation: Signal[String] = text(languageLabels.navigation)
+
   /** The mode tabs' accessible name. */
   def modes: Signal[String] = text(languageLabels.modes)
+
   /** The heading of UML Mode's class diagram. */
   def diagramHeading: Signal[String] = text(InteractionEditorLabel.ClassDiagram("Title"))
 

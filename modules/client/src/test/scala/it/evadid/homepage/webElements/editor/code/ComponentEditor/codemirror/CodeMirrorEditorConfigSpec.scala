@@ -27,19 +27,26 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
     val sent = ListBuffer.empty[String]
     var terminated = false
     private val raw = js.Dynamic.literal(
-      postMessage = ((message: String) => { sent += message; () }): js.Function1[String, Unit],
-      terminate = (() => { terminated = true }): js.Function0[Unit])
+      postMessage = ((message: String) => {
+        sent += message; ()
+      }): js.Function1[String, Unit],
+      terminate = (() => {
+        terminated = true
+      }): js.Function0[Unit])
     val client = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds = 1000)
+
     private def receive(response: ExecutionClientResponse, index: Int): Unit = {
       val request = read[WorkerExecutionProtocol.Request](sent(index))
       raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
         js.Dynamic.literal(data = write(WorkerExecutionProtocol.Response(request.requestId, response))).asInstanceOf[dom.MessageEvent])
     }
+
     def reply(result: FlowchartGutter.Chart, index: Int = 0): Unit = {
       val request = read[WorkerExecutionProtocol.Request](sent(index))
       val now = Instant.now()
       receive(ExecutionClientResponse.forValue(ExecutionClientResponseTimestamps(now, now, now), result, request.command), index)
     }
+
     def fail(index: Int = 0): Unit = {
       val request = read[WorkerExecutionProtocol.Request](sent(index))
       val now = Instant.now()
@@ -54,6 +61,7 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
 
   private class Workers {
     val created = ListBuffer.empty[FakeWorker]
+
     def create(): WebWorkerExecutionClient = {
       val worker = new FakeWorker
       created += worker

@@ -52,6 +52,7 @@ class ProgrammingStateConversionSpec extends FunSuite {
   /** The run of `state` through the one pipeline, its BeExpression. */
   private def executed(state: ProgrammingState, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
     state.toBeExpression.execute(limits = limits)
+
   private def drawn(state: ProgrammingState) = executed(state).moduleCommands(BeModules.Turtle)
 
   /** Snap saves project variables as well as scripts, so compare execution across that boundary. */
@@ -108,15 +109,20 @@ class ProgrammingStateConversionSpec extends FunSuite {
     import it.evadid.vm.code.abstractions.BeExpression
     import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
     val array = "int[] myArr = new int[3];"
+
     def program(body: String) = s"public class Zeichnung {\n    public static void main(String[] args) {\n$body\n    }\n}\n"
+
     // The answer as a block answer whose array line an earlier version kept as unsupported Java source.
     val read = ProgrammingState.fromRaw(program("Turtle.forward(60);\nTurtle.turnLeft(90);\nConfig.limit = 3;"), Java,
       Set(KnownDependencies.turtle)).toBeExpression
     val stored = ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(ProgrammingStateBeExpression(
       BeExpression.rewritten(read.expression) { case _: BeExpressionUnsupported => BeExpressionUnsupported(array, Some(Java)) },
       read.availableDependencies)))
+
     def placeholders(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case value: BeSourcePlaceholder => value.originalSource }
+
     def status(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.executionStatus
+
     assertEquals(placeholders(stored).toList, List(array))
     assertNotEquals(status(stored), TurtleExecutionStatus.Completed)
     // The Java tab converts it: the placeholder is written as its text, which the current reading reads.
@@ -209,14 +215,15 @@ class ProgrammingStateConversionSpec extends FunSuite {
   }
 
   test("modulo conditionals and loops remain executable after switching to Snap") {
-    val source = """i = 0
-      |while i < 4:
-      |    if i % 2 == 0:
-      |        forward(10)
-      |    else:
-      |        forward(20)
-      |    i = i + 1
-      |""".stripMargin
+    val source =
+      """i = 0
+        |while i < 4:
+        |    if i % 2 == 0:
+        |        forward(10)
+        |    else:
+        |        forward(20)
+        |    i = i + 1
+        |""".stripMargin
     val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
     val snap = original.toSnapStructured
     assert(snap.toSnapXml.contains("reportModulus"))
@@ -270,7 +277,8 @@ class ProgrammingStateConversionSpec extends FunSuite {
     assertEquals(execution.moduleCommands(BeModules.Turtle), squareCommands(25))
     // `square` is a helper; `main` is the program's entry function, which keeps its locals.
     assertEquals(state.toBeExpression.expression.subtree.collect { case function: BeDefineFunction =>
-      function.universalName }.filter(Set("square", "main")).toSet, Set("square", "main"))
+      function.universalName
+    }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)
   }
 

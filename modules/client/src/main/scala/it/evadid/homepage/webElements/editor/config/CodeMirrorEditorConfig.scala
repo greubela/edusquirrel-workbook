@@ -5,7 +5,7 @@ import it.evadid.homepage.webElements.editor.abstractions.WebEditorConfig
 
 /** The flowchart gutter is shown by default for Python and Java programs accepted by the shared parsers. */
 case class CodeMirrorEditorConfig(showFlowchartGutter: Boolean = true, editorFont: AppFont = AppFont("JetBrains Mono", 14))
-    extends WebEditorConfig {
+  extends WebEditorConfig {
   override protected def additionalCssClasses: List[String] = List("code-editor")
 }
 

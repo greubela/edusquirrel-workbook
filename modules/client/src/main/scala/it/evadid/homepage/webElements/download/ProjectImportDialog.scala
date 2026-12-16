@@ -170,8 +170,8 @@ object ProjectImportDialog {
       val source = p(strong(texts.readFrom.replace("{name}", name.getOrElse("")).replace("{language}", plan.languages.map(_.name).mkString(", "))
         .stripPrefix(": ").capitalize))
       val reading = if plan.unsupported.isEmpty then Option.when(plan.conversion.failure.isEmpty)(p(texts.readable)).toSeq
-        else Seq(p(texts.unsupported.replace("{count}", plan.unsupported.size.toString)),
-          ul(plan.unsupported.map(part => li(s"${part.span.startLine}: ${part.label}"))))
+      else Seq(p(texts.unsupported.replace("{count}", plan.unsupported.size.toString)),
+        ul(plan.unsupported.map(part => li(s"${part.span.startLine}: ${part.label}"))))
       val libraries = Option.when(plan.notAllowed.nonEmpty)(Seq(p(cls := "project-import__problem", texts.notAllowed),
         ul(plan.notAllowed.toSeq.map(_.structureName.universalInterpretation()).sorted.map(li(_))))).toSeq.flatten
       val replacing = Option.when(plan.answer.nonEmpty)(p(cls := "project-import__warning", UiIcon.Warning.element, " ", texts.replaces)).toSeq

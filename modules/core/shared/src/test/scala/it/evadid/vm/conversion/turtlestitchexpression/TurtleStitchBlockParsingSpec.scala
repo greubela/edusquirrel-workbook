@@ -48,8 +48,9 @@ class TurtleStitchBlockParsingSpec extends FunSuite {
   }
 
   test("custom block definitions keep boolean slots, unnamed slots and colour arguments") {
-    val definition = """<block-definition s="draw %'flag' %'shade'" type="command" category="pen"><inputs><input type="%b"></input><input type="%clr"></input></inputs>""" +
-      """<script><block s="forward"><l>1</l></block></script></block-definition>"""
+    val definition =
+      """<block-definition s="draw %'flag' %'shade'" type="command" category="pen"><inputs><input type="%b"></input><input type="%clr"></input></inputs>""" +
+        """<script><block s="forward"><l>1</l></block></script></block-definition>"""
     val code = python(scriptProject("""<custom-block s="draw %b %clr"><l><bool>true</bool></l><color>0,0,255,1</color></custom-block>""", definition))
     assert(code.contains("def draw(flag: bool, shade"), code)
     assert(code.contains("draw(True"), code)

@@ -9,7 +9,7 @@ import scala.annotation.tailrec
 object ConstructorLikeParserWithJsonElements {
 
   case class ConstructorLikeReadResult(elementType: String, jsonPayloads: Seq[String]) derives ReadWriter {
-    
+
     /** Positional arguments need the same field layout used by the writer. */
     def valuesWithOrder(order: Map[Int, Seq[VariableDisplayConfig]]): Map[String, ujson.Value] =
       jsonPayloads.zipWithIndex.iterator.flatMap { (payload, position) =>
@@ -67,6 +67,7 @@ object ConstructorLikeParserWithJsonElements {
         groups(end + 1, collected :+ payload)
       }
     }
+
     val payloads = groups(name.length, Vector.empty)
     require(payloads.nonEmpty, "Missing constructor argument group")
     ConstructorLikeReadResult(name, payloads)

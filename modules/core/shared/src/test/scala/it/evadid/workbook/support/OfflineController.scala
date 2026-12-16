@@ -22,5 +22,5 @@ object OfflineController {
   }
 
   def of(interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController =
-    of(ExecutionContextInformation.default, interactions*)
+    of(ExecutionContextInformation.default, interactions *)
 }

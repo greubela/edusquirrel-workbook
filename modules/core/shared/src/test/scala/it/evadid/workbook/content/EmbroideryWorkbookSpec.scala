@@ -17,6 +17,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class EmbroideryWorkbookSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private lazy val workbook = CreateEmbroideryWorkbook().createWorkbook
   private lazy val introduction = workbook.sections(1).groupElements.collectFirst {
     case container: ExerciseContainer => container
@@ -85,10 +86,12 @@ class EmbroideryWorkbookSpec extends FunSuite {
     assertEquals(choice.options.size, 4)
     assertEquals(choice.config.allowMultipleSelected, Some(true))
     val grader = choice.gradingElements.head
+
     def grade(indices: Seq[Int]) = {
       val state = indices.foldLeft(choice.defaultValue)((state, index) => choice.select(state, index, true))
       grader.gradeStateSafe(state, true, UpdateImportance.MAJOR, ExecutionContextInformation.default).map(_.gradingStatus)
     }
+
     for {
       correct <- grade(Seq(0, 1, 3))
       partial <- grade(Seq(0, 1))
@@ -101,8 +104,9 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }
   private lazy val towerMatchings = workbook.allChildrenFullSubtree.collect {
     case matching: MatchingInteraction
-        if matching.elementId.startsWith("embroidery-tower-") => matching
+      if matching.elementId.startsWith("embroidery-tower-") => matching
   }
+
   private def towerPrograms = {
     import it.evadid.core.datastructures.language.WorkbookContent
     // Spacing shows programs 0, 1, 4 and rotation 2, 3, 5 of the original six; restore that order.
@@ -115,11 +119,13 @@ class EmbroideryWorkbookSpec extends FunSuite {
     import it.evadid.vm.code.controlStructures.BeRepeatNr
     assertEquals(towerMatchings.map(_.elementId), Seq("embroidery-tower-spacing", "embroidery-tower-rotation"))
     assertEquals(towerMatchings.map(_.expected), Seq(Some(Seq(0, 0, 1)), Some(Seq(2, 0, 1))))
+
     def labelKey(content: WorkbookContent): String = content match {
       case WorkbookContent.ProgramContent(WorkbookContent.IdBasedContent(id), _) => id.entryKey
       case WorkbookContent.DrawingContent(WorkbookContent.IdBasedContent(id), _) => id.entryKey
       case other => fail(s"$other is no named program or drawing")
     }
+
     assertEquals(towerMatchings.map(_.left.map(labelKey)),
       Seq.fill(2)(Seq("towerprogram1", "towerprogram2", "towerprogram3")))
     assertEquals(towerMatchings.map(_.right.map(labelKey)),
@@ -263,8 +269,10 @@ class EmbroideryWorkbookSpec extends FunSuite {
   }.get
 
   private val squareBlock = "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
+
   private def polygon(lengthType: String) = s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n" +
     "        forward(length)\n        left(360 / corners)\n"
+
   private def jump(distance: Int, indent: String) = s"${indent}penup()\n${indent}forward($distance)\n${indent}pendown()\n"
 
   /** A solution for each task of the functions and variables sections, as a student could write it. */
@@ -301,6 +309,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     def tasks(section: Int) = workbook.sections(section).groupElements.collect { case container: ExerciseContainer =>
       container.containerContent.collect { case task: ProgrammingExercise => task.elementId }
     }.flatten
+
     assertEquals(tasks(2) ++ tasks(3), sectionSolutions.map(_._1))
   }
 

@@ -5,10 +5,11 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, Work
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementFactory.SingleContentElementFactory
 import it.evadid.workbook.abstractions.InteractionFormat.LabeledCheckboxInteractionFormat
+
 case class LabeledCheckboxInteraction(
-                                       override val elementId: String,
-                                       checkboxLabel: LanguageMapContentId
-                                     ) extends WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type ] {
+    override val elementId: String,
+    checkboxLabel: LanguageMapContentId
+) extends WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] {
 
 
   override val associatedFactory: WorkbookElementFactory[LabeledCheckboxInteraction] = LabeledCheckboxInteraction.factory

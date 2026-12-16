@@ -30,8 +30,10 @@ class ExecutionClientResponseSpec extends FunSuite {
   }
 
   private case class FailingResult()
+
   test("serialization failures return an error envelope with their cause") {
     given ReadWriter[FailingResult] = readwriter[String].bimap(_ => throw IllegalStateException("writer failed"), _ => FailingResult())
+
     val response = ExecutionClientResponse.forValue(timestamps, FailingResult(), command)
     val error = response.result.left.toOption.get
     assert(error.msg.contains("serialize execution result"))

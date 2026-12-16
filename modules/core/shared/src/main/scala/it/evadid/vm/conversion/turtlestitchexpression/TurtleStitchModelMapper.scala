@@ -28,15 +28,18 @@ private[vm] object TurtleStitchModelMapper {
   /** Every block element in the document is read, apart from scratch scripts in a block editor. */
   private def unread(root: Node, project: Project): Vector[String] = {
     def label(node: Node) = node.attribute("s").orElse(node.attribute("var")).getOrElse(node.tag)
+
     def blocks(node: Node): Vector[String] = node.tag match {
       case "block" | "custom-block" => label(node) +: node.elements.map(_.element).flatMap(blocks)
       case "block-definition" => node.elements.map(_.element).filterNot(_.tag == "scripts").flatMap(blocks)
       case _ => node.elements.map(_.element).flatMap(blocks)
     }
+
     def modelLabel(block: BlockLike) = block match {
       case PrimitiveBlock(selector, variable, _, _) => selector.orElse(variable).getOrElse("block")
       case call: CustomBlockCall => call.semanticSpec
     }
+
     blocks(root).diff(project.allBlocks.map(modelLabel)).distinct
   }
 
@@ -64,6 +67,7 @@ private[vm] object TurtleStitchModelMapper {
 
   private def fragment(root: Node): Project = {
     def withSprite(sprite: Sprite) = Project(scenes = Vector(Scene(stage = Stage(sprites = Vector(sprite)))))
+
     root.name match {
       case "script" => withSprite(Sprite(scripts = Vector(parseScript(root))))
       case "scripts" => withSprite(Sprite(scripts = parseScripts(Some(root))))

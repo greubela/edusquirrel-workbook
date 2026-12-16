@@ -39,8 +39,10 @@ class ProjectLayoutSpec extends FunSuite {
   }.get
 
   private def source(kind: SourceKind) = ModuleFormat(kind, ModuleEncoding.Source)
+
   private val java = source(SourceKind.JavaCompilationUnit)
   private val python = source(SourceKind.PythonModule)
+
   private def archive(classes: ModuleFormat, global: ModuleFormat, splitting: ModuleSplitting = ModuleSplitting.OneModulePerClass,
       overrides: Map[BeEntityName, ModuleFormat] = Map.empty) =
     ProgrammingProjectFormat.Archive(ArchiveLayout(classes, overrides, global, None, splitting))
@@ -202,6 +204,7 @@ class ProjectLayoutSpec extends FunSuite {
       |""".stripMargin, Java, libraries)
 
   private def blueJ(of: ProgrammingState): RawProgram = raw(ProgrammingProjectFormat.BlueJ("Hunde"), of)
+
   private def classFiles(of: ProgrammingState): Map[String, String] = blueJ(of).modules.map(module => module.id.name -> module.text).toMap
 
   test("a BlueJ project holds each class as written with all imports and its comments, without the package declaration") {

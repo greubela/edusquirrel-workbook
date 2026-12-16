@@ -26,16 +26,21 @@ class MetaInformationRoundTripSpec extends FunSuite {
     val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
   }
+
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
+
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
 
   /** Each variable with its place and type; parameters are their function's signature, not places. */
   private def places(state: ProgrammingState): Set[(String, String, String)] = {
     val start = program(state)
+
     def name(entity: BeEntityName) = entity.universalInterpretation()
+
     def locals(owner: String, function: BeDefineFunction) = SnapMetaHeader.variableTypes(function.body.body)
       .filterNot((variable, _) => function.inputs.exists(input => name(input.name) == variable))
       .map((variable, dataType) => (variable, s"local of $owner${name(function.functionTypeInfo.displayName)}", dataType.toString))
+
     val body = start.startSequence.toSeq.flatMap(_.body)
     (SnapMetaHeader.programVariables(start).map((variable, dataType) => (variable, "program", dataType.toString)) ++
       body.collect { case function: BeDefineFunction => locals("", function) }.flatten ++
@@ -44,6 +49,7 @@ class MetaInformationRoundTripSpec extends FunSuite {
           owner.methods.flatMap(locals(s"${name(owner.name)}.", _))
       }.flatten).toSet
   }
+
   /** How the program starts: its entry function, or a class's static `main`. */
   private def start(state: ProgrammingState): String =
     EntryFunction.entryClass(program(state)).map(owner => s"${owner.name.universalInterpretation()}.main()")

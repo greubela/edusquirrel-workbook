@@ -15,6 +15,7 @@ import it.evadid.workbook.interactions.programming.state.snap.{SnapTurtleCatalog
   * a local declared `int` takes only whole numbers.
   */
 private[vm] object SnapDefinitionLowering {
+
   import SnapValueTypes.key
 
   /** The function name of a block's spec (all its label words). */
@@ -31,7 +32,7 @@ private[vm] object SnapDefinitionLowering {
 
   /** A block's leading `script variables` block, which declares its locals, and its commands. */
   def leading(script: Script): (Option[BlockLike], Vector[BlockLike]) = script.blocks match {
-    case (first @ SnapBlockSyntax.ScriptVariables(_)) +: commands => (Some(first), commands)
+    case (first@SnapBlockSyntax.ScriptVariables(_)) +: commands => (Some(first), commands)
     case commands => (None, commands)
   }
 
@@ -99,7 +100,9 @@ private[vm] object SnapDefinitionLowering {
     val inPlace = inPlaceNames.toSet
     val names = (leadingNames ++ inPlaceNames).distinct
     val declaredTypes = names.map(name => name -> headerTypes.getOrElse(name, BeDataType.Numeric))
+
     def read(locals: Seq[(String, BeDataType)]) = blocks.withTypes(scope.withVariables(locals)).statements(commands)
+
     val first = read(declaredTypes)
     // Each local is set by its first use (SnapScopes.setFirst), typed by its assignments, or else needs a starting value.
     val bindings = declaredTypes.map { (name, dataType) =>
@@ -121,7 +124,8 @@ private[vm] object SnapDefinitionLowering {
     val locals = bindings.map((name, dataType, _) => name -> dataType)
     val typedBody = if locals == declaredTypes then first else read(locals)
     val initialized = bindings.collect { case (name, dataType, true) =>
-      S.Declare(name, SnapValueTypes.neutral(dataType), Some(E.Literal(SnapMetaHeader.defaultLiteral(dataType)))) }
+      S.Declare(name, SnapValueTypes.neutral(dataType), Some(E.Literal(SnapMetaHeader.defaultLiteral(dataType))))
+    }
     // A local without a starting value is declared by its first binding; loops over other names count with project
     // variables or with counters of their own.
     val boundFirst = bindings.collect { case (name, _, false) if !inPlace(name) => key(name) }.toSet

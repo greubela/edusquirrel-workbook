@@ -13,10 +13,8 @@ object DownloadToDisc {
 }
 
 case class DownloadToDisc(logger: Logger) {
-    
 
-  
-  
+
   private def triggerDownload(url: String, filename: String): Unit = {
     val anchor = dom.document.createElement("a").asInstanceOf[dom.html.Anchor]
     anchor.href = url

@@ -7,6 +7,7 @@ import munit.FunSuite
 
 class SpriteMapConfigSpec extends FunSuite {
   private def config(lines: String*): SpriteMapConfig = SpriteMapConfig(Seq("cols=9", "rows=9") ++ lines, DefaultMetaConfig)
+
   test("blank lines and both comment styles are ignored") {
     val parsed = config("", "  ", " # comment", " // comment", "s 1 1 exit")
     assertEquals(parsed.basicSprites.size, 1)

@@ -29,7 +29,9 @@ private[worker] object PyodideRuntimeState {
     */
   final case class JobOutput(log: Vector[ProgramLogEvent], calls: Int, reported: Int, window: Instant, sentInWindow: Int) {
     def withStdout(at: Instant, text: String): JobOutput = withText(at, ProgramLogKind.Output, text)
+
     def withStderr(at: Instant, text: String): JobOutput = withText(at, ProgramLogKind.Error, text)
+
     def withCall(at: Instant, receiver: String, call: String): JobOutput =
       if calls < JobOutput.maxCalls then
         copy(log = log :+ ProgramLogEvent(at, ProgramLogKind.Call, ProgramLogEvent.callMessage(receiver, call)), calls = calls + 1)
@@ -43,6 +45,7 @@ private[worker] object PyodideRuntimeState {
       */
     def dueReport(now: Instant, force: Boolean): Option[Vector[ProgramLogEvent]] =
       Option.when(log.size > reported && (force || newWindow(now) || sentInWindow < JobOutput.reportsPerWindow))(log.drop(reported))
+
     def markReported(now: Instant): JobOutput =
       if newWindow(now) then copy(reported = log.size, window = now, sentInWindow = 1)
       else copy(reported = log.size, sentInWindow = sentInWindow + 1)
@@ -52,6 +55,7 @@ private[worker] object PyodideRuntimeState {
     private def withText(at: Instant, kind: ProgramLogKind, text: String): JobOutput =
       if text.isEmpty then this else copy(log = log :+ ProgramLogEvent(at, kind, text))
   }
+
   object JobOutput {
     val empty: JobOutput = JobOutput(Vector.empty, 0, 0, Instant.EPOCH, 0)
     val reportWindow: Duration = Duration.ofMillis(50)

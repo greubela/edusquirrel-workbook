@@ -261,10 +261,10 @@ object FeedbackDemoElement:
   )
 
   /** Extracts identifiers from Python source and classifies them.
-   *  - Function name after `def`: "fd-token-def"  (yellowish, like cm-def)
-   *  - Parameters, assigned vars, for-targets: "fd-token-var"  (light blue, like cm-variableName)
-   *    Only non-keyword, multi-char names are included to avoid noise.
-   */
+    *  - Function name after `def`: "fd-token-def"  (yellowish, like cm-def)
+    *  - Parameters, assigned vars, for-targets: "fd-token-var"  (light blue, like cm-variableName)
+    *    Only non-keyword, multi-char names are included to avoid noise.
+    */
   private def extractCodeSymbols(python: String): Map[String, String] =
     if python == null || python.trim.isEmpty then Map.empty
     else
@@ -297,7 +297,7 @@ object FeedbackDemoElement:
       result.toMap
 
   /** Splits `text` into a sequence of spans. Tokens matching a code symbol get
-   * a highlight class; the rest are plain unstyled spans. */
+    * a highlight class; the rest are plain unstyled spans. */
   private def highlightText(text: String, symbols: Map[String, String]): Seq[HtmlElement] =
     if symbols.isEmpty then Seq(span(text))
     else

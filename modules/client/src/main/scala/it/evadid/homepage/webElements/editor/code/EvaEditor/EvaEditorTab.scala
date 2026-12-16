@@ -11,6 +11,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   */
 trait EvaEditorTab extends ProgrammingLanguageTab[EvaEditorTab.Binding] {
   def css: String = ""
+
   /** `source` in this tab's language. */
   def convert(source: ProgrammingState): PipelineResult[ProgrammingState] = ProgrammingStateConverter.convertToLanguage(source, language)
 }

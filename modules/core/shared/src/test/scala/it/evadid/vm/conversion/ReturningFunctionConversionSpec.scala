@@ -35,6 +35,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
     "a Java method returning a value" -> List(Forward(20.0)))
 
   private def turtle(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands
+
   private def convert(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
     ProgrammingStateConverter.convertToLanguage(state, language).toOption.getOrElse(fail(s"No $language for:\n$state"))
 

@@ -31,7 +31,9 @@ class SnapLayoutRoundTripSpec extends FunSuite {
     // The semantic Snap reader keeps detached scripts in unusedCode; the raw TurtleStitch reader keeps them in order plus layout.
     val exported = BeToSnap.project(SnapTestReading.read(xml).expression).toXml
     assertEquals("<script ".r.findAllIn(exported).size, 2, exported)
+
     def commands(snap: String) = ProgrammingState.fromRaw(snap, AppLanguage.SnapLanguage, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands
+
     assertEquals(commands(exported), commands(xml))
     assertEquals(commands(xml).map(_.args), List(List(10.0)))
   }

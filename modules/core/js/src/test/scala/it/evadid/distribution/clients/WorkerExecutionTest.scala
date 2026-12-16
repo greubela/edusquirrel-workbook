@@ -16,54 +16,75 @@ import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 
 class WorkerExecutionTest extends FunSuite {
   private val logger = Logger.withNameAndPrefixes(Some("worker-test"), PrintToStdLogger.printWarnAndError)
+
   private class Fake extends WebWorkerExecutionClient.Transport {
     var receive: Any => Unit = _ => ()
     var fail: Throwable => Unit = _ => ()
     var terminated = false
     val sent = ListBuffer.empty[String]
-    def connect(message: Any => Unit, failure: Throwable => Unit): Fake = { receive = message; fail = failure; this }
+
+    def connect(message: Any => Unit, failure: Throwable => Unit): Fake = {
+      receive = message; fail = failure; this
+    }
+
     override def postMessage(message: String): Unit = sent += message
+
     override def terminate(): Unit = terminated = true
+
     def reply(index: Int, value: String): Unit = {
       val request = read[WorkerExecutionProtocol.Request](sent(index))
       val now = Instant.now()
       receive(write(WorkerExecutionProtocol.Response(request.requestId,
-        ExecutionClientResponse.forValue(ExecutionClientResponseTimestamps(now,now,now),value,request.command))))
+        ExecutionClientResponse.forValue(ExecutionClientResponseTimestamps(now, now, now), value, request.command))))
     }
   }
+
   private def client(fake: Fake, timeout: Double = 1000) = new WebWorkerExecutionClient(fake.connect, Set("test"), timeout)
-  private val command = ExecutionCommand("test",ujson.Obj("text" -> "Grüße\n\"外\""))
+
+  private val command = ExecutionCommand("test", ujson.Obj("text" -> "Grüße\n\"外\""))
 
   test("typed framework calls correlate concurrent responses even when returned in reverse order") {
-    val fake = new Fake; val worker = client(fake)
+    val fake = new Fake;
+    val worker = client(fake)
     val first = worker.handleCommand[String](logger, command)
     val second = worker.handleCommand[String](logger, command)
-    fake.reply(1,"second"); fake.reply(0,"first"); fake.reply(0,"duplicate")
-    first.zip(second).map { (a,b) =>
-      assertEquals(a.asInstanceOf[ExecutionInfo.ExecutionSuccess[String]].result,"first")
-      assertEquals(b.asInstanceOf[ExecutionInfo.ExecutionSuccess[String]].result,"second")
+    fake.reply(1, "second");
+    fake.reply(0, "first");
+    fake.reply(0, "duplicate")
+    first.zip(second).map { (a, b) =>
+      assertEquals(a.asInstanceOf[ExecutionInfo.ExecutionSuccess[String]].result, "first")
+      assertEquals(b.asInstanceOf[ExecutionInfo.ExecutionSuccess[String]].result, "second")
       worker.close()
     }
   }
   test("worker crashes fail all pending and future requests") {
-    val fake = new Fake; val worker = client(fake)
-    val a = worker.executeResponse(logger,command); val b = worker.executeResponse(logger,command)
+    val fake = new Fake;
+    val worker = client(fake)
+    val a = worker.executeResponse(logger, command);
+    val b = worker.executeResponse(logger, command)
     fake.fail(SerializedException("crashed"))
-    assert(!worker.canExecuteCommand(command)); assert(fake.terminated)
-    intercept[SerializedException](worker.executeResponse(logger,command).value.get.get)
-    a.failed.zip(b.failed).map((x,y) => { assertEquals(x.getMessage,"crashed"); assertEquals(y.getMessage,"crashed") })
+    assert(!worker.canExecuteCommand(command));
+    assert(fake.terminated)
+    intercept[SerializedException](worker.executeResponse(logger, command).value.get.get)
+    a.failed.zip(b.failed).map((x, y) => {
+      assertEquals(x.getMessage, "crashed"); assertEquals(y.getMessage, "crashed")
+    })
   }
   test("malformed responses and explicit close do not leave unresolved promises") {
-    val fake = new Fake; val worker = client(fake)
-    val a = worker.executeResponse(logger,command)
+    val fake = new Fake;
+    val worker = client(fake)
+    val a = worker.executeResponse(logger, command)
     fake.receive("not-json")
     a.failed.map { _ => assert(fake.terminated) }
   }
   test("timeout terminates a stalled worker and fails concurrent requests") {
-    val fake = new Fake; val worker = client(fake, 5)
-    val a = worker.executeResponse(logger,command); val b = worker.executeResponse(logger,command)
-    a.failed.zip(b.failed).map { (error,_) =>
-      assert(fake.terminated); assert(!worker.canExecuteCommand(command))
+    val fake = new Fake;
+    val worker = client(fake, 5)
+    val a = worker.executeResponse(logger, command);
+    val b = worker.executeResponse(logger, command)
+    a.failed.zip(b.failed).map { (error, _) =>
+      assert(fake.terminated);
+      assert(!worker.canExecuteCommand(command))
       error match {
         case timedOut: ExecutionTimedOut =>
           assertEquals(timedOut.command, "test")
@@ -73,33 +94,40 @@ class WorkerExecutionTest extends FunSuite {
     }
   }
   test("unsupported commands are rejected before being posted") {
-    val fake = new Fake; val worker = client(fake)
-    val other = ExecutionCommand("http-only",ujson.Obj())
+    val fake = new Fake;
+    val worker = client(fake)
+    val other = ExecutionCommand("http-only", ujson.Obj())
     assert(!worker.canExecuteCommand(other))
-    worker.executeResponse(logger,other).failed.map { _ => assertEquals(fake.sent.size,0); worker.close() }
+    worker.executeResponse(logger, other).failed.map { _ => assertEquals(fake.sent.size, 0); worker.close() }
   }
   test("typed factories work with the worker client") {
-    val fake = new Fake; val worker = client(fake)
-    val factory = ExecutionCommandFactory[String,String]("test")
-    val reply = factory.sendCommandTo(worker,"外\nGrüße",Some(logger))
-    assertEquals(read[WorkerExecutionProtocol.Request](fake.sent.head).command.json.str,"外\nGrüße")
-    fake.reply(0,"factory result")
-    reply.map(value => { assertEquals(value.result,"factory result"); worker.close() })
+    val fake = new Fake;
+    val worker = client(fake)
+    val factory = ExecutionCommandFactory[String, String]("test")
+    val reply = factory.sendCommandTo(worker, "外\nGrüße", Some(logger))
+    assertEquals(read[WorkerExecutionProtocol.Request](fake.sent.head).command.json.str, "外\nGrüße")
+    fake.reply(0, "factory result")
+    reply.map(value => {
+      assertEquals(value.result, "factory result"); worker.close()
+    })
   }
   test("closing fails in-flight requests and prevents reuse") {
-    val fake = new Fake; val worker = client(fake)
-    val reply = worker.executeResponse(logger,command)
-    worker.close(); worker.close()
+    val fake = new Fake;
+    val worker = client(fake)
+    val reply = worker.executeResponse(logger, command)
+    worker.close();
+    worker.close()
     reply.failed.map { _ => assert(fake.terminated); assert(!worker.canExecuteCommand(command)) }
   }
   test("a reply that cannot be accepted fails only its own request") {
-    val fake = new Fake; val worker = client(fake)
-    val mismatched = worker.executeResponse(logger,command)
-    val malformed = worker.executeResponse(logger,command)
-    val other = worker.executeResponse(logger,command)
+    val fake = new Fake;
+    val worker = client(fake)
+    val mismatched = worker.executeResponse(logger, command)
+    val malformed = worker.executeResponse(logger, command)
+    val other = worker.executeResponse(logger, command)
     val now = Instant.now()
-    fake.receive(write(WorkerExecutionProtocol.Response("1",ExecutionClientResponse.forValue(
-      ExecutionClientResponseTimestamps(now,now,now),"wrong",ExecutionCommand("other",ujson.Obj())))))
+    fake.receive(write(WorkerExecutionProtocol.Response("1", ExecutionClientResponse.forValue(
+      ExecutionClientResponseTimestamps(now, now, now), "wrong", ExecutionCommand("other", ujson.Obj())))))
     fake.receive("{\"requestId\":\"2\",\"response\":12}")
     fake.reply(2, "other")
     for {
@@ -115,12 +143,13 @@ class WorkerExecutionTest extends FunSuite {
     }
   }
   test("a worker failure can use the next explicitly configured pool client") {
-    val fake = new Fake; val worker = client(fake)
-    val local = ExecutionCommandFactory[ujson.Value,String]("test")
-      .toLocalExecutionClient((_,_) => Future.successful("fallback"))
-    val reply = worker.pooledWith(local).handleCommand[String](logger,command)
+    val fake = new Fake;
+    val worker = client(fake)
+    val local = ExecutionCommandFactory[ujson.Value, String]("test")
+      .toLocalExecutionClient((_, _) => Future.successful("fallback"))
+    val reply = worker.pooledWith(local).handleCommand[String](logger, command)
     fake.fail(SerializedException("worker unavailable"))
-    reply.map(value => assertEquals(value.resultOp,Some("fallback")))
+    reply.map(value => assertEquals(value.resultOp, Some("fallback")))
   }
   test("worker timeouts must be positive and finite") {
     List(0.0, -1.0, Double.PositiveInfinity, Double.NaN).foreach { timeout =>
@@ -132,15 +161,16 @@ class WorkerExecutionTest extends FunSuite {
       override def postMessage(message: String): Unit = throw IllegalStateException("worker is closing")
     }
     val worker = client(fake)
-    worker.executeResponse(logger,command).failed.map { error =>
-      assertEquals(error.getMessage,"worker is closing")
+    worker.executeResponse(logger, command).failed.map { error =>
+      assertEquals(error.getMessage, "worker is closing")
       assert(fake.terminated)
       assert(!worker.canExecuteCommand(command))
     }
   }
 
   test("progress updates reach their pending request's receiver until its response ends it") {
-    val fake = new Fake; val worker = client(fake)
+    val fake = new Fake;
+    val worker = client(fake)
     val updates = ListBuffer.empty[String]
     val reply = worker.executeResponse(logger, command, ExecutionProgress.of[String](updates += _))
     val other = worker.executeResponse(logger, command)

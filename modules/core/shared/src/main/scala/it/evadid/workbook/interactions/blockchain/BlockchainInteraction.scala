@@ -6,6 +6,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
+
 case class BlockchainInteraction(elementId: String, title: LanguageMapContentId, initial: TeachingChain, difficultyZeros: Int = 1)
   extends WorkbookInteractionElement[BlockchainInteractionFormat.type] {
 
@@ -13,7 +14,9 @@ case class BlockchainInteraction(elementId: String, title: LanguageMapContentId,
   override lazy val childrenOfThisElement = Nil
   override val defaultValue = initial
 
-  override def validateState(value: TeachingChain): Unit = { validate(value); () }
+  override def validateState(value: TeachingChain): Unit = {
+    validate(value); ()
+  }
 
   private def validate(value: TeachingChain): TeachingChain = {
     require(value.blocks.size == initial.blocks.size, "Stored chain must preserve the exercise's block count")
@@ -26,7 +29,7 @@ case class BlockchainInteraction(elementId: String, title: LanguageMapContentId,
     value.blocks.size == initial.blocks.size && value.validPrefixLength(difficultyZeros) == value.blocks.size
 }
 
-object BlockchainInteraction  {
+object BlockchainInteraction {
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[BlockchainInteraction] {
     override protected val constructorFieldOrder = List("elementId", "title", "initial", "difficultyZeros")

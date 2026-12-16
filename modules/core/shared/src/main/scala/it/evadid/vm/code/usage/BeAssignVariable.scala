@@ -7,7 +7,8 @@ import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
 import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
-case class BeAssignVariable(target: BeDefineVariable, value: BeExpression) extends BeExpression{
+
+case class BeAssignVariable(target: BeDefineVariable, value: BeExpression) extends BeExpression {
 
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeAssignVariable](this) {
@@ -35,7 +36,6 @@ case class BeAssignVariable(target: BeDefineVariable, value: BeExpression) exten
 
     override def hasSideEffects: Boolean = true
   }
-
 
 
 }

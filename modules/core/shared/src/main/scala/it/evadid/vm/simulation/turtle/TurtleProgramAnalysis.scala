@@ -7,9 +7,9 @@ import it.evadid.vm.modules.BeModules
 import it.evadid.vm.simulation.BeProgramInterpreter
 
 /**
- * Turtle view of the shared interpreter: authored call sites plus the drawing of one startup run.
- * Partial commands are retained and the completion status is reported explicitly.
- */
+  * Turtle view of the shared interpreter: authored call sites plus the drawing of one startup run.
+  * Partial commands are retained and the completion status is reported explicitly.
+  */
 object TurtleProgramAnalysis {
 
   def apply(expression: BeExpression, limits: TurtleExecutionLimits = TurtleExecutionLimits(),

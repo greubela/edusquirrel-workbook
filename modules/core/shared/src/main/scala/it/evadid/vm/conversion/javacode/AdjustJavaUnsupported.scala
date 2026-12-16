@@ -35,8 +35,10 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
   override def rewrite(read: SourceProgram[JavaCompilationUnit[Normalized]]): StepResult[Program[JavaCompilationUnit[Adjusted]]] = {
     val overloads = JavaUnsupported.overloads(read.program, JavaLibraryClasses.isLibrary, elsewhere).map(overload => overload.method.origin -> overload).toMap
     val adjusted = read.program.map(Adjusting(overloads).unit)
+
     def reported(pattern: PatternInfo, origin: Origin, english: String, german: String) =
       AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $english", s"Nicht unterstützt: $german"), PipelineLocation.of(origin))
+
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
       case node: JavaUnsupportedStatement => overloads.get(node.original.origin).fold(reported(unsupportedStatement, node.origin, node.reason, node.reason))(
         overload => reported(unsupportedStatement, node.origin, overload.english, overload.german))
@@ -45,6 +47,7 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
   }
 
   private def unsupportedStatement = AdjustJavaUnsupported.unsupportedStatement
+
   private def unsupportedExpression = AdjustJavaUnsupported.unsupportedExpression
 
   /** The traversal, with the program's overloads without a shared form by their origin. */
@@ -86,8 +89,8 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
         case JavaAssignment(span, target, assigned) => JavaAssignment(span, expression(target), expression(assigned))
         case JavaExpressionStatement(span, evaluated) => JavaExpressionStatement(span, expression(evaluated))
         // Constructs that never have a shared form; JavaUnsupported gives each a reason, so these are not reached.
-        case other @ (_: JavaThrow[?] | _: JavaYield[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaLabeled[?] | _: JavaAssert[?] |
-            _: JavaSynchronized[?] | _: JavaBlockStatement[?] | _: JavaVariableDeclarations[?] | _: JavaDoWhile[?] | _: JavaSwitch[?] | _: JavaTry[?]) =>
+        case other@(_: JavaThrow[?] | _: JavaYield[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaLabeled[?] | _: JavaAssert[?] |
+                    _: JavaSynchronized[?] | _: JavaBlockStatement[?] | _: JavaVariableDeclarations[?] | _: JavaDoWhile[?] | _: JavaSwitch[?] | _: JavaTry[?]) =>
           JavaUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), "This statement has no shared form.", other)
       }
     }
@@ -113,9 +116,9 @@ private[conversion] class AdjustJavaUnsupported(elsewhere: Set[(String, Int)]) e
         case JavaCast(span, javaType, operand) => JavaCast(span, javaType, expression(operand))
         case JavaParenthesized(span, inner) => JavaParenthesized(span, expression(inner))
         // Constructs that never have a shared form; JavaUnsupported gives each a reason, so these are not reached.
-        case other @ (_: JavaCallOnValue[?] | _: JavaSuper[?] | _: JavaConstructorCall[?] | _: JavaClassLiteral[?] | _: JavaQualifiedThis[?] |
-            _: JavaInstanceOf[?] | _: JavaPatternLabel[?] | _: JavaLambda[?] | _: JavaSwitchExpression[?] | _: JavaMethodReference[?] |
-            _: JavaConditional[?] | _: JavaUpdate[?]) =>
+        case other@(_: JavaCallOnValue[?] | _: JavaSuper[?] | _: JavaConstructorCall[?] | _: JavaClassLiteral[?] | _: JavaQualifiedThis[?] |
+                    _: JavaInstanceOf[?] | _: JavaPatternLabel[?] | _: JavaLambda[?] | _: JavaSwitchExpression[?] | _: JavaMethodReference[?] |
+                    _: JavaConditional[?] | _: JavaUpdate[?]) =>
           JavaUnsupportedExpression(other.origin.replacedBy(unsupportedExpression.id), "This expression has no shared form.", other)
       }
     }

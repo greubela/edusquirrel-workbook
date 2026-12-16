@@ -72,8 +72,11 @@ object BeDataType {
   @upickle.implicits.key("ClassType")
   case class ClassType(className: BeEntityName) extends BeUnionType derives ReadWriter {
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(NamingStyle.fromAnyNotationToParts(className.universalInterpretation()).map(_.capitalize).mkString)
+
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+
     def isValidLiteral(value: String): Boolean = false
+
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
       case AnyType => AssigningPossibleWithImplicitCast(this)
       case value if value == this => AssigningPossibleWithSameType(this)
@@ -88,8 +91,11 @@ object BeDataType {
   case class ListType(element: BeDataType) extends BeUnionType {
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
       Map(Python -> s"list[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"List<${ListType.javaReference(element)}>"), "list")
+
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+
     def isValidLiteral(value: String): Boolean = false
+
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
       case value if value == this => AssigningPossibleWithSameType(this)
       // An empty or untyped list fits any list.
@@ -106,8 +112,11 @@ object BeDataType {
   case class SetType(element: BeDataType) extends BeUnionType {
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
       Map(Python -> s"set[${element.formatTypeForDisplay.getInLanguage(Python)}]", Java -> s"Set<${ListType.javaReference(element)}>"), "set")
+
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
+
     def isValidLiteral(value: String): Boolean = false
+
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
       case value if value == this => AssigningPossibleWithSameType(this)
       // An empty or untyped set fits any set.
@@ -125,8 +134,11 @@ object BeDataType {
     def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
       Map(Python -> s"dict[${key.formatTypeForDisplay.getInLanguage(Python)}, ${value.formatTypeForDisplay.getInLanguage(Python)}]",
         Java -> s"Map<${ListType.javaReference(key)}, ${ListType.javaReference(value)}>"), "dict")
+
     def formatValueForDisplay(valueStr: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(valueStr)
+
     def isValidLiteral(valueStr: String): Boolean = false
+
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
       case same if same == this => AssigningPossibleWithSameType(this)
       // An empty or untyped dictionary fits any dictionary.
@@ -190,7 +202,7 @@ object BeDataType {
           else AssigningPossibleWithImplicitCast(typeIntersection.get)
         }
         case named: ClassType => if dataTypes.contains(named) then AssigningPossibleWithImplicitCast(named) else AssigningNotPossible()
-        case collection @ (_: ListType | _: SetType | _: DictType) =>
+        case collection@(_: ListType | _: SetType | _: DictType) =>
           if dataTypes.contains(collection) then AssigningPossibleWithImplicitCast(collection) else AssigningNotPossible()
         case BeDataTypeAtomic(_, _, _, otherAllowedImplicitCasts) => {
           if (dataTypes.contains(other)) AssigningPossibleWithImplicitCast(other)
@@ -218,6 +230,7 @@ object BeDataType {
         case union: BeUnionAllowedTypes => union
         case single => BeUnionAllowedTypes(Set(single))
       }
+
       allowedTypesIntersection(members(typeA), members(typeB))
     }
   }
@@ -240,11 +253,11 @@ object BeDataType {
 
 
   case class BeDataTypeAtomic(
-                               val pFormatTypeForDisplay: LanguageMap[ProgrammingLanguage],
-                               val pFormatValueForDisplay: String => LanguageMap[ProgrammingLanguage],
-                               val pIsValidLiteral: String => Boolean,
-                               val allowImplicitCastTo: Set[BeDataType] = Set()
-                             ) extends BeDataType {
+      val pFormatTypeForDisplay: LanguageMap[ProgrammingLanguage],
+      val pFormatValueForDisplay: String => LanguageMap[ProgrammingLanguage],
+      val pIsValidLiteral: String => Boolean,
+      val allowImplicitCastTo: Set[BeDataType] = Set()
+  ) extends BeDataType {
 
     def canTakeValuesFrom(other: BeDataType): BeDataTypeAssigningPossible = other match {
       case BeUnionAllowedTypes(otherTypes) => {

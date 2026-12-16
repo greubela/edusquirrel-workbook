@@ -76,7 +76,8 @@ private[conversion] object LiftNestedMethods {
         val (lifted, outer, occupied) = lift(method, taken)
         (done ++ lifted :+ outer, occupied)
       case other => (done :+ other, taken)
-    }}._1
+    }
+    }._1
   }
 
   /** A method name by its parts: writers spell names in their own style (Java `main_koch` as `mainKoch`), so names
@@ -95,6 +96,7 @@ private[conversion] object LiftNestedMethods {
   private def planned(node: GenericAstElement, scope: Map[String, String], outer: String, static: Boolean, plan: Plan): Plan = {
     def within(nodes: Seq[GenericAstElement], inScope: Map[String, String], enclosing: String, isStatic: Boolean, start: Plan): Plan =
       nodes.foldLeft(start)((done, child) => planned(child, inScope, enclosing, isStatic, done))
+
     node match {
       case _: JavaClassDef[?] => plan
       case JavaNew(_, _, arguments, Some(_)) => within(arguments, scope, outer, static, plan)
@@ -132,15 +134,19 @@ private[conversion] object LiftNestedMethods {
           modifiers = if plan.madeStatic(inner.origin) then inner.modifiers :+ JavaModifier.Static else inner.modifiers)
     }
     val liftedOrigins = plan.names.keySet.map(origin)
+
     def isLifted(statement: JavaStatement[P]): Boolean = statement match {
       case found: JavaMethodDef[P] => liftedOrigins(found.origin)
       case _ => false
     }
+
     def stripped(of: JavaMethodDef[P]): JavaMethodDef[P] = JavaAstRewrite[P, JavaMethodDef[P]](of) {
       case block: JavaBlock[P] @unchecked if block.statements.exists(isLifted) => block.copy(statements = block.statements.filterNot(isLifted))
     }
+
     def liftedOut(of: JavaMethodDef[P]): Vector[JavaMethodDef[P]] =
       declaredIn[P](of.body.toSeq).flatMap(found => liftedOut(found) :+ stripped(found))
+
     (liftedOut(renamed), stripped(renamed), plan.taken)
   }
 }

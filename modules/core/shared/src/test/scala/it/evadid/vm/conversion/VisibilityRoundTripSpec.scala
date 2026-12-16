@@ -13,20 +13,24 @@ import munit.FunSuite
 class VisibilityRoundTripSpec extends FunSuite {
   private def classes(state: ProgrammingState): Seq[BeDefineClass] =
     state.toBeExpression.expression.subtree.collect { case owner: BeDefineClass => owner }.toSeq
+
   /** Every class and member of a class with its visibility, by class (and member) name. */
   private def visibilities(state: ProgrammingState): Map[String, BeVisibility] = classes(state).flatMap { owner =>
     val name = owner.name.spelling()
     Seq(name -> owner.visibility) ++ (owner.attributes ++ owner.staticAttributes).map(attribute => s"$name.${attribute.name.spelling()}" -> attribute.visibility) ++
       owner.methods.flatMap(method => method.functionTypeInfo.isNamed.map(found => s"$name.${found.spelling()}" -> method.visibility))
   }.toMap
+
   private def via(state: ProgrammingState, language: AppLanguage.ProgrammingLanguage): ProgrammingState =
     ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.get
+
   /** The writing patterns converting `state` to `language` applied, by id, with their English messages. */
   private def warned(state: ProgrammingState, language: AppLanguage.ProgrammingLanguage): Vector[(String, String)] =
     ProgrammingStateConverter.convertToLanguage(state, language).appliedPatterns.filter(_.relevant).collect {
       case applied if applied.patternId.value.startsWith("python-") =>
         applied.patternId.value -> applied.description.getInLanguage(AppLanguage.English)
     }
+
   private def lostInPython(visible: Map[String, BeVisibility]): Map[String, BeVisibility] = visible.map {
     case (name, BeVisibility.Package) if name.contains('.') => name -> BeVisibility.Public
     case (name, _) if !name.contains('.') => name -> BeVisibility.Package

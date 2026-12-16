@@ -24,7 +24,8 @@ import scala.util.{Failure, Success, Try}
   * @param submit     sends the event to the backend
   */
 final class HtmlSubmissionForm(val fullInfo: FullInfo, sessionFor: User => Option[SessionData], currentUser: Signal[Option[AllUserInfo]],
-                               submit: SubmitSessionEvent => Future[SubmitSessionResponse], logger: Logger) extends HtmlAppElement {
+    submit: SubmitSessionEvent => Future[SubmitSessionResponse], logger: Logger) extends HtmlAppElement {
+
   import HtmlSubmissionForm.*
 
   private given ExecutionContext = ExecutionContext.global

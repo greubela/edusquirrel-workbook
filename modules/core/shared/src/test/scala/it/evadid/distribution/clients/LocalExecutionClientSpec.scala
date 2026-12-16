@@ -10,8 +10,10 @@ import it.evadid.distribution.formats.ExecutionClientResponse
 class LocalExecutionClientSpec extends FunSuite {
   private def client(run: Int => Future[Int]): ExecutionClient = new LocalExecutionClient[Int, Int] {
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == "calculate"
+
     override protected def rawExecution(logger: Logger, input: Int, progress: ExecutionProgress): Future[Int] = run(input)
   }
+
   private val command = ExecutionCommand("calculate", ujson.Num(3))
 
   test("decoding failures return a failed Future without invoking the handler") {
@@ -61,6 +63,7 @@ class LocalExecutionClientSpec extends FunSuite {
   test("a missing response fails the request instead of reading through null") {
     val silent = new ExecutionClient {
       override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = true
+
       override private[clients] def handleCommandExecution(logger: Logger, executionCommand: ExecutionCommand,
           progress: ExecutionProgress): Future[ExecutionClientResponse] =
         Future.successful(null)

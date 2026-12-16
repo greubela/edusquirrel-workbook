@@ -16,18 +16,21 @@ import scala.util.{Success, Try}
 
 case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHandler) extends SyncDestinationHistoryHandler {
   override def syncLogger: SyncLogger = underlying.syncLogger
+
   override def definition: SyncDestinationDefinition = underlying.definition
+
   private val cachedStores = State(Vector.empty[CachedStoreRequest])
   private val cachedReads = State(Vector.empty[CachedReadRequest])
   // Batches are queued only here, where all requests are already registered and can be flushed together.
   private val lastFlush = State(Future.unit)
+
   private given ExecutionContext = ExecutionContext.global
 
   /** Requests queued until the next flush are read together, once per strategy; each caller receives the part of the
     * answer that concerns its keys.
     */
   override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
-      (using ExecutionContext): Future[HistoryInformation] = synchronized {
+    (using ExecutionContext): Future[HistoryInformation] = synchronized {
     if request.keys.isEmpty then Future.successful(HistoryInformation.empty) else {
       val promise = Promise[HistoryInformation]()
       cachedReads.update(_ :+ CachedReadRequest(Instant.now(), request, strategy, promise))
@@ -38,7 +41,7 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
 
   /** Each caller receives the confirmations of its own events from the merged batch write. */
   override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-      (using ExecutionContext): Future[SyncSuccess[EventId]] = synchronized {
+    (using ExecutionContext): Future[SyncSuccess[EventId]] = synchronized {
     if values.isEmpty && removed.values.forall(_.isEmpty) then Future.successful(SyncSuccess.emptyNow()) else
       Try(values.values.flatMap(_.eventIds).toSet ++ removed.values.flatten).fold(Future.failed, affected => {
         val promise = Promise[SyncSuccess[EventId]]()
@@ -51,6 +54,7 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
   def timestamps: Set[Instant] = synchronized {
     (cachedReads.now().map(_.requestTimestamp) ++ cachedStores.now().map(_.requestTimestamp)).toSet
   }
+
   private def shouldFlush: Boolean = timestamps.minOption.exists(time =>
     ChronoUnit.SECONDS.between(time, Instant.now()) >= 30) || cachedReads.now().size + cachedStores.now().size >= 30
 
@@ -76,13 +80,17 @@ case class BufferedSyncDestinationHandler(underlying: SyncDestinationHistoryHand
     lastFlush.set(clearing.map(_ => ()))
     clearing
   }
+
   override def clearAllHistories(context: UsageContext)(using ExecutionContext): Future[SyncSuccess[SyncContext]] = clear(underlying.clearAllHistories(context))
+
   override def clearValue(context: SyncContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = clear(underlying.clearValue(context))
+
   override def clearValues(context: UsageContext)(implicit ec: ExecutionContext): Future[SyncSuccess[SyncContext]] = clear(underlying.clearValues(context))
 }
 
 object BufferedSyncDestinationHandler {
   private given ExecutionContext = ExecutionContext.global
+
   private def attempt[A](run: => Future[A]): Future[A] = Try(run).fold(Future.failed, identity)
 
   // A delegate may buffer too. Register first, then flush; flushing before registration can leave callers waiting forever.
@@ -133,9 +141,13 @@ object BufferedSyncDestinationHandler {
     }
   }
 
-  private sealed trait CachedRequest { def requestTimestamp: Instant }
+  private sealed trait CachedRequest {
+    def requestTimestamp: Instant
+  }
+
   private case class CachedStoreRequest(requestTimestamp: Instant, toStore: Map[SyncContext, InteractionHistoryJson],
       removed: Map[SyncContext, Set[EventId]], affectedEvents: Set[EventId], promise: Promise[SyncSuccess[EventId]])
+
   private case class CachedReadRequest(requestTimestamp: Instant, request: HistoryRequest[SyncContext], strategy: EventSyncStrategy,
       promise: Promise[HistoryInformation]) extends CachedRequest
 

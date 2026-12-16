@@ -10,11 +10,16 @@ import org.scalajs.dom
 class CoordinatePlotEditorSpec extends UiDomSuite {
   private val config = CoordinatePlotInteraction("plot", LanguageMapContentId("plot/title"), LanguageMapContentId("plot/time"),
     LanguageMapContentId("plot/distance"), PlotAxis(0, 10, 2), PlotAxis(0, 100, 25))
+
   private def fields(root: dom.Element) = all(root, "input[type=text]")
+
   private def add(root: dom.Element) = buttonNamed(root, loadingText("digitalWorkbooks/plotAdd"))
+
   private def rows(root: dom.Element) = all(root, "tbody tr").map(row => all(row, "td").take(2).map(_.textContent))
+
   private def enter(root: dom.Element, x: String, y: String): Unit = {
-    typeInto(fields(root).head, x); typeInto(fields(root)(1), y)
+    typeInto(fields(root).head, x);
+    typeInto(fields(root)(1), y)
   }
 
   test("points typed with either decimal separator are added, replaced by x, plotted and removed") {

@@ -40,7 +40,9 @@ class AsyncDataCombinationSpec extends FunSuite {
     val calls = State(0)
     for {
       error <- failed.futureFirstValue.failed
-      mapped <- failed.mapAsync(value => { calls.update(_ + 1); Future.successful(value + 1) }).futureFirstState
+      mapped <- failed.mapAsync(value => {
+        calls.update(_ + 1); Future.successful(value + 1)
+      }).futureFirstState
       renamed = failed.mapIfError(_ => "renamed").stateNow()
     } yield {
       assert(error.getMessage.contains("bad input"), error.getMessage)

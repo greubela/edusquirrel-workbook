@@ -60,6 +60,7 @@ final case class LaminarRenderHelper(fullInfo: FullInfo) {
         if files.isEmpty then logger.logInfo("Closed File Upload Button without selecting a file!")
         else {
           given ExecutionContext = ExecutionContext.global
+
           Future.sequence(files.map(file =>
             fullInfo.contentControl.fileFactory.fromFile(file, CopyrightInfo.unknownCopyrightInfo).loadData())).foreach(onSelected)
         }

@@ -9,12 +9,12 @@ trait SpriteMap {
   val id: SpriteMapResourceIdentifier
 
   def getFullSpritePath(frameData: FrameData): String = {
-    if(id.folderName.isDefined) "./img/tiles/" + name + "/" + id.folderName.get + "/" + frameData.filename + ".png"
+    if (id.folderName.isDefined) "./img/tiles/" + name + "/" + id.folderName.get + "/" + frameData.filename + ".png"
     else "./img/tiles/" + name + "/" + spriteSize + "/" + frameData.filename + ".png"
   }
 
 }
 
-object SpriteMap{
+object SpriteMap {
 
 }

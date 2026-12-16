@@ -21,10 +21,14 @@ import it.evadid.workbook.serialization.WorkbookElementFactory
 
 class ProgramDataTestGraderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val description = LanguageMapContentId("test/description")
+
   private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python)
+
   private def grader(function: String, argument: ProgramArgument, expectations: DataExpectation*) =
     ProgramDataTestGrader("data-test", description, function, Seq(argument), expectations)
+
   private def german(result: (GradingStatus, Option[LanguageMap[AppLanguage.HumanLanguage]])) =
     result._2.map(_.getInLanguage(German)).getOrElse("")
 

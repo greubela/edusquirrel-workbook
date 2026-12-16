@@ -5,13 +5,16 @@ import net.sf.jsqlparser.parser.CCJSqlParserUtil
 import net.sf.jsqlparser.statement.create.table.CreateTable
 
 class DatabaseSchemaComparisonSpec extends FunSuite {
+
   import DatabaseSchema.*
 
   private def schema(sql: String): Table = CCJSqlParserUtil.parse(sql) match {
     case table: CreateTable => fromDefinition(table)
     case other => fail(s"Expected a CREATE TABLE test fixture, got: $other")
   }
+
   private def differences(expected: Table, actual: Table): Set[String] = DatabaseSchemaComparison.compare(expected, actual).toSet
+
   private def scripted(name: String): Table = fromScripts(Set(name)).head
 
   test("script selection accepts only defined table names") {

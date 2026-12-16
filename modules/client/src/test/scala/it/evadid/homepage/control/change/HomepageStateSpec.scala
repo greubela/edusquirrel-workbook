@@ -47,11 +47,13 @@ import scala.util.{Success, Try}
 /** Page transitions with the real interaction control, shared buffers and HTTP adapter together. */
 class HomepageStateSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
   private val global = js.Dynamic.global.globalThis
 
   private def signed(user: AllUserInfo, value: String): SignedToken =
     SignedToken(UserTokenInfo(user.user, at, at.plus(Duration.ofDays(2 * 366))), value)
+
   /** Backend synchronization requires a signed-in account. */
   private def signedIn(user: AllUserInfo): AllUserInfo =
     user.copy(credentials = user.credentials.copy(signedBackendToken = Some(signed(user, s"${user.user.id}-token"))))
@@ -61,13 +63,18 @@ class HomepageStateSpec extends EditorDomSuite {
     private val count = Var(0)
     private val reached = Promise[Unit]()
     private val released = Promise[Unit]()
+
     def arrived: Future[Unit] = reached.future
+
     def hold(): Future[Unit] = {
       count.update(_ + 1)
       if count.now() == 2 then reached.trySuccess(())
       released.future
     }
-    def release(): Unit = { released.trySuccess(()); () }
+
+    def release(): Unit = {
+      released.trySuccess(()); ()
+    }
   }
 
   private class Fixture {
@@ -91,6 +98,7 @@ class HomepageStateSpec extends EditorDomSuite {
     private def history(text: String, index: Int) = InteractionHistoryJson.fromHistory(TextInteractionFormat,
       InteractionHistory.empty(TextInteractionFormat).addEvent(
         AnswerChangedEvent[TextInteractionFormat.type](text, at.plusSeconds(index), UpdateImportance.MAJOR)))
+
     Seq(defaultDatabase.format, defaultBlobDatabase.format).foreach { format =>
       elements.zipWithIndex.foreach { (element, index) =>
         val key = info.homepageInfoNow().toContext.toSyncContext(element.keyForSerialization)
@@ -142,6 +150,7 @@ class HomepageStateSpec extends EditorDomSuite {
     /** The decoded store and read requests recorded so far. */
     def storeRequests: Vector[BulkStoreToDbRequest] = requests.now().filter(_.name == bulkStoreToDbCommand.name)
       .map(command => read[BulkStoreToDbRequest](command.json))
+
     def fetchRequests: Vector[FetchHistoryInformationRequest] = requests.now().filter(_.name == fetchHistoryInformationCommand.name)
       .map(command => read[FetchHistoryInformationRequest](command.json))
 
@@ -177,7 +186,9 @@ class HomepageStateSpec extends EditorDomSuite {
 
   /** Whether a read lists every stored event (start-up, full comparison) or only those stored since its cursor (poll). */
   private def lists(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.AllKnown[?]])
+
   private def polls(request: FetchHistoryInformationRequest): Boolean = request.request.queries.forall(_.isInstanceOf[HistoryQuery.StoredSince[?]])
+
   private def usages(request: FetchHistoryInformationRequest): Set[UsageContext] = request.request.keys.map(_.toUsageContext)
 
   /** Writes are confirmed only by reading them back: the periodic synchronization's next read. */
@@ -317,8 +328,10 @@ class HomepageStateSpec extends EditorDomSuite {
     val majorOnly = fixture.user.config.copy(syncDestinations = Seq(
       SyncInformation(defaultDatabase), SyncInformation(defaultBlobDatabase)))
     fixture.info.state.switchUser(Some(fixture.user.copy(config = majorOnly)))
+
     def written(answer: String) = fixture.storeRequests.flatMap(_.histories)
       .exists(_.typedAs(TextInteractionFormat).answerEvents.exists(_.newState == answer))
+
     fixture.withHttp {
       synchronizedAndRead(fixture).flatMap(_ => settled(fixture)).flatMap { _ =>
         val summary = fixture.info.reporters.reportersFor(fixture.elements.head).sync.report.observe(using owner)
@@ -633,6 +646,7 @@ class HomepageStateSpec extends EditorDomSuite {
                   if !retiredFails then {
                     def latest(database: DatabaseConfigWithCredentials) = writes.filter(_._1.databaseConfig == database)
                       .flatMap(_._1.histories).flatMap(_.typedAs(TextInteractionFormat).latestAnswerEvents).toSet
+
                     assertEquals(latest(oldDatabase), latest(newDatabase))
                   }
                 }
@@ -756,7 +770,9 @@ class HomepageStateSpec extends EditorDomSuite {
 
   test("the answers carry the execution context of their connection; new credentials keep the session") {
     val fixture = new Fixture
+
     def answers = fixture.info.interactions.info
+
     val session = answers.session
     assertEquals(answers.connection.execution.llmConfiguration, None)
     val llm = LlmConfiguration("http://localhost:1234/v1/chat/completions", "local-model", None, Some(100))

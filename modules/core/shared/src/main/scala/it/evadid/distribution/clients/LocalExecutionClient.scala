@@ -29,11 +29,15 @@ trait LocalExecutionClient[I: ReadWriter, O: ReadWriter] extends ExecutionClient
         case ujson.Str(text) => Set(text)
         case _ => Set.empty
       }
+
       val hidden = (strings(command.json) -- strings(safe)).filter(_.nonEmpty).toList.sortBy(-_.length)
+
       def clean(text: String): String = hidden.foldLeft(text)((message, secret) =>
         message.replace(ujson.write(secret), "[redacted]").replace(secret, "[redacted]"))
+
       def sanitize(error: SerializedException): SerializedException =
         error.copy(msg = clean(error.msg), cause = error.cause.map(sanitize))
+
       val cause = sanitize(SerializedException(error))
       throw SerializedException(
         s"Unsupported request format for command ${command.name}: could not parse '${ParsingContext.preview(safe.toString)}' because: ${ParsingContext.reason(cause)}. Client and server must use the same version.", cause)

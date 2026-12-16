@@ -12,6 +12,6 @@ case class Dijkstra[N]() extends Pathfinding[N, DijkstraInformation] {
   override protected def getOrderingAscending: Ordering[SearchNode[N, DijkstraInformation]] = Ordering.by(_.info.distFromStart)
 }
 
-object Dijkstra{
+object Dijkstra {
   case class DijkstraInformation(distFromStart: Double)
 }

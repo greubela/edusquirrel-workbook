@@ -15,8 +15,8 @@ import it.evadid.workbook.interactions.matching.LikertScaleInteraction
 import it.evadid.workbook.sync.UpdateImportance
 
 /** Survey matrix: one row per statement, one radio button per scale point. On wide screens the scale labels
- * form a shared header row; on narrow screens every row shows its own labels (see `.likert-*` CSS).
- */
+  * form a shared header row; on narrow screens every row shows its own labels (see `.likert-*` CSS).
+  */
 object HtmlLikertScaleRenderer extends LineBasedRenderingFactory[LikertScaleInteraction] {
 
   override protected def createRendering(fullInfo: FullInfo, e: LikertScaleInteraction): AtomarLineRendering = {

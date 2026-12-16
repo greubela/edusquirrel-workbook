@@ -12,10 +12,12 @@ class EvaGraphJsonSpec extends FunSuite {
   private val a = Router(Position(-3, 4), 2, 10, false)
   private val b = Router(Position(9, 10), 0, 100, true)
   private val edge = SimpleEdge(a, b, ConnectionInfo(1, 250))
+
   private def roundTrip[T: ReadWriter](value: T): Unit = {
     assertEquals(read[T](write(value)), value)
     assertEquals(readBinary[T](writeBinary(value)), value)
   }
+
   test("graph transfer records have default codecs without importing converter givens") {
     roundTrip(edge)
     roundTrip(GraphData(List(a, b), List(edge)))

@@ -121,6 +121,7 @@ class StateHelperSpec extends JsDomSuite {
 
   test("signals become observable values and asynchronous data for as long as their owner lives") {
     given owner: ManualOwner = new ManualOwner
+
     val store = Var(2)
     val strict = store.signal.toObservableValue
     val derived = store.signal.map(_ * 10).toObservableValue

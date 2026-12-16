@@ -5,6 +5,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog
 import upickle.default.ReadWriter
 
 case class ProgrammingTestProgramObservation(commandCount: Int, commands: Seq[TurtleCommand[Double]]) derives ReadWriter {
+
   import ProgrammingTestProgramObservation.*
 
   require(commandCount >= 0 && commandCount <= MaxCommands, "Invalid observed command count.")
@@ -21,7 +22,7 @@ object ProgrammingTestProgramObservation {
   private[evadid] val PrefixLength = 32
   private[evadid] val MaxMagnitude = 9007199254740991d
   private val numericArities = SnapTurtleCatalog.Primitives.filter(primitive =>
-    primitive.snapSelector != "receiveGo" && primitive.inputKinds.forall(_ == SnapTurtleCatalog.SnapInputKind.Numeric))
+      primitive.snapSelector != "receiveGo" && primitive.inputKinds.forall(_ == SnapTurtleCatalog.SnapInputKind.Numeric))
     .map(primitive => primitive.turtleCommand.replace("_", "").toLowerCase -> primitive.arity).toMap
 
   private[evadid] def commandArity(name: String): Option[Int] =

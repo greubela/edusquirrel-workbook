@@ -5,19 +5,23 @@ import it.evadid.workbook.interactions.sorting.sortingExercise.AssignmentResult
 /** The placement attempt shared by sorting exercises, so one board can render either state.
   * Placement, error counting and the wrong-drop preview live here once; a state adds only its own extra data
   * through `withAttempt`, `sanitizedExtras`, `resetExtras` and `canPlace`. */
-trait SortingAttempt[S <: SortingAttempt[S]] { self: S =>
+trait SortingAttempt[S <: SortingAttempt[S]] {
+  self: S =>
   def placedFieldIndexByItem: Seq[Option[Int]]
+
   def sessionErrorCount: Int
+
   def lastSessionErrorCount: Int
+
   /** Temporary wrong drop (item, field) shown before the item returns to the source list. */
   def wrongPlacementPreview: Option[(Int, Int)]
 
   /** Copies this state with the shared attempt fields replaced. */
   protected def withAttempt(
-    placedFieldIndexByItem: Seq[Option[Int]] = placedFieldIndexByItem,
-    sessionErrorCount: Int = sessionErrorCount,
-    lastSessionErrorCount: Int = lastSessionErrorCount,
-    wrongPlacementPreview: Option[(Int, Int)] = wrongPlacementPreview
+      placedFieldIndexByItem: Seq[Option[Int]] = placedFieldIndexByItem,
+      sessionErrorCount: Int = sessionErrorCount,
+      lastSessionErrorCount: Int = lastSessionErrorCount,
+      wrongPlacementPreview: Option[(Int, Int)] = wrongPlacementPreview
   ): S
 
   /** Brings the state's own per-item data to `itemCount` entries. */
@@ -69,11 +73,11 @@ trait SortingAttempt[S <: SortingAttempt[S]] { self: S =>
     withAttempt(wrongPlacementPreview = None)
 
   def tryAssign(
-    itemIndex: Int,
-    fieldIndex: Int,
-    itemCount: Int,
-    fieldCount: Int,
-    correctFieldIndex: Int
+      itemIndex: Int,
+      fieldIndex: Int,
+      itemCount: Int,
+      fieldCount: Int,
+      correctFieldIndex: Int
   ): (S, AssignmentResult) = {
     val clean = sanitized(itemCount, fieldCount)
     val placeable =

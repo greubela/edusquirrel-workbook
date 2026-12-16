@@ -6,12 +6,12 @@ import scala.collection.mutable
 
 case class CachedPathfinding[N, I](graphAccess: GraphAccess[N, I], algorithm: Pathfinding[N, I]) {
 
-/*
-  private val maxId = 0
-  private val nodeIds = Map[N, Int]
+  /*
+    private val maxId = 0
+    private val nodeIds = Map[N, Int]
 
-  private val shortestPathLists: mutable.Map[N, mutable.ArrayBuffer[SearchNode[N, I]]] = new mutable.HashMap()
-*/
+    private val shortestPathLists: mutable.Map[N, mutable.ArrayBuffer[SearchNode[N, I]]] = new mutable.HashMap()
+  */
   private val shortestPathMaps: mutable.Map[N, Map[N, SearchNode[N, I]]] = new mutable.HashMap[N, Map[N, SearchNode[N, I]]]()
 
   private val shortestPaths: mutable.Map[(N, N), List[N]] = new mutable.HashMap[(N, N), List[N]]()

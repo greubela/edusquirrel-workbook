@@ -5,10 +5,10 @@ import it.evadid.vm.code.defining.BeDefineVariable
 import upickle.ReadWriter
 import upickle.implicits.key
 
-sealed trait BeDataValue derives ReadWriter{
+sealed trait BeDataValue derives ReadWriter {
 
   def currentType: BeDataType
-  
+
 }
 
 
@@ -33,6 +33,7 @@ case class BeDataValueLiteral(literalString: String) extends BeDataValue derives
 
   override val currentType: BeDataType = {
     val trimmed = literalString.trim
+
     def isNumericLiteral(str: String): Boolean =
       BeDataType.Numeric.isValidLiteral(str) || Try(BigDecimal(str)).isSuccess
 

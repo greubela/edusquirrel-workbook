@@ -18,6 +18,7 @@ final class PythonSourceFeedbackSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
     ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
+
   private val noLlm = new LlmClient:
     def complete(prompt: String, systemPrompt: Option[String]): Future[String] =
       Future.failed(new AssertionError("Unexpected LLM request"))

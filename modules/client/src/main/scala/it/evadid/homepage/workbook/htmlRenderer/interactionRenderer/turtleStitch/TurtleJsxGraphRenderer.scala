@@ -17,11 +17,11 @@ import scala.util.{Failure, Success, Try}
 
 
 /** Renders and compares a turtle trace on a JSXGraph board.
- *
- * JSXGraph must be loaded by the host page (`JXG` must be available globally).
- * Scene coordinates follow TurtlePathBuilder's SVG convention (positive y points downwards).
- * They are converted to JSXGraph's upward-positive coordinates when displayed.
- */
+  *
+  * JSXGraph must be loaded by the host page (`JXG` must be available globally).
+  * Scene coordinates follow TurtlePathBuilder's SVG convention (positive y points downwards).
+  * They are converted to JSXGraph's upward-positive coordinates when displayed.
+  */
 object TurtleJsxGraphRenderer:
 
   def render[T: Fractional](program: Signal[Seq[TurtleCommand[T]]], graphic: TurtleGraphic): Modifier[HtmlElement] =
@@ -46,6 +46,7 @@ object TurtleJsxGraphRenderer:
   /** A panel drawing `scene` on its own board, created once the library is loaded and released on unmount. */
   def render(scene: Scene, title: String): Element = {
     val board = Var(Option.empty[JSXGraph.Board])
+
     def show(container: dom.html.Div): Unit =
       Try(render(container, scene, title)) match {
         case Success(created) =>
@@ -54,6 +55,7 @@ object TurtleJsxGraphRenderer:
           container.setAttribute("aria-busy", "false")
         case Failure(error) => showError(container, error)
       }
+
     div(
       cls := "turtle-gradig-panel",
       aria.busy := true,
@@ -91,7 +93,7 @@ object TurtleJsxGraphRenderer:
   final case class LineToRender[T: Fractional](start: Point[T], end: Point[T], jump: Boolean = false)
 
   object LineToRender {
-    given [T: Fractional: ReadWriter]: ReadWriter[LineToRender[T]] =
+    given [T: Fractional : ReadWriter]: ReadWriter[LineToRender[T]] =
       upickle.default.readwriter[(Point[T], Point[T], Boolean)].bimap(
         value => (value.start, value.end, value.jump),
         value => LineToRender(value._1, value._2, value._3))
@@ -121,6 +123,7 @@ object TurtleJsxGraphRenderer:
     */
   private[turtleStitch] def angleSector(scene: Scene, angle: RenderedAngle, radius: Double): AngleSector =
     val vertex = toBoard(angle.vertex)
+
     def ray(endpoint: Point[Double]): Point[Double] =
       val dx = endpoint.x - angle.vertex.x
       val dy = angle.vertex.y - endpoint.y
@@ -131,6 +134,7 @@ object TurtleJsxGraphRenderer:
     // vertex rather than assuming the matched line's traversal direction.
     def otherEndpoint(line: RenderedLine): Point[Double] =
       def distance(point: Point[Double]): Double = math.hypot(point.x - angle.vertex.x, point.y - angle.vertex.y)
+
       if distance(line.start) >= distance(line.end) then line.start else line.end
 
     val incoming = ray(otherEndpoint(scene.lines(angle.lineBefore)))
@@ -235,6 +239,7 @@ object TurtleJsxGraphRenderer:
     def dimension(name: String): Double = container.asInstanceOf[js.Dynamic].selectDynamic(name).asInstanceOf[Any] match
       case value: Double if value.isFinite && value > 0 => value
       case _ => 0.0
+
     val (width, height) = (dimension("clientWidth"), dimension("clientHeight"))
     val ratio = if width > 0 && height > 0 then width / height else 1.0
     fitToRatio(bounds, ratio)
@@ -268,6 +273,7 @@ object TurtleJsxGraphRenderer:
   /** A sector fits both adjacent segments and stays small relative to the board's width. */
   private def sectorRadius(scene: Scene, angle: RenderedAngle, bounds: Array[Double]): Double =
     def length(line: RenderedLine): Double = math.hypot(line.end.x - line.start.x, line.end.y - line.start.y)
+
     math.min((bounds(2) - bounds(0)) / 18.0,
       math.min(length(scene.lines(angle.lineBefore)), length(scene.lines(angle.lineAfter))) / 4.0)
 
@@ -312,6 +318,7 @@ object TurtleJsxGraphRenderer:
     }
 
     val labels = Var(Map.empty[Int, js.Dynamic])
+
     def hoverAngle(index: Int, active: Boolean): Unit = sectors.get(index).foreach { (curve, sector, radius) =>
       curve.setAttribute(js.Dynamic.literal(cssClass = if active then "turtle-angle is-emphasized" else "turtle-angle"))
       labels.now().get(index) match {
@@ -325,6 +332,7 @@ object TurtleJsxGraphRenderer:
         case None => ()
       }
     }
+
     def hoverLine(index: Int, active: Boolean): Unit = {
       val line = scene.lines(index)
       List(line.start, line.end).foreach(point => pointObjects.get(point).foreach(_.setAttribute(js.Dynamic.literal(
@@ -333,13 +341,22 @@ object TurtleJsxGraphRenderer:
       scene.angles.zipWithIndex.filter((angle, _) => angle.lineBefore == index || angle.lineAfter == index)
         .foreach((_, angleIndex) => hoverAngle(angleIndex, active))
     }
+
     segments.zipWithIndex.foreach { (segment, index) =>
-      segment.on("over", (_: js.Any) => { hoverLine(index, active = true); board.update() })
-      segment.on("out", (_: js.Any) => { hoverLine(index, active = false); board.update() })
+      segment.on("over", (_: js.Any) => {
+        hoverLine(index, active = true); board.update()
+      })
+      segment.on("out", (_: js.Any) => {
+        hoverLine(index, active = false); board.update()
+      })
     }
     sectors.foreach { case (index, (curve, _, _)) =>
-      curve.on("over", (_: js.Any) => { hoverAngle(index, active = true); board.update() })
-      curve.on("out", (_: js.Any) => { hoverAngle(index, active = false); board.update() })
+      curve.on("over", (_: js.Any) => {
+        hoverAngle(index, active = true); board.update()
+      })
+      curve.on("out", (_: js.Any) => {
+        hoverAngle(index, active = false); board.update()
+      })
     }
 
     if canBatch then board.unsuspendUpdate() else board.update()

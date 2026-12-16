@@ -8,7 +8,8 @@ import it.evadid.vm.controlflow.ControlFlowType.ControlFlowDown
 import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
-case class BeExpressionUnparsable(originalSource: String, message: String, parsedFromLanguage: Option[ProgrammingLanguage] = None) extends BeSourcePlaceholder{
+
+case class BeExpressionUnparsable(originalSource: String, message: String, parsedFromLanguage: Option[ProgrammingLanguage] = None) extends BeSourcePlaceholder {
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
 
@@ -19,10 +20,11 @@ case class BeExpressionUnparsable(originalSource: String, message: String, parse
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeExpressionUnparsable](this) {
     override def withReplacedChildren(newChildren: Map[BeChildRole, BeExpression]): BeExpressionUnparsable = BeExpressionUnparsable.this
+
     override def toJavaStyleLines(myInfo: BeChildInfo): Seq[BeSegmentedCodeElement] = asExpressionLine(ControlFlowDown, myInfo)
+
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] = Seq.empty
   }
-
 
 
 }

@@ -28,24 +28,32 @@ import it.evadid.workbook.sync.model.InteractionHistoryJson
 /** Grading while answers change and other devices or the server record feedback events for the same history. */
 class InteractionGradingConcurrencySpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val context = UsageContext("program", "workbook", "student")
 
   // A text exercise whose grader waits for the gate of each answer: "right" is correct, anything else incorrect.
   private type Text = TextInputWithLlmGradingAndScaffoldingFormat.type
+
   private final class GatedGrader(behavior: FeedbackRunningBehavior) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val persistedType = "GatedTestGrader"
     val gates = State(Map.empty[String, Promise[Unit]])
     val graded = State(Vector.empty[String])
-    def gate(answer: String): Promise[Unit] = gates.now().getOrElse(answer, { val created = Promise[Unit](); gates.update(_.updated(answer, created)); created })
+
+    def gate(answer: String): Promise[Unit] = gates.now().getOrElse(answer, {
+      val created = Promise[Unit](); gates.update(_.updated(answer, created)); created
+    })
+
     override val key = "gated"
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
+
     override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {
       graded.update(_ :+ state)
       gate(state).future.map(_ => GradingResult(this, state, if state == "right" then GradingStatus.Correct else GradingStatus.Incorrect))
     }
   }
+
   private def textExercise(grader: GatedGrader) = new WorkbookInteractionElement[Text] {
     override val elementId = "gated-text"
     override val defaultValue = ""
@@ -53,17 +61,20 @@ class InteractionGradingConcurrencySpec extends FunSuite {
     override val associatedFactory = TextInteraction.factory
     override val gradingElements = List(grader)
   }
+
   private def offline(interaction: WorkbookInteractionElement[?]): InteractionController = {
     val controller = InteractionController(State(InteractionInfo.empty(context)))
     controller.bind(InteractionScope(context, Seq(interaction), SyncConnection.offline))
     controller
   }
+
   private def status[F <: InteractionFormat](answers: InteractionController,
-      interaction: WorkbookInteractionElement[F], answer: InteractionFormat.State[F]): GradingStatus =
+                                                interaction: WorkbookInteractionElement[F], answer: InteractionFormat.State[F]): GradingStatus =
     answers.currentHistory(interaction).gradingForState(interaction.gradingElements, answer).testsWithResults.head.gradingStatus
 
   // A choice exercise graded only on request; its histories cross a destination.
   private def id(name: String) = LanguageMapContentId(s"test/$name")
+
   private val choice = WorkbookContentChoiceInteraction("choice", ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
     (0 to 1).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
       Some(GradingForChoice(if i == 0 then GradingStatus.Correct else GradingStatus.Incorrect, id(s"feedback$i"))))))
@@ -71,10 +82,13 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   private val wrong = choice.select(choice.defaultValue, 1, true)
   private val grader = choice.gradingElements.head
   private type Choice = choice.interactionFormat.type
+
   private def remote(events: InteractionEvent[Choice]*): InteractionHistory[Choice] =
     events.foldLeft(InteractionHistory.empty[Choice](choice.interactionFormat))(_.addEvent(_))
+
   private def ref(state: InteractionFormat.State[Choice]) =
     InteractionFormat.referenceOf[Choice](choice.interactionFormat, state)
+
   /** Whether a feedback event of `answers`' text exercise refers to `answer`. */
   private def about(event: InteractionEvent[Text], answer: String) = event match {
     case feedback: FeedbackEvent[Text] =>

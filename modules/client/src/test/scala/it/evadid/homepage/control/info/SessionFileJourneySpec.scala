@@ -32,6 +32,7 @@ import it.evadid.workbook.content.CreateMonksWorkbook
 /** A learner downloads their session and continues it elsewhere through the same entry points the page uses. */
 class SessionFileJourneySpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val user = AllUserInfo.createNewUser("Student", "journey@example.invalid", UserConfig(Nil, false))
   private val square = TurtleGraphic.TurtleGraphicProgram(
     ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python, ProgrammingExercise.defaultDependencies).toBeExpression.turtleCommandExecutionInfo.completedCommands)
@@ -46,8 +47,10 @@ class SessionFileJourneySpec extends EditorDomSuite {
     AllWorkbookInfo(Workbook("journey/workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("journey/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
+
   private def client(open: Option[AllWorkbookInfo], signedIn: Option[AllUserInfo]): FullInfo =
     FullInfo(HomepageInfo(LanguageSelection(AppLanguage.English, AppLanguage.Python), open, signedIn, AllDisplayInfo(false, None), LanguageMapStorage.empty))
+
   private def interaction(info: FullInfo, id: String) = info.current.workbookInfo.get.loadedWorkbook.allContainedInteractionsById(id)
 
   /** Runs `download` and returns the file name and text the page would hand to the browser. */
@@ -58,9 +61,13 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val click = anchor.click
     val blob = Promise[js.Dynamic]()
     val name = Promise[String]()
-    url.updateDynamic("createObjectURL")(((value: js.Dynamic) => { blob.trySuccess(value); "blob:session" }): js.Function1[js.Dynamic, String])
+    url.updateDynamic("createObjectURL")(((value: js.Dynamic) => {
+      blob.trySuccess(value); "blob:session"
+    }): js.Function1[js.Dynamic, String])
     url.updateDynamic("revokeObjectURL")(((_: String) => ()): js.Function1[String, Unit])
-    anchor.updateDynamic("click")((((self: js.Dynamic) => { name.trySuccess(self.download.asInstanceOf[String]); () }): js.ThisFunction0[js.Dynamic, Unit]))
+    anchor.updateDynamic("click")((((self: js.Dynamic) => {
+      name.trySuccess(self.download.asInstanceOf[String]); ()
+    }): js.ThisFunction0[js.Dynamic, Unit]))
     try download finally {
       url.updateDynamic("createObjectURL")(create)
       url.updateDynamic("revokeObjectURL")(revoke)
@@ -74,7 +81,9 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   private def uploaded(content: String): LoadedFile = new LoadedFile {
     def description = null
+
     def data = content.getBytes("UTF-8")
+
     override def toString = "uploaded session file"
   }
 
@@ -97,12 +106,12 @@ class SessionFileJourneySpec extends EditorDomSuite {
         assertEquals(second.interactions.currentValue(interaction(second, "note").asInstanceOf[TextInteraction]), "my reasoning")
         second.interactions.feedback(restored).getOrCalculateGrading()
           .flatMap(_ => second.interactions.feedback(restored).getOrCalculateGrading(forceGrading = true)).map { graded =>
-          assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Correct, "the restored reporter answer still draws the square")
-          List(Python, Java).foreach { language =>
-            val converted = ProgrammingStateConverter.convertToLanguage(second.interactions.currentValue(restored), language).toOption.get
-            assertEquals(converted.toBeExpression.turtleCommandExecutionInfo.completedCommands, square.toTurtleProgram.toList, language.toString)
+            assertEquals(graded.testsWithResults.head.gradingStatus, GradingStatus.Correct, "the restored reporter answer still draws the square")
+            List(Python, Java).foreach { language =>
+              val converted = ProgrammingStateConverter.convertToLanguage(second.interactions.currentValue(restored), language).toOption.get
+              assertEquals(converted.toBeExpression.turtleCommandExecutionInfo.completedCommands, square.toTurtleProgram.toList, language.toString)
+            }
           }
-        }
       }
     }
   }
@@ -125,7 +134,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val id = "monks-e1"
     val submittedAt = Instant.parse("2026-12-01T10:00:00Z")
     val deployed = js.Dynamic.global.require("fs").readFileSync(
-      "modules/core/shared/src/test/resources/gdp-deployed/samples/TurtleRecreateShapeInteractionFormat.json", "utf8")
+        "modules/core/shared/src/test/resources/gdp-deployed/samples/TurtleRecreateShapeInteractionFormat.json", "utf8")
       .asInstanceOf[String]
     val current = Seq(program, program.toSnapStructured).map { submitted =>
       val history = InteractionHistory.empty(TurtleRecreateShapeInteractionFormat)
@@ -166,8 +175,10 @@ class SessionFileJourneySpec extends EditorDomSuite {
     first.interactions.setStateFromUserInteraction(task, answer, UpdateImportance.MAJOR)
     val session = first.homepageInfoNow().toSessionData(first.interactions.info).get.withoutCredentials
     val saved = upickle.default.writeJs(session)
+
     def replacing(json: ujson.Value, key: String, value: ujson.Value): ujson.Value =
       ujson.Obj.from(json.obj.toMap.updated(key, value))
+
     val info = saved("workbookInfo")
     val graph = info("loadedWorkbook")
     val definitions = graph("elements").arr.toVector.map { definition =>

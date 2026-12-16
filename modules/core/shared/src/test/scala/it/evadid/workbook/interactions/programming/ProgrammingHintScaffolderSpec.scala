@@ -38,6 +38,7 @@ import java.util.UUID
 /** A hint request for a Java exercise reaches the LLM backend as one well-formed feedback command. */
 class ProgrammingHintScaffolderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val task = LanguageMapContentId("exercise/sum/task")
   private val source =
     """public class Main {
@@ -55,17 +56,21 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val routed = State(Set.empty[String])
     val received = State(Vector.empty[LLMCommands.FeedbackLlmRequest])
     private val remaining = State(replies.toList)
+
     override def canExecuteCommand(command: ExecutionCommand): Boolean = {
       routed.update(_ + command.name)
       command.name == LLMCommands.feedbackLlmCommandFactory.name
     }
+
     override protected def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
       received.update(_ :+ request)
       val answer = remaining.now().headOption.getOrElse("")
       remaining.update(_.drop(1))
       Future.successful(answer)
     }
+
     def requests: Vector[LLMCommands.FeedbackLlmRequest] = received.now()
+
     def prompts: Vector[ujson.Value] = requests.map(request => ujson.read(request.prompt))
   }
 
@@ -83,6 +88,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     new LanguageMapIdResolver(State[HumanLanguage](language).observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+
       def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         if id == task then Future.successful(LanguageMap.mapBasedLanguageMap(texts))
         else if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then
@@ -93,20 +99,25 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   /** A Java exercise holding `answer` in an offline controller of its own. */
   private final case class Answered(element: ProgrammingExercise, answers: InteractionController) {
     def grader = element.gradingElements.head
+
     def evidence(state: ProgrammingState) = answers.feedback(element).evidenceFor(state)
+
     def addGrading(result: GradingResult[ProgrammingState, InteractionFormat.Grading[ProgrammingExerciseWithLlmScaffoldingAndGrading.type]]): Unit =
       answers.updateHistory(element)(_.addGrading(result))
+
     def hint(execution: ExecutionContextInformation) = {
       answers.connect(SyncConnection.offline.copy(execution = execution))
       answers.feedback(element).getOrCalculateScaffolding()
     }
   }
+
   private def exercise(answer: ProgrammingState, tests: Boolean = false): Answered = {
     val element = ProgrammingExercise.java(s"java-${UUID.randomUUID()}", graders = ProgrammingGraders(Option.when(tests)(SampleBeTest("assert sum(1, 2) == 3")).toSeq.flatMap(_.graders), Some(task)))
     val answers = OfflineController.of(element)
     answers.setStateFromUserInteraction(element, answer, UpdateImportance.MAJOR)
     Answered(element, answers)
   }
+
   private def context(backend: ExecutionClient, language: HumanLanguage = German, configuration: Option[LlmConfiguration] = None,
       texts: Map[HumanLanguage, String] = taskTexts) =
     TestExecutionContext(List(backend), languageMapIdResolver = Some(resolver(language, texts)), llmConfiguration = configuration)
@@ -221,11 +232,13 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val passed = partial.copy(testId = "sum-passed")
     val exercise = exerciseWithHidden(List(partial, passed, hiddenCheck))
     val answer = exercise.element.defaultValue
+
     def result(grader: ProgrammingUnitTestGrader, status: GradingStatus, argument: String) = {
       val call = ProgrammingTestInvocation(Some("sum"), Vector(ProgrammingTestInvocation.Scalar.Integer(argument)))
       GradingResult(grader, answer, status).copy(additionalData = Some(AdditionalProgrammingTestInfo(
         LanguageMap.mapBasedLanguageMap(Map.empty[HumanLanguage, String]), testInvocation = Some(call))))
     }
+
     val backend = new LlmBackend("""{"hints":[]}""")
     val ctx = context(backend)
     List(result(partial, GradingStatus.PartiallyCorrect, "1"), result(passed, GradingStatus.Correct, "2"),
@@ -277,6 +290,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val maps = new LanguageMapIdResolver(State[HumanLanguage](German).observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+
       def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
         if id == InteractionEditorLabel.ProgrammingEditor("HintNoChange") then {
           lookupStarted.success(())
@@ -303,7 +317,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend("""{"hints":[{"text":"Trace the two arguments through the return expression.","evidenceIds":["check-1","source-3"]}]}""")
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val element = exercise(answer, tests = true)
-    val feedback = LanguageMap.mapBasedLanguageMap(Map[HumanLanguage,String](English -> "The result was negative."))
+    val feedback = LanguageMap.mapBasedLanguageMap(Map[HumanLanguage, String](English -> "The result was negative."))
     element.addGrading(GradingResult(element.grader, answer, GradingStatus.Incorrect, feedback, None))
     element.hint(context(backend, language = English)).map { result =>
       assertEquals(backend.prompts.head("checks")(0)("feedback").str, "The result was negative.")
@@ -315,9 +329,9 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
   test("a check without a result is listed as unavailable and cannot be cited") {
     val backend = new LlmBackend("""{"hints":[{"text":"Why does check one fail?","evidenceIds":["check-1"]}]}""")
     exercise(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), tests = true).hint(context(backend)).map { result =>
-        assertEquals(backend.prompts.head("checks")(0), ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "unavailable"))
-        assert(rejected(result), result.scaffoldingStatus.toString)
-      }
+      assertEquals(backend.prompts.head("checks")(0), ujson.Obj("id" -> "check-1", "required" -> true, "status" -> "unavailable"))
+      assert(rejected(result), result.scaffoldingStatus.toString)
+    }
   }
 
   private def hints(items: (String, String)*): String = ujson.write(ujson.Obj("hints" -> ujson.Arr.from(items.map {
@@ -335,7 +349,7 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
 
   test("replies outside the hint contract are rejected") {
     val invalid = List(
-      hints(Seq.fill(4)("Trace the return." -> "task")*),
+      hints(Seq.fill(4)("Trace the return." -> "task") *),
       hints("Trace the return." -> "task", "Which line?" -> "source-99"),
       """{"hints":[{"text":"Which line?","evidenceIds":["source-99"]}]}""",
       """{"hints":[{"text":"Check source-3","evidenceIds":["source-3"]}]}""",
@@ -418,8 +432,10 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
     val backend = new LlmBackend(reply)
     val answer = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     val long = ProgrammingState.fromRaw((1 to 401).map(i => s"int v$i = $i;").mkString("\n"), Java, KnownDependencies.libraries)
+
     def refusal(answered: Answered, state: ProgrammingState, execution: ExecutionContextInformation): Future[String] =
       answered.element.scaffoldingElement.get.handleFeedbackGeneration(state, answered.evidence(state), execution).failed.map(_.getMessage)
+
     val java = exercise(answer)
     for {
       noResolver <- refusal(java, answer, TestExecutionContext(List(backend)))
@@ -453,5 +469,5 @@ class ProgrammingHintScaffolderSpec extends FunSuite {
       assertEquals(backend.requests.size, 1)
       assert(error.getMessage.contains("changed"), error.getMessage)
     }
-   }
+  }
 }

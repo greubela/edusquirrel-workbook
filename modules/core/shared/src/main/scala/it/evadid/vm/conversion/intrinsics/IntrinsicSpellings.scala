@@ -60,6 +60,7 @@ private[vm] object IntrinsicSpellings {
     */
   def calls(language: ProgrammingLanguage): Vector[Seq[String]] = {
     def spelled(functions: Seq[CoreLibrary.NamedFunction]) = functions.toVector.map((name, function) => name -> spelling(language, Seq(name), function.inputs.size))
+
     (spelled(CoreLibrary.builtinFunctionDefinitions).flatMap(_._2) ++
       spelled(CoreLibrary.namedFunctions).collect { case (name, None) if language == AppLanguage.Python => Seq(name) } ++
       ListIntrinsics.lengthFunction(language).map(Seq(_))).distinct

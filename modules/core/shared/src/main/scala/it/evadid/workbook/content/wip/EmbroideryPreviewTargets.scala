@@ -12,33 +12,54 @@ import scala.collection.mutable.ListBuffer
 object EmbroideryPreviewTargets {
   private class Drawing {
     val commands = ListBuffer.empty[TurtleCommand[Double]]
+
     def forward(length: Double): Unit = commands += TurtleCommand.Forward(length)
+
     def turn(degrees: Double): Unit = commands += TurtleCommand.Right(degrees)
+
     def up(): Unit = commands += TurtleCommand.PenUp
+
     def down(): Unit = commands += TurtleCommand.PenDown
+
     def move(x: Double, y: Double, heading: Double = 0): Unit = {
       up()
       commands += TurtleCommand.Goto(x, y)
       commands += TurtleCommand.SetHeading(heading)
       down()
     }
+
     def polygon(sides: Int, length: Double): Unit =
-      for (_ <- 0 until sides) { forward(length); turn(360.0 / sides) }
+      for (_ <- 0 until sides) {
+        forward(length); turn(360.0 / sides)
+      }
+
     def house(length: Double): Unit = {
       polygon(4, length)
-      turn(-60); forward(length); turn(120); forward(length); turn(-60)
-      up(); forward(-length); down()
+      turn(-60);
+      forward(length);
+      turn(120);
+      forward(length);
+      turn(-60)
+      up();
+      forward(-length);
+      down()
     }
+
     def koch(depth: Int, length: Double): Unit =
       if (depth == 0) forward(length)
       else {
-        koch(depth - 1, length / 3); turn(-60)
-        koch(depth - 1, length / 3); turn(120)
-        koch(depth - 1, length / 3); turn(-60)
+        koch(depth - 1, length / 3);
+        turn(-60)
+        koch(depth - 1, length / 3);
+        turn(120)
+        koch(depth - 1, length / 3);
+        turn(-60)
         koch(depth - 1, length / 3)
       }
+
     def result: TurtleGraphicProgram = TurtleGraphicProgram(commands.toList)
   }
+
   private def draw(body: Drawing => Unit): TurtleGraphicProgram = {
     val d = new Drawing
     body(d)
@@ -56,20 +77,30 @@ object EmbroideryPreviewTargets {
           d.move(0, i * 100); d.polygon(4, 50)
         }
       case "five_triangles" =>
-        for (i <- 0 until 5) { d.move(i * 100, 0); d.polygon(3, 50) }
+        for (i <- 0 until 5) {
+          d.move(i * 100, 0); d.polygon(3, 50)
+        }
       case "pinwheel" =>
-        for (_ <- 0 until 3) { d.polygon(3, 50); d.turn(120) }
+        for (_ <- 0 until 3) {
+          d.polygon(3, 50); d.turn(120)
+        }
       case "squarewheel" =>
-        for (_ <- 0 until 6) { d.polygon(4, 50); d.turn(60) }
+        for (_ <- 0 until 6) {
+          d.polygon(4, 50); d.turn(60)
+        }
       case "blocky_eight" =>
         d.turn(-165); d.polygon(12, 20); d.turn(180); d.polygon(12, 20)
       case "repeat_large" =>
         // Five point-touching hexagons. Dashed spokes in the raster are pen-up travel.
         val height = 100.0
-        for (i <- 0 until 5) { d.move(0, -i * height, 150); d.polygon(6, 50) }
+        for (i <- 0 until 5) {
+          d.move(0, -i * height, 150); d.polygon(6, 50)
+        }
       case "houses_larger" =>
         var x = 0.0
-        for (i <- 1 to 4) { d.move(x, 0); d.house(i * 20); x += i * 20 + 20 }
+        for (i <- 1 to 4) {
+          d.move(x, 0); d.house(i * 20); x += i * 20 + 20
+        }
       case "circles_larger" =>
         for (i <- 1 to 10) {
           d.move(0, 0, 5); d.polygon(36, i * 3)
@@ -121,29 +152,42 @@ object EmbroideryPreviewTargets {
     require(period == 2 || period == 4)
     for (i <- 1 to 11) {
       d.move((i - 1) * 80, 0)
-      if (i % period == 0) { d.turn(-60); d.polygon(3, 60) }
+      if (i % period == 0) {
+        d.turn(-60); d.polygon(3, 60)
+      }
       else d.house(30)
     }
   }
 
   def koch(depth: Int, length: Double): TurtleGraphic = draw(_.koch(depth, length))
+
   def snowflake(depth: Int): TurtleGraphic = draw { d =>
-    for (_ <- 0 until 3) { d.koch(depth, 270); d.turn(120) }
+    for (_ <- 0 until 3) {
+      d.koch(depth, 270); d.turn(120)
+    }
   }
 
   val branches: TurtleGraphic = draw { d =>
     def branch(length: Double, depth: Int): Unit = {
       d.forward(length)
       if (depth > 0) {
-        d.turn(-60); branch(length / 3, depth - 1)
-        d.turn(60); branch(length / 3, depth - 1)
-        d.turn(60); branch(length / 3, depth - 1)
+        d.turn(-60);
+        branch(length / 3, depth - 1)
+        d.turn(60);
+        branch(length / 3, depth - 1)
+        d.turn(60);
+        branch(length / 3, depth - 1)
         d.turn(-60)
       }
       // Return without stitching any segment twice.
-      d.up(); d.forward(-length); d.down()
+      d.up();
+      d.forward(-length);
+      d.down()
     }
-    for (_ <- 0 until 6) { branch(90, 2); d.turn(60) }
+
+    for (_ <- 0 until 6) {
+      branch(90, 2); d.turn(60)
+    }
   }
 
   val conditionExample: String =

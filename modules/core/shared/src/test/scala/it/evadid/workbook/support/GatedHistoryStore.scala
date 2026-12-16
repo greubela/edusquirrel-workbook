@@ -22,25 +22,32 @@ import scala.concurrent.{ExecutionContext, Future, Promise}
   */
 final class GatedHistoryStore(val context: UsageContext) extends SyncDestinationHandlerBasic {
   private given ExecutionContext = ExecutionContext.global
+
   val values = State(Map.empty[String, String])
   val gate = State(Option.empty[Promise[Unit]])
   val syncLogger: SyncLogger = SyncLogger(BasicLogger())
   val underlyingDefinition = SyncDestinationDefinition.defaultBrowserHistory
 
   private def gated[A](operation: => A): Future[A] = gate.now().fold(Future.unit)(_.future).map(_ => synchronized(operation))
+
   def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = gated(values.now())
+
   def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = gated(values.now()(key))
+
   def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
     updateElement(key, previous => value -> SyncSuccess.written(key, previous, value))
+
   def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R] = gated {
     val (value, result) = update(values.now().get(key))
     values.update(_.updated(key, value))
     result
   }
+
   def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = gated {
     values.update(_ - key)
     SyncSuccess.removed(Set(key))
   }
+
   def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = gated {
     val removed = values.now().keySet
     values.set(Map.empty)

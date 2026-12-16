@@ -8,6 +8,7 @@ import scala.scalajs.js
   * previous marks; a document change removes them until the next set arrives.
   */
 private[evadid] final class CodeMirrorStatementMarks {
+
   import CodeMirrorApi.*
 
   val effect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
@@ -18,7 +19,7 @@ private[evadid] final class CodeMirrorStatementMarks {
       transaction.effects.toSeq.filter(_.is(effect)).lastOption
         .fold(if transaction.docChanged then Libraries.Decoration.none else marks)(current =>
           build(transaction.state, current.value.asInstanceOf[js.Array[js.Object]]))
-    ): js.Function2[DecorationSet, Transaction, DecorationSet],
+      ): js.Function2[DecorationSet, Transaction, DecorationSet],
     provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]
   ))
 

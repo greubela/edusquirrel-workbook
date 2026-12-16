@@ -12,6 +12,7 @@ import munit.FunSuite
 class TurtleProgramInterpreterSpec extends FunSuite {
   private def run(code: String, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
     TurtleProgramAnalysis(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries).toBeExpression.expression, limits)
+
   private def distances(code: String): List[Double] = run(code).completedCommands.map(_.args.head)
 
   test("comparison and boolean operators decide branches like Python") {

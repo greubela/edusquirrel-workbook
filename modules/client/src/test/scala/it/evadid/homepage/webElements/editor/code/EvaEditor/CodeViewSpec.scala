@@ -12,6 +12,7 @@ import scala.concurrent.ExecutionContext
 
 class CodeViewSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val python = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python)
 
   test("programs are converted to the requested language and shown as blocks in Snap!") {
@@ -52,8 +53,11 @@ class CodeViewSpec extends EditorDomSuite {
     val choice = Var[ProgrammingLanguage](Java)
     val view = CodeView.selectedProgram(Val(python), choice, Val(Seq[ProgrammingLanguage](Python, Java)), Val("Languages"), Val(English))
     val close = mount(view)
+
     def selected = Option(view.ref.querySelector("[role=tab][aria-selected=true]")).map(_.textContent).getOrElse("")
+
     def code = Option(view.ref.querySelector(".code-mirror-display__fallback")).map(_.textContent).getOrElse("")
+
     eventually(selected == "Java" && code.contains("x"), "Java is shown").flatMap { _ =>
       choice.set(C)
       eventually(selected == "Python" && code.contains("print(x)"), "an unoffered choice shows the first offered language")

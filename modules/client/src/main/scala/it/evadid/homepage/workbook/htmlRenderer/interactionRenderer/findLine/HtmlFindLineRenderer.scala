@@ -33,6 +33,7 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
     val answer = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val locked = e.isDisabledState.toAirstreamVar
     val choice = fullInfo.homepage.programmingLanguage
+
     def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
     // Written off the rendering path, once per shown language; the previous language stays until the next is ready.
@@ -42,12 +43,14 @@ object HtmlFindLineRenderer extends LineBasedRenderingFactory[FindLineProgrammin
       .toSignal(None)
 
     def chosenIn(language: ProgrammingLanguage): Signal[Option[Int]] = answer.signal.map(_.chosen.filter(_.language == language).map(_.place))
+
     def choose(language: ProgrammingLanguage)(place: Int): Unit = answer.set(FindLineAnswer(Some(ChosenStatement(language, place))))
 
     def picking(language: ProgrammingLanguage): Option[StatementPicking] = Some(StatementPicking(
       written.map(found => (line: Int) => found.collect { case source: WrittenStatements.Source if source.language == language => source }
         .flatMap(_.statementOn(line))),
       chosenIn(language), choose(language), locked.signal))
+
     val blockPicking = BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choose(SnapLanguage), locked.signal)
 
     val shown = written.map(_.map {

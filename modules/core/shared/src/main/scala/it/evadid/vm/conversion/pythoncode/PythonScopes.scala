@@ -17,10 +17,12 @@ private[conversion] object PythonScopes extends Scopes[PythonAstElement[Parsed]]
 
   override def locals(source: String, tree: PythonAstElement[Parsed], offset: Int): Vector[(String, Option[NeutralType])] = {
     def holds(node: PythonAstElement[Parsed]) = node.span.start < offset && offset <= node.span.end
+
     def enclosing(nodes: Seq[PythonAstElement[Parsed]]): Option[PythonFunctionDef[Parsed]] = nodes.find(holds).flatMap {
       case function: PythonFunctionDef[Parsed] => enclosing(function.body.statements).orElse(Some(function))
       case other => enclosing(children.children(other))
     }
+
     def assigned(nodes: Seq[PythonAstElement[Parsed]]): Vector[(String, Option[NeutralType])] = nodes.toVector.flatMap {
       case PythonAssignment(origin, PythonName(_, name), hint, _) if origin.span.end <= offset => Vector(name -> hint.map(PythonTypeLowering.lowered))
       case loop: PythonFor[Parsed] => (loop.target match {
@@ -30,10 +32,12 @@ private[conversion] object PythonScopes extends Scopes[PythonAstElement[Parsed]]
       case _: PythonFunctionDef[Parsed] | _: PythonClassDef[Parsed] => Vector.empty
       case other => assigned(children.children(other))
     }
+
     // A name assigned again without a hint stays the local its first assignment declared.
     def declared(all: Vector[(String, Option[NeutralType])]) = all.zipWithIndex.collect {
       case ((name, declared), index) if declared.nonEmpty || !all.take(index).exists(_._1 == name) => name -> declared
     }
+
     declared(enclosing(children.children(tree)).fold(assigned(children.children(tree)))(function =>
       function.parameters.filterNot(parameter => Set(PythonParameterKind.PositionalOnlyMarker, PythonParameterKind.KeywordOnlyMarker)(parameter.kind))
         .map(parameter => parameter.name -> parameter.typeHint.map(PythonTypeLowering.lowered)) ++ assigned(function.body.statements)))

@@ -28,6 +28,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class GptInteractionElementSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val task = LanguageMapContentId("test/gptTask")
   private val hint = LanguageMapContentId("test/gptHint")
   private val context = TestExecutionContext()
@@ -35,8 +36,10 @@ class GptInteractionElementSpec extends FunSuite {
   private def resolver(fail: Boolean = false) = new LanguageMapIdResolver(State[HumanLanguage](English).observable.deriveValue(LanguageSelection(_, Python))) {
     override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
       humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+
     def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] =
       Future.successful(LanguageMap.universalMap(s"text of ${id.fullId}"))
+
     override def languageFuture(): Future[HumanLanguage] =
       if fail then Future.failed(IllegalStateException("offline")) else super.languageFuture()
   }

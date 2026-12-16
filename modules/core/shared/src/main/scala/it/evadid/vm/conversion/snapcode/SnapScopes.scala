@@ -9,6 +9,7 @@ import it.evadid.vm.types.BeDataType
   * layer: Snap has one variable per name in a scope, so the first binding of a name in a scope declares its type.
   */
 private[vm] object SnapScopes {
+
   import SnapValueTypes.key
 
   private def nodes(node: NeutralElement): Seq[NeutralElement] = node.subtree.collect { case element: NeutralElement => element }.toSeq
@@ -60,9 +61,11 @@ private[vm] object SnapScopes {
     */
   private def firstUse(statement: NeutralStatement, name: String): Option[Boolean] = {
     def first(body: Seq[NeutralStatement]) = body.iterator.map(firstUse(_, name)).collectFirst { case Some(set) => set }
+
     // A loop's body may not run: what it sets is set on some paths only.
     def loop(head: Seq[NeutralElement], body: Seq[NeutralStatement]) =
       if head.exists(reads(_, name)) || first(body).contains(false) then Some(false) else None
+
     statement match {
       case _ if !mentions(statement, name) => None
       case S.Assign(target, _, value, _) if key(target) == name => Some(!reads(value, name))
@@ -94,6 +97,7 @@ private[vm] object SnapScopes {
         val (typedStatement, after) = statementIn(statement, bound)
         (done :+ typedStatement, after)
       }
+
     def statementIn(value: NeutralStatement, bound: Set[String]): (NeutralStatement, Set[String]) = value match {
       case S.Assign(name, None, assigned, _) if !bound(key(name)) && declares(key(name)) =>
         (S.Assign(name, Some(SnapValueTypes.neutral(typeOf(name))), assigned), bound + key(name))
@@ -118,6 +122,7 @@ private[vm] object SnapScopes {
         (loop.copy(body = body), after)
       case other => (other, bound)
     }
+
     scope(statements, Set.empty)._1
   }
 }

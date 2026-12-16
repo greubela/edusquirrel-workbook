@@ -55,12 +55,14 @@ case class TeachingChain(blocks: Seq[TeachingBlock]) derives ReadWriter {
     TeachingChain.validateDifficulty(zeros)
     val previous = previousHash(index)
     val target = "0" * zeros
+
     @tailrec
     def tryNonce(nonce: Int, attempts: Int): MiningResult = {
       val found = blocks(index).copy(nonce = nonce).hash(index, previous).startsWith(target)
       if found || attempts >= maxAttempts || nonce == Int.MaxValue then MiningResult(nonce, attempts, found)
       else tryNonce(nonce + 1, attempts + 1)
     }
+
     tryNonce(startNonce, 1)
   }
 }

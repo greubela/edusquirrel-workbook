@@ -22,7 +22,7 @@ object DefaultSerializer {
 
   /** The one codec of points in time, written as [[instantText]]. */
   given instantReadWriter: ReadWriter[Instant] =
-    upickle.default.readwriter[String].bimap[Instant](instantText, Instant.parse)
+  upickle.default.readwriter[String].bimap[Instant](instantText, Instant.parse)
 
   /** A set written as an array in one order, by the canonical text of its items' JSON ([[ContentIdentity.text]]), so
     * that equal sets are written alike wherever and however they were built: an answer's fingerprint is its written JSON

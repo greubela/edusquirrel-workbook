@@ -63,7 +63,7 @@ object MailSender {
     val textPart = MimeBodyPart()
     textPart.setText(request.content, "UTF-8")
     val attachmentParts = request.attachments.zipWithIndex.map((file, index) => attachmentPart(file, index + 1))
-    MimeMultipart((textPart +: attachmentParts)*)
+    MimeMultipart((textPart +: attachmentParts) *)
   }
 
   /** Names are validated by [[SendMailRequest]]; client metadata is used as given or rejected, never altered. */
@@ -75,7 +75,7 @@ object MailSender {
   }
 
   /** The declared media type must be valid; without one, the type follows from the file name (RFC 2046 binary data
-   * when the name does not identify a type). */
+    * when the name does not identify a type). */
   private def attachmentContentType(file: LoadedFile, position: Int): String =
     file.description.mediaType match {
       case Some(declared) => Try(ContentType(declared).toString).toOption.flatMap(Option(_)).getOrElse(
@@ -87,7 +87,9 @@ object MailSender {
   private[server] def withDeliveryContext[A](send: => A): A = SafeFailure.guard {
     case error: MessagingException =>
       val chain = causes(error, 8)
+
       def caused[T <: Throwable](kind: Class[T]): Boolean = chain.exists(kind.isInstance)
+
       val reason =
         if caused(classOf[AuthenticationFailedException]) then "The SMTP server rejected authentication; check MAIL_EMAIL and MAIL_PW."
         else if caused(classOf[SocketTimeoutException]) then "The SMTP connection timed out; check mail-server availability and outbound SMTP access."

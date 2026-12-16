@@ -43,7 +43,7 @@ object AppShapeElement {
 
   trait AppShapeAtomar[T: Fractional] extends AppShapeElement[T] {
 
-  //  def renderPath(logger: Logger, bounds: Bounds[T]): SvgPath
+    //  def renderPath(logger: Logger, bounds: Bounds[T]): SvgPath
 
     def desiredAspectRatioAndAlignment: Option[(AspectRatio, AlignmentInParent)]
 
@@ -70,10 +70,10 @@ object AppShapeElement {
   }
 
   case class AppShapeComposition[T: Fractional](
-                                            compositeControl: AppShapeCompositeControl[T],
-                                            compositionConfig: AppShapeElementConfig[T],
-                                            childrenInRenderingOrder: List[AppShapeElement[T]]
-                                          ) extends AppShapeElement[T] {
+      compositeControl: AppShapeCompositeControl[T],
+      compositionConfig: AppShapeElementConfig[T],
+      childrenInRenderingOrder: List[AppShapeElement[T]]
+  ) extends AppShapeElement[T] {
 
 
     override def elementConfig: AppShapeElementConfig[T] = compositionConfig
@@ -124,11 +124,11 @@ object AppShapeElement {
 
   /** A fully laid-out composition with absolute bounds ready for drawing. */
   case class AppElementRendered[T: Fractional](
-                                                children: List[AppElementRendered[T]],
-                                                compositionPositioned: AppElementPositioned[T],
-                                                myBounds: Bounds[T],
-                                                outerBounds: Bounds[T],
-                                              ) {
+      children: List[AppElementRendered[T]],
+      compositionPositioned: AppElementPositioned[T],
+      myBounds: Bounds[T],
+      outerBounds: Bounds[T],
+  ) {
     def elementConfig: AppShapeElementConfig[T] = compositionPositioned.compositionDimensioned.compositionMeasurd.baseElement.elementConfig
 
     def baseElement: AppShapeElement[T] = compositionPositioned.compositionDimensioned.compositionMeasurd.baseElement

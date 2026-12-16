@@ -49,7 +49,9 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
         assertEquals(panel.querySelector(".feedback-hint-text").textContent, "Deutscher Hinweis")
         assert(!details.hasAttribute("open"))
         assertEquals(element.ref.querySelectorAll(".feedback-entry").length, 0)
-      } finally { close(); fullInfo.displayControl.changeHumanLanguage(previous) }
+      } finally {
+        close(); fullInfo.displayControl.changeHumanLanguage(previous)
+      }
     }
   }
 
@@ -61,8 +63,10 @@ class TextInputFeedbackRendererSpec extends EditorDomSuite {
       val element = InteractionFeedbackPanel(fullInfo, exercise, reporter).getDomElement()
       val close = mount(element)
       val time = Instant.now()
+
       def save(status: ScaffoldingStatus, offset: Long): Unit = fullInfo.interactions.updateHistory(exercise)(_.addScaffolding(
         ScaffoldingResult[String, MessengerModel]("", status, FeedbackEntity.TestEntity, None, time.plusSeconds(offset))))
+
       try {
         val panel = element.ref.querySelector(".interaction-hint-panel")
         val button = element.ref.querySelector("button.scaffolding-info").asInstanceOf[HTMLButtonElement]

@@ -75,10 +75,14 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val towerMatchings: Seq[MatchingInteraction] = {
     def label(key: String) = LanguageMapContentId("embroideryWorkbook/" + key)
+
     val square = "for _ in range(4):\n    forward(25)\n    left(90)\n"
+
     def tower(step: String): String =
       "for _ in range(5):\n" + (square + step).linesIterator.map("    " + _).mkString("\n") + "\n"
+
     def moveUp(distance: Double) = s"left(90)\npenup()\nforward($distance)\npendown()\nright(90)\n"
+
     val programs = Seq(
       tower(moveUp(25)),
       (square + moveUp(25)) * 5,
@@ -87,15 +91,20 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       tower(moveUp(50)),
       tower("left(99)\npenup()\nforward(25)\npendown()\nright(9)\nright(90)\n")
     ).map(code => ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle)))
+
     def drawing(program: ProgrammingState) = TurtleGraphic(program.toBeExpression.turtleCommandExecutionInfo.completedCommands)
+
     val overlap = ProgrammingState.fromRaw(tower(moveUp(12.5)), Python, Set(KnownDependencies.turtle))
+
     // Each matching numbers its programs 1, 2, 3 and letters its drawings A, B, C in display order.
     def matchingPrograms(indices: Seq[Int]) = indices.zipWithIndex.map { (index, position) =>
       WorkbookContent.ProgramContent(WorkbookContent(label(s"towerProgram${position + 1}")), programs(index))
     }
+
     def drawings(states: Seq[ProgrammingState]) = states.zip(Seq("A", "B", "C")).map { (state, letter) =>
       WorkbookContent.DrawingContent(WorkbookContent(label("towerDrawing" + letter)), drawing(state))
     }
+
     Seq(
       MatchingInteraction("embroidery-tower-spacing", Some(label("towerMatchingInstruction")),
         matchingPrograms(Seq(0, 1, 4)), drawings(Seq(programs(0), programs(4), overlap)), Some(Seq(0, 0, 1))),
@@ -195,12 +204,15 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
   private val octagon =
     "def octagon(length: int) -> None:\n    for _ in range(8):\n        forward(length)\n        left(45)\n"
+
   private def polygon(lengthType: String) =
     s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n        forward(length)\n" +
       "        left(360 / corners)\n"
+
   /** Moves without stitching, as lines of a function body nested `depth` levels deep. */
   private def skip(distance: Int, depth: Int = 2): String =
     Seq("penup()", s"forward($distance)", "pendown()").map("    " * depth + _ + "\n").mkString
+
   private def program(functions: String*)(main: String): String =
     functions.mkString("\n\n") + "\n\ndef main() -> None:\n" + main + "\n\nmain()\n"
 
@@ -210,8 +222,10 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val heart = "    left(45)\n    for _ in range(3):\n        fourSquares()\n" + skip(100) + "    penup()\n    goto(0, 0)\n" +
       "    for _ in range(2):\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n" +
       "        fourSquares()\n        penup()\n"
+
     def fourSquares(lengths: Int*) =
       "def fourSquares() -> None:\n" + lengths.map(length => s"    square($length)\n").mkString
+
     val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(60) + "        octagon(10)\n" + skip(60) +
       "        left(60)\n"
     val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 30)\n" + skip(100, 1)).mkString
@@ -244,9 +258,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private lazy val thirdSection: WorkbookSection = {
     def countedPolygons(until: Int, corners: String) =
       s"    for i in range(1, $until):\n        polygon($corners, 30)\n" + skip(100)
+
     def magicPolygons(start: Int, count: Int, step: String) =
       s"    magic: int = $start\n    for _ in range($count):\n        polygon(magic, 300 / magic)\n" +
         s"        magic = $step\n" + skip(130)
+
     section(
       "Section3",
       "embroideryWorkbook/sec3Title",

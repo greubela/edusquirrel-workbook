@@ -22,7 +22,6 @@ object Snap {
     var y: Double = js.native
 
 
-
   @js.native
   @JSGlobal("Morph")
   class Morph() extends js.Object:
@@ -91,7 +90,9 @@ object Snap {
     var onNextStep: js.Function0[Unit] | Null = js.native
 
     def setLanguage(language: String, callback: js.Function0[Unit], noSave: Boolean): Unit = js.native
+
     def setTranslation(language: String, callback: js.Function0[Unit]): Unit = js.native
+
     def reflectLanguage(language: String, callback: js.Function0[Unit], noSave: Boolean): Unit = js.native
 
     def rawOpenProjectString(projectXML: String): Unit = js.native
@@ -146,6 +147,7 @@ object Snap {
 
   @js.native trait KeyboardInput extends dom.HTMLTextAreaElement {
     var selectionDirection: String = js.native
+
     def setSelectionRange(start: Int, end: Int, direction: String): Unit = js.native
   }
 
@@ -184,13 +186,15 @@ object Snap {
     case Spanish => "es"
   }
 
-  @js.native @JSGlobal("SnapTranslator")
+  @js.native
+  @JSGlobal("SnapTranslator")
   private object Translator extends js.Object {
     var language: String = js.native
     val dict: js.Dictionary[js.Dictionary[js.Any]] = js.native
   }
 
-  @js.native @JSGlobal("SpriteMorph.prototype")
+  @js.native
+  @JSGlobal("SpriteMorph.prototype")
   private object SpritePrototype extends js.Object {
     def initBlocks(): Unit = js.native
   }
@@ -228,12 +232,12 @@ object Snap {
     if js.isUndefined(serializer.selectDynamic(marker)) then {
       val original = serializer.selectDynamic("serialize")
       val guarded: js.ThisFunction2[js.Dynamic, js.Any, js.UndefOr[Boolean], String] =
-          (receiver: js.Dynamic, value: js.Any, forBlocksLibrary: js.UndefOr[Boolean]) => {
-        val language = Translator.language
-        Translator.language = "en"
-        try original.applyDynamic("call")(receiver, value, forBlocksLibrary).asInstanceOf[String]
-        finally Translator.language = language
-      }
+        (receiver: js.Dynamic, value: js.Any, forBlocksLibrary: js.UndefOr[Boolean]) => {
+          val language = Translator.language
+          Translator.language = "en"
+          try original.applyDynamic("call")(receiver, value, forBlocksLibrary).asInstanceOf[String]
+          finally Translator.language = language
+        }
       serializer.updateDynamic(marker)(original)
       serializer.updateDynamic("serialize")(guarded)
     }

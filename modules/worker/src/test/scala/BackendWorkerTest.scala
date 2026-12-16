@@ -20,6 +20,7 @@ class BackendWorkerTest extends FunSuite {
 
   /** The decoded value of a successful reply. */
   private def success[T: ReadWriter](reply: Response): T = reply.response.result.toOption.get.getAs[T]
+
   private def chartLines(reply: Response): List[Int] = success[FlowchartGutter.Chart](reply).nodes.map(_.line)
 
   test("health uses the framework response and preserves correlation and timestamps") {
@@ -86,9 +87,11 @@ class BackendWorkerTest extends FunSuite {
     val command = ExecutionCommandFactory[String, String]("test.failing")
     val executor = command.toReportingLocalExecutionClient((input, _, _) =>
       if input == "throws" then throw IllegalStateException("thrown") else Future.failed(IllegalStateException("failed")))
+
     def failure(id: String, input: String) =
       WebWorkerBackendServer.handleMessage(write(Request(id, ExecutionCommand(command.name, ujson.Str(input)))), executor)
         .map(read[Response](_))
+
     failure("t", "throws").zip(failure("f", "fails")).map { (thrown, failed) =>
       assertEquals((thrown.requestId, failed.requestId), ("t", "f"))
       assertEquals(thrown.response.result.left.map(_.getMessage.contains("thrown")), Left(true))
@@ -102,10 +105,6 @@ class BackendWorkerTest extends FunSuite {
       assert(reply.response.result.isLeft)
     }
   }
-
-
-
-
 
 
   test("updates a command reports are posted as progress of its request before the response") {

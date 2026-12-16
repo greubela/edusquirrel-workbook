@@ -33,6 +33,7 @@ import java.util.UUID
   */
 class SubmissionReviewSpec extends FunSuite {
   private def id(key: String) = LanguageMapContentId(s"test/$key")
+
   private def at(minute: Int) = LocalDateTime.of(2026, 11, 30, 10, minute).toInstant(ZoneOffset.UTC)
 
   private val matching = MatchingInteraction("monks-a4-match", None, Seq(id("a"), id("b")).map(WorkbookContent.IdBasedContent.apply),
@@ -75,8 +76,10 @@ class SubmissionReviewSpec extends FunSuite {
     val reviewed = ReviewedSubmission(ReviewFacts(submission, Map.empty), scheme)
     assertEquals(reviewed.automatic, Map("done" -> Some(true), "tries" -> Some(false), "style" -> None))
     assertEquals(reviewed.open(ReviewDecisions.empty).map(_.id), Seq("style"))
+
     def saved(time: String, state: ujson.Value) = ujson.Obj("$type" -> "AnswerChangedEvent", "timestamp" -> time,
       "updateImportance" -> "MAJOR", "eventId" -> UUID.randomUUID().toString, "newState" -> state)
+
     val withdrawn = ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(
       saved("2026-12-07T15:28:04.000000000Z", ujson.Obj("value" -> ujson.Obj("modules" -> ujson.Arr(ujson.Obj("text" -> "class Later {}")),
         "dependencies" -> ujson.Arr("Withdrawn")))),
@@ -95,10 +98,12 @@ class SubmissionReviewSpec extends FunSuite {
     assertEquals(reviewed.total(decisions.marked("alex.eva", "tries", None)), 3, "an unmarked criterion is decided by the scheme again")
 
     val grader = matching.gradingElements.head
+
     def regraded(statuses: GradingStatus*) = ReviewFacts(submission, Map(matching.elementId -> GradingSummary(
       statuses.zipWithIndex.map((status, index) => GradingSummary.Entry(index, grader,
         Some(GradingResult(grader, MatchingInteractionState(Seq(None, None)), status, None, Some(0), at(4))))))))
       .passedAgain(matching.elementId, _ => true)
+
     assertEquals(regraded(GradingStatus.Correct, GradingStatus.PartiallyCorrect), Some(false))
     assertEquals(regraded(GradingStatus.Correct, GradingStatus.TestError("Unit-test execution failed")), None,
       "a check that could not judge the answer leaves the decision to the reviewer")

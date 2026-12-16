@@ -10,6 +10,7 @@ import it.evadid.vm.io.{BeExpressionStructureInfo, BeSegmentedCodeElement}
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.BeChildRole.FunctionParameter
 import it.evadid.vm.types.*
+
 case class BeFunctionCall(target: BeCallTarget, parameterValueMap: Map[BeDefineVariable, BeExpression]) extends BeExpression {
 
   def funcDef: BeDefineFunction = target.definition

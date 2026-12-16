@@ -20,9 +20,9 @@ import scala.util.control.NonFatal
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 
 /**
- * The list or sudoku the exercise's call ([[ExerciseDataView.call]]) passes, as it is afterwards, derived from the
- * central answer state. Runs are debounced and computed in a Future, so typing stays responsive.
- */
+  * The list or sudoku the exercise's call ([[ExerciseDataView.call]]) passes, as it is afterwards, derived from the
+  * central answer state. Runs are debounced and computed in a Future, so typing stays responsive.
+  */
 final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataView, label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
@@ -33,7 +33,9 @@ final class ProgramDataPreview(state: Var[ProgrammingState], view: ExerciseDataV
           Left("The program contains unsupported or unfinished source.")
         else Right(program.execute(view.call))
       }
-      catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
+      catch {
+        case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
+      }
     }
 
   private val executions: Signal[Option[Either[String, ProgramExecution]]] =

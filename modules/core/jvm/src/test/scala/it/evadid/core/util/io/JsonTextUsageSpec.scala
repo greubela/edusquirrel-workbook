@@ -29,7 +29,7 @@ class JsonTextUsageSpec extends FunSuite {
       val importsUpickle = upickleImport.findFirstIn(text).nonEmpty
       text.linesIterator.zipWithIndex.collect {
         case (line, index) if !line.trim.startsWith("def ") && !line.trim.startsWith("import ") && !line.trim.startsWith("*") && !line.trim.startsWith("/*") &&
-            !line.trim.startsWith("//") && (qualified.findFirstIn(line).nonEmpty || importsUpickle && bare.findFirstIn(line).nonEmpty) =>
+          !line.trim.startsWith("//") && (qualified.findFirstIn(line).nonEmpty || importsUpickle && bare.findFirstIn(line).nonEmpty) =>
           s"${root.relativize(path)}:${index + 1}: ${line.trim}"
       }
     }

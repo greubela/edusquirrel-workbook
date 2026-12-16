@@ -8,8 +8,8 @@ import java.time.Instant
 /** The results of an answer's graders; computed by the feedback control. */
 case class GradedState[T, GA]
 (
-  state: T,
-  graderResultMap: Map[WorkbookInteractionGrader[T, GA], GradingResult[T, GA]]
+    state: T,
+    graderResultMap: Map[WorkbookInteractionGrader[T, GA], GradingResult[T, GA]]
 ) {
 
   lazy val testsWithResults: Set[GradingResult[T, GA]] = graderResultMap.values.toSet

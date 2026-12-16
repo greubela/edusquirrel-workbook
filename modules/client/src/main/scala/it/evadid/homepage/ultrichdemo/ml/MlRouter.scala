@@ -46,23 +46,23 @@ object MlRouter:
   def isReady: Boolean = model.nonEmpty
 
   /**
-   * The minimum ML probability required to act on a CORRECT prediction.
-   * Set conservatively: we'd rather show a spurious hint than suppress a real issue.
-   */
+    * The minimum ML probability required to act on a CORRECT prediction.
+    * Set conservatively: we'd rather show a spurious hint than suppress a real issue.
+    */
   private val CorrectMinConf: Double = 0.55
 
   /**
-   * Heuristic issue types that are "soft" catch-alls  the ML CORRECT signal is
-   * allowed to suppress these.  Hard-evidence issues (COMPILE_ERROR, EXCEPTION,
-   * NONDETERMINISM …) are never suppressible.
-   */
+    * Heuristic issue types that are "soft" catch-alls  the ML CORRECT signal is
+    * allowed to suppress these.  Hard-evidence issues (COMPILE_ERROR, EXCEPTION,
+    * NONDETERMINISM …) are never suppressible.
+    */
   private val softCatchAllIssues: Set[DecisionLayer.IssueType] = Set(
     DecisionLayer.IssueType.LOGIC_EDGE_CASE
   )
 
   def routeOrFallback(
-    signals: BlockFeedbackSignals,
-    fallback: DecisionLayer.Decision
+      signals: BlockFeedbackSignals,
+      fallback: DecisionLayer.Decision
   ): DecisionLayer.Decision =
     // Heuristic is authoritative for high-confidence, hard-evidence issues.
     val criticalHeuristicIssues = Set(
@@ -88,7 +88,7 @@ object MlRouter:
           val heuristicIsSoft = softCatchAllIssues.contains(fallback.primaryIssue)
           val noRuntimeEvidence =
             fallback.evidence.isEmpty ||
-            fallback.evidence.forall(_.key == "default")
+              fallback.evidence.forall(_.key == "default")
           val noTestFailures = signals.runtimeOutcome.tests.forall(_.passed)
           if prob >= CorrectMinConf && heuristicIsSoft && noRuntimeEvidence && noTestFailures then
             // Keep the heuristic Decision intact but stamp the CORRECT signal.

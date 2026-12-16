@@ -13,11 +13,13 @@ class JavaGrammarSpec extends FunSuite {
   private def assertSpans(source: String): Unit = {
     val root = unit(source)
     assertEquals((root.span.start, root.span.end), (0, source.length), clue = source)
+
     def visit(node: JavaAstElement[?]): Unit = node.children.collect { case child: JavaAstElement[?] => child }.foreach { child =>
       assert(child.span.start >= node.span.start && child.span.end <= node.span.end, clue = (source, node, child))
       assert(child.span.start < child.span.end, clue = (source, child))
       visit(child)
     }
+
     visit(root)
   }
 

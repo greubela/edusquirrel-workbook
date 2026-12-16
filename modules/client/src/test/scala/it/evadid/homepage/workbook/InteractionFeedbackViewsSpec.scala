@@ -34,8 +34,10 @@ import it.evadid.core.util.LocalZone
 class InteractionFeedbackViewsSpec extends EditorDomSuite {
   // Shown in local time, so the fixture is a local wall time.
   private val date = LocalZone.instantOf(LocalDateTime.of(2026, 11, 15, 12, 30))
+
   private def grader(id: String, hidden: Boolean = false) = ProgrammingUnitTestGrader(id, s"assert '$id'",
     if hidden then GradingImportance.HIDDEN_TEST else GradingImportance.REQUIRED_TEST)
+
   private def feedback = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(German -> "Öffentliche Rückmeldung", English -> "Public feedback"))
 
   test("summary counts public and hidden outcomes, groups partial results, and counts missing authored tests") {
@@ -68,7 +70,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val publicResult = GradingResult(public, source, GradingStatus.Correct, Some(WorkbookContent(feedback)), None, date)
       val hiddenResult = GradingResult(hidden, source, GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("SECRET-HIDDEN-FEEDBACK"))), None, Instant.parse("1999-01-01T01:02:03Z"))
       fullInfo.interactions.updateHistory(exercise)(_.addGradings(List(publicResult, hiddenResult)))
-      val sidebar = InteractionInfoSidebar(fullInfo, exercise,GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
       val previous = fullInfo.signals.languageSelection.now().human
       fullInfo.displayControl.changeHumanLanguage(German)
       val close = mount(sidebar)
@@ -91,7 +93,9 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
         assert(sidebar.ref.querySelector(".side-panel-grading .feedback-entries") eq entries, "a result update keeps the list")
         assertEquals(sidebar.ref.querySelectorAll(".feedback-entry.feedback-status--incorrect").length, 1)
         assertEquals(sidebar.ref.querySelector(".feedback-score-chip").textContent, s"1/${exercise.gradingElements.size}")
-      } finally { close(); fullInfo.displayControl.changeHumanLanguage(previous) }
+      } finally {
+        close(); fullInfo.displayControl.changeHumanLanguage(previous)
+      }
     }
   }
 
@@ -118,9 +122,11 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   test("a permission check's feedback lists the elements the program may not use by their labels or as written in code") {
     import ProgrammingPermissionsGrader.Violation
     val english = ujson.read(Dynamic.global.selectDynamic("require")("fs")
-      .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
+        .readFileSync("resources/languageMaps/eva/interactionEditor/map-en.json", "utf8").asInstanceOf[String]).obj
       .collect { case (key, ujson.Str(value)) => key.toLowerCase -> value }.toMap
+
     def text(id: LanguageMapContentId) = L.Val(english(id.entryKey))
+
     val found = Seq(Violation.Structure(ProgramStructure.WhileLoop), Violation.Command("left"), Violation.UnknownDependency("math.sqrt"))
     val shown = InteractionFeedbackView.notPermitted(found, text)
     val listed = found.map(_.label.fold(text(_).now(), identity))
@@ -135,10 +141,12 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val reporter = GradingReporter(exercise, fullInfo.interactions)
       val overview = InteractionFeedbackPanel(fullInfo, exercise, reporter).getDomElement()
-      val sidebar = InteractionInfoSidebar(fullInfo, exercise,reporter).getDomElement()
+      val sidebar = InteractionInfoSidebar(fullInfo, exercise, reporter).getDomElement()
       val close = mount(div(overview, sidebar))
+
       def rows(root: Element) = (0 until root.querySelectorAll(".feedback-entry").length)
         .map(i => root.querySelectorAll(".feedback-entry")(i)).map(row => row.getAttribute("class") -> row.textContent)
+
       try {
         assertEquals(rows(overview.ref).size, exercise.gradingElements.size)
         assert(rows(overview.ref).forall(_._1.contains("feedback-status--neutral")))
@@ -158,7 +166,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val exercise = ProgrammingExercise.free("feedback-current-answer", graders = ProgrammingGraders(Some(ProgrammingTestSuite(List(test))).toSeq.flatMap(_.graders)))
     inOpenWorkbook(exercise) {
       fullInfo.interactions.updateHistory(exercise)(_.addGrading(GradingResult(test, fullInfo.interactions.currentValue(exercise), GradingStatus.Correct, Some(WorkbookContent(LanguageMap.universalMap[HumanLanguage]("FEEDBACK-FOR-OLD-ANSWER"))), None, Instant.now())))
-      val sidebar = InteractionInfoSidebar(fullInfo, exercise,GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
       val close = mount(sidebar)
       try {
         assert(sidebar.ref.textContent.contains("FEEDBACK-FOR-OLD-ANSWER"))
@@ -183,7 +191,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val saved = ScaffoldingResult[String, MessengerModel]("", ScaffoldingStatus.ScaffoldingFeedback(
         LanguageMap.universalMap[HumanLanguage]("PUBLIC-HINT")), FeedbackEntity.TestEntity, None, date)
       fullInfo.interactions.updateHistory(exercise)(_.addScaffolding(saved))
-      val sidebar = InteractionInfoSidebar(fullInfo, exercise,GradingReporter(exercise, fullInfo.interactions)).getDomElement()
+      val sidebar = InteractionInfoSidebar(fullInfo, exercise, GradingReporter(exercise, fullInfo.interactions)).getDomElement()
       val close = mount(sidebar)
       try {
         assert(sidebar.ref.querySelector(".side-panel-hints .feedback-hint-text").textContent.contains("PUBLIC-HINT"))

@@ -48,12 +48,17 @@ class InteractionHistoryMysqlSpec extends FunSuite {
   private val key = "answer_history"
   private val sync = context.toSyncContext(key)
   private val time = LocalDateTime.of(2026, 11, 9, 12, 13, 14, 123456789).toInstant(ZoneOffset.UTC)
+
   private def utc(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0, second: Int = 0, nano: Int = 0) =
     LocalDateTime.of(year, month, day, hour, minute, second, nano).toInstant(ZoneOffset.UTC)
+
   private def config = MysqlTestDatabase.config.withoutCredentials
+
   private def grader(index: Int) = TextInputLlmGrader(LanguageMapContentId("test/task"), None,
     TextInputWithScaffoldingAndGrading.ContentForLlmInteraction(LanguageMapContentId(s"test/criterion-$index"), Map.empty))
+
   private val transcript = MessengerModel(List(Message("transcript", MessengerModel.pAgent)))
+
   private def fixtureId(value: String): EventId = EventId(UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString)
 
   /** An answer at `at` with two gradings one second and a scaffolding two seconds later, with IDs fixed by both. */
@@ -70,22 +75,28 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       case event => event
     }))
   }
+
   private def answers(timestamps: Seq[Instant]): History = timestamps.foldLeft(InteractionHistory.empty(format))((history, at) =>
     history.addEvent(AnswerChangedEvent[format.type](at.toString, at, UpdateImportance.MAJOR)))
 
   private def histories = HistoryDatabase(MysqlTestDatabase.config, SchemaValidation())
+
   private def encoded(history: History): InteractionHistoryJson = InteractionHistoryJson.fromHistory(format, history)
+
   private def store(history: History, storage: DatabaseHistoryFormat = RelationalFormat, at: SyncContext = sync) = {
     val request = StoreToDbRequest(at, encoded(history), config, storage)
     histories.run(request, logger)(_.store(request))
   }
+
   /** A listing of `keys` (by default those the tests store under) of `usage`. */
   private def fetchRequest(storage: DatabaseHistoryFormat, keys: Seq[String] = Seq(key, "unknown-text-id"), usage: UsageContext = context,
       query: Set[SyncContext] => HistoryQuery[SyncContext] = HistoryQuery.AllKnown(_)) =
     FetchHistoryInformationRequest(HistoryRequest(Seq(query(keys.map(usage.toSyncContext).toSet)), Map.empty),
       EventSyncStrategy.SYNC_EVERYTHING, config, storage)
+
   private def answer(request: FetchHistoryInformationRequest, logger: Logger = logger): HistoryInformation =
     histories.run(request, logger)(_.fetch(request))
+
   /** Every event stored for the listed keys, read as a cache does: listed, then the content of those only reported. */
   private def fetch(request: FetchHistoryInformationRequest, logger: Logger = logger): Map[SyncContext, InteractionHistoryJson] = {
     val listed = answer(request, logger)
@@ -97,15 +108,22 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       key -> InteractionHistoryJson.fromHistory(format, InteractionHistory(format, InteractionEvents(parts.flatMap(_.typedAs(format).events.values).toSet)))
     }.toMap
   }
+
   private def scalar(sql: String): Long = MysqlTestDatabase.withConnection { connection =>
-    Using.resource(connection.createStatement())(statement => Using.resource(statement.executeQuery(sql))(rows => { rows.next(); rows.getLong(1) }))
+    Using.resource(connection.createStatement())(statement => Using.resource(statement.executeQuery(sql))(rows => {
+      rows.next(); rows.getLong(1)
+    }))
   }
+
   private def execute(sql: String): Unit =
     MysqlTestDatabase.withConnection(connection => Using.resource(connection.createStatement())(_.executeUpdate(sql)))
+
   private def command[I: Writer](name: String, request: I): ExecutionCommand = ExecutionCommand(name, writeJs(request))
 
   override def beforeAll(): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
+
   override def beforeEach(context: BeforeEach): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.clearRows)
+
   override def afterAll(): Unit = MysqlTestDatabase.withConnection(MysqlTestDatabase.reset)
 
   test("gzip HTTP commands store, fetch and delete in both layouts; other accounts' contexts and unscoped resets are refused") {
@@ -114,6 +132,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     val user = User("Sync test", context.userId, "sync-test@example.test")
     MysqlTestDatabase.withConnection(AccountRows(_, logger).insertUser(user, UserConfig.defaults(isLocalAccount = false)))
     val token = SignedTokens(MysqlTestDatabase.serverConfig.tokenSecret).createToken(user)
+
     def send(command: ExecutionCommand): ExecutionClientResponse = {
       val compressed = new ByteArrayOutputStream()
       Using.resource(new GZIPOutputStream(compressed))(_.write(write(command).getBytes(UTF_8)))
@@ -125,6 +144,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       assertEquals(response.statusCode(), 200)
       read[ExecutionClientResponse](response.body())
     }
+
     try List(BlobFormat, RelationalFormat).foreach { storage =>
       // An answer of another format, under a key no workbook defines.
       val text = InteractionHistory.empty(TextInteractionFormat)
@@ -138,6 +158,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       assertEquals((retry.elementsAdded, retry.elementsUnchanged), (Set.empty[EventId], history().events.ids ++ text.events.ids))
 
       def load(usage: UsageContext = context) = send(command(fetchHistoryInformationCommand.name, fetchRequest(storage, usage = usage)))
+
       // Each history is one answer with its feedback: the latest, sent in full.
       val fetched = load().throwIfContainsError.result.toOption.get.getAs[HistoryInformation].historyOnlyLatest
       assertEquals(fetched(sync).typedAs(format), history(), storage.toString)
@@ -155,8 +176,10 @@ class InteractionHistoryMysqlSpec extends FunSuite {
       val otherUser = context.copy(userId = "another-user")
       store(history(), storage, otherUser.toSyncContext(key))
       store(history(), storage, context.copy(scenarioId = "second-workbook").toSyncContext(key))
+
       def reset(usage: UsageContext, allWorkbooks: Boolean = true) =
         send(command(resetUserHistoriesDbCommand.name, DeleteInDbRequest(usage, None, BackendDatabase, storage, allWorkbooks)))
+
       assert(reset(context, allWorkbooks = false).result.isLeft, "a reset requires the explicit all-workbook scope")
       assert(reset(otherUser).result.isLeft, "a signed token cannot reset another account")
       assertEquals(reset(context).throwIfContainsError.result.toOption.get.getAs[SyncSuccess[SyncContext]].elementsRemoved,
@@ -218,6 +241,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     import scala.concurrent.{Await, ExecutionContext, Future}
     import scala.concurrent.duration.*
     given ExecutionContext = ExecutionContext.global
+
     val deltas = (1 to 8).map(index => history(s"answer-$index", time.plusNanos(index)))
     Await.result(Future.traverse(deltas)(value => Future(store(value, BlobFormat))), 30.seconds)
     assertEquals(fetch(fetchRequest(BlobFormat))(sync).typedAs(format), deltas.reduce(_.mergeWith(_)))
@@ -248,6 +272,7 @@ class InteractionHistoryMysqlSpec extends FunSuite {
     import scala.concurrent.{Await, ExecutionContext, Future}
     import scala.concurrent.duration.*
     given ExecutionContext = ExecutionContext.global
+
     MysqlTestDatabase.withConnection(MysqlTestDatabase.clearSchema)
     val ready = new CountDownLatch(2)
     val attempts = List.fill(2)(Future {

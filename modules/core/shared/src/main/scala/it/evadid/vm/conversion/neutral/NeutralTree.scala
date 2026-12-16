@@ -98,10 +98,11 @@ private[conversion] object NeutralTree {
         case E.SetOf(items, element) => E.SetOf(items.map(expression), element)
         case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))), types)
         case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
-        case other @ (_: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported) => other
+        case other@(_: E.Literal | E.NoneValue | _: E.Name | E.Self | _: E.Unsupported) => other
       }
       rewrite.applyOrElse(rebuilt, identity)
     }
+
     def statement(value: NeutralStatement): NeutralStatement = withBodies(value match {
       case definition: S.ClassDef => definition.copy(fields = definition.fields.map(field =>
         field.copy(initial = field.initial.map(expression), assigned = field.assigned.map((value, parameters) => (expression(value), parameters)))))
@@ -120,6 +121,7 @@ private[conversion] object NeutralTree {
       case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
       case other => other
     })(_.map(statement))
+
     NeutralProgram(program.statements.map(statement))
   }
 
@@ -129,6 +131,7 @@ private[conversion] object NeutralTree {
     */
   def renamed(program: NeutralProgram)(rename: String => String, member: Option[String => String] = None): NeutralProgram = {
     val memberName = member.getOrElse(rename)
+
     def typed(value: NeutralType): NeutralType = value match {
       case NeutralType.Named(name) => NeutralType.Named(rename(name))
       case NeutralType.Union(options) => NeutralType.Union(options.map(typed))
@@ -137,7 +140,9 @@ private[conversion] object NeutralTree {
       case NeutralType.DictOf(key, value) => NeutralType.DictOf(typed(key), typed(value))
       case other => other
     }
+
     def parameter(value: NeutralParameter) = NeutralParameter(rename(value.name), value.typeHint.map(typed))
+
     def expression(value: NeutralExpression): NeutralExpression = value match {
       case E.Name(name) => E.Name(rename(name))
       case E.Unary(operator, operand) => E.Unary(operator, expression(operand))
@@ -155,11 +160,13 @@ private[conversion] object NeutralTree {
       case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))),
         types.map((key, value) => (typed(key), typed(value))))
       case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
-      case other @ (_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
+      case other@(_: E.Literal | E.NoneValue | E.Self | _: E.Unsupported) => other
     }
+
     def function(definition: S.FunctionDef, isMember: Boolean = false): S.FunctionDef = definition.copy(
       name = if isMember then memberName(definition.name) else rename(definition.name),
       parameters = definition.parameters.map(parameter), returnType = definition.returnType.map(typed), body = definition.body.map(statement))
+
     def statement(value: NeutralStatement): NeutralStatement = value match {
       case definition: S.ClassDef => definition.copy(name = rename(definition.name), fields = definition.fields.map(field => field.copy(
         name = memberName(field.name), typeHint = field.typeHint.map(typed), initial = field.initial.map(expression),
@@ -185,8 +192,9 @@ private[conversion] object NeutralTree {
       case loop: S.ForEach => loop.copy(variable = rename(loop.variable), collection = expression(loop.collection), body = loop.body.map(statement))
       case result: S.Return => result.copy(value = result.value.map(expression))
       case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
-      case other @ (_: S.Comment | S.Pass | _: S.Unsupported) => other
+      case other@(_: S.Comment | S.Pass | _: S.Unsupported) => other
     }
+
     NeutralProgram(program.statements.map(statement))
   }
 
@@ -199,7 +207,7 @@ private[conversion] object NeutralTree {
         fields = definition.fields.map(field => visibility.lift(definition.name -> Some(field.name)).fold(field)(found => field.copy(visibility = found))),
         // A constructor goes by its class's name, as Java spells it (Python's `__init__`).
         methods = definition.methods.map(method => visibility.lift(definition.name ->
-          Some(if method.kind == NeutralFunctionKind.Constructor then definition.name else method.name))
+            Some(if method.kind == NeutralFunctionKind.Constructor then definition.name else method.name))
           .fold(method)(found => method.copy(visibility = found))),
         visibility = visibility.lift(definition.name -> None).getOrElse(definition.visibility))
       case other => other

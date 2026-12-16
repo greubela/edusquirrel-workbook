@@ -11,7 +11,7 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingState
   */
 final class StaticTurtleDrawing(source: Signal[ProgrammingState],
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared)
-    extends HtmlAppElement {
+  extends HtmlAppElement {
   override def getDomElement(): Element = {
     div(cls := "static-turtle-drawing",
       child <-- analyzer.statusOf(source).map {

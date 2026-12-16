@@ -27,11 +27,17 @@ class PythonRuntimeServiceSpec extends EditorDomSuite {
   private class FakeWorker(url: String) extends js.Object {
     private val message = Var(Option.empty[js.Function1[dom.MessageEvent, Unit]])
     private val error = Var(Option.empty[js.Function1[dom.ErrorEvent, Unit]])
+
     def onmessage: js.UndefOr[js.Function1[dom.MessageEvent, Unit]] = message.now().fold[js.UndefOr[js.Function1[dom.MessageEvent, Unit]]](js.undefined)(identity)
+
     def onmessage_=(handler: js.Function1[dom.MessageEvent, Unit]): Unit = message.set(Some(handler))
+
     def onerror: js.UndefOr[js.Function1[dom.ErrorEvent, Unit]] = error.now().fold[js.UndefOr[js.Function1[dom.ErrorEvent, Unit]]](js.undefined)(identity)
+
     def onerror_=(handler: js.Function1[dom.ErrorEvent, Unit]): Unit = error.set(Some(handler))
+
     def terminate(): Unit = terminated.set(true)
+
     def postMessage(encoded: String): Unit = {
       val request = read[Request](encoded)
       assertEquals(request.command.name, "worker.runPython")
@@ -51,7 +57,9 @@ class PythonRuntimeServiceSpec extends EditorDomSuite {
   private def withWorker[A](failure: Boolean)(body: => Future[A]): Future[A] = {
     val global = js.Dynamic.global.globalThis
     val previous = global.selectDynamic("Worker")
-    failing.set(failure); terminated.set(false); sent.set(None)
+    failing.set(failure);
+    terminated.set(false);
+    sent.set(None)
     val script = dom.document.createElement("script")
     script.setAttribute("data-eva-client", "")
     script.setAttribute("src", "https://example.test/artifacts/newest/client.js")

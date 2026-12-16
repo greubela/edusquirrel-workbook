@@ -11,6 +11,7 @@ import upickle.implicits.key
 sealed trait ScaffoldingStatus derives ReadWriter {
 
   def isError: Boolean = false
+
   def getInfoString: Either[LanguageMap[HumanLanguage], LanguageMapContentId]
 }
 

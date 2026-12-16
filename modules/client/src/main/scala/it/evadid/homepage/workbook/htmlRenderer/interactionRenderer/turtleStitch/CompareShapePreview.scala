@@ -49,13 +49,14 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
   }
 
   /** What the line colours of the comparison mean, each beside a stroke drawn as the board draws it, in a 2×2 grid
-   * read row by row: correct and unexpected strokes, then missing and duplicate ones. */
+    * read row by row: correct and unexpected strokes, then missing and duplicate ones. */
   private def legend: Element = {
     def item(lineClass: String, label: LanguageMapContentId): Element =
       span(cls := "turtle-legend__item",
         svg.svg(svg.cls := "turtle-legend__line", svg.viewBox := "0 0 24 8", aria.hidden := true,
           svg.line(svg.x1 := "2", svg.y1 := "4", svg.x2 := "22", svg.y2 := "4", svg.cls := s"turtle-line $lineClass")),
         span(text <-- fullInfo.signals.textSignal(label)))
+
     div(cls := "turtle-gradig-panel turtle-legend",
       item("turtle-line--correct", InteractionEditorLabel.TurtleStitch("LegendCorrect")),
       item("turtle-line--unexpected", InteractionEditorLabel.TurtleStitch("LegendUnexpected")),

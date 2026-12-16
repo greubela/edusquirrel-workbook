@@ -4,11 +4,15 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.conversion.{AtomarModules, ParsedProgram}
 import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.conversion.project.{ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
-  ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind}
+import it.evadid.vm.conversion.project.{
+  ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
+  ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind
+}
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineDiagnostic, PipelineLayer, PipelineMessage, PipelineResult, PipelineStepInfo, StepResult, SyncPipeline}
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
-  ProgrammingStateSnapStructured}
+import it.evadid.workbook.interactions.programming.state.{
+  ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
+  ProgrammingStateSnapStructured
+}
 import scala.collection.immutable.VectorMap
 import scala.util.Try
 import it.evadid.vm.code.defining.BeDependency
@@ -45,6 +49,7 @@ private[conversion] object ProjectLayout {
       val written = parts(format, humanLanguage).andThen(Pipeline.syncFromFunction(layoutInfo)(layout(format)))
       new SyncPipeline[ProgrammingState, RawProgram] {
         override val steps: Vector[PipelineStepInfo] = source.steps ++ written.steps
+
         override def apply(program: ProgrammingState): PipelineResult[RawProgram] = Pipeline.continue(source(program)) {
           case Left(raw) => PipelineResult.of(layoutInfo, singleFile(raw))
           case Right(tree) => written(tree)
@@ -80,6 +85,7 @@ private[conversion] object ProjectLayout {
     case ProgrammingProjectFormat.SingleFile(module) =>
       def single(text: String) =
         RawProgram.of(TextBasedProgramModule(ModuleId.forKind(module.kind), module, text), dependencies = program.availableDependencies)
+
       val ownText = program match {
         case state: ProgrammingStateTextBased => state.singleModules match {
           case Vector(only) if only.module.format.kind == module.kind => Some(only.text)
@@ -99,8 +105,10 @@ private[conversion] object ProjectLayout {
   private def parts(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage): SyncPipeline[ProgrammingStateBeExpression, Written] =
     Pipeline.syncFromFunction(writeInfo) { program =>
       val kinds = this.kinds(format)
+
       def written(writer: LanguageWriter) =
         writer.written(humanLanguage, unusedCodeApart = format.isInstanceOf[ProgrammingProjectFormat.Archive])(program)
+
       kinds.find(LanguageWriter.forKind(_).isEmpty) match {
         case Some(kind) => StepResult.Failed(unwritable(kind))
         case None =>
@@ -148,8 +156,8 @@ private[conversion] object ProjectLayout {
     else {
       val lostDependencies = if keepsDependencies(module.format.kind) then Set.empty else raw.dependencies
       val warnings = Option.when(lostDependencies.nonEmpty)(PipelineDiagnostic(PipelineMessage(
-          s"Plain source cannot keep the program's libraries: ${names(lostDependencies)}.",
-          s"Reiner Quelltext kann die Bibliotheken des Programms nicht halten: ${names(lostDependencies)}."))).toVector
+        s"Plain source cannot keep the program's libraries: ${names(lostDependencies)}.",
+        s"Reiner Quelltext kann die Bibliotheken des Programms nicht halten: ${names(lostDependencies)}."))).toVector
       StepResult.Succeeded(RawProgram.of(module), warnings)
     }
   }
@@ -216,7 +224,9 @@ private[conversion] object ProjectLayout {
   private def blueJ(program: ProgrammingState): StepResult[RawProgram] = {
     val structured = inClasses(program.toJavaState)
     val own = classes(structured)
+
     def noClass = failed("The program has no Java class to export.", "Das Programm hat keine Java-Klasse zum Exportieren.")
+
     if own.isEmpty then noClass
     else {
       val turtleCalls = own.flatMap((_, text) => turtleCall.findAllMatchIn(text).map(_.group(1))).toSet
@@ -227,7 +237,7 @@ private[conversion] object ProjectLayout {
         KnownDependencies.javaClass(dependency).zip(source).map((name, text) => (dependency, name, text.trim + "\n"))
       }
       RawProgram.fromModules((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-        TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet)
+          TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet)
         .fold[StepResult[RawProgram]](noClass)(StepResult.Succeeded(_))
     }
   }
@@ -235,9 +245,9 @@ private[conversion] object ProjectLayout {
   /** `state`, or, when it holds loose code (statements of `main` outside a class), the program written as classes. */
   private def inClasses(state: ProgrammingStateTextBased): ProgrammingStateTextBased = state.parsed match {
     case ParsedProgram.Java(read) if read.program.classDefinitions.flatMap(_.statements).exists {
-        case _: JavaClassDef[?] | _: JavaImport[?] | _: JavaPackage[?] | _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaUnparsable[?] => false
-        case _ => true
-      } => ProgrammingStateTextBased.of(state.toBeExpression, Java)
+      case _: JavaClassDef[?] | _: JavaImport[?] | _: JavaPackage[?] | _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaUnparsable[?] => false
+      case _ => true
+    } => ProgrammingStateTextBased.of(state.toBeExpression, Java)
     case _ => state
   }
 

@@ -18,7 +18,9 @@ object SvgPathBuilderCommand {
 
   trait AbsoluteCommand[T: Fractional] extends SvgPathBuilderCommand[T] {
     def positionAfterCommand: Point[T]
+
     def controlPointsAbsolute: List[Point[T]] = List()
+
     def toAbsoluteCommand(startPosition: Point[T]): AbsoluteCommand[T] = this
   }
 
@@ -183,13 +185,13 @@ object SvgPathBuilderCommand {
 
   // Arc
   case class ArcAbs[T: Fractional](
-                                   rx: T,
-                                   ry: T,
-                                   xAxisRotationDeg: T,
-                                   largeArc: Boolean,
-                                   sweep: Boolean,
-                                   end: Point[T]
-                                 ) extends AbsoluteCommand[T] {
+      rx: T,
+      ry: T,
+      xAxisRotationDeg: T,
+      largeArc: Boolean,
+      sweep: Boolean,
+      end: Point[T]
+  ) extends AbsoluteCommand[T] {
     def getPathDString(): String = {
       val N = summon[Fractional[T]]
       s" A ${num(N.toDouble(rx))},${num(N.toDouble(ry))} ${num(N.toDouble(xAxisRotationDeg))} ${flag(largeArc)},${flag(sweep)} ${pt(end)}"
@@ -202,8 +204,8 @@ object SvgPathBuilderCommand {
   }
 
   case class ArcRel[T: Fractional](
-                                    rx: T, ry: T, xAxisRotationDeg: T, largeArc: Boolean, sweep: Boolean, d: Dimension[T]
-                                  ) extends RelativeCommand[T] {
+      rx: T, ry: T, xAxisRotationDeg: T, largeArc: Boolean, sweep: Boolean, d: Dimension[T]
+  ) extends RelativeCommand[T] {
     def getPathDString(): String = {
       val N = summon[Fractional[T]]
       import N.*

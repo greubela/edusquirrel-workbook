@@ -14,6 +14,7 @@ import it.evadid.vm.naming.BeEntityName
   */
 object SnapStaticMembers {
   private def spelled(name: BeEntityName): String = name.spelling(English)
+
   private def qualified(owner: BeEntityName, member: BeEntityName): BeEntityName =
     BeEntityName.fromCodeString(s"${spelled(owner)}.${spelled(member)}")
 

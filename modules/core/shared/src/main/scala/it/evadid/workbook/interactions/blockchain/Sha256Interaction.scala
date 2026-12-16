@@ -8,6 +8,7 @@ import upickle.default.*
 
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import upickle.implicits.key
+
 sealed trait Sha256Task derives ReadWriter
 
 @key("CompareSha256")
@@ -24,7 +25,7 @@ case class Sha256Answer(first: String = "", second: String = "") derives ReadWri
 }
 
 case class Sha256Interaction(elementId: String, title: LanguageMapContentId,
-                             task: Sha256Task = CompareSha256(), initial: Sha256Answer = Sha256Answer())
+    task: Sha256Task = CompareSha256(), initial: Sha256Answer = Sha256Answer())
   extends WorkbookInteractionElement[Sha256InteractionFormat.type] {
 
   override lazy val childrenOfThisElement = Nil
@@ -44,7 +45,7 @@ case class Sha256Interaction(elementId: String, title: LanguageMapContentId,
   }
 }
 
-object Sha256Interaction  {
+object Sha256Interaction {
 
   val maxTextLength = 4096
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[Sha256Interaction] {

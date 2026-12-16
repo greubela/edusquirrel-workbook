@@ -19,6 +19,7 @@ import scala.scalajs.js
 class WorkbookJumpRailSpec extends UiDomSuite {
   private def section(id: String, tasks: String*) =
     WorkbookSection(id, WorkbookSectionMetadata(LanguageMapContentId(s"ui/$id")), tasks.map(TextInteraction(_)))
+
   private val first = section("jump-first", "jump-a", "jump-b")
   private val second = section("jump-second", "jump-c", "jump-d")
   private val workbook = Workbook("ui/jump-rail", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
@@ -28,6 +29,7 @@ class WorkbookJumpRailSpec extends UiDomSuite {
   test("the previous and the next task follow reading order across sections, from a task or from before one") {
     def ids(place: Place) =
       Direction.values.toSeq.map(direction => WorkbookJumpRail.neighbour(tasks, place, direction).map(_.element.elementId))
+
     assertEquals(ids(Place(1, onTask = true)), Seq(Some("jump-a"), Some("jump-c")))
     assertEquals(ids(Place(2, onTask = false)), Seq(Some("jump-b"), Some("jump-c")))
     assertEquals(ids(Place(0, onTask = true)), Seq(None, Some("jump-b")))
@@ -38,11 +40,14 @@ class WorkbookJumpRailSpec extends UiDomSuite {
   test("Alt+↑ goes to the previous task, here in the section before, unless the keys belong to a field or an editor") {
     val control = pageInfo.workbookNavigationControl
     control.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(Some(second)), Map.empty)))
+
     def active = pageInfo.signals.activeSection.now().map(_.elementId)
+
     def press(target: dom.EventTarget): Unit = target.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.KeyboardEvent)("keydown",
       js.Dynamic.literal(key = Direction.Previous.key, altKey = true, bubbles = true)).asInstanceOf[dom.Event])
+
     mountedAsync(div(WorkbookJumpRail(pageInfo, workbook).getDomElement(), input(), textArea(),
-        div(contentEditable := true, span()), canvasTag())) { root =>
+      div(contentEditable := true, span()), canvasTag())) { root =>
       Seq("input", "textarea", "[contenteditable] span", "canvas").foreach { selector =>
         press(one(root, selector))
         assertEquals(active, Some(second.elementId), selector)

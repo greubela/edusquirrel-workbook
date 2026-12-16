@@ -39,5 +39,5 @@ object DefaultMetaConfig extends SpriteMapMetaConfig {
 
   // override def directionSpriteName(dir: Direction): String = "arrow_" + dir.name
 
- // override def personSpriteNames(): List[String] = List("person_male", "person_female", "person_robot")
+  // override def personSpriteNames(): List[String] = List("person_male", "person_female", "person_robot")
 }

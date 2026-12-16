@@ -24,6 +24,7 @@ import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule}
   */
 final class EvaConversionController(answer: Var[ProgrammingState], forced: Signal[ProgrammingState],
     languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+
   import EvaConversionController.*
 
   private val request = Var(Option.empty[Request])
@@ -141,7 +142,7 @@ object EvaConversionController {
       */
     def code(change: ConversionChange): Option[String] =
       change.location.flatMap(at => at.module.fold(onlyModule)(analysedModule)
-        .filter(found => at.span.end <= found.text.length).map(found => at.span.text(found.text)))
+          .filter(found => at.span.end <= found.text.length).map(found => at.span.text(found.text)))
         .flatMap(_.linesIterator.map(_.trim).find(_.nonEmpty))
         .map(first => if first.length <= quotedLength then first else first.take(quotedLength - 1) + "…")
 

@@ -22,18 +22,23 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
 
   def apply(source: String, tree: JavaAstElement[Parsed]): ProgramDeclarations = {
     val lines = SourceLines(source)
+
     def parameter(value: JavaVariableDeclaration[Parsed]): ParameterDeclaration = ParameterDeclaration(value.name,
       Some(value.javaType.spelling + "[]" * value.bracketsAfterName + (if value.varargs then "..." else "")),
       Some(read(JavaType.arrayOf(value.javaType, value.bracketsAfterName + (if value.varargs then 1 else 0)))), value.span.text(source))
+
     def members(owner: JavaClassDef[Parsed], statement: JavaStatement[Parsed]): Vector[MemberDeclaration] =
       membersOf(Some(owner.name), owner.kind == JavaTypeKind.Interface, statement)
+
     def membersOf(ownerName: Option[String], isInterface: Boolean, statement: JavaStatement[Parsed]): Vector[MemberDeclaration] = {
       val span = statement.span
       val code = span.text(source)
+
       def field(value: JavaVariableDeclaration[Parsed]) = AttributeDeclaration(value.name, ownerName,
         flags(if isInterface then (value.modifiers ++ Vector(JavaModifier.Public, JavaModifier.Static, JavaModifier.Final)).distinct else value.modifiers),
         Some(value.javaType.spelling + "[]" * value.bracketsAfterName), Some(read(JavaType.arrayOf(value.javaType, value.bracketsAfterName))),
         value.value.map(_.span.text(source)), span, code)
+
       statement match {
         case method: JavaMethodDef[Parsed] => Vector(FunctionDeclaration(method.name, ownerName,
           flags(if isInterface then (method.modifiers ++ Vector(JavaModifier.Public) ++ Option.when(method.body.isEmpty)(JavaModifier.Abstract)).distinct else method.modifiers),
@@ -46,6 +51,7 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
         case _ => Vector(OtherMemberDeclaration(ownerName, span, code))
       }
     }
+
     def classesIn(nodes: Seq[JavaAstElement[Parsed]], outer: Option[String]): Vector[ClassDeclaration] = nodes.toVector.flatMap {
       case owner: JavaClassDef[Parsed] if owner.kind == JavaTypeKind.Class || owner.kind == JavaTypeKind.Interface =>
         ClassDeclaration(owner.name, owner.span, lines.span(owner.body.span.start + 1, owner.body.span.end - 1), outer,
@@ -55,6 +61,7 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
           classesIn(owner.members, Some(owner.name))
       case _ => Vector.empty
     }
+
     val nodes = tree match {
       case unit: JavaCompilationUnit[Parsed] => unit.statements
       case node => Vector(node)
@@ -66,8 +73,8 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
     }
     ProgramDeclarations(classesIn(nodes, None), loose.collect { case function: FunctionDeclaration => function },
       loose.collect { case attribute: AttributeDeclaration if attribute.modifiers.isStatic => attribute }, preamble = nodes.collect {
-      case declaration: JavaPackage[Parsed] => declaration.span
-      case declaration: JavaImport[Parsed] => declaration.span
-    })
+        case declaration: JavaPackage[Parsed] => declaration.span
+        case declaration: JavaImport[Parsed] => declaration.span
+      })
   }
 }

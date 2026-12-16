@@ -33,7 +33,9 @@ class MultiHashMapSet[K, V] {
     this
   }
 
-  def apply(k: K): mutable.HashSet[V] = this.synchronized { bucket(k) }
+  def apply(k: K): mutable.HashSet[V] = this.synchronized {
+    bucket(k)
+  }
 
   def getOrElse(k: K, v: mutable.HashSet[V]): mutable.HashSet[V] = {
     get(k).getOrElse(v)
@@ -76,11 +78,12 @@ class MultiHashMapSet[K, V] {
   def print(): Unit = {
     keys().foreach(key => {
       println("key \"" + key + "\":")
-      this(key).foreach(value => {
+      this (key).foreach(value => {
         println("    " + value)
       })
     })
   }
+
   override def hashCode(): Int = map.hashCode()
 
   override def equals(obj: Any): Boolean = obj match {

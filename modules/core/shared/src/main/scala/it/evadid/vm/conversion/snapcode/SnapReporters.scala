@@ -42,6 +42,7 @@ private[snapcode] object SnapRendering {
       slotTypes: List[String],
       blockType: BlockType,
       category: BlockCategory,
+
       /** Python parameter name → slot name of this definition. */
       parameterSlots: Map[String, String]
   ) {
@@ -60,8 +61,8 @@ private[snapcode] object SnapRendering {
     def definition(body: Vector[SnapScalaModel.Node], comment: Option[SnapScalaModel.SnapElement] = None): SnapScalaModel.SnapElement =
       SnapNodes.element("block-definition", "s" -> spec, "type" -> blockType.xml, "category" -> category.xml)(
         (comment.toVector ++ Vector(SnapNodes.element("header")(), SnapNodes.element("code")(), SnapNodes.element("translations")(),
-          SnapNodes.element("inputs")(slotTypes.map(slotType => SnapNodes.element("input", "type" -> slotType)())*)) ++
-          Option.when(body.nonEmpty)(SnapNodes.element("script")(body*)))*)
+          SnapNodes.element("inputs")(slotTypes.map(slotType => SnapNodes.element("input", "type" -> slotType)()) *)) ++
+          Option.when(body.nonEmpty)(SnapNodes.element("script")(body *))) *)
   }
 
   /** The planned definitions of one project, in emission order. */
@@ -118,15 +119,16 @@ private[snapcode] object SnapRendering {
   }
 
   /**
-   * Rendering state: which definitions will exist, and — while rendering a definition
-   * body — how that definition names its slots.
-   */
+    * Rendering state: which definitions will exist, and — while rendering a definition
+    * body — how that definition names its slots.
+    */
   final case class RenderContext(
       plans: CustomBlockPlans,
       parameterSlots: Map[String, String] = Map.empty,
       spelling: SnapSpelling = SnapSpelling.universal,
       humanLanguage: AppLanguage.HumanLanguage =
-        AppLanguage.English,
+      AppLanguage.English,
+
       /** The declarations without a value written as `script variables` where they stand
         * ([[it.evadid.vm.conversion.snapexpression.SnapExpressionSupport.declaredInPlace]]).
         */
@@ -140,20 +142,25 @@ private[snapcode] object SnapRendering {
 
   type Nodes = Vector[Node]
 
-  def block(selector: String)(inputs: Node*): SnapElement = element("block", "s" -> selector)(inputs*)
-  def literal(value: String): SnapElement = element("l")(text(value)*)
-  def option(value: String): SnapElement = element("l")(element("option")(text(value)*))
-  def script(body: Nodes): SnapElement = element("script")(body*)
-  def list(items: Nodes): SnapElement = element("list")(items*)
+  def block(selector: String)(inputs: Node*): SnapElement = element("block", "s" -> selector)(inputs *)
+
+  def literal(value: String): SnapElement = element("l")(text(value) *)
+
+  def option(value: String): SnapElement = element("l")(element("option")(text(value) *))
+
+  def script(body: Nodes): SnapElement = element("script")(body *)
+
+  def list(items: Nodes): SnapElement = element("list")(items *)
 
   /** Snap's comment on a block or block definition, at Snap's default width. */
-  def comment(lines: Vector[String]): SnapElement = element("comment", "w" -> "90", "collapsed" -> "false")(text(lines.mkString("\n"))*)
+  def comment(lines: Vector[String]): SnapElement = element("comment", "w" -> "90", "collapsed" -> "false")(text(lines.mkString("\n")) *)
 }
 
 /** Snap's reporters and command calls: calls of functions, custom blocks and intrinsics (text, lists, math), operators,
   * conditions and variables, with the input kinds Snap's slots expect. Scripts and their statements are [[BeToSnap]]'s.
   */
 private[snapcode] object SnapReporters {
+
   import SnapRendering.*
 
   def renderCall(call: BeFunctionCall)(using context: RenderContext): SnapElement = {
@@ -174,7 +181,7 @@ private[snapcode] object SnapReporters {
     val plan = context.plans.get(SnapExpressionSupport.pythonName(call), call.funcDef.inputs.size)
     if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleFunctionality.isTurtleMethod(call.funcDef) || plan.isEmpty) then
       block(selector)(arguments.zipWithIndex.map((argument, index) =>
-        renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String))))*)
+        renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String)))) *)
     else
       val pythonName = SnapExpressionSupport.pythonName(call)
       val arity = plan.map(_.slotNames.size).getOrElse(arguments.size)
@@ -186,12 +193,14 @@ private[snapcode] object SnapReporters {
         .getOrElse(SnapCustomBlockRules.blockSpecOfNewDefinition(
           SnapTurtleCatalog.customBlockSemanticSpec(pythonName, arguments.indices.toList.map(index => s"arg$index"))
         ))
-      element("custom-block", "s" -> spec)(renderInputs(aligned, kinds)*)
+      element("custom-block", "s" -> spec)(renderInputs(aligned, kinds) *)
   }
 
   private def renderText(call: BeFunctionCall)(using RenderContext): SnapElement = {
     val receiver = renderArgument(call.arguments.head)
+
     def attribute(name: String) = block("reportTextAttribute")(option(name), receiver)
+
     call.funcDef.intrinsic.get match {
       case BeIntrinsic.TextLength => attribute("length")
       case BeIntrinsic.TextUpper => attribute("upper case")
@@ -205,7 +214,9 @@ private[snapcode] object SnapReporters {
   /** Snap's list blocks. Snap counts positions from 1, so an index `i` shows as `i + 1` (and `n - 1` as `n`). */
   private def renderList(call: BeFunctionCall)(using RenderContext): SnapElement = {
     def items = renderArgument(call.target.receiver.get)
+
     def position(index: BeExpression) = renderArgument(SnapControlFlow.listPosition(index), SnapInputKind.Numeric)
+
     (call.funcDef.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.ListOf, values) => block("reportNewList")(list(values.map(renderArgument(_)).toVector))
       case (BeIntrinsic.ListFilled, Seq(length, value)) =>
@@ -234,7 +245,7 @@ private[snapcode] object SnapReporters {
     argument match {
       // A truth value outside a boolean slot is Snap's true/false reporter, not the text "True".
       case BeUseValue(BeDataValueLiteral("True" | "False"), _) if kind != SnapInputKind.Bool => renderCondition(argument)
-      case text @ BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) && kind == SnapInputKind.String => renderTextLiteral(value)
+      case text@BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) && kind == SnapInputKind.String => renderTextLiteral(value)
       case BeUseValue(BeDataValueLiteral(value), _) => SnapInputCodec.literal(kind, value)
       case BeUseValue(BeUseValueReference(variable), _) => renderVariableReporter(variable)
       case sequence: BeSequence => script(BeToSnap.renderScriptBody(sequence))
@@ -272,12 +283,12 @@ private[snapcode] object SnapReporters {
       block("reportVariadicProduct")(list(Vector(monadic("sign", value), monadic("floor", monadic("abs", value)))))
     }
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) then SnapIntrinsicBlocks.call(BeIntrinsic.Pi, Nil)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.RoundHalfUp) then block("reportRound")(call.arguments.map(renderConditionValue)*)
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.RandomInteger) then block("reportRandom")(call.arguments.map(renderConditionValue)*)
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.RoundHalfUp) then block("reportRound")(call.arguments.map(renderConditionValue) *)
+    else if call.funcDef.intrinsic.contains(BeIntrinsic.RandomInteger) then block("reportRandom")(call.arguments.map(renderConditionValue) *)
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Absolute) then monadic("abs", renderConditionValue(call.arguments.head))
     else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
       block("reportRandom")(literal("0"), literal(SnapControlFlow.RandomUpperBound.toString))
-    else block("reportMonadic")((option("sqrt") +: call.arguments.map(renderConditionValue))*)
+    else block("reportMonadic")((option("sqrt") +: call.arguments.map(renderConditionValue)) *)
 
   /** Snap's `join`, which converts its items to text; `str(value)` items are their value, and a join's items are this
     * join's.
@@ -314,12 +325,15 @@ private[snapcode] object SnapReporters {
         number(call.arguments.head).map(-_)
       case _ => None
     }
+
     for left <- args.headOption.flatMap(number); right <- args.lift(1).flatMap(number) do {
       val rest = left % right
       val signed = symbol == "fmod"
       val expected = if signed then rest else if rest == 0 then math.copySign(0.0, right)
-        else if (rest < 0) == (right < 0) then rest else rest + right
+      else if (rest < 0) == (right < 0) then rest else rest + right
+
       def snapModulo(a: Double, b: Double) = ((a % b) + b) % b
+
       val actual = if signed then math.signum(left) * snapModulo(left.abs, right.abs) else snapModulo(left, right)
       if right == 0 || java.lang.Double.compare(expected, actual) != 0 then
         throw ProgrammingConversionException.unsupported(s"Snap cannot represent the remainder of $left and $right exactly.")
@@ -334,11 +348,13 @@ private[snapcode] object SnapReporters {
       case "+" if SnapControlFlow.isTextJoin(call) => renderJoin(args)
       case "-" if args.size == 1 => monadic("neg", renderConditionValue(args.head))
       // Floor division is the floor of the quotient, which SnapBlockLowering reads back as `//`.
-      case "//" => monadic("floor", block("reportQuotient")(args.map(renderConditionValue)*))
+      case "//" => monadic("floor", block("reportQuotient")(args.map(renderConditionValue) *))
       case "not" => block("reportNot")(args.headOption.map(renderCondition).getOrElse(block("reportTrue")()))
       case "fmod" =>
         val List(left, right) = args: @unchecked
+
         def absolute(arg: BeExpression) = monadic("abs", renderConditionValue(arg))
+
         block("reportVariadicProduct")(list(Vector(monadic("sign", renderConditionValue(left)),
           block("reportModulus")(absolute(left), absolute(right)))))
       case sym if SnapControlFlow.OperatorToSnapReporter.contains(sym) =>
@@ -346,15 +362,15 @@ private[snapcode] object SnapReporters {
         val items = args.map(renderConditionValue).toVector
         reporter.kind match
           case SnapControlFlow.SnapReporterKind.Variadic => block(reporter.selector)(list(items))
-          case SnapControlFlow.SnapReporterKind.Unary => block(reporter.selector)(args.headOption.map(renderCondition).toSeq*)
-          case SnapControlFlow.SnapReporterKind.Binary | SnapControlFlow.SnapReporterKind.Literal => block(reporter.selector)(items*)
-      case _ => block(SnapExpressionSupport.snapSelectorOf(call))(args.map(renderArgument(_))*)
+          case SnapControlFlow.SnapReporterKind.Unary => block(reporter.selector)(args.headOption.map(renderCondition).toSeq *)
+          case SnapControlFlow.SnapReporterKind.Binary | SnapControlFlow.SnapReporterKind.Literal => block(reporter.selector)(items *)
+      case _ => block(SnapExpressionSupport.snapSelectorOf(call))(args.map(renderArgument(_)) *)
     }
   }
 
   private def renderConditionValue(expression: BeExpression)(using RenderContext): SnapElement = expression match {
     case BeUseValue(BeDataValueLiteral("True" | "False"), _) => renderCondition(expression)
-    case text @ BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) => renderTextLiteral(value)
+    case text@BeUseValue(BeDataValueLiteral(value), _) if SnapControlFlow.isText(text) => renderTextLiteral(value)
     case BeUseValue(BeDataValueLiteral(value), _) => literal(StringLiteral.content(value))
     case BeUseValue(BeUseValueReference(variable), _) => renderVariableReporter(variable)
     case call: BeFunctionCall => renderCall(call)
@@ -376,7 +392,7 @@ private[snapcode] object SnapReporters {
 
   /** Whether `value` is written as a literal in its slot: a literal, but no text that is written as a join ([[renderTextLiteral]]). */
   def isSlotLiteral(value: BeExpression): Boolean = value match {
-    case text @ BeUseValue(BeDataValueLiteral(raw), _) => !(SnapControlFlow.isText(text) && joinsText(StringLiteral.content(raw)))
+    case text@BeUseValue(BeDataValueLiteral(raw), _) => !(SnapControlFlow.isText(text) && joinsText(StringLiteral.content(raw)))
     case _ => false
   }
 

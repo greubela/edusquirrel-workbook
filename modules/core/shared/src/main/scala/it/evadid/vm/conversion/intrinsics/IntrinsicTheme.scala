@@ -61,6 +61,7 @@ private[intrinsics] object IntrinsicTheme {
       Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), BeExpression.pass,
       BeDefineFunction.functionInfo(BeEntityName.fromLiteral(name)), Some(intrinsic))
   }
+
   def binary(operator: NeutralOperator): Seq[NeutralExpression] => Option[NeutralExpression] = {
     case Seq(left, right) => Some(E.Binary(operator, left, right))
     case _ => None

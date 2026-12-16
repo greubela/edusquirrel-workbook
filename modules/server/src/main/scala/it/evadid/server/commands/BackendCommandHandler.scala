@@ -22,6 +22,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 /** Routes execution commands to their handlers under each handler's [[CommandAccess]] rule. */
 final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens, val schemas: SchemaValidation) {
+
   import BackendCommandHandler.*
   import CommandAccess.*
 
@@ -66,6 +67,7 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
     */
   private def feedback(request: LLMCommands.FeedbackLlmRequest, context: RequestContext, logger: Logger): Future[String] = {
     given ExecutionContext = ExecutionContext.global
+
     context.logRow.flatMap { row =>
       llm.handleFeedbackLlmRequest(request).map { completion =>
         row.foreach(commandLog.recordTokens(_, completion.usage, logger))
@@ -76,7 +78,7 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
 
   /** Fails, rather than throws, for an unnamed command or one that needs an account the request does not have. */
   def handleExecution(commandReceived: Instant, executionCommand: ExecutionCommand, verifiedToken: Option[SignedToken],
-                      remoteAddress: InetAddress, logger: Logger): Future[ExecutionClientResponse] = Future.delegate {
+      remoteAddress: InetAddress, logger: Logger): Future[ExecutionClientResponse] = Future.delegate {
     require(executionCommand.name.trim.nonEmpty, "ExecutionCommand.name must not be empty")
     logReceivedCommand(executionCommand, logger)
     val arrival = RequestContext(commandReceived, remoteAddress, verifiedToken.map(_.info.user))

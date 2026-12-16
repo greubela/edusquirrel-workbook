@@ -26,7 +26,7 @@ object AsyncValue {
     case Right(value) => apply(value)
   }
 
-  def apply[S](option: Option[S]): AsyncValue[Nothing, S] = option.match{
+  def apply[S](option: Option[S]): AsyncValue[Nothing, S] = option.match {
     case Some(value) => apply(value)
     case None => apply(Exception("AsyncValue::apply created with empty option"))
   }

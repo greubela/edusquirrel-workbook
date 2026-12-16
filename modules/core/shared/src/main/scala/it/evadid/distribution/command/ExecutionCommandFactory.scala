@@ -31,12 +31,12 @@ object ExecutionCommandFactory {
   * `privacyFilter` copy. Text logs always use `privacyFilter`.
   */
 case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
-                                                                  name: String,
-                                                                  private val privacyFilter: Option[ujson.Value => ujson.Value] = None,
-                                                                  private val commandLogFilter: Option[ujson.Value => ujson.Value] = None,
-                                                                  storeLogIntoTable: Option[CommandLog] = Some(CommandLog.CommandAudit),
-                                                                  requiresLogin: Boolean = false
-                                                                ) {
+    name: String,
+    private val privacyFilter: Option[ujson.Value => ujson.Value] = None,
+    private val commandLogFilter: Option[ujson.Value => ujson.Value] = None,
+    storeLogIntoTable: Option[CommandLog] = Some(CommandLog.CommandAudit),
+    requiresLogin: Boolean = false
+) {
 
   given ec: ExecutionContext = ExecutionContext.global
 

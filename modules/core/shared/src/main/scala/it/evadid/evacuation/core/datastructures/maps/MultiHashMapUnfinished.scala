@@ -15,7 +15,7 @@ class MultiHashMapUnfinished[K, V, C <: mutable.Growable[V]] {
   def addAll(otherMap: MultiHashMapSet[K, V]): Unit = {
     otherMap.keys().foreach(key => {
       otherMap(key).foreach(value => {
-        this.addElement( (key, value) )
+        this.addElement((key, value))
       })
     })
   }
@@ -38,7 +38,7 @@ class MultiHashMapUnfinished[K, V, C <: mutable.Growable[V]] {
     this
   }
 
-  def iterator: Iterator[(K,C)] = this.synchronized {
+  def iterator: Iterator[(K, C)] = this.synchronized {
     map.iterator
   }
 
@@ -48,7 +48,7 @@ class MultiHashMapUnfinished[K, V, C <: mutable.Growable[V]] {
   }
 
   def addElement(kv: (K, V)): MultiHashMapUnfinished.this.type = this.synchronized {
-    var col : C = ensureKey(kv._1).get(kv._1).get
+    var col: C = ensureKey(kv._1).get(kv._1).get
     col += kv._2
     this
   }

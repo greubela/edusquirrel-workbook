@@ -68,7 +68,9 @@ class UnknownDependencySpec extends FunSuite {
 
   test("qualified paths become a static root class, attribute classes and their methods") {
     val unknown = dependency(program).getOrElse(fail("unknown calls expected"))
+
     def names(classes: List[BeDefineClass]) = classes.map(_.name.spelling())
+
     assertEquals(names(unknown.rootClasses), List("System", "Helper", "Config"))
     assertEquals(names(unknown.memberClasses), List("SystemOut2", "ConfigScreen", "ConfigScreenTitle"))
     val system = unknown.rootClasses.head

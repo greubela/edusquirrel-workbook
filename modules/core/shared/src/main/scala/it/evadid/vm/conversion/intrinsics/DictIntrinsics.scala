@@ -26,8 +26,8 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
     * (a dictionary's keys).
     */
   private def listOf(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = arguments match {
-    case Seq(view @ E.Call(path, Seq())) if path.size > 1 && views(path.last) => Some(view)
-    case Seq(view @ E.MethodCall(_, name, Seq())) if views(name) => Some(view)
+    case Seq(view@E.Call(path, Seq())) if path.size > 1 && views(path.last) => Some(view)
+    case Seq(view@E.MethodCall(_, name, Seq())) if views(name) => Some(view)
     case Seq(collection) => Some(E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil))
     case _ => None
   }

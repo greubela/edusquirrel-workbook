@@ -22,6 +22,7 @@ import scala.scalajs.js
   * warning sign appear. Every sign has the flag's box.
   */
 private[evadid] final class CodeMirrorLineMarkers {
+
   import CodeMirrorApi.*
   import CodeMirrorLineMarkers.Marker
 
@@ -37,8 +38,8 @@ private[evadid] final class CodeMirrorLineMarkers {
           val all = current.value.asInstanceOf[js.Array[js.Dynamic]].toSeq
           js.Dictionary(all.groupBy(_.line.asInstanceOf[Double].toInt.toString).toSeq.map { (line, values) =>
             line -> js.Array(values.foldLeft(Vector.empty[js.Dynamic])((kept, value) =>
-              if keep(js.Array(kept*), value) then kept :+ value else kept)*)
-          }*)
+              if keep(js.Array(kept *), value) then kept :+ value else kept) *)
+          } *)
         }): js.Function2[js.Dictionary[js.Array[js.Dynamic]], Transaction, js.Dictionary[js.Array[js.Dynamic]]]
     ))
 
@@ -49,7 +50,9 @@ private[evadid] final class CodeMirrorLineMarkers {
     `class` = "cm-edusquirrel-line-markers",
     lineMarker = ((view: View, line: js.Dynamic) => {
       val number = view.state.doc.lineAt(line.from.asInstanceOf[Int]).number.toString
+
       def text(value: js.Dynamic, name: String) = value.selectDynamic(name).asInstanceOf[js.UndefOr[String]].getOrElse("")
+
       val flag = view.state.field(flags).get(number).flatMap(_.headOption)
       val (information, warningNotes) = view.state.field(notes).get(number).toSeq.flatMap(_.toSeq).filter(text(_, "message").nonEmpty)
         .partition(text(_, "severity") == "info")
@@ -64,11 +67,12 @@ private[evadid] final class CodeMirrorLineMarkers {
     }): js.Function2[View, js.Dynamic, GutterMarker],
     lineMarkerChange = ((event: ViewUpdate) =>
       event.transactions.exists(_.effects.exists(effect => effect.is(flagsEffect) || effect.is(notesEffect)))
-    ): js.Function1[ViewUpdate, Boolean]
+      ): js.Function1[ViewUpdate, Boolean]
   ))).asInstanceOf[Extension]
 }
 
 private object CodeMirrorLineMarkers {
+
   import CodeMirrorApi.*
 
   /** Defined statically: a JS class nested in a class captures its instance, which the Scala.js optimizer rejects
@@ -85,6 +89,7 @@ private object CodeMirrorLineMarkers {
         "informationIcon" -> informationIcon)
         .forall((name, value) => (that.selectDynamic(name): Any) == value)
     }
+
     override def toDOM(view: View): dom.Element = {
       val markers = dom.document.createElement("span")
       markers.setAttribute("class", "cm-edusquirrel-line-marker")
@@ -93,6 +98,7 @@ private object CodeMirrorLineMarkers {
       if information.nonEmpty then markers.appendChild(sign("cm-edusquirrel-line-info", information, informationIcon))
       markers
     }
+
     /** A sign of class `classes` in the flag's box, showing the single-colour icon at `iconUrl` (as UiIcon renders one: a
       * mask in the sign's text colour), whose tooltip and accessible name are `text`.
       */
@@ -109,6 +115,7 @@ private object CodeMirrorLineMarkers {
       element.appendChild(icon)
       element
     }
+
     private def flag(): dom.Element = {
       val button = dom.document.createElement("button")
       button.setAttribute("type", "button")

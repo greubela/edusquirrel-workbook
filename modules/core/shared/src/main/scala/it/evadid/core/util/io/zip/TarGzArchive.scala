@@ -31,13 +31,19 @@ object TarGzArchive {
   private def member(bytes: Array[Byte], limits: ZipArchive.Limits): (Array[Byte], Int, Int) = {
     check(bytes.length <= limits.maxArchiveBytes, s"The archive exceeds ${limits.maxArchiveBytes / (1024 * 1024)} MiB.")
     check(isGzip(bytes) && bytes.length >= 18 && bytes(2) == 8, "Not a gzip (DEFLATE) stream.")
-    def u16(at: Int): Int = { check(at + 2 <= bytes.length, "Truncated gzip stream."); (bytes(at) & 255) | ((bytes(at + 1) & 255) << 8) }
+
+    def u16(at: Int): Int = {
+      check(at + 2 <= bytes.length, "Truncated gzip stream."); (bytes(at) & 255) | ((bytes(at + 1) & 255) << 8)
+    }
+
     def u32(at: Int): Long = u16(at).toLong | (u16(at + 2).toLong << 16)
+
     def afterZero(at: Int): Int = {
       val end = bytes.indexOf(0.toByte, at)
       check(end >= 0, "Truncated gzip header.")
       end + 1
     }
+
     val flags = bytes(3) & 255
     val extra = if (flags & 4) != 0 then 12 + u16(10) else 10
     val name = if (flags & 8) != 0 then afterZero(extra) else extra
@@ -92,6 +98,7 @@ object TarGzArchive {
           case _ => read(next, None, total, found)
         }
       }
+
     read(0, None, 0L, Vector.empty)
   }
 }

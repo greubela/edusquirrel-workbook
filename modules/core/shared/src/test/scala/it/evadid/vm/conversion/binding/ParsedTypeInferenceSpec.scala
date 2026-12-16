@@ -11,6 +11,7 @@ import munit.FunSuite
 class ParsedTypeInferenceSpec extends FunSuite {
   private def java(python: String): String = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Java).toOption
     .getOrElse(fail(s"No Java for:\n$python")).toString.linesIterator.takeWhile(!_.startsWith("class Turtle")).mkString("\n")
+
   private def signatures(python: String): List[String] = java(python).linesIterator.map(_.trim).filter(line =>
     line.startsWith("static") && line.contains("(") && !line.contains("main(")).toList
 

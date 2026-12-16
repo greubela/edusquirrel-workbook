@@ -23,7 +23,7 @@ case object EvacuationConstructFloorRenderer extends LineBasedRenderingFactory[E
           .replace("{people}", plan.people.size.toString).replace("{exits}", plan.exitCount.toString)),
       span(text <-- LabelSelection(state.signal.map(e.requirements.isSatisfiedBy),
         Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), key => fullInfo.signals.textSignal(LanguageMapContentId(key)))(passed =>
-          Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))
+        Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))
     AtomarLineRendering.editorCardLine(fullInfo, e, LanguageMapContentId("digitalWorkbooks/evacuationTitle"), preview,
       () => ScenarioEditor(fullInfo, state, e.initial, e.isDisabledState.toAirstreamVar.signal, e.requirements))
   }

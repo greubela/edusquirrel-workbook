@@ -94,7 +94,9 @@ object StateHelper {
     * while it has observers. Nothing outlives the elements that use the Var, so mounts need no explicit release.
     */
   def fromStateToAirstreamVar[T](state: State[T]): Var[T] =
-    new LazyDerivedVar[Unit, T](Var(()), StateSignal(state), (unit, next) => { if state.now() != next then state.set(next); unit }, ".state")
+    new LazyDerivedVar[Unit, T](Var(()), StateSignal(state), (unit, next) => {
+      if state.now() != next then state.set(next); unit
+    }, ".state")
 
   /** A lazily observing signal whose current value is always the state's value. */
   private final class StateSignal[T](state: State[T]) extends LazyStrictSignal[Option[T], T](

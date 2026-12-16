@@ -17,11 +17,14 @@ object PythonRuntimeService {
   private given ExecutionContext = queue
 
   private case class Session(client: WebWorkerExecutionClient, ready: Future[Unit])
+
   private val session = Var(Option.empty[Session])
 
   def isReady: Boolean = session.now().exists(_.ready.value.exists(_.isSuccess))
 
-  def warmup(): Unit = { client(); () }
+  def warmup(): Unit = {
+    client(); ()
+  }
 
   def terminateWorker(): Unit = {
     val previous = session.now()
@@ -57,6 +60,7 @@ object PythonRuntimeService {
   private def context(request: PythonRunRequest): Map[String, ujson.Value] = {
     def test(test: PythonUnitTest, hidden: Boolean) = ujson.Obj("name" -> test.name, "code" -> test.code,
       "weight" -> test.weight, "hidden" -> hidden, "hint" -> test.hint.filterNot(_ => hidden).fold[ujson.Value](ujson.Null)(ujson.Str(_)))
+
     Map(
       "_eva_code_source" -> ujson.Str(request.code),
       "_eva_tests" -> ujson.Arr.from(request.visibleTests.map(test(_, hidden = false)) ++ request.hiddenTests.map(test(_, hidden = true))),
@@ -65,7 +69,8 @@ object PythonRuntimeService {
   }
 
   /** Runs the source, then each test in the source's namespace, and returns the report as its final value. */
-  private val script = """import ast
+  private val script =
+    """import ast
 import json
 import sys
 import traceback
@@ -179,18 +184,18 @@ result
   private def decodeResult(report: RunPythonResult): PythonRunResult = {
     val value = report.value
     val status = value("status").str match {
-      case "success"       => PythonRunStatus.Success
-      case "failed"        => PythonRunStatus.Failed
+      case "success" => PythonRunStatus.Success
+      case "failed" => PythonRunStatus.Failed
       case "runtime-error" => PythonRunStatus.RuntimeError
-      case _               => PythonRunStatus.RuntimeError
+      case _ => PythonRunStatus.RuntimeError
     }
     val tests = value("tests").arr
       .map { entry =>
         val st = entry("status").str match {
-          case "passed"  => PythonTestStatus.Passed
-          case "failed"  => PythonTestStatus.Failed
+          case "passed" => PythonTestStatus.Passed
+          case "failed" => PythonTestStatus.Failed
           case "errored" => PythonTestStatus.Errored
-          case _         => PythonTestStatus.Errored
+          case _ => PythonTestStatus.Errored
         }
         PythonTestResult(
           name = entry("name").str,

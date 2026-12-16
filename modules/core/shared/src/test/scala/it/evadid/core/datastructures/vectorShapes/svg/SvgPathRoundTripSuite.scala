@@ -25,7 +25,7 @@ class SvgPathRoundTripSuite extends FunSuite {
     val abs = toAbsolute(builder)
     var current = abs.absStartPoint
     val filtered = abs.absoluteCommands.flatMap {
-      case move @ MoveAbs(p) if p == current =>
+      case move@MoveAbs(p) if p == current =>
         current = p
         Nil
       case cmd =>

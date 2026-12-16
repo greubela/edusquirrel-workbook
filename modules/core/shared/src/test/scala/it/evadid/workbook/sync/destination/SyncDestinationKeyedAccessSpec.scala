@@ -13,9 +13,13 @@ import scala.util.Try
 
 class SyncDestinationKeyedAccessSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val integer = Serializer.fromUpickleJson(using upickle.default.readwriter[Int])
   private val positive = new Serializer[Int] {
-    def serialize(value: Int): String = { require(value > 0, "not positive"); value.toString }
+    def serialize(value: Int): String = {
+      require(value > 0, "not positive"); value.toString
+    }
+
     def deserialize(value: String): Int = value.toInt
   }
 
@@ -23,20 +27,26 @@ class SyncDestinationKeyedAccessSpec extends FunSuite {
     val records = State(initial)
     override val syncLogger = SyncLogger(BasicLogger())
     override val underlyingDefinition = SyncDestinationDefinition.LocalStorageSyncDefinition(10000)
+
     override def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = Future.successful(records.now())
+
     override def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R] = {
       val (value, result) = update(records.now().get(key))
       records.update(_.updated(key, value))
       Future.successful(result)
     }
+
     override def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.fromTry(Try(records.now()(key)))
+
     override def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
       updateElement(key, previous => value -> SyncSuccess.written(key, previous, value))
+
     override def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
       val removed = records.now().keySet
       records.set(Map.empty)
       Future.successful(SyncSuccess.removed(removed))
     }
+
     override def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
       val removed = records.now().keySet.intersect(Set(key))
       records.update(_ - key)

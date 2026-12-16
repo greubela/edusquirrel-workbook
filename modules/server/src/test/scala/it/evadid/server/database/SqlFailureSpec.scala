@@ -9,7 +9,9 @@ class SqlFailureSpec extends FunSuite {
     "22001" -> "column limits", "40001" -> "conflicted", "42000" -> "table/column").foreach { (state, reason) =>
     test(s"SQLState $state gives actionable context without exposing vendor data") {
       val error = intercept[SQLException] {
-        SqlFailure("reading account", BasicLogger()) { throw SQLException("private bound value", state, 17) }
+        SqlFailure("reading account", BasicLogger()) {
+          throw SQLException("private bound value", state, 17)
+        }
       }
       assert(error.getMessage.contains("reading account"))
       assert(error.getMessage.contains(reason))
@@ -23,7 +25,9 @@ class SqlFailureSpec extends FunSuite {
     val logger = BasicLogger()
     val error = intercept[SQLException] {
       SqlFailure("account request", logger) {
-        SqlFailure("reading user table", logger) { throw SQLException("private", "42000", 17) }
+        SqlFailure("reading user table", logger) {
+          throw SQLException("private", "42000", 17)
+        }
       }
     }
     assert(error.getMessage.contains("reading user table"))

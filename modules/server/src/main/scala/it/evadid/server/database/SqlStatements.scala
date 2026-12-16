@@ -13,6 +13,7 @@ import scala.util.Using
   * so neither diagnostics nor logs contain bound values.
   */
 final class SqlStatements(connection: Connection, logger: Logger) {
+
   import SqlStatements.*
 
   def update(sql: String, values: Value*): Int = prepared(sql, values)(_.executeUpdate())
@@ -33,7 +34,7 @@ final class SqlStatements(connection: Connection, logger: Logger) {
     prepared(sql, values)(statement => rows(statement.executeQuery())(read))
 
   private def prepared[A](sql: String, values: Seq[Value], prepare: String => PreparedStatement = connection.prepareStatement)
-                          (run: PreparedStatement => A): A =
+                         (run: PreparedStatement => A): A =
     SqlFailure(s"executing SQL ${ParsingContext.preview(sql)}", logger) {
       require(values.forall(_ != null), "SQL parameters must not be null")
       Using.resource(prepare(sql)) { statement =>

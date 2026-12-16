@@ -12,14 +12,14 @@ class StandardNodeDrawer(canvas: EvaCanvas[?]) extends NodeDrawer with StatedNod
   override def drawNodes(nodes: Seq[Router]): Unit = {
     nodes.foreach(node => {
 
-      if(node.isExit){
+      if (node.isExit) {
         canvas.setColor(EvaColor(0, 128, 0))
-        canvas.fillCircle(node.pos.x , node.pos.y, 16)
+        canvas.fillCircle(node.pos.x, node.pos.y, 16)
         canvas.setColor(EvaColor(0, 255, 0))
-        canvas.drawCircle(node.pos.x , node.pos.y, 16)
-      }else {
+        canvas.drawCircle(node.pos.x, node.pos.y, 16)
+      } else {
         canvas.setFillColor(EvaColor(0, 0, 0))
-        canvas.fillCircle(node.pos.x , node.pos.y , 10)
+        canvas.fillCircle(node.pos.x, node.pos.y, 10)
       }
     })
   }

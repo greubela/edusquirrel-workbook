@@ -37,7 +37,7 @@ private[conversion] object ParsedTypeInference {
     val functions = definitions(program.statements).map(definition => (definition.name, definition.parameters.size) -> definition).toMap
     val calls = callsIn(program.statements)
     val memberCalls = expressionsIn(program.statements, nested = true).flatMap(subexpressions).collect {
-      case call @ (_: E.Call | _: E.Construct | _: E.MethodCall) => call
+      case call@(_: E.Call | _: E.Construct | _: E.MethodCall) => call
     }
     val moduleTypes = variableTypes(program.statements, Map.empty, functions)
     NeutralProgram(program.statements.map(rewrite(_, functions, calls, memberCalls, fallback, moduleTypes)))
@@ -81,6 +81,7 @@ private[conversion] object ParsedTypeInference {
   private def memberParameterType(owner: String, method: S.FunctionDef, overloaded: Boolean, name: String, index: Int,
       functions: Map[(String, Int), S.FunctionDef], calls: Seq[NeutralExpression], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
     def reached(arguments: Seq[NeutralExpression]) = Option.when(reaches(arguments, index, method.parameters.size, overloaded))(arguments(index))
+
     val passed = calls.flatMap {
       case E.Construct(`owner`, arguments) if method.kind == NeutralFunctionKind.Constructor => arguments.lift(index)
       case E.Call(Seq(`owner`), arguments) if method.kind == NeutralFunctionKind.Constructor => arguments.lift(index)
@@ -96,7 +97,8 @@ private[conversion] object ParsedTypeInference {
       calls: Seq[E.Call], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
     val overloaded = functions.keys.count(_._1 == definition.name) > 1
     val passed = calls.collect { case E.Call(Seq(`definition`.name), arguments)
-        if reaches(arguments, index, definition.parameters.size, overloaded) => arguments(index) }
+        if reaches(arguments, index, definition.parameters.size, overloaded) => arguments(index)
+      }
       .map(typeOf(_, moduleTypes, functions))
     val used = expressionsIn(definition.body).flatMap(usesAs(name, _, functions))
     agreed(passed).orElse(agreed(used))
@@ -135,6 +137,7 @@ private[conversion] object ParsedTypeInference {
       functions: Map[(String, Int), S.FunctionDef]): Map[String, NeutralType] = statements.foldLeft(initial) { (known, statement) =>
     def assigned(name: String, hint: Option[NeutralType], value: Option[E]) =
       hint.orElse(value.flatMap(typeOf(_, known, functions))).fold(known)(kind => known.updated(name, kind))
+
     statement match {
       case S.Assign(name, hint, value, _) => assigned(name, hint, Some(value))
       case S.Declare(name, hint, value, _) => assigned(name, Some(hint), value)
@@ -151,7 +154,7 @@ private[conversion] object ParsedTypeInference {
       case E.Unary(operator, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
       case E.Unary(NeutralOperator.Minus, operand) => typeOf(operand, locals, functions).filter(isNumber)
       case E.Binary(NeutralOperator.BitOr | NeutralOperator.BitAnd | NeutralOperator.Minus, left, right)
-          if typeOf(left, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) && typeOf(right, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) =>
+        if typeOf(left, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) && typeOf(right, locals, functions).exists(_.isInstanceOf[NeutralType.SetOf]) =>
         typeOf(left, locals, functions)
       case E.Binary(operator, _, _) if logic(operator.symbol) => Some(NeutralType.Boolean)
       case E.Binary(operator, left, right) if arithmetic(operator.symbol) =>
@@ -186,7 +189,7 @@ private[conversion] object ParsedTypeInference {
         case dict: NeutralType.DictOf if operation == NeutralCollectionOperation.ToDict => dict
       }
       case E.Call(Seq(callee), arguments) if known(callee).flatMap(_.intrinsic).exists(MathIntrinsics.integerPreserving) &&
-          arguments.nonEmpty && arguments.forall(typeOf(_, locals, functions).contains(NeutralType.Integer)) => Some(NeutralType.Integer)
+        arguments.nonEmpty && arguments.forall(typeOf(_, locals, functions).contains(NeutralType.Integer)) => Some(NeutralType.Integer)
       case E.Call(Seq(callee), arguments) =>
         called(functions, callee, arguments.size).flatMap(_.returnType).filterNot(_ == NeutralType.AnyValue)
           .orElse(known(callee).flatMap(_.outputs).flatMap(output => parsedType(output.variableType)))

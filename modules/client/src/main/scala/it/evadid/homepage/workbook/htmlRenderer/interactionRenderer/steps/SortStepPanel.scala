@@ -17,20 +17,23 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
 /**
- * Replays the list operations of `sortFunction` called with `example`, one recorded `ListCommand` per step, as bars;
- * two changes that exchange two values are one swap. By default only changes (set, swap) are steps; reads can be included. Highlighted bars show the
- * positions the current step read or changed.
- */
+  * Replays the list operations of `sortFunction` called with `example`, one recorded `ListCommand` per step, as bars;
+  * two changes that exchange two values are one swap. By default only changes (set, swap) are steps; reads can be included. Highlighted bars show the
+  * positions the current step read or changed.
+  */
 final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, example: Seq[Int],
     text: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
+
   private val showReads = Var(false)
 
   private val executions: Signal[Option[Either[String, ProgramExecution]]] =
     state.signal.changes.debounce(300).toSignal(state.now()).flatMapSwitch { value =>
       Signal.fromFuture(Future(ProgrammingStateConverter.toBeExpression(value).toEither.left.map(_.getMessage).flatMap { program =>
         try Right(program.execute(ProgramEntry.Call(sortFunction, Seq(ProgramArgument.NumberList(example)))))
-        catch { case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)) }
+        catch {
+          case NonFatal(error) => Left(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
+        }
       }))
     }
 
@@ -97,17 +100,20 @@ final class SortStepPanel(state: Var[ProgrammingState], sortFunction: String, ex
 object SortStepPanel {
   /** The list before and after every recorded command; `steps` are the commands shown as steps. */
   final case class Replay(initial: Vector[Int], commands: List[ListCommand], includeReads: Boolean) {
-    private val lists: Vector[Vector[Int]] = commands.scanLeft(initial) { (list, command) => command match {
-      case ListCommand.Set(index, value) => list.updated(index, value)
-      case ListCommand.Swap(first, second) => list.updated(first, list(second)).updated(second, list(first))
-      case _ => list
-    }}.toVector
+    private val lists: Vector[Vector[Int]] = commands.scanLeft(initial) { (list, command) =>
+      command match {
+        case ListCommand.Set(index, value) => list.updated(index, value)
+        case ListCommand.Swap(first, second) => list.updated(first, list(second)).updated(second, list(first))
+        case _ => list
+      }
+    }.toVector
     private val shown: Vector[Int] = commands.indices.filter(index => includeReads || (commands(index) match {
       case _: ListCommand.Set | _: ListCommand.Swap => true
       case _ => false
     })).toVector
 
     val steps: Vector[ListCommand] = shown.map(commands(_))
+
     def count(predicate: ListCommand => Boolean): Int = commands.count(predicate)
 
     /** The list after `step` shown steps; the last step shows the final list. */

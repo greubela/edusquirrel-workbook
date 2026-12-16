@@ -8,7 +8,9 @@ import ScaffoldingStatus.*
 
 /** Current-answer hint status, shared by every feedback view. */
 final case class ScaffoldingReport(saved: Option[ScaffoldingResult[?, ?]]) {
+
   import ScaffoldingReport.Status
+
   private val result = saved.map(_.scaffoldingStatus)
   val status: Status = result match {
     case None => Status.NotRequested

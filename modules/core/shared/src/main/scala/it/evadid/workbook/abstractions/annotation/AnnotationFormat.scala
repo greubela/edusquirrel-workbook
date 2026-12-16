@@ -12,11 +12,14 @@ import upickle.default.*
 sealed trait AnnotationFormat[-S, A] {
   /** The stable name saved annotations are tagged with; independent of the object's name. */
   def name: String
+
   def codec: ReadWriter[A]
+
   /** The annotation of `state` that `request` asks for before any part arrived, which a generation records also when
     * it stops or fails before its first part.
     */
   def empty(state: S, request: AnnotationRequest): A
+
   def append(current: A, part: A): A
 
   /** Whether `value`, recorded for `state`, is what `request` asks for, so the request reuses it. */
@@ -42,6 +45,7 @@ object AnnotationFormat {
       */
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramTrace =
       ProgramTrace.empty.copy(main = ProgramTraceAnnotator.mainToRun(state, request).toOption.flatten)
+
     def append(current: ProgramTrace, part: ProgramTrace): ProgramTrace = current.followedBy(part)
 
     /** A run answers a request that starts the program at the main method it ran

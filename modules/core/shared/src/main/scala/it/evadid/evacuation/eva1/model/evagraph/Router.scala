@@ -27,6 +27,7 @@ object Router {
         "An evacuation graph snapshot requires connection-delay weights")
       EvaGraphModel(graph.nodes.toList, graph.edges.toList)
     }, graph => graph)
+
   def apply(pos: Position, initCapacity: Int = 0, maxCapacity: Int = 10000, isExit: Boolean = false): Router = new Router(pos, initCapacity, maxCapacity, isExit)
 
   def apply(x: Double, y: Double): Router = apply(Position(x, y))

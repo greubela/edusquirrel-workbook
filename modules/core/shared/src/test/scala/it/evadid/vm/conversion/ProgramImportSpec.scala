@@ -4,8 +4,10 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage,
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.layer.PipelineDiagnosticKind
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateTextBased,
-  ProgrammingStateSnapStructured}
+import it.evadid.workbook.interactions.programming.state.{
+  ProgrammingState, ProgrammingStateTextBased,
+  ProgrammingStateSnapStructured
+}
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -16,7 +18,9 @@ import java.util.Base64
 class ProgramImportSpec extends FunSuite {
   private val javaClass = "public class Main {\n  public static void main(String[] args) {\n    int x = 3;\n    System.out.println(x * 2);\n  }\n}"
   private val python = "def square(x):\n    return x * x\n\nprint(square(4))\n"
+
   private def file(kind: SourceKind) = ProgrammingProjectFormat.SingleFile(ModuleFormat(kind, ModuleEncoding.Source))
+
   private lazy val snapXml = new String(ProgrammingStateConverter.toBytes(ProgrammingStateSnapStructured.mini, file(SourceKind.SnapProject)).orThrow, UTF_8)
 
   test("detection picks the language whose parse leaves the fewest unparsable nodes, Snap XML by its content") {

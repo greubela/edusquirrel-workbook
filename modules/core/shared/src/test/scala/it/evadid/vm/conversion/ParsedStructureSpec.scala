@@ -22,6 +22,7 @@ import it.evadid.vm.conversion.printing.EntryFunction
   */
 class ParsedStructureSpec extends FunSuite {
   private def name(entity: BeEntityName): String = entity.universalInterpretation()
+
   private def typeName(dataType: BeDataType): String = dataType match {
     case BeDataType.Numeric => "num"
     case BeDataType.Int => "int"
@@ -32,16 +33,19 @@ class ParsedStructureSpec extends FunSuite {
     case BeDataType.ClassType(className) => name(className)
     case other => other.toString
   }
+
   private def variable(definition: BeDefineVariable): String = s"${name(definition.name)}: ${typeName(definition.variableType)}"
+
   private def arguments(call: BeFunctionCall): String =
     call.arguments.map(outline).mkString("(", ", ", ")")
+
   private def block(sequence: BeSequence): String = sequence.body.filterNot(_.isInstanceOf[BeSingleLineComment]).map(outline).mkString("[", "; ", "]")
 
   def outline(expression: BeExpression): String = expression match {
     case BeStartProgram(body) => body.map(outline).getOrElse("[]")
     case sequence: BeSequence => block(sequence)
     case BeAssignVariable(target, value) => s"${variable(target)} = ${outline(value)}"
-    case target @ BeDefineVariable(_, _, Some(value), _) => s"${variable(target)} = ${outline(value)}"
+    case target@BeDefineVariable(_, _, Some(value), _) => s"${variable(target)} = ${outline(value)}"
     case definition: BeDefineVariable => s"var ${variable(definition)}"
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case BeUseValue(BeUseValueReference(target), _) => name(target.name)
@@ -99,21 +103,23 @@ class ParsedStructureSpec extends FunSuite {
     val raw = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
     raw
   }
+
   private def java(members: String, main: String) =
     moduleJava(s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n")
 
   test("module variables, a typed helper, loops and branches build one tree in Python and Java") {
-    val python = ProgrammingState.fromRaw("""limit = 10.0
-      |total = 0.0
-      |def grow(value: float, factor: float) -> float:
-      |    return value * factor + 1
-      |while total < limit:
-      |    total = grow(total, 2)
-      |if total > 12:
-      |    forward(total - limit)
-      |else:
-      |    turn_left(total % 4)
-      |""".stripMargin, Python, KnownDependencies.libraries)
+    val python = ProgrammingState.fromRaw(
+      """limit = 10.0
+        |total = 0.0
+        |def grow(value: float, factor: float) -> float:
+        |    return value * factor + 1
+        |while total < limit:
+        |    total = grow(total, 2)
+        |if total > 12:
+        |    forward(total - limit)
+        |else:
+        |    turn_left(total % 4)
+        |""".stripMargin, Python, KnownDependencies.libraries)
     val javaSource = java(
       """    static double limit = 10;
         |    static double total = 0;
@@ -156,36 +162,38 @@ class ParsedStructureSpec extends FunSuite {
   }
 
   test("classes keep their attributes, constructor, methods and bound calls in both languages") {
-    val python = ProgrammingState.fromRaw("""class Walker:
-      |    def __init__(self, step: float):
-      |        self.step = step
-      |    def walk(self, times: float) -> None:
-      |        forward(self.step * times)
-      |    @staticmethod
-      |    def unit() -> float:
-      |        return 5
-      |w = Walker(15)
-      |w.walk(Walker.unit())
-      |""".stripMargin, Python, KnownDependencies.libraries)
-    val javaSource = moduleJava("""class Walker {
-      |    double step;
-      |    Walker(double step) {
-      |        this.step = step;
-      |    }
-      |    void walk(double times) {
-      |        Turtle.forward(step * times);
-      |    }
-      |    static double unit() {
-      |        return 5;
-      |    }
-      |}
-      |class Main {
-      |    public static void main(String[] args) {
-      |        Walker w = new Walker(15);
-      |        w.walk(Walker.unit());
-      |    }
-      |}
-      |""".stripMargin)
+    val python = ProgrammingState.fromRaw(
+      """class Walker:
+        |    def __init__(self, step: float):
+        |        self.step = step
+        |    def walk(self, times: float) -> None:
+        |        forward(self.step * times)
+        |    @staticmethod
+        |    def unit() -> float:
+        |        return 5
+        |w = Walker(15)
+        |w.walk(Walker.unit())
+        |""".stripMargin, Python, KnownDependencies.libraries)
+    val javaSource = moduleJava(
+      """class Walker {
+        |    double step;
+        |    Walker(double step) {
+        |        this.step = step;
+        |    }
+        |    void walk(double times) {
+        |        Turtle.forward(step * times);
+        |    }
+        |    static double unit() {
+        |        return 5;
+        |    }
+        |}
+        |class Main {
+        |    public static void main(String[] args) {
+        |        Walker w = new Walker(15);
+        |        w.walk(Walker.unit());
+        |    }
+        |}
+        |""".stripMargin)
     val expected = "[class walker {step: num; init(step: num) [self.step = step]; method walk(times: num) [turtle.forward((self.step * times))]; " +
       "static unit() -> num [return 5]}; w: walker = new walker(15.0); w.walk(walker.unit())]"
     assertEquals(outlineOf(python), expected)

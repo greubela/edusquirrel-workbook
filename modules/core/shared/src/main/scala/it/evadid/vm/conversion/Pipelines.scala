@@ -106,6 +106,7 @@ private[conversion] object Pipelines {
         SourceView(asParsed(read), declarations(read).orThrow.declarations))).adaptedFrom(frontend.single)
       new SyncPipeline[String, SourceView] {
         override val steps: Vector[PipelineStepInfo] = viewing.steps ++ declarations.steps
+
         override def apply(text: String): PipelineResult[SourceView] = viewing(text)
       }.cachedBy(identity, Some(64))
     }
@@ -122,6 +123,7 @@ private[conversion] object Pipelines {
       */
     val definitionPaths: SyncPipeline[Vector[TextBasedProgramModule], ModuleDefinitions] = new SyncPipeline[Vector[TextBasedProgramModule], ModuleDefinitions] {
       override val steps: Vector[PipelineStepInfo] = sourceView.steps
+
       override def apply(modules: Vector[TextBasedProgramModule]): PipelineResult[ModuleDefinitions] =
         modules.foldLeft[PipelineResult[ModuleDefinitions]](PipelineResult.Succeeded(Map.empty)) { (done, module) =>
           Pipeline.continue(done)(sofar => sourceView(module.text).map(view => sofar.updated(module.id,
@@ -140,6 +142,7 @@ private[conversion] object Pipelines {
       */
     val scope: SyncPipeline[(String, Int), Vector[(String, Option[NeutralType])]] = new SyncPipeline[(String, Int), Vector[(String, Option[NeutralType])]] {
       override val steps: Vector[PipelineStepInfo] = frontend.parse.steps :+ scopeInfo
+
       override def apply(input: (String, Int)): PipelineResult[Vector[(String, Option[NeutralType])]] = {
         val (text, offset) = input
         frontend.parse(frontend.single(text)).map { read =>
@@ -158,14 +161,19 @@ private[conversion] object Pipelines {
       */
     val formatting: SyncPipeline[(TextBasedProgramModule, StructurePath), String] = new SyncPipeline[(TextBasedProgramModule, StructurePath), String] {
       override val steps: Vector[PipelineStepInfo] = (definitionPaths.steps ++ frontend.parse.steps).distinct :+ formatInfo
+
       override def apply(input: (TextBasedProgramModule, StructurePath)): PipelineResult[String] = {
         val (written, at) = input
         val module = written.copy(text = SourceText.withNormalizedLineEndings(written.text))
+
         def read(text: String) = frontend.parse(Vector(module.copy(text = text)))
+
         def failed(english: String, german: String) = PipelineResult.Failed(formatInfo, PipelineDiagnostic(PipelineMessage(english, german)))
+
         def same(before: SourceProgram[frontend.Node[Parsed]], after: SourceProgram[frontend.Node[Parsed]], text: String) =
           SourceLayout.sameTokens(SourceLayout.Tokens(module.text, frontend.tokens(module.text)), SourceLayout.Tokens(text, frontend.tokens(text))) &&
             LayoutFreeProgram.of(before.program, before.texts).withoutWhitespace == LayoutFreeProgram.of(after.program, after.texts).withoutWhitespace
+
         def laidOut(within: Option[SourceSpan]) = Pipeline.continue(read(module.text)) { before =>
           val tree = before.program.children.head
           val unreadable = tree.subtree.exists {
@@ -181,6 +189,7 @@ private[conversion] object Pipelines {
                 "Das Formatieren würde das Programm ändern, daher bleibt es, wie es ist."))
           }
         }
+
         if at.isProgram then laidOut(None)
         else Pipeline.continue(definitionPaths(Vector(module)))(found =>
           found.get(module.id).flatMap(_._2.find(_.path == at)).fold(failed("The module has no such definition.",
@@ -221,10 +230,13 @@ private[conversion] object Pipelines {
   val completions: SyncPipeline[(ProgrammingStateTextBased, ModuleId, Int), Vector[CodeCompletion]] =
     new SyncPipeline[(ProgrammingStateTextBased, ModuleId, Int), Vector[CodeCompletion]] {
       override val steps: Vector[PipelineStepInfo] = textReadings.flatMap(reading => reading.sourceView.steps ++ reading.scope.steps).distinct :+ completionInfo
+
       override def apply(input: (ProgrammingStateTextBased, ModuleId, Int)): PipelineResult[Vector[CodeCompletion]] = {
         val (state, id, offset) = input
+
         def reach(reading: TextReading[?, ?], text: String): Option[MemberCompletion.Reach] = reading.sourceView(text).toOption
           .map(view => MemberCompletion.Reach(reading.frontend.language, view.declarations, reading.scopes))
+
         state.modules.find(_.id == id).flatMap(module => textReading(module.format.kind.language).map(module -> _)) match {
           case None => PipelineResult.Failed(completionInfo, PipelineDiagnostic(PipelineMessage("The program has no such text module.",
             "Das Programm hat kein solches Textmodul.")))
@@ -235,8 +247,10 @@ private[conversion] object Pipelines {
             if access.isEmpty && !MemberAccess.writesName(SourceLayout.Tokens(module.text, reading.frontend.tokens(module.text)), at) then PipelineResult.Succeeded(Vector.empty[CodeCompletion])
             else Pipeline.continue(reading.sourceView(module.text))(view => Pipeline.continue(reading.scope((module.text, at))) { locals =>
               val language = reading.frontend.language
+
               def stubs(dependencies: Iterable[BeDependency]) = dependencies.toVector.flatMap(KnownDependencies.api(_, language))
                 .flatMap(stub => reach(reading, stub.text).map(stub.module -> _))
+
               val libraries = stubs(state.availableDependencies)
               val place = MemberCompletion.Place(
                 MemberCompletion.Reach(language, view.declarations, reading.scopes), at, locals,
@@ -292,6 +306,7 @@ private[conversion] object Pipelines {
     */
   private val bound: SyncPipeline[NeutralRead, ReadProgram] = new SyncPipeline[NeutralRead, NeutralRead] {
     override val steps: Vector[PipelineStepInfo] = neutralReading.steps
+
     override def apply(read: NeutralRead): PipelineResult[NeutralRead] =
       read.parts.foldLeft[PipelineResult[NeutralRead]](PipelineResult.Succeeded(read.copy(parts = Vector.empty))) { case (done, (language, part)) =>
         Pipeline.continue(done)(sofar => Pipeline.continue(neutralReading(part))(program =>
@@ -302,6 +317,7 @@ private[conversion] object Pipelines {
   /** `reading` with the patterns its steps applied recorded in its result ([[ReadProgram.appliedPatterns]]). */
   private def recordingPatterns[I](reading: SyncPipeline[I, ReadProgram]): SyncPipeline[I, ReadProgram] = new SyncPipeline[I, ReadProgram] {
     override val steps: Vector[PipelineStepInfo] = reading.steps
+
     override def apply(input: I): PipelineResult[ReadProgram] = reading(input) match {
       case PipelineResult.Succeeded(read, warnings) => PipelineResult.Succeeded(read.copy(appliedPatterns = AppliedPattern.from(warnings)), warnings)
       case failed: PipelineResult.Failed => failed
@@ -319,6 +335,7 @@ private[conversion] object Pipelines {
     */
   val snapToBe: SyncPipeline[SnapProgram[Parsed], ReadProgram] = recordingPatterns(new SyncPipeline[SnapProgram[Parsed], ReadProgram] {
     override val steps: Vector[PipelineStepInfo] = snapFromParsed.steps ++ bound.steps
+
     override def apply(program: SnapProgram[Parsed]): PipelineResult[ReadProgram] = Pipeline.continue(snapFromParsed(program))(neutral =>
       bound(NeutralRead(Vector(AppLanguage.SnapLanguage -> neutral), program.meta.availableDependencies)))
   })
@@ -385,7 +402,7 @@ private[conversion] object Pipelines {
   private def textModules(raw: RawProgram): StepResult[(TextReading[?, ?], Vector[TextBasedProgramModule])] =
     textReadings.find(reading => raw.modules.nonEmpty && raw.modules.forall(module => reading.frontend.kinds(module.format.kind)))
       .fold(StepResult.Failed(PipelineDiagnostic(PipelineMessage("Only programs of Java or Python modules of one language have a text layer.",
-        "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene.")))) (reading => StepResult.Succeeded(reading -> raw.modules))
+        "Nur Programme aus Java- oder Python-Modulen einer Sprache haben eine Textebene."))))(reading => StepResult.Succeeded(reading -> raw.modules))
 
   /** A program of one text language read by its reading's `route` ([[textModules]] picks the reading), listing every
     * reading's steps.
@@ -393,6 +410,7 @@ private[conversion] object Pipelines {
   private def byTextReading[O](route: TextReading[?, ?] => SyncPipeline[Vector[TextBasedProgramModule], O]): SyncPipeline[RawProgram, O] =
     new SyncPipeline[RawProgram, O] {
       override val steps: Vector[PipelineStepInfo] = textInfo +: textReadings.flatMap(reading => route(reading).steps).distinct
+
       override def apply(raw: RawProgram): PipelineResult[O] =
         Pipeline.continue(PipelineResult.of(textInfo, textModules(raw)))((reading, modules) => route(reading)(modules))
     }

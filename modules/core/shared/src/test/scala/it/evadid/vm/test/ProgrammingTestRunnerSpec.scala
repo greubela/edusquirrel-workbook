@@ -19,20 +19,26 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class ProgrammingTestRunnerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val program = ProgramForUnitTestExecution("def area(w, h):\n    return w * h\n")
 
   private final class Worker(reply: RunPythonRequest => Future[RunPythonResult]) extends LocalExecutionClient[RunPythonRequest, RunPythonResult] {
     val requests = State(Vector.empty[RunPythonRequest])
+
     override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == WorkerCommands.runPython.name
+
     override protected def rawExecution(logger: Logger, input: RunPythonRequest, progress: ExecutionProgress): Future[RunPythonResult] = {
       requests.update(_ :+ input)
       reply(input)
     }
   }
+
   private def worker(value: ujson.Value, stdout: String = "") =
     new Worker(_ => Future.successful(RunPythonResult(value, ProgramLogEvent.printed(Instant.EPOCH, stdout, ""))))
+
   private def report(status: String, reason: String, extra: (String, ujson.Value)*): ujson.Value =
     ujson.Obj.from(Seq("status" -> ujson.Str(status), "reason" -> ujson.Str(reason)) ++ extra)
+
   private def run(client: Worker, observeProgram: Boolean = false, observeInvocation: Boolean = false, tests: String = "assert area(2, 3) == 6") =
     ProgrammingTestRunner.execute(program, tests, Seq(client), observeProgram, observeInvocation, observeComparison = true)
 
@@ -150,6 +156,7 @@ class ProgrammingTestRunnerSpec extends FunSuite {
   test("command comparisons are read only with the requested flag and when consistent") {
     def comparisonWith(expected: Int) = ujson.Obj("actualCount" -> 2, "expectedCount" -> 2, "commandIndex" -> 1,
       "actual" -> ujson.Arr("forward", 10), "expected" -> ujson.Arr("forward", expected))
+
     val comparison = comparisonWith(20)
     val report = ujson.Obj("target" -> "draw", "arguments" -> ujson.Arr(), "commandComparison" -> comparison)
     assertEquals(ProgrammingTestInvocation.fromReport(report, false).flatMap(_.commandComparison), None)

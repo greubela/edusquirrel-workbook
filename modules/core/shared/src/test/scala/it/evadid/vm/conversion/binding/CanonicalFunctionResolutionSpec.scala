@@ -29,6 +29,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       .recToTree(false, BeChildInfo(BeChildRole.NoRole, BeScope.GlobalScope()))
     tree.values.collect { case BeExpressionReference(_, call: BeFunctionCall) => call }.toList
   }
+
   private def name(call: BeFunctionCall): String = call.funcDef.universalName
 
   private def method(name: String): Option[BeDefineFunction] = IntrinsicSpellings.named(name).flatMap(_.definition)

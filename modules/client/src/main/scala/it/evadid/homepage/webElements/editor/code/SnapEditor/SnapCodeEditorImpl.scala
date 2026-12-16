@@ -44,9 +44,9 @@ trait SnapCodeEditorImpl {
   def pauseWorldCycles(): Unit
 
   /**
-   * Green-flag the live (hidden) Snap stage and mirror frames onto `mirrorTarget`
-   * so turtle motion animates Scratch-style in the run panel.
-   */
+    * Green-flag the live (hidden) Snap stage and mirror frames onto `mirrorTarget`
+    * so turtle motion animates Scratch-style in the run panel.
+    */
   def runGreenFlagOnStage(mirrorTarget: Canvas): Unit
 
   /** Stop green-flag processes and cancel stage mirroring. */

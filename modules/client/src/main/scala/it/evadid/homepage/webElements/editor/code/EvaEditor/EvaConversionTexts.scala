@@ -61,8 +61,8 @@ object EvaConversionTexts {
   /** The texts in the display language `text` resolves, for Eva and for a structure editor's commit button. */
   def fromContent(text: LanguageMapContentId => Signal[String]): Signal[EvaConversionTexts] =
     Signal.combine(text(InteractionEditorLabel.EvaEditor("ConversionUnparsable")),
-      text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
-      text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
-      text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("RunChanges")))
+        text(InteractionEditorLabel.EvaEditor("ConversionUnsupported")), text(InteractionEditorLabel.EvaEditor("ConversionLine")),
+        text(InteractionEditorLabel.EvaEditor("ConversionWarnings")), text(InteractionEditorLabel.EvaEditor("ConversionPending")),
+        text(InteractionEditorLabel.EvaEditor("ConversionChanges")), text(InteractionEditorLabel.EvaEditor("RunChanges")))
       .map(EvaConversionTexts.apply)
 }

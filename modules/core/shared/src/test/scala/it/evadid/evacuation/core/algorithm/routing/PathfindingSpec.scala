@@ -35,11 +35,13 @@ class PathfindingSpec extends FunSuite {
     assertEquals(reversed.shortestPath(100, 1), Nil)
     assertEquals(queries, searched)
   }
+
   private def access(edges: Map[Int, List[(Int, Double)]]) = GraphAccess.fromFunction[Int, DijkstraInformation] { node =>
     edges.getOrElse(node.node, Nil).map { (dest, weight) =>
       SearchNode(dest, Some(node.node), DijkstraInformation(node.info.distFromStart + weight))
     }
   }
+
   private val wiki = Map(1 -> List(2 -> 7.0, 3 -> 9.0, 6 -> 14.0), 2 -> List(3 -> 10.0, 4 -> 15.0),
     3 -> List(4 -> 11.0, 6 -> 2.0), 4 -> List(5 -> 6.0), 6 -> List(5 -> 9.0))
   test("Dijkstra uses shortest cumulative weight rather than fewest edges") {

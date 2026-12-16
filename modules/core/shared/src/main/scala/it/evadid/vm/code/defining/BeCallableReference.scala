@@ -18,7 +18,7 @@ object BeCallableReference {
   def of(definition: BeDefineFunction): BeCallableReference = {
     // Print is variadic: argument count and values do not create different library commands.
     val canonical = definition.intrinsic match {
-      case Some(intrinsic @ (BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr)) => SystemFunctionality.function(intrinsic, 1)
+      case Some(intrinsic@(BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr)) => SystemFunctionality.function(intrinsic, 1)
       case _ => definition
     }
     BeCallableReference(canonical.functionTypeInfo.isMethodInClass.map(_.name), canonical.functionTypeInfo.displayName,

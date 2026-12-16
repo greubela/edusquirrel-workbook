@@ -44,7 +44,9 @@ class QrCodeSpec extends FunSuite {
       val utf8 = index / 4 % 2 == 0
       val code = QrCode(Array[Byte](65), QrCodeConfig(version, ecc, 0, utf8))
       val counts = code.regions.flatten.groupMapReduce(identity)(_ => 1)(_ + _)
+
       def count(region: QrCodeRegion): Int = counts.getOrElse(region, 0)
+
       assertEquals(code.regions.size, code.size)
       assert(code.regions.forall(_.size == code.size))
       val alignmentCount = if version == 1 then 0 else version / 7 + 2

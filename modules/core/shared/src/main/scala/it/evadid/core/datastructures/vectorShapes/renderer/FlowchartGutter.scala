@@ -18,11 +18,15 @@ import scala.collection.mutable
   */
 object FlowchartGutter {
   case class Node(line: Int, kind: String, depth: Int, label: String) derives upickle.default.ReadWriter
+
   case class Edge(from: Int, to: Int, kind: String = "next") derives upickle.default.ReadWriter
+
   /** A row of a flow plan; a `fixed` closing row lies on its structure's closing brace and stays there. */
   case class FlowLine(line: Int, kind: String, fixed: Boolean = false) derives upickle.default.ReadWriter
+
   case class Chart(nodes: List[Node], edges: List[Edge], entries: List[Int],
-                   flow: List[List[FlowLine]] = Nil) derives upickle.default.ReadWriter
+      flow: List[List[FlowLine]] = Nil) derives upickle.default.ReadWriter
+
   val empty: Chart = Chart(Nil, Nil, Nil)
 
   /** The chart of `source` in `language`, a program depending on `dependencies`; empty where the language has no
@@ -42,6 +46,7 @@ object FlowchartGutter {
     */
   def chart(statements: Option[List[FlowStatement]]): Chart = statements.filter { found =>
     def lines(items: List[FlowStatement]): List[Int] = items.flatMap(item => item.line :: lines(item.body) ::: lines(item.otherwise))
+
     val all = lines(found)
     all.distinct.size == all.size
   }.fold(empty)(build)
@@ -51,16 +56,18 @@ object FlowchartGutter {
     val nodes = mutable.ListBuffer.empty[Node]
     val edges = mutable.ListBuffer.empty[Edge]
     val entries = mutable.ListBuffer.empty[Int]
+
     def edge(from: Int, to: Option[Int], kind: String = "next"): Unit =
       to match {
         case Some(target) => edges += Edge(from, target, kind)
         case None if kind == "yes" || kind == "no" => edges += Edge(from, from, kind + "-end")
         case _ => ()
       }
+
     def append(items: List[FlowStatement], next: Option[Int]): Option[Int] =
       items.foldRight(next) { (item, continuation) =>
         if (item.text.startsWith("#") || item.text == "pass" ||
-            Set("from typing import Any", "from typing import ClassVar", "from datetime import date").contains(item.text)) continuation
+          Set("from typing import Any", "from typing import ClassVar", "from datetime import date").contains(item.text)) continuation
         else {
           val kind = if returns(item) then "return" else item.kind
           nodes += Node(item.line, kind, item.depth, item.text)
@@ -82,6 +89,7 @@ object FlowchartGutter {
           Some(item.line)
         }
       }
+
     append(statements, None).foreach(entries += _)
     // Drop statements after unconditional returns from each execution graph.
     val outgoing = edges.toList.groupBy(_.from)
@@ -95,6 +103,7 @@ object FlowchartGutter {
     Chart(visible, edges.filter(e => reachable(e.from)).toList, entries.toList,
       flowPlan(statements, visible.map(_.line).toSet))
   }
+
   /** Structural rows consumed by the existing nested-block flow renderer.
     * Closing rows share a physical source line; they never insert editor lines.
     */
@@ -113,10 +122,12 @@ object FlowchartGutter {
         case _ => List(FlowLine(item.line, if returns(item) then "return" else item.kind))
       }
     }
+
     // A structure ends on its last line (Java's closing brace, Python's last statement) where it knows it, otherwise
     // on its last row.
     def closing(item: FlowStatement, last: Int, kind: String) =
       item.endLine.filter(_ >= last).fold(FlowLine(last, kind))(FlowLine(_, kind, fixed = true))
+
     // A decision's rows with those of the else ifs following it: the first else if (`elseif`) widens the decision to
     // three columns, later ones (`nextelseif`) split again in them. Only an else branch swaps the last paths.
     def chain(item: FlowStatement, kind: String): List[FlowLine] = {
@@ -129,10 +140,12 @@ object FlowchartGutter {
           head ::: item.elseLine.orElse(otherwise.headOption.map(_.line)).map(FlowLine(_, "else")).toList ::: otherwise
       }
     }
+
     def group(items: List[FlowStatement]): List[FlowLine] = rows(items) match {
       case Nil => Nil
       case result => FlowLine(result.head.line, "start") :: result ::: List(FlowLine(result.last.line, "stop"))
     }
+
     // A function's rows skip nested declarations, which have graphs of their own beside it.
     def declarations(items: List[FlowStatement]): List[List[FlowLine]] = items.flatMap { item =>
       val own = if item.kind == "function" then {
@@ -142,6 +155,7 @@ object FlowchartGutter {
       } else Nil
       own ::: declarations(item.body) ::: declarations(item.otherwise)
     }
+
     val functions = declarations(statements)
     if functions.nonEmpty then functions else List(group(statements)).filter(_.nonEmpty)
   }

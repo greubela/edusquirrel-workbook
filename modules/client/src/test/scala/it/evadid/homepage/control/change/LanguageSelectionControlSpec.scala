@@ -16,6 +16,7 @@ class LanguageSelectionControlSpec extends EditorDomSuite {
     AllWorkbookInfo(Workbook("workbook", WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("fixture/title"), languages), Seq(section)),
       WorkbookConfig(Some(section)), Map.empty)
   }
+
   private val monks = workbook(LanguageConfig(Seq(German, English), Some(German), Seq(SnapLanguage, Python, Java), Some(Java)))
   private val page = HomepageInfo(LanguageSelection.default, None, None, AllDisplayInfo(false, None), LanguageMapStorage.empty)
 

@@ -63,6 +63,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
   private val binding = Var(Option.empty[SnapProjectBinding])
   private val native = new SnapProjectBinding.Native:
     def serialized(): Option[String] = resources.now().editor.map(snapshotProjectXml)
+
     def open(xml: String): Boolean = openProject(xml)
   private val stageMirror = SnapStageMirror(() => resources.now().editor, () => startWorldCycles())
   private val layout = SnapCanvasLayout(
@@ -191,6 +192,7 @@ final class SnapMorphicSession() extends SnapCodeEditorImpl:
     if resources.now().cyclesRunning then
       resources.now().editorWorld.foreach(_.doOneCycle())
       resources.update(value => value.copy(frameHandle = dom.window.requestAnimationFrame(_ => tickEditor())))
+
   override def publishProjectChanges(): Unit =
     if !stageMirror.isMirroring && languageRefresh.now().isEmpty && !isTextEditing then
       binding.now().foreach(_.publish())

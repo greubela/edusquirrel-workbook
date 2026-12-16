@@ -25,6 +25,7 @@ object ReviewSheet {
   /** Language-map ids of the sheet's own labels (`resources/languageMaps/eva/submissionReview`). */
   object Labels {
     private def id(key: String) = LanguageMapContentId("submissionReview/" + key)
+
     val Name: LanguageMapContentId = id("columnName")
     val Mail: LanguageMapContentId = id("columnMail")
     val Submitted: LanguageMapContentId = id("columnSubmitted")
@@ -42,12 +43,14 @@ object ReviewSheet {
   private val totalColumn = 4
 
   def rows(scheme: ReviewScheme, reviewed: Seq[ReviewedSubmission], decisions: ReviewDecisions,
-           text: LanguageMapContentId => String): Vector[Vector[Cell]] = {
+      text: LanguageMapContentId => String): Vector[Vector[Cell]] = {
     import Cell.*
     val criteria = scheme.criteria.toVector
     val firstCriterion = fixedColumns
     val lastCriterion = fixedColumns + criteria.size - 1
+
     def label(id: LanguageMapContentId): Cell = Text(text(id))
+
     val sections = scheme.sections.toVector.flatMap(section => label(section.label) +: Vector.fill(section.criteria.size - 1)(Empty))
     val sectionRow = Vector(Labels.Name, Labels.Mail, Labels.Submitted, Labels.Update, Labels.Total).map(label) ++ sections ++
       (if scheme.details.isEmpty then Vector.empty else label(Labels.Details) +: Vector.fill(scheme.details.size - 1)(Empty)) ++
@@ -87,6 +90,7 @@ object ReviewSheet {
   def csv(rows: Vector[Vector[Cell]]): Array[Byte] = {
     def field(value: String): String =
       if value.exists(c => c == ';' || c == '"' || c == '\n' || c == '\r') then "\"" + value.replace("\"", "\"\"") + "\"" else value
+
     ("\uFEFF" + rows.map(_.map(cell => field(plain(cell))).mkString(";")).mkString("", "\r\n", "\r\n")).getBytes(UTF_8)
   }
 
@@ -101,6 +105,7 @@ object ReviewSheet {
     */
   def ods(rows: Vector[Vector[Cell]], modified: Instant): Array[Byte] = {
     def paragraphs(value: String): String = value.split("\n", -1).map(line => s"<text:p>${xml(line)}</text:p>").mkString
+
     def cell(value: Cell, row: Int, header: Boolean): String = {
       val style = if header then """ table:style-name="header"""" else ""
       value match {
@@ -113,6 +118,7 @@ object ReviewSheet {
             s"""office:value-type="float" office:value="$total"><text:p>$total</text:p></table:table-cell>"""
       }
     }
+
     val table = rows.zipWithIndex.map((cells, row) =>
       cells.map(cell(_, row, row < 3)).mkString("<table:table-row>", "", "</table:table-row>")).mkString
     val content =

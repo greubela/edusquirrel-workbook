@@ -44,12 +44,14 @@ object BeExpression {
   // arguments by parameter, a library's definitions by language.
   private given callArguments: ReadWriter[Map[BeDefineVariable, BeExpression]] =
     DefaultSerializer.canonicalMap(readwriter[BeDefineVariable], rw)
+
   private given libraryDefinitions: ReadWriter[Map[AppLanguage.ProgrammingLanguage, String]] =
     DefaultSerializer.canonicalMap(readwriter[AppLanguage.ProgrammingLanguage], readwriter[String])
 
 
   // BeExpression is open, so its case-class codecs have no automatic sealed
   // parent tag. Explicitly tag them before merging the recursive expression codec.
+
   /** `label` is the persisted `$type` of this expression kind, independent of its class name. */
   private inline def taggedExpressionRW[T <: BeExpression](label: String)(using tag: ClassTag[T], mirror: Mirror.Of[T]): ReadWriter[T] = {
     val reader = annotate(macroR[T], "$type", label, label)
@@ -125,7 +127,8 @@ trait BeExpression {
     children.foldLeft(rooted) { case (tree, (expr, opTree)) => opTree match {
       case Some(expressionTree: BeExpressionTree) => tree.addSubtreeAsLastChild(tree.rootPosition.forChild(0), expressionTree)
       case _ => tree.addAsLastChild(tree.rootPosition.forChild(0), expr)
-    }}
+    }
+    }
   }
 
   def staticInformationSubtree: BeExpressionStaticInformation = new BeExpressionStaticInformation() {

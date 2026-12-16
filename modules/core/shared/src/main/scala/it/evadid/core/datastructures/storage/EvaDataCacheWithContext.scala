@@ -16,7 +16,7 @@ final class EvaDataCacheWithContext[I, C, O](
     retryFailedOnNextFetch: Boolean = true,
     capacity: Option[Int] = None
 ) extends EvaDataCacheBase[I, O](baseLogger, AsyncCacheFunction(input => function.calculateResult(input)(None)), logging,
-    retryFailedOnNextFetch, capacity) {
+  retryFailedOnNextFetch, capacity) {
   /** Joins the running load of `input`, or computes it anew with the context that `context` makes from the output
     * kept for `input` (if any). The load is registered before `function` runs, so a load it causes joins it, and its
     * output is kept before its callers see it, so a continuation starts anew. A failed load keeps the earlier output

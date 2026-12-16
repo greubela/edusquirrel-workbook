@@ -9,22 +9,23 @@ import it.evadid.vm.types.*
 import munit.FunSuite
 
 class JavaObjectConversionSpec extends FunSuite {
-  val source = """class Counter {
-    |    double value;
-    |    Counter(double initial) { value = initial; }
-    |    double read() { return this.value; }
-    |    double next() { return read(); }
-    |    static double zero() { return 0; }
-    |}
-    |class Main {
-    |    public static void main(String[] args) {
-    |        Counter counter = new Counter(3);
-    |        counter.value = 7;
-    |        double result = counter.next();
-    |        double zero = Counter.zero();
-    |    }
-    |}
-    |""".stripMargin
+  val source =
+    """class Counter {
+      |    double value;
+      |    Counter(double initial) { value = initial; }
+      |    double read() { return this.value; }
+      |    double next() { return read(); }
+      |    static double zero() { return 0; }
+      |}
+      |class Main {
+      |    public static void main(String[] args) {
+      |        Counter counter = new Counter(3);
+      |        counter.value = 7;
+      |        double result = counter.next();
+      |        double zero = Counter.zero();
+      |    }
+      |}
+      |""".stripMargin
 
   test("Java constructors, implicit fields and implicit methods become neutral object expressions") {
     val original = ProgrammingState.fromRaw(source, Java).toBeExpression

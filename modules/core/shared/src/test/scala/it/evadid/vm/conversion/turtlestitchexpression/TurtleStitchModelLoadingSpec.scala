@@ -9,9 +9,10 @@ class TurtleStitchModelLoadingSpec extends FunSuite {
   private def projectXml(definitionBody: String, scripts: String, withDefinitions: Boolean = true) =
     """<project name="stitch" app="TurtleStitch 2.11" version="2"><notes>hello</notes><thumbnail>data:png</thumbnail>""" +
       """<scenes select="1"><scene name="main"><notes>scene notes</notes><hidden>forward turn</hidden><headers></headers><code></code>""" +
-      (if withDefinitions then """<blocks><block-definition s="jump %'n'" type="command" category="motion"><header>h</header><code>c</code>""" +
-        """<inputs><input type="%n" readonly="true">5</input></inputs><variables><variable name="local"/></variables>""" +
-        s"""<comment x="1" y="2" w="80" collapse="false">explains</comment>$definitionBody</block-definition></blocks>""" else "") +
+      (if withDefinitions then
+        """<blocks><block-definition s="jump %'n'" type="command" category="motion"><header>h</header><code>c</code>""" +
+          """<inputs><input type="%n" readonly="true">5</input></inputs><variables><variable name="local"/></variables>""" +
+          s"""<comment x="1" y="2" w="80" collapse="false">explains</comment>$definitionBody</block-definition></blocks>""" else "") +
       """<stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false">""" +
       """<pentrails>data:trails</pentrails><wear><costume name="cloth" center-x="3" center-y="4" image="data:img"/></wear>""" +
       """<costumes><list struct="atomic"><item><costume name="bg" center-x="1" center-y="2" image="data:bg" id="9"/></item></list></costumes>""" +

@@ -28,8 +28,10 @@ class LibraryStubSpec extends FunSuite {
   test("every Java call the table writes into a library class exists in its stub") {
     val classes = KnownDependencies.all.flatMap(KnownDependencies.api(_, Java)).flatMap(stub =>
       ProgrammingStateConverter.source(stub.text, Java).declarations.classes).map(owner => owner.name -> owner).toMap
+
     def has(owner: String, method: String, arity: Option[Int]) = classes.get(owner).exists(_.functions.exists(function =>
       function.name == method && arity.forall(_ == function.parameters.size)))
+
     val written = spellings.filter(spelling => spelling.language == Java && classes.contains(spelling.path.head))
     assert(written.exists(_.path == Seq("Turtle", "forward")) && written.exists(_.path == Seq("System", "out", "println")), written.map(_.path).toString)
     val missing = written.filterNot(spelling => spelling.path match {
@@ -43,10 +45,12 @@ class LibraryStubSpec extends FunSuite {
   test("every Python call the table writes into a library module exists in its stub") {
     val modules = KnownDependencies.all.flatMap(KnownDependencies.api(_, Python)).flatMap(stub => stub.module.map(_ ->
       ProgrammingStateConverter.source(stub.text, Python).declarations.functions)).toMap
+
     def fits(parameters: Seq[String], arity: Option[Int]) = arity.forall { count =>
       val required = parameters.count(parameter => !parameter.contains("=") && !parameter.startsWith("*"))
       count >= required && (count <= parameters.size || parameters.exists(_.startsWith("*")))
     }
+
     val written = spellings.filter(spelling => spelling.language == Python && spelling.path.size == 2 && modules.contains(spelling.path.head))
     assert(written.exists(_.path == Seq("turtle", "penup")), written.map(_.path).toString)
     val missing = written.filterNot(spelling => modules(spelling.path.head).exists(function =>

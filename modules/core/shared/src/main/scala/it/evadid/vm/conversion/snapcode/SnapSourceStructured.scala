@@ -7,7 +7,10 @@ import fastparse.NoWhitespace.*
 private[vm] final case class SnapSourceStructured(source: String, tokens: Seq[SnapSourceStructured.Token])
 
 private[vm] object SnapSourceStructured {
-  enum Kind { case Text, Tag, Comment, CData, Instruction, Declaration }
+  enum Kind {
+    case Text, Tag, Comment, CData, Instruction, Declaration
+  }
+
   final case class Token(kind: Kind, start: Int, end: Int, closed: Boolean)
 
   private def quoted[$: P]: P[Unit] =

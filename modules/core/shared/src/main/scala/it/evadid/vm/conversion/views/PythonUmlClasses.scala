@@ -22,7 +22,7 @@ private[conversion] object PythonUmlClasses {
 
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[Declared, PythonUml] = Pipeline.syncFromFunction[Declared, PythonUml](
-    PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+      PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed, "Draw the Python classes", "Python-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   def apply(read: Declared): PythonUml = {
@@ -61,7 +61,9 @@ private[conversion] object PythonUmlClasses {
   /** `box` as the entry `key` stored as `code`, shown as `name` (the entry's): its members' keys are the name's. */
   def named(box: UmlClass, key: BeEntityName, code: String, shown: Option[String] = None): UmlClass = {
     val name = shown.getOrElse(key.spelling())
+
     def rekeyed(members: Seq[UmlMember]) = members.map(member => member.copy(key = member.key.copy(className = name)))
+
     box.copy(sourceKey = key, name = name, code = code, attributes = rekeyed(box.attributes), functions = rekeyed(box.functions))
   }
 }

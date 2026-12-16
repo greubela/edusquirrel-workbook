@@ -13,13 +13,16 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
     host.innerHTML = decodeURIComponent(image.drop(image.indexOf(',') + 1))
     host.firstElementChild
   }
+
   private def paths(element: dom.Element): List[(String, String)] = {
     val nodes = element.querySelectorAll("path")
     (0 until nodes.length).map(index => (nodes(index).getAttribute("d"), nodes(index).getAttribute("stroke"))).toList
   }
+
   /** Heights of `source`'s lines at index 1 onwards; the header line (index 0) is absent unless `header` is set. */
   private def lines(source: String, height: Double = 20.0, header: Double = 0.0) =
     header :: List.fill(source.count(_ == '\n') + 1)(height)
+
   private def python(source: String, heights: Seq[Double] = Nil) =
     CodeMirrorFlowchartGutter.render(FlowchartGutter.of(AppLanguage.Python, source), if heights.isEmpty then lines(source) else heights)
 
@@ -60,23 +63,24 @@ class NestedFlowchartGutterSpec extends EditorDomSuite {
   }
 
   test("a program with calls, a loop and decisions draws its rows on their lines") {
-    val source = """void main() {
-                   |    a();
-                   |    while (x > 0) {
-                   |        if (x > 3) {
-                   |            b();
-                   |        }
-                   |        if (y) {
-                   |            c();
-                   |        } else if (z) {
-                   |            d();
-                   |        } else if (w) {
-                   |
-                   |        } else {
-                   |            f();
-                   |        }
-                   |    }
-                   |}""".stripMargin
+    val source =
+      """void main() {
+        |    a();
+        |    while (x > 0) {
+        |        if (x > 3) {
+        |            b();
+        |        }
+        |        if (y) {
+        |            c();
+        |        } else if (z) {
+        |            d();
+        |        } else if (w) {
+        |
+        |        } else {
+        |            f();
+        |        }
+        |    }
+        |}""".stripMargin
     val chart = FlowchartGutter.of(AppLanguage.Java, source)
     val rendered = CodeMirrorFlowchartGutter.render(chart, lines(source))
     // Only decisions with an else cross; the first else if crosses and splits on its own line, the next splits again,

@@ -9,4 +9,5 @@ enum BeSourceDefinitionKind derives ReadWriter {
   @key("Class") case Class
   @key("Function") case Function
 }
+
 final case class BeSourceDefinition(name: BeEntityName, kind: BeSourceDefinitionKind) derives ReadWriter

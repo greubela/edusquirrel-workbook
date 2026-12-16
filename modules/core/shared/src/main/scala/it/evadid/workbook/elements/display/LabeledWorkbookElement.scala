@@ -17,7 +17,7 @@ case class LabeledWorkbookElement[T <: WorkbookElement](override val elementId: 
 
 object LabeledWorkbookElement {
 
-  lazy val factory: WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]] = new WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]](){
+  lazy val factory: WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]] = new WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]]() {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "baseElement", "label")
 
     override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Set[String] =

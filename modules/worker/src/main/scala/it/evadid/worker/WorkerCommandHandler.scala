@@ -11,6 +11,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 /** Runs only inside worker.js; jobs never access DOM or server credentials. */
 object WorkerCommandHandler {
   private given ExecutionContext = ExecutionContext.global
+
   val executor: ExecutionClient = ExecutionClientPool(List(
     health.toLocalExecutionClient((_, _) => Future.successful(HealthResult("edusquirrel-worker", supportedCommands.toList.sorted))),
     parseSnapXml.toLocalExecutionClient((request, _) => Future {

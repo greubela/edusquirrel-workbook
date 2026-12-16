@@ -34,7 +34,7 @@ final case class Point[T: Fractional](x: T, y: T) {
 object Point {
 
   given [T: Fractional](using rw: ReadWriter[T]): ReadWriter[Point[T]] = summon[ReadWriter[(String, String)]].bimap[Point[T]](
-    p =>  (JsonText.write(p.x)(using rw), JsonText.write(p.y)(using rw)),
+    p => (JsonText.write(p.x)(using rw), JsonText.write(p.y)(using rw)),
     (x, y) => Point[T](JsonText.read(x)(using rw), JsonText.read(y)(using rw))
   )
 

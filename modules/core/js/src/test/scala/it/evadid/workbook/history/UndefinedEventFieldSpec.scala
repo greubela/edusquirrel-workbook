@@ -26,10 +26,13 @@ class UndefinedEventFieldSpec extends FunSuite {
 
   /** `undefined` as an `S`: a cast to a type parameter is unchecked, as reads of an optimized build are. */
   private def undefinedAs[S]: S = (js.undefined: Any).asInstanceOf[S]
+
   private def withoutAnswer[F <: InteractionFormat](event: AnswerChangedEvent[F]): AnswerChangedEvent[F] =
     event.copy(newState = undefinedAs[InteractionFormat.State[F]])
+
   private def restoredWithoutAnswer[F <: InteractionFormat](event: AnswerRestoredEvent[F]): AnswerRestoredEvent[F] =
     event.copy(newState = undefinedAs[InteractionFormat.State[F]])
+
   private def withoutValue[A](format: AnnotationFormat[?, A]): AnnotationRecord[A] =
     AnnotationRecord[A](InteractionFormat.referenceOf(TextInteractionFormat, "answer"), format, AnnotationStatus.Completed, undefinedAs[A], at)
 

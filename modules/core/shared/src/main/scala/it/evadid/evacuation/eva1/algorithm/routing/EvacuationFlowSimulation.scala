@@ -13,7 +13,6 @@ import it.evadid.evacuation.eva1.model.evagraph.{ConnectionInfo, EvaGraphModel, 
 import scala.annotation.tailrec
 
 
-
 class EvacuationFlowSimulation(states: List[EvacuationState]) {
   require(states.nonEmpty, "An evacuation simulation must contain its initial state")
   require(states.zip(states.drop(1)).forall((before, after) => before.currenTimestamp <= after.currenTimestamp),
@@ -64,6 +63,7 @@ object EvacuationFlowSimulation {
         case Some(next) => collect(next, remaining - 1, current :: previous)
         case None => (current :: previous).reverse
       }
+
     collect(initial, MaxStates, Nil)
   }
 

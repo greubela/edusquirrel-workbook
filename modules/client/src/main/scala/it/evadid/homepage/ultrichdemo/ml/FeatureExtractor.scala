@@ -3,10 +3,10 @@ package it.evadid.homepage.ultrichdemo.ml
 import it.evadid.homepage.ultrichdemo.rules.RuleSeverity
 
 /**
- * Converts [[BlockFeedbackSignals]] into a numeric feature vector.
- *
- * Output is designed for simple linear models such as logistic regression.
- */
+  * Converts [[BlockFeedbackSignals]] into a numeric feature vector.
+  *
+  * Output is designed for simple linear models such as logistic regression.
+  */
 object FeatureExtractor {
 
   /** Stable default feature order for `toArray`. */
@@ -61,9 +61,9 @@ object FeatureExtractor {
     val hasRuntimeError = if runtimeErr.nonEmpty || combinedError.contains("traceback") then 1.0 else 0.0
 
     val pyFailedWarn = signals.pythonRules.count(r => !r.passed && r.severity == RuleSeverity.Warning)
-    val pyFailedErr  = signals.pythonRules.count(r => !r.passed && r.severity == RuleSeverity.Error)
+    val pyFailedErr = signals.pythonRules.count(r => !r.passed && r.severity == RuleSeverity.Error)
     val vmFailedWarn = signals.vmRules.count(r => !r.passed && r.severity == RuleSeverity.Warning)
-    val vmFailedErr  = signals.vmRules.count(r => !r.passed && r.severity == RuleSeverity.Error)
+    val vmFailedErr = signals.vmRules.count(r => !r.passed && r.severity == RuleSeverity.Error)
 
     Map(
       "lines_of_code" -> signals.linesOfCode.toDouble,
@@ -100,8 +100,8 @@ object FeatureExtractor {
   }
 
   def toArray(
-    signals: BlockFeedbackSignals,
-    featureOrder: Vector[String] = defaultFeatureOrder
+      signals: BlockFeedbackSignals,
+      featureOrder: Vector[String] = defaultFeatureOrder
   ): Array[Double] = {
     val features = toMap(signals)
     featureOrder.map(key => features.getOrElse(key, 0.0)).toArray

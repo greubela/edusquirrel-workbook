@@ -15,11 +15,13 @@ import scala.util.Try
 class JavaToExpressionPlaceholderSpec extends FunSuite {
   private def program(body: String, members: String = "") =
     s"class Main {\n$members\n    public static void main(String[] args) {\n$body\n    }\n}\n"
+
   private def placeholders(java: String): Seq[String] =
     ReadText.javaProgram(java, KnownDependencies.libraries).expression.subtree.collect {
       case BeExpressionUnsupported(source, _, reason, _) => s"$source | $reason"
       case BeExpressionUnparsable(source, reason, _) => s"$source | $reason"
     }.toSeq
+
   private def drawn(java: String): List[Double] =
     ReadText.javaProgram(java, KnownDependencies.libraries).turtleCommandExecutionInfo.completedCommands.map(_.args.head)
 

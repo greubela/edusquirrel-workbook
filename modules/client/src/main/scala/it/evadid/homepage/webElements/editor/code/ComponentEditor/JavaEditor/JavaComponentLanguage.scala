@@ -19,8 +19,11 @@ import it.evadid.vm.naming.BeEntityName
   */
 final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeComponentLanguage {
   override type Function = JavaFunctionEditor.Function
+
   override def sources: FragmentSource = FragmentSource.java
+
   override def labels: CodeComponentLabels = dialogLabels.component
+
   override def css: String = "java-component-editor"
 
   override def heading(key: UmlEntityKey, ofFunction: Boolean, moduleCode: Boolean): String =
@@ -33,8 +36,10 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
     */
   override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position = {
     val state = shown.program
+
     def at(mode: Mode, key: Option[UmlEntityKey]) =
       key.fold(CodeComponentNavigation.Position(Mode.Uml, None))(found => CodeComponentNavigation.Position(mode, Some(found)))
+
     ProgramEntryPoint.java(state.state) match {
       case ProgramEntryPoint.Java.Method(className, function) => at(Mode.Function,
         shown.diagram.key(className, state.definedClasses.get(className).map(_.substring(function.span.start, function.span.end))))
@@ -47,6 +52,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function] =
     JavaFunctionEditor(logger, state, loading, config, overlays)
+
   override def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName] =
     JavaClassEditor(logger, state, loading, config, overlays)
@@ -54,7 +60,7 @@ final class JavaComponentLanguage(dialogLabels: JavaEditorLabels) extends CodeCo
   override def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function] = {
     val classes = state.diagram
     for className <- classes.sourceKey(key); entity <- classes.entity(key); function <- JavaFunctionEditor.find(state, className, entity.fullCode)
-    yield function
+      yield function
   }
 
   override def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey] = {

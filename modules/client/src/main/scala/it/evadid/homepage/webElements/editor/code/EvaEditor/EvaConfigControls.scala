@@ -17,11 +17,13 @@ object EvaConfigControls {
   def choice[A](name: String, caption: Signal[String], selected: Signal[A], options: Seq[(A, Signal[String])],
       choose: A => Unit, enabled: A => Signal[Boolean] = (_: A) => Val(true)): Element =
     fieldSet(cls := "choice-interaction", legend(child.text <-- caption),
-      options.map { (option, text) => label(
-        input(typ := "radio", nameAttr := name, checked <-- selected.map(_ == option),
-          disabled <-- enabled(option).map(!_),
-          onChange.mapToChecked.filter(identity) --> (_ => choose(option))),
-        span(child.text <-- text)) })
+      options.map { (option, text) =>
+        label(
+          input(typ := "radio", nameAttr := name, checked <-- selected.map(_ == option),
+            disabled <-- enabled(option).map(!_),
+            onChange.mapToChecked.filter(identity) --> (_ => choose(option))),
+          span(child.text <-- text))
+      })
 
   /** A labelled On/Off choice that sets `value`. */
   def switch(name: String, caption: Signal[String], value: Var[Boolean], on: Signal[String], off: Signal[String]): Element =

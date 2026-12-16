@@ -22,6 +22,7 @@ object NativeSnapFixtures {
   val embroideryProjects: Path = Path.of(sys.props("user.dir"), "resources", "workbookresources", "embroidery", "existingProjects")
 
   /** Programs written by our Snap writer; the native export of each must mean the same program. */
+
   /** Java whose Main holds module code (`mainIsModule`), as the fixtures were recorded: Snap shows it as a green flag. */
   private def moduleJava(source: String): ProgrammingState = {
     val raw = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
@@ -31,7 +32,7 @@ object NativeSnapFixtures {
   val programs: List[(String, ProgrammingState)] = List(
     "py-text-intrinsics" -> ProgrammingState.fromRaw(
       "t = '  Ab c  '\nforward(len(t.strip()))\nif t.strip().upper() == 'AB C':\n    forward(7)\n" +
-      "if 'csv' in 'a csv b':\n    forward(8)\nforward(len('csvcsv'.split('csv')))\n", Python, KnownDependencies.libraries),
+        "if 'csv' in 'a csv b':\n    forward(8)\nforward(len('csvcsv'.split('csv')))\n", Python, KnownDependencies.libraries),
     "py-list-intrinsics" -> ProgrammingState.fromRaw(
       "items = [2, 4, 6]\nitems.insert(1, 3)\nforward(items.pop(2))\nforward(index_of(items, 6))\nforward(items[1])\n", Python, KnownDependencies.libraries),
     "py-math-intrinsics" -> ProgrammingState.fromRaw(
@@ -57,6 +58,7 @@ object NativeSnapFixtures {
       "    right(90)\n\ndef main():\n    # four sides\n    m: int\n    m = 7 // 2\n    side(m)\n\nmain()\n", Python, KnownDependencies.libraries))
 
   def read(name: String): String = Files.readString(directory.resolve(name), StandardCharsets.UTF_8)
+
   def all: Vector[String] = {
     val files = Files.list(directory)
     try files.iterator().asScala.map(_.getFileName.toString).filter(_.endsWith(".xml")).toVector.sorted finally files.close()

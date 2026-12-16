@@ -16,6 +16,7 @@ import it.evadid.core.datastructures.user.FractionalEditorMode as Mode
   */
 final class CodeComponentNavigation(configuredMode: Var[Mode], entry: CodeComponentNavigation.Position,
     diagram: StrictSignal[UmlClassDiagram]) {
+
   import CodeComponentNavigation.*
 
   private val selected = Var(Option.empty[UmlEntityKey])
@@ -135,12 +136,15 @@ object CodeComponentNavigation {
         else Option.when(before.size == after.size)((before.filterNot(after.contains), after.filterNot(before.contains))).collect {
           case (Seq(gone), Seq(added)) if gone == found && same(gone, added) => added
         }
+
       def classes(diagram: UmlClassDiagram) = diagram.editable.classes
+
       for {
         className <- replacement(classes(previous).map(_.name), classes(next).map(_.name), key.className, (_, _) => true)
         renamed <- key.member.fold(Option(UmlEntityKey(className, None))) { member =>
           def members(diagram: UmlClassDiagram, name: String) =
             classes(diagram).find(_.name == name).toSeq.flatMap(_.members.flatMap(_.key.member))
+
           replacement(members(previous, key.className), members(next, className), member, _.kind == _.kind)
             .map(found => UmlEntityKey(className, Some(found)))
         }

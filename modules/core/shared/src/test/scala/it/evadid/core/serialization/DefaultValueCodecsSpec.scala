@@ -10,6 +10,7 @@ import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 class DefaultValueCodecsSpec extends FunSuite {
   private def roundTrip[T: ReadWriter](value: T): Unit = assertEquals(read[T](write(value)), value)
+
   test("all built-in event sync strategy variants have default codecs") {
     List[EventSyncStrategy](EventSyncStrategy.SYNC_EVERYTHING, EventSyncStrategy.KEEP_LAST_MAJOR, EventSyncStrategy.KeepImportance(Set(UpdateImportance.MAJOR))).foreach(roundTrip(_))
   }

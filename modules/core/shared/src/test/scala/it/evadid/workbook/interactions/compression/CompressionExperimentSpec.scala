@@ -64,57 +64,57 @@ class CompressionExperimentSpec extends munit.FunSuite {
   }
   test("RLE challenges are sticky and photo capacity is decimal") {
     val first = RunLengthText().edit("A" * 12)
-    assertEquals(first.achieved,List(0,2))
-    assertEquals(first.edit("ABCDE").achieved,List(0,1,2))
-    assertEquals(PhotoBudget(4).count,500L)
-    assertEquals(PhotoBudget(2001).count,0L)
+    assertEquals(first.achieved, List(0, 2))
+    assertEquals(first.edit("ABCDE").achieved, List(0, 1, 2))
+    assertEquals(PhotoBudget(4).count, 500L)
+    assertEquals(PhotoBudget(2001).count, 0L)
   }
   test("simulator applies original factors once and preserves metadata until explicitly removed") {
-    val file = SimulationFile("note.docx",10000,"text",List("Autor: Redaktion","Auflösung: 1×1"))
-    val lossless=CompressionSimulation.applyTool(file,"lossless")
-    assertEquals(lossless.bytes,8600L)
-    assertEquals(CompressionSimulation.applyTool(lossless,"lossless"),lossless)
+    val file = SimulationFile("note.docx", 10000, "text", List("Autor: Redaktion", "Auflösung: 1×1"))
+    val lossless = CompressionSimulation.applyTool(file, "lossless")
+    assertEquals(lossless.bytes, 8600L)
+    assertEquals(CompressionSimulation.applyTool(lossless, "lossless"), lossless)
     assert(lossless.problematic)
-    val converted=CompressionSimulation.applyTool(file,"convert")
-    assertEquals(converted.name,"note.txt")
-    assertEquals(converted.bytes,2200L)
-    assertEquals(converted.metadata,Nil)
-    val raw=CompressionSimulation.applyTool(SimulationFile("a.raw",10000,"image"),"lossless")
-    assertEquals(raw.bytes,4200L)
-    assertEquals(raw.metadata,List("Auflösung: 4032×3024"))
-    val encrypted=SimulationFile("a.enc.zip",10000,"encrypted")
-    for tool <- List("convert","lossy","lossless") do assertEquals(CompressionSimulation.applyTool(encrypted,tool),encrypted)
+    val converted = CompressionSimulation.applyTool(file, "convert")
+    assertEquals(converted.name, "note.txt")
+    assertEquals(converted.bytes, 2200L)
+    assertEquals(converted.metadata, Nil)
+    val raw = CompressionSimulation.applyTool(SimulationFile("a.raw", 10000, "image"), "lossless")
+    assertEquals(raw.bytes, 4200L)
+    assertEquals(raw.metadata, List("Auflösung: 4032×3024"))
+    val encrypted = SimulationFile("a.enc.zip", 10000, "encrypted")
+    for tool <- List("convert", "lossy", "lossless") do assertEquals(CompressionSimulation.applyTool(encrypted, tool), encrypted)
   }
   test("every source file and sequential operation agrees with the retained original") {
-    val fixtures = read[List[(SimulationFile,List[(String,SimulationFile)])]](OriginalCompressionFixtures.json)
-    assertEquals(fixtures.size,420)
-    for (initial,results) <- fixtures; (tool,expected) <- results do
-      assertEquals(CompressionSimulation.applyTool(initial,tool),expected,s"${initial.name}, ${initial.applied}, $tool")
+    val fixtures = read[List[(SimulationFile, List[(String, SimulationFile)])]](OriginalCompressionFixtures.json)
+    assertEquals(fixtures.size, 420)
+    for (initial, results) <- fixtures; (tool, expected) <- results do
+      assertEquals(CompressionSimulation.applyTool(initial, tool), expected, s"${initial.name}, ${initial.applied}, $tool")
   }
   test("archives block concealed metadata, charge overhead, retain counts and count ineffective clicks") {
-    val a=SimulationFile("a.txt",100000000,"text",count=100)
-    val b=SimulationFile("b.mp4",200000000,"video",List("GPS: Park"))
-    val initial=FileSimulation("test",List(a,b))
-    val blocked=initial.choose("archive").click(0).click(1).archive
+    val a = SimulationFile("a.txt", 100000000, "text", count = 100)
+    val b = SimulationFile("b.mp4", 200000000, "video", List("GPS: Park"))
+    val initial = FileSimulation("test", List(a, b))
+    val blocked = initial.choose("archive").click(0).click(1).archive
     assert(blocked.error)
-    assertEquals(blocked.steps,0)
-    assertEquals(blocked.files,initial.files)
-    val cleaned=initial.choose("convert").click(1)
-    val archived=cleaned.choose("archive").click(0).click(1).archive
-    assertEquals(archived.files.size,1)
-    assertEquals(archived.files.head.bytes,22000000L+194000000L+CompressionSimulation.archiveOverhead)
-    assertEquals(archived.fileCount,101)
-    assertEquals(archived.files.head.name,"logs_101_dateien.rar")
-    assertEquals(archived.steps,2)
+    assertEquals(blocked.steps, 0)
+    assertEquals(blocked.files, initial.files)
+    val cleaned = initial.choose("convert").click(1)
+    val archived = cleaned.choose("archive").click(0).click(1).archive
+    assertEquals(archived.files.size, 1)
+    assertEquals(archived.files.head.bytes, 22000000L + 194000000L + CompressionSimulation.archiveOverhead)
+    assertEquals(archived.fileCount, 101)
+    assertEquals(archived.files.head.name, "logs_101_dateien.rar")
+    assertEquals(archived.steps, 2)
     assert(archived.complete)
-    assertEquals(archived.choose("lossy").click(0).steps,3)
-    assertEquals(archived.choose("lossy").click(0).files,archived.files)
+    assertEquals(archived.choose("lossy").click(0).steps, 3)
+    assertEquals(archived.choose("lossy").click(0).files, archived.files)
   }
   test("every experiment round-trips definitions and saved values on the shared registry") {
     val examples: List[CompressionExperiment] = List(VideoBudget(), RunLengthText("ää😀"), DictionaryText("Wort Wort", 2),
       TextBits(flippedBit = Some(2)), ImageBlocks("programs/photo.jpg", 2, 4), ArchiveBudget(),
-      WrittenAnswer("def encode(text):",true), EthicalReflection(Some(2),"Unsicher"),PhotoBudget(),BitComparison(),FileInspection("Sample text",expanded = List("docProps/core.xml")),TransferSimulation(List("a.txt" -> "ä"),2),
-      FileSimulation("test",List(SimulationFile("a.txt",1000,"text"))), PreviousAnswer("answer-intro"),
+      WrittenAnswer("def encode(text):", true), EthicalReflection(Some(2), "Unsicher"), PhotoBudget(), BitComparison(), FileInspection("Sample text", expanded = List("docProps/core.xml")), TransferSimulation(List("a.txt" -> "ä"), 2),
+      FileSimulation("test", List(SimulationFile("a.txt", 1000, "text"))), PreviousAnswer("answer-intro"),
       StorageStudy(List(StoragePackage(LanguageMapContentId("compressionWorkbook/label"),
         List(StorageFile("name", 40000, LanguageMapContentId("compressionWorkbook/info")))))))
     for (value <- examples) {

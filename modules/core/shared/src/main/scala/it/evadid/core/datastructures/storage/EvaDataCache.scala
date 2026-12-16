@@ -23,7 +23,7 @@ import scala.util.{Failure, Success, Try}
   * [[tryLoadingSync]] answers at once where the function is synchronous. `logging` decides how inputs and outputs
   * appear in log messages.
   */
-abstract class EvaDataCacheBase[I, O] private[storage] (
+abstract class EvaDataCacheBase[I, O] private[storage](
     val baseLogger: Logger,
     function: CacheFunction[I, O],
     logging: CacheLoggingConfig[I, O] = CacheLoggingConfig[I, O](),
@@ -273,8 +273,7 @@ object EvaDataCacheBase {
 
   /** The output is not available without waiting: it is loading, or its function is asynchronous. */
   final class NotAvailableSynchronously(input: String)
-      extends Exception(s"The output for '$input' is not available synchronously; it is loading.")
-
+    extends Exception(s"The output for '$input' is not available synchronously; it is loading.")
 
 
   private[storage] trait CachedRequest[I, O] {

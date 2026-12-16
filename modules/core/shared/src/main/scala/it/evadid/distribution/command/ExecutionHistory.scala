@@ -3,11 +3,11 @@ package it.evadid.distribution.command
 import java.time.Instant
 
 case class ExecutionHistory(
-                             timestampCommandRequested: Instant,
-                             timestampCommandReceived: Instant,
-                             timestampExecutionStarted: Instant,
-                             timestampExecutionFinished: Instant,
-                           ) {
+    timestampCommandRequested: Instant,
+    timestampCommandReceived: Instant,
+    timestampExecutionStarted: Instant,
+    timestampExecutionFinished: Instant,
+) {
 
   def withFixedTime(timeRequested: Instant, timeReceived: Instant): ExecutionHistory = this.copy(
     timestampCommandRequested = timeRequested,

@@ -12,9 +12,12 @@ import scala.concurrent.{ExecutionContext, Future}
 
 class AnswerTableInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def correctCells(answer: TableAnswer): Future[Int] = Future.traverse(table.gradingElements)(
     _.gradeStateSafe(answer, true, UpdateImportance.MAJOR, TestExecutionContext())).map(_.count(_.gradingStatus.isCorrect))
+
   private def id(s: String) = LanguageMapContentId(s"test/$s")
+
   private val binary = EditableTableCell(Some(List("1")), List("0", "1"))
   private val table = AnswerTableInteraction("table", id("caption"), List(id("row1"), id("row2")),
     List(id("col1"), id("col2")), List(

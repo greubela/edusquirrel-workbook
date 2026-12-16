@@ -28,13 +28,17 @@ class StateObservableValueJvmAsyncTest extends FunSuite {
       }
 
       val left = State(1).observable.deriveValue(
-        withFunc = value => { trackParallelism(); value + 1 },
+        withFunc = value => {
+          trackParallelism(); value + 1
+        },
         executeFunctionWith = exec,
         deriveLogic = ObserverDerivationLogic.DeriveOnlyLastValues
       )
 
       val right = State(10).observable.deriveValue(
-        withFunc = value => { trackParallelism(); value + 1 },
+        withFunc = value => {
+          trackParallelism(); value + 1
+        },
         executeFunctionWith = exec,
         deriveLogic = ObserverDerivationLogic.DeriveOnlyLastValues
       )
@@ -53,14 +57,17 @@ class StateObservableValueJvmAsyncTest extends FunSuite {
 
   test("concurrent State updates and bidirectional view updates do not lose increments") {
     given ExecutionContext = ExecutionContext.global
+
     val count = State(0)
     val view = count.biMap(_.toString, _.toInt)
-    Future.traverse(1 to 8) { worker => Future {
-      (1 to 1000).foreach { _ =>
-        if worker % 2 == 0 then count.update(_ + 1)
-        else view.update(value => (value.toInt + 1).toString)
+    Future.traverse(1 to 8) { worker =>
+      Future {
+        (1 to 1000).foreach { _ =>
+          if worker % 2 == 0 then count.update(_ + 1)
+          else view.update(value => (value.toInt + 1).toString)
+        }
       }
-    }}.map(_ => assertEquals(count.now(), 8000))
+    }.map(_ => assertEquals(count.now(), 8000))
   }
 
 }

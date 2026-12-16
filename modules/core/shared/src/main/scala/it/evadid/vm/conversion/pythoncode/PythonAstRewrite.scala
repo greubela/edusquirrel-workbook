@@ -7,15 +7,20 @@ package it.evadid.vm.conversion.pythoncode
 private[conversion] object PythonAstRewrite {
   def apply[P, T <: PythonAstElement[P]](node: T)(rewrite: PartialFunction[PythonAstElement[P], PythonAstElement[P]]): T = {
     def go[A <: PythonAstElement[P]](value: A): A = rewrite.applyOrElse(children(value, go), identity).asInstanceOf[A]
+
     go(node)
   }
 
   /** `node` with each child replaced by `rewritten(that child)`. */
   def children[P](node: PythonAstElement[P], rewritten: PythonAstElement[P] => PythonAstElement[P]): PythonAstElement[P] = {
     def child[A <: PythonAstElement[P]](value: A): A = rewritten(value).asInstanceOf[A]
+
     def e(value: PythonExpression[P]): PythonExpression[P] = child(value)
+
     def s(value: PythonStatement[P]): PythonStatement[P] = child(value)
+
     def b(value: PythonBlock[P]): PythonBlock[P] = child(value)
+
     node match {
       case value: PythonModule[P] => value.copy(statements = value.statements.map(s))
       case value: PythonBlock[P] => value.copy(statements = value.statements.map(s))

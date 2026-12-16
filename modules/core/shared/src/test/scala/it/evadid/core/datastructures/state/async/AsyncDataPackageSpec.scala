@@ -188,7 +188,9 @@ class AsyncDataPackageSpec extends FunSuite {
     val second = Promise[Int]()
     val secondStarted = Promise[Unit]()
     val mapped = AsyncState(source.observable).mapAsync { value =>
-      if value == 1 then first.future else { secondStarted.success(()); second.future }
+      if value == 1 then first.future else {
+        secondStarted.success(()); second.future
+      }
     }
     val latest = Promise[Int]()
     mapped.observeLoadedValues.addObserver(value => if value == 20 then latest.trySuccess(value))

@@ -15,9 +15,9 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.homepage.control.info.interaction.GradingReporter
 
 case class InteractionInfoPanel[F <: InteractionFormat](
-                                 fullInfo: FullInfo,
-                                 workbookInteractionElement: WorkbookInteractionElement[F],
-                                 gradingReporter: GradingReporter)
+    fullInfo: FullInfo,
+    workbookInteractionElement: WorkbookInteractionElement[F],
+    gradingReporter: GradingReporter)
   extends HtmlAppElement {
 
   val iconGradingScaffolding = IconGradingAndScaffolding(fullInfo, workbookInteractionElement, gradingReporter)
@@ -42,6 +42,7 @@ case class InteractionInfoPanel[F <: InteractionFormat](
   /** Shown on the green strip of a solved exercise: the checked answers up to the correct one. */
   private def attemptsTracker(count: Int): Element = {
     def label(id: LanguageMapContentId) = fullInfo.signals.textSignal(id)
+
     val unit = label(if count == 1 then WorkbookLabel.InteractionInfo("Attempt") else WorkbookLabel.InteractionInfo("Attempts"))
     div(cls := "interaction-info__attempts", role := "status",
       title <-- label(WorkbookLabel.InteractionInfo("AttemptsTooltip")).map(_.replace("{count}", count.toString)),
@@ -58,9 +59,9 @@ object InteractionInfoPanel {
   protected val interactionInfoCssString: String = "interaction-element-info"
 
   /** A clickable status icon as one stable element: only its SVG, tooltip and label follow the report. Pressing it
-   * can change the report (an editor writes its typed text on blur); a replaced element would lose the click.
-   * `icon` names the SVG for a report, so the SVG is rebuilt only when that name changes.
-   */
+    * can change the report (an editor writes its typed text on blur); a replaced element would lose the click.
+    * `icon` names the SVG for a report, so the SVG is rebuilt only when that name changes.
+    */
   def statusIcon[R](fullInfo: FullInfo, cssClass: String, report: Signal[R], icon: R => (String, () => ReactiveSvgElement[SVGSVGElement]),
       tooltip: R => Signal[String], label: LanguageMapContentId, onActivate: () => Unit): ReactiveHtmlElement[HTMLDivElement] = {
     val helper = LaminarRenderHelper(fullInfo)

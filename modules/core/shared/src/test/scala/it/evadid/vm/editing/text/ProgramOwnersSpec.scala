@@ -76,6 +76,7 @@ class ProgramOwnersSpec extends FunSuite {
 
   test("an opened Python program whose module code sits on both sides of a class is put in definition order once") {
     def ordered(text: String) = ProgrammingStateTextBased.readModule(text, Python).inDefinitionOrder.map(_.text)
+
     assertEquals(ordered("print(1)\n\nclass Box:\n    pass\n\nprint(Box())"), Some("class Box:\n    pass\n\nprint(1)\n\nprint(Box())"))
     assertEquals(ordered("n = int(input())\n\nclass Grid:\n    size = n\n\nprint(Grid.size)"), None, "the class needs the script's name")
     assertEquals(ordered("import math\n\nclass Box:\n    pass\n\ndef main():\n    print(Box())\n\nmain()"), None, "already in order")

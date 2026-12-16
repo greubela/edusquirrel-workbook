@@ -4,20 +4,21 @@ import it.evadid.workbook.interactions.sorting.SortingAttempt
 import upickle.default.*
 
 case class SortingReasonInteractionState(
-  placedFieldIndexByItem: Seq[Option[Int]],
-  reasonsByItem: Seq[String],
-  reasonConfirmedByItem: Seq[Boolean],
-  sessionErrorCount: Int = 0,
-  lastSessionErrorCount: Int = 0,
-  /** Temporary wrong drop shown in a field before the item returns to the source list. */
-  wrongPlacementPreview: Option[(Int, Int)] = None
+    placedFieldIndexByItem: Seq[Option[Int]],
+    reasonsByItem: Seq[String],
+    reasonConfirmedByItem: Seq[Boolean],
+    sessionErrorCount: Int = 0,
+    lastSessionErrorCount: Int = 0,
+
+    /** Temporary wrong drop shown in a field before the item returns to the source list. */
+    wrongPlacementPreview: Option[(Int, Int)] = None
 ) extends SortingAttempt[SortingReasonInteractionState] derives ReadWriter {
 
   override protected def withAttempt(
-    placedFieldIndexByItem: Seq[Option[Int]],
-    sessionErrorCount: Int,
-    lastSessionErrorCount: Int,
-    wrongPlacementPreview: Option[(Int, Int)]
+      placedFieldIndexByItem: Seq[Option[Int]],
+      sessionErrorCount: Int,
+      lastSessionErrorCount: Int,
+      wrongPlacementPreview: Option[(Int, Int)]
   ): SortingReasonInteractionState =
     copy(
       placedFieldIndexByItem = placedFieldIndexByItem,

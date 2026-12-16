@@ -19,6 +19,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   /** Python to Snap XML through the one route: its structured state, BeExpression, then Snap. */
   private def snapOf(python: String): Either[String, String] =
     Try(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapXml).toEither.left.map(_.toString)
+
   private def converted(source: String): ProgrammingState =
     ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.toPythonState
 
@@ -146,11 +147,12 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("printer hints do not hide unsupported construction") {
-    val source = """class Legacy {
-      |  //EvaEntityName(legacy)
-      |  Object create() { return new Object(); }
-      |}
-      |""".stripMargin
+    val source =
+      """class Legacy {
+        |  //EvaEntityName(legacy)
+        |  Object create() { return new Object(); }
+        |}
+        |""".stripMargin
     val java = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
     assert(java.toBeExpression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnsupported]))
     intercept[IllegalArgumentException](java.toPythonState)
@@ -193,7 +195,9 @@ class PythonTypeHintConversionSpec extends FunSuite {
     val read = ReadText.pythonProgram(roundTripped.toPythonCode, KnownDependencies.libraries).fullProgram
     val definedClasses = read.subtree.collect { case definition: BeDefineClass => definition }.toList
     assertEquals(definedClasses.size, 1, clue = roundTripped.toPythonCode)
+
     def snakeName(name: BeEntityName) = name.getNameIn(English, NamingStyle.SnakeCase)
+
     val standaloneNames = read.subtree.collect {
       case function: BeDefineFunction if function.functionTypeInfo.isMethodInClass.isEmpty => snakeName(function.functionTypeInfo.displayName)
     }.toSet

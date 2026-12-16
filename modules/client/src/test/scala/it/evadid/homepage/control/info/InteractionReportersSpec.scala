@@ -30,16 +30,20 @@ import java.time.{LocalDateTime, ZoneOffset}
 
 class InteractionReportersSpec extends EditorDomSuite {
   private val at = LocalDateTime.of(2026, 11, 19, 12, 0).toInstant(ZoneOffset.UTC)
+
   private def exercise(id: String) = TextInputWithScaffoldingAndGrading(id, LanguageMapContentId("test/task"),
     contentGrading = Seq(ContentForLlmInteraction(LanguageMapContentId("test/check"), Map.empty)),
     contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+
   private def workbook(elements: Seq[WorkbookInteractionElement[? <: InteractionFormat]]): AllWorkbookInfo = {
     val section = WorkbookSection("section", WorkbookSection.WorkbookSectionMetadata(LanguageMapContentId("test/section")), elements)
     AllWorkbookInfo(Workbook("workbook", Workbook.WorkbookMetadata(Set.empty, Set.empty,
       LanguageMapContentId("test/title"), LanguageConfig(Seq(English, German))), Seq(section)), WorkbookConfig(Some(section)), Map.empty)
   }
+
   private def info(workbook: AllWorkbookInfo) = FullInfo(HomepageInfo(LanguageSelection(English, AppLanguage.Python), Some(workbook), None,
     AllDisplayInfo(false, None), LanguageMapStorage.empty))
+
   /** Records a grading of `element`'s answer; the page ignores it unless the element's workbook is open. */
   private def complete(page: FullInfo, element: TextInputWithScaffoldingAndGrading, status: GradingStatus, offset: Long): Unit =
     page.interactions.updateHistory(element)(_.addGrading(GradingResult(element.gradingElements.head,
@@ -153,7 +157,9 @@ class InteractionReportersSpec extends EditorDomSuite {
     val owner = new ManualOwner
     try {
       val report = reporter.report.observe(using owner)
+
       def hint(status: ScaffoldingStatus, offset: Long): Unit = full.interactions.updateHistory(element)(_.addScaffolding(ScaffoldingResult[String, MessengerModel]("", status, FeedbackEntity.TestEntity, None, at.plusSeconds(offset))))
+
       hint(ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), 1)
       assertEquals(report.now().scaffolding.status, ScaffoldingReport.Status.Pending)
       assert(report.now().scaffolding.feedback.isEmpty)
@@ -172,7 +178,9 @@ class InteractionReportersSpec extends EditorDomSuite {
     val owner = new ManualOwner
     try {
       val report = full.reporters.reportersFor(element).grading.report.observe(using owner)
+
       def answer(text: String, offset: Long): Unit = full.interactions.updateHistory(element)(_.addState(InteractionState(text, UpdateImportance.MAJOR, at.plusSeconds(offset))))
+
       assert(!report.now().gradingRequestable, "the starting answer")
       answer("first", 1)
       assert(report.now().gradingRequestable)

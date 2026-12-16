@@ -32,9 +32,10 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
   }
 
   private def renderReorder[T](state: Var[ReorderInteractionState[T]], disabled: Var[Boolean], wrong: Signal[Set[Int]],
-      content: (ReorderInteractionState[T], Int) => Element, itemCss: String): Element = {
+                                  content: (ReorderInteractionState[T], Int) => Element, itemCss: String): Element = {
     val dragging = Var(Option.empty[Int])
     val hover = Var(Option.empty[Int])
+
     def dropIndex(container: dom.html.Div, mouseY: Double): Int = {
       val items = container.querySelectorAll(".reorder-item")
       (0 until items.length).find { index =>
@@ -42,6 +43,7 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
         mouseY < rect.top + rect.height / 2
       }.getOrElse(items.length)
     }
+
     div(cls := "workbook-interaction reorder-interaction",
       div(cls := "reorder-list",
         onDragOver.preventDefault --> { event =>
@@ -61,14 +63,17 @@ object HtmlReorderInteractionRenderer extends LineBasedRenderingFactory[ReorderI
           val items: Seq[Option[(Int, T)]] = answer.currentOrder.map(index => Some(index -> answer.elements(index)))
           target.fold(items)(index => items.take(index) ++ Seq(None) ++ items.drop(index))
         }.split(identity) { (entry, _, _) =>
-          entry.fold(div(cls := "drop-placeholder")) { (index, _) => div(
-            cls := s"reorder-item $itemCss",
-            cls("reorder-item--dragging") <-- dragging.signal.map(_.contains(index)),
-            cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
-            draggable <-- disabled.signal.map(!_),
-            onDragStart --> { event => if disabled.now() then event.preventDefault() else dragging.set(Some(index)) },
-            onDragEnd --> (_ => { dragging.set(None); hover.set(None) }),
-            content(state.now(), index))
+          entry.fold(div(cls := "drop-placeholder")) { (index, _) =>
+            div(
+              cls := s"reorder-item $itemCss",
+              cls("reorder-item--dragging") <-- dragging.signal.map(_.contains(index)),
+              cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
+              draggable <-- disabled.signal.map(!_),
+              onDragStart --> { event => if disabled.now() then event.preventDefault() else dragging.set(Some(index)) },
+              onDragEnd --> (_ => {
+                dragging.set(None); hover.set(None)
+              }),
+              content(state.now(), index))
           }
         }))
   }

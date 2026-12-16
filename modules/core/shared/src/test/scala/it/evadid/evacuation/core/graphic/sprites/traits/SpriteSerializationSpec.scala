@@ -31,6 +31,7 @@ class SpriteSerializationSpec extends FunSuite {
     val custom = new Sprite {
       val name = "custom"
       val id = 99
+
       def frameData = frame
     }
     intercept[IllegalArgumentException](write[Sprite](custom))

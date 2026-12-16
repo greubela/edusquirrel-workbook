@@ -25,15 +25,19 @@ class BackendCommandHttpSpec extends FunSuite {
   /** The API router keeps no state between requests, so one server serves the whole suite. */
   private val backend = new Fixture[Backend]("backend server") {
     private var running: Option[Backend] = None
+
     def apply(): Backend = running.get
+
     override def beforeAll(): Unit = running = Some(Backend(
       BackendServer.createServer(TestPlayServerConfig())(BackendServer.routes(TestServerConfig())),
       HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(requestTimeout).build()))
+
     override def afterAll(): Unit = running.foreach { started =>
       started.client.close()
       started.server.stop()
     }
   }
+
   override def munitFixtures: Seq[AnyFixture[?]] = List(backend)
 
   /** A request that hangs fails its test instead of stalling the suite. */
@@ -128,12 +132,15 @@ class BackendCommandHttpSpec extends FunSuite {
       BackendServer.routes(TestServerConfig("SERVER_ALLOWED_ORIGINS" -> "http://localhost:8000")))
     try {
       val client = HttpClient.newHttpClient()
+
       def request(origin: String, method: String) = client.send(HttpRequest.newBuilder(
           URI.create(s"http://127.0.0.1:${server.httpPort.get}/executeCommand"))
         .header("Origin", origin).header("Content-Type", "application/json")
         .method(method, if method == "POST" then HttpRequest.BodyPublishers.ofString(write(ExecutionCommand("requires-login", ujson.Obj())))
-          else HttpRequest.BodyPublishers.noBody()).timeout(requestTimeout).build(), HttpResponse.BodyHandlers.ofString())
+        else HttpRequest.BodyPublishers.noBody()).timeout(requestTimeout).build(), HttpResponse.BodyHandlers.ofString())
+
       def allowedOrigin(response: HttpResponse[String]) = response.headers().firstValue("Access-Control-Allow-Origin")
+
       val preflight = request("http://localhost:8000", "OPTIONS")
       assertEquals(preflight.statusCode(), 204)
       assertEquals(allowedOrigin(preflight), Optional.of("http://localhost:8000"))

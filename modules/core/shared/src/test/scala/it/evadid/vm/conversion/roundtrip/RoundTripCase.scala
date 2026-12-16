@@ -18,10 +18,13 @@ object RoundTripCase {
   }
 
   def supported(name: String, source: String): RoundTripCase = RoundTripCase(name, source, Expected.Supported)
+
   /** A supported program that only runs with the shared helpers or the turtle, not as plain source. */
   def supportedInternal(name: String, source: String): RoundTripCase = RoundTripCase(name, source, Expected.Supported, external = false)
+
   def unsupported(name: String, source: String, fragments: String*): RoundTripCase =
     RoundTripCase(name, source, Expected.Unsupported(fragments), external = false)
+
   def unparsable(name: String, source: String, fragments: String*): RoundTripCase =
     RoundTripCase(name, source, Expected.Unparsable(fragments), external = false)
 }

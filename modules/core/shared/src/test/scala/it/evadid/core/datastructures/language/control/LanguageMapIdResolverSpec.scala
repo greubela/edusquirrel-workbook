@@ -9,6 +9,7 @@ import scala.concurrent.{ExecutionContext, Future, Promise}
 
 class LanguageMapIdResolverSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val first = LanguageMapContentId("test/first")
   private val second = LanguageMapContentId("test/second")
   private val translations = LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> "hello", German -> "hallo")).forEverySecond[ProgrammingLanguage]
@@ -85,8 +86,10 @@ class LanguageMapIdResolverSpec extends FunSuite {
 
   test("code follows the selected programming language and translations project onto it") {
     val selection = State(LanguageSelection(German, Java))
+
     def code(human: LanguageScope[HumanLanguage], language: ProgrammingLanguage, text: String) =
       LanguageMap.Entry[HumanAndProgrammingLanguage](CombinedLanguage(human, LanguageScope.Only(language)), LanguageMapContent.Code(language, text))
+
     val map = LanguageMap[HumanAndProgrammingLanguage](Seq(
       code(LanguageScope.Only(German), Python, "# Hallo"), code(LanguageScope.AllLanguages, Java, "// hi")))
     val resolver = new LanguageMapIdResolver(selection.observable) {

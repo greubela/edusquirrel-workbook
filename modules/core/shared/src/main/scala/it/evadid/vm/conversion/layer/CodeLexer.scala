@@ -263,7 +263,9 @@ private[conversion] object CodeLexer {
 
   private def closedString[ctx: P](python: Boolean): P[Unit] = {
     def multiline(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ AnyChar)).repX ~~ quote)
+
     def line(quote: String) = P(quote ~~/ (("\\" ~~ AnyChar) | (!quote ~~ CharPred(c => c != '\n' && c != '\r'))).repX ~~ quote)
+
     P(multiline("\"\"\"") | (if python then multiline("'''") else P(Fail)) | line("\"") | line("'"))
   }
 

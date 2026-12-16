@@ -70,9 +70,12 @@ class ProgramEntryPointSpec extends FunSuite {
   test("Snap! keeps only the green-flag scripts when there are any") {
     def script(selectors: String*) = classify(Element("script", children = selectors.toVector.map(selector =>
       classify(Element("block", Vector(Attribute("s", selector)))))))
+
     def project(scripts: SnapElement*) = Document(Vector(classify(Element("project", children = Vector(
       classify(Element("scripts", children = scripts.toVector)))))))
+
     def kept(document: Document) = document.root.element.named("scripts").head.element.elements.size
+
     assertEquals(kept(ProgramEntryPoint.snap(project(script("receiveGo", "forward"), script("forward"), script("turn")))), 1)
     assertEquals(kept(ProgramEntryPoint.snap(project(script("forward"), script("turn")))), 2, "without a green flag every script stays")
   }

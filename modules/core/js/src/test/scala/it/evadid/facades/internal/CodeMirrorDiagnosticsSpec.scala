@@ -6,7 +6,7 @@ import scala.concurrent.Future
 import scala.scalajs.js
 
 class CodeMirrorDiagnosticsSpec extends CodeMirrorSuite {
-  private def diagnostic(fields: (String, js.Any)*): js.Object = js.Dynamic.literal(fields*)
+  private def diagnostic(fields: (String, js.Any)*): js.Object = js.Dynamic.literal(fields *)
 
   test("raw diagnostics are normalized to valid lines, clamped ranges and known severities") {
     val raw = js.Array[js.Any](
@@ -51,6 +51,7 @@ class CodeMirrorDiagnosticsSpec extends CodeMirrorSuite {
         diagnostic("line" -> 1, "endLine" -> 3, "severity" -> "warning", "message" -> ""),
         diagnostic("line" -> 3, "severity" -> "info", "message" -> "note"))
       val decorated = state.update(js.Dynamic.literal(effects = diagnostics.effect.of(raw))).state
+
       def entries(current: js.Dynamic) = {
         val found = js.Array[(Int, Int, String, String, String)]()
         current.field(diagnostics.field).between(0, current.doc.length, ((from: Int, to: Int, value: js.Dynamic) => {
@@ -62,6 +63,7 @@ class CodeMirrorDiagnosticsSpec extends CodeMirrorSuite {
         }): js.Function3[Int, Int, js.Dynamic, Unit])
         found.toList
       }
+
       val lineClass = "cm-edusquirrel-diagnostic"
       val markClass = "cm-edusquirrel-diagnostic-mark"
       assertEquals(entries(decorated), List(

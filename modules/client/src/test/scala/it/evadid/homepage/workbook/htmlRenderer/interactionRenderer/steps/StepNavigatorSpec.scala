@@ -15,9 +15,13 @@ class StepNavigatorSpec extends EditorDomSuite {
     val navigator = new StepNavigator(total.signal, text)
     val shown = Var(-1)
     val element = div(navigator.element, navigator.step --> shown.writer)
+
     def root: dom.Element = element.ref.firstElementChild
+
     def button(key: String): dom.HTMLButtonElement = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement]
+
     def position: String = root.querySelector(".step-navigator__position").textContent
+
     def key(name: String): Unit = root.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)(
       "keydown", js.Dynamic.literal(key = name, bubbles = true)).asInstanceOf[dom.Event])
   }

@@ -15,7 +15,9 @@ import upickle.implicits.key
   */
 sealed trait InteractionEvent[F <: InteractionFormat] {
   def eventId: EventId
+
   def timestamp: Instant
+
   def updateImportance: UpdateImportance
 
   /** The ID's hash: equal events share their ID, and the hash need not read the answer, which a history's sets and
@@ -86,8 +88,11 @@ case class GradingCompletedEvent[F <: InteractionFormat](
 ) extends GradingEvent[F] {
   require(record.gradingStatus != GradingStatus.NotRequested && record.gradingStatus != GradingStatus.NotFinished,
     "A completed grading event requires a completed assessment or execution error")
+
   override def state: StateReference = record.state
+
   override def timestamp: Instant = record.gradingTime
+
   override def grader: GraderReference = record.grader
 }
 
@@ -112,8 +117,11 @@ case class ScaffoldingCompletedEvent[F <: InteractionFormat](
 ) extends ScaffoldingEvent[F] {
   require(record.scaffoldingStatus != ScaffoldingStatus.ScaffoldingRequestedButNotFinished(),
     "A completed scaffolding event requires feedback or an execution error")
+
   override def state: StateReference = record.state
+
   override def timestamp: Instant = record.scaffoldingTime
+
   override def scaffoldingEntity: FeedbackEntity = record.scaffoldingEntity
 }
 
@@ -139,6 +147,8 @@ case class AnnotationGeneratedEvent[F <: InteractionFormat](
     eventId: EventId = EventId.random()
 ) extends AnnotationEvent[F] {
   override def state: StateReference = record.state
+
   override def timestamp: Instant = record.time
+
   override def format: AnnotationFormat[?, ?] = record.format
 }

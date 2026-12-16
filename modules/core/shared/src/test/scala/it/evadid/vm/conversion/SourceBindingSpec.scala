@@ -9,6 +9,7 @@ import munit.FunSuite
 class SourceBindingSpec extends FunSuite {
   private def javaMethods(text: String) = JavaFrontend.parse(JavaFrontend.single(text)).orThrow.program.classDefinitions.head.subtree
     .collect { case method: JavaMethodDef[?] => method }.toVector
+
   private def pythonFunctions(text: String) = PythonFrontend.parse(PythonFrontend.single(text)).orThrow.program.globalCode.head.subtree
     .collect { case function: PythonFunctionDef[?] => function }.toVector
 
@@ -33,6 +34,7 @@ class SourceBindingSpec extends FunSuite {
       val bound = ReadText.python(text).orThrow.sourceFunctions
       pythonFunctions(text).map(function => bound.get(function.span))
     }
+
     assertEquals(definitions("def main():\n    forward(10)\nmain()\n").map(_.map(_.universalName)),
       Vector(Some(BeEntityName.fromCodeString("main").universalInterpretation())))
     assertEquals(definitions("def main():\n    pass\nmain()\n"), Vector(None), "an empty main starts nothing and is dropped")

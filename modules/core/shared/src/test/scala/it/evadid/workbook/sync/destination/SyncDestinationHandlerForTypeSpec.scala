@@ -10,6 +10,7 @@ import scala.util.Try
 
 class SyncDestinationHandlerForTypeSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val integer = Serializer.fromUpickleJson(using upickle.default.readwriter[Int])
 
   private class Destination(records: Map[String, String]) extends SyncDestinationHandlerBasic {
@@ -17,18 +18,25 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
     val stored = Promise[Map[String, String]]()
     override val syncLogger = SyncLogger(logger)
     override val underlyingDefinition = SyncDestinationDefinition.LocalStorageSyncDefinition(10000)
+
     override def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = Future.successful(records)
+
     override def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R] = {
       val (value, result) = update(records.get(key))
       storeElement(key, value).map(_ => result)
     }
+
     override def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.fromTry(Try(records(key)))
+
     override def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = storeBulk(Map(key -> value))
+
     override def storeBulk(values: Map[String, String])(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
       stored.trySuccess(values)
       Future.successful(SyncSuccess.emptyNow())
     }
+
     override def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = Future.successful(SyncSuccess.emptyNow())
+
     override def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = Future.successful(SyncSuccess.emptyNow())
   }
 
@@ -68,6 +76,7 @@ class SyncDestinationHandlerForTypeSpec extends FunSuite {
         require(value > 0, "private serialization detail")
         integer.serialize(value)
       }
+
       def deserialize(value: String): Int = integer.deserialize(value)
     }
     val destination = new Destination(Map.empty)

@@ -8,9 +8,13 @@ final class NeuronEditorState(val state: Var[NeuronParameters], examples: Seq[Ne
   val weights = Var(state.now().weights.map(_.toString))
   val threshold = Var(state.now().threshold.toString)
   val invalid = Var(false)
+
   def restore(parameters: NeuronParameters): Unit = {
-    weights.set(parameters.weights.map(_.toString)); threshold.set(parameters.threshold.toString); invalid.set(false)
+    weights.set(parameters.weights.map(_.toString));
+    threshold.set(parameters.threshold.toString);
+    invalid.set(false)
   }
+
   def commit(): Unit = {
     val parsedWeights = weights.now().map(_.toDoubleOption.filter(_.isFinite))
     val parsedThreshold = threshold.now().toDoubleOption.filter(_.isFinite)

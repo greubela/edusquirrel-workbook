@@ -20,6 +20,7 @@ final case class SnapBlockSignature(path: Seq[String], numericSlots: Seq[Boolean
   * gives `join` the texts it need not convert.
   */
 final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature], types: SnapValueTypes) {
+
   import SnapBlockLowering.*
   import SnapBlockSyntax.*
 
@@ -37,7 +38,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case _ => Seq(lowered(block).fold(identity, S.Evaluate(_)))
     }))
     commands.zipWithIndex.map {
-      case (declaration @ S.Declare(name, _, None, _), index) if SnapScopes.mayReadUnset(commands.drop(index + 1), SnapValueTypes.key(name)) =>
+      case (declaration@S.Declare(name, _, None, _), index) if SnapScopes.mayReadUnset(commands.drop(index + 1), SnapValueTypes.key(name)) =>
         declaration.copy(initial = Some(E.Literal(SnapMetaHeader.defaultLiteral(types.variable(name)))))
       case (statement, _) => statement
     }
@@ -221,8 +222,8 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     */
   private def guardedLoop(condition: NeutralExpression, body: Seq[NeutralStatement]): NeutralStatement = (condition, body) match {
     case (E.Binary(comparison, start, end), Seq(loop: S.For))
-        if loop.direction == NeutralCountDirection.Either && loop.start == start && loop.endInclusive == end &&
-          (comparison == NeutralOperator.LessEqual || comparison == NeutralOperator.GreaterEqual) =>
+      if loop.direction == NeutralCountDirection.Either && loop.start == start && loop.endInclusive == end &&
+        (comparison == NeutralOperator.LessEqual || comparison == NeutralOperator.GreaterEqual) =>
       loop.copy(direction = if comparison == NeutralOperator.LessEqual then NeutralCountDirection.Up else NeutralCountDirection.Down)
     case _ => S.If(condition, body, Nil)
   }

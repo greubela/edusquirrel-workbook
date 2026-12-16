@@ -21,7 +21,8 @@ class ConfigurationCodecSpec extends FunSuite {
 
   test("backend accepts the current browser sync wire format and rejects the removed partial format") {
     import it.evadid.distribution.commandTypes.SQLCommands.FetchHistoryInformationRequest
-    val json = ujson.read("""{"request":{"queries":[],"latestFullyKnown":[]},
+    val json = ujson.read(
+      """{"request":{"queries":[],"latestFullyKnown":[]},
       "databaseConfig":"BackendDatabase","databaseFormat":"RelationalFormat","strategy":"SYNC_EVERYTHING"}""")
     assertEquals(read[FetchHistoryInformationRequest](json).databaseConfig, BackendDatabase)
     val unsupported = ujson.read("""{"databaseOp":"db_332371_12","dbFormatOp":"mysql","hostOp":"herrgreubel.lima-db.de","portOp":"3306"}""")
@@ -53,11 +54,11 @@ class ConfigurationCodecSpec extends FunSuite {
   test("partial settings name the missing variable without exposing secrets; complete groups are optional") {
     val mail = Map("MAIL_EMAIL" -> "fixture@example.invalid", "MAIL_PW" -> "private-mail-password")
     List("MAIL_EMAIL", "MAIL_PW").foreach { missing =>
-      val error = intercept[IllegalStateException](TestServerConfig((mail - missing).toSeq*))
+      val error = intercept[IllegalStateException](TestServerConfig((mail - missing).toSeq *))
       assert(error.getMessage.contains(missing))
       assert(!error.getMessage.contains("private-mail-password"))
     }
-    val settings = TestServerConfig(mail.toSeq*).mail.get
+    val settings = TestServerConfig(mail.toSeq *).mail.get
     assertEquals((settings.host, settings.port), ("mail.lima-city.de", "587"))
     assert(!settings.toString.contains("private-mail-password"))
     assertEquals(TestServerConfig().mail, None)

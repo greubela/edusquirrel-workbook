@@ -8,12 +8,12 @@ object ClosestGoalStrategy extends FlowStrategy {
 
 
   override def decideRouting(allRoutingOptions: Seq[RoutingOption[Router]], freeRoutingOptions: Seq[RoutingOption[Router]]): Option[RoutingOption[Router]] = {
-/*
-    println("decideRouting: ")
-    println("    allOptions: " + allRoutingOptions)
-    println("    freeRoutingOptions: " + freeRoutingOptions)
-    println()
-*/
+    /*
+        println("decideRouting: ")
+        println("    allOptions: " + allRoutingOptions)
+        println("    freeRoutingOptions: " + freeRoutingOptions)
+        println()
+    */
 
     if (allRoutingOptions.isEmpty || freeRoutingOptions.isEmpty) return None
 

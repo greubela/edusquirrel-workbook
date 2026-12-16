@@ -89,7 +89,9 @@ object ProgramCommits {
   def typed(program: SingleModule, text: String): Drafts = {
     val read = program.withText(text)
     val found = drafts(program, read.owners)
+
     def code(value: String) = if read.owners.map(_._1) == program.owners.map(_._1) then value.filterNot(_.isWhitespace) else value
+
     if code(written(program, found, shown(program, found)).text) == code(read.text) then found else Map(StructurePath.program -> read.text)
   }
 
@@ -135,7 +137,7 @@ object ProgramCommits {
     * shows what `program` showed with `drafts`. Libraries the committed text calls are added.
     */
   def committed(program: SingleModule, drafts: Drafts, paths: Set[StructurePath])
-      : (SingleModule, Drafts) = {
+  : (SingleModule, Drafts) = {
     val chosen = drafts.filter((path, _) => paths(path))
     if chosen.isEmpty then (program, drafts)
     else {
@@ -149,7 +151,7 @@ object ProgramCommits {
     val chosen = upTo(program, drafts, CommitSize.Unreadable)
     val (next, left) = committed(program, drafts, chosen)
     Commit(next, left, if next == program then Map.empty
-      else chosen.toVector.map(path => path -> rewrites(program, next, path)).filter(_._2.nonEmpty).toMap)
+    else chosen.toVector.map(path => path -> rewrites(program, next, path)).filter(_._2.nonEmpty).toMap)
   }
 
   /** An automatic commit (D3): the `Easy` drafts, as typed, whatever reading them changes. Of the drafts held back, the
@@ -168,8 +170,10 @@ object ProgramCommits {
   def rewrites(program: SingleModule, candidate: SingleModule,
       path: StructurePath): Vector[ConversionChange] = {
     val ofMethod = path.definitions.exists(_.typeToDefine == StructureType.Function)
+
     def within(state: SingleModule) = ProgrammingStateConverter.conversionAnalysis(state.state, Nil).reading
       .filter(_.path.forall(at => at.startsWith(path) || (at.isProgram && !ofMethod)))
+
     val known = within(program).map(_.copy(location = None)).groupBy(identity).view.mapValues(_.size).toMap
     within(candidate).groupBy(_.copy(location = None)).toVector.flatMap((change, found) => found.drop(known.getOrElse(change, 0)))
   }
@@ -238,10 +242,12 @@ object ProgramCommits {
     /** The definitions of `text` outside its replaced `[span.start, end)`, at their offsets in `before`. */
     def rest(text: String, end: Int): Set[(StructurePath, Option[Int], Option[Int])] = {
       def back(offset: Int) = Option.when(offset <= span.start || end <= offset)(if end <= offset then offset - end + span.end else offset)
+
       ProgrammingStateConverter.source(text, language).definitions.collect {
         case StructurePath.Defined(path, at) if !(span.start <= at.start && at.end <= end) => (path, back(at.start), back(at.end))
       }.toSet
     }
+
     rest(after, span.end + after.length - before.length) == rest(before, span.end)
   }
 
@@ -288,7 +294,7 @@ object ProgramCommits {
     Option.when(owner == StructurePath.moduleCode || definitions.exists(_.path == owner)) {
       val found = definitions.collect {
         case StructurePath.Defined(path, span) if path.definitions.size == owner.definitions.size + 1 && path.startsWith(owner) &&
-            path.definitions.last.typeToDefine == StructureType.Function => path.definitions.last -> span
+          path.definitions.last.typeToDefine == StructureType.Function => path.definitions.last -> span
       }.sortBy(_._2.start)
       val skeleton = found.foldRight(text)((method, rest) => rest.substring(0, method._2.start) + "\u0000" + rest.substring(method._2.end))
       Outline(skeleton, found)

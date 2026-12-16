@@ -38,33 +38,45 @@ case class CodeMirrorEditor(
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     createEditor: EditorConfig => Future[CodeMirrorHandle] = settings => CodeMirror.editor(settings).createInstance(),
     firstLineNumber: Signal[Int] = Val(1),
+
     /** Equivalent documents leave the user's text, including formatting the state cannot represent, untouched. */
     sameSource: (String, String) => Boolean = _ == _,
+
     /** The flowchart gutter of each language, shown when an edited answer's configuration enables it. */
     flowchartSource: ProgrammingLanguage => Option[CodeMirrorFlowchartSource] = CodeMirrorFlowchartSource.forLanguage,
+
     /** The libraries the edited program depends on, which the flowchart gutter reads it with. */
     dependencies: Signal[Set[BeDependency]] = Val(Set.empty),
+
     /** A document offset to move the cursor to (focusing the editor) once the editor exists; cleared when placed. */
     caret: Var[Option[Int]] = Var(None),
+
     /** Marks of the document's uncommitted changes. */
     changeMarks: Signal[Seq[CodeMirrorEditor.ChangeMark]] = Val(Nil),
+
     /** Ranges `[from, to)` of the document the reader may not change (an exercise's locked functions). */
     lockedRanges: Signal[Seq[(Int, Int)]] = Val(Nil),
+
     /** Notes in the line gutter (their lines, messages and severities; columns are ignored): those of severity
       * [[CodeMirrorEditor.Diagnostic.info]] share an information sign, the others a warning sign.
       */
     lineNotes: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
+
     /** Green flags in the run gutter, each running a main method ([[mainRuns]]). */
     runFlags: Signal[Seq[CodeMirrorEditor.RunFlag]] = Val(Nil),
+
     /** Whether a name leads to a definition: underlined under the pointer while Ctrl or Cmd is held, and reported in
       * [[definitionClicks]] when clicked so.
       */
     definitions: Signal[String => Boolean] = Val(_ => false),
+
     /** The names offered at an offset of the editor's text ([[EditorConfig.completions]]). */
     completions: Option[(String, Int) => Future[Seq[CodeCompletion]]] = None,
+
     /** Statements chosen by clicking their lines. */
     picking: Option[StatementPicking] = None
 ) extends HtmlAppElement with CodeEditorClicks {
+
   import CodeMirrorEditor.*
 
   private val handle = Var(Option.empty[CodeMirrorHandle])
@@ -120,14 +132,16 @@ case class CodeMirrorEditor(
   private val statementMarks: Signal[Option[js.Array[js.Object]]] = picking.fold(Val(None)) { picking =>
     picking.statementOn.combineWith(picking.chosen, hoveredLine.signal, picking.locked).map { (statementOn, chosen, hovered, locked) =>
       def mark(span: SourceSpan, kind: String): js.Object = js.Dynamic.literal(startLine = span.startLine, endLine = span.endLine, kind = kind)
+
       val chosenMark = chosen.flatMap(statementOn).filter(span => chosen.contains(span.startLine)).map(mark(_, "chosen"))
       val hoveredMark = hovered.filterNot(_ => locked).flatMap(statementOn).map(mark(_, "hovered"))
-      Some(js.Array((hoveredMark.toSeq ++ chosenMark.toSeq)*))
+      Some(js.Array((hoveredMark.toSeq ++ chosenMark.toSeq) *))
     }
   }
 
   /** The cursor's document offset while the editor has focus. */
   def focusedCursor: Option[Int] = handle.now().filter(_.hasFocus()).map(_.cursor())
+
   private val loadFailed = Var(false)
 
   /** Typed text not yet in the answer: the answer (history, sync, grading) follows after a typing pause, on blur or on
@@ -224,12 +238,12 @@ case class CodeMirrorEditor(
               // editable.
               handle.set(Some(native))
               handle.signal.map(_.contains(native) && answer.nonEmpty).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
-              diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs)*)))(using ctx.owner)
-              changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+              diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs) *)))(using ctx.owner)
+              changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
-                js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object])*)))(using ctx.owner)
-              lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote)*)))(using ctx.owner)
-              runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs)*)))(using ctx.owner)
+                js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object]) *)))(using ctx.owner)
+              lineNotes.foreach(values => native.setLineNotes(js.Array(values.map(_.toJsNote) *)))(using ctx.owner)
+              runFlags.foreach(values => native.setRunFlags(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lineNumbers.foreach(native.setFirstLineNumber)(using ctx.owner)
               caret.signal.foreach(_.foreach { offset =>
                 caret.set(None)
@@ -243,6 +257,7 @@ case class CodeMirrorEditor(
     }
   )
 }
+
 object CodeMirrorEditor {
   val typingWriteDelayMillis: Int = 400
 

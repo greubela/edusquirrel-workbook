@@ -17,29 +17,39 @@ import java.util.UUID
 
 class BufferedSyncDestinationHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val context = UsageContext("program", "workbook", "user")
   private val key = context.toSyncContext("answer")
+
   private def saved(value: String): InteractionHistoryJson = {
     val format = InteractionFormat.TextInteractionFormat
     val history = InteractionHistory.empty(format)
       .addEvent(AnswerChangedEvent[format.type](value, LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC), UpdateImportance.MAJOR, eventId(value)))
     InteractionHistoryJson.fromHistory(format, history)
   }
+
   private def eventId(value: String): EventId = EventId(new UUID(0L, value.hashCode.toLong).toString)
+
   private def merged(values: String*): InteractionHistoryJson = values.map(saved).reduce(_.merge(_))
+
   /** Lists `keys` through `handler`. */
   private def read(handler: SyncDestinationHistoryHandler, keys: SyncContext*): Future[HistoryInformation] =
-    readWith(handler, EventSyncStrategy.SYNC_EVERYTHING, Map.empty, keys*)
+    readWith(handler, EventSyncStrategy.SYNC_EVERYTHING, Map.empty, keys *)
+
   private def readWith(handler: SyncDestinationHistoryHandler, strategy: EventSyncStrategy, known: Map[SyncContext, Set[EventId]],
       keys: SyncContext*): Future[HistoryInformation] =
     handler.readHistoryInformation(HistoryRequest(Seq(HistoryQuery.AllKnown(keys.toSet)), known), strategy)
+
   /** Makes the destination's stores wait on the returned gate; the first promise completes once a store has started. */
   private def gateStores(destination: Destination): (Promise[Unit], Promise[SyncSuccess[EventId]]) = {
     val started = Promise[Unit]()
     val gate = Promise[SyncSuccess[EventId]]()
-    destination.storeResult.set(() => { started.trySuccess(()); gate.future })
+    destination.storeResult.set(() => {
+      started.trySuccess(()); gate.future
+    })
     (started, gate)
   }
+
   /** One write and one read fail with `error`; after `recover`, a retried write reaches the destination. */
   private def assertBatchFailsThenRetries(destination: Destination, error: Throwable)(recover: => Unit): Future[Unit] = {
     val buffered = destination.toBuffered
@@ -57,6 +67,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
       _ <- retried
     } yield assertEquals(destination.writes.now().last, Map(key -> saved("retry")))
   }
+
   private class Destination extends SyncDestinationHistoryHandler {
     val syncLogger = SyncLogger(BasicLogger())
     val definition = SyncDestinationDefinition.defaultBrowserHistory
@@ -67,17 +78,22 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val readResult = State[(HistoryRequest[SyncContext], EventSyncStrategy) => Future[HistoryInformation]]((request, _) =>
       Future.successful(HistoryInformation.empty.copy(full = request.keys.map(key => key -> saved(key.keyForSerialisation)).toMap)))
     val removals = State(List.empty[Map[SyncContext, Set[EventId]]])
+
     def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])(using ExecutionContext) = {
       writes.update(_ :+ values)
       removals.update(_ :+ removed)
       storeResult.now()()
     }
+
     def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext) = {
       reads.update(_ :+ (request -> strategy))
       readResult.now()(request, strategy)
     }
+
     def clearAllHistories(ctx: UsageContext)(using ExecutionContext) = clearValues(ctx)
+
     def clearValue(key: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
+
     def clearValues(ctx: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
   }
 
@@ -107,7 +123,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val second = buffered.storeHistories(Map(key -> saved("new"), other -> saved("other")), Map.empty)
     val third = buffered.storeHistory(other, saved("unconfirmed"))
     buffered.flush(true)
-    for { a <- first; b <- second; c <- third } yield {
+    for {a <- first; b <- second; c <- third} yield {
       assertEquals(destination.writes.now().size, 1)
       assertEquals(a.elementsStored, Set(eventId("old")))
       assertEquals((b.elementsAdded, b.elementsUnchanged), (Set(eventId("other")), Set(eventId("new"))))
@@ -122,7 +138,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val second = readWith(buffered, EventSyncStrategy.SYNC_MAJOR, Map(key -> Set(eventId("b"))), other, third)
     val failure = IllegalStateException("unreachable")
     destination.readResult.set((request, strategy) => if strategy == EventSyncStrategy.SYNC_LAST then Future.failed(failure)
-      else Future.successful(HistoryInformation.empty.copy(full = request.keys.map(key => key -> saved(key.keyForSerialisation)).toMap)))
+    else Future.successful(HistoryInformation.empty.copy(full = request.keys.map(key => key -> saved(key.keyForSerialisation)).toMap)))
     val failing = readWith(buffered, EventSyncStrategy.SYNC_LAST, Map.empty, key)
     buffered.flush(true)
     for {
@@ -159,7 +175,9 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val bound = SyncInformation(destination.definition).forContext(context, _ => destination.toBuffered)
     val format = InteractionFormat.TextInteractionFormat
     val typed = FormattedSyncDestination(bound, format)
+
     def history(value: String) = saved(value).typedAs(format)
+
     val writing = typed.writer.writeAll(bound.handler.syncLogger, Map(key -> history("one"), context.toSyncContext("other") -> history("two")), Map.empty)
     typed.writer.flush(bound.handler.syncLogger, true)
     writing.map(_ => assertEquals(destination.writes.now().head.size, 2))
@@ -179,6 +197,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
     val destination = new Destination {
       override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])(using ExecutionContext) =
         super.storeHistories(values, removed).map { success => committed.update(_ ++ values); success }
+
       override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext) = {
         reads.update(_ :+ (request -> strategy))
         Future.successful(HistoryInformation.empty.copy(full = committed.now()))
@@ -213,6 +232,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
         operations.update(_ :+ s"write:${values(key)}")
         super.storeHistories(values, removed).map { success => persisted.update(_ ++ values); success }
       }
+
       override def clearValues(ctx: UsageContext)(implicit ec: ExecutionContext) = {
         operations.update(_ :+ "clear")
         persisted.set(Map.empty)
@@ -230,7 +250,7 @@ class BufferedSyncDestinationHandlerSpec extends FunSuite {
       buffered.flush(true)
       assertEquals(operations.now(), List(s"write:${saved("old")}"))
       gate.success(SyncSuccess.emptyNow())
-      for { _ <- old; _ <- clearing; _ <- fresh } yield {
+      for {_ <- old; _ <- clearing; _ <- fresh} yield {
         assertEquals(operations.now(), List(s"write:${saved("old")}", "clear", s"write:${saved("new")}"))
         assertEquals(persisted.now(), Map(key -> saved("new")))
       }

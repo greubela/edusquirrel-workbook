@@ -29,11 +29,13 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
 
   /** A form over the page's open workbook whose backend records each event and answers with `reply`. */
   private final class Fixture(user: Option[AllUserInfo], reply: SubmitSessionEvent => Future[SubmitSessionResponse] =
-      _ => Future.successful(SubmitSessionResponse(1, confirmationSent = true))) {
+  _ => Future.successful(SubmitSessionResponse(1, confirmationSent = true))) {
     val currentUser: Var[Option[AllUserInfo]] = Var(user)
     val sent: Var[Seq[SubmitSessionEvent]] = Var(Seq.empty)
     val form: HtmlSubmissionForm = HtmlSubmissionForm(fullInfo, submitter => fullInfo.homepageInfoNow().toSubmissionBy(submitter, fullInfo.interactions.info),
-      currentUser.signal, event => { sent.update(_ :+ event); reply(event) }, BasicLogger())
+      currentUser.signal, event => {
+        sent.update(_ :+ event); reply(event)
+      }, BasicLogger())
   }
 
   /** Keeps a one-section workbook with `interactions` open until `body`'s future completes. */
@@ -47,9 +49,13 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
   }
 
   private def nameInput(root: dom.Element) = one(root, "input.login-name-input")
+
   private def mailInput(root: dom.Element) = one(root, "input.login-email-input")
+
   private def status(root: dom.Element): String = one(root, ".login-status").textContent
+
   private def submitButton(root: dom.Element) = buttonNamed(root, loadingText("login/buttonSubmit"))
+
   /** Lets the submission future and the status update complete. */
   private def settled: Future[Unit] = Future.unit.flatMap(_ => Future.unit)
 
@@ -115,7 +121,9 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
     inOpenWorkbookUntil(TextInteraction("retried")) {
       val pending = Promise[SubmitSessionResponse]()
       val replies = Var(List(pending.future, Future.successful(SubmitSessionResponse(1, confirmationSent = false))))
-      val fixture = Fixture(Some(online), _ => { val next = replies.now().head; replies.update(_.tail); next })
+      val fixture = Fixture(Some(online), _ => {
+        val next = replies.now().head; replies.update(_.tail); next
+      })
       mountedAsync(fixture.form.getDomElement()) { root =>
         click(submitButton(root))
         assert(isDisabled(submitButton(root)))

@@ -12,8 +12,10 @@ import scala.concurrent.ExecutionContext
 
 class TextInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val explanation = LanguageMapContentId("test/why")
   private val checked = TextInteraction("checked", Some(TextCheck(Seq("String", "Zeichenkette"), Some(explanation))))
+
   private def check(answer: String) = checked.gradingElements.head.gradeStateSafe(answer, true, UpdateImportance.MAJOR, TestExecutionContext())
 
   test("a free text has no grader") {

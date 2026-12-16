@@ -10,9 +10,9 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.
 import scala.util.Try
 
 /**
- * Snap-specific literal codec. Color slots stay here rather than becoming a VM value type:
- * Python stores quoted web-color strings, and Snap XML renders `<color>` only in color slots.
- */
+  * Snap-specific literal codec. Color slots stay here rather than becoming a VM value type:
+  * Python stores quoted web-color strings, and Snap XML renders `<color>` only in color slots.
+  */
 object SnapInputCodec {
 
   def stripQuotes(value: String): String = {
@@ -20,7 +20,7 @@ object SnapInputCodec {
     if trimmed.length >= 2 && (
       (trimmed.startsWith("\"") && trimmed.endsWith("\"")) ||
         (trimmed.startsWith("'") && trimmed.endsWith("'"))
-    ) then trimmed.substring(1, trimmed.length - 1)
+      ) then trimmed.substring(1, trimmed.length - 1)
     else trimmed
   }
 
@@ -70,11 +70,12 @@ object SnapInputCodec {
   }
 
   /** A color slot's value: `<color>r,g,b,a</color>`. */
-  def colorNode(color: RGBColor): SnapScalaModel.SnapElement = SnapNodes.element("color")(SnapNodes.text(snapRgbaString(color))*)
+  def colorNode(color: RGBColor): SnapScalaModel.SnapElement = SnapNodes.element("color")(SnapNodes.text(snapRgbaString(color)) *)
 
   /** A literal in a slot of `kind`: a color in color slots, Snap's `true`/`false` in truth value slots, else text. */
   def literal(kind: SnapInputKind, value: String): SnapScalaModel.SnapElement = {
-    def plain(text: String) = SnapNodes.element("l")(SnapNodes.text(text)*)
+    def plain(text: String) = SnapNodes.element("l")(SnapNodes.text(text) *)
+
     kind match
       case SnapInputKind.Color => parseColor(value).map(colorNode).getOrElse(plain(stripQuotes(value)))
       case SnapInputKind.Bool =>

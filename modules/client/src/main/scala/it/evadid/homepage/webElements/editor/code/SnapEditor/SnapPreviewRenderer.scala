@@ -108,10 +108,10 @@ private[SnapEditor] object SnapPreviewRenderer:
         numberIn(text).map { number =>
           val rest = withoutNumber(text)
           if rest.trim.isEmpty || Try {
-              comment.selectDynamic("contents").updateDynamic("text")(rest)
-              comment.selectDynamic("contents").fixLayout()
-              comment.layoutChanged()
-            }.isFailure then {
+            comment.selectDynamic("contents").updateDynamic("text")(rest)
+            comment.selectDynamic("contents").fixLayout()
+            comment.layoutChanged()
+          }.isFailure then {
             comment.destroy()
             block.updateDynamic("comment")(null)
           }

@@ -30,19 +30,19 @@ import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
 import it.evadid.workbook.review.ReviewScheme
 
 /** Recursion workbook "Die Mönche von Mons Komputarius".
- *
- * Sections: overview, 1 (the monks' story), 2 (the tower story), 3 (editor and recursive drawing),
- * 4 (Koch curve and snowflake) and the submission with the optional survey. Each container groups the
- * questions of one exercise; its title key names it in the language maps.
- *
- * The programming tasks open the Eva editor with Java starting code; their targets are recorded from the
- * sample solutions in [[CreateMonksWorkbook.editorTarget]]. The lead text before an editor is also its
- * instruction inside the editor (see [[editorTask]]). Element IDs are stable per task (`monks-a2`,
- * `monks-e5`, ...) and independent of the displayed text.
- *
- * Assignment tasks use [[MatchingInteraction]] (connection lines), the survey uses [[LikertScaleInteraction]].
- * The language maps list their keys in order of first use (checked by `MonksWorkbookSpec`).
- */
+  *
+  * Sections: overview, 1 (the monks' story), 2 (the tower story), 3 (editor and recursive drawing),
+  * 4 (Koch curve and snowflake) and the submission with the optional survey. Each container groups the
+  * questions of one exercise; its title key names it in the language maps.
+  *
+  * The programming tasks open the Eva editor with Java starting code; their targets are recorded from the
+  * sample solutions in [[CreateMonksWorkbook.editorTarget]]. The lead text before an editor is also its
+  * instruction inside the editor (see [[editorTask]]). Element IDs are stable per task (`monks-a2`,
+  * `monks-e5`, ...) and independent of the displayed text.
+  *
+  * Assignment tasks use [[MatchingInteraction]] (connection lines), the survey uses [[LikertScaleInteraction]].
+  * The language maps list their keys in order of first use (checked by `MonksWorkbookSpec`).
+  */
 case class CreateMonksWorkbook() extends WorkbookFactory {
 
   import CreateMonksWorkbook.*
@@ -63,6 +63,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     "a8c" -> "cardManyCards", "a7" -> "headMonkKnowledge", "a6" -> "heldCardStatements", "c0" -> "towerStory",
     "c1" -> "towerRecursionRoles", "c2" -> "towerTally", "c2b" -> "towerCallCount", "towerCode" -> "towerJavaProgram",
     "strichliste" -> "tallyStatements", "k1" -> "kochSegments")
+
   private def stem(id: String): String = labelStem.getOrElse(id, throw IllegalArgumentException(s"No label stem for task $id"))
 
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
@@ -78,7 +79,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
       ) :: (scene.notice.toList ++ scene.lines).map(line => contentDisplay(key(line))))
 
   /** Picture followed by its caption, which says what the picture shows. The image renderer does not display the
-   * description itself, so the caption is added as text below the picture. */
+    * description itself, so the caption is added as text below the picture. */
   private def figure(id: String, fileKey: String, captionKey: String, copyright: CopyrightInfo): List[WorkbookElement] =
     List(LanguageMapBasedWorkbookImageElement(id, lm(fileKey), ResourceLocation.WorkbookResources,
       Some(lm(captionKey)), Some(copyright)), text(captionKey))
@@ -96,14 +97,14 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
 
   /** Options are `<stem>Option0..n-1` unless explicit option keys are given. */
   private def choice(id: String, expected: List[Int], optionCount: Int, multiple: Boolean = false,
-                     optionKeys: Option[List[String]] = None): WorkbookContentChoiceInteraction =
+      optionKeys: Option[List[String]] = None): WorkbookContentChoiceInteraction =
     contentChoice("monks-" + id, lm(stem(id) + "Question"),
       optionKeys.getOrElse(List.tabulate(optionCount)(i => s"${stem(id)}Option$i")).map(lm), multiple, Some(expected))
 
   /** Matching task with connection lines: the statements `<stem>Row<i>` on the left, the categories `recursionRole<C>` on
-   * the right; `answers` name the correct category for each statement. Categories may be used several times or
-   * not at all, so unused categories act as distractors.
-   */
+    * the right; `answers` name the correct category for each statement. Categories may be used several times or
+    * not at all, so unused categories act as distractors.
+    */
   private def matching(id: String, categories: List[String], answers: List[String]): MatchingInteraction = {
     require(answers.forall(categories.contains), s"Unknown category in $id")
     MatchingInteraction(s"monks-$id-match", None, answers.indices.map(i => WorkbookContent(lm(s"${stem(id)}Row$i"))).toList,
@@ -111,7 +112,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   }
 
   /** Free-input table. A cell lists accepted spellings separated by `|`; `columns` and `rowHeader` are full
-   * language-map keys. */
+    * language-map keys. */
   private def table(id: String, columns: List[String], answers: List[List[String]], rowHeader: String): AnswerTableInteraction =
     AnswerTableInteraction("monks-" + id, lm(stem(id) + "Caption"),
       answers.indices.map(i => lm(s"${stem(id)}Row$i")).toList, columns.map(lm),
@@ -126,9 +127,9 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
     ReorderMapIdInteraction("monks-" + id, List.tabulate(itemCount)(i => lm(s"${stem(id)}Item$i")), seed = id.hashCode.toLong)
 
   /** Editor task: the `lead` text followed by a Java turtle editor whose drawing is compared with the sample
-   * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
+    * solution. The lead is also the instruction in the editor's side panel, so both always show the same task. */
   private def editorTask(id: String, lead: String, tests: Option[ProgrammingTestSuite] = None,
-                         policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
+      policy: TurtleDrawingPolicy = TurtleDrawingPolicy.Strokes): List[WorkbookElement] =
     List(text(lead), ProgrammingExercise.recreateTurtleShape(
       "monks-" + id, ProgrammingStateTextBased.fromRaw(EditorCode(id), Java), editorTarget(id),
       comparisonPolicy = policy, editorConfig = EditorConfig,
@@ -250,10 +251,10 @@ object CreateMonksWorkbook {
     .copy(allowedLanguages = EditorLanguages)
 
   /** One slide: a key image plus the lines shown below it (dialogue prefixed with the speaker in the text, or a
-   * short narration). Several beats of the story are aggregated into one slide so the stories stay short.
-   */
+    * short narration). Several beats of the story are aggregated into one slide so the stories stay short.
+    */
   case class Scene(id: String, imageKey: String, lines: List[String], copyright: CopyrightInfo = CopyrightInfo.fromAi,
-                   notice: Option[String] = None) {
+      notice: Option[String] = None) {
     require(lines.nonEmpty, "A slide needs at least one line")
   }
 
@@ -264,10 +265,10 @@ object CreateMonksWorkbook {
   val ScreenshotCopyright: CopyrightInfo = CopyrightInfo(CopyrightInfo.UnknownLicence, CopyrightInfo.UnknownAuthorInfo())
 
   /** Slide `number` of a story: image `<imagePrefix><number>` (two digits) and the lines `<linePrefix><number>Line1..lineCount`,
-   * optionally preceded by the notice `<linePrefix><number>Notice`, which is shown above the lines without
-   * becoming the image caption. */
+    * optionally preceded by the notice `<linePrefix><number>Notice`, which is shown above the lines without
+    * becoming the image caption. */
   private def storyScene(idPrefix: String, imagePrefix: String, linePrefix: String)(number: Int, lineCount: Int,
-                         notice: Boolean = false): Scene =
+      notice: Boolean = false): Scene =
     Scene(idPrefix + number, f"$imagePrefix$number%02d", List.tabulate(lineCount)(line => s"$linePrefix${number}Line${line + 1}"),
       ScreenshotCopyright, Option.when(notice)(s"$linePrefix${number}Notice"))
 
@@ -280,9 +281,9 @@ object CreateMonksWorkbook {
     List(1 -> 8, 2 -> 3, 3 -> 1, 4 -> 5).map((number, lines) => storyScene("count-scene", "towerStoryImage", "towerStory")(number, lines))
 
   /** Java starting code of the editor tasks. The recursive drawing tasks from E4 on prefill the building-brick
-   * methods `stein`, `hoch`, `runter` and `springe` ([[EditorCode.helpers]]).
-   * Identifiers follow the German task texts; the class name is free, `Turtle` is reserved by the runner.
-   */
+    * methods `stein`, `hoch`, `runter` and `springe` ([[EditorCode.helpers]]).
+    * Identifiers follow the German task texts; the class name is free, `Turtle` is reserved by the runner.
+    */
   object EditorCode {
     val helpers: String =
       """    static void stein(double breite) {
@@ -398,8 +399,8 @@ object CreateMonksWorkbook {
   }
 
   /** Records a sample solution as turtle commands. The helper methods mirror [[EditorCode.helpers]],
-   * so the recorded strokes are exactly what the Java runner emits for the same solution.
-   */
+    * so the recorded strokes are exactly what the Java runner emits for the same solution.
+    */
   private[content] object Sketch {
 
     import TurtleCommand.*

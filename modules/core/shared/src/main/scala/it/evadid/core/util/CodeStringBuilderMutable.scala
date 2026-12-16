@@ -91,7 +91,7 @@ object CodeStringBuilderMutable {
         line.charAt(index) match {
           case '#' => None
           case '/' if line.startsWith("//", index) => None
-          case quote @ ('"' | '\'') =>
+          case quote@('"' | '\'') =>
             val delimiter = if line.startsWith(quote.toString * 3, index) then quote.toString * 3 else quote.toString
             openAfter(line, index + delimiter.length, Some(delimiter))
           case _ => openAfter(line, index + 1, None)

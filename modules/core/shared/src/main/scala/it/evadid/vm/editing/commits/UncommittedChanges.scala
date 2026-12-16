@@ -22,7 +22,7 @@ object UncommittedChanges {
     else {
       val spans = SourceDiff.spans(committed, written.text)
       val unreadable = shown.flatMap((owner, source) => ProgrammingStateConverter.source(source, language).unreadable.flatMap(span =>
-        written.at(owner, span.start).zip(written.at(owner, span.end))))
+          written.at(owner, span.start).zip(written.at(owner, span.end))))
         .filter((from, to) => spans.exists(span => span.shown.start.offset < to.max(from + 1) && from < span.shown.end.offset.max(span.shown.start.offset + 1)))
       UncommittedChanges(spans, unreadable.map((from, to) => Region(position(written.text, from), position(written.text, to))).toVector)
     }

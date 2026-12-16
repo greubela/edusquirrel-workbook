@@ -21,6 +21,7 @@ object GradingSummary {
       case TestError(_) => Group.Error
       case GradingStatus.NotRequested => Group.NotRequested
     }
+
     def executed: Boolean = group != Group.Pending && group != Group.NotRequested
   }
 
@@ -33,13 +34,20 @@ object GradingSummary {
 }
 
 final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
+
   import GradingSummary.Group
+
   private lazy val grouped = entries.groupBy(_.group)
   private lazy val visible = grouped.view.mapValues(_.filterNot(_.hidden)).toMap
+
   def in(group: Group): Seq[GradingSummary.Entry] = grouped.getOrElse(group, Seq.empty)
+
   def visibleIn(group: Group): Seq[GradingSummary.Entry] = visible.getOrElse(group, Seq.empty)
+
   def visibleCount(group: Group): Int = visibleIn(group).size
+
   def hiddenCount(group: Group): Int = in(group).size - visibleCount(group)
+
   lazy val correct: Int = in(Group.Correct).size
   lazy val total: Int = entries.size
   lazy val unavailable: Int = entries.count(entry => Set(Group.Pending, Group.Error, Group.NotRequested)(entry.group))

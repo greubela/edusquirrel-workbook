@@ -14,6 +14,7 @@ import it.evadid.core.datastructures.language.AppLanguage
   * which tells overloads apart) know them.
   */
 final case class SnapValueTypes(variables: Map[String, BeDataType], results: Map[(String, Int), BeDataType]) {
+
   import SnapValueTypes.*
 
   /** These types with the variables `typed` (by Snap name) added, hiding variables of their names. */
@@ -86,6 +87,7 @@ object SnapValueTypes {
     NeutralOperator.FloorDivide)
 
   def arithmetic(operator: NeutralOperator): Boolean = arithmeticOperators(operator)
+
   def logic(operator: NeutralOperator): Boolean = logicOperators(operator)
 
   def literal(raw: String): BeDataType = BeUseValue(BeDataValueLiteral(raw), None).staticInformationExpression.staticType match {

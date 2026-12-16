@@ -25,9 +25,11 @@ final class JavaStructureDialog(
     labels: JavaEditorLabels,
     show: Observer[UmlEntityKey],
     removingShown: Signal[Boolean],
+
     /** Adds a class as a module of its own: its name and text; whether it was added. */
     addModule: (String, String) => Boolean
 ) extends Structure {
+
   import JavaMethodEditing.*
   import JavaStructureDialog.*
 
@@ -57,8 +59,8 @@ final class JavaStructureDialog(
 
   private def deleteFunction(className: BeEntityName, key: UmlEntityKey): Unit =
     for code <- state.now().definedClasses.get(className); entity <- ProgrammingStateConverter.umlDiagram(state.now().state).entity(key);
-      owner <- ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.programClasses.headOption;
-      method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
+        owner <- ProgrammingStateConverter.source(code, AppLanguage.Java).declarations.programClasses.headOption;
+        method <- owner.functions.find(_.code.trim == entity.fullCode.trim) do {
       state.update(current => current.withClasses(current.definedClasses.updated(className,
         code.substring(0, method.span.start) + code.substring(method.span.end))))
       reveal(className, None)
@@ -85,6 +87,7 @@ final class JavaStructureDialog(
   private def addConstructor(className: BeEntityName): Unit = open(Request.Constructor(className, Var(""), Var(true)))
 
   private def sourceOf(className: BeEntityName) = state.now().definedClasses.get(className)
+
   private def ownerOf(text: String) = discover(text).headOption
 
   private def commitMember(className: BeEntityName, edited: String, function: Boolean, before: String): Unit = {
@@ -198,13 +201,13 @@ final class JavaStructureDialog(
           span(child.text <-- labels(Key.StaticMethod)))), () => submitFunction(className, method.now()))
     }
     val deleteButton: Option[Element] = current match {
-          case Request.Field(className, Some(old), _) => Some(button(typ := "button", cls := "java-function-editor__button",
-            child.text <-- labels(Key.Delete), onClick --> { _ =>
-              for text <- sourceOf(className); owner <- ownerOf(text); field <- owner.attributes.find(field => field.name == old.name && field.code == old.code)
-                if owner.attributes.count(_.span == field.span) == 1 do
-                commitMember(className, text.substring(0, field.span.start) + text.substring(field.span.end), false, text)
-            }))
-          case _ => None
+      case Request.Field(className, Some(old), _) => Some(button(typ := "button", cls := "java-function-editor__button",
+        child.text <-- labels(Key.Delete), onClick --> { _ =>
+          for text <- sourceOf(className); owner <- ownerOf(text); field <- owner.attributes.find(field => field.name == old.name && field.code == old.code)
+              if owner.attributes.count(_.span == field.span) == 1 do
+            commitMember(className, text.substring(0, field.span.start) + text.substring(field.span.end), false, text)
+        }))
+      case _ => None
     }
     dialogTag(role := "dialog", aria.label <-- labels(caption), cls := "java-function-editor__dialog",
       ModalDialog.whileMounted(() => close()),

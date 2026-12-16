@@ -8,10 +8,10 @@ import com.raquo.laminar.api.L.*
 import org.scalajs.dom.KeyboardEvent
 
 /**
- * Navigation over the steps of one execution: step 0 is the initial state, step k the state after k
- * operations. It starts at step 0, also for a new execution (a changed total). Arrow keys, Home and End work
- * while the controls have focus.
- */
+  * Navigation over the steps of one execution: step 0 is the initial state, step k the state after k
+  * operations. It starts at step 0, also for a new execution (a changed total). Arrow keys, Home and End work
+  * while the controls have focus.
+  */
 final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Signal[String]) {
   private val requested = Var(0)
 

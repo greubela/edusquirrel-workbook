@@ -36,6 +36,7 @@ import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctional
   * source order, including where definitions and placeholders came from ([[ParsedSources]]).
   */
 private[conversion] final class ParsedProgramBuilder(language: ProgrammingLanguage) {
+
   import ParsedProgramBuilder.dataType
 
   import ParsedProgramBuilder.Result
@@ -216,8 +217,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   private def assigned(name: String, built: BeExpression): ParseStep[BeExpression] =
     ParseStep(_.assignVariable(name, inferredType(built))).flatMap { variable =>
       if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
-          !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
-          !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
+        !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
+        !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
         ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), "Changing the variable type has no shared form.")))
       else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
     }
@@ -384,7 +385,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   /** A call of the operator `function` with `values`: a power's operands are decimals ([[coerced]]). */
   private def operatorCall(function: BeDefineFunction, operator: NeutralOperator, values: List[BeExpression]): ParseStep[BeExpression] =
     ParseStep.traverse(function.inputs.zip(values))((parameter, argument) =>
-      (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else ParseStep.pure(argument)).map(parameter -> _))
+        (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else ParseStep.pure(argument)).map(parameter -> _))
       .map(arguments => BeFunctionCall.fromDefinition(function, arguments.toMap))
 
   private def entries(parsed: Seq[(NeutralExpression, NeutralExpression)]): ParseStep[List[(BeExpression, BeExpression)]] =
@@ -411,6 +412,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       case E.Member(inner, _) => repeatable(inner)
       case _ => false
     }
+
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
       case (_: ListType | BeDataType.String, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
         expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
@@ -440,6 +442,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
   private def copied(operation: NeutralCollectionOperation, source: BeExpression, receiver: NeutralExpression): BeExpression = {
     def unsupported(kind: String) = BeExpressionUnsupported(s"${operation.toString.stripPrefix("To").toLowerCase}(${written(source)})", Some(language),
       s"Only $kind can be copied into a new ${operation.toString.stripPrefix("To").toLowerCase}.")
+
     (operation, source.staticInformationExpression.staticType) match {
       case (NeutralCollectionOperation.ToList, _: DictType) => DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil)
       case (NeutralCollectionOperation.ToList, _: ListType | _: SetType) => ListFunctionality.from(source)
@@ -462,8 +465,8 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
       collection <- expression(receiver)
       item <- expression(value)
     } yield contains(collection, item, s"... in ${describe(receiver)}")
-    case E.CollectionOperation(operation @ (NeutralCollectionOperation.ToList | NeutralCollectionOperation.ToSet |
-        NeutralCollectionOperation.ToDict), receiver, Seq()) => expression(receiver).map(copied(operation, _, receiver))
+    case E.CollectionOperation(operation@(NeutralCollectionOperation.ToList | NeutralCollectionOperation.ToSet |
+                                          NeutralCollectionOperation.ToDict), receiver, Seq()) => expression(receiver).map(copied(operation, _, receiver))
     case E.CollectionOperation(operation, _, values) =>
       ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), s"$operation takes other values, not ${values.size}."))
     case E.ListOf(items, element) => arguments(items).map(built =>
@@ -563,6 +566,7 @@ private[conversion] final class ParsedProgramBuilder(language: ProgrammingLangua
     */
   private def binary(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[BeExpression] = {
     def unsupported(reason: String) = BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language), reason)
+
     // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
     val joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
     val sets = language == Python && Seq(first, second).forall(_.staticInformationExpression.staticType.isInstanceOf[SetType])

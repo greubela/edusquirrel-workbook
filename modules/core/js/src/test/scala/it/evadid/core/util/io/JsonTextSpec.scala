@@ -82,6 +82,7 @@ class JsonTextSpec extends FunSuite {
       assertEquals(upickleWrite(JsonText.read[T](text)), text)
       assertEquals(JsonText.write(value, indent = 2), upickleWrite(value, indent = 2))
     }
+
     same(Seq(0L, -1L, Long.MaxValue, Long.MinValue, 9007199254740993L))
     same(Seq(0.1f, 1.5f, Float.MaxValue, -0.0f))
     same(Seq(0.1, 1.0, -0.0, 1e21, 1e-7, Double.MaxValue, Double.MinPositiveValue))

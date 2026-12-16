@@ -21,12 +21,16 @@ class ResultMergeSpec extends FunSuite {
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = FeedbackRunningBehavior.RUN_ALWAYS
     override val gradingEntity = FeedbackEntity.TestEntity
+
     override protected def handleGrading(state: String, context: ExecutionContextInformation) =
       Future.successful(GradingResult(this, state, GradingStatus.Correct))
   }
+
   private val t0 = LocalDateTime.of(2026, 1, 1, 10, 0).toInstant(ZoneOffset.UTC)
+
   private def grade(status: GradingStatus, time: Instant = t0, feedback: Option[WorkbookContent] = None) =
     GradingResult(Grader, "a", status, feedback, None, time)
+
   private def text(pairs: (AppLanguage.HumanLanguage, String)*) = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap[AppLanguage.HumanLanguage](pairs.toMap)))
 
   test("grading merges prefer finished results, then newer ones, then the more informative status") {
@@ -60,6 +64,7 @@ class ResultMergeSpec extends FunSuite {
 
   test("scaffolding merges prefer feedback over errors and newer results otherwise") {
     def hint(text: String, time: Instant) = ScaffoldingResult[String, String]("a", ScaffoldingFeedback(LanguageMap.universalMap(text)), FeedbackEntity.LlmEntity, None, time)
+
     val error = ScaffoldingResult.forError[String, String]("a", Left("offline"), FeedbackEntity.LlmEntity).copy(scaffoldingTime = t0.plus(Duration.ofDays(1)))
     assert(error.scaffoldingStatus.isInstanceOf[ScaffoldingError])
     assertEquals(hint("first", t0).merge(error).scaffoldingStatus, ScaffoldingFeedback(LanguageMap.universalMap("first")))

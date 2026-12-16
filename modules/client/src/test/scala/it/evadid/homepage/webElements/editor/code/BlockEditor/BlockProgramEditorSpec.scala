@@ -25,6 +25,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
     ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
+
   override def beforeAll(): Unit = {
     super.beforeAll()
     val context = js.Dynamic.literal(font = "", measureText = ((text: String) => js.Dynamic.literal(
@@ -35,7 +36,9 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   private val labels = BlockEditorLabels.fromContent(id => Val(id.entryKey))
   private val main = BeNodePath.root / BodySequence(0)
   private val program = python("forward(100)\nfor _ in range(4):\n    right(90)\n")
+
   private def roles(of: BeProgram) = BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(of, BlockView())))
+
   private def centerOf(role: BlockRole) = roles(program).collectFirst { case (`role`, bounds) => bounds.centerPoint }.get
 
   test("a press picks the innermost statement and value under the pointer") {
@@ -111,15 +114,19 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val edited = BlockProgramEditor(state, BeBlockLibrary.turtle, labels)
     (state, edited, mount(div(cls := "block-program-editor-spec", edited.getDomElement())))
   }
+
   /** jsdom is shared by all specs: only this spec's elements count. */
   private def root: dom.Element = dom.document.querySelector(".block-program-editor-spec")
+
   private def click(selector: String, index: Int = 0): Unit =
     root.querySelectorAll(selector)(index).asInstanceOf[dom.html.Element].click()
+
   private def typeInto(selector: String, text: String): Unit = {
     val field = root.querySelector(selector).asInstanceOf[dom.html.Input]
     field.value = text
     field.dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.Event)("input", js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event])
   }
+
   private def keyDown(selector: String, key: String): Unit =
     root.querySelector(selector).dispatchEvent(js.Dynamic.newInstance(js.Dynamic.global.window.KeyboardEvent)("keydown",
       js.Dynamic.literal(key = key, bubbles = true)).asInstanceOf[dom.Event])
@@ -131,10 +138,14 @@ class BlockProgramEditorSpec extends EditorDomSuite {
     val state = Var(turtle)
     val values = BlockValueEditor(state, labels, BlockWorkspace())
     val unmount = mount(div(cls := "block-program-editor-spec", values.popup))
+
     def input = root.querySelector(".block-editor__popup-input")
+
     def applyDisabled = root.querySelector(".block-editor__popup-apply").asInstanceOf[dom.html.Button].disabled
+
     def open(path: BeNodePath): Unit = values.open.onNext(path -> Bounds(Point(0.0, 0.0),
       Dimension(10.0, 10.0)))
+
     try {
       val distance = main / ExpressionInSequence(0) / FunctionParameter(0)
       open(distance)
@@ -184,13 +195,15 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       val target = roles(assigned).collect { case (BlockRole.Target(path), _) => path }
       assertEquals(target.size, 3)
       val (_, clicked) = BlockDragging.pressAt(assigned, roles(assigned), roles(assigned).collectFirst {
-        case (BlockRole.Target(path), bounds) if path == target(2) => bounds.centerPoint }.get)
+        case (BlockRole.Target(path), bounds) if path == target(2) => bounds.centerPoint
+      }.get)
       assertEquals(clicked, Some(BlockRole.Target(target(2))))
       val retargeted = BeProgramStructure.retarget(assigned, target(2),
         BeProgramStructure.knownVariables(assigned, BeFocus.Main).find(_.name.spelling() == "flag").get).toOption.get
       // 5 is no boolean: the value becomes the default.
       assertEquals(BeProgramEditing.find(retargeted, target(2)).collect { case BeAssignVariable(variable, value) =>
-        variable.name.spelling() -> value }, Some("flag" -> BeProgramStructure.defaultValue(BeDataType.Boolean)))
+        variable.name.spelling() -> value
+      }, Some("flag" -> BeProgramStructure.defaultValue(BeDataType.Boolean)))
     } finally unmount()
   }
 
@@ -206,6 +219,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
         EvaEditor.EvaEditorLabels.fromContent(id => Val(id.entryKey))))).getDomElement())
     try {
       def statements = dom.document.querySelectorAll(".block-editor__drawing [data-block-role=statement]").length
+
       assertEquals(statements, 1)
       assertEquals(dom.document.querySelectorAll(".block-editor__template").length, BeBlockLibrary.standard.templates.size + VariableBlock.values.size)
       // Keyboard alternative to dragging appends the focused template.

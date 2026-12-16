@@ -5,7 +5,7 @@ import java.sql.Connection
 /** Read-only inspection; the SQL script defines the expected schema. */
 object DatabaseSchemaInspector {
   case class Report(existingTables: Set[String], missingTables: Set[String], conflicts: Seq[String],
-                    created: Boolean = false, existingRoutines: Set[String] = Set.empty) {
+      created: Boolean = false, existingRoutines: Set[String] = Set.empty) {
     def valid: Boolean = missingTables.isEmpty && conflicts.isEmpty
 
     def describe: String = s"missing=${missingTables.toSeq.sorted.mkString(",")}; conflicts=${conflicts.mkString("; ")}"

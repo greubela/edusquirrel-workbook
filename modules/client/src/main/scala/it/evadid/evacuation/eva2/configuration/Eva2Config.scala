@@ -21,7 +21,6 @@ case class Eva2Config() {
   val strategy: ObservableDiscreteConfigProperty[EvacuationStrategy[?, ?]] = BasicDiscreteObservableConfigProperty(Eva2Config.createStrategyProperty())
 
 
-
   val showMovementOption: ObservableDiscreteConfigProperty[Integer] = {
     val listener: PropertyListener[Integer] = (prop, oldVal, newVal) => Eva2Control.requestRedrawTiles()
     val showMovementProperty = BasicDiscreteObservableConfigProperty(Eva2Config.createShowMovementOptionsProperty())
@@ -68,7 +67,6 @@ object Eva2Config {
       ConfigValue[EvacuationStrategy[?, ?]](strat5, "mgro50", Some("Multiple Goals (50%), Random Order"))
     ), strat4, "Fleeing Algorithm")
   }
-
 
 
 }

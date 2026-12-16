@@ -19,6 +19,7 @@ import scala.concurrent.{ExecutionContext, Future}
 /** Histories cached in the browser's local storage come back unchanged in a fresh session. */
 class BrowserHistoryStorageRoundTripSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val logger = SyncLogger(BasicLogger())
   private val at = LocalDateTime.of(2026, 3, 1, 9, 0).toInstant(ZoneOffset.UTC)
   private val usage = UsageContext("program", "workbook", "student")

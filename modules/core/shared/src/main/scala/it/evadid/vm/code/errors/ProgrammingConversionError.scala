@@ -13,9 +13,9 @@ enum ProgrammingConversionKind derives ReadWriter {
 }
 
 /**
- * Conversion failure metadata. `line` and `column` are 1-based when a parser or
- * diagnostic reports them.
- */
+  * Conversion failure metadata. `line` and `column` are 1-based when a parser or
+  * diagnostic reports them.
+  */
 final case class ProgrammingConversionError(
     kind: ProgrammingConversionKind,
     line: Option[Int] = None,

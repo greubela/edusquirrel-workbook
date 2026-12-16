@@ -8,6 +8,7 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapScalaModel
 
 /** Support decisions on native Snap nodes, before translation. No neutral program is built to validate syntax. */
 private[vm] object SnapUnsupported {
+
   import SnapBlockSyntax.*
 
   def withoutIntrinsicHelpers(project: Project): Project = project.copy(scenes = project.scenes.map(scene => scene.copy(
@@ -59,6 +60,7 @@ private[vm] object SnapUnsupported {
 
   private def usage(semantic: Project, meta: SnapStateMetaInformation): Vector[String] = {
     val globalTexts = SnapMetaHeader.typedVariables(meta).collect { case (name, BeDataType.String) => SnapValueTypes.key(name) }.toSet
+
     def text(input: InputValue, texts: Set[String]): Boolean = input match {
       case Literal(value) => value.nonEmpty && value.trim.toDoubleOption.isEmpty
       case ColorLiteral(_) => true
@@ -66,6 +68,7 @@ private[vm] object SnapUnsupported {
       case NestedBlock(PrimitiveBlock(Some("reportJoinWords"), _, _, _)) => true
       case _ => false
     }
+
     def passive(input: InputValue, texts: Set[String]): Boolean = input match {
       case _: Literal | _: BoolLiteral | _: ColorLiteral | _: ListLiteral => true
       case NestedBlock(PrimitiveBlock(None, Some(_), _, _)) => true
@@ -77,7 +80,9 @@ private[vm] object SnapUnsupported {
       case NestedBlock(block: PrimitiveBlock) if block.selector.exists(operators) => expanded(block.inputs).nonEmpty && expanded(block.inputs).forall(passive(_, texts))
       case _ => false
     }
+
     def script(value: Script, texts: Set[String]): Vector[String] = value.blocks.flatMap(block(_, texts))
+
     def block(value: BlockLike, texts: Set[String]): Vector[String] = value match {
       case Truncation(operand) =>
         Option.unless(passive(operand, texts))("A truncation needs a repeatable number.").toVector ++ input(operand, texts, false)
@@ -89,6 +94,7 @@ private[vm] object SnapUnsupported {
         primitive.inputs.flatMap(input(_, texts, primitive.selector.exists(withBodies)))
       case custom: CustomBlockCall => custom.inputs.flatMap(input(_, texts, false))
     }
+
     def input(value: InputValue, texts: Set[String], body: Boolean): Vector[String] = value match {
       case NestedBlock(PrimitiveBlock(Some(selector), _, _, _)) if commands(selector) => Vector("A command has no value.")
       case NestedBlock(value) => block(value, texts)
@@ -96,6 +102,7 @@ private[vm] object SnapUnsupported {
       case ListLiteral(values) => values.flatMap(input(_, texts, body))
       case _ => Vector.empty
     }
+
     def definition(definition: CustomBlockDefinition): Vector[String] = definition.body.headOption.toVector.flatMap { body =>
       val (declarations, statements) = SnapDefinitionLowering.leading(body)
       scriptVariableNames(declarations.toSeq).fold(reason => Vector(reason), leading => {
@@ -109,17 +116,21 @@ private[vm] object SnapUnsupported {
         ambiguous ++ statements.flatMap(block(_, texts))
       })
     }
+
     semantic.scripts.flatMap(script(_, globalTexts)) ++ semantic.customDefinitions.flatMap(definition)
   }
 
   /** Why a known block has no shared form by itself: its inputs or its menu choice. */
   private def own(primitive: PrimitiveBlock): Option[String] = {
     val arguments = expanded(primitive.inputs)
+
     def arity(count: Int): Option[String] = Option.when(arguments.size != count)(s"Snap's ${primitive.selector.getOrElse("block")} block needs $count inputs.")
+
     /** A list position, which only a number translates (not `last` or `random`). */
     def position(at: Int): Option[String] = arguments.lift(at).collect {
       case Literal(value) if value.nonEmpty && value.trim.toIntOption.isEmpty => s"Snap's list position '${value.trim}' has no translation; only numbers have."
     }
+
     primitive.selector match {
       case Some("doDeclareVariables") => scriptVariableNames(Seq(primitive)).left.toOption
       case Some("doStopThis") if primitive.inputs != Vector(Literal("this block")) => Some("Only stop this block can be converted to a function return.")

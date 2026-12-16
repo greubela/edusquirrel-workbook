@@ -35,7 +35,9 @@ final case class EvaEditorContext(
   def mode: EditorMode = environment.mode.withSwitchLanguageCallback(languageSwitches())
 
   def labels: EvaEditorLabels = environment.labels
+
   def logger: Logger = environment.logger
+
   def loading: Signal[String] = labels.loading
 
   /** The failed conversion's location in a source editor, explained in the page language. */

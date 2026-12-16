@@ -7,7 +7,9 @@ import upickle.implicits.key
 sealed trait GradingStatus derives ReadWriter {
 
   def isCorrect: Boolean = false
+
   def isError: Boolean = false
+
   def shouldRetryExecution: Boolean = false
 
 }
@@ -33,6 +35,7 @@ object GradingStatus {
   @key("TestError")
   case class TestError(message: String) extends GradingStatus derives upickle.default.ReadWriter {
     override def isError: Boolean = true
+
     override def shouldRetryExecution: Boolean = true
   }
 

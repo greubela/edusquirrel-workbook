@@ -31,7 +31,7 @@ private[evadid] object ProgramForUnitTestExecution {
     convertedFromState(state).left.map(UnitTestConversionError.apply)
 
   private[evadid] def fromSharedExpression(state: ProgrammingState)
-      : Either[UnitTestConversionError, ProgramForUnitTestExecution] = try {
+  : Either[UnitTestConversionError, ProgramForUnitTestExecution] = try {
     val expression = state.toBeExpression.expression
     if expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]) then
       Left(UnitTestConversionError("The program contains code that cannot be translated for unit-test execution."))

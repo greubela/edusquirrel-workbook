@@ -11,6 +11,7 @@ import java.sql.{Connection, ResultSet}
 
 /** Shared statements, row identity and transaction ownership for both history layouts. All SQL is constant text. */
 abstract class HistorySql(connection: Connection, logger: Logger) {
+
   import HistorySql.*
 
   protected final val statements = SqlStatements(connection, logger)
@@ -42,9 +43,9 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
   /** One transaction and deterministic lock order across the entire network batch. */
   final def storeAll(request: BulkStoreToDbRequest): SyncSuccess[EventId] = transaction {
     request.entries.sortBy { entry =>
-      val context = entry.syncContext
-      (context.programId, context.scenarioId, context.userId, context.keyForSerialisation)
-    }
+        val context = entry.syncContext
+        (context.programId, context.scenarioId, context.userId, context.keyForSerialisation)
+      }
       .foldLeft(SyncSuccess.emptyNow[EventId]())((result, entry) => result.combine(store(entry)))
   }
 
@@ -54,9 +55,9 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
     // Bound as `(? = 1 OR scenario_id = ?)` and `(? = 0 OR variable_id = ?)`.
     val parameters = Seq(context.programId, context.userId, if request.allWorkbooks then 1L else 0L, context.scenarioId) ++
       SqlStatements.optionalFilter(request.limitToKey)
-    val removed = statements.query(contextTable.lockDeleted, parameters*)(row =>
+    val removed = statements.query(contextTable.lockDeleted, parameters *)(row =>
       SyncContext(context.programId, row.getString(1), context.userId, row.getString(2))).toSet
-    statements.update(contextTable.delete, parameters*)
+    statements.update(contextTable.delete, parameters *)
     SyncSuccess.removed(removed)
   }
 
@@ -65,29 +66,29 @@ abstract class HistorySql(connection: Connection, logger: Logger) {
     * while it holds any (see [[ignoredFormat]]).
     */
   protected final def lockedContextRow[A](context: SyncContext, format: InteractionFormat, initial: Seq[String])
-                                         (read: (ResultSet, Boolean) => A): A = {
+    (read: (ResultSet, Boolean) => A): A = {
     val key = identity(context)
-    statements.update(contextTable.insertIfAbsent, (key ++ (format.name +: initial))*)
-    statements.query(contextTable.lockRow, key*)(row => read(row, row.getString("format") == format.name)).head
+    statements.update(contextTable.insertIfAbsent, (key ++ (format.name +: initial)) *)
+    statements.query(contextTable.lockRow, key *)(row => read(row, row.getString("format") == format.name)).head
   }
 
   /** The rows of `keys`, as (sync context, stored value). */
   protected final def contextRows[A](keys: Set[SyncContext])(read: ResultSet => A): Seq[(SyncContext, A)] =
     keys.groupBy(_.toUsageContext).toSeq.flatMap { (context, contexts) =>
       val values = Seq(context.programId, context.scenarioId, context.userId)
-      statements.query(contextTable.selectKeys, (values :+ jsonArray(contexts.toSeq.map(_.keyForSerialisation)))*)(row =>
+      statements.query(contextTable.selectKeys, (values :+ jsonArray(contexts.toSeq.map(_.keyForSerialisation))) *)(row =>
         context.toSyncContext(row.getString("variable_id")) -> read(row))
     }
 
   /** Locks the existing row of `context`, if any, until the transaction ends and reads it. */
   protected final def lockedExistingRow[A](context: SyncContext)(read: ResultSet => A): Option[A] =
-    statements.query(contextTable.lockRow, identity(context)*)(read).headOption
+    statements.query(contextTable.lockRow, identity(context) *)(read).headOption
 
   /** Decodes stored records and selects the strategy's events; an unreadable one is discarded and reported, the
     * others still load.
     */
   protected final def readable[S](strategy: EventSyncStrategy, stored: Seq[(SyncContext, S)])(decode: S => InteractionHistoryJson)
-      : Map[SyncContext, InteractionHistoryJson] =
+  : Map[SyncContext, InteractionHistoryJson] =
     InteractionHistoryJson.readable(stored)(decode, strategy,
       (key, error) => logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error))
 
@@ -106,7 +107,7 @@ object HistorySql {
     * format and the storage's initial columns; `selectKeys` takes program, scenario, user and a JSON array of variable IDs; `lockDeleted`/`delete` take program, user and the two optional filters of [[HistorySql.delete]].
     */
   final case class ContextTableSql(insertIfAbsent: String, lockRow: String, selectKeys: String,
-                                   lockDeleted: String, delete: String)
+      lockDeleted: String, delete: String)
 
   /** Program, scenario, user and variable: the unique identity of a context row. */
   def identity(context: SyncContext): Seq[String] =

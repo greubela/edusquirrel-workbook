@@ -13,6 +13,7 @@ import scala.concurrent.{ExecutionContext, Future}
 /** The session-connection form edits drafts and applies them to the signed-in user's credentials only. */
 class SessionCredentialsEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private lazy val page = HtmlFullWorkbookApp.fullInfo
   private val database = DatabaseConfigWithCredentials("mysql", "db.school.example", "3307", "lessons", "teacher", "secret")
   private val user = AllUserInfo.createNewUser("Connections", "connections@school.example", UserConfig(Nil, isOnlineAccount = false))
@@ -22,8 +23,10 @@ class SessionCredentialsEditorSpec extends UiDomSuite {
     page.userSessionControl.changeUser(Some(user)).flatMap(_ => body).transformWith { outcome =>
       page.userSessionControl.changeUser(None).transform(_ => outcome)
     }
+
   private def field(root: dom.Element, caption: String) =
     withText(root, "label", caption).headOption.map(one(_, "input")).getOrElse(fail(s"no field $caption"))
+
   private def status(root: dom.Element) = one(root, "[role=status]").textContent
 
   test("the form starts from the current connections and applies validated changes before closing") {

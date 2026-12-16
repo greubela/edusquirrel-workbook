@@ -2,24 +2,25 @@ package it.evadid.homepage.ultrichdemo.service
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.homepage.ultrichdemo.model.{BlockFeedbackPythonFixture, BlockFeedbackPythonTest, BlockFeedbackRequest}
+
 /**
- * Encapsulates the collection of tests, fixtures, packages and hints that
- * should run for a specific submission.
- */
+  * Encapsulates the collection of tests, fixtures, packages and hints that
+  * should run for a specific submission.
+  */
 final case class BlockFeedbackTestPlan(
-  visibleTests: Seq[BlockFeedbackPythonTest],
-  hiddenTests: Seq[BlockFeedbackPythonTest],
-  fixtures: Seq[BlockFeedbackPythonFixture],
-  packages: Seq[String],
-  timeoutMs: Int,
-  derivedHints: Seq[String]
+    visibleTests: Seq[BlockFeedbackPythonTest],
+    hiddenTests: Seq[BlockFeedbackPythonTest],
+    fixtures: Seq[BlockFeedbackPythonFixture],
+    packages: Seq[String],
+    timeoutMs: Int,
+    derivedHints: Seq[String]
 )
 
 /**
- * Factory that derives a concrete test plan from the submission metadata.
- * This is the place to introduce generative or heuristics-driven test selection
- * and hint generation.
- */
+  * Factory that derives a concrete test plan from the submission metadata.
+  * This is the place to introduce generative or heuristics-driven test selection
+  * and hint generation.
+  */
 object BlockFeedbackTestFactory:
 
   def deriveTestPlan(request: BlockFeedbackRequest): BlockFeedbackTestPlan =
@@ -36,7 +37,7 @@ object BlockFeedbackTestFactory:
     )
 
   private def deriveHintsFromSubmission(
-    request: BlockFeedbackRequest
+      request: BlockFeedbackRequest
   ): Seq[String] =
     val code = request.pythonSource.trim
     val builder = Seq.newBuilder[String]

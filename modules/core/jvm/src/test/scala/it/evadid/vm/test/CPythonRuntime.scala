@@ -14,7 +14,8 @@ import scala.util.Try
   * uses are supported (no packages or turtle logging).
   */
 object CPythonRuntime {
-  private val harness = """import ast, io, json, sys
+  private val harness =
+    """import ast, io, json, sys
 payload = json.load(sys.stdin)
 namespace = dict(payload["context"])
 tree = ast.parse(payload["code"], "<worker>", "exec")

@@ -87,12 +87,14 @@ class OverloadedMethodsSpec extends FunSuite {
     val functions = state(drawing)
     assertEquals(defined(functions).filter((name, _) => name == "draw" || name == "area").sorted, Vector("area" -> 1, "area" -> 2, "draw" -> 0, "draw" -> 1))
     val calls = functions.toBeExpression.expression.subtree.collect { case call: BeFunctionCall if call.funcDef.functionTypeInfo.displayName
-      .universalInterpretation() == "area" => call.arguments.size -> call.funcDef.inputs.size }
+      .universalInterpretation() == "area" => call.arguments.size -> call.funcDef.inputs.size
+    }
     assert(calls.nonEmpty && calls.forall(_ == _), calls)
     assertEquals(functions.toBeExpression.programExecution.stdout, "12\n")
     assertEquals(functions.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args), List(Seq(5.0), Seq(4.0)))
     val methods = state(shapes).toBeExpression.expression.subtree.collect { case owner: BeDefineClass if owner.name.universalInterpretation() == "shape" =>
-      owner.methods.map(method => method.functionTypeInfo.isNamed.map(_.universalInterpretation()) -> method.inputs.size) }
+      owner.methods.map(method => method.functionTypeInfo.isNamed.map(_.universalInterpretation()) -> method.inputs.size)
+    }
     assertEquals(methods, Vector(List(None -> 1, Some("area") -> 0, Some("area") -> 1)))
     assertEquals(state(shapes).toBeExpression.expression.subtree.collect { case unsupported: BeExpressionUnsupported => unsupported }, Vector.empty)
   }

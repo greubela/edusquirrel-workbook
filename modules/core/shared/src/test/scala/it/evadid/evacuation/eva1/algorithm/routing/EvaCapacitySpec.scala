@@ -19,11 +19,13 @@ class EvaCapacitySpec extends FunSuite {
   private val backward = new PositionableEdge(b, a, ConnectionInfo(1, 100))
   private val graph = EvaGraphModel(List(a, b), List(forward, backward))
   private val person = EvaPerson(1, Seq(exit))
+
   private def routes(options: RoutingOption[Router]*): FlowRoutingMap.FlowRoutingMap = {
     val map = new MultiHashMapList[Router, RoutingOption[Router]]
     options.foreach(o => map.addElement(o.curPos, o))
     new FlowRoutingMap.FlowRoutingMap(map)
   }
+
   test("opposite directions share corridor capacity while directed maps remain separate") {
     val state = PositionStateMap.getEmpty(graph).handleEventMovement(PersonSentEvent(person, forward, graph, 0, 0))
     assertEquals(state.capacityMap()(backward).onPosition.toList, List(person))

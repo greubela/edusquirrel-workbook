@@ -19,11 +19,12 @@ class JavaTurtleLibrarySpec extends FunSuite {
   private def simulatedSegments(python: String): Vector[Vector[Double]] = {
     segmentsOf(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands)
   }
+
   /** The simulation's arcs as their individual chords: an arc command is replayed step by step. */
   private def simulatedArcSegments(python: String): Vector[Vector[Double]] = {
     import it.evadid.core.datastructures.vectorShapes.svg.TurtleCommand.*
     val commands = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap {
-      case arc @ (_: ArcLeft[Double] | _: ArcRight[Double] | _: Circle[Double]) =>
+      case arc@(_: ArcLeft[Double] | _: ArcRight[Double] | _: Circle[Double]) =>
         val (radius, extent, left, steps) = arc match {
           case ArcLeft(radius, extent) => (radius, extent, true, None)
           case ArcRight(radius, extent) => (radius, extent, false, None)
@@ -35,6 +36,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
     }
     segmentsOf(commands)
   }
+
   private def segmentsOf(commands: List[TurtleCommand[Double]]): Vector[Vector[Double]] =
     commands.foldLeft((TurtlePathBuilder[Double](), Vector.empty[Vector[Double]])) { case ((builder, segments), command) =>
       val next = builder.handleCommand(command)
@@ -58,17 +60,18 @@ class JavaTurtleLibrarySpec extends FunSuite {
   private val arcs = List("circle(20)\nforward(5)\n", "circle(30, 90)\nforward(10)\n", "circle(-15, 180)\nforward(10)\n",
     "circle(20, 360, 4)\nforward(5)\n", "circle(-10)\nforward(5)\n")
 
-  private val strokeProgram = """class Main {
-    |  public static void main(String[] args) {
-    |    Turtle.color("#123456");
-    |    Turtle.pensize(4);
-    |    Turtle.forward(10);
-    |    Turtle.dot(6);
-    |    Turtle.hideturtle();
-    |    Turtle.speed(7);
-    |  }
-    |}
-    |""".stripMargin + JavaTurtleLibrary.source
+  private val strokeProgram =
+    """class Main {
+      |  public static void main(String[] args) {
+      |    Turtle.color("#123456");
+      |    Turtle.pensize(4);
+      |    Turtle.forward(10);
+      |    Turtle.dot(6);
+      |    Turtle.hideturtle();
+      |    Turtle.speed(7);
+      |  }
+      |}
+      |""".stripMargin + JavaTurtleLibrary.source
 
   /** Every program's Java, by its Python source, compiled in one run. */
   private lazy val compiled = JavaTestRuntime.Batch(
@@ -109,11 +112,13 @@ class JavaTurtleLibrarySpec extends FunSuite {
   test("Java turtle preserves stroke settings, dots, visibility and reset defaults") {
     compiled.run("stroke") { loader =>
       val turtle = loader.loadClass("Turtle")
+
       def field(name: String): Any = {
         val value = turtle.getDeclaredField(name)
         value.setAccessible(true)
         value.get(null)
       }
+
       assertEquals(field("penColor"), new Color(0x123456))
       assertEquals(field("penWidth"), 4.0f)
       assertEquals(field("turtleVisible"), false)

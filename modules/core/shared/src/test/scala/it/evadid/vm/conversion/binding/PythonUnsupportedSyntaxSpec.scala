@@ -109,6 +109,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
 
   test("line joining inside brackets and after a backslash, and bodies on the header's line, are read as usual") {
     def drawn(python: String): List[Double] = tree(python).turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+
     assertEquals(drawn("forward(\n    10 +  # ten\n    5\n)\n"), List(15.0))
     assertEquals(drawn("x = 1 + \\\n    2\nforward(x)\n"), List(3.0))
     assertEquals(drawn("xs = [\n    1,\n    2,\n]\nforward(xs[1])\n"), List(2.0))

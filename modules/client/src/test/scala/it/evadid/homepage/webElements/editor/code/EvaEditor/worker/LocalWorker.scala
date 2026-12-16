@@ -37,11 +37,14 @@ final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double =
         ExecutionClientResponse.forError(ExecutionClientResponseTimestamps(arrived, arrived, Instant.now()), SerializedException(error), request.command)
       }.foreach(response => deliver(WorkerExecutionProtocol.Response(request.requestId, response)))
     }): js.Function1[String, Unit],
-    terminate = (() => { terminated = true }): js.Function0[Unit])
+    terminate = (() => {
+      terminated = true
+    }): js.Function0[Unit])
 
   private def deliver(reply: WorkerExecutionProtocol.Reply): Unit =
     if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
       js.Dynamic.literal(data = write(reply)).asInstanceOf[dom.MessageEvent])
+
   lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds)
 }
 
@@ -59,6 +62,7 @@ object LocalWorker {
   /** Creates a fresh worker per call, as a superseded or failed request discards its worker. */
   final class Factory(executor: ExecutionClient) {
     val created = ListBuffer.empty[LocalWorker]
+
     def apply(timeoutMilliseconds: Double = 5000): WebWorkerExecutionClient = {
       val worker = LocalWorker(executor, timeoutMilliseconds)
       created += worker

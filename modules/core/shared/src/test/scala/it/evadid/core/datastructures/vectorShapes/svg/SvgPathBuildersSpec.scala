@@ -30,7 +30,7 @@ class SvgPathBuildersSpec extends FunSuite {
         .quadraticBezierWithRel(Dimension(2.0, 3.0), Dimension(4.0, 5.0))
       assertEquals(path.pathPoints, List(start, Point(15.0, 26.0), Point(19.0, 31.0)))
       val expected = if (name == "mutable") "M 10 20 C 11 22 13 24 15 26 Q 17 29 19 31"
-        else "M 10 20 c 1 2 3 4 5 6 q 2 3 4 5"
+      else "M 10 20 c 1 2 3 4 5 6 q 2 3 4 5"
       assertEquals(path.toSvgPathD, expected)
     }
 

@@ -29,6 +29,7 @@ class LanguageMapContentSpec extends FunSuite {
 
   test("malformed values explain what is expected") {
     def message(json: String) = intercept[SerializedException](authored(json)).getMessage
+
     assert(message("""{"markdown": "a", "html": "b"}""").contains("one key"))
     assert(message("""{"bold": "a"}""").contains("Unknown content kind 'bold'"))
     assert(message("""{"code": {"Klingon": "x"}}""").contains("Unknown programming language 'Klingon'"))

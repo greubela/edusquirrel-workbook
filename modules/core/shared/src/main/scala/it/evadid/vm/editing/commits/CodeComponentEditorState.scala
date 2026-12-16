@@ -182,6 +182,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     */
   private def renamedId(next: SingleModule): (ModuleId, Option[String]) = {
     def names(program: SingleModule) = program.definedClasses.keys.map(_.spelling()).toSet
+
     val (before, after) = (names(focused), names(next))
     ((before -- after).toVector, (after -- before).toVector) match {
       case _ if focused.holdsModuleCode && focused.associatedLanguage == Java => (focus, None)
@@ -250,7 +251,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
     */
   def withModule(className: String, text: String): CodeComponentEditorState =
     if pending || fullProgram.singleModules.exists(_.owners.exists((owner, _) =>
-        ProgramOwners.sameName(owner, BeEntityName.fromCodeString(className)))) then this
+      ProgramOwners.sameName(owner, BeEntityName.fromCodeString(className)))) then this
     else {
       val format = focused.module.format match {
         case statements if statements.kind == SourceKind.JavaStatements => statements.copy(kind = SourceKind.JavaCompilationUnit)
@@ -280,7 +281,7 @@ object CodeComponentEditorState {
     */
   def of(answer: ProgrammingStateTextBased): CodeComponentEditorState = {
     val start = if answer.modules.size == 1 then None
-      else ProgrammingStateConverter.mainEntries(answer).toOption.flatMap(_.headOption).map(_.module).filter(id => answer.modules.exists(_.id == id))
+    else ProgrammingStateConverter.mainEntries(answer).toOption.flatMap(_.headOption).map(_.module).filter(id => answer.modules.exists(_.id == id))
     CodeComponentEditorState(answer, start.getOrElse(answer.modules.head.id), StructurePath.program, Map.empty)
   }
 
@@ -293,9 +294,11 @@ object CodeComponentEditorState {
   }
 
   private given ReadWriter[ProgramCommits.Drafts] = DefaultSerializer.canonicalMap(summon[ReadWriter[StructurePath]], readwriter[String])
+
   @upickle.implicits.key("CodeComponentEditorState")
   private final case class Saved(fullProgram: ProgrammingStateTextBased, focus: ModuleId, currentlyShowing: StructurePath,
       uncommittedChanges: ProgramCommits.Drafts) derives ReadWriter
+
   /** Persisted only inside a TEMPORARY pseudo state: the committed program, the focused module, the shown definition
     * and the drafts.
     */

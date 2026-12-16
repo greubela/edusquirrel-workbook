@@ -8,11 +8,10 @@ import munit.FunSuite
   * the slot nor add them to the string's content when converting back.
   */
 class StringLiteralSnapRoundTripSpec extends FunSuite {
-  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState =
-    {
-      val result = ProgrammingStateConverter.convertToLanguage(state, language)
-      result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
-    }
+  private def converted(state: ProgrammingState, language: ProgrammingLanguage): ProgrammingState = {
+    val result = ProgrammingStateConverter.convertToLanguage(state, language)
+    result.toOption.getOrElse(fail(s"no $language state for\n$state\n${result.messages}"))
+  }
 
   /** Through Snap and back, also through the XML the Snap editor stores. */
   private def throughSnap(source: ProgrammingState): (String, Seq[ProgrammingState]) = {

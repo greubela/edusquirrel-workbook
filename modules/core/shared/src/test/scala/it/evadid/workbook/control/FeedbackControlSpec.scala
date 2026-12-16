@@ -32,6 +32,7 @@ import java.time.{Instant, LocalDateTime, ZoneOffset}
 
 class FeedbackControlSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val context = TestExecutionContext()
   private val time = LocalDateTime.of(2026, 11, 7, 0, 0).toInstant(ZoneOffset.UTC)
 
@@ -44,6 +45,7 @@ class FeedbackControlSpec extends FunSuite {
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
+
     override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[GradingResult[String, MessengerModel]] = {
       calls.update(_ + 1)
       val first = calls.now() == 1
@@ -56,9 +58,10 @@ class FeedbackControlSpec extends FunSuite {
   }
 
   private class CountingScaffolder(reply: String => Future[ScaffoldingResult[String, MessengerModel]])
-      extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] {
+    extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] {
     val calls = State(0)
     override val scaffoldingEntity = FeedbackEntity.TestEntity
+
     override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], context: ExecutionContextInformation): Future[ScaffoldingResult[String, MessengerModel]] = {
       calls.update(_ + 1)
       reply(state)
@@ -79,6 +82,7 @@ class FeedbackControlSpec extends FunSuite {
   /** An exercise with its answers in an offline controller of its own that executes feedback with `context`. */
   private final case class Exercise(interaction: WorkbookInteractionElement[TextInputWithLlmGradingAndScaffoldingFormat.type]) {
     val controller: InteractionController = OfflineController.of(context, interaction)
+
     def control: FeedbackControl[TextInputWithLlmGradingAndScaffoldingFormat.type] = controller.feedback(interaction)
   }
 
@@ -116,8 +120,10 @@ class FeedbackControlSpec extends FunSuite {
     val onMinor = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR)
     val manual = new CountingGrader(behavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY)
     val value = variable(List(onEveryChange, onMinor, manual))
+
     def statuses(graded: GradedState[String, MessengerModel]) =
       List(onEveryChange, onMinor, manual).map(grader => graded.graderResultMap(grader).gradingStatus.isCorrect)
+
     value.controller.setStateFromUserInteraction(value.interaction, "half-typed", UpdateImportance.TEMPORARY)
     value.control.getOrCalculateGrading().flatMap { temporary =>
       assertEquals(statuses(temporary), List(true, false, false))
@@ -373,7 +379,9 @@ class FeedbackControlSpec extends FunSuite {
     val value = variable(Nil)
     val timestamp = LocalDateTime.of(2026, 11, 17, 12, 0).toInstant(ZoneOffset.UTC)
     val entity = FeedbackEntity.LlmEntity
+
     def started(at: Instant) = ScaffoldingResult[String, MessengerModel]("answer", ScaffoldingStatus.ScaffoldingRequestedButNotFinished(), entity, None, at)
+
     value.controller.updateHistory(value.interaction)(_.addScaffolding(started(timestamp)))
     assertEquals(value.control.getCurrentStateOfScaffolding("answer").map(_.scaffoldingStatus), Some(ScaffoldingStatus.ScaffoldingRequestedButNotFinished()))
     val completed = ScaffoldingResult[String, MessengerModel]("answer", ScaffoldingStatus.ScaffoldingFeedback(LanguageMap.universalMap("Hint")), entity, None, timestamp)

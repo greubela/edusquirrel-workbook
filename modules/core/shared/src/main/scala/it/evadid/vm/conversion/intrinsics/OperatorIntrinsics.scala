@@ -49,7 +49,7 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
     // The Java printer spells Python's floor division and power with java.lang.Math.
     IntrinsicSpelling(Java, Seq("Math", "floor"), Some(1), None, {
       case Seq(E.Binary(NeutralOperator.Divide, left, right)) => Some(E.Binary(NeutralOperator.FloorDivide, left, right))
-      case Seq(truncated @ E.Call(Seq("int"), Seq(_))) => Some(truncated)
+      case Seq(truncated@E.Call(Seq("int"), Seq(_))) => Some(truncated)
       case _ => None
     }),
     IntrinsicSpelling(Java, Seq("Math", "pow"), Some(2), Some("Math"), decimalBinary(NeutralOperator.Power)),

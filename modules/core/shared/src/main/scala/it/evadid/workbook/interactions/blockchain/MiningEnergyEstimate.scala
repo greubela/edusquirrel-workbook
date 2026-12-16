@@ -8,10 +8,17 @@ case class MiningEnergyEstimate(annualKilowattHours: BigDecimal, transactionsPer
   val transactionsPerSecond: BigDecimal = BigDecimal(transactionsPerBlock) / blockSeconds
   val allocatedKilowattHoursPerTransaction: BigDecimal = annualKilowattHours / transactionsPerYear
 }
+
 object MiningEnergyEstimate {
-  private def nonnegative(value: BigDecimal): BigDecimal = { require(value >= 0); value }
+  private def nonnegative(value: BigDecimal): BigDecimal = {
+    require(value >= 0); value
+  }
+
   def terawattHoursToKilowattHours(value: BigDecimal): BigDecimal = nonnegative(value) * BigDecimal(10).pow(9)
+
   def megatonnesToKilograms(value: BigDecimal): BigDecimal = nonnegative(value) * BigDecimal(10).pow(9)
+
   def cubicKilometresToLitres(value: BigDecimal): BigDecimal = nonnegative(value) * BigDecimal(10).pow(12)
+
   def rounded(value: BigDecimal): String = value.setScale(2, BigDecimal.RoundingMode.HALF_UP).toString
 }

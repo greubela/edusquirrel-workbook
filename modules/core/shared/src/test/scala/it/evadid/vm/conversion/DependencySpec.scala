@@ -11,12 +11,14 @@ import munit.FunSuite
 
 class DependencySpec extends FunSuite {
   private def nodes(state: ProgrammingState) = state.toBeExpression.expression.subtree
+
   private def intrinsics(state: ProgrammingState) = nodes(state).collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
+
   /** The classes and functions the program defines besides its entry function `main`. */
   private def userDefinitions(state: ProgrammingState) = nodes(state).collect {
     case definition: BeDefineClass => definition.name.universalInterpretation()
     case definition: BeDefineFunction if definition.functionTypeInfo.isNamed.nonEmpty && definition.intrinsic.isEmpty &&
-        definition.functionTypeInfo.funcType == BeDefineFunction.Function => definition.universalName
+      definition.functionTypeInfo.funcType == BeDefineFunction.Function => definition.universalName
   }.toSet - BeEntityName.fromCodeString("main").universalInterpretation()
 
   test("default dependencies are serializable definition structures with their supplied classes") {

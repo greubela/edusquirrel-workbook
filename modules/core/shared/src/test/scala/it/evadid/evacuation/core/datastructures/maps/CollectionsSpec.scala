@@ -30,7 +30,8 @@ class CollectionsSpec extends FunSuite {
     val map = new MultiHashMapList[String, Int]
     map.addElement("a" -> 1).addElement("b" -> 2)
     val copy = map.getCopy
-    assert(map == copy); assertEquals(map.hashCode, copy.hashCode)
+    assert(map == copy);
+    assertEquals(map.hashCode, copy.hashCode)
     assert(!map.equals("other"))
     map.addAll(map)
     assertEquals(map("a").toList, List(1, 1))
@@ -82,7 +83,8 @@ class CollectionsSpec extends FunSuite {
     val transformed = map.getCopyWithApplied(_ * 2)
     assertEquals(transformed("a").toSet, Set(2, 4))
     val copy = map.getCopyWithApplied(identity)
-    assert(map == copy); assertEquals(map.hashCode, copy.hashCode)
+    assert(map == copy);
+    assertEquals(map.hashCode, copy.hashCode)
     copy.removeAllValues(_ == 1)
     assertEquals(copy("a").toSet, Set(2))
     assertEquals(map("a").toSet, Set(1, 2))
@@ -98,16 +100,25 @@ class CollectionsSpec extends FunSuite {
     assert(map.contains("created"))
   }
   test("object pools try factories in order, cache successes and return None for misses") {
-    var first = 0; var second = 0
+    var first = 0;
+    var second = 0
     val pool = CachedObjectPoolFactoryMap[String, Int](Seq(
-      (k: String) => { first += 1; Option.when(k == "first")(1) },
-      (k: String) => { second += 1; Option.when(k == "second")(2) }))
-    assertEquals(pool.get("first"), Some(1)); assertEquals(second, 0)
-    assertEquals(pool.get("second"), Some(2)); val queries = (first, second)
-    assertEquals(pool.get("second"), Some(2)); assertEquals((first, second), queries)
+      (k: String) => {
+        first += 1; Option.when(k == "first")(1)
+      },
+      (k: String) => {
+        second += 1; Option.when(k == "second")(2)
+      }))
+    assertEquals(pool.get("first"), Some(1));
+    assertEquals(second, 0)
+    assertEquals(pool.get("second"), Some(2));
+    val queries = (first, second)
+    assertEquals(pool.get("second"), Some(2));
+    assertEquals((first, second), queries)
     assertEquals(pool.get("absent"), None)
     assertEquals(pool.iterator.toMap, Map("first" -> 1, "second" -> 2))
-    pool.clear(); assertEquals(pool.iterator.toList, Nil)
+    pool.clear();
+    assertEquals(pool.iterator.toList, Nil)
   }
   test("object pool updated and removed maps are snapshots without modifying the pool") {
     val pool = CachedObjectPoolFactoryMap[String, Int](_.length)

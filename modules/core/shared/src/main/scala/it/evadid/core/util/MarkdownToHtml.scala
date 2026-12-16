@@ -10,12 +10,14 @@ final class MarkdownToHtml {
 
   def transform(markdown: String): String = {
     val lines = markdown.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1).toVector
+
     @tailrec def render(index: Int, blocks: List[String]): String =
       if index >= lines.size then blocks.reverse.mkString
       else {
         val (next, html) = parseBlock(lines, index)
         render(next, html :: blocks)
       }
+
     render(0, Nil)
   }
 
@@ -55,6 +57,7 @@ final class MarkdownToHtml {
     val ordered = orderedListRegex.pattern.matcher(lines(startIndex).trim).matches()
     val itemRegex = if ordered then orderedListRegex else unorderedListRegex
     val tag = if ordered then "ol" else "ul"
+
     @tailrec def collect(index: Int, items: Vector[String]): (Int, Vector[String]) =
       if index >= lines.size then (index, items)
       else {
@@ -66,6 +69,7 @@ final class MarkdownToHtml {
           case None => (index, items)
         }
       }
+
     val (next, items) = collect(startIndex, Vector.empty)
     (next, items.map(item => s"<li>$item</li>").mkString(s"<$tag>", "", s"</$tag>"))
   }
@@ -133,11 +137,12 @@ final class MarkdownToHtml {
           case None => collect(next, text.substring(index, next) :: parts, tokens)
         }
       }
+
     collect(0, Nil, Vector.empty)
   }
 
   private def protectMatches(source: String, pattern: Regex, prefix: String, initialTokens: Vector[String])
-                            (render: Regex.Match => String): (String, Vector[String]) = {
+    (render: Regex.Match => String): (String, Vector[String]) = {
     val (end, parts, tokens) = pattern.findAllMatchIn(source).foldLeft((0, List.empty[String], initialTokens)) {
       case ((previousEnd, parts, tokens), matched) =>
         val token = s"$prefix${tokens.size}@@"
@@ -148,6 +153,7 @@ final class MarkdownToHtml {
 
   private def renderEmphasis(source: String): String = {
     def literalReplacement(value: String): String = Matcher.quoteReplacement(value)
+
     val withStrongEmphasis = strongEmRegex.replaceAllIn(source, m => literalReplacement(s"<strong><em>${m.group(2)}</em></strong>"))
     val withStrong = strongRegex.replaceAllIn(withStrongEmphasis, m => literalReplacement(s"<strong>${m.group(2)}</strong>"))
     val withStarEm = emAsteriskRegex.replaceAllIn(withStrong, m => literalReplacement(s"<em>${m.group(1)}</em>"))

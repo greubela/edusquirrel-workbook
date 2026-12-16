@@ -38,6 +38,7 @@ import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
 /** Every registered command carries a representative request to its handler and its response back unchanged. */
 class ExecutionCommandRoundTripSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val at = LocalDateTime.of(2026, 4, 2, 10, 15, 30, 123456789).toInstant(ZoneOffset.UTC)
 
   /** One registered command with a representative request and response. */
@@ -47,7 +48,9 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     /** Sends the request through the command's local client and the real codecs, then checks both directions. */
     def roundTrip(): Future[Unit] = {
       val received = State(Vector.empty[I])
-      val client = factory.toLocalExecutionClient((input, _) => { received.update(_ :+ input); Future.successful(response) })
+      val client = factory.toLocalExecutionClient((input, _) => {
+        received.update(_ :+ input); Future.successful(response)
+      })
       factory.sendCommandTo(client, request).map { reply =>
         assertEquals(received.now(), Vector(request), s"$name: the handler receives the exact request")
         assertEquals(reply.result, response, s"$name: the caller receives the exact response")
@@ -56,7 +59,9 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
         assertEquals(read[I](reply.command.json), request)
       }
     }
+
     def command: ExecutionCommand = ExecutionCommand(name, writeJs(request))
+
     def localClient = factory.toLocalExecutionClient((_, _) => Future.successful(response))
   }
 
@@ -87,8 +92,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
     Sample(SQLCommands.bulkStoreToDbCommand, SQLCommands.BulkStoreToDbRequest(Vector(key, usage.toSyncContext("other")),
       Vector(history, history), BackendDatabase, DatabaseHistoryFormat.BlobFormat), synced),
     Sample(SQLCommands.fetchHistoryInformationCommand, SQLCommands.FetchHistoryInformationRequest(HistoryRequest(Seq(
-        HistoryQuery.AllKnown(Set(key)), HistoryQuery.StoredSince(Map(key -> RemoteCursor("7"))),
-        HistoryQuery.Details(Map(key -> history.eventIds))), Map(key -> history.eventIds)),
+      HistoryQuery.AllKnown(Set(key)), HistoryQuery.StoredSince(Map(key -> RemoteCursor("7"))),
+      HistoryQuery.Details(Map(key -> history.eventIds))), Map(key -> history.eventIds)),
       EventSyncStrategy.KEEP_LAST_AND_MAJOR, BackendDatabase, DatabaseHistoryFormat.RelationalFormat),
       HistoryInformation(Map(key -> history), Map(key -> history), Map(key -> history.metadata), Map(key -> RemoteCursor("8")))),
     Sample(SQLCommands.deleteHistoryEventsCommand, SQLCommands.DeleteHistoryEventsRequest(Map(key -> history.eventIds), BackendDatabase,
@@ -121,8 +126,8 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       WorkerCommands.CalculateQrCodeResult(qr, qr.modules)),
     Sample(WorkerCommands.runPython, WorkerCommands.RunPythonRequest("forward(n)", Map("n" -> ujson.Num(10)), Seq("numpy"),
       turtleCalls = PythonTurtleCalls.Logged), WorkerCommands.RunPythonResult(ujson.Obj("done" -> true), Seq(
-        ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
-        ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)"))))
+      ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
+      ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)"))))
   )
 
   test("every registered command has a sample, and names resolve to their own factory") {

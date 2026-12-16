@@ -26,9 +26,9 @@ case class FetchFromRemote(logger: Logger, ec: ExecutionContext) {
   private[util] def fetch(fileDescription: FileDescription, forceReload: Boolean = false): Future[LoadedFile] = cache.loadAsFuture(fileDescription, forceReload)
 
   private val cache: EvaDataCache[FileDescription, LoadedFile] = EvaDataCache(logger, AsyncCacheFunction(file => file.match {
-    case u: UploadedResourceFileDescription => executeFetch(u.file).map(LoadedFile(file, _))
-    case i: InternetResourceFileDescription => executeFetch(i.url.href).map(LoadedFile(file, _))
-    case _ => file.loadData()
+  case u: UploadedResourceFileDescription => executeFetch(u.file).map(LoadedFile(file, _))
+  case i: InternetResourceFileDescription => executeFetch(i.url.href).map(LoadedFile(file, _))
+  case _ => file.loadData()
   }))
 
 

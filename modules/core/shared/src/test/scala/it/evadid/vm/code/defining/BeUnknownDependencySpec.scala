@@ -7,8 +7,10 @@ import munit.FunSuite
 
 class BeUnknownDependencySpec extends FunSuite {
   private def clazz(name: String) = BeDefineClass(BeEntityName.fromCodeString(name), Nil, Nil)
+
   private def function(name: String) = BeDefineFunction(Nil, None, BeExpression.pass,
     BeDefineFunction.functionInfo(BeEntityName.fromCodeString(name)))
+
   private val original = BeUnknownDependency(List(clazz("Root")), List(clazz("Member")), List(function("helper")))
 
   test("dependency children can be replaced by index without mixing classes and functions") {

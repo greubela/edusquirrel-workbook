@@ -14,12 +14,16 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class StepPanelsDomSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val templates = Map(
     "turtlesteps-command" -> "Step {step}: {command}", "sortsteps-swap" -> "Swap {first} and {second}",
     "sortsteps-get" -> "Read {index}: {value}", "sortsteps-stats" -> "{swaps} swaps, {sets} sets, {reads} reads",
     "programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:")
+
   private def text(id: LanguageMapContentId): Signal[String] = Val(templates.getOrElse(id.entryKey, id.entryKey))
+
   private def find(root: dom.Element, selector: String): String = Option(root.querySelector(selector)).fold("")(_.textContent)
+
   private def click(root: dom.Element, key: String): Unit = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement].click()
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
@@ -62,7 +66,9 @@ class StepPanelsDomSpec extends EditorDomSuite {
     val panel = new SortStepPanel(state, "sortiere", Seq(3, 1, 2), text).getDomElement()
     val close = mount(panel)
     val root = panel.ref
+
     def values = (0 until root.querySelectorAll(".sort-bar__value").length).map(root.querySelectorAll(".sort-bar__value")(_).textContent)
+
     (for {
       _ <- eventually(find(root, ".step-navigator__position") == "0 / 2", find(root, ".step-panel"))
       _ = assertEquals(values, Seq("3", "1", "2"), "the replay starts with the example list")

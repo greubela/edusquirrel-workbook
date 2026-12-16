@@ -12,9 +12,12 @@ import munit.FunSuite
 
 class TurtleCommandExecutionInfoSpec extends FunSuite {
   private def expression(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries).toBeExpression.expression
+
   private def analyze(code: String, limits: TurtleExecutionLimits = TurtleExecutionLimits()) =
     TurtleProgramAnalysis(expression(code), limits)
+
   private def forward(distance: Double): TurtleCommand[Double] = TurtleCommand.Forward(distance)
+
   private def java(body: String, helpers: String = "") = ProgrammingState.fromRaw(
     s"class Drawing { public static void main(String[] args) { $body } $helpers }", Java, KnownDependencies.libraries).toBeExpression
 
@@ -33,14 +36,15 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("both branches and never-called definitions count once in source order") {
-    val result = analyze("""def unused():
-      |    forward(99)
-      |if True:
-      |    forward(10)
-      |else:
-      |    forward(20)
-      |forward(10)
-      |""".stripMargin)
+    val result = analyze(
+      """def unused():
+        |    forward(99)
+        |if True:
+        |    forward(10)
+        |else:
+        |    forward(20)
+        |forward(10)
+        |""".stripMargin)
     assertEquals(result.completedCommands, List(forward(10), forward(10)))
     assertEquals(result.turtleCommandSitesInCodeOrder.flatMap(_.literalCommand),
       List(forward(99), forward(10), forward(20), forward(10)))

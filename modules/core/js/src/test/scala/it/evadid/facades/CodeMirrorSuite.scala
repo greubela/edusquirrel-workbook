@@ -52,7 +52,9 @@ private[evadid] object CodeMirrorSuite {
 
   /** Undoes or redoes, as the bundle's history keymap binds the commands (it exports the keymap, not the commands). */
   def undo(libs: js.Dynamic, view: js.Dynamic): Boolean = historyCommand(libs, "Mod-z")(view).asInstanceOf[Boolean]
+
   def redo(libs: js.Dynamic, view: js.Dynamic): Boolean = historyCommand(libs, "Mod-y")(view).asInstanceOf[Boolean]
+
   private def historyCommand(libs: js.Dynamic, key: String): js.Dynamic =
     libs.historyKeymap.asInstanceOf[js.Array[js.Dynamic]].find(_.key.asInstanceOf[String] == key).get.run
 

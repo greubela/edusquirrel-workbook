@@ -4,12 +4,15 @@ import org.scalajs.dom
 import org.scalajs.dom.{Event, document}
 import org.scalajs.dom.html.Input
 
-trait ObservableInputElement[T]{
+trait ObservableInputElement[T] {
 
 
   def htmlType: String
+
   def defaultValue: T
+
   def id: String
+
   def attributes: Map[String, String]
 
   private val element: Input = {
@@ -30,10 +33,9 @@ trait ObservableInputElement[T]{
   def handleOnChange(e: dom.Event): Unit
 
 
-
 }
 
-object ObservableInputElement{
+object ObservableInputElement {
 
   type HtmlInputChangeListener[T] = HtmlInputChangedEvent[T] => Any
 

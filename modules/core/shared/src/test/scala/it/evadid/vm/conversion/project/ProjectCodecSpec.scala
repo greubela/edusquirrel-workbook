@@ -19,7 +19,9 @@ class ProjectCodecSpec extends FunSuite {
   private val deflated = "UEsDBBQAAAAIAE9igl0AAAAAAgAAAAAAAAAHAAAAZm9sZGVyLwMAUEsDBBQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAZm9sZGVyL8O4LnB5e797v7JCRmpOTj4vV0pqmoIGFwBQSwECFAMUAAAACABPYoJdAAAAAAIAAAAAAAAABwAAAAAAAAAAABAA/UEAAAAAZm9sZGVyL1BLAQIUAxQAAAgIAE9igl2pOGcJFAAAABIAAAAMAAAAAAAAAAAAAACAAScAAABmb2xkZXIvw7gucHlQSwUGAAAAAAIAAgBvAAAAZQAAAAAA"
   // The same files written through a non-seekable stream: sizes and checksums follow the data, not its header.
   private val descriptor = "UEsDBBQACAAIAE9igl0AAAAAAAAAAAAAAAAHAAAAZm9sZGVyLwMAUEsHCAAAAAACAAAAAAAAAFBLAwQUAAgICABPYoJdAAAAAAAAAAAAAAAADAAAAGZvbGRlci/DuC5weXu/e7+yQkZqTk4+L1dKapqCBhcAUEsHCKk4ZwkUAAAAEgAAAFBLAQIUAxQACAAIAE9igl0AAAAAAgAAAAAAAAAHAAAAAAAAAAAAEAD9QQAAAABmb2xkZXIvUEsBAhQDFAAICAgAT2KCXak4ZwkUAAAAEgAAAAwAAAAAAAAAAAAAAIABNwAAAGZvbGRlci/DuC5weVBLBQYAAAAAAgACAG8AAACFAAAAAAA="
+
   private def decode(text: String) = Base64.getDecoder.decode(text)
+
   private def central(bytes: Array[Byte]) = bytes.indices.find(index =>
     bytes.slice(index, index + 4).sameElements(Array[Byte](0x50, 0x4b, 1, 2))).get
 

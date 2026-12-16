@@ -26,6 +26,7 @@ class ExecutionInfoIntegrationTest extends FunSuite {
 
   private def client(result: () => Future[String]): ExecutionClient = new LocalExecutionClient[ujson.Value, String] {
     override def canExecuteCommand(command: ExecutionCommand): Boolean = true
+
     override protected def rawExecution(logger: Logger, input: ujson.Value, progress: it.evadid.distribution.command.ExecutionProgress): Future[String] = result()
   }
 

@@ -8,9 +8,11 @@ import scala.annotation.tailrec
 case class UnicodeCharacter(position: Int, glyph: String, codePoint: Int, wellFormed: Boolean) {
   def hexadecimal: String = "U+" + f"$codePoint%04X"
 }
+
 object UnicodeCharacter {
   // MessagePack encodes strings as UTF-8, which cannot retain an unpaired UTF-16 surrogate.
   private case class StoredCharacter(position: Int, glyphCodeUnits: Seq[Int], codePoint: Int, wellFormed: Boolean) derives ReadWriter
+
   given ReadWriter[UnicodeCharacter] = upickle.default.readwriter[StoredCharacter].bimap(
     c => StoredCharacter(c.position, c.glyph.iterator.map(_.toInt).toList, c.codePoint, c.wellFormed),
     c => {
@@ -19,6 +21,7 @@ object UnicodeCharacter {
     }
   )
 }
+
 object UnicodeText {
   /** No normalization: visually similar and canonically equivalent strings remain distinguishable. */
   def characters(text: String): Seq[UnicodeCharacter] = {
@@ -36,6 +39,7 @@ object UnicodeText {
           paired || first < 0xD800 || first > 0xDFFF)
         from(offset + width, position + 1, character :: result)
       }
+
     from(0, 1, Nil)
   }
 }

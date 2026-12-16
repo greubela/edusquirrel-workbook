@@ -38,8 +38,10 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
   /** Each unsupported part, reported with its reason. */
   override def rewrite(read: SourceProgram[PythonModule[Normalized]]): StepResult[Program[PythonModule[Adjusted]]] = {
     val adjusted = read.program.map(module)
+
     def reported(pattern: PatternInfo, origin: Origin, reason: String) =
       AppliedPattern.diagnostic(pattern, PipelineMessage(s"Not supported: $reason", s"Nicht unterstützt: $reason"), PipelineLocation.of(origin))
+
     StepResult.Succeeded(adjusted, adjusted.subtree.toVector.collect {
       case node: PythonUnsupportedStatement => reported(unsupportedStatement, node.origin, node.reason)
       case node: PythonUnsupportedExpression => reported(unsupportedExpression, node.origin, node.reason)
@@ -55,11 +57,11 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
     */
   private def statements(values: Vector[PythonStatement[Normalized]]): Vector[PythonStatement[Adjusted]] = values.zipWithIndex.map {
     case (definition: PythonFunctionDef[Normalized], index) if values.take(index).exists {
-        case earlier: PythonFunctionDef[Normalized] => earlier.name == definition.name && earlier.parameters.size != definition.parameters.size
-        case _ => false
-      } => PythonUnsupportedStatement(definition.origin.replacedBy(unsupportedStatement.id),
-        s"Python replaces the function ${definition.name} defined before by this one; the shared form keeps functions of one name " +
-          "and other numbers of parameters as overloads.", definition)
+      case earlier: PythonFunctionDef[Normalized] => earlier.name == definition.name && earlier.parameters.size != definition.parameters.size
+      case _ => false
+    } => PythonUnsupportedStatement(definition.origin.replacedBy(unsupportedStatement.id),
+      s"Python replaces the function ${definition.name} defined before by this one; the shared form keeps functions of one name " +
+        "and other numbers of parameters as overloads.", definition)
     case (other, _) => statement(other)
   }
 
@@ -98,8 +100,8 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
       case PythonAssignment(span, target, hint, assigned) => PythonAssignment(span, expression(target), hint, assigned.map(expression))
       case PythonExpressionStatement(span, evaluated) => PythonExpressionStatement(span, expression(evaluated))
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
-      case other @ (_: PythonWith[?] | _: PythonMatch[?] | _: PythonAssert[?] | _: PythonNonlocal[?] | _: PythonTypeAlias[?] |
-          _: PythonChainedAssignment[?] | _: PythonBreak[?] | _: PythonContinue[?] | _: PythonRaise[?] | _: PythonTry[?]) =>
+      case other@(_: PythonWith[?] | _: PythonMatch[?] | _: PythonAssert[?] | _: PythonNonlocal[?] | _: PythonTypeAlias[?] |
+                  _: PythonChainedAssignment[?] | _: PythonBreak[?] | _: PythonContinue[?] | _: PythonRaise[?] | _: PythonTry[?]) =>
         PythonUnsupportedStatement(other.origin.replacedBy(unsupportedStatement.id), "This statement has no shared form.", other)
     }
   }
@@ -123,8 +125,8 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
       case PythonBinary(span, left, operator, right) => PythonBinary(span, expression(left), operator, expression(right))
       case PythonUnary(span, operator, operand) => PythonUnary(span, operator, expression(operand))
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
-      case other @ (_: PythonStarred[?] | _: PythonConditional[?] | _: PythonComprehension[?] | _: PythonLambda[?] | _: PythonAwait[?] |
-          _: PythonYield[?] | _: PythonAdjacentStrings[?] | _: PythonNamedExpression[?]) =>
+      case other@(_: PythonStarred[?] | _: PythonConditional[?] | _: PythonComprehension[?] | _: PythonLambda[?] | _: PythonAwait[?] |
+                  _: PythonYield[?] | _: PythonAdjacentStrings[?] | _: PythonNamedExpression[?]) =>
         unsupported(other, "This expression has no shared form.")
     }
   }

@@ -20,7 +20,9 @@ import it.evadid.core.util.{InfoUtil, LocalZone}
 class ProjectDownloadSpec extends EditorDomSuite {
   private final class Recorder extends ProjectDownload.Saver {
     val calls = com.raquo.airstream.state.Var(Vector.empty[(String, String, Array[Byte])])
+
     def saved: Vector[(String, String, Int)] = calls.now().map((name, mime, bytes) => (name, mime, bytes.length))
+
     override def save(fileName: String, mimeType: String, bytes: Array[Byte]): Unit = calls.update(_ :+ ((fileName, mimeType, bytes)))
   }
 
@@ -29,7 +31,9 @@ class ProjectDownloadSpec extends EditorDomSuite {
     */
   private def zipEntries(bytes: Array[Byte]): String = {
     def u16(at: Int) = (bytes(at) & 0xFF) | ((bytes(at + 1) & 0xFF) << 8)
+
     def u32(at: Int) = u16(at).toLong | (u16(at + 2).toLong << 16)
+
     val end = bytes.length - 22
     assertEquals(u32(end), 0x06054b50L, "end of central directory")
     val count = u16(end + 10)

@@ -1,6 +1,6 @@
 package it.evadid.core.datastructures.color
 
-sealed trait WebColor extends AppColor{
+sealed trait WebColor extends AppColor {
 
   def webStyleRgbString: String = {
     val rgb = toRGB

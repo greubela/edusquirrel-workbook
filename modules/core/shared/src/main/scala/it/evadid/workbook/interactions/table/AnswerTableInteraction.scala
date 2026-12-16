@@ -29,10 +29,10 @@ case class TableAnswer(values: Seq[String]) derives ReadWriter
 
 
 /** Learner values contain only editable cells, in row-major order. Fixed cells cannot be overwritten.
- * `rowHeader` labels the column of row labels; without it the renderer uses a generic "row" label. */
+  * `rowHeader` labels the column of row labels; without it the renderer uses a generic "row" label. */
 case class AnswerTableInteraction(elementId: String, caption: LanguageMapContentId,
-                                  rowLabels: Seq[LanguageMapContentId], columnLabels: Seq[LanguageMapContentId], rows: Seq[Seq[AnswerTableCell]],
-                                  rowHeader: Option[LanguageMapContentId] = None)
+    rowLabels: Seq[LanguageMapContentId], columnLabels: Seq[LanguageMapContentId], rows: Seq[Seq[AnswerTableCell]],
+    rowHeader: Option[LanguageMapContentId] = None)
   extends WorkbookInteractionElement[AnswerTableInteractionFormat.type] {
 
   require(rowLabels.nonEmpty && columnLabels.nonEmpty && rows.size == rowLabels.size && rows.forall(_.size == columnLabels.size),
@@ -43,7 +43,9 @@ case class AnswerTableInteraction(elementId: String, caption: LanguageMapContent
   override lazy val childrenOfThisElement = Nil
   override val defaultValue = TableAnswer(List.fill(editableCells.size)(""))
 
-  override def validateState(value: TableAnswer): Unit = { checked(value); () }
+  override def validateState(value: TableAnswer): Unit = {
+    checked(value); ()
+  }
 
   private def checked(answer: TableAnswer): TableAnswer = {
     require(answer.values.size == editableCells.size, "Stored table dimensions do not match the exercise")
@@ -73,7 +75,8 @@ case class AnswerTableInteraction(elementId: String, caption: LanguageMapContent
   /** Indices of the filled editable cells whose value is not accepted. */
   override def wrongParts(answer: TableAnswer): Set[Int] =
     editableCells.zip(answer.values).zipWithIndex.collect { case ((cell, value), index)
-      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value)) => index }.toSet
+      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value)) => index
+    }.toSet
 
   def isAnswered(answer: TableAnswer): Boolean = {
     checked(answer)
@@ -82,7 +85,7 @@ case class AnswerTableInteraction(elementId: String, caption: LanguageMapContent
 
 }
 
-object AnswerTableInteraction  {
+object AnswerTableInteraction {
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[AnswerTableInteraction] {
     override protected val constructorFieldOrder = List("elementId", "caption", "rowLabels", "columnLabels", "rows", "rowHeader")

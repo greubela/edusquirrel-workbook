@@ -18,6 +18,7 @@ private[SnapEditor] final class SnapProjectBinding(
     project: Var[Option[ProgrammingStateSnapStructured]],
     native: SnapProjectBinding.Native
 ) {
+
   import SnapProjectBinding.*
 
   private val shown = Var(Option.empty[Shown])
@@ -28,7 +29,7 @@ private[SnapEditor] final class SnapProjectBinding(
 
   /** Snap re-serialized the open project (e.g. after a language change); that is not an edit. */
   def reserialized(): Unit =
-    shown.update(current => for { value <- current; xml <- native.serialized() } yield value.copy(native = typed(xml)))
+    shown.update(current => for {value <- current; xml <- native.serialized()} yield value.copy(native = typed(xml)))
 
   /** Opens answers that reach `project` from elsewhere (restores, other editors). */
   def observe(owner: Owner): Unit =
@@ -58,6 +59,7 @@ private[SnapEditor] object SnapProjectBinding {
   trait Native {
     /** The open project's XML, once an editor exists. */
     def serialized(): Option[String]
+
     /** Opens `xml`; false when Snap cannot replace its project now (e.g. while a slot is being edited). */
     def open(xml: String): Boolean
   }

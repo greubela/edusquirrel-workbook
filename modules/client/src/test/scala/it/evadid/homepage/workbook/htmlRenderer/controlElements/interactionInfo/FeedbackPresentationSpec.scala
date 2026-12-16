@@ -14,6 +14,7 @@ import it.evadid.workbook.reports.GradingSummary
 class FeedbackPresentationSpec extends EditorDomSuite {
   private def criteria(count: Int) = TextInputWithScaffoldingAndGrading(s"criteria-$count", LanguageMapContentId("test/task"),
     contentGrading = (1 to count).map(index => ContentForLlmInteraction(LanguageMapContentId(s"test/criterion$index"), Map.empty)).toList)
+
   private def summary(exercise: TextInputWithScaffoldingAndGrading, statuses: GradingStatus*) =
     GradingSummary(exercise.gradingElements, GradedState("", exercise.gradingElements.zip(statuses).map((grader, status) =>
       grader -> GradingResult[String, MessengerModel](grader, "", status)).toMap))
@@ -47,6 +48,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     val graded = criteria(1)
     val hinted = TextInputWithScaffoldingAndGrading("hinted", LanguageMapContentId("test/task"), contentGrading = Nil,
       contentScaffolding = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))
+
     def buttons(exercise: TextInputWithScaffoldingAndGrading): (Int, Int, Int) = {
       val panel = InteractionFeedbackPanel(pageInfo, exercise, GradingReporter(exercise, pageInfo.interactions)).getDomElement()
       val close = mount(panel)
@@ -54,6 +56,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
         panel.ref.querySelectorAll("button.scaffolding-info").length, panel.ref.querySelectorAll(".feedback-grading").length)
       finally close()
     }
+
     assertEquals(buttons(graded), (1, 0, 1))
     assertEquals(buttons(hinted), (0, 1, 0))
   }

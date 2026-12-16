@@ -8,9 +8,13 @@ import scala.util.Try
 
 trait ChatParticipant {
   def name: String
+
   def personId: String
+
   def role: SenderRole
+
   def abbreviation: Option[String]
+
   def toBasic: BasicPerson = BasicPerson(name, personId, role, abbreviation)
 }
 

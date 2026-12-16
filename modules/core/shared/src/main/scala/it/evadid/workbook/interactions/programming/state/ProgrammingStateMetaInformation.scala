@@ -13,6 +13,7 @@ import upickle.implicits.key
   */
 sealed trait ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage
+
   /** The libraries the program uses or may use: configured by an exercise, kept by edits. */
   def availableDependencies: Set[BeDependency]
 }
@@ -26,7 +27,7 @@ sealed trait ProgrammingStateMetaInformation derives ReadWriter {
 final case class SnapStateMetaInformation(availableDependencies: Set[BeDependency],
     variables: Map[String, VariableConfig] = Map.empty, functions: Map[String, FunctionConfig] = Map.empty,
     visibilities: Map[String, BeVisibility] = Map.empty)
-    extends ProgrammingStateMetaInformation derives ReadWriter {
+  extends ProgrammingStateMetaInformation derives ReadWriter {
   def forLanguage: ProgrammingLanguage = SnapLanguage
 }
 

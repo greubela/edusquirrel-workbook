@@ -17,8 +17,8 @@ import it.evadid.workbook.interactions.programming.state.snap.SnapTurtleCatalog.
 import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 
 /**
- * Shared helpers for Snap control-flow blocks ↔ BeProgram AST mapping.
- */
+  * Shared helpers for Snap control-flow blocks ↔ BeProgram AST mapping.
+  */
 object SnapControlFlow {
 
   // The supported Snap language blocks. Lists are in palette order; the sets classify selectors.
@@ -298,17 +298,20 @@ object SnapControlFlow {
     declaredVariables(expression).map(_._1)
 
   /**
-   * Scene variables in walk order, with the first literal assignment when one exists.
-   * A later read does not replace that literal; a name that is only read has none.
-   */
+    * Scene variables in walk order, with the first literal assignment when one exists.
+    * A later read does not replace that literal; a name that is only read has none.
+    */
   def declaredVariables(expression: BeExpression, includeFunctions: Boolean = true): List[(String, Option[String])] = {
     /** The names in walk order and each name's first literal. */
     final case class Seen(order: Vector[String], literals: Map[String, String]) {
       def note(name: String): Seen = if name.isEmpty || order.contains(name) then this else copy(order = order :+ name)
+
       def noteLiteral(name: String, literal: String): Seen =
         if name.isEmpty || literals.contains(name) then note(name) else note(name).copy(literals = literals.updated(name, literal))
     }
+
     def all(nodes: Iterable[BeExpression], seen: Seen): Seen = nodes.foldLeft(seen)((done, node) => walk(node, done))
+
     def walk(node: BeExpression, seen: Seen): Seen = node match
       case variable: BeDefineVariable =>
         variable.initValue match
@@ -331,6 +334,7 @@ object SnapControlFlow {
       case seq: BeSequence => all(seq.body, seen)
       case BeStartProgram(Some(seq)) => all(seq.body, seen)
       case _ => seen
+
     val seen = walk(expression, Seen(Vector.empty, Map.empty))
     seen.order.toList.map(name => name -> seen.literals.get(name))
   }
@@ -369,7 +373,7 @@ object SnapControlFlow {
   def isTruncation(call: BeFunctionCall): Boolean =
     call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
       (call.arguments.head match {
-        case text @ BeUseValue(_: BeDataValueLiteral, _) => !isText(text)
+        case text@BeUseValue(_: BeDataValueLiteral, _) => !isText(text)
         case _ => true
       })
 
@@ -414,10 +418,10 @@ object SnapControlFlow {
     case BeUseValue(BeDataValueLiteral(raw), _) if raw.trim.toIntOption.nonEmpty =>
       BeUseValue(BeDataValueLiteral((raw.trim.toInt + amount).toString), None)
     case call: BeFunctionCall if call.arguments.size == 2 &&
-        call.operatorSymbol.contains(if amount > 0 then "-" else "+") && (call.arguments(1) match {
-          case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim == amount.abs.toString
-          case _ => false
-        }) => call.arguments.head
+      call.operatorSymbol.contains(if amount > 0 then "-" else "+") && (call.arguments(1) match {
+      case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim == amount.abs.toString
+      case _ => false
+    }) => call.arguments.head
     case other => operatorCall(if amount > 0 then "+" else "-", List(other, BeUseValue(BeDataValueLiteral(amount.abs.toString), None)))
   }
 
@@ -436,8 +440,8 @@ object SnapControlFlow {
     else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
       Some(s"$name(...) prints without ending the line; Snap has no block for it")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
-        !TurtleFunctionality.isTurtleMethod(call.funcDef) &&
-        !SystemFunctionality.isOutput(call.funcDef) then
+      !TurtleFunctionality.isTurtleMethod(call.funcDef) &&
+      !SystemFunctionality.isOutput(call.funcDef) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")
     else

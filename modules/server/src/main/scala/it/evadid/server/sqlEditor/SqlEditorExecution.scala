@@ -14,6 +14,7 @@ import scala.util.{Try, Using}
   * Results are bounded and report truncation.
   */
 final class SqlEditorExecution(config: ServerConfig.SqlEditor, backend: Option[DatabaseConfigWithCredentials]) {
+
   import SqlEditorExecution.*
 
   def handle(request: Request): Response = {
@@ -49,6 +50,7 @@ object SqlEditorExecution {
         case Some(result) => collect(statement.getMoreResults(Statement.CLOSE_CURRENT_RESULT), collected :+ result)
       }
     }
+
     collect(firstIsRows, Vector.empty)
   }
 

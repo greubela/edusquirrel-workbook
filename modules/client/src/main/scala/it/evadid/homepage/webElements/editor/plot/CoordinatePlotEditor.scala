@@ -12,15 +12,22 @@ import it.evadid.workbook.interactions.plot.*
 /** Inline editor: numeric controls also make the graph usable without a mouse. */
 case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotInteraction, answer: Var[PlotAnswer], locked: Var[Boolean]) extends HtmlAppElement {
   private def textFor(key: String) = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
+
   private val xDraft = Var("")
   private val yDraft = Var("")
+
   private def parsePoint(x: String, y: String): Option[PlotPoint] =
     for (px <- PlotAnswer.parseNumber(x).filter(config.xAxis.contains); py <- PlotAnswer.parseNumber(y).filter(config.yAxis.contains))
       yield PlotPoint(px, py)
+
   private val draft = xDraft.signal.combineWith(yDraft.signal).map((x, y) => parsePoint(x, y))
+
   private def px(x: Double): Double = 60 + config.xAxis.fraction(x) * 520
+
   private def py(y: Double): Double = 320 - config.yAxis.fraction(y) * 300
+
   private def number(value: Double): String = BigDecimal(value).bigDecimal.stripTrailingZeros.toPlainString
+
   private val graph = svg.svg(svg.viewBox := "0 0 640 380", svg.cls := "coordinate-plot__graph",
     svg.titleTag(text <-- fullInfo.signals.textSignal(config.title)),
     config.xAxis.ticks.map(x => svg.g(

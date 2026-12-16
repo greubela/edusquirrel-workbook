@@ -31,8 +31,11 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   private def fileAt(url: String, copyright: CopyrightInfo, bytes: Array[Byte]): FileDescription = new FileDescription {
     def copyrightInfo = copyright
+
     def asUrlString = url
+
     def loadData(): Future[LoadedFile] = Future.successful(LoadedFile(this, bytes))
+
     def getChildrenFile(name: String, childCopyright: CopyrightInfo): Option[FileDescription] = None
   }
 
@@ -86,7 +89,8 @@ class CommandPayloadCodecsSpec extends FunSuite {
       Set[(SyncDestinationDefinition, EventSyncStrategy)](defaultBrowserHistory -> SYNC_EVERYTHING, defaultDatabase -> SYNC_SETTLED, defaultBlobDatabase -> SYNC_SETTLED))
     assertEquals(SyncInformation(LocalIndexedDbSyncDefinition(LocalRetention.KEEP_LAST)).strategy, SYNC_LAST)
     // Configurations saved before the strategy followed from the destination stay readable; the old fields are ignored.
-    assertEquals(upickle.default.read[SyncInformation]("""{"syncDestination": {"$type": "LocalIndexedDbSyncDefinition",
+    assertEquals(upickle.default.read[SyncInformation](
+      """{"syncDestination": {"$type": "LocalIndexedDbSyncDefinition",
       "dbName": "EvaDidInteractionDB", "storeName": "variableHistoryStore", "dbVersion": 1}, "syncStrategy": "SYNC_LAST"}"""),
       SyncInformation(defaultBrowserHistory))
     assertEquals(UserConfig.defaultSyncDestinations(isLocalAccount = true), Seq(SyncInformation(defaultBrowserHistory)))
@@ -202,7 +206,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val logger = BasicLogger()
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
+
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
+
       override protected def rawExecution(log: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         assertEquals(input, request)
         Future.successful("accepted")
@@ -246,8 +252,6 @@ class CommandPayloadCodecsSpec extends FunSuite {
   }
 
 
-
-
   test("feedback parse and permission errors do not echo their input") {
     val factory = LLMCommands.feedbackLlmCommandFactory
     val client = factory.toLocalExecutionClient((_, _) => Future.successful("unused"))
@@ -281,7 +285,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
       writeJs(LLMCommands.FeedbackLlmRequest("private source", "private rules")))
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def toString: String = "private client token"
+
       override def canExecuteCommand(command: ExecutionCommand): Boolean = true
+
       override protected def rawExecution(logger: Logger, input: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         logger.logWarn("diagnostic marker")
         Future.successful(input.prompt)
@@ -343,7 +349,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
     assert(!json.contains("private/dir"))
     val restored = read[MailCommands.SendMailRequest](json)
     assertEquals(restored.copy(attachments = Nil), request.copy(attachments = Nil))
-    val attachment = { assertEquals(restored.attachments.size, 1); restored.attachments.head }
+    val attachment = {
+      assertEquals(restored.attachments.size, 1); restored.attachments.head
+    }
     assert(attachment.isInstanceOf[NamedDataFileDescription])
     assertEquals(attachment.description.filenameWithExtension, "report.pdf")
     assertEquals(attachment.description.mediaType, None)
@@ -368,7 +376,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
 
   test("mail requests reject nameless attachments and names with control characters, when built and when read") {
     def named(name: String) = NamedDataFileDescription(name, Array[Byte](1), CopyrightInfo.unknownCopyrightInfo, None)
+
     def request(names: String*) = MailCommands.SendMailRequest("a@example.org", "S", "B", names.toList.map(named))
+
     assertEquals(intercept[IllegalArgumentException](request("a.txt", "")).getMessage,
       "Invalid mail request: attachment 2 has no file name.")
     assertEquals(intercept[IllegalArgumentException](request("data:text/plain,Hi")).getMessage,
@@ -378,7 +388,9 @@ class CommandPayloadCodecsSpec extends FunSuite {
     val valid = write(request("a.txt"))
     for ((replacement, expected) <- List("\"\"" -> "has no file name", "\"tab\\tname.txt\"" -> "contains control characters")) {
       val error = intercept[Exception](read[MailCommands.SendMailRequest](valid.replace("\"a.txt\"", replacement)))
+
       def messages(e: Throwable): List[String] = Option(e).toList.flatMap(t => Option(t.getMessage).toList ++ messages(t.getCause))
+
       assert(messages(error).exists(_.contains(expected)), messages(error))
     }
   }

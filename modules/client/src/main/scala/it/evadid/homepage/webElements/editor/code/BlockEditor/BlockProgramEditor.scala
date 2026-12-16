@@ -28,8 +28,8 @@ import it.evadid.workbook.interactions.programming.state.ProgrammingStateBeExpre
   * diagrams of the parsed languages.
   */
 final class BlockProgramEditor(program: Var[BeProgram], library: BeBlockLibrary, labels: BlockEditorLabels,
-                               language: Signal[HumanLanguage] = Val(English), initialView: BlockView = BlockView(),
-                               initialLook: BlockLook = BlockLook.Eva, detachReach: Double = BlockDragging.defaultReach)
+    language: Signal[HumanLanguage] = Val(English), initialView: BlockView = BlockView(),
+    initialLook: BlockLook = BlockLook.Eva, detachReach: Double = BlockDragging.defaultReach)
   extends HtmlAppElement {
 
   private val logger = Logger.withNameAndPrefixes(Some("BlockProgramEditor"))
@@ -113,7 +113,9 @@ object BlockProgramEditor {
   /** The Eva tab editing the expression representation; other representations are converted by Eva first. */
   def forEvaTab(library: BeBlockLibrary = BeBlockLibrary.standard): EvaEditorTab = new EvaEditorTab {
     override val language: ProgrammingLanguage = EvaLanguage
+
     override def caption(binding: EvaEditorTab.Binding): Signal[String] = binding.context.labels.blocks.tab
+
     override def content(binding: EvaEditorTab.Binding): HtmlAppElement = {
       // Blocks show the entry function's body as startup, as Snap's green flag does, and keep it the entry function.
       val program = ProgrammingStateView(binding.answer, inactive = BeProgram.empty) {

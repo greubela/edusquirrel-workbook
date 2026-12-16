@@ -3,7 +3,7 @@ package it.evadid.workbook.sync
 import upickle.default.*
 import upickle.implicits.key
 
-enum UpdateImportance derives ReadWriter{
+enum UpdateImportance derives ReadWriter {
   @key("DEFAULT")
   case DEFAULT // default value for new variables
   @key("TEMPORARY")

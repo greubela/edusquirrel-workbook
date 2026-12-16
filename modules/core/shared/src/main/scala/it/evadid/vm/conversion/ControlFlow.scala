@@ -49,13 +49,19 @@ private[conversion] object ControlFlow {
     val classes = declarations.classes.map(value => value.span.start -> value).toMap
     val functions = declarations.allFunctions.map(value => value.span.start -> value).toMap
     val children = Children[JavaAstElement[Parsed]]
+
     def body(node: JavaStatement[Parsed]): Seq[JavaStatement[Parsed]] = children.children(node).collect {
       case block: JavaBlock[Parsed] => block.statements
     }.flatten
+
     def line(node: JavaAstElement[Parsed]) = node.span.startLine
+
     def end(node: JavaAstElement[Parsed]) = Some(node.span.endLine)
+
     def text(node: JavaAstElement[Parsed]) = source.linesIterator.drop(line(node) - 1).nextOption().getOrElse("").trim
+
     def items(nodes: Seq[JavaStatement[Parsed]], depth: Int): List[FlowStatement] = nodes.toList.flatMap(position(_, depth))
+
     def position(node: JavaStatement[Parsed], depth: Int): List[FlowStatement] = node match {
       case _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaImport[?] | _: JavaPackage[?] => Nil
       case definition if classes.get(definition.span.start).exists(_.library) => Nil
@@ -82,6 +88,7 @@ private[conversion] object ControlFlow {
         List(FlowStatement(line(node), text(node), depth, items(loop.body.statements, depth + 1), kind = "loop", endLine = end(node)))
       case _ => List(FlowStatement(line(node), text(node), depth))
     }
+
     items(unit.statements, 0)
   }
 

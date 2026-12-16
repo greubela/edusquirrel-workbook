@@ -25,14 +25,18 @@ class PythonParserSpec extends FunSuite {
   private object normalizer {
     def normalizePython(source: String): String =
       BeToPython.script(ReadText.pythonProgram(source).fullProgram, English)
+
     def normalizeLineEndings(source: String): String = PythonSourceText.withNormalizedLineEndingsAndTabs(source)
   }
 
   /** What binding `source` defines and the code its program starts with. */
   private final case class Details(context: SymbolTable.ParseContext, codeExpression: BeSequence) {
     def definedClasses: List[BeDefineClass] = context.definedClasses
+
     def definedFunctions: List[BeDefineFunction] = context.definedFunctions
+
     def definedVariables: List[BeDefineVariable] = context.definedVariables
+
     def currentlyKnownStructures: SymbolTable.CurrentlyKnownStructures = context.structures
   }
 
@@ -133,6 +137,7 @@ class PythonParserSpec extends FunSuite {
 
   private def assertPythonEquivalentAllowingAdditionalTypeHints(original: String, regenerated: String): Unit = {
     def hints(source: String) = collectTypeHints(canonicalizeNumericTypeHints(normalizer.normalizePython(source)))
+
     val regeneratedHints = hints(regenerated)
     hints(original).foreach { case (key, hint) =>
       regeneratedHints.get(key).foreach { regeneratedHint =>

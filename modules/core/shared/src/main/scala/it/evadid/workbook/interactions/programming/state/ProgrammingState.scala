@@ -49,8 +49,10 @@ import it.evadid.vm.conversion.snapexpression.{SnapMetaHeader, SnapNameConflicts
 sealed trait ConvertibleToProgrammingState {
   /** The languages its parts are written in. */
   def associatedLanguages: Set[ProgrammingLanguage]
+
   /** The language it converts to without changing language: the one an editor shows it in. */
   def associatedLanguage: ProgrammingLanguage
+
   /** The libraries it depends on, which its state keeps. */
   def availableDependencies: Set[BeDependency]
 
@@ -58,7 +60,7 @@ sealed trait ConvertibleToProgrammingState {
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.convert]], which also reports the dependencies it yields).
     */
   final def convertToLanguage(language: ProgrammingLanguage, dependencies: Set[BeDependency] = availableDependencies)
-      : PipelineResult[ProgrammingState] =
+  : PipelineResult[ProgrammingState] =
     ProgrammingStateConverter.convert(this, language, dependencies).map(_.state)
 }
 
@@ -68,9 +70,12 @@ object ConvertibleToProgrammingState {
     */
   trait RawText extends ConvertibleToProgrammingState {
     def raw: RawProgram
+
     override def associatedLanguages: Set[ProgrammingLanguage] = raw.languages
+
     /** The first module's language: a raw program holds at least one module by construction ([[it.evadid.vm.conversion.project.RawProgram.of]]). */
     override def associatedLanguage: ProgrammingLanguage = raw.modules.head.format.kind.language
+
     override def availableDependencies: Set[BeDependency] = raw.dependencies
   }
 
@@ -80,9 +85,12 @@ object ConvertibleToProgrammingState {
     */
   trait LegacyProgrammingState extends ConvertibleToProgrammingState {
     def source: LegacySource
+
     /** The fingerprint the deployed version's feedback uses for it. */
     def hash: String
+
     override def associatedLanguages: Set[ProgrammingLanguage] = Set(associatedLanguage)
+
     /** Its text's language; a language-independent tree converts to Java, which always has a main class to show. */
     override def associatedLanguage: ProgrammingLanguage = source match {
       case LegacySource.Text(_, language) => language
@@ -101,9 +109,13 @@ object ConvertibleToProgrammingState {
     */
   trait CodeEditorState extends ConvertibleToProgrammingState {
     def fullProgram: ProgrammingStateTextBased
+
     def uncommittedChanges: Map[StructurePath, String]
+
     override def associatedLanguages: Set[ProgrammingLanguage] = fullProgram.associatedLanguages
+
     override def associatedLanguage: ProgrammingLanguage = fullProgram.associatedLanguage
+
     override def availableDependencies: Set[BeDependency] = fullProgram.availableDependencies
   }
 }
@@ -123,6 +135,7 @@ sealed trait ProgrammingState {
   def availableDependencies: Set[BeDependency]
 
   /** This program depending on `change` of its dependencies.
+    *
     * @throws UnsupportedOperationException for a [[PseudoProgrammingState]], which is converted first
     */
   def updateDependencies(change: Set[BeDependency] => Set[BeDependency]): ProgrammingState = this match {
@@ -138,16 +151,22 @@ sealed trait ProgrammingState {
     * depend on are its unknown dependency.
     */
   def toBeExpression: ProgrammingStateBeExpression = ProgrammingStateConverter.toBeExpression(this).orThrow
+
   /** Java source text of this state ([[toJavaState]]): its module texts, separated by a blank line. */
   def toJavaCode: String = toJavaState.toString
+
   /** Python source text of this state ([[toPythonState]]): its module texts, separated by a blank line. */
   def toPythonCode: String = toPythonState.toString
+
   /** Snap project XML of this state ([[toSnapStructured]]). */
   def toSnapXml: String = toSnapStructured.projectXml
+
   /** The Snap project of this state: a Snap state itself, otherwise its conversion. */
   def toSnapStructured: ProgrammingStateSnapStructured = in(SnapLanguage) { case state: ProgrammingStateSnapStructured => state }
+
   /** This program as a Java state: a Java state itself, otherwise its conversion. */
   def toJavaState: ProgrammingStateTextBased = in(Java) { case state: ProgrammingStateTextBased => state }
+
   /** This program as a Python state: a Python state itself, otherwise its conversion. */
   def toPythonState: ProgrammingStateTextBased = in(Python) { case state: ProgrammingStateTextBased => state }
 
@@ -157,7 +176,7 @@ sealed trait ProgrammingState {
     */
   private def in[S](language: ProgrammingLanguage)(state: PartialFunction[ProgrammingState, S]): S =
     state(if language == associatedLanguage && !isInstanceOf[PseudoProgrammingState] then this
-      else ProgrammingStateConverter.convertToLanguage(this, language).orThrow)
+    else ProgrammingStateConverter.convertToLanguage(this, language).orThrow)
 
   /** The languages its parts are written in: a text-based program's modules', Snap, Eva for the shared tree. */
   def associatedLanguages: Set[ProgrammingLanguage] = this match {
@@ -184,8 +203,9 @@ object ProgrammingState {
     * empty project). Its dependencies are `dependencies`, the text's context (e.g. the exercise's): text without a
     * context has none, and calls of a library it does not depend on are its unknown dependency
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.calledLibraries]] reports them).
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for unreadable Snap XML and a language without a
-    *   programming state
+    *                                                                 programming state
     */
   def fromRaw(rawString: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingState =
     ProgrammingStateConverter.readState(rawString, language, dependencies).orThrow
@@ -228,21 +248,22 @@ object ProgrammingState {
     @key("Pseudo")
     case Pseudo(value: PseudoProgrammingState)
   }
+
   /** Writes the current schema; reads it, or else an answer written by the version deployed for the GdP course as a
     * [[PseudoProgrammingState]] ([[GdpDeployedData.programmingState]], the persisted-data policy's single exception).
     */
   given ReadWriter[ProgrammingState] =
-    readwriter[ujson.Value].bimap(state => writeJs(state match {
-      case value: ProgrammingStateSnapStructured => Payload.SnapStructured(value)
-      case value: ProgrammingStateTextBased => Payload.TextBased(value)
-      case value: ProgrammingStateBeExpression => Payload.Expression(value)
-      case value: PseudoProgrammingState => Payload.Pseudo(value)
-    }), json => Try(JsonText.read[Payload](json)).fold(failure => GdpDeployedData.programmingState(json).getOrElse(throw failure), {
-      case Payload.SnapStructured(value) => value
-      case Payload.TextBased(value) => value
-      case Payload.Expression(value) => value
-      case Payload.Pseudo(value) => value
-    }))
+  readwriter[ujson.Value].bimap(state => writeJs(state match {
+    case value: ProgrammingStateSnapStructured => Payload.SnapStructured(value)
+    case value: ProgrammingStateTextBased => Payload.TextBased(value)
+    case value: ProgrammingStateBeExpression => Payload.Expression(value)
+    case value: PseudoProgrammingState => Payload.Pseudo(value)
+  }), json => Try(JsonText.read[Payload](json)).fold(failure => GdpDeployedData.programmingState(json).getOrElse(throw failure), {
+    case Payload.SnapStructured(value) => value
+    case Payload.TextBased(value) => value
+    case Payload.Expression(value) => value
+    case Payload.Pseudo(value) => value
+  }))
 
   lazy val serializer: Serializer[ProgrammingState] =
     Serializer.fromUpickleJson
@@ -282,6 +303,7 @@ object PseudoProgrammingState {
     @key("CodeComponentEditorState")
     case Editor(value: CodeComponentEditorState)
   }
+
   private final case class SavedPseudo(hash: String, convertible: Saved) derives ReadWriter
 
   given ReadWriter[PseudoProgrammingState] = readwriter[SavedPseudo].bimap(
@@ -298,7 +320,7 @@ object PseudoProgrammingState {
 
 @key("ProgrammingStateBeExpression")
 final case class ProgrammingStateBeExpression(expression: BeExpression, availableDependencies: Set[BeDependency])
-    extends ProgrammingState derives ReadWriter {
+  extends ProgrammingState derives ReadWriter {
   /** Definitions the program calls without defining them and without a configured dependency providing them. */
   lazy val unknownDependency: Option[BeUnknownDependency] =
     UnknownDependencies.of(expression)
@@ -330,6 +352,7 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
     */
   def turtleComparison(expected: TurtleGraphic, policy: TurtleDrawingPolicy): TurtleGradingLogic.TurtleGraphicComparison =
     turtleComparisons.tryLoadingSync((expected, policy))(using ExecutionContext.global).get
+
   /** The startup run. */
   lazy val programExecution: ProgramExecution = execute()
 
@@ -367,9 +390,12 @@ final case class ProgrammingStateSnapStructured(
     metaInformation: SnapStateMetaInformation
 ) extends ProgrammingState {
   override def availableDependencies: Set[BeDependency] = metaInformation.availableDependencies
+
   def persistent: ProgrammingStateSnapStructured = copy(model = model.withoutGeneratedImages)
+
   def meaningfullyEquals(other: ProgrammingStateSnapStructured): Boolean =
     metaInformation == other.metaInformation && model.meaningfullyEquals(other.model)
+
   /** This project edited to `edited` (by Snap's editor): read with this state's meta information, which keeps the
     * entries of the variables and blocks the project still has; new project variables are the program's.
     */
@@ -420,10 +446,11 @@ object ProgrammingStateSnapStructured {
 
   /** Converter 3 for Snap: `program` as a Snap project, with the meta information its structure implies
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.toSnapDocument]]).
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a Snap form
     */
   def of(program: ProgrammingStateBeExpression, humanLanguage: AppLanguage.HumanLanguage =
-      AppLanguage.English): ProgrammingStateSnapStructured = {
+  AppLanguage.English): ProgrammingStateSnapStructured = {
     val (model, meta) = ProgrammingStateConverter.toSnapDocument(program, humanLanguage).toEither
       .fold(error => throw error, identity)
     ProgrammingStateSnapStructured(model, meta)
@@ -431,6 +458,7 @@ object ProgrammingStateSnapStructured {
 
   @key("Saved")
   private case class Saved(model: snap.SnapScalaModel.Document, metaInformation: SnapStateMetaInformation) derives ReadWriter
+
   given ReadWriter[ProgrammingStateSnapStructured] = upickle.default.readwriter[Saved].bimap(
     state => Saved(state.model.withoutGeneratedImages, state.metaInformation),
     saved => ProgrammingStateSnapStructured(saved.model.withoutGeneratedImages, saved.metaInformation))
@@ -456,6 +484,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     availableDependencies: Set[BeDependency]) extends ProgrammingState {
   require(modules.nonEmpty && modules.forall(module => Set(Java, Python)(module.format.kind.language) &&
     module.format.encoding == it.evadid.vm.conversion.project.ModuleEncoding.Source), "A text-based state is Java or Python source modules.")
+
   import ProgrammingStateTextBased.SingleModule
 
   /** The program as the pipeline's Layer 0 (checks that module ids are unique); its hash is computed once. */
@@ -540,8 +569,9 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     * starts the program's main (`main()`, `Main.main()` or the main guard holding it,
     * [[it.evadid.vm.conversion.ProgrammingStateConverter.mainEntries]]), or at its end. The other modules and the
     * libraries stay.
+    *
     * @throws IllegalArgumentException when `fullFunctionDefinition` is no function named `functionName`, or the Java
-    *   class to hold it is unfinished
+    *                                  class to hold it is unfinished
     */
   def mergeInto(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased =
     if associatedLanguage == Java then mergeIntoJava(functionName, fullFunctionDefinition)
@@ -586,7 +616,7 @@ final case class ProgrammingStateTextBased(modules: Vector[it.evadid.vm.conversi
     }
     val classes = target.definedClasses
     withModule(target.withClasses(if classes.contains(ownerName) then classes.toVector.map((name, code) => name -> (if name == ownerName then merged else code))
-      else classes.toVector :+ (ownerName -> merged)))
+    else classes.toVector :+ (ownerName -> merged)))
   }
 
   private def mergeIntoPython(functionName: String, fullFunctionDefinition: String): ProgrammingStateTextBased = {
@@ -732,6 +762,7 @@ object ProgrammingStateTextBased {
 
   /** Converter 1 for Java and Python: raw text read by the language's parse step as the only module
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.readState]], which also keeps the reading's warnings).
+    *
     * @throws IllegalArgumentException for another language
     */
   def fromRaw(text: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateTextBased =
@@ -761,7 +792,7 @@ object ProgrammingStateTextBased {
     */
   def of(program: ProgrammingStateBeExpression, language: ProgrammingLanguage,
       humanLanguage: AppLanguage.HumanLanguage =
-        AppLanguage.English): ProgrammingStateTextBased = {
+      AppLanguage.English): ProgrammingStateTextBased = {
     single(language, ProgrammingStateConverter.writtenModule(program, language, humanLanguage).orThrow,
       program.availableDependencies)
   }
@@ -771,6 +802,7 @@ object ProgrammingStateTextBased {
     */
   private final case class SavedModule(id: ModuleId, kind: SourceKind,
       text: String) derives ReadWriter
+
   private final case class Saved(modules: Vector[SavedModule], dependencies: Set[BeDependency]) derives ReadWriter
 
   given ReadWriter[ProgrammingStateTextBased] = upickle.default.readwriter[Saved].bimap(

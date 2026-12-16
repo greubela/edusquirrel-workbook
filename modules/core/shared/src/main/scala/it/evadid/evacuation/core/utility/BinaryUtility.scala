@@ -32,15 +32,14 @@ object BinaryUtility {
   }
 
 
-
   def main(args: Array[String]): Unit = {
-/*
-    def testVals: List[Int] = List(0, 1, -1, 255, -255, 100, -100, 1000, 1024, 3333, -3333, 4444, 555555, 923423423, Integer.MAX_VALUE, Integer.MIN_VALUE)
+    /*
+        def testVals: List[Int] = List(0, 1, -1, 255, -255, 100, -100, 1000, 1024, 3333, -3333, 4444, 555555, 923423423, Integer.MAX_VALUE, Integer.MIN_VALUE)
 
-    testVals.foreach(res => println(res + util.Arrays.toString(getUBytes(res))))
+        testVals.foreach(res => println(res + util.Arrays.toString(getUBytes(res))))
 
-    println("255: " + getUBytes(255))
-*/
+        println("255: " + getUBytes(255))
+    */
   }
 
 

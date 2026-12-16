@@ -15,14 +15,17 @@ import it.evadid.workbook.interactions.evacuation.EvacuationFloorRequirements
 /** Local EVA2 state; no standalone ProgramState, resource downloads or simulation timers. */
 case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], initial: EvacuationFloorPlan, locked: Signal[Boolean],
     requirements: EvacuationFloorRequirements = EvacuationFloorRequirements())
-    extends HtmlAppElement {
+  extends HtmlAppElement {
   val floorMap: Var[EvaFloorMap] = Var(EvacuationFloorAdapter.decode(answer.now()))
   private val selected = Var(0)
   private val isLocked = Var(false)
+
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"digitalWorkbooks/$key"))
+
   private val mode = ScenarioEditorMode(
     () => floorMap.now(),
-    map => { val normalized = EvacuationFloorAdapter.encode(map)
+    map => {
+      val normalized = EvacuationFloorAdapter.encode(map)
       floorMap.set(EvacuationFloorAdapter.decode(normalized))
       answer.set(normalized)
     },
@@ -37,7 +40,7 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
       ButtonState(enabled = !disabled && (if (add) size < EvacuationFloorPlan.maxDimension else size > 1))
     })).getDomElement()
 
-  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()),cls := "evacuation-editor",
+  override def getDomElement(): Element = div(onUnmountCallback(_ => unmount()), cls := "evacuation-editor",
     onMountCallback(ctx => {
       locked.foreach(isLocked.set)(using ctx.owner)
       answer.signal.changes.foreach(plan => {
@@ -49,14 +52,18 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
     div(cls := "evacuation-tools", EvacuationFloorAdapter.sprites.sprites.zipWithIndex.map((sprite, index) =>
       button(typ := "button", disabled <-- locked, text <-- textFor(s"evacuation${List("Floor", "Wall", "Exit", "Person")(index)}"),
         aria.pressed <-- selected.signal.map(i => (i == index).toString), onClick --> (_ => {
-          selected.set(index); mode.selectSprite(sprite)
+          selected.set(index);
+          mode.selectSprite(sprite)
         })))),
     div(cls := "evacuation-tools", resize("evacuationAddRow", false, true), resize("evacuationRemoveRow", false, false),
       resize("evacuationAddColumn", true, true), resize("evacuationRemoveColumn", true, false),
       button(typ := "button", disabled <-- locked, text <-- textFor("evacuationReset"), onClick --> (_ => {
-        floorMap.set(EvacuationFloorAdapter.decode(initial)); answer.set(initial)
+        floorMap.set(EvacuationFloorAdapter.decode(initial));
+        answer.set(initial)
       }))),
     EvacuationFloorView(fullInfo, floorMap.signal, locked, pos => mode.mainAreaTileMapController.onMouseClickingOnTile(pos)).getDomElement())
+
   private def unmount(): Unit = mode.onLeavingMode()
+
   override def dismissOnOutsideClick: Boolean = false
 }

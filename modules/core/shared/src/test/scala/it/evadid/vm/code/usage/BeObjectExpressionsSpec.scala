@@ -21,8 +21,11 @@ import it.evadid.vm.simulation.turtle.{TurtleExecutionStatus, TurtleProgramAnaly
 
 class BeObjectExpressionsSpec extends FunSuite {
   private def name(value: String) = BeEntityName.fromUniversalNameInParts(value)
+
   private def variable(value: String, dataType: BeDataType = BeDataType.Int) = BeDefineVariable(name(value), dataType)
+
   private def ref(value: BeDefineVariable) = BeUseValue(BeUseValueReference(value), None)
+
   private val field = variable("value")
   private val argument = variable("initial")
   private val owner = BeDefineClass(name("counter"), List(field), Nil)

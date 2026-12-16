@@ -52,7 +52,7 @@ object DefaultFloors {
     val cache = new ScenarioCache(LocalResourceReader)
     val spriteMapF = cache.loadSpriteMap(SpriteMapResourceIdentifier.getFrom("topdown", 8).get)
     spriteMapF.onComplete(sm => {
-      val floorMap = createEmptyExample(sm.get, MatrixDimension(12,8))
+      val floorMap = createEmptyExample(sm.get, MatrixDimension(12, 8))
       val str = FloorMapIO(sm.get).encode(EvaFloorMap(floorMap, Set[Person]()))
       println("Result:\n" + str)
     })(using context)
@@ -61,12 +61,6 @@ object DefaultFloors {
     println("---")
 
   }
-
-
-
-
-
-
 
 
 }

@@ -16,8 +16,8 @@ object AppLanguage {
     override def serialize(obj: AppLanguage): String = obj.name
 
     override def deserialize(str: String): AppLanguage = {
-      val res =  allLanguages.find(_.name.toLowerCase == str.toLowerCase)
-      if(res.nonEmpty) res.get
+      val res = allLanguages.find(_.name.toLowerCase == str.toLowerCase)
+      if (res.nonEmpty) res.get
       else throw SerializedException(s"Applangauge '${str}' is unknown, cannot parse!")
     }
   }
@@ -29,6 +29,7 @@ object AppLanguage {
     ser.map[L](language => tag.unapply(language).getOrElse(throw SerializedException(s"${language.name} is not a $kind language")), identity).uPickleReadWrite
 
   given rwH: ReadWriter[HumanLanguage] = narrowed[HumanLanguage]("human")
+
   given rwP: ReadWriter[ProgrammingLanguage] = narrowed[ProgrammingLanguage]("programming")
 
   sealed trait HumanLanguage(val name: String, val nameAbbr: String) extends AppLanguage

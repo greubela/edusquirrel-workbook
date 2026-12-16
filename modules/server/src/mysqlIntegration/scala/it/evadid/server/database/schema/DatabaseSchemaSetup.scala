@@ -7,6 +7,7 @@ import scala.util.{Try, Using}
 
 /** Explicit setup only: refuses nonempty databases and never alters existing structures or rows. */
 object DatabaseSchemaSetup {
+
   import DatabaseSchemaInspector.{Report, inspect}
 
   /** No ALTER/DROP/UPDATE, and no CREATE at all when any table/view already exists. */
@@ -14,7 +15,9 @@ object DatabaseSchemaSetup {
     // MySQL DDL commits implicitly. A connection-scoped advisory lock coordinates
     // simultaneous initializers without using a table or touching application rows.
     val statements = SqlStatements(connection, logger)
+
     def lockResult(sql: String): Option[Long] = statements.query(sql, "edusquirrel-schema:")(_.getLong(1)).headOption
+
     require(lockResult("SELECT GET_LOCK(SHA2(CONCAT(?, DATABASE()), 256), 5)").contains(1L), "Another database initializer is running")
     try {
       val before = inspect(connection)

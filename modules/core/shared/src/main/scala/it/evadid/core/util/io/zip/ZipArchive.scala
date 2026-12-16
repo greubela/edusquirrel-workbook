@@ -51,16 +51,22 @@ object ZipArchive {
   /** The archive's files, directories left out, compressed as stored. */
   def entries(bytes: Array[Byte], limits: Limits): Vector[Entry] = {
     def range(at: Int, size: Int): Unit = check(at >= 0 && size >= 0 && at.toLong + size <= bytes.length, "Truncated ZIP archive.")
-    def u16(at: Int): Int = { range(at, 2); (bytes(at) & 255) | ((bytes(at + 1) & 255) << 8) }
+
+    def u16(at: Int): Int = {
+      range(at, 2); (bytes(at) & 255) | ((bytes(at + 1) & 255) << 8)
+    }
+
     def u32(at: Int): Long = u16(at).toLong | (u16(at + 2).toLong << 16)
+
     def index(at: Int): Int = {
       val value = u32(at)
       check(value <= bytes.length, "ZIP offset or compressed size is outside the archive.")
       value.toInt
     }
+
     check(bytes.length <= limits.maxArchiveBytes, s"The ZIP archive exceeds ${limits.maxArchiveBytes / (1024 * 1024)} MiB.")
     val end = (bytes.length - 22 to (bytes.length - 65557).max(0) by -1).find(at =>
-      at >= 0 && u32(at) == 0x06054b50L && at.toLong + 22 + u16(at + 20) == bytes.length)
+        at >= 0 && u32(at) == 0x06054b50L && at.toLong + 22 + u16(at + 20) == bytes.length)
       .getOrElse(throw ZipArchiveError("The ZIP end directory is missing or malformed."))
     check(u16(end + 4) == 0 && u16(end + 6) == 0 && u16(end + 8) == u16(end + 10), "Split ZIP archives are not supported.")
     val count = u16(end + 10)
@@ -108,6 +114,7 @@ object ZipArchive {
         read(next, remaining - 1, total + size, paths + name,
           if directory then found else found :+ Entry(path, method, checksum, size.toInt, bytes.slice(data, data + compressedSize)))
       }
+
     read(centralStart, count, 0, Set.empty, Vector.empty)
   }
 
@@ -144,6 +151,7 @@ object ZipArchive {
   }
 
   private def le16(value: Int): Array[Byte] = Array(value.toByte, (value >>> 8).toByte)
+
   private def le32(value: Int): Array[Byte] = le16(value & 0xFFFF) ++ le16(value >>> 16)
 
   /** `files` (path, content) as a ZIP in their order, modified at `modified` in the viewer's local time, as ZIP (DOS)

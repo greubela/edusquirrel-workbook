@@ -30,8 +30,10 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   private type Control = FeedbackControl[? <: InteractionFormat]
 
   def info: InteractionInfo = store.now()
+
   /** Every new state of the answers, for views that follow them. */
   def changes: ObservableValue[InteractionInfo] = store.observable
+
   def logger: SyncLogger = info.connection.logger
 
   /** Storing, reading and resetting these answers in their destinations. */
@@ -65,9 +67,12 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   // READS
 
   def currentHistory[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionHistory[F] = info.historyOf(interaction)
+
   def currentState[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionState[InteractionFormat.State[F]] =
     info.currentStateOf(interaction)
+
   def currentValue[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): InteractionFormat.State[F] = info.currentValueOf(interaction)
+
   def report(interaction: AnyInteraction): InteractionSyncReport[SyncInformationWithContext] = info.reportOf(interaction)
 
   // TRANSITIONS
@@ -221,7 +226,7 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   }
 
   private def restored[F <: InteractionFormat](logger: Logger, state: InteractionInfo, interaction: WorkbookInteractionElement[F],
-      received: InteractionHistoryJson): InteractionInfo =
+                                                  received: InteractionHistoryJson): InteractionInfo =
     Try {
       require(!InteractionEntry.isMissing(received), "The record is missing")
       received.typedAs(interaction.interactionFormat)
@@ -250,11 +255,16 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
   private def feedbackTarget[F <: InteractionFormat](element: WorkbookInteractionElement[F], session: InteractionInfo.Session): FeedbackTarget[F] =
     new FeedbackTarget[F] {
       val interaction: WorkbookInteractionElement[F] = element
+
       def isCurrent: Boolean = info.session == session && info.contains(interaction)
+
       def currentHistory: InteractionHistory[F] =
         if isCurrent then info.historyOf(interaction) else InteractionEntry.defaultHistory(interaction)
+
       def execution: ExecutionContextInformation = info.connection.execution
+
       def logger: Logger = info.connection.logger
+
       def publish(transition: InteractionHistory[F] => InteractionHistory[F]): Unit =
         store.update(current => if current.session != session then current else orUnchanged(current, interaction, current.withHistory(interaction)(transition)))
     }

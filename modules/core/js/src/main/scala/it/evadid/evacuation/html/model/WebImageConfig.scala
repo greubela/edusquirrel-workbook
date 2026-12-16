@@ -11,7 +11,7 @@ case class WebImageConfig(imgId: String, imgSrc: String, imgDescription: String,
     res.setAttribute("id", imgId)
     additionalAttributes.foreach(tup => res.setAttribute(tup._1, tup._2))
 
-    res.appendChild( createImage(false) )
+    res.appendChild(createImage(false))
     res
 
   }
@@ -19,7 +19,7 @@ case class WebImageConfig(imgId: String, imgSrc: String, imgDescription: String,
   def createImage(withID: Boolean = true): Element = {
     //val img = if(asSVG) document.createElement("svg") else document.createElement("img")
     val img = document.createElement("img")
-    if(withID)    img.setAttribute("id", imgId)
+    if (withID) img.setAttribute("id", imgId)
     img.setAttribute("name", imgId)
     img.setAttribute("src", imgSrc)
     img.setAttribute("alt", imgDescription)

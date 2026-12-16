@@ -23,7 +23,9 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
 private[javacode] final case class JavaScope(declared: Set[String], insideMain: Boolean, ownClass: Option[BeEntityName], localNames: Set[String],
     repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None, reported: Vector[PipelineDiagnostic] = Vector.empty) {
   def declaring(name: String): JavaScope = copy(declared = declared + name)
+
   def reporting(change: PipelineDiagnostic): JavaScope = copy(reported = reported :+ change)
+
   /** This scope with what `written`, a scope written from it, reported since. */
   def reportedIn(written: JavaScope): JavaScope = copy(reported = written.reported)
 }
@@ -31,11 +33,16 @@ private[javacode] final case class JavaScope(declared: Set[String], insideMain: 
 /** How Java spells the program's names: entities in the human language, types and classes. */
 private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
   def entityName(name: BeEntityName): String = SourceNames.identifier(name.getNameIn(humanLanguage, NamingStyle.CamelCase), Java)
+
   def javaName(variable: BeDefineVariable): String = entityName(variable.name)
+
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Java)
+
   def javaType(variable: BeDefineVariable): String = if variable.variableType == BeDataType.Unit then "Void" else typeName(variable.variableType)
+
   /** A variable as a declaration or parameter names it with its type: `int count`. */
   def typed(variable: BeDefineVariable): String = s"${javaType(variable)} ${javaName(variable)}"
+
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 
   def isOwnStatic(scope: JavaScope, owner: BeEntityName, member: BeDefineVariable): Boolean =
@@ -49,6 +56,7 @@ private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
   */
 private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanLanguage, moduleFunctions: Set[String],
     loopCounters: Set[BeDefineVariable], statement: (BeExpression, JavaScope) => (String, JavaScope)) {
+
   import names.*
 
   /** An operand: operator calls in parentheses. */
@@ -78,7 +86,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${entityName(member.name)} = ${value(assigned, scope)}"
     case BeUseValue(BeDataValueUnit(), _) => "null"
     case BeUseValue(BeUseValueReference(variable), _) => javaName(variable)
-    case BeUseValue(BeDataValueLiteral(raw @ ("True" | "False")), _) => raw.toLowerCase
+    case BeUseValue(BeDataValueLiteral(raw@("True" | "False")), _) => raw.toLowerCase
     // Java strings are double-quoted: Python's '…' literals keep their text.
     case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
@@ -142,12 +150,14 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     */
   private def builtin(call: BeFunctionCall, scope: JavaScope): String = {
     val arguments = call.arguments
+
     def spelled = {
       val name = call.funcDef.universalName
       val path = IntrinsicSpellings.spelling(Java, Seq(name), arguments.size)
         .getOrElse(throw ProgrammingConversionException.unsupported(s"$name takes a different number of values in Java."))
       s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})"
     }
+
     (call.funcDef.intrinsic.get, arguments) match {
       case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
       case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
@@ -174,15 +184,17 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   private def callName(call: BeFunctionCall, scope: JavaScope): String = {
     val definition = call.funcDef
     val name = entityName(definition.functionTypeInfo.displayName)
+
     def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
+
     definition.intrinsic match {
       case None if call.target.isInstanceOf[BeCallTarget.StaticMethod] && scope.ownClass.exists(own =>
-          definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
+        definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => printer(call)
       case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.universalName), call.arguments.size)
       case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
       case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&
-          moduleFunctions(definition.universalName) => "Main." + name
+        moduleFunctions(definition.universalName) => "Main." + name
       case _ => call.target match {
         case BeCallTarget.Function(_) => name
         case BeCallTarget.InstanceMethod(receiver, _) => operand(receiver, scope) + "." + name
@@ -200,19 +212,22 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   private def operator(call: BeFunctionCall, scope: JavaScope): String = {
     val symbol = call.funcDef.universalName
     val values = call.arguments
+
     // Java compares text by content with equals, and only booleans are truth values.
     def truth(expression: BeExpression) = {
       val written = operand(expression, scope)
       val text = truthValue(expression, written)
       if text != written && symbol == "not" then s"($text)" else text
     }
+
     // Java's `+` converts a value it joins to text itself, so `String.valueOf` is left out where another operand is text.
     def joinedText(index: Int) = symbol == "+" && values.zipWithIndex.exists((other, at) => at != index && isText(other) && !isToText(other))
+
     val arguments = if Set("and", "or", "not")(symbol) then values.map(truth)
-      else values.zipWithIndex.map {
-        case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => operandOf(symbol, index, call.arguments.head, scope)
-        case (expression, index) => if values.size == 2 then operandOf(symbol, index, expression, scope) else operand(expression, scope)
-      }
+    else values.zipWithIndex.map {
+      case (call: BeFunctionCall, index) if isToText(call) && joinedText(index) => operandOf(symbol, index, call.arguments.head, scope)
+      case (expression, index) => if values.size == 2 then operandOf(symbol, index, expression, scope) else operand(expression, scope)
+    }
     (symbol, values) match {
       case ("==" | "!=", Seq(_, _)) if values.exists {
         case BeUseValue(BeDataValueUnit(), _) => true
@@ -237,6 +252,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
           case JavaWholeDivision.Spelling.Cast => s"(double) ${operand(expression, scope)}"
           case JavaWholeDivision.Spelling.Decimal => s"$written.0"
         }
+
         val (first, second) = JavaWholeDivision.written(JavaWholeDivision.wholeLiteral(dividend), JavaWholeDivision.wholeLiteral(divisor))
         s"${spelled(first, dividend, arguments.head)} / ${spelled(second, divisor, arguments(1))}"
       case ("*", Seq(left, right)) if isText(left) => s"${operand(left, scope)}.repeat(Math.max(0, ${asNumber(right, BeDataType.Int, scope)}))"
@@ -267,9 +283,13 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       }
       case _ => ListFunctionality.elementOf(call.target.receiver.get)
     }
+
     def list = operand(call.target.receiver.get, scope)
+
     def item(expression: BeExpression) = asNumber(expression, element, scope)
+
     def index(expression: BeExpression) = asNumber(expression, BeDataType.Int, scope)
+
     (call.funcDef.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.ListOf, Nil) => "new ArrayList<>()"
       case (BeIntrinsic.ListOf, items) => s"new ArrayList<>(List.of(${items.map(item).mkString(", ")}))"
@@ -310,10 +330,15 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
         val (keyType, valueType) = DictFunctionality.typesOf(call.target.receiver.get)
         (BeDataType.AnyType, keyType, valueType)
     }
+
     def receiver = operand(call.target.receiver.get, scope)
+
     def item(argument: BeExpression) = asNumber(argument, element, scope)
+
     def keyed(argument: BeExpression) = asNumber(argument, key, scope)
+
     def valued(argument: BeExpression) = asNumber(argument, entryType, scope)
+
     (call.funcDef.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.SetOf, Nil) => "new LinkedHashSet<>()"
       case (BeIntrinsic.SetOf, items) => s"new LinkedHashSet<>(List.of(${items.map(item).mkString(", ")}))"
@@ -350,7 +375,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     * sums, differences and products.
     */
   def isJavaInt(expression: BeExpression, wholeRemainder: Boolean = false): Boolean = expression match {
-    case literal @ BeUseValue(_: BeDataValueLiteral, _) => BeUseValue.wholeNumber(literal).nonEmpty
+    case literal@BeUseValue(_: BeDataValueLiteral, _) => BeUseValue.wholeNumber(literal).nonEmpty
     case BeUseValue(BeUseValueReference(variable), _) => loopCounters(variable) || variable.variableType == BeDataType.Int
     case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) => true
     case call: BeFunctionCall if call.isOperator =>

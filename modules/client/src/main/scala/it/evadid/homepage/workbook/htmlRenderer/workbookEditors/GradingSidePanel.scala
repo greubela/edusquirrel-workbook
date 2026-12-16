@@ -33,8 +33,11 @@ final case class GradingSidePanel[F <: InteractionFormat](
   /** One module as a tab: its headline is the caption, its content the panel. */
   private def moduleTab(card: ElementCard): HtmlTabElement[Unit] = new HtmlTabElement[Unit] {
     override def tabKey: String = card.headline.fullId
+
     override def caption(context: Unit): Signal[String] = fullInfo.signals.textSignal(card.headline)
+
     override def icon: UiIcon = card.icon.getOrElse(UiIcon.Outline)
+
     override def content(context: Unit): HtmlAppElement =
       HtmlAppElement(div(cls := "element-card-content", children <-- card.content.allElementsSignal))
   }

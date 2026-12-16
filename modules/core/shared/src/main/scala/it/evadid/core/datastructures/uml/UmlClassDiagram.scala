@@ -25,7 +25,7 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
     */
   def entityOf(path: StructurePath): Option[UmlEntityKey] =
     editable.classes.flatMap(umlClass => umlClass.path.map(_ -> umlClass.key) ++
-      umlClass.members.filterNot(_.implied).flatMap(member => member.path.map(_ -> member.key)))
+        umlClass.members.filterNot(_.implied).flatMap(member => member.path.map(_ -> member.key)))
       .filter((at, _) => path.startsWith(at)).maxByOption(_._1.definitions.size).map(_._2)
 
   /** The definition path of the entry `key`: its class's, or its member's. */

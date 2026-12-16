@@ -63,8 +63,10 @@ class ProjectModelSpec extends FunSuite {
     import ModuleId.Renaming
     val javaKind = SourceKind.JavaCompilationUnit
     val others = Vector(ModuleIdPathBased("Main.java"), ModuleIdPathBased("src/Robot.java"))
+
     def renamed(id: ModuleId, from: String, to: String, kind: SourceKind = javaKind, public: Boolean = false) =
       ModuleId.renamed(id, from, to, kind, public, others :+ id)
+
     assertEquals(renamed(ModuleIdPathBased("src/Foo.java"), "Foo", "Bar"), Renaming.Renamed(ModuleIdPathBased("src/Bar.java")))
     assertEquals(renamed(ModuleIdPathBased("Foo.py"), "Foo", "Bar", SourceKind.PythonModule), Renaming.Renamed(ModuleIdPathBased("Bar.py")))
     assertEquals(renamed(ModuleIdUuidBased(UUID.randomUUID()), "Foo", "Bar"), Renaming.Renamed(ModuleIdPathBased("Bar.java")))

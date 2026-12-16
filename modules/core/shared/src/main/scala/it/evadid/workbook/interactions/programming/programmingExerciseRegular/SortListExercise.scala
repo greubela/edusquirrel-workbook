@@ -34,10 +34,10 @@ enum SortingMethod derives ReadWriter {
 }
 
 /**
- * Sorting counterpart of `ProgrammingExercise`: the program defines `sortFunction`, which sorts the list it
- * receives ascending (in Snap: a block of that name with a list input). One test per entry of `testLists` calls it on
- * that list; the editor and overview replay its list operations step by step on `exampleList`.
- */
+  * Sorting counterpart of `ProgrammingExercise`: the program defines `sortFunction`, which sorts the list it
+  * receives ascending (in Snap: a block of that name with a list input). One test per entry of `testLists` calls it on
+  * that list; the editor and overview replay its list operations step by step on `exampleList`.
+  */
 case class SortListExercise(
     override val elementId: String,
     initProgram: ProgrammingState,

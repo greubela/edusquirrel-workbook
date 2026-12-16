@@ -7,7 +7,7 @@ import upickle.implicits.key
   * `startLine`:`startColumn` to `endLine`:`endColumn` (1-based, end exclusive), as the parser located it.
   */
 final case class SourceWarning(kind: SourceWarning.Kind, subject: String, startLine: Int, startColumn: Int, endLine: Int, endColumn: Int)
-    derives ReadWriter
+  derives ReadWriter
 
 object SourceWarning {
   enum Kind derives ReadWriter {

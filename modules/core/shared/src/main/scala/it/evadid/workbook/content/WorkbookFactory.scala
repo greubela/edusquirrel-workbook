@@ -90,8 +90,8 @@ trait WorkbookFactory {
   }
 
   /** Text-choice authoring convenience; definitions and saved answers use WorkbookContent. Choices are graded when
-   * the learner checks them, not on every selection; `explanations` (by option index) say why an option is right or
-   * wrong. */
+    * the learner checks them, not on every selection; `explanations` (by option index) say why an option is right or
+    * wrong. */
   protected def contentChoice(elementId: String, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
       explanations: Map[Int, LanguageMapContentId] = Map.empty): WorkbookContentChoiceInteraction = {
@@ -139,12 +139,12 @@ trait WorkbookFactory {
   }
 
   protected def numberInput(
-                             langIdNumberLabel: String,
-                             numberType: NumberType,
-                             defaultValue: String = "0",
-                             diff: BigDecimal = BigDecimal(1),
-                             elementId: String = nextId()
-                           ): WorkbookInteractionElement[TextInteractionFormat.type] = {
+      langIdNumberLabel: String,
+      numberType: NumberType,
+      defaultValue: String = "0",
+      diff: BigDecimal = BigDecimal(1),
+      elementId: String = nextId()
+  ): WorkbookInteractionElement[TextInteractionFormat.type] = {
     LabeledNumberInteraction(elementId, LanguageMapContentId(langIdNumberLabel), numberType, defaultValue, diff)
   }
 
@@ -153,25 +153,25 @@ trait WorkbookFactory {
    */
 
   protected def codeReorder(
-                             baseId: String,
-                             snippets: Seq[String],
-                             programmingLanguage: ProgrammingLanguage,
-                             hints: Seq[LanguageMapContentId] = List.empty,
-                             orderConstraints: Seq[(Int, Int)] = Nil
-                           ): ReorderInteraction.ReorderCodeInteraction = {
+      baseId: String,
+      snippets: Seq[String],
+      programmingLanguage: ProgrammingLanguage,
+      hints: Seq[LanguageMapContentId] = List.empty,
+      orderConstraints: Seq[(Int, Int)] = Nil
+  ): ReorderInteraction.ReorderCodeInteraction = {
     ReorderInteraction.ReorderCodeInteraction(baseId, snippets, programmingLanguage, hints = hints, orderConstraints = orderConstraints)
   }
 
   protected def codeTaskToggle(
-                                reorderId: String,
-                                snippets: Seq[String],
-                                codeEditorTitle: String,
-                                advancedCodeTemplate: String,
-                                hints: Seq[LanguageMapContentId] = List.empty,
-                                orderConstraints: Seq[(Int, Int)] = Nil,
-                                advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
-                                advancedSuccessMessage: String = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess").fullId
-                              ): CodeTaskToggleInteraction = {
+      reorderId: String,
+      snippets: Seq[String],
+      codeEditorTitle: String,
+      advancedCodeTemplate: String,
+      hints: Seq[LanguageMapContentId] = List.empty,
+      orderConstraints: Seq[(Int, Int)] = Nil,
+      advancedRequirements: Seq[AdvancedCodeRequirement] = Nil,
+      advancedSuccessMessage: String = InteractionEditorLabel.CodeTaskToggle("AdvancedFeedbackSuccess").fullId
+  ): CodeTaskToggleInteraction = {
     CodeTaskToggleInteraction(
       nextId(reorderId + "-toggle"),
       codeReorder(reorderId, snippets, AppLanguage.C, hints, orderConstraints),
@@ -183,12 +183,12 @@ trait WorkbookFactory {
   }
 
   protected def sketchDownload(
-                                buttonLabelKey: String,
-                                sketchContent: String,
-                                filename: String,
-                                id: String,
-                                unlockWhenReorderCorrect: String
-                              ): SketchDownloadInteraction = {
+      buttonLabelKey: String,
+      sketchContent: String,
+      filename: String,
+      id: String,
+      unlockWhenReorderCorrect: String
+  ): SketchDownloadInteraction = {
     SketchDownloadInteraction(
       nextId(id),
       LanguageMapContentId(buttonLabelKey),
@@ -199,10 +199,10 @@ trait WorkbookFactory {
   }
 
   protected def sortingExercise(
-                                 id: String,
-                                 fieldKeys: Seq[String],
-                                 items: Seq[(String, Int, String)]
-                               ): SortingInteraction = {
+      id: String,
+      fieldKeys: Seq[String],
+      items: Seq[(String, Int, String)]
+  ): SortingInteraction = {
     SortingInteraction(
       elementId = id,
       fields = fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
@@ -213,10 +213,10 @@ trait WorkbookFactory {
   }
 
   protected def sortingReasonExercise(
-                                       id: String,
-                                       fieldKeys: Seq[String],
-                                       items: Seq[(String, Int, String, String)]
-                                     ): SortingReasonInteraction = {
+      id: String,
+      fieldKeys: Seq[String],
+      items: Seq[(String, Int, String, String)]
+  ): SortingReasonInteraction = {
     SortingReasonInteraction(
       elementId = id,
       fields = fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),

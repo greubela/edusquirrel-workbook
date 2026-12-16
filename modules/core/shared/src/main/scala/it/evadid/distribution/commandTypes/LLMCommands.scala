@@ -45,6 +45,7 @@ object LLMCommands {
         }
       }
     }.getOrElse(ujson.Null)
+
     ujson.Obj("redacted" -> true, "promptLength" -> length("prompt"), "systemPromptLength" -> length("systemPrompt"))
   }
 

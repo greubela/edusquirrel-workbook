@@ -41,11 +41,11 @@ object BeSegmentedCodeElement {
 
   // todo based on commented-out code in the same package
   case class BeRenderingLine(
-                              lineNr: Int,
-                              controlFlowInfo: ControlFlowInfo,
-                              associatedControlStructure: BeExpression,
-                              associatedLineExpression: Option[BeExpression]
-                            ) {
+      lineNr: Int,
+      controlFlowInfo: ControlFlowInfo,
+      associatedControlStructure: BeExpression,
+      associatedLineExpression: Option[BeExpression]
+  ) {
 
     def staticInfo: BeExpressionStaticInformation = associatedLineExpression.map(_.staticInformationSubtree).getOrElse(BeExpressionStaticInformation.empty)
 

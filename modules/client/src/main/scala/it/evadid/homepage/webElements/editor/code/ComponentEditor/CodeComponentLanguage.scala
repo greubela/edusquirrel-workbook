@@ -18,12 +18,15 @@ trait CodeComponentLanguage {
   type Function
 
   def sources: FragmentSource
+
   def labels: CodeComponentLabels
+
   /** The editor's CSS modifier class. */
   def css: String
 
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: CodeComponentEditorState): CodeComponentNavigation.Position
+
   /** The heading of the entry `key` in the function editor (`ofFunction`) or the class editor; `moduleCode` when its box
     * is a module's code (Python's).
     */
@@ -31,11 +34,13 @@ trait CodeComponentLanguage {
 
   def functionEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[Function]
+
   def classEditor(logger: Logger, state: Var[CodeComponentEditorState], loading: Signal[String],
       config: Var[CodeMirrorEditorConfig], overlays: ProgramOverlays): FragmentCodeEditor[BeEntityName]
 
   /** The function of the diagram entry `key` in `state`. */
   def function(state: CodeComponentEditorState, key: UmlEntityKey): Option[Function]
+
   /** The diagram entry of `function`, as edited into `state`. */
   def functionKey(state: CodeComponentEditorState, function: Function): Option[UmlEntityKey]
 
@@ -59,11 +64,15 @@ object CodeComponentLanguage {
   trait Structure {
     /** The open dialog, if any. */
     def dialog: Modifier[HtmlElement]
+
     def addClass: Action
+
     /** The buttons adding members to the program's class `umlClass`. */
     def addMembers(umlClass: UmlClass): Seq[Action]
+
     /** The buttons changing the selected function `key` of `umlClass` (removing it); shown with the adding buttons. */
     def functionActions(umlClass: UmlClass, key: UmlEntityKey): Seq[Action] = Nil
+
     /** Called when the attribute `name` of the class stored under `className` is chosen. */
     def chooseAttribute(className: BeEntityName, name: String): Unit = ()
   }

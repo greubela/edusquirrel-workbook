@@ -27,6 +27,7 @@ private[simulation] object TurtleCommandSites {
           }.toList
           visit(children ::: rest, (path -> node) :: result)
       }
+
     visit(List((Vector.empty, root, BeScope.GlobalScope())), Nil)
   }
 
@@ -35,7 +36,7 @@ private[simulation] object TurtleCommandSites {
     val helpers = all.collect { case (_, definition: BeDefineFunction) => SnapExpressionSupport.pythonNameOf(definition) }.toSet
     all.flatMap {
       case (path, call: BeFunctionCall) if !call.isOperator && BeModules.qualifiedName(call.funcDef).isEmpty &&
-          (TurtleFunctionality.isTurtleMethod(call.funcDef) || !helpers(SnapExpressionSupport.pythonName(call))) =>
+        (TurtleFunctionality.isTurtleMethod(call.funcDef) || !helpers(SnapExpressionSupport.pythonName(call))) =>
         val python = SnapExpressionSupport.pythonName(call)
         val name = SnapTurtleCatalog.turtleCommandByPythonName.getOrElse(python, python)
         Some(site(path, BeEntityName.fromCodeString(name), call.arguments.toVector))

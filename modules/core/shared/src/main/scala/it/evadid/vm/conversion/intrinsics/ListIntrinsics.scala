@@ -32,5 +32,6 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
 
   /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`, Python's `len(xs)`. */
   def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")
+
   def lengthFunction(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Python)("len")
 }

@@ -9,7 +9,10 @@ class SyncPhasesSpec extends FunSuite {
   private class Phase {
     val started = Promise[Unit]()
     val finished = Promise[Unit]()
-    def run(): Future[Unit] = { started.trySuccess(()); finished.future }
+
+    def run(): Future[Unit] = {
+      started.trySuccess(()); finished.future
+    }
   }
 
   test("the second phase starts only after the first has finished") {

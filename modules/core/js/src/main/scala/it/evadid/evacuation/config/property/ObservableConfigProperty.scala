@@ -30,7 +30,7 @@ object ObservableConfigProperty {
 
   def apply(property: ConfigProperty[Integer]): BasicObservableConfigProperty[Integer] = new BasicObservableConfigProperty[Integer](property, GeneralUtility.factoryToEitherFactory(str => Integer.parseInt(str)))
 
-  def fromIntProperty(property: ConfigProperty[Int]):  BasicObservableConfigProperty[Int] = new BasicObservableConfigProperty[Int](property, GeneralUtility.factoryToEitherFactory(str => str.toInt))
+  def fromIntProperty(property: ConfigProperty[Int]): BasicObservableConfigProperty[Int] = new BasicObservableConfigProperty[Int](property, GeneralUtility.factoryToEitherFactory(str => str.toInt))
 
   def fromLongProperty(property: ConfigProperty[Long]): BasicObservableConfigProperty[Long] = new BasicObservableConfigProperty[Long](property, GeneralUtility.factoryToEitherFactory(str => str.toLong))
 

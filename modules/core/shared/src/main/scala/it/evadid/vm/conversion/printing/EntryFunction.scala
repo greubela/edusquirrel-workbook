@@ -49,11 +49,11 @@ private[conversion] object EntryFunction {
     val before = sequence.body.dropRight(1)
     sequence.body.lastOption.collect {
       case BeFunctionCall(BeCallTarget.StaticMethod(main), arguments) if arguments.isEmpty && main.inputs.isEmpty &&
-          isMainName(main.functionTypeInfo.displayName) => main
+        isMainName(main.functionTypeInfo.displayName) => main
     }.flatMap(main => before.collectFirst {
       case owner: BeDefineClass if main.functionTypeInfo.isMethodInClass.exists(_.name == owner.name) &&
-          owner.methods.exists(method => method.functionTypeInfo.funcType == BeDefineFunction.StaticMethod &&
-            method.inputs.isEmpty && isMainName(method.functionTypeInfo.displayName)) => owner
+        owner.methods.exists(method => method.functionTypeInfo.funcType == BeDefineFunction.StaticMethod &&
+          method.inputs.isEmpty && isMainName(method.functionTypeInfo.displayName)) => owner
     }).filter(_ => before.forall {
       case _: BeDefineClass | _: BeSingleLineComment => true
       case _ => false

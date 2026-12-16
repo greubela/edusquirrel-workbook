@@ -16,6 +16,7 @@ import scala.util.Try
 
 /** One row per event, in a table per event kind; each event is independent of the others. */
 class RelationalHistoryStorage(connection: Connection, logger: Logger) extends HistorySql(connection, logger) {
+
   import RelationalHistoryStorage.*
 
   protected val contextTable: HistorySql.ContextTableSql = sql
@@ -40,7 +41,7 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
     val existing = statements.query(table.selectEvent, sync, eventId)(_.getString(1)).headOption
     existing.foreach(saved => require(codec.deserialize(saved) == event, s"Event $eventId is immutable but was sent with different content"))
     if existing.isEmpty then statements.update(table.insertEvent,
-      (Seq[SqlStatements.Value](sync, eventId, timestampText(event.timestamp), codec.serialize(event)) ++ annotationFormatOf(event))*)
+      (Seq[SqlStatements.Value](sync, eventId, timestampText(event.timestamp), codec.serialize(event)) ++ annotationFormatOf(event)) *)
     SyncSuccess.immutable(Set(event.eventId), existing.map(_ => event.eventId).toSet, Set(event.eventId))
   }
 
@@ -60,7 +61,9 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
           val reached = EventTable.values.toSeq.zip(positionsOf(from)).toMap
           rows.collect { case ((table, id), event) if id > reached(table) => event.eventId }.toSet
         })
-      }.fold(error => { logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error); None }, Some(_))
+      }.fold(error => {
+        logger.logExceptionWarn(s"Discarded the unreadable history of ${key.keyForSerialisation}", error); None
+      }, Some(_))
     }.toMap
 
   /** The readable events of a context with their tables and row IDs; an unreadable or inconsistent row is discarded and
@@ -72,7 +75,9 @@ class RelationalHistoryStorage(connection: Connection, logger: Logger) extends H
         val eventId = row.getString("event_id")
         Try(storedEvent(format, table.name, eventId, row.getString("timestamp_nano"), row.getString("serialized_data"),
           row.getString("annotation_format")))
-          .fold(error => { logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error); None },
+          .fold(error => {
+            logger.logExceptionWarn(s"Discarded the unreadable ${table.name} row $eventId", error); None
+          },
             event => Some((table, row.getLong("id")) -> event))
       }.flatten
     }
@@ -135,7 +140,7 @@ object RelationalHistoryStorage {
     * `deleteEvent` the sync ID and an event ID.
     */
   private enum EventTable(val name: String, val selectEvent: String, val insertEvent: String, val selectAll: String,
-                          val anyEvent: String, val deleteEvent: String) {
+      val anyEvent: String, val deleteEvent: String) {
     case Answer extends EventTable("answer_event",
       "SELECT serialized_data FROM answer_event WHERE sync_id=? AND event_id=?",
       "INSERT INTO answer_event (sync_id,event_id,timestamp_nano,serialized_data) VALUES (?,?,?,?)",

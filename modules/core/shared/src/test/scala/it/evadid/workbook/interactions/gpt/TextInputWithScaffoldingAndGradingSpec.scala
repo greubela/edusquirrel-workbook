@@ -43,6 +43,7 @@ import it.evadid.llm.LlmConfiguration
 
 class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val task = LanguageMapContentId("test/task")
   private val criterion = LanguageMapContentId("test/criterion")
   private val secondCriterion = LanguageMapContentId("test/secondCriterion")
@@ -57,6 +58,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val resolver = new LanguageMapIdResolver(language.observable.deriveValue(LanguageSelection(_, Python))) {
       override def resolveMap(id: LanguageMapContentId): Future[LanguageMap[HumanAndProgrammingLanguage]] =
         humanMap(id).map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+
       def humanMap(id: LanguageMapContentId): Future[LanguageMap[HumanLanguage]] = {
         resolutions.update(_ :+ id)
         Future.successful(content.getOrElse(id, LanguageMap.mapBasedLanguageMap(Map(
@@ -65,6 +67,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     }
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def canExecuteCommand(command: ExecutionCommand): Boolean = command.name == LLMCommands.feedbackLlmCommandFactory.name
+
       override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         requests.update(_ :+ request)
         val reply = remaining.now().headOption.getOrElse(Left(IllegalStateException("Unexpected extra LLM request")))
@@ -73,10 +76,14 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
       }
     }
     val grader = TextInputLlmGrader(task, None, ContentForLlmInteraction(criterion, Map.empty))
+
     def context = TestExecutionContext(List(client), languageMapIdResolver = Some(resolver))
+
     def grade(answer: String = "Meine Antwort", forced: Boolean = true) =
       grader.gradeStateSafe(answer, forced, UpdateImportance.MAJOR, context)
+
     def firstPrompt: ujson.Value = ujson.read(requests.now().head.prompt)
+
     def lastPrompt: ujson.Value = ujson.read(requests.now().last.prompt)
   }
 
@@ -231,7 +238,9 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val pending = Promise[LanguageMap[HumanLanguage]]()
     val started = Promise[Unit]()
     val resolver = new LanguageMapIdResolver(f.language.observable.deriveValue(LanguageSelection(_, Python))) {
-      override def resolveMap(id: LanguageMapContentId) = { started.trySuccess(()); pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global) }
+      override def resolveMap(id: LanguageMapContentId) = {
+        started.trySuccess(()); pending.future.map(_.forEverySecond[ProgrammingLanguage])(using ExecutionContext.global)
+      }
     }
     val result = f.grader.gradeStateSafe("answer", true, UpdateImportance.MAJOR, TestExecutionContext(List(f.client), languageMapIdResolver = Some(resolver)))
     started.future.flatMap { _ =>
@@ -366,6 +375,7 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     val requests = State(Vector.empty[String])
     val client = new LocalExecutionClient[LLMCommands.FeedbackLlmRequest, String] {
       override def canExecuteCommand(command: ExecutionCommand) = command.name == LLMCommands.feedbackLlmCommandFactory.name
+
       override def rawExecution(logger: Logger, request: LLMCommands.FeedbackLlmRequest, progress: ExecutionProgress): Future[String] = {
         requests.update(_ :+ ujson.read(request.prompt)("feedbackLanguage").str)
         started.trySuccess(())
@@ -376,7 +386,9 @@ class TextInputWithScaffoldingAndGradingSpec extends FunSuite {
     answers.setStateFromUserInteraction(element, "answer", UpdateImportance.MAJOR)
     val automatic = answers.feedback(element).getOrCalculateGrading()
     answers.connect(SyncConnection.offline.copy(execution = TestExecutionContext(List(client), Some(f.resolver))))
+
     def grade() = answers.feedback(element).getOrCalculateGrading(forceGrading = true)
+
     val first = automatic.flatMap(_ => grade())
     started.future.flatMap { _ =>
       f.language.set(English)

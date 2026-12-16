@@ -43,7 +43,7 @@ case class DatabaseSyncViaBackendServerHandler(pSyncLogger: SyncLogger, definiti
     * asks a server for one, since servers keep everything they were sent.
     */
   override def storeHistories(values: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-      (using ExecutionContext): Future[SyncSuccess[EventId]] = {
+    (using ExecutionContext): Future[SyncSuccess[EventId]] = {
     val stored = if values.isEmpty then Future.successful(SyncSuccess.emptyNow[EventId]()) else {
       val entries = values.toSeq
       val request = SQLCommands.BulkStoreToDbRequest(entries.map(_._1), entries.map(_._2), databaseConfig, definition.format)
@@ -55,7 +55,7 @@ case class DatabaseSyncViaBackendServerHandler(pSyncLogger: SyncLogger, definiti
   }
 
   override def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)
-      (using ExecutionContext): Future[HistoryInformation] =
+    (using ExecutionContext): Future[HistoryInformation] =
     if request.keys.isEmpty then Future.successful(HistoryInformation.empty) else
       SQLCommands.fetchHistoryInformationCommand.sendCommandTo(backend,
         SQLCommands.FetchHistoryInformationRequest(request, strategy, databaseConfig, definition.format)).map(_.result)

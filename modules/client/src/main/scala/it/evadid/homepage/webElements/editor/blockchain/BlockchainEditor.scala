@@ -11,13 +11,15 @@ import it.evadid.workbook.interactions.blockchain.*
 import org.scalajs.dom
 
 case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initial: TeachingChain, zeros: Int, locked: Signal[Boolean])
-    extends HtmlAppElement {
+  extends HtmlAppElement {
   private val invalidNonceDrafts = Var(Map.empty[Int, String])
   private val mining = new BlockchainMiningController(state, zeros, callback => {
     val timer = dom.window.setTimeout(() => callback(), 0)
     () => dom.window.clearTimeout(timer)
   })
+
   private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainWorkbook/$key"))
+
   private def blockCard(index: Int): Element = articleTag(
     cls := "blockchain-block",
     cls <-- state.signal.map(chain => if chain.validPrefixLength(zeros) > index then "blockchain-block--valid" else "blockchain-block--invalid"),
@@ -47,7 +49,7 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
       dt(text <-- textFor("blockHash")), dd(code(cls := "blockchain-hash", text <-- state.signal.map(_.hashes(index))))),
     p(cls := "blockchain-block-status", role := "status", text <-- LabelSelection(state.signal, Seq("blockValid", "blockBlocked", "blockInvalid"),
       textFor)(chain => Some(if chain.validPrefixLength(zeros) > index then "blockValid"
-        else if chain.proofs(zeros)(index) then "blockBlocked" else "blockInvalid"))),
+    else if chain.proofs(zeros)(index) then "blockBlocked" else "blockInvalid"))),
     button(typ := "button", text <-- textFor("blockMine"),
       disabled <-- locked.combineWith(mining.running.signal, invalidNonceDrafts.signal)
         .map((disabled, busy, drafts) => disabled || busy || drafts.contains(index)),
@@ -60,12 +62,15 @@ case class BlockchainEditor(fullInfo: FullInfo, state: Var[TeachingChain], initi
     p(text <-- textFor("blockEditorExplanation").map(_.replace("{zeros}", zeros.toString))),
     div(cls := "blockchain-actions",
       button(typ := "button", text <-- textFor("blockReset"), disabled <-- locked,
-        onClick --> (_ => { mining.cancel(); invalidNonceDrafts.set(Map.empty); state.set(initial) })),
+        onClick --> (_ => {
+          mining.cancel(); invalidNonceDrafts.set(Map.empty); state.set(initial)
+        })),
       button(typ := "button", text <-- textFor("blockStop"), disabled <-- locked.combineWith(mining.running.signal).map((disabled, busy) => disabled || !busy),
         onClick --> (_ => mining.cancel()))),
     p(cls := "blockchain-mining-status", role := "status", aria.live := "polite",
       text <-- LabelSelection.formatted(mining.message.signal.combineWith(mining.attempts.signal), BlockchainMiningController.messages, textFor)(
         (message, attempts) => Some(message -> Seq("attempts" -> attempts.toString)))),
     div(cls := "blockchain-blocks", initial.blocks.indices.toList.map(blockCard)))
+
   override def dismissOnOutsideClick: Boolean = false
 }

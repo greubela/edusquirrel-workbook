@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.vectorShapes.blocks.BlockRole
   * detach distance in drawing units.
   */
 final case class Press(source: Option[DragSource], clicked: Option[BlockRole], start: Point[Double], current: Point[Double],
-                       active: Boolean, overProgram: Option[Point[Double]], origin: Option[Point[Double]], reach: Double) {
+    active: Boolean, overProgram: Option[Point[Double]], origin: Option[Point[Double]], reach: Double) {
   def movedTo(point: Point[Double], inProgram: Option[Point[Double]]): Press =
     copy(current = point, overProgram = inProgram,
       active = active || (source.nonEmpty && point.distanceToSquared(start) > BlockDragging.threshold * BlockDragging.threshold))

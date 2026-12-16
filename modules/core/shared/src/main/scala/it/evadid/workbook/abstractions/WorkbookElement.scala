@@ -1,4 +1,5 @@
 package it.evadid.workbook.abstractions
+
 import it.evadid.workbook.abstractions.InteractionFormat.*
 import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
 import it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder
@@ -14,7 +15,7 @@ object WorkbookElement {
   given ReadWriter[WorkbookElement] =
     upickle.default.readwriter[SerializedWorkbook].bimap(SerializedWorkbook.fromElement, _.toElement)
 
-  private[workbook] def subtypeCodec[T <: WorkbookElement: ClassTag]: ReadWriter[T] =
+  private[workbook] def subtypeCodec[T <: WorkbookElement : ClassTag]: ReadWriter[T] =
     upickle.default.readwriter[WorkbookElement].bimap(element => element,
       element => summon[ClassTag[T]].unapply(element)
         .getOrElse(throw new IllegalArgumentException(s"Unexpected workbook element: ${element.getClass.getSimpleName}")))
@@ -60,6 +61,7 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
   override lazy val allInteractionsInThisInstance: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
     List(this) ++ childrenOfThisElement.collect { case x: WorkbookInteractionElement[? <: InteractionFormat] => x }.flatMap(_.allInteractionsInThisInstance)
   lazy val isDisabledState: State[Boolean] = State(false)
+
   /** Names this interaction's history within its sync context. */
   def keyForSerialization: String = elementId + "_history"
 
@@ -71,8 +73,8 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
   def validateState(value: InteractionStateType): Unit = ()
 
   /** Wrong parts of an answer, as indices whose meaning the interaction defines (an option, an editable cell, ...).
-   * Parts left unanswered are not wrong. Renderers permanently mark the parts that a failed check found wrong, see
-   * [[it.evadid.workbook.reports.CheckReport]]; interactions without such parts, like programming tasks, keep the default. */
+    * Parts left unanswered are not wrong. Renderers permanently mark the parts that a failed check found wrong, see
+    * [[it.evadid.workbook.reports.CheckReport]]; interactions without such parts, like programming tasks, keep the default. */
   def wrongParts(answer: InteractionStateType): Set[Int] = Set.empty
 
   val defaultValue: InteractionStateType
@@ -96,6 +98,7 @@ object WorkbookInteractionElement {
 object WorkbookDisplayElement {
   given ReadWriter[WorkbookDisplayElement] = WorkbookElement.subtypeCodec
 }
+
 object WorkbookStructureElement {
   given [T <: WorkbookElement]: ReadWriter[WorkbookStructureElement[T]] = WorkbookElement.subtypeCodec
 }

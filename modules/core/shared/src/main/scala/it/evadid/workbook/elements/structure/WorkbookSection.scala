@@ -13,9 +13,9 @@ import upickle.default.*
 
 case class WorkbookSection
 (
-  elementId: String,
-  metadata: WorkbookSectionMetadata,
-  sectionContent: Seq[WorkbookElement],
+    elementId: String,
+    metadata: WorkbookSectionMetadata,
+    sectionContent: Seq[WorkbookElement],
 ) extends WorkbookStructureElement[WorkbookElement] {
 
   override val associatedFactory = WorkbookSection.factory
@@ -92,9 +92,9 @@ object WorkbookSection {
 
   case class WorkbookSectionMetadata
   (
-    sectionTitle: LanguageMapContentId,
-    sectionsRequiredBefore: Seq[WorkbookSection] = List(),
-    sectionsRecommendedBefore: Seq[WorkbookSection] = List()
+      sectionTitle: LanguageMapContentId,
+      sectionsRequiredBefore: Seq[WorkbookSection] = List(),
+      sectionsRecommendedBefore: Seq[WorkbookSection] = List()
   ) // todo: sections as ref
 
 }

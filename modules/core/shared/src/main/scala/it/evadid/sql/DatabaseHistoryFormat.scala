@@ -9,6 +9,7 @@ sealed trait DatabaseHistoryFormat derives ReadWriter {
 }
 
 object DatabaseHistoryFormat {
+
   import MySqlType.*
 
   /** The columns the layouts share. They live apart from the companion, whose `all` names the layouts: a layout that
@@ -33,6 +34,7 @@ object DatabaseHistoryFormat {
       // Annotations also name their format, so they can be selected by it.
       DatabaseTable("annotation_event", columns = event :+ DatabaseColumn("annotation_format", VarChar(128)))
   }
+
   @key("BlobFormat")
   case object BlobFormat extends DatabaseHistoryFormat {
     val tables: Seq[DatabaseTable] = Seq(DatabaseTable("blob_history", columns =

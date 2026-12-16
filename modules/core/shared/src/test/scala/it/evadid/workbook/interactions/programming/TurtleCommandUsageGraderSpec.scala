@@ -27,10 +27,13 @@ import it.evadid.workbook.abstractions.grading.GradingRecord
 class TurtleCommandUsageGraderSpec extends FunSuite {
   private def grader(command: String, maximum: Int, measure: CommandUsageMeasure): TurtleCommandUsageGrader =
     TurtleCommandUsageGrader(TurtleIntrinsics.named(command).get.name, maximum, measure, s"limit-$command-$measure")
+
   private def unforced(testGrader: ProgrammingTestGrader, state: ProgrammingState): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
     testGrader.gradeStateSafe(state, false, UpdateImportance.MAJOR, TestExecutionContext())
+
   private val loop = ProgrammingState.fromRaw("for i in range(4):\n    forward(10)", Python, KnownDependencies.libraries)
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
+
   private def exercise(limits: MaxCommandUsage): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape("limited-shape", loop, target, editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits))
 
@@ -68,7 +71,8 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("checked Java helper calls are counted once in source and repeatedly during execution") {
-    val java = ProgrammingState.fromRaw("""class Drawing {
+    val java = ProgrammingState.fromRaw(
+      """class Drawing {
       static void step() { Turtle.forward(10); }
       public static void main(String[] args) {
         for (int i = 0; i < 4; i++) { step(); }

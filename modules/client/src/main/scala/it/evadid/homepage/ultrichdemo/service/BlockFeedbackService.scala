@@ -15,14 +15,15 @@ import it.evadid.vm.code.abstractions.BeExpression
 import scala.concurrent.{ExecutionContext, Future}
 import scala.scalajs.js
 import scala.util.control.NonFatal
+
 /**
- * Central orchestration of the Python feedback pipeline.
- *
- * Responsibilities:
- *  - normalize the submitted Python source
- *  - derive a test plan from configuration and submission metadata
- *  - delegate runtime execution and build the user-facing feedback
- */
+  * Central orchestration of the Python feedback pipeline.
+  *
+  * Responsibilities:
+  *  - normalize the submitted Python source
+  *  - derive a test plan from configuration and submission metadata
+  *  - delegate runtime execution and build the user-facing feedback
+  */
 object BlockFeedbackService:
 
   private[ultrichdemo] def limitFeedbackWords(text: String, maxWords: Int): String =
@@ -61,7 +62,7 @@ object BlockFeedbackService:
         }
 
       readEnv("LLM_PROXY_URL").exists(_.nonEmpty) ||
-      readEnv("LLM_PROXY_ENABLED").exists(v => v == "1" || v.equalsIgnoreCase("true"))
+        readEnv("LLM_PROXY_ENABLED").exists(v => v == "1" || v.equalsIgnoreCase("true"))
     }
   }
 
@@ -94,8 +95,8 @@ object BlockFeedbackService:
     )
 
   def generateFeedback(
-    request: BlockFeedbackRequest,
-    llmClient: LlmClient
+      request: BlockFeedbackRequest,
+      llmClient: LlmClient
   )(using ExecutionContext): Future[BlockFeedbackResult] =
     val effectiveConfig =
       BlockFeedbackConfigProvider.resolveConfig(request.meta.exerciseId, request.config)
@@ -172,7 +173,7 @@ object BlockFeedbackService:
       val nameCheck = FunctionNameChecker.check(rawPython, testPlan, outcome.tests)
       val testPlanEffective = nameCheck.hintOption(effectiveRequest.humanLanguage) match
         case Some(hint) => testPlan.copy(derivedHints = Seq(hint) ++ testPlan.derivedHints)
-        case None       => testPlan
+        case None => testPlan
       val studentHasNoFunction =
         !effectiveRequest.config.isScriptExercise && nameCheck.definedFunctions.isEmpty
       val isTrivialScriptSubmission = effectiveRequest.config.isScriptExercise && PythonSourceFacts.of(rawPython).statementLines < 2
@@ -275,23 +276,24 @@ object BlockFeedbackService:
       val planWithAiFuture: Future[BlockFeedbackTestPlan] =
         if llmEligibleEffective && shouldUseProxyLlm then
           val prompt = promptOpt.get
+
           def llmWithRetries(currentPrompt: String, attempt: Int): Future[String] =
             llmClient
               .complete(currentPrompt)
               .recover { case _ => fallbackCandidate }
               .flatMap { candidate =>
                 val gated = QualityGate.enforce(candidate, prompt.constraints, prompt.testNames, rawPython)
-                llmRewriteCount    = attempt - 1
+                llmRewriteCount = attempt - 1
                 llmLastGateReasons = gated.reasons
                 if gated.passed || attempt >= QualityGate.maxRewriteAttempts then
                   Future.successful(candidate)
                 else
                   val correctionPrompt = QualityGate.buildCorrectionPrompt(
-                    reasons          = gated.reasons,
-                    originalPrompt   = prompt.prompt,
+                    reasons = gated.reasons,
+                    originalPrompt = prompt.prompt,
                     rejectedResponse = candidate,
-                    constraints      = prompt.constraints,
-                    attemptNr        = attempt + 1
+                    constraints = prompt.constraints,
+                    attemptNr = attempt + 1
                   )
                   llmWithRetries(correctionPrompt, attempt + 1)
               }

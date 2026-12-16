@@ -18,7 +18,9 @@ import java.nio.charset.StandardCharsets.UTF_8
 class CrossLanguageCallsSpec extends FunSuite {
   private def module(path: String, kind: SourceKind, text: String) =
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
+
   private def java(path: String, text: String) = module(path, SourceKind.JavaCompilationUnit, text)
+
   private def python(path: String, text: String) = module(path, SourceKind.PythonModule, text)
 
   private def output[A](result: PipelineResult[A]): A = result match {
@@ -49,6 +51,7 @@ class CrossLanguageCallsSpec extends FunSuite {
       if CPythonRuntime.available then
         assertEquals(runPython(output(WritingSteps.pythonForExecution(program.expression))).trim, expected, s"as Python: $clue")
     }
+
     val program = tree(raw)
     runs(program, "read")
     for language <- Seq(Java, Python) do {

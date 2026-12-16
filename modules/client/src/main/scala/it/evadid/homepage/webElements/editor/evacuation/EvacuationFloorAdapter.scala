@@ -16,6 +16,7 @@ object EvacuationFloorAdapter {
   val person = BasicPersonSprite(3, "person", FrameData("person"))
   val sprites = EvaSpriteMap(SpriteMapResourceIdentifier("workbook", "default", 32, "Workbook construction palette"),
     List(floor, wall, exit, person), floor, DefaultMetaConfig, MatrixDimension(4, 1))
+
   def decode(plan: EvacuationFloorPlan): EvaFloorMap = {
     val dim = MatrixDimension(plan.cols, plan.rows)
     val tiles: Seq[FloorSprite] = plan.tiles.map {
@@ -26,6 +27,7 @@ object EvacuationFloorAdapter {
     EvaFloorMap(Matrix(dim, tiles.toList), plan.people.toList.sorted.zipWithIndex.map((index, id) =>
       Person(id, dim.positions(index), person)).toSet)
   }
+
   def encode(map: EvaFloorMap): EvacuationFloorPlan = {
     require(!map.floorMatrix.dim.wrapAround, "Workbook floors do not wrap around")
     val tiles = map.floorMatrix.elements.map {

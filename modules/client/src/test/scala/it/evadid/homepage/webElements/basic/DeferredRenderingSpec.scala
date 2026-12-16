@@ -12,8 +12,11 @@ import scala.util.Try
 
 class DeferredRenderingSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def text(id: LanguageMapContentId): Signal[String] = Val(id.entryKey)
+
   private def status(root: dom.Element): String = root.querySelector(".deferred-rendering__status").textContent
+
   private def drawn(root: dom.Element): String = Option(root.querySelector(".drawing")).fold("")(_.textContent)
 
   /** A view whose preparations are recorded, to show which states were actually drawn. */
@@ -27,12 +30,14 @@ class DeferredRenderingSpec extends EditorDomSuite {
     val phases = Var(Vector.empty[DeferredRendering.Phase])
     val views = Var(0)
     val shown = Var(Vector.empty[String])
+
     /** Built once; it follows the results like a reused board. */
     def view(results: Signal[Try[String]]): Element = {
       views.update(_ + 1)
       val text = results.map(_.fold(_.getMessage, identity))
       div(cls := "drawing", child.text <-- text, text --> (value => shown.update(_ :+ value)))
     }
+
     val element = div(rendering.element(text)(view), rendering.phase --> (phase => phases.update(_ :+ phase)))
   }
 

@@ -18,7 +18,7 @@ enum StructureType derives ReadWriter {
   * with overloads (Java) also names its parameters' types as written (without whitespace), so overloads differ.
   */
 final case class StructureDefinition(typeToDefine: StructureType, identifierGiven: String, parameterTypes: Option[Vector[String]] = None)
-    derives ReadWriter {
+  derives ReadWriter {
   /** The identifier, and a function's parameter types where they tell overloads apart: `draw(int)`. */
   def label: String = identifierGiven + parameterTypes.fold("")(_.mkString("(", ", ", ")"))
 
@@ -67,13 +67,16 @@ object StructurePath {
       holdsModuleCode: Boolean = false): Vector[Defined] = {
     val inModuleCode = holdsModuleCode || language == AppLanguage.Python
     final case class Node(definition: StructureDefinition, span: SourceSpan, container: Boolean)
+
     def function(value: FunctionDeclaration): Vector[Node] =
       Node(functionDefinition(value, language), value.span, container = true) +: value.nestedFunctions.flatMap(function)
+
     def member(value: MemberDeclaration): Vector[Node] = value match {
       case value: FunctionDeclaration => function(value)
       case value: AttributeDeclaration => Vector(Node(StructureDefinition(StructureType.Variable, value.name), value.span, container = false))
       case _: OtherMemberDeclaration => Vector.empty
     }
+
     val nodes = declarations.classes.map(owner => Node(StructureDefinition(StructureType.Class, owner.name), owner.span, container = true)) ++
       (declarations.classes.flatMap(_.members) ++ declarations.functions ++ declarations.attributes).flatMap(member)
     nodes.map { node =>

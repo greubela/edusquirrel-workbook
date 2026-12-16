@@ -20,7 +20,7 @@ object BackendServer {
 
   /** The command handler and routes of one server; tests build them from their own configuration. */
   private[server] def routes(config: ServerConfig, schemas: SchemaValidation = SchemaValidation())
-      : (DefaultActionBuilder, PlayBodyParsers) => PartialFunction[RequestHeader, Handler] =
+  : (DefaultActionBuilder, PlayBodyParsers) => PartialFunction[RequestHeader, Handler] =
     HttpApi(config, BackendCommandHandler(config, SignedTokens(config.tokenSecret), schemas)).routes
 
   private[server] def createServer(config: PlayServerConfig)(routes: (DefaultActionBuilder, PlayBodyParsers) => PartialFunction[RequestHeader, Handler]): Server =

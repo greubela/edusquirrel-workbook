@@ -17,7 +17,7 @@ class TurtleGraphicSpec extends FunSuite {
     val line = Line(Point(0.0, 0.0), Point(10.0, 0.0))
     val graphic = TurtleGraphic.TurtleLineBasedProgram(List(line))
     val commands = graphic.toTurtleProgram
-    
+
     // Should have penUp to start, then forward
     assert(commands.nonEmpty)
     val penCommands = named(commands, "pen_up")
@@ -37,10 +37,10 @@ class TurtleGraphicSpec extends FunSuite {
     )
     val graphic = TurtleGraphic.TurtleLineBasedProgram(lines)
     val commands = graphic.toTurtleProgram
-    
+
     val penUps = named(commands, "pen_up")
     val penDowns = named(commands, "pen_down")
-    
+
     // Should have penUp before the gap and penDown after
     assert(penUps.nonEmpty)
     assert(penDowns.nonEmpty)
@@ -53,9 +53,9 @@ class TurtleGraphicSpec extends FunSuite {
     )
     val graphic = TurtleGraphic.TurtleLineBasedProgram(lines)
     val commands = graphic.toTurtleProgram
-    
+
     val turns = named(commands, "left", "right").flatMap(_.args)
-    
+
     assert(turns.forall(angle => angle >= 0 && angle <= 180))
   }
 
@@ -67,22 +67,26 @@ class TurtleGraphicSpec extends FunSuite {
     )
     val graphic = TurtleGraphic.TurtleLineBasedProgram(lines)
     val commands = graphic.toTurtleProgram
-    
+
     val forwards = named(commands, "forward")
     assertEquals(forwards.size, 3)
   }
 
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
+
   private def trace(commands: TurtleCommand[Double]*): TurtleGraphic = TurtleGraphic.TurtleGraphicProgram(commands.toList)
+
   private def point(actual: Point[Double], x: Double, y: Double): Unit = {
     assertEqualsDouble(actual.x, x, 1e-7)
     assertEqualsDouble(actual.y, y, 1e-7)
   }
+
   private def assertSameLines(actual: Seq[Line[Double]], expected: Seq[Line[Double]]): Unit =
     actual.zip(expected).foreach { (line, other) =>
       point(line.start, other.start.x, other.start.y)
       point(line.end, other.end.x, other.end.y)
     }
+
   /** The trace's lines equal those of its own SVG path, which the SVG builder approximates. */
   private def assertMatchesOwnSvg(graphic: TurtleGraphic): Unit = {
     val fromSvg = TurtleGraphic.TurtleGraphicSvgString(graphic.toSvgPathDString)

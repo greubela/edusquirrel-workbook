@@ -26,12 +26,13 @@ import scala.util.{Try, Using}
   * The endpoint needs no account, so [[SessionSubmission.submissionLimit]] bounds submissions per address.
   */
 final class SessionSubmission(archiveRecipient: String, mail: MailSender,
-                              limit: RateLimit[SessionSubmission.Sender] = SessionSubmission.submissionLimit()) {
+    limit: RateLimit[SessionSubmission.Sender] = SessionSubmission.submissionLimit()) {
+
   import SessionSubmission.*
 
   /** The archive copy must be delivered; a failed confirmation is reported in the response and logged. */
   private[server] def submit(event: SubmitSessionEvent, userIp: InetAddress, receivedAt: Instant, logger: Logger,
-                             send: SendMailRequest => SendMailResponse): SubmitSessionResponse = {
+      send: SendMailRequest => SendMailResponse): SubmitSessionResponse = {
     val session = event.sessionData.withoutCredentials
     require(limit.tryAcquire(Set(Sender.Mail(AccountRows.normalizedMail(session.userInfo.mail)), Sender.Address(userIp.getHostAddress))),
       "Too many submissions: each email address may submit once per minute. Please wait a moment and submit again.")
@@ -112,6 +113,7 @@ object SessionSubmission {
   private def overviewEnglish(summary: SimpleSubmission): String = {
     import summary.*
     def exercises(count: Int) = s"$count ${byCount(count, "exercise", "exercises")}"
+
     s"Your submission has answers for ${exercises(submittedInteractions.size)} ($missingCount missing), " +
       s"$correctCount of which ${byCount(correctCount, "was", "were")} graded as correct " +
       s"(out of ${exercises(gradedInteractionCount)} with grading)."

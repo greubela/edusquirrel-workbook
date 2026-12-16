@@ -29,8 +29,10 @@ final case class LanguageMap[K](entries: Seq[Entry[K]])(using val keys: Language
     */
   def withFallback(fallback: LanguageMap[K]): LanguageMap[K] = {
     val combined = entries ++ fallback.entries
+
     def winner(key: K): Option[Int] =
       combined.indices.filter(index => keys.covers(combined(index).scope, key)).maxByOption(index => keys.specificity(combined(index).scope))
+
     val winners = keys.all.flatMap(winner).toSet
     LanguageMap(combined.indices.filter(winners.contains).map(combined))
   }
@@ -45,6 +47,7 @@ object LanguageMap {
   def empty[K: LanguageKey]: LanguageMap[K] = LanguageMap(Nil)
 
   /** `text` for every language. */
+
   /** `content` for every language. */
   def universal[K](content: LanguageMapContent)(using keys: LanguageKey[K]): LanguageMap[K] =
     LanguageMap(Seq(Entry[K](keys.everyLanguage, content)))
@@ -78,6 +81,7 @@ object LanguageMap {
   /** Saved as `[[scope, content], …]` with content in the authored vocabulary of [[LanguageMapContent]]. */
   given [K](using keys: LanguageKey[K]): ReadWriter[LanguageMap[K]] = {
     given ReadWriter[ScopeOf[K]] = keys.scopeReadWriter
+
     readwriter[Seq[(ScopeOf[K], LanguageMapContent)]].bimap[LanguageMap[K]](
       _.entries.map(entry => entry.scope -> entry.content),
       pairs => LanguageMap(pairs.map((scope, content) => Entry[K](scope, content))))

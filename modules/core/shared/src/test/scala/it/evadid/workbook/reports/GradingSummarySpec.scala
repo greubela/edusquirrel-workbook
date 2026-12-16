@@ -12,6 +12,7 @@ import it.evadid.distribution.command.SerializedException
 class GradingSummarySpec extends FunSuite {
   private val state: ProgrammingState = ProgrammingState.fromRaw("forward(1)", Python)
   private val graders = Seq("first", "second").map(id => ProgrammingUnitTestGrader(id, "assert True", GradingImportance.REQUIRED_TEST))
+
   private def graded(statuses: Seq[GradingStatus]): GradedState[ProgrammingState, AdditionalProgrammingTestInfo] =
     GradedState(state, graders.zip(statuses).map((grader, status) => grader -> GradingResult(grader, state, status)).toMap)
 

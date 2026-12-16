@@ -15,10 +15,15 @@ case object BackendDatabase extends DatabaseConfiguration {
 
 sealed trait DatabaseConnection extends DatabaseConfiguration derives ReadWriter {
   def dbFormat: String
+
   def host: String
+
   def port: String
+
   def database: String
+
   final def jdbcUrl: String = s"jdbc:$dbFormat://$host:$port/$database"
+
   final def withoutCredentials: DatabaseConfig = DatabaseConfig(dbFormat, host, port, database)
 }
 

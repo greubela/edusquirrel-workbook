@@ -31,7 +31,7 @@ private case class SectionSelectionLine(fullInfo: FullInfo, workbook: AllWorkboo
 
   private def sectionProgressSignal(section: WorkbookSection): Signal[InteractionProgress] =
     Signal.combineSeq(section.allInteractionsInThisInstance.map(interaction =>
-      fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
+        fullInfo.reporters.reportersFor(interaction).grading.report.map(_.progress)))
       .map(InteractionProgress.least).distinct
 
   private def sectionToElement(nr: Int, section: WorkbookSection): Element = {

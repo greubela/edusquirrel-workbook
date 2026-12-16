@@ -7,10 +7,11 @@ import it.evadid.evacuation.eva2.algorithm.escaping.strategies.MultipleGoalStrat
 import it.evadid.evacuation.eva2.model.{EvaFloorMap, Person}
 
 /**
- * Multiple Goal Strategy: Always take one of the tiles that minimizes the distance to one of the goals. Only goals that are reachable within (minRemainingDistance * maxThreshold) are considered
- * @param personOrdering
- * @param maxThreshold
- */
+  * Multiple Goal Strategy: Always take one of the tiles that minimizes the distance to one of the goals. Only goals that are reachable within (minRemainingDistance * maxThreshold) are considered
+  *
+  * @param personOrdering
+  * @param maxThreshold
+  */
 case class MultipleGoalStrategy(personOrdering: PersonOrderSelector[MgSimInfo, MgStepInfo], maxThreshold: Double) extends EvacuationStrategy[MgSimInfo, MgStepInfo] {
 
   override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, routingMap: RoutingMap): MgSimInfo = {

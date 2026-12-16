@@ -26,8 +26,10 @@ class DatabaseSqlScriptsSpec extends FunSuite {
     import it.evadid.sql.MySqlType
     import scala.jdk.CollectionConverters.*
     val definitions = DatabaseSqlScripts.tables.map(table => DatabaseSqlScripts.identifier(table.getTable.getName) -> table).toMap
+
     def declared(column: net.sf.jsqlparser.statement.create.table.ColumnDefinition): Option[MySqlType] =
       MySqlType.fromSql((column.getColDataType.toString +: Option(column.getColumnSpecs).toSeq.flatMap(_.asScala)).mkString(" "))
+
     definitions.foreach { (table, definition) =>
       definition.getColumnDefinitions.asScala.foreach(column =>
         assert(declared(column).nonEmpty, s"$table.${column.getColumnName}: ${column.getColDataType} ${column.getColumnSpecs}"))

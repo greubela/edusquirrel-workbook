@@ -13,6 +13,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 class SnapDetachedLayoutSpec extends FunSuite {
   private val program = ProgrammingState.fromRaw(
     "forward(1)\ndef unused_code():\n    forward(2)\ndef unused_code_2():\n    forward(3)\n", Python, KnownDependencies.libraries).toBeExpression
+
   private def read(xml: String) = SnapTestReading.read(xml)
 
   test("matching saved layouts preserve separate startup and detached script positions") {

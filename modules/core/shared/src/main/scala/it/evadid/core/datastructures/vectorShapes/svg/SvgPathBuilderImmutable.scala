@@ -5,15 +5,15 @@ import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
 
 object SvgPathBuilderImmutable {
 
-  
+
   def apply[T: Fractional](start: Point[T]): SvgPathBuilderImmutable[T] = SvgPathBuilderImmutable[T](StartPathCommand(start), List())
-  
+
 }
 
 case class SvgPathBuilderImmutable[T: Fractional](
-                                                   startCommand: StartPathCommand[T],
-                                                   furtherCommands: List[SvgPathBuilderCommand[T]]
-                                                 ) extends SvgPathBuilder {
+    startCommand: StartPathCommand[T],
+    furtherCommands: List[SvgPathBuilderCommand[T]]
+) extends SvgPathBuilder {
   private val N = summon[Fractional[T]];
 
   import N.*
@@ -84,19 +84,19 @@ case class SvgPathBuilderImmutable[T: Fractional](
     copy(furtherCommands = furtherCommands :+ QuadRel(controlDimension, endPointDimension))
 
   def arcToAbs(radiusX: T,
-               radiusY: T,
-               xAxisRotationDeg: T,
-               largeArc: Boolean,
-               sweep: Boolean,
-               endPoint: Point[T]): SvgPathBuilderImmutable[T] =
+      radiusY: T,
+      xAxisRotationDeg: T,
+      largeArc: Boolean,
+      sweep: Boolean,
+      endPoint: Point[T]): SvgPathBuilderImmutable[T] =
     copy(furtherCommands = furtherCommands :+ ArcAbs(radiusX, radiusY, xAxisRotationDeg, largeArc, sweep, endPoint))
 
   def arcToRel(radiusX: T,
-               radiusY: T,
-               xAxisRotationDeg: T,
-               largeArc: Boolean,
-               sweep: Boolean,
-               dimension: Dimension[T]): SvgPathBuilderImmutable[T] =
+      radiusY: T,
+      xAxisRotationDeg: T,
+      largeArc: Boolean,
+      sweep: Boolean,
+      dimension: Dimension[T]): SvgPathBuilderImmutable[T] =
     copy(furtherCommands = furtherCommands :+ ArcRel(radiusX, radiusY, xAxisRotationDeg, largeArc, sweep, dimension))
 
   def addArcToTheTopMoveRight(radius: T): SvgPathBuilderImmutable[T] = {
@@ -115,7 +115,7 @@ case class SvgPathBuilderImmutable[T: Fractional](
       MoveRel(Dimension(-radius, fromInt(0))),
       ArcRel(radius, radius, fromInt(0), largeArc = true, sweep = false, Dimension(dia, fromInt(0))),
       ArcRel(radius, radius, fromInt(0), largeArc = true, sweep = false, Dimension(-dia, fromInt(0))),
-    //  ClosePath[T](),
+      //  ClosePath[T](),
       MoveRel(Dimension(radius, fromInt(0))),
       CenteredCircleControl(radius)
     ))

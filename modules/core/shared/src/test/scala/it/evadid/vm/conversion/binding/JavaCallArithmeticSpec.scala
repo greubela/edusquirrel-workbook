@@ -74,14 +74,15 @@ class JavaCallArithmeticSpec extends FunSuite {
   }
 
   test("this receivers, instance fields and implicit static calls retain their owner during conversion") {
-    val source = """class Box {
-      |  double value = 7;
-      |  double amount() { return 7; }
-      |  static double unit() { return 3; }
-      |  double first() { return this.amount() / 2; }
-      |  double second() { return this.value / 2; }
-      |  double third() { return unit() / 2; }
-      |}""".stripMargin
+    val source =
+      """class Box {
+        |  double value = 7;
+        |  double amount() { return 7; }
+        |  static double unit() { return 3; }
+        |  double first() { return this.amount() / 2; }
+        |  double second() { return this.value / 2; }
+        |  double third() { return unit() / 2; }
+        |}""".stripMargin
     val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     Seq(original, original.toPythonState.toBeExpression).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
@@ -105,13 +106,14 @@ class JavaCallArithmeticSpec extends FunSuite {
   }
 
   test("a Java Python Java round trip reparses located expressions and preserves execution") {
-    val source = program("""// Negative division and grouped arithmetic
-      |int value = amount() / 2;
-      |if ((value < 0)) {
-      |  System.out.println((value + 1) * 2);
-      |} else {
-      |  System.out.println(0);
-      |}""".stripMargin, "static int amount() { return -7; }")
+    val source = program(
+      """// Negative division and grouped arithmetic
+        |int value = amount() / 2;
+        |if ((value < 0)) {
+        |  System.out.println((value + 1) * 2);
+        |} else {
+        |  System.out.println(0);
+        |}""".stripMargin, "static int amount() { return -7; }")
     val original = ProgrammingStateTextBased.fromRaw(source, Java).toBeExpression
     val returned = original.toPythonState.toBeExpression.toJavaState
     val java = returned.toJavaCode

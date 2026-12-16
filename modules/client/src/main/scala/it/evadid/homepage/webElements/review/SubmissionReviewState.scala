@@ -34,6 +34,7 @@ final case class ReviewPosition(submission: Int, criterion: Int)
   * and the gradings it saved.
   */
 final class SubmissionReviewState(fullInfo: FullInfo) {
+
   import SubmissionReviewState.*
 
   private given ExecutionContext = ExecutionContext.global
@@ -62,14 +63,18 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   // ---- navigation
 
   def moveSubmission(by: Int): Unit = position.update(current => current.copy(submission = wrap(current.submission + by, submissions.now().size)))
+
   def moveCriterion(by: Int): Unit = position.update(current =>
     current.copy(criterion = wrap(current.criterion + by, workbook.now().fold(0)(_.scheme.criteria.size))))
+
   def select(to: ReviewPosition): Unit = position.set(to)
 
   /** The next open position after the current one, submission by submission, starting over at the first. */
   def toNextOpen(openPositions: Vector[ReviewPosition]): Unit = {
     val current = position.now()
+
     def order(at: ReviewPosition) = (at.submission, at.criterion)
+
     openPositions.find(at => Ordering[(Int, Int)].gt(order(at), order(current))).orElse(openPositions.headOption).foreach(position.set)
   }
 
@@ -82,6 +87,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     decisions.update(_.marked(submission, criterion, met))
     if met.isDefined && toNextOpenAfterMarking.now() then toNextOpen(openPositions(submissions.now(), decisions.now()))
   }
+
   def note(submission: String, text: String): Unit = decisions.update(_.noted(submission, text))
 
   // ---- downloads
@@ -137,9 +143,10 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     loaded.recover(failed(fileName, 0))
   }
 
-  private def failed[A](fileName: String, instead: A): PartialFunction[Throwable, A] = { case NonFatal(error) =>
-    problems.update(_ :+ ReviewProblem(fileName, Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString)))
-    instead
+  private def failed[A](fileName: String, instead: A): PartialFunction[Throwable, A] = {
+    case NonFatal(error) =>
+      problems.update(_ :+ ReviewProblem(fileName, Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString)))
+      instead
   }
 
   /** The submission `bytes` holds, added under `fileName` (replacing one read before); `None` if it is not reviewed. */
@@ -148,6 +155,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
       problems.update(_ :+ ReviewProblem(fileName, reason, detail))
       None
     }
+
     SessionData.readFile(new String(bytes, UTF_8), DigitalWorkbookCatalog.factory(_).map(_.createEverything)) match {
       case Failure(error) => problem(Labels.ProblemUnreadable, Option(error.getMessage).getOrElse(error.toString))
       case Success(session) =>
@@ -180,7 +188,7 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
     regrading.update(_ ++ answers.map((id, _, _) => key -> id))
     regradeQueue.update(previous => answers.foldLeft(previous.transform(_ => Success(()))) { case (before, (id, regrade, answer)) =>
       before.flatMap(_ => answer.regrade(regrade, fullInfo.workbookContextInformation).map(summary => submissions.update(_.map(current =>
-        if current.key == key then current.regraded(id, summary) else current)))
+          if current.key == key then current.regraded(id, summary) else current)))
         .recover { case NonFatal(error) => fullInfo.loggerSystemInfo.contentControlLogger.logExceptionWarn(s"Could not grade $id of $key again", error) }
         .map(_ => regrading.update(_ - (key -> id))))
     })
@@ -201,6 +209,7 @@ object SubmissionReviewState {
   /** The page's own labels (`resources/languageMaps/eva/submissionReview`). */
   object Labels {
     private def id(key: String) = LanguageMapContentId("submissionReview/" + key)
+
     val Title: LanguageMapContentId = id("title")
     val Introduction: LanguageMapContentId = id("introduction")
     val LoadFiles: LanguageMapContentId = id("loadFiles")

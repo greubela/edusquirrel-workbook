@@ -12,9 +12,13 @@ private[conversion] object SourceLayout {
     private val starts = all.map(_.start)
 
     def size: Int = all.size
+
     def apply(index: Int): SourceToken = all(index)
+
     def text(index: Int): String = all(index).text(source)
+
     def kind(index: Int): Option[TokenKind] = all.lift(index).map(_.kind)
+
     def is(index: Int, spelled: String*): Boolean = index >= 0 && index < size && spelled.contains(text(index))
 
     /** The first token that starts at or after `offset`. */
@@ -24,8 +28,11 @@ private[conversion] object SourceLayout {
     def within(span: SourceSpan): Range = at(span.start) until at(span.end)
 
     def gapStart(index: Int): Int = if index == 0 then 0 else all(index - 1).end
+
     def gapEnd(index: Int): Int = if index == size then source.length else all(index).start
+
     def gap(index: Int): String = source.substring(gapStart(index), gapEnd(index))
+
     def lineBreaks(index: Int): Int = gap(index).count(_ == '\n')
 
     /** The columns before token `index` in its line, a tab counting `tabWidth`. */
@@ -85,12 +92,14 @@ private[conversion] object SourceLayout {
       else if index == tokens.size then (if tokens.lineBreaks(index) > 0 then "\n" else "")
       else if breaks(index) > 0 then "\n" * breaks(index) + " " * indent(index)
       else spacing(index)
+
     def token(index: Int): String = {
       val text = tokens.text(index)
       if index > 0 && laidOut(index) && breaks(index) > 0 && tokens(index).kind == TokenKind.Comment then
         shiftedLines(text, indent(index) - tokens.column(index))
       else text
     }
+
     tokens.all.indices.map(index => gap(index) + token(index)).mkString + gap(tokens.size)
   }
 
@@ -108,7 +117,8 @@ private[conversion] object SourceLayout {
   def sameTokens(before: Tokens, after: Tokens): Boolean = {
     def spelled(tokens: Tokens): Vector[(TokenKind, String)] = tokens.all.indices.toVector.map(index =>
       tokens(index).kind -> (if tokens(index).kind == TokenKind.Comment then tokens.text(index).split("\n", -1).map(_.trim).mkString("\n")
-        else tokens.text(index)))
+      else tokens.text(index)))
+
     spelled(before) == spelled(after)
   }
 }

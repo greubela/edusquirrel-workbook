@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.WorkbookElement
 object HtmlProxyAppElementRenderer {
 
   def renderWorkbookElement[T <: WorkbookElement](fullInfo: FullInfo, anyElement: T, appElement: HtmlAppElement): HtmlWorkbookElement[T, AtomarLineRendering] = {
-    HtmlWorkbookElement( anyElement, AtomarLineRendering.basicLine(fullInfo, anyElement, appElement.getDomElement()))
+    HtmlWorkbookElement(anyElement, AtomarLineRendering.basicLine(fullInfo, anyElement, appElement.getDomElement()))
   }
 
 

@@ -13,6 +13,8 @@ final case class UmlClass(sourceKey: BeEntityName, name: String, code: String,
     isInterface: Boolean = false, path: Option[StructurePath] = None,
     module: Option[ModuleId] = None) {
   def key: UmlEntityKey = UmlEntityKey(name, None)
+
   def members: Seq[UmlMember] = attributes ++ functions
+
   def entity: UmlSelectedEntity = UmlSelectedEntity(UmlEntityKind.Class, name, code)
 }

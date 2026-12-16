@@ -31,7 +31,7 @@ import java.time.Instant
 final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnnotator.defaultTimeout,
     override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR,
     override val maxConcurrentRuns: Int = 3)
-    extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
+  extends WorkbookInteractionAnnotator[ProgrammingState, ProgramTrace] {
   require(maxConcurrentRuns > 0, "At least one program must be able to run")
   require(timeout > Duration.Zero, "A program needs time to run")
   val format: AnnotationFormat[ProgrammingState, ProgramTrace] = ProgramTraceFormat
@@ -45,12 +45,13 @@ final case class ProgramTraceAnnotator(timeout: FiniteDuration = ProgramTraceAnn
         AnnotationRun(Future.failed(SerializedException(reason)), () => ())
       case (Right(main), Some(isolated)) =>
         given ExecutionContext = execution.futureExecutionContext
+
         val notes = ProgramTraceAnnotator.startNotes(state, main)
         val result = WorkerCommands.programAnalysis.sendCommandTo(isolated.client, ProgramAnalysisRequest(state, main))
           .map(_.result.python).flatMap {
             case Left(reason) => Future.failed(SerializedException(reason))
             case Right(python) => WorkerCommands.runPython.sendCommandTo(isolated.client, RunPythonRequest(python, turtleCalls = PythonTurtleCalls.Traced),
-              progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(ProgramTrace.of(notes ++ entries, main))))
+                progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(ProgramTrace.of(notes ++ entries, main))))
               .map(reply => ProgramTrace.of(notes ++ reply.result.log, main))
           }.transform { outcome =>
             // The worker is released before the result is known.

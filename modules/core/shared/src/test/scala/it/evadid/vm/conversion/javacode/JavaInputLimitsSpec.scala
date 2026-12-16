@@ -6,10 +6,13 @@ import munit.FunSuite
 
 /** The bounds that keep the one Java grammar's work and recursion bounded ([[JavaInputLimits]]). */
 class JavaInputLimitsSpec extends FunSuite {
+
   import JavaInputLimits.*
 
   private def program(main: String) = s"class Main { public static void main(String[] args) { $main } }"
+
   private def limit(source: String): Limit = check(source).swap.getOrElse(fail(s"accepted: ${source.take(80)}"))
+
   private def accepted(source: String): Unit = assertEquals(check(source), Right(()), source.take(80))
 
   test("source length is bounded before scanning") {
@@ -27,6 +30,7 @@ class JavaInputLimitsSpec extends FunSuite {
 
   test("delimiter nesting is bounded, delimiters in comments and strings do not count") {
     def nested(count: Int) = "f(" + "(" * count + "1" + ")" * count + ");"
+
     accepted(nested(MaxNesting - 1))
     assert(limit(nested(MaxNesting)).message.contains("nested"))
     accepted("/* " + "({[" * 64 + " */ \"((((((((((((((((((\";")

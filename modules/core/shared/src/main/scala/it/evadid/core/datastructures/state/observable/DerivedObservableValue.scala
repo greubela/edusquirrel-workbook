@@ -8,10 +8,10 @@ import scala.util.*
 
 
 private case class DerivedObservableValue[I, O](
-                                                 deriveFunc: Either[I => O, I => Future[O]],
-                                                 executeDerivateFunctionWith: ExecutionMethod,
-                                                 deriveLogic: ObserverDerivationLogic
-                                               ) extends ObservableValue[O] {
+    deriveFunc: Either[I => O, I => Future[O]],
+    executeDerivateFunctionWith: ExecutionMethod,
+    deriveLogic: ObserverDerivationLogic
+) extends ObservableValue[O] {
 
   private val inputQueue: mutable.Queue[Try[I]] = mutable.Queue()
 

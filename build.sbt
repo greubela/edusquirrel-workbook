@@ -60,11 +60,13 @@ lazy val server = (project in file("./modules/server"))
       (LocalRootProject / baseDirectory).value / "modules" / "core" / "shared" / "src" / "test" / "resources",
     // Package only the schema script; the deployment scripts beside it stay out of the server JAR. Generated into
     // resource_managed so the JAR maps it like any resource; uncached, since sbt 2 would key the copy on the path only.
-    Compile / resourceGenerators += Def.task { Def.uncached {
-      val packaged = (Compile / resourceManaged).value / "setup.sql"
-      IO.copyFile((LocalRootProject / baseDirectory).value / "deployment" / "database" / "setup.sql", packaged)
-      Seq(packaged)
-    }}.taskValue,
+    Compile / resourceGenerators += Def.task {
+      Def.uncached {
+        val packaged = (Compile / resourceManaged).value / "setup.sql"
+        IO.copyFile((LocalRootProject / baseDirectory).value / "deployment" / "database" / "setup.sql", packaged)
+        Seq(packaged)
+      }
+    }.taskValue,
     Compile / mainClass := Some("it.evadid.server.BackendServer"),
     assembly / mainClass := Some("it.evadid.server.BackendServer"),
     assembly / assemblyJarName := "server.jar",
@@ -96,9 +98,11 @@ lazy val client = (project in file("./modules/client"))
   .settings(
     name := "client",
     // Uncached: it reads the language map folders, which sbt 2 would not see as inputs of a cached task.
-    Compile / sourceGenerators += Def.task { Def.uncached {
-      LanguageMapInventory.generate((LocalRootProject / baseDirectory).value, (Compile / sourceManaged).value)
-    }}.taskValue,
+    Compile / sourceGenerators += Def.task {
+      Def.uncached {
+        LanguageMapInventory.generate((LocalRootProject / baseDirectory).value, (Compile / sourceManaged).value)
+      }
+    }.taskValue,
     scalaJSUseMainModuleInitializer := true,
     Compile / mainClass := Some("mainApp"),
     libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test,

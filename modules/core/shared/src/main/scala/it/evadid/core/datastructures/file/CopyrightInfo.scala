@@ -44,12 +44,12 @@ object CopyrightInfo {
   case class AiGenerated() extends AuthorInfo derives ReadWriter {
     override def getName: Option[String] = Some("AiGenerated")
   }
-  
+
   def plattformCopyrightInfo(authorName: String = "André Greubel"): CopyrightInfo = {
     CopyrightInfo(UnknownLicence, AuthorNameInfo(authorName))
   }
-  
+
   val unknownCopyrightInfo: CopyrightInfo = CopyrightInfo(UnknownLicence, UnknownAuthorInfo())
-  
+
 
 }

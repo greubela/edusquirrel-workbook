@@ -20,7 +20,7 @@ object StringLiteral {
     */
   def content(literal: String): String =
     if literal.length >= 6 && (literal.startsWith("\"\"\"") && literal.endsWith("\"\"\"") ||
-        literal.startsWith("'''") && literal.endsWith("'''")) then
+      literal.startsWith("'''") && literal.endsWith("'''")) then
       content(literal.head.toString + literal.substring(3, literal.length - 3) + literal.last)
     else if !isQuoted(literal) then literal
     else escapeSequence.replaceAllIn(literal.substring(1, literal.length - 1), escape => Regex.quoteReplacement(

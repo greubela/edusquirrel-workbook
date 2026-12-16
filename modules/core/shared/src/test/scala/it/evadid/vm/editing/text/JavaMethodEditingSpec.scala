@@ -12,6 +12,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class JavaMethodEditingSpec extends FunSuite {
+
   import JavaMethodEditing.*
 
   private def rangeOf(function: FunctionDeclaration): MethodRange = MethodRange(function.span.start, function.span.end)

@@ -15,6 +15,7 @@ import scala.scalajs.js.typedarray.Uint8Array
 private class UnreadableFileReader extends js.Object {
   var onerror: js.Function1[js.Any, Unit] = _ => ()
   var onload: js.Any = js.undefined
+
   def readAsArrayBuffer(file: js.Any): Unit = js.timers.setTimeout(0)(onerror("NotReadableError"))
 }
 
@@ -23,18 +24,21 @@ class FetchFromRemoteSpec extends JsDomSuite {
   override protected def domGlobals: List[String] = List("window", "document", "Blob", "File", "FileReader", "Event")
 
   private val logger = Logger.withNameAndPrefixes(Some("fetch-test"), PrintToStdLogger.printNothing)
+
   private def downloader = FetchFromRemote(logger, ExecutionContext.global)
 
   /** Network boundary: records requested URLs and answers each with the given response. */
   private def withFetch[A](answer: String => js.Promise[dom.Response])(body: Var[List[String]] => Future[A]): Future[A] = {
     val requests = Var(List.empty[String])
-    withGlobal("fetch", ((url: String) => { requests.update(_ :+ url); answer(url) }): js.Function1[String, js.Promise[dom.Response]]) {
+    withGlobal("fetch", ((url: String) => {
+      requests.update(_ :+ url); answer(url)
+    }): js.Function1[String, js.Promise[dom.Response]]) {
       body(requests)
     }
   }
 
   private def bytes(values: Int*): dom.Response =
-    js.Dynamic.newInstance(js.Dynamic.global.Response)(new Uint8Array(js.Array(values.map(_.toShort)*))).asInstanceOf[dom.Response]
+    js.Dynamic.newInstance(js.Dynamic.global.Response)(new Uint8Array(js.Array(values.map(_.toShort) *))).asInstanceOf[dom.Response]
 
   test("URL resources are fetched once, cached and reloaded on request") {
     withFetch(_ => js.Promise.resolve[dom.Response](bytes(1, 2, 255))) { requests =>
@@ -121,8 +125,13 @@ class FetchFromRemoteSpec extends JsDomSuite {
     val fetcher = downloader
     val inline = new FileDescription {
       override def copyrightInfo = CopyrightInfo.unknownCopyrightInfo
+
       override def asUrlString = "inline.txt"
-      override def loadData(): Future[LoadedFile] = { loads.update(_ + 1); Future.successful(LoadedFile(this, Array[Byte](7))) }
+
+      override def loadData(): Future[LoadedFile] = {
+        loads.update(_ + 1); Future.successful(LoadedFile(this, Array[Byte](7)))
+      }
+
       override def getChildrenFile(childName: String, cCopyrightInfo: CopyrightInfo) = None
     }
     fetcher.fetch(inline).flatMap(first => fetcher.fetch(inline).map(first -> _)).map { (first, second) =>

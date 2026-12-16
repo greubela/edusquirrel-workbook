@@ -33,6 +33,7 @@ class MonksWorkbookSpec extends FunSuite {
     }.get
 
   private given ExecutionContext = ExecutionContext.global
+
   private lazy val workbook = CreateMonksWorkbook().createWorkbook
 
   /** Language-map keys of the monk workbook in order of first use, read from the element constructors. */
@@ -51,7 +52,7 @@ class MonksWorkbookSpec extends FunSuite {
   test("programming exercise IDs, history keys and live format stay fixed") {
     val programming = workbook.allChildrenFullSubtree.collect {
       case task: WorkbookInteractionElement[?]
-          if task.defaultValue.isInstanceOf[ProgrammingState] => task
+        if task.defaultValue.isInstanceOf[ProgrammingState] => task
     }
     val ids = Seq("monks-e1", "monks-e3", "monks-e4", "monks-e5", "monks-e6b", "monks-k4")
     assertEquals(programming.map(_.elementId), ids)
@@ -125,9 +126,11 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   private val editorIds = List("e1", "e3", "e4", "e5", "e6b", "k4")
+
   /** `code` as the drawing tasks read it, with their libraries. */
   private def read(code: String): ProgrammingStateTextBased =
     ProgrammingStateTextBased.fromRaw(code, Java, ProgrammingExercise.defaultDependencies)
+
   /** The run of `code` through the one Java pipeline: its structured state's BeExpression. */
   private def checked(code: String): ProgramExecution = read(code).toBeExpression.programExecution
 
@@ -211,6 +214,7 @@ class MonksWorkbookSpec extends FunSuite {
 
   test("the stairs without the way back miss the target until the turtle returns") {
     def drawing(code: String) = checked(code).moduleCommands(BeModules.Turtle).toSeq
+
     val code = CreateMonksWorkbook.EditorCode("e6b")
     val expected = CreateMonksWorkbook.editorTarget("e6b").toTurtleProgram
     assertNotEquals(drawing(code), expected)
@@ -218,13 +222,14 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   test("a solved recursive pyramid draws the same target after switching through Snap") {
-    val body = """if (n == 0) { return; }
-                 |stein(n * 20);
-                 |hoch();
-                 |springe(10);
-                 |zeichnePyramide(n - 1);
-                 |springe(-10);
-                 |runter();""".stripMargin
+    val body =
+      """if (n == 0) { return; }
+        |stein(n * 20);
+        |hoch();
+        |springe(10);
+        |zeichnePyramide(n - 1);
+        |springe(-10);
+        |runter();""".stripMargin
     val source = read(CreateMonksWorkbook.EditorCode("e5").replace("// TODO", body))
     val execution = checked(source.toString)
     assertEquals(execution.status, TurtleExecutionStatus.Completed)
@@ -243,24 +248,26 @@ class MonksWorkbookSpec extends FunSuite {
     }
   }
 
-  private val kochBody = """if (tiefe == 0) {
-                           |    Turtle.forward(laenge);
-                           |    return;
-                           |}
-                           |koch(laenge / 3, tiefe - 1);
-                           |Turtle.turnLeft(60);
-                           |koch(laenge / 3, tiefe - 1);
-                           |Turtle.turnRight(120);
-                           |koch(laenge / 3, tiefe - 1);
-                           |Turtle.turnLeft(60);
-                           |koch(laenge / 3, tiefe - 1);""".stripMargin
+  private val kochBody =
+    """if (tiefe == 0) {
+      |    Turtle.forward(laenge);
+      |    return;
+      |}
+      |koch(laenge / 3, tiefe - 1);
+      |Turtle.turnLeft(60);
+      |koch(laenge / 3, tiefe - 1);
+      |Turtle.turnRight(120);
+      |koch(laenge / 3, tiefe - 1);
+      |Turtle.turnLeft(60);
+      |koch(laenge / 3, tiefe - 1);""".stripMargin
 
-  private val snowflakeMain = """koch(270, 2);
-                                |Turtle.turnRight(120);
-                                |koch(270, 2);
-                                |Turtle.turnRight(120);
-                                |koch(270, 2);
-                                |Turtle.turnRight(120);""".stripMargin
+  private val snowflakeMain =
+    """koch(270, 2);
+      |Turtle.turnRight(120);
+      |koch(270, 2);
+      |Turtle.turnRight(120);
+      |koch(270, 2);
+      |Turtle.turnRight(120);""".stripMargin
 
   /** The snowflake's starting code with `curve` as the body of `koch` and `main` as the body of `main`. */
   private def snowflake(curve: String, main: String): String =
@@ -305,8 +312,10 @@ class MonksWorkbookSpec extends FunSuite {
         |    koch(laenge / 3, tiefe - 1);
         |  }
         |""".stripMargin
+
     def program(body: String, main: String): String =
       s"public class Zeichnung {\n$body\n  public static void main(String[] args) {\n    $main\n  }\n}\n"
+
     val byTask: Map[String, String] = Map(
       "e1" -> program("", "Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20); Turtle.turnLeft(90); " +
         "Turtle.forward(60); Turtle.turnLeft(90); Turtle.forward(20);"),

@@ -14,9 +14,9 @@ object BeChildRole {
   case object NoRole extends BeChildRole
 
   /* CONTROL FLOW ROLES */
- // sealed trait BeChildControlFlowRole extends BeChildRole
+  // sealed trait BeChildControlFlowRole extends BeChildRole
 
- // case object IfElseBranch extends BeChildControlFlowRole
+  // case object IfElseBranch extends BeChildControlFlowRole
 
   /* SEQUENCE ROLES */
   sealed trait BeChildSequenceRole extends BeChildRole
@@ -50,7 +50,7 @@ object BeChildRole {
 
   /* DATA ROLES */
   sealed trait BeChildDataRole extends BeChildRole {
-    
+
   }
 
   case class FunctionParameter(nr: Int) extends BeChildDataRole {

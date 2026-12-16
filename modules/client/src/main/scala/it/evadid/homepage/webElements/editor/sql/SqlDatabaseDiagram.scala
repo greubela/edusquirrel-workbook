@@ -19,14 +19,16 @@ object SqlDatabaseDiagram {
         svg.viewBox := s"0 0 $canvasWidth $canvasHeight",
         svg.width := canvasWidth.toString, svg.height := canvasHeight.toString,
         tables.zipWithIndex.flatMap { case (table, index) =>
-          table.foreignKeys.flatMap { key => positions.get(key.targetTable).map { target =>
-            val startX = index * (cardWidth + gap) + cardWidth + 10
-            val endX = target * (cardWidth + gap) + 10
-            val startY = top + 54 + math.max(0, table.columns.indexWhere(_.name == key.column)) * 24
-            val endY = top + 54 + math.max(0, tables(target).columns.indexWhere(_.name == key.targetColumn)) * 24
-            svg.path(svg.d := s"M $startX $startY H ${startX + 25} V ${canvasHeight - 25 - index * 4} H ${endX - 25} V $endY H $endX l -8 -5 m 8 5 l -8 5",
-              svg.fill := "none", svg.stroke := "#64748b", svg.strokeWidth := "2")
-          }}
+          table.foreignKeys.flatMap { key =>
+            positions.get(key.targetTable).map { target =>
+              val startX = index * (cardWidth + gap) + cardWidth + 10
+              val endX = target * (cardWidth + gap) + 10
+              val startY = top + 54 + math.max(0, table.columns.indexWhere(_.name == key.column)) * 24
+              val endY = top + 54 + math.max(0, tables(target).columns.indexWhere(_.name == key.targetColumn)) * 24
+              svg.path(svg.d := s"M $startX $startY H ${startX + 25} V ${canvasHeight - 25 - index * 4} H ${endX - 25} V $endY H $endX l -8 -5 m 8 5 l -8 5",
+                svg.fill := "none", svg.stroke := "#64748b", svg.strokeWidth := "2")
+            }
+          }
         },
         tables.zipWithIndex.map { case (table, index) =>
           val x = index * (cardWidth + gap) + 10

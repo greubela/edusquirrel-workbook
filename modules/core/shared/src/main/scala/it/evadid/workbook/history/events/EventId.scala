@@ -8,6 +8,7 @@ import upickle.default.*
 case class EventId(value: String) {
   require(Try(UUID.fromString(value).toString == value).getOrElse(false),
     s"Interaction eventId must be a canonical UUID: $value")
+
   override def toString: String = value
 }
 

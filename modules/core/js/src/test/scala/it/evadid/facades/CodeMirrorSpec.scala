@@ -75,7 +75,9 @@ class CodeMirrorSpec extends CodeMirrorSuite {
 
   test("background work runs after the current task and reports its outcome") {
     val order = js.Array[String]()
-    val done = CodeMirror.inBackground { order.push("background"); 42 }
+    val done = CodeMirror.inBackground {
+      order.push("background"); 42
+    }
     order.push("caller")
     val failed = CodeMirror.inBackground[Int](throw IllegalStateException("parse failed"))
     done.zip(failed.failed).map { (value, error) =>

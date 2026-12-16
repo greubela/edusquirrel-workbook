@@ -89,6 +89,7 @@ case class LocalIndexedDbStorageSyncHandler(definition: IndexedDbLocation) exten
       val promise = Promise[Map[String, String]]()
       // Use a cursor to step through the records asynchronously; each step installs the handler for the next one.
       val request = store.openCursor()
+
       def collect(entries: Map[String, String]): Unit =
         request.onsuccess = (_: dom.Event) => {
           Try {
@@ -106,6 +107,7 @@ case class LocalIndexedDbStorageSyncHandler(definition: IndexedDbLocation) exten
             }
           }.failed.foreach(promise.tryFailure)
         }
+
       collect(Map.empty)
 
       request.onerror = (_: dom.Event) => {
@@ -125,6 +127,7 @@ case class LocalIndexedDbStorageSyncHandler(definition: IndexedDbLocation) exten
     def text(value: js.Any, name: String): String =
       if js.typeOf(value) == "string" then value.asInstanceOf[String]
       else throw new IllegalArgumentException(s"IndexedDB record field '$name' is ${js.typeOf(value)}, not a string")
+
     if js.typeOf(stored) != "object" || stored == null then
       throw new IllegalArgumentException(s"IndexedDB record is ${if stored == null then "null" else js.typeOf(stored)}, not an object")
     val record = stored.asInstanceOf[js.Dynamic]

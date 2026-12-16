@@ -17,12 +17,12 @@ import it.evadid.vm.modules.{DictFunctionality, SetFunctionality}
 import it.evadid.vm.types.BeDataType
 
 /**
- * Turtle-subset Python ↔ Snap XML bridge for dual-mode editing.
- *
- * Python uses snake_case (`goto_x_y`); Snap selectors stay camelCase (`gotoXY`).
- * Successful apply writes Snap project XML. Layout is preserved when the caller
- * supplies matching previous script partitions.
- */
+  * Turtle-subset Python ↔ Snap XML bridge for dual-mode editing.
+  *
+  * Python uses snake_case (`goto_x_y`); Snap selectors stay camelCase (`gotoXY`).
+  * Successful apply writes Snap project XML. Layout is preserved when the caller
+  * supplies matching previous script partitions.
+  */
 object SnapExpressionSupport {
 
   val AllowedSnapSelectors: Set[String] =
@@ -65,7 +65,8 @@ object SnapExpressionSupport {
     program.subtree.collect { case function: BeDefineFunction if !BeProgram.isUnusedCode(function) => function }.toSeq
       .flatMap(_.body.subtree.collect { case sequence: BeSequence => sequence.body.collect {
         case variable: BeDefineVariable if variable.initValue.isEmpty => variable
-      } }.flatten)
+      }
+      }.flatten)
       .foldLeft(Vector.empty[BeDefineVariable])((found, variable) => if found.exists(_ eq variable) then found else found :+ variable)
 
   /** Whether Snap shows the comments before `statement`: on its first block, or on its block definition (the entry
@@ -83,15 +84,14 @@ object SnapExpressionSupport {
       .groupMapReduce(_._1)(_._2)(math.max)
 
   /**
-   * Everything in `xml` that Python cannot represent, named so the message is actionable.
-   *
-   * Besides unknown primitive selectors this covers custom blocks: reporters, predicates,
-   * hats, sprite-local definitions and script/upvar/variadic slots have no Python form,
-   * and a call without a matching definition is already an `Undefined!` block in Snap.
-   */
+    * Everything in `xml` that Python cannot represent, named so the message is actionable.
+    *
+    * Besides unknown primitive selectors this covers custom blocks: reporters, predicates,
+    * hats, sprite-local definitions and script/upvar/variadic slots have no Python form,
+    * and a call without a matching definition is already an `Undefined!` block in Snap.
+    */
   def unsupportedSnapSelectors(xml: String): List[String] =
     SourceParsing.snap(xml).unsupportedSelectors.toTry.get
-
 
 
   def isPythonCompatibleXml(xml: String): Boolean =
@@ -130,11 +130,11 @@ object SnapExpressionSupport {
   }
 
   /**
-   * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.
-   *
-   * Snap resolves calls by spec, so two definitions with the same name and inputs would collapse
-   * into one block and silently swallow the other's body; overloads differ in their inputs.
-   */
+    * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.
+    *
+    * Snap resolves calls by spec, so two definitions with the same name and inputs would collapse
+    * into one block and silently swallow the other's body; overloads differ in their inputs.
+    */
   def duplicateFunctionNames(expression: BeExpression): List[String] =
     BeToSnap
       .collectFunctionDefs(expression)
@@ -145,9 +145,11 @@ object SnapExpressionSupport {
       .sorted
 
   /**
-   * Accept only allow-listed top-level statements (comments / unsupported rejected).
-   * @return Right(statements) in program order, or Left(error)
-   */
+    * Accept only allow-listed top-level statements (comments / unsupported rejected).
+    *
+    * @return Right(statements) in program order, or Left(error)
+    */
+
   /** Whether `expression`, its static-only classes flattened ([[SnapStaticMembers]]), has a Snap form. */
   def validateSubset(original: BeExpression): Either[String, List[BeExpression]] =
     val expression = SnapStaticMembers.flattened(original)
@@ -163,6 +165,7 @@ object SnapExpressionSupport {
   private def usesSetsOrDictionaries(expression: BeExpression): Boolean = {
     def isSetOrDictionary(dataType: BeDataType) =
       dataType.isInstanceOf[BeDataType.SetType] || dataType.isInstanceOf[BeDataType.DictType]
+
     expression.subtree.exists {
       case call: BeFunctionCall => SetFunctionality.isSetOperation(call.funcDef) ||
         DictFunctionality.isDictOperation(call.funcDef)

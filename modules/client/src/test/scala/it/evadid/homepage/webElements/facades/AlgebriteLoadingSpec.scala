@@ -12,10 +12,12 @@ class AlgebriteLoadingSpec extends EditorDomSuite {
     val previous = root.selectDynamic("Algebrite")
     root.updateDynamic("Algebrite")(js.undefined)
     intercept[IllegalArgumentException](Algebrite.loaded)
+
     def dispatch(element: dom.Element, name: String): Unit = {
       val event = js.Dynamic.newInstance(dom.window.asInstanceOf[js.Dynamic].Event)(name).asInstanceOf[dom.Event]
       element.dispatchEvent(event)
     }
+
     val first = Algebrite.preload()
     assert(first eq Algebrite.preload())
     val failedScript = dom.document.querySelector("script[src*='algebrite']")

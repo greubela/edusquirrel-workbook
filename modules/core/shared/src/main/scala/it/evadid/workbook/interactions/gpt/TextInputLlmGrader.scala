@@ -16,9 +16,9 @@ import java.time.Instant
 import scala.concurrent.Future
 
 case class TextInputLlmGrader(
-                               exerciseText: LanguageMapContentId,
-                               solution: Option[LanguageMapContentId],
-                               gradeData: ContentForLlmInteraction)
+    exerciseText: LanguageMapContentId,
+    solution: Option[LanguageMapContentId],
+    gradeData: ContentForLlmInteraction)
   extends WorkbookInteractionGrader[String, MessengerModel] derives ReadWriter {
   def persistedType: String = TextInputLlmGrader.codec.persistedType
 
@@ -47,9 +47,9 @@ case class TextInputLlmGrader(
           Message(prompt, MessengerModel.pFallbackStudent), Message(Option(response).getOrElse(""), MessengerModel.pAgent)))
 
         def result(status: GradingStatus, feedback: String, transcript: MessengerModel): GradingResult[String, chat.MessengerModel] = {
-          if(feedback.nonEmpty){
+          if (feedback.nonEmpty) {
             GradingResult(this, state, status, LanguageMap.mapBasedLanguageMap(Map(language -> feedback)), Some(transcript))
-          }else{
+          } else {
             GradingResult(this, state, status, None, Some(transcript), Instant.now())
           }
         }
@@ -79,6 +79,7 @@ case class TextInputLlmGrader(
 
 object TextInputLlmGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[TextInputLlmGrader] = WorkbookInteractionGrader.codec("TextInputLlmGrader")
+
   private[gpt] def status(marker: String): Option[GradingStatus] = marker match {
     case "CORRECT" => Some(GradingStatus.Correct)
     case "INCORRECT" => Some(GradingStatus.Incorrect)

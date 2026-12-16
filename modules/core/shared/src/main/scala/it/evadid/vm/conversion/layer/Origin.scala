@@ -23,6 +23,7 @@ private[conversion] object Origin {
   /** Created by the pattern `by` in place of the node from `of`; the pattern's applied-pattern diagnostics name it too. */
   final case class Replaced(by: PatternId, of: Origin) extends Origin {
     override def module: ModuleId = of.module
+
     override def span: SourceSpan = of.span
   }
 }

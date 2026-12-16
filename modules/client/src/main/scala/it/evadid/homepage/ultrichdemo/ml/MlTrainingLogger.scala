@@ -5,21 +5,21 @@ import scala.scalajs.js
 import scala.util.control.NonFatal
 
 /**
- * Logs (features, weak label) to enable offline training.
- *
- * - Weak label comes from the heuristic router.
- * - Logging is optional and should be disabled by default.
- */
+  * Logs (features, weak label) to enable offline training.
+  *
+  * - Weak label comes from the heuristic router.
+  * - Logging is optional and should be disabled by default.
+  */
 object MlTrainingLogger:
 
   final case class Example(
-    timestampEpochMillis: Long,
-    exerciseId: Option[String],
-    submissionNr: Int,
-    weakLabel: String,
-    weakConfidence: Double,
-    features: Map[String, Double],
-    meta: Map[String, String] = Map.empty
+      timestampEpochMillis: Long,
+      exerciseId: Option[String],
+      submissionNr: Int,
+      weakLabel: String,
+      weakConfidence: Double,
+      features: Map[String, Double],
+      meta: Map[String, String] = Map.empty
   )
 
   private def nowMillis(): Long =
@@ -45,35 +45,35 @@ object MlTrainingLogger:
       "submissionNr" -> example.submissionNr,
       "weakLabel" -> example.weakLabel,
       "weakConfidence" -> example.weakConfidence,
-      "features" -> js.Dictionary(example.features.map((k, v) => k -> (v: js.Any)).toSeq*)
+      "features" -> js.Dictionary(example.features.map((k, v) => k -> (v: js.Any)).toSeq *)
     )
 
     if example.meta.nonEmpty then
-      d.update("meta", js.Dictionary(example.meta.map((k, v) => k -> (v: js.Any)).toSeq*))
+      d.update("meta", js.Dictionary(example.meta.map((k, v) => k -> (v: js.Any)).toSeq *))
 
     js.JSON.stringify(d)
   }
 
   /**
-   * If `logUrl` is provided, POSTs to it. Otherwise prints a JSON line to console.
-   *
-   * `weakLabelOverride`  when set, replaces the label derived from `weakDecision`.
-   * Use this when the caller has ground-truth knowledge that overrides the heuristic
-   * (e.g. a confirmed-correct solution that should be labelled "CORRECT", not
-   * whatever the heuristic falls back to).
-   */
+    * If `logUrl` is provided, POSTs to it. Otherwise prints a JSON line to console.
+    *
+    * `weakLabelOverride`  when set, replaces the label derived from `weakDecision`.
+    * Use this when the caller has ground-truth knowledge that overrides the heuristic
+    * (e.g. a confirmed-correct solution that should be labelled "CORRECT", not
+    * whatever the heuristic falls back to).
+    */
   def logIfEnabled(
-    enabled: Boolean,
-    logUrl: Option[String],
-    request: BlockFeedbackRequest,
-    weakDecision: DecisionLayer.Decision,
-    features: Map[String, Double],
-    meta: Map[String, String] = Map.empty,
-    weakLabelOverride: Option[String] = None
+      enabled: Boolean,
+      logUrl: Option[String],
+      request: BlockFeedbackRequest,
+      weakDecision: DecisionLayer.Decision,
+      features: Map[String, Double],
+      meta: Map[String, String] = Map.empty,
+      weakLabelOverride: Option[String] = None
   ): Unit =
     if !enabled then return
 
-    val effectiveLabel      = weakLabelOverride.getOrElse(weakDecision.primaryIssue.toString)
+    val effectiveLabel = weakLabelOverride.getOrElse(weakDecision.primaryIssue.toString)
     val effectiveConfidence = if weakLabelOverride.isDefined then 1.0 else weakDecision.confidence
 
     val ex = Example(

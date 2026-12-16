@@ -10,6 +10,7 @@ import it.evadid.core.util.LocalZone
 class ZipArchiveSpec extends FunSuite {
   private val time = Instant.parse("2026-01-01T00:00:00Z")
   private val limits = ZipArchive.Limits.Projects
+
   private def bytes(text: String): Array[Byte] = text.getBytes(UTF_8)
 
   test("truncated archives, unsafe names and encrypted entries fail at the ZIP boundary") {
@@ -44,7 +45,9 @@ class ZipArchiveSpec extends FunSuite {
     val entries = Seq("a.txt" -> bytes("a"))
     val local = LocalZone.instantOf(LocalDateTime.of(2026, 11, 20, 13, 45, 30))
     val archive = ZipArchive.write(entries, local)
+
     def u16(at: Int) = (archive(at) & 0xFF) | ((archive(at + 1) & 0xFF) << 8)
+
     assertEquals(u16(10), (13 << 11) | (45 << 5) | 15)
     assertEquals(u16(12), ((2026 - 1980) << 9) | (11 << 5) | 20)
     assertEquals(ZipArchive.write(entries, local).toSeq, archive.toSeq)

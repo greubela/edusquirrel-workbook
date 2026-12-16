@@ -13,7 +13,7 @@ case class Eva2GraphicConfig() {
 
   val animationCounter: ObservableConfigProperty[Long] = ObservableConfigProperty.fromLongProperty(BasicConfigProperty[Long]("animTick", 1, "Animation Ticker"))
 
-  val spriteMapProperty : ObservableDiscreteConfigProperty[SpriteMapResourceIdentifier] = {
+  val spriteMapProperty: ObservableDiscreteConfigProperty[SpriteMapResourceIdentifier] = {
 
     val configValues = SpriteMapResourceIdentifier.availableSpriteMaps.map(spriteObj => ConfigValue(spriteObj, spriteObj.id, Some(spriteObj.description)))
     val spriteMapProperty = BasicDiscreteObservableConfigProperty(new BasicDiscreteConfigProperty("graphics", configValues, configValues.find(_.value.id == "default16").get, Some("SpriteMap")))

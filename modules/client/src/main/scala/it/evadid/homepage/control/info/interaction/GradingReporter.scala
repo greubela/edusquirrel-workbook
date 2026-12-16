@@ -14,7 +14,7 @@ import it.evadid.workbook.model.InteractionEntry
 import scala.util.Try
 
 /** One shared snapshot per history update, independent of the number of mounted views. */
-final class GradingReporter private (
+final class GradingReporter private(
     val isGradingSupported: Boolean,
     val isScaffoldingSupported: Boolean,
     val report: Signal[GradingReporter.Report],
@@ -53,6 +53,7 @@ object GradingReporter {
         history.interacted,
         CheckReport(interaction, history))
     }
+
     // A history whose answer cannot be read reports its default answer, so that the page still renders.
     val report = interactions.historySignal(interaction).map(history => Try(reportOf(history)).fold(error => {
       interactions.logger.logExceptionWarn(s"Reported the default answer of ${interaction.keyForSerialization}: its history cannot be read", error)

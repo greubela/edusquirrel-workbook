@@ -14,26 +14,34 @@ import java.util.UUID
   * the renderer places the shared feedback panel beside it and passes the messages a failed check found misplaced.
   */
 case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, state: Var[MailboxState],
-                         misplacedMails: Signal[Set[String]] = Val(Set.empty)) extends HtmlAppElement {
+    misplacedMails: Signal[Set[String]] = Val(Set.empty)) extends HtmlAppElement {
   private val controller = new MailboxEditorController(state, interaction.allowCompose)
+
   import controller.*
   import MailboxEditor.Label
 
   private def labelText(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
+
   private def imageUrl(src: String): Option[String] = interaction.imageDirectory.map(directory =>
     fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, directory + src).asUrlString)
 
   override def getDomElement(): Element = div(cls := "mail-simulator",
-    onUnmountCallback(_ => { leaveLink(); cancelDraft() }), completedHovers --> recordHover,
+    onUnmountCallback(_ => {
+      leaveLink(); cancelDraft()
+    }), completedHovers --> recordHover,
     toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), statusLine)
+
   override def dismissOnOutsideClick: Boolean = false
 
   private def action(label: LanguageMapContentId, enabled: Signal[Boolean])(run: => Unit): Element =
     HtmlButtonElement.withLabel(labelText(label), _ => run, enabled.map(e => ButtonState(enabled = e))).getDomElement()
+
   private val hasSelection = selected.map(_.isDefined)
+
   /** Moves the selected message; a message cannot move into the folder it is shown in. */
   private def moveAction(label: LanguageMapContentId, target: MailFolder): Element =
     action(label, folder.signal.combineWith(hasSelection).map((f, s) => s && f != target))(moveSelected(target))
+
   private def draftAction(label: LanguageMapContentId, draftOf: Mail => MailDraft): Element =
     action(label, hasSelection.map(_ && allowCompose))(selectedNow.foreach(m => beginDraft(draftOf(m))))
 

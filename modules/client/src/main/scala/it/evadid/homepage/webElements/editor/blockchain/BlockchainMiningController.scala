@@ -14,6 +14,7 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
   /** Chunks of an earlier job see a newer generation and stop. */
   private val generation = Var(0)
   private val cancelScheduled = Var[() => Unit](() => ())
+
   def cancel(): Unit = {
     generation.update(_ + 1)
     cancelScheduled.now()()
@@ -21,6 +22,7 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
     if running.now() then message.set("miningStopped")
     running.set(false)
   }
+
   def start(index: Int): Unit = {
     require(index >= 0 && index < state.now().blocks.size)
     cancel()
@@ -28,6 +30,7 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
     attempts.set(0)
     running.set(true)
     message.set("miningRunning")
+
     def enqueue(snapshot: TeachingChain, startNonce: Int): Unit = {
       cancelScheduled.set(schedule(() => {
         if generation.now() == job && running.now() then {
@@ -39,14 +42,21 @@ class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
             val updated = snapshot.update(index, snapshot.blocks(index).copy(nonce = result.nonce))
             state.set(updated)
             attempts.update(_ + result.attempts)
-            if result.found then { running.set(false); message.set("miningFound") }
-            else if result.nextNonce.isEmpty then { running.set(false); message.set("miningExhausted") }
-            else if attempts.now() >= budget then { running.set(false); message.set("miningBudget") }
+            if result.found then {
+              running.set(false); message.set("miningFound")
+            }
+            else if result.nextNonce.isEmpty then {
+              running.set(false); message.set("miningExhausted")
+            }
+            else if attempts.now() >= budget then {
+              running.set(false); message.set("miningBudget")
+            }
             else enqueue(updated, result.nextNonce.get)
           }
         }
       }))
     }
+
     enqueue(state.now(), state.now().blocks(index).nonce)
   }
 }

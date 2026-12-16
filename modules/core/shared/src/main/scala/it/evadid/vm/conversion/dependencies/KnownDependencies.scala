@@ -67,12 +67,13 @@ object KnownDependencies {
       |}""".stripMargin))
   val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
     Python -> "from random import randint",
-    Java -> """class WorkbookRandom {
-      |    static int between(int start, int end) {
-      |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
-      |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
-      |    }
-      |}""".stripMargin))
+    Java ->
+      """class WorkbookRandom {
+        |    static int between(int start, int end) {
+        |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
+        |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
+        |    }
+        |}""".stripMargin))
   val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->
     """def index_of(items, value):
       |    try:
@@ -107,7 +108,7 @@ object KnownDependencies {
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Random", random, Seq(BeIntrinsic.Random), Seq("random"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
-    )
+  )
 
   private def entry(dependency: BeDependency): Option[Entry] = entries.find(_.dependency eq dependency).orElse(entries.find(_.dependency == dependency))
 

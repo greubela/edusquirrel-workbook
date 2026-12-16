@@ -15,7 +15,9 @@ import it.evadid.workbook.abstractions.grading.GradingStatus
 
 class TurtleGradingLogicSpec extends FunSuite {
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
+
   private def graphic(commands: TurtleCommand[Double]*): TurtleGraphic = TurtleGraphic.TurtleGraphicProgram(commands.toList)
+
   private val stroke = Movement(Point(0.0, 0.0), Point(10.0, 0.0))
 
   test("comparison reads the expected graphic and retains missing geometry and angle references") {
@@ -92,6 +94,7 @@ class TurtleGradingLogicSpec extends FunSuite {
 
   test("lines split differently at crossings and collinear joins match; missing and repeated pieces are reported") {
     def line(x1: Double, y1: Double, x2: Double, y2: Double) = Movement(Point(x1, y1), Point(x2, y2))
+
     // Two diagonals crossing at (5, 5) and a horizontal line through the crossing, drawn in two parts joined at (12, 5).
     val target = List(line(0, 0, 10, 10), line(0, 10, 10, 0), line(0, 5, 12, 5), line(12, 5, 20, 5))
     // The first diagonal is split at the crossing, the horizontal line is joined at another point and reversed.

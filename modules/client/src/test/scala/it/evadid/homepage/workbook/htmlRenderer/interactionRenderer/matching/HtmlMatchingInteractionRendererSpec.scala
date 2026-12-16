@@ -12,6 +12,7 @@ import scala.scalajs.js
 /** Selecting and connecting items of a matching task with clicks, drags and the keyboard. */
 class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
   private def ids(prefix: String, count: Int) = (1 to count).map(index => WorkbookContent(LanguageMapContentId(s"ui/$prefix$index")))
+
   private def task = MatchingInteraction("matching", None, ids("left", 2), ids("right", 2), Some(Seq(0, 1)))
 
   private def pointer(target: dom.EventTarget, kind: String, x: Double): Unit =
@@ -28,6 +29,7 @@ class HtmlMatchingInteractionRendererSpec extends UiDomSuite {
   }
 
   private def left(root: dom.Element, index: Int) = one(root, s".matching-item--left[data-index='$index']")
+
   private def isSelected(item: dom.Element) = item.getAttribute("aria-pressed") == "true"
 
   test("clicking a left item selects it and clicking it again deselects it") {

@@ -39,7 +39,7 @@ private case class JsRemoteExecutionClient(hostname: String, port: Int, token: O
       ) ++ Option.when(gzip)("Content-Encoding" -> "gzip")
       val init = new dom.RequestInit {
         method = dom.HttpMethod.POST
-        headers = js.Dictionary(requestHeaders*).asInstanceOf[dom.HeadersInit]
+        headers = js.Dictionary(requestHeaders *).asInstanceOf[dom.HeadersInit]
         body = payload
         credentials = RequestCredentials.include
         signal = js.Dynamic.global.AbortSignal.timeout(JsRemoteExecutionClient.requestTimeoutMillis).asInstanceOf[dom.AbortSignal]

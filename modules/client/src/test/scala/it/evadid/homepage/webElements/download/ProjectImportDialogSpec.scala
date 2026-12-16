@@ -32,11 +32,17 @@ class ProjectImportDialogSpec extends EditorDomSuite {
   /** An event of jsdom's window, which its elements dispatch. */
   private def event(name: String): dom.Event =
     js.Dynamic.newInstance(js.Dynamic.global.window.Event)(name, js.Dynamic.literal(bubbles = true)).asInstanceOf[dom.Event]
+
   private def query[T <: dom.Element](selector: String): T = dom.document.querySelector(selector).asInstanceOf[T]
+
   private def dialog = Option(dom.document.querySelector("dialog.project-import"))
+
   private def preview = query[dom.html.Element](".project-import__preview").textContent
+
   private def confirm = query[dom.html.Button](".project-import__confirm")
+
   private def open(): Unit = query[dom.html.Button]("button[title=Import]").click()
+
   private def paste(text: String): Unit = {
     val area = query[dom.html.TextArea](".project-import__code")
     area.value = text
@@ -108,12 +114,14 @@ class ProjectImportDialogSpec extends EditorDomSuite {
       "notes.txt" -> "hello")
     val close = mount(ProjectImportDialog.button(answer, answer.signal.map(_.availableDependencies), labels, conversion, Val(English),
       file => Future.successful(contents(file.name).getBytes("UTF-8"))))
+
     def upload(name: String): Unit = {
       val input = query[dom.html.Input](".project-import input[type=file]")
       js.Dynamic.global.Object.defineProperty(input, "files", js.Dynamic.literal(configurable = true,
         value = js.Array(js.Dynamic.literal(name = name))))
       input.dispatchEvent(event("change"))
     }
+
     open()
     upload("notes.txt")
     eventually(preview.contains("notes.txt cannot be imported"), preview).flatMap { _ =>

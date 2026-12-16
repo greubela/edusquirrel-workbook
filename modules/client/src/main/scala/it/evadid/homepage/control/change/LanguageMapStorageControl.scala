@@ -46,7 +46,9 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
     LanguageCacheStartup.run(
       startupStrategy,
       // upickle reads a JSON `null` as a null reference; such a cache is unusable, not empty.
-      () => localCache.readValue.map(triples => { require(triples != null && triples.entries != null && !triples.entries.contains(null), "The language cache is null"); triples }),
+      () => localCache.readValue.map(triples => {
+        require(triples != null && triples.entries != null && !triples.entries.contains(null), "The language cache is null"); triples
+      }),
       triples => {
         syncLogger.logInfo(s"Restoring ${triples.size} language triples from IndexedDB")
         // Installing an existing cache must not serialize and write it again.

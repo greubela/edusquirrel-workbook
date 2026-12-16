@@ -28,7 +28,7 @@ case class SquareMiddleHashAnswer(first: String = "", second: String = "") deriv
 }
 
 case class SquareMiddleHashInteraction(elementId: String, title: LanguageMapContentId,
-                                       task: SquareMiddleHashTask = ExploreSquareMiddleHash(), initial: SquareMiddleHashAnswer = SquareMiddleHashAnswer())
+    task: SquareMiddleHashTask = ExploreSquareMiddleHash(), initial: SquareMiddleHashAnswer = SquareMiddleHashAnswer())
   extends WorkbookInteractionElement[SquareMiddleHashInteractionFormat.type] {
 
   override lazy val childrenOfThisElement = Nil
@@ -54,7 +54,7 @@ case class SquareMiddleHashInteraction(elementId: String, title: LanguageMapCont
 
 object SquareMiddleHashInteraction {
 
-    val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[SquareMiddleHashInteraction] {
+  val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[SquareMiddleHashInteraction] {
     override protected val constructorFieldOrder = List("elementId", "title", "task", "initial")
 
     override def finishSerialization(base: WorkbookElementSerializable, e: SquareMiddleHashInteraction): WorkbookElementSerializable =

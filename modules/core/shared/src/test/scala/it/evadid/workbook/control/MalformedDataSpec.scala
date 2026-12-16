@@ -33,9 +33,11 @@ import scala.util.Success
   */
 class MalformedDataSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private type Text = TextInteractionFormat.type
   private val context = UsageContext("program", "workbook", "student")
   private val at = LocalDateTime.of(2026, 6, 1, 8, 0).toInstant(ZoneOffset.UTC)
+
   /** Later than any local answer, so that a read answer becomes current. */
   private def later = Instant.now().plus(Duration.ofDays(1))
 
@@ -54,7 +56,9 @@ class MalformedDataSpec extends FunSuite {
     assert(event.exists(_._1 == "$type"), s"events are tagged: $event")
     ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(ujson.Obj.from(fields(event)))))
   }
+
   private def replaced(name: String, value: ujson.Value)(fields: Seq[(String, ujson.Value)]) = fields.map((key, old) => key -> (if key == name then value else old))
+
   private def without(name: String)(fields: Seq[(String, ujson.Value)]) = fields.filterNot(_._1 == name)
 
   /** Histories of a text answer that no current reader accepts. */
@@ -75,6 +79,7 @@ class MalformedDataSpec extends FunSuite {
 
   /** A pixel exercise whose image is 2x2. */
   private def pixels = BinaryPixelInteraction("pixels", LanguageMapContentId("spec/pixels"), BinaryPixelImage.blank(2, 2))
+
   private def offline(logger: SyncLogger, interactions: WorkbookInteractionElement[? <: InteractionFormat]*): InteractionController = {
     val controller = InteractionController(State(InteractionInfo.empty(context)))
     controller.bind(InteractionScope(context, interactions, SyncConnection.offline.copy(logger = logger)))
@@ -142,6 +147,7 @@ class MalformedDataSpec extends FunSuite {
   }
 
   private type Choice = ChoiceInteractionFormat.type
+
   /** An exercise whose answer is a case class that accepts any field when it is constructed. */
   private def choice = new WorkbookInteractionElement[Choice] {
     override val elementId = "choice"
@@ -257,16 +263,24 @@ class MalformedDataSpec extends FunSuite {
     val write = State(Option.empty[() => Future[SyncSuccess[EventId]]])
     val flushes = State(0)
     val flushing = State[() => Unit](() => ())
+
     def syncLogger: SyncLogger = store.syncLogger
+
     def definition: SyncDestinationDefinition = underlying.definition
+
     def clearValue(key: SyncContext)(implicit ec: ExecutionContext) = underlying.clearValue(key)
+
     def clearValues(usage: UsageContext)(implicit ec: ExecutionContext) = underlying.clearValues(usage)
+
     def clearAllHistories(usage: UsageContext)(using ExecutionContext) = underlying.clearAllHistories(usage)
+
     def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[EventId]])
-        (using ExecutionContext): Future[SyncSuccess[EventId]] =
+      (using ExecutionContext): Future[SyncSuccess[EventId]] =
       write.now().fold(underlying.storeHistories(histories, removed))(_())
+
     def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext): Future[HistoryInformation] =
       read.now().fold(underlying.readHistoryInformation(request, strategy))(_())
+
     override def flush(forceFlush: Boolean): Unit = {
       flushes.update(_ + 1)
       flushing.now()()
@@ -289,6 +303,7 @@ class MalformedDataSpec extends FunSuite {
 
   private def raw(interaction: WorkbookInteractionElement[?]): String =
     SyncContext.serializer.serialize(context.toSyncContext(interaction.keyForSerialization))
+
   private def envelope(format: String, history: ujson.Value): String = ujson.write(ujson.Obj("format" -> format, "historyJson" -> history))
 
   test("unreadable, foreign and malformed records of a destination are discarded and reported; the readable ones arrive") {
@@ -299,7 +314,7 @@ class MalformedDataSpec extends FunSuite {
     val broken = faults.map((name, _) => TextInteraction(s"broken-${name.replace(' ', '-')}"))
     val readable = TextInteraction("readable")
     val store = GatedHistoryStore(context)
-    val answers = connected(store.syncLogger, Seq(store.forHistory()), (broken :+ readable)*)
+    val answers = connected(store.syncLogger, Seq(store.forHistory()), (broken :+ readable) *)
     store.values.set(broken.zip(faults).map((interaction, fault) => raw(interaction) -> fault._2).toMap ++ Map(
       raw(readable) -> InteractionHistoryJson.fromHistory(TextInteractionFormat, textHistory("remote", later)).serialized))
     val before = answers.info.entries.view.mapValues(_.history).toMap - readable.keyForSerialization
@@ -342,9 +357,9 @@ class MalformedDataSpec extends FunSuite {
   }
 
   for (name, failing) <- Seq[(String, () => Future[HistoryInformation])](
-      "throws" -> (() => throw IllegalStateException("offline")),
-      "fails" -> (() => Future.failed(IllegalStateException("offline"))),
-      "answers nothing" -> (() => Future.successful(null))) do
+    "throws" -> (() => throw IllegalStateException("offline")),
+    "fails" -> (() => Future.failed(IllegalStateException("offline"))),
+    "answers nothing" -> (() => Future.successful(null))) do
     test(s"a read that $name is reported; the answers stay and another destination's answers still arrive") {
       val essay = TextInteraction("essay")
       val faulty = destination()
@@ -375,9 +390,9 @@ class MalformedDataSpec extends FunSuite {
   }
 
   for (name, failing) <- Seq[(String, () => Future[SyncSuccess[EventId]])](
-      "throws" -> (() => throw IllegalStateException("offline")),
-      "fails" -> (() => Future.failed(IllegalStateException("offline"))),
-      "acknowledges nothing" -> (() => Future.successful(null))) do
+    "throws" -> (() => throw IllegalStateException("offline")),
+    "fails" -> (() => Future.failed(IllegalStateException("offline"))),
+    "acknowledges nothing" -> (() => Future.successful(null))) do
     test(s"a write that $name is reported; the answer stays and remains unconfirmed") {
       val essay = TextInteraction("essay")
       val faulty = destination()
@@ -419,14 +434,16 @@ class MalformedDataSpec extends FunSuite {
 
   /** A grader whose result `reply` gives. */
   private class Grader(reply: (Grader, String) => Future[Result], behavior: FeedbackRunningBehavior =
-      FeedbackRunningBehavior.RUN_ONLY_MANUALLY) extends WorkbookInteractionGrader[String, MessengerModel] {
+  FeedbackRunningBehavior.RUN_ONLY_MANUALLY) extends WorkbookInteractionGrader[String, MessengerModel] {
     override val key = UUID.randomUUID().toString
     override val persistedType = "MalformedDataTestGrader"
     override val importance = GradingImportance.REQUIRED_TEST
     override val runningBehavior = behavior
     override val gradingEntity = FeedbackEntity.TestEntity
+
     override protected def handleGrading(state: String, context: ExecutionContextInformation): Future[Result] = reply(this, state)
   }
+
   private def correct = new Grader((grader, state) => Future.successful(GradingResult(grader, state, GradingStatus.Correct)))
 
   private def graded(id: String, graders: List[WorkbookInteractionGrader[String, MessengerModel]]): WorkbookInteractionElement[Graded] =

@@ -10,9 +10,9 @@ import upickle.default.*
 
 /** Sorts items into fields one at a time. Fields and items hold any matching content (text, program or drawing). */
 case class SortingInteraction(
-                               override val elementId: String, fields: Seq[WorkbookContent], items: Seq[SortingItem],
-                               openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingEditor("Start")
-                             ) extends WorkbookInteractionElement[SortingInteractionFormat.type] {
+    override val elementId: String, fields: Seq[WorkbookContent], items: Seq[SortingItem],
+    openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingEditor("Start")
+) extends WorkbookInteractionElement[SortingInteractionFormat.type] {
 
   override val associatedFactory = SortingInteraction.factory
   override val defaultValue = SortingInteractionState.initial(items.size);

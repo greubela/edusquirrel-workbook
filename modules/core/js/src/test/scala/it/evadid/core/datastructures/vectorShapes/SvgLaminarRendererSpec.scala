@@ -30,7 +30,7 @@ class SvgLaminarRendererSpec extends FunSuite {
     measureText = ((text: String) =>
       if missingHeight then js.Dynamic.literal(width = text.length * 10.0)
       else js.Dynamic.literal(width = text.length * 10.0, actualBoundingBoxAscent = 10.0, actualBoundingBoxDescent = 0.0)
-    ): js.Function1[String, js.Dynamic]
+      ): js.Function1[String, js.Dynamic]
   )
 
   override def beforeAll(): Unit = {
@@ -40,23 +40,33 @@ class SvgLaminarRendererSpec extends FunSuite {
     globals.updateDynamic("Node")(window.Node)
     window.HTMLCanvasElement.prototype.updateDynamic("getContext")(((_: String) => context): js.Function1[String, js.Dynamic])
   }
+
   override def afterAll(): Unit = {
     previous.foreach { (name, value) => globals.updateDynamic(name)(value) }
     window.close()
   }
 
   private val rendering = AppShapeRenderingConfig.defaultDouble
+
   private def config(clicked: Boolean => Unit = _ => (), stroke: Double = 1,
       fontToUse: AppFont = AppFont.defaultFont, fill: Boolean = true): AppShapeElementConfig[Double] = new AppShapeElementConfig[Double] {
     override def fillEnabled = fill
+
     override def colorStroke = RGBColor.black
+
     override def colorFill = RGBColor.red
+
     override def colorFont = RGBColor.yellow
+
     override def font = fontToUse
+
     override def strokeWidth = stroke
+
     override def useCustomPadding = None
+
     override def onMouseClicked(leftButton: Boolean): Unit = clicked(leftButton)
   }
+
   private def rectangle(c: AppShapeElementConfig[Double]) =
     AppShapeDrawingRoutineElement(TestRectangle[Double](), c, Some(Dimension(10.0, 20.0)))
 
@@ -132,7 +142,9 @@ class SvgLaminarRendererSpec extends FunSuite {
     assertEquals(text.getAttribute("dominant-baseline"), "hanging")
     assertEquals(text.getAttribute("x").toDouble, shape.myBounds.startX)
     val mounted = render(dom.document.getElementById("root"), element)
-    try { click(text, 0); assertEquals(clicks, 1) } finally mounted.unmount()
+    try {
+      click(text, 0); assertEquals(clicks, 1)
+    } finally mounted.unmount()
   }
 
   test("empty text and missing canvas height metrics stay finite") {

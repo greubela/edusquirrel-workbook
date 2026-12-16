@@ -37,7 +37,7 @@ object SimulationPlayerHtmlFactory {
 
     //control.appendChild(EvaHtmlFactory.createRadioButtonForm(ProgramState.instance.config.showMovementOption))
 
-    if(ProgramState.instance.graphicConfig.spriteMapProperty.getValue.value.layout == "topdown"){
+    if (ProgramState.instance.graphicConfig.spriteMapProperty.getValue.value.layout == "topdown") {
       control.appendChild(EvaHtmlFactory.createPropertyTickBox(ProgramState.instance.config.showAnimations))
     }
 

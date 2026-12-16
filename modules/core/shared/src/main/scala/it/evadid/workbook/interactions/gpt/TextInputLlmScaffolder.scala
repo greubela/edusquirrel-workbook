@@ -14,10 +14,10 @@ import upickle.default.*
 import scala.concurrent.{ExecutionContext, Future}
 
 case class TextInputLlmScaffolder(
-                                   exerciseText: LanguageMapContentId,
-                                   solution: Option[LanguageMapContentId],
-                                   scaffData: ContentForLlmInteraction,
-                                 )
+    exerciseText: LanguageMapContentId,
+    solution: Option[LanguageMapContentId],
+    scaffData: ContentForLlmInteraction,
+)
   extends WorkbookInteractionScaffolder[String, MessengerModel, MessengerModel] derives ReadWriter {
 
 
@@ -25,6 +25,7 @@ case class TextInputLlmScaffolder(
 
   override def handleFeedbackGeneration(state: String, evidence: ScaffoldingEvidence.Reader[String, MessengerModel], contextInformation: ExecutionContextInformation): Future[ScaffoldingResult[String, MessengerModel]] = {
     given ExecutionContext = contextInformation.futureExecutionContext
+
     val resolver = contextInformation.languageMapIdResolver.getOrElse(
       throw IllegalArgumentException("LLM scaffolding requires a language map resolver."))
     val ids = exerciseText :: scaffData.instructionForLlm ::

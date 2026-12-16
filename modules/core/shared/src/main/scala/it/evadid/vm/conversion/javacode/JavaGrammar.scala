@@ -43,6 +43,7 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
   }
 
   private def ws[$: P]: P[Unit] = P((WS | LINE_COMMENT | BLOCK_COMMENT).rep)
+
   private def ws1[$: P]: P[Unit] = P((WS | LINE_COMMENT | BLOCK_COMMENT).rep(1))
 
   /** Space between statements; line comments are statements of their own. */
@@ -207,7 +208,7 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
       P("->" ~ ws ~ (block(depth) | P(throwStatement | expressionStatement).map(single))) |
         captured(P(":" ~ (ws ~ !(keyword("case") | keyword("default")) ~ statement(depth)).rep)).map((range, statements) =>
           JavaBlock(range, statements.toVector))
-    )))).map { case (range, (labels, body)) => JavaSwitchCase(range, labels, body) }
+      )))).map { case (range, (labels, body)) => JavaSwitchCase(range, labels, body) }
 
   private def forStatement[$: P](depth: Int): P[JavaStatement[Parsed]] =
     captured(P(keyword("for") ~ ws ~ LPAR ~ ws ~ forInit.? ~ ws ~ SEMI ~ ws ~ expression.? ~ ws ~ SEMI ~ ws ~
@@ -290,7 +291,7 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
     captured(P(assignmentNoSemi ~ ws ~ SEMI)).map((range, value) => respan(value, range))
 
   private def assignmentNoSemi[$: P]: P[JavaStatement[Parsed]] =
-    captured(P(target ~ ws ~ (operator(compoundAssignments*) | ASSIGN.!) ~ ws ~ expression)).map {
+    captured(P(target ~ ws ~ (operator(compoundAssignments *) | ASSIGN.!) ~ ws ~ expression)).map {
       case (range, (target, symbol, value)) => JavaBinaryOperator.ofAssignment(symbol).fold[JavaStatement[Parsed]](
         JavaAssignment(range, target, value))(JavaCompoundAssignment(range, target, _, value))
     }
@@ -320,7 +321,7 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
       ws ~ (block(depth + 1).map(Option(_)) | SEMI.map(_ => Option.empty[JavaBlock[Parsed]])))
       .filter { case (_, (_, (_, _, (returnType, _), _, _, _)), _, body) => body.nonEmpty || returnType.nonEmpty }).map {
       case (range, (leading, (signature, (Decorations(modifiers, annotations), typeParameters, (returnType, name), params, bracketCount, throws)),
-          defaultValue, body)) =>
+      defaultValue, body)) =>
         JavaMethodDef(range, name, modifiers, returnType, params.getOrElse(Vector.empty), body, signature.span, typeParameters.getOrElse(Vector.empty),
           throws.toVector.flatten, leading ++ annotations, bracketCount, defaultValue)
     } | captured(P(leadingAnnotations ~ captured(modifiersAndAnnotations ~ NAME) ~ ws ~ block(depth + 1))).map {
@@ -379,6 +380,7 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
 
   private def lambdaParameters[$: P]: P[Seq[(String, SourceSpan)]] = {
     def untyped = captured(NAME).map((range, name) => (name, range.span))
+
     P(untyped.map(Seq(_)) | LPAR ~ ws ~ (parameter.map(value => (value.name, value.nameSpan)) | untyped).rep(sep = ws ~ COMMA ~ ws) ~ ws ~ RPAR)
   }
 
@@ -389,16 +391,21 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
     }
 
   private def assignmentExpression[$: P]: P[JavaExpression[Parsed]] =
-    captured(P(target ~ ws ~ operator(("=" +: compoundAssignments)*) ~ ws ~ expression)).map {
+    captured(P(target ~ ws ~ operator(("=" +: compoundAssignments) *) ~ ws ~ expression)).map {
       case (range, (target, symbol, value)) => JavaBinaryOperator.ofAssignment(symbol).fold[JavaExpression[Parsed]](
         JavaAssignmentExpression(range, target, value))(JavaCompoundAssignmentExpression(range, target, _, value))
     }
 
   private def logicalOr[$: P]: P[JavaExpression[Parsed]] = binary(logicalAnd, "||")
+
   private def logicalAnd[$: P]: P[JavaExpression[Parsed]] = binary(bitwiseOr, "&&")
+
   private def bitwiseOr[$: P]: P[JavaExpression[Parsed]] = binary(bitwiseXor, "|")
+
   private def bitwiseXor[$: P]: P[JavaExpression[Parsed]] = binary(bitwiseAnd, "^")
+
   private def bitwiseAnd[$: P]: P[JavaExpression[Parsed]] = binary(equality, "&")
+
   private def equality[$: P]: P[JavaExpression[Parsed]] = binary(comparison, "==", "!=")
 
   /** A relation, or a type test `x instanceof String` with an optional pattern variable or record pattern. */
@@ -409,7 +416,9 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
     }
 
   private def shift[$: P]: P[JavaExpression[Parsed]] = binary(sum, "<<", ">>>", ">>")
+
   private def sum[$: P]: P[JavaExpression[Parsed]] = binary(term, "+", "-")
+
   private def term[$: P]: P[JavaExpression[Parsed]] = binary(factor, "*", "/", "%")
 
   private def factor[$: P]: P[JavaExpression[Parsed]] =
@@ -448,7 +457,7 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
     }
 
   private def binary[$: P](next: => P[JavaExpression[Parsed]], symbols: String*): P[JavaExpression[Parsed]] =
-    P(next ~ (ws ~ operator(symbols*) ~ ws ~ next).rep).map { case (first, rest) =>
+    P(next ~ (ws ~ operator(symbols *) ~ ws ~ next).rep).map { case (first, rest) =>
       rest.foldLeft(first) { case (left, (symbol, right)) => JavaBinary(joined(left, right.span), left, JavaBinaryOperator.bySymbol(symbol), right) }
     }
 
@@ -486,16 +495,17 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
 
   /** A call of a name or member is a method call; a call of any other value is a call on that value. */
   private def callTrailer[$: P]: P[JavaExpression[Parsed] => JavaExpression[Parsed]] =
-    captured(P(ws ~ LPAR ~ ws ~ arguments.? ~ ws ~ RPAR)).map { (range, args) => receiver =>
-      val values = args.getOrElse(Vector.empty)
-      val whole = joined(receiver, range)
-      receiver match {
-        case _: JavaThis[Parsed] => JavaConstructorCall(whole, ofSuperclass = false, values)
-        case _: JavaSuper[Parsed] => JavaConstructorCall(whole, ofSuperclass = true, values)
-        case JavaName(callee, name) => JavaMethodCall(whole, None, name, values, callee.span)
-        case JavaFieldAccess(callee, owner, name) => JavaMethodCall(whole, Some(owner), name, values, callee.span)
-        case callee => JavaCallOnValue(whole, callee, values)
-      }
+    captured(P(ws ~ LPAR ~ ws ~ arguments.? ~ ws ~ RPAR)).map { (range, args) =>
+      receiver =>
+        val values = args.getOrElse(Vector.empty)
+        val whole = joined(receiver, range)
+        receiver match {
+          case _: JavaThis[Parsed] => JavaConstructorCall(whole, ofSuperclass = false, values)
+          case _: JavaSuper[Parsed] => JavaConstructorCall(whole, ofSuperclass = true, values)
+          case JavaName(callee, name) => JavaMethodCall(whole, None, name, values, callee.span)
+          case JavaFieldAccess(callee, owner, name) => JavaMethodCall(whole, Some(owner), name, values, callee.span)
+          case callee => JavaCallOnValue(whole, callee, values)
+        }
     }
 
   private def subscriptTrailer[$: P]: P[JavaExpression[Parsed] => JavaExpression[Parsed]] =

@@ -11,7 +11,8 @@ object Algebrite extends EvaExternalDependency[Algebrite.Api] {
     def run(expression: String): String = js.native
   }
 
-  @js.native @JSGlobal("Algebrite") private object Native extends Api
+  @js.native
+  @JSGlobal("Algebrite") private object Native extends Api
 
   private def available: Boolean = {
     val value = js.Dynamic.global.globalThis.selectDynamic("Algebrite")
@@ -19,7 +20,7 @@ object Algebrite extends EvaExternalDependency[Algebrite.Api] {
   }
 
   override def preload(): Future[Unit] = if available then Future.unit
-    else BrowserLoading.load("https://unpkg.com/algebrite@1.4.0/dist/algebrite.bundle-for-browser.js")
+  else BrowserLoading.load("https://unpkg.com/algebrite@1.4.0/dist/algebrite.bundle-for-browser.js")
 
   /** For synchronous calculations after preload/createInstance has completed. */
   def loaded: Api = {

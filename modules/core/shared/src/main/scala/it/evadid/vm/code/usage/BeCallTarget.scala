@@ -9,11 +9,13 @@ import upickle.implicits.key
 /** The declaration owns names and signature; only instance calls carry a receiver. */
 sealed trait BeCallTarget derives ReadWriter {
   def definition: BeDefineFunction
+
   def receiver: Option[BeExpression] = this match {
     case BeCallTarget.InstanceMethod(value, _) => Some(value)
     case _ => None
   }
 }
+
 object BeCallTarget {
   @key("Function")
   case class Function(definition: BeDefineFunction) extends BeCallTarget derives ReadWriter {
@@ -23,16 +25,19 @@ object BeCallTarget {
       case _ => false
     }, "A free-function call requires a function, lambda or operator declaration.")
   }
+
   @key("InstanceMethod")
   case class InstanceMethod(instance: BeExpression, definition: BeDefineFunction) extends BeCallTarget derives ReadWriter {
     require(definition.functionTypeInfo.funcType == BeDefineFunction.Method, "An instance call requires an instance-method declaration.")
     owner(definition)
   }
+
   @key("StaticMethod")
   case class StaticMethod(definition: BeDefineFunction) extends BeCallTarget derives ReadWriter {
     require(definition.functionTypeInfo.funcType == BeDefineFunction.StaticMethod, "A static call requires a static-method declaration.")
     owner(definition)
   }
+
   @key("Constructor")
   case class Constructor(definition: BeDefineFunction) extends BeCallTarget derives ReadWriter {
     require(definition.functionTypeInfo.funcType == BeDefineFunction.Constructor, "A constructor call requires a constructor declaration.")
@@ -45,6 +50,7 @@ object BeCallTarget {
     case BeDefineFunction.Constructor => Constructor(definition)
     case _ => Function(definition)
   }
+
   private def owner(definition: BeDefineFunction) = definition.functionTypeInfo.isMethodInClass
     .getOrElse(throw IllegalArgumentException("A method or constructor requires an owning class.")).name
 }

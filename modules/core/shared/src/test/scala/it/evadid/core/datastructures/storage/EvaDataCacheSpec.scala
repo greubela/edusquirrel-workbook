@@ -19,6 +19,7 @@ private final case class LoggedOutput(content: String)
 
 class EvaDataCacheSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val logger = Logger.withNameAndPrefixes(printMap = PrintToStdLogger.printNothing)
 
   /** A cache whose loads complete when the test completes their promises. */
@@ -368,7 +369,9 @@ class EvaDataCacheSpec extends FunSuite {
         case number => Future.successful(s"$input${number.getOrElse(0)}")
       }
     }))
+
     def load(number: Int): Future[String] = cache.loadWithContext("a")(number -> _)
+
     val running = load(1)
     val joined = load(2)
     first.success("one")

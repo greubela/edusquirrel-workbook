@@ -19,7 +19,7 @@ class JavaProgramParserSpec extends FunSuite {
     assertEquals(update.operator, JavaBinaryOperator.Plus)
     assertEquals(update.span.text(text), "count += 2;")
     call.expression match {
-      case call @ JavaMethodCall(_, None, "forward", Vector(JavaName(_, "count")), _, _) => assertEquals(call.span.text(text), "forward(count)")
+      case call@JavaMethodCall(_, None, "forward", Vector(JavaName(_, "count")), _, _) => assertEquals(call.span.text(text), "forward(count)")
       case other => fail(s"unexpected $other")
     }
   }

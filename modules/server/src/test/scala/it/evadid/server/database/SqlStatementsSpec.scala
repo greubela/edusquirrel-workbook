@@ -26,12 +26,14 @@ class SqlStatementsSpec extends FunSuite {
 
   private def resultSet(values: List[String], closes: State[Int]): ResultSet = {
     val index = State(-1)
-    jdbc(classOf[ResultSet]) { (name, _) => name match {
-      case "next" => Boolean.box(index.update(_ + 1).now() < values.size)
-      case "getString" => values(index.now())
-      case "close" => closes.update(_ + 1); null
-      case other => throw AssertionError(other)
-    }}
+    jdbc(classOf[ResultSet]) { (name, _) =>
+      name match {
+        case "next" => Boolean.box(index.update(_ + 1).now() < values.size)
+        case "getString" => values(index.now())
+        case "close" => closes.update(_ + 1); null
+        case other => throw AssertionError(other)
+      }
+    }
   }
 
   test("updates bind typed values in order and close the statement") {

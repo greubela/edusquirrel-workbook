@@ -7,8 +7,10 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap, Languag
 import it.evadid.distribution.command.SerializedException
 import it.evadid.distribution.command.SerializedException.SimpleStackTraceElement
 import it.evadid.workbook.abstractions.FeedbackEntity
-import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, LabeledCheckboxInteractionFormat,
-  SqlCommandExerciseFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{
+  ChoiceInteractionFormat, LabeledCheckboxInteractionFormat,
+  SqlCommandExerciseFormat, TextInputWithLlmGradingAndScaffoldingFormat, TextInteractionFormat
+}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.abstractions.scaffolding.{ScaffoldingResult, ScaffoldingStatus}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*

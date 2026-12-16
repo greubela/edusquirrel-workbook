@@ -54,8 +54,10 @@ class BitSequenceSpec extends FunSuite {
     assert(bits.hasPostfix(BitSequence(List(false, false))))
     assert(bits.hasPrefix(BitSequence.empty))
     assert(!bits.hasPrefix(bits.append(true)))
-    assert(bits.isBitSet(2)); assert(!bits.isBitSet(0))
-    assert(bits.isBitSet(-1, true)); assert(!bits.isBitSet(8))
+    assert(bits.isBitSet(2));
+    assert(!bits.isBitSet(0))
+    assert(bits.isBitSet(-1, true));
+    assert(!bits.isBitSet(8))
   }
   test("zero trimming preserves the requested minimum and rejects invalid sizes") {
     assertEquals(BitSequence(List(false, false, true)).removeLeadingZeros().seq, List(true))

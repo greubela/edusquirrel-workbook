@@ -23,6 +23,7 @@ final class PythonFunctionEditor(
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none
 ) extends MemberCodeEditor[PythonFunctionEditor.Function](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.python) {
+
   import PythonFunctionEditor.Function
 
   private def functions(source: CodeComponentEditorState, owner: BeEntityName) =

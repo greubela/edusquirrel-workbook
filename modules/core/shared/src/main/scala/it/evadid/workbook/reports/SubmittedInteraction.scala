@@ -13,7 +13,7 @@ import scala.util.Try
   * submissions (the server's submission summary, the review of submitted session files) start here.
   */
 final case class SubmittedInteraction[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
-                                                              stored: Option[InteractionHistoryJson]) {
+    stored: Option[InteractionHistoryJson]) {
   /** The stored history; empty where the session holds none, a failure where it cannot be read. */
   lazy val history: Try[InteractionHistory[F]] =
     Try(stored.fold(InteractionHistory.empty(interaction.interactionFormat))(_.typedAs(interaction.interactionFormat)))

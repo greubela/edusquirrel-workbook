@@ -9,5 +9,4 @@ trait FlowStrategy {
   def decideRouting(allRoutingOptions: Seq[RoutingOption[Router]], freeRoutingOptions: Seq[RoutingOption[Router]]): Option[RoutingOption[Router]]
 
 
-
 }

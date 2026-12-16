@@ -17,7 +17,9 @@ import scala.util.{Failure, Success}
 
 final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig, backend: ExecutionClient,
     loadingLabel: Signal[String]) extends HtmlAppElement {
+
   import SqlEditor.{Block, Blocks}
+
   private val blockMode = Var(false)
   /** The blocks of the SQL text, with the id the next new block gets. */
   private val blockState = Var(Blocks.empty.withTexts(SqlBlocks.split(state.now())))
@@ -32,18 +34,24 @@ final case class SqlEditor(state: Var[String], databaseConfig: SqlDatabaseConfig
   private val generation = Var(0)
   /** The block being dragged. */
   private val draggedBlock = Var(Option.empty[Int])
+
   override def dismissOnOutsideClick: Boolean = false
+
   private val textEditor = CodeMirrorEditor(CodeMirrorEditor.Content.Edited(state, loadingLabel), SQL)
 
   /** Sets the blocks and the SQL text they join to in one transaction. */
   private def publish(next: Blocks): Unit = Var.set(blockState -> next, state -> SqlBlocks.join(next.items.map(_.text)))
+
   private def publishItems(items: List[Block]): Unit = publish(blockState.now().copy(items = items))
+
   private def update(id: Int, text: String): Unit = publishItems(blockState.now().items.map(b => if b.id == id then b.copy(text = text) else b))
+
   private def move(id: Int, offset: Int): Unit = {
     val current = blockState.now().items
     val from = current.indexWhere(_.id == id)
     publishItems(SqlBlocks.move(current, from, from + offset))
   }
+
   private def add(text: String): Unit = publish(blockState.now().withTexts(SqlBlocks.split(SqlBlocks.appendClause(state.now(), text))))
 
   private def request(run: Boolean): Unit = {
@@ -199,11 +207,13 @@ object SqlEditor {
     def withTexts(texts: List[String]): Blocks =
       Blocks(texts.zipWithIndex.map((text, index) => Block(nextId + index + 1, text)), nextId + texts.size)
   }
+
   private object Blocks {
     val empty: Blocks = Blocks(Nil, 0)
   }
 
-  private val styles = """
+  private val styles =
+    """
     .sql-editor {padding:20px; color:#17243a; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px;}
     .sql-editor button {padding:6px 12px; margin:3px; border:1px solid #94a3b8; border-radius:6px; background:white; color:#17243a; cursor:pointer;}
     .sql-editor button:disabled {opacity:.5; cursor:default;}

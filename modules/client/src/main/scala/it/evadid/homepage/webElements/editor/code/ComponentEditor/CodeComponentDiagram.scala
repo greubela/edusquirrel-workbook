@@ -34,6 +34,7 @@ final class CodeComponentDiagram(
     analysis: CodeComponentAnalysis,
     mainFlags: Option[UmlStructureSelector.MainFlags],
     resets: UmlStructureSelector.Resets,
+
     /** Functions the exercise locks ([[it.evadid.workbook.interactions.programming.AllowedChanges]]): no action changes them. */
     locked: UmlEntityKey => Boolean = _ => false) {
   private val model = state.map(_.diagram)
@@ -46,7 +47,9 @@ final class CodeComponentDiagram(
 
   /** The structure buttons of `umlClass`, acting on its module (its drafts committed first). */
   private def acting(umlClass: UmlClass, actions: Seq[CodeComponentLanguage.Action]): Seq[CodeComponentLanguage.Action] =
-    actions.map(action => action.copy(run = () => { focusOn(umlClass); action.run() }))
+    actions.map(action => action.copy(run = () => {
+      focusOn(umlClass); action.run()
+    }))
 
   /** A class diagram button changing the structure, which waits while the source has unfinished brackets or comments. */
   private def structureButton(action: CodeComponentLanguage.Action, modifiers: Modifier[HtmlElement]*): Element =

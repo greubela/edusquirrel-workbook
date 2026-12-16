@@ -36,7 +36,7 @@ private[conversion] object JavaInputLimits {
     val char = source.charAt(token.start)
     val ifStatements = counts.ifStatements + (if token.text(source) == "if" then 1 else 0)
     val open = if "([{".contains(char) then char :: counts.open
-      else if counts.open.headOption.exists(closers(_) == char) then counts.open.tail else counts.open
+    else if counts.open.headOption.exists(closers(_) == char) then counts.open.tail else counts.open
     val next = Counts(counts.tokens + 1, counts.segmentTokens + 1, ifStatements, open)
     if token.kind != TokenKind.Literal && token.end - token.start > MaxTokenCharacters then
       Left(Limit(s"Keep each name or number within $MaxTokenCharacters characters.", token.start))

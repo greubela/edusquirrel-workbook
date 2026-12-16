@@ -15,10 +15,11 @@ import java.time.{LocalDateTime, ZoneOffset}
 
 class SyncDestinationHistoryHandlerSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val context = UsageContext("program", "workbook", "user")
   private val key = context.toSyncContext("answer_history")
   private val at = LocalDateTime.of(2026, 1, 1, 12, 0).toInstant(ZoneOffset.UTC)
-  
+
   private val textFormat = InteractionFormat.TextInteractionFormat
   private val history = InteractionHistoryJson.fromHistory(textFormat,
     InteractionHistory.empty(textFormat).addState(InteractionState("saved", UpdateImportance.MAJOR, at))).serialized
@@ -28,15 +29,20 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     val cleared = Promise[Unit]()
     val syncLogger = SyncLogger(BasicLogger())
     val underlyingDefinition = SyncDestinationDefinition.defaultBrowserHistory
+
     def readAll(implicit ec: ExecutionContext): Future[Map[String, String]] = {
       assert(!prohibitReads, "must not read every saved record")
       Future.successful(values.now())
     }
+
     override def readElements(keys: Set[String])(using ec: ExecutionContext): Future[Map[String, String]] =
       Future.successful(values.now().view.filterKeys(keys).toMap)
+
     def readElement(key: String)(implicit ec: ExecutionContext): Future[String] = Future.successful(values.now()(key))
+
     def storeElement(key: String, value: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] =
       updateElement(key, previous => value -> SyncSuccess.written(key, previous, value))
+
     def updateElement[R](key: String, update: Option[String] => (String, R))(using ec: ExecutionContext): Future[R] = Future {
       synchronized { // atomic, like the browser stores
         val (value, result) = update(values.now().get(key))
@@ -44,11 +50,13 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
         result
       }
     }
+
     def clearValue(key: String)(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
       val removed = values.now().keySet.intersect(Set(key))
       values.update(_ - key)
       Future.successful(SyncSuccess.removed(removed))
     }
+
     def clearAll()(implicit ec: ExecutionContext): Future[SyncSuccess[String]] = {
       val removed = values.now().keySet
       values.set(Map.empty)
@@ -79,10 +87,13 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
   test("destinations answer listings with the latest answer in full and the rest as metadata, new and asked events in full") {
     import it.evadid.workbook.history.events.*
     def answer(value: String, seconds: Long) = AnswerChangedEvent[textFormat.type](value, at.plusSeconds(seconds), UpdateImportance.MAJOR)
+
     val (old, latest, added) = (answer("old", 1), answer("latest", 2), answer("added later", 3))
     val stored = InteractionHistoryJson.fromHistory(textFormat, InteractionHistory(textFormat, InteractionEvents(Set(old, latest))))
     val records = HistoryInformation.Stored.byEventTime(Map(key -> stored))
+
     def ids(history: InteractionHistoryJson) = history.eventIds
+
     val listing = HistoryInformation.answer(HistoryRequest(Seq(HistoryQuery.AllKnown(Set(key, context.toSyncContext("absent")))), Map.empty), records, inFull = false)
     assertEquals(listing.historyOnlyLatest.view.mapValues(ids).toMap, Map(key -> Set(latest.eventId)))
     assertEquals(listing.metadataOnly, Map(key -> Seq(EventMetadata.of(old))))
@@ -103,8 +114,10 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     import it.evadid.workbook.history.events.*
     val destination = new Destination(Map.empty)
     val handler = destination.forHistory()
+
     def delta(value: String, offset: Long): InteractionHistoryJson = InteractionHistoryJson.fromHistory(textFormat,
       InteractionHistory.empty(textFormat).addEvent(AnswerChangedEvent[textFormat.type](value, at.plusNanos(offset), UpdateImportance.MAJOR)))
+
     val deltas = (1 to 8).map(index => delta(index.toString, index))
     Future.traverse(deltas)(json => handler.storeHistory(key, json)).flatMap { _ =>
       readAll(handler, key).map(restored => assertEquals(restored(key).toTyped.size, deltas.size))
@@ -121,10 +134,13 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
   test("local stores confirm the sent events they hold after merging, distinguishing new from known events") {
     import it.evadid.workbook.history.events.*
     val handler = new Destination(Map.empty).forHistory()
+
     def answer(value: String, importance: UpdateImportance, offset: Long): InteractionEvent[textFormat.type] =
       AnswerChangedEvent[textFormat.type](value, at.plusSeconds(offset), importance)
+
     def json(events: InteractionEvent[textFormat.type]*): InteractionHistoryJson =
       InteractionHistoryJson.fromHistory(textFormat, InteractionHistory(textFormat, InteractionEvents(events.toSet)))
+
     val first = answer("first", UpdateImportance.MAJOR, 1)
     val superseded = answer("draft", UpdateImportance.TEMPORARY, 2)
     val latest = answer("latest", UpdateImportance.MAJOR, 3)
@@ -166,13 +182,18 @@ class SyncDestinationHistoryHandlerSpec extends FunSuite {
     val handler = new SyncDestinationHistoryHandler {
       val syncLogger = SyncLogger(logger)
       val definition = SyncDestinationDefinition.defaultBrowserHistory
+
       def clearValue(context: SyncContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
+
       def clearValues(context: UsageContext)(implicit ec: ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
+
       def clearAllHistories(context: UsageContext)(using ExecutionContext) = Future.successful(SyncSuccess.emptyNow[SyncContext]())
+
       def storeHistories(histories: Map[SyncContext, InteractionHistoryJson], removed: Map[SyncContext, Set[it.evadid.workbook.history.events.EventId]])(using ExecutionContext) =
         SyncDestinationHistoryHandler.eachKey(histories.keys, syncLogger)(key =>
           if key == failing then throw IllegalStateException("quota exceeded")
           else Future.successful(SyncSuccess.immutable(histories(key).eventIds, Set.empty, histories(key).eventIds)))
+
       def readHistoryInformation(request: HistoryRequest[SyncContext], strategy: EventSyncStrategy)(using ExecutionContext) =
         Future.successful(HistoryInformation.empty)
     }

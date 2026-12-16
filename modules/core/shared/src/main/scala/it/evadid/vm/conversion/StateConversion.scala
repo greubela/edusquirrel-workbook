@@ -6,8 +6,10 @@ import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, ProgrammingConversionError, ProgrammingConversionKind}
 import it.evadid.vm.conversion.layer.*
-import it.evadid.workbook.interactions.programming.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
-  ProgrammingStateSnapStructured, PseudoProgrammingState}
+import it.evadid.workbook.interactions.programming.state.{
+  ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased,
+  ProgrammingStateSnapStructured, PseudoProgrammingState
+}
 
 /** The routes of whole states behind [[ProgrammingStateConverter]]: converter 2 of any state ([[reading]]) and a state
   * converted to a language, kept per state and language ([[converting]]): its reading, then the target language's
@@ -46,6 +48,7 @@ private[conversion] object StateConversion {
     */
   val reading: SyncPipeline[ProgrammingState, Read] = new SyncPipeline[ProgrammingState, Read] {
     override val steps: Vector[PipelineStepInfo] = (Pipelines.rawToBe.steps ++ Pipelines.snapDocumentToBe.steps) :+ libraryClassesInfo
+
     override def apply(state: ProgrammingState): PipelineResult[Read] = Pipeline.continue(state match {
       case value: ProgrammingStateTextBased =>
         Pipelines.rawToBe(value.raw).map(read => Read(read.program, Some(read), Some(value)))
@@ -67,6 +70,7 @@ private[conversion] object StateConversion {
     val info = write.steps.last
     new SyncPipeline[Read, ProgrammingState] {
       override val steps: Vector[PipelineStepInfo] = write.steps
+
       override def apply(read: Read): PipelineResult[ProgrammingState] =
         withoutForm(read, language).fold(write(read.program))(PipelineResult.Failed(info, _))
     }
@@ -80,6 +84,7 @@ private[conversion] object StateConversion {
     case AppLanguage.Python | AppLanguage.Java => new SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] {
       private val module = WritingSteps.module(language)
       override val steps: Vector[PipelineStepInfo] = module.steps
+
       override def apply(program: ProgrammingStateBeExpression): PipelineResult[ProgrammingState] =
         module(program).map(text => ProgrammingStateTextBased.single(language, text, program.availableDependencies))
     }
@@ -97,10 +102,11 @@ private[conversion] object StateConversion {
     */
   private def withoutForm(read: Read, target: ProgrammingLanguage): Option[PipelineDiagnostic] = {
     def firstLine(fragment: String) = fragment.trim.linesIterator.nextOption().getOrElse("").trim
+
     read.program.expression.subtree.collectFirst {
-      case value @ BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
+      case value@BeExpressionUnparsable(fragment, reason, Some(origin)) if origin != target =>
         (value, ProgrammingConversionKind.Unparsable, reason, s"$reason: ${firstLine(fragment)}")
-      case value @ BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
+      case value@BeExpressionUnsupported(fragment, Some(origin), reason, _) if origin != target =>
         (value, ProgrammingConversionKind.UnsupportedConstruct, reason,
           if reason.nonEmpty then s"$reason: ${firstLine(fragment)}" else s"${firstLine(fragment)} has no form in $target.")
     }.map { (value, kind, reason, message) =>
@@ -133,6 +139,7 @@ private[conversion] object StateConversion {
   val converting: SyncPipeline[(ProgrammingState, ProgrammingLanguage), ProgrammingState] =
     new SyncPipeline[(ProgrammingState, ProgrammingLanguage), ProgrammingState] {
       override val steps: Vector[PipelineStepInfo] = AppLanguage.programmingLanguages.toVector.flatMap(rewritten(_).steps).distinct
+
       override def apply(input: (ProgrammingState, ProgrammingLanguage)): PipelineResult[ProgrammingState] = {
         val (state, language) = input
         state match {

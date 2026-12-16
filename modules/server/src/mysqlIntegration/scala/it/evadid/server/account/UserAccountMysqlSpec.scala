@@ -36,6 +36,7 @@ class UserAccountMysqlSpec extends FunSuite {
   private val config = UserConfig.defaults(isLocalAccount = false)
   private val alice = User("Änne O'Connor 🐿", "alice", "Alice@Example.Invalid")
   private val bob = User("Bob", "bob", "bob@example.invalid")
+
   private def normalized(user: User): User = user.copy(mail = user.mail.toLowerCase)
 
   private lazy val tokens = SignedTokens(MysqlTestDatabase.serverConfig.tokenSecret)
@@ -225,8 +226,10 @@ class UserAccountMysqlSpec extends FunSuite {
   test("signed-token login is bound to the stored account and safely rejects missing accounts") {
     val token = register().token.get
     assert(register(bob).accountCreated)
+
     def signedLogin(mail: String): LoginResponse = await(accounts.handleLoginCommand(
       LoginRequest(mail, Right(token)), logger))
+
     assert(signedLogin(alice.mail).loginSucceeded)
     assertEquals(queries(_.isMailVerified(alice.id)), Some(false))
     assert(!signedLogin(bob.mail).loginSucceeded)
@@ -301,6 +304,7 @@ class UserAccountMysqlSpec extends FunSuite {
       Using.resource(statement.executeQuery(
         "SELECT `userIdInRequest`, `inputTokenForRequest`, `outputTokenForRequest` FROM `feedbackLlmLog` ORDER BY `id`")) { rows =>
         def count(column: Int): Option[Long] = Option(rows.getObject(column)).map(_ => rows.getLong(column))
+
         Iterator.continually(rows.next()).takeWhile(identity).map(_ => (Option(rows.getString(1)), count(2), count(3))).toList
       }
     }
@@ -358,6 +362,7 @@ class UserAccountMysqlSpec extends FunSuite {
 
   test("concurrent registrations of one mail address create exactly one account") {
     given ExecutionContext = ExecutionContext.global
+
     val attempts = (1 to 8).map(index => User(s"Racer $index", s"racer-$index", "race@example.invalid"))
     val results = await(Future.traverse(attempts)(user => Future(register(user))))
     assertEquals(results.count(_.accountCreated), 1)

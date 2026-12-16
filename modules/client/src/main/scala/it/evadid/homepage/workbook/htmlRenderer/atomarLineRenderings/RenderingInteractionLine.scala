@@ -9,11 +9,11 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.homepage.control.info.interaction.GradingReporter
 
 case class RenderingInteractionLine[F <: InteractionFormat](
-                                             fullInfo: FullInfo,
-                                             interactionElement: WorkbookInteractionElement[F],
-                                             content: DomElementCollection,
-                                             additionalCssStr: String
-                                           ) extends AtomarLineRendering {
+    fullInfo: FullInfo,
+    interactionElement: WorkbookInteractionElement[F],
+    content: DomElementCollection,
+    additionalCssStr: String
+) extends AtomarLineRendering {
 
   lazy val gradingReporter: GradingReporter = fullInfo.reporters.reportersFor(interactionElement).grading
   lazy val interactionInfoPanel: InteractionInfoPanel[F] = InteractionInfoPanel(fullInfo, interactionElement, gradingReporter)

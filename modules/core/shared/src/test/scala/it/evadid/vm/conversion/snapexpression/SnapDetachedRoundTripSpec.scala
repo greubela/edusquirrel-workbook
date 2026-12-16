@@ -8,10 +8,11 @@ import it.evadid.vm.conversion.snapcode.SnapTestReading
 import munit.FunSuite
 
 class SnapDetachedRoundTripSpec extends FunSuite {
-  private val source = """<project><scenes><scene><blocks/><variables/><stage><sprites><sprite><scripts>
-    |<script x="50" y="60"><block s="receiveGo"/><block s="forward"><l>10</l></block></script>
-    |<script x="50" y="240"><block s="forward"><l>99</l></block></script>
-    |</scripts></sprite></sprites></stage></scene></scenes></project>""".stripMargin
+  private val source =
+    """<project><scenes><scene><blocks/><variables/><stage><sprites><sprite><scripts>
+      |<script x="50" y="60"><block s="receiveGo"/><block s="forward"><l>10</l></block></script>
+      |<script x="50" y="240"><block s="forward"><l>99</l></block></script>
+      |</scripts></sprite></sprites></stage></scene></scenes></project>""".stripMargin
 
   test("detached scripts remain unexecuted through Python and Java") {
     val original = ProgrammingState.fromRaw(source, SnapLanguage, KnownDependencies.libraries).toBeExpression

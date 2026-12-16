@@ -6,7 +6,7 @@ import it.evadid.evacuation.eva1.model.evagraph.Router
 
 object FlowRoutingMap {
 
-  implicit class FlowRoutingMap(map: MultiHashMapList[Router, RoutingOption[Router]]){
+  implicit class FlowRoutingMap(map: MultiHashMapList[Router, RoutingOption[Router]]) {
 
     def getMap: MultiHashMapList[Router, RoutingOption[Router]] = map
 

@@ -19,19 +19,25 @@ case object SquareMiddleHashRenderer extends LineBasedRenderingFactory[SquareMid
   override protected def createRendering(fullInfo: FullInfo, e: SquareMiddleHashInteraction): AtomarLineRendering = {
     val state = fullInfo.interactions.boundVar(e, UpdateImportance.MAJOR)
     val disabledSignal = e.isDisabledState.toAirstreamVar.signal
+
     def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"blockchainWorkbook/$key"))
+
     def numberField(first: Boolean): Element = label(
       span(text <-- textFor(if first then "firstInput" else "secondInput")),
       input(typ := "text", maxLength := SquareMiddleHash.maxInputDigits,
         disabled <-- disabledSignal,
         controlled(value <-- state.signal.map(a => if first then a.first else a.second),
           onInput.mapToValue --> (value => state.update(a => if first then a.copy(first = value) else a.copy(second = value))))))
+
     val taskKey = e.task match {
       case ExploreSquareMiddleHash() => "exploreTask"
       case FindHashCollision() => "collisionTask"
       case _: FindHashPreimage => "preimageTask"
     }
-    val target = e.task match { case FindHashPreimage(value) => value; case _ => "" }
+    val target = e.task match {
+      case FindHashPreimage(value) => value;
+      case _ => ""
+    }
     val dom = fieldSet(cls := "square-middle-hash",
       legend(text <-- fullInfo.signals.textSignal(e.title)),
       p(text <-- textFor(taskKey).map(_.replace("{target}", target))),

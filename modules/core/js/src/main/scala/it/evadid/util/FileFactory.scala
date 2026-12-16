@@ -36,13 +36,14 @@ object FileFactory {
     def loadData(): Future[LoadedFile] = downloader.fetch(this) //.fetchFile(file).map(data => LoadedFile(this, data))(using ExecutionContext.global)
 
     override def getChildrenFile(childName: String, cCopyrightInfo: CopyrightInfo): Option[FileDescription] = None
+
     override def asUrlString: String = file.name
   }
 
 }
 
 class FileFactory(downloader: FetchFromRemote) {
-  
+
   def fromFile(file: File, copyrightInfo: CopyrightInfo = unknownCopyrightInfo): FileDescription = {
     UploadedResourceFileDescription(file, copyrightInfo, downloader)
   }

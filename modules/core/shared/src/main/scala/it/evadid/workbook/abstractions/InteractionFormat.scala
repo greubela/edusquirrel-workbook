@@ -45,20 +45,26 @@ sealed trait InteractionFormat {
   type ScaffoldingInfoType
 
   def codecs: InteractionFormat.Codecs[this.type]
+
   final def stateSerializer: Serializer[InteractionFormat.State[this.type]] = codecs.stateSerializer
+
   final def gradingInfoSerializer: Serializer[InteractionFormat.Grading[this.type]] = codecs.gradingInfoSerializer
+
   final def scaffoldingInfoSerializer: Serializer[InteractionFormat.Scaffolding[this.type]] = codecs.scaffoldingInfoSerializer
+
   final def historySerializer: Serializer[InteractionHistory[this.type]] = codecs.historySerializer
+
   /** The stable name histories are tagged with; independent of the object's name. */
   def name: String
+
   /** The annotations its histories may hold; annotators of its interactions generate only these. */
   def annotationFormats: Seq[AnnotationFormat[?, ?]]
 }
 
 object InteractionFormat {
-  type State[F <: InteractionFormat] = F match { case Typed[s, g, a] => s }
-  type Grading[F <: InteractionFormat] = F match { case Typed[s, g, a] => g }
-  type Scaffolding[F <: InteractionFormat] = F match { case Typed[s, g, a] => a }
+  type State[F <: InteractionFormat] = F match {case Typed[s, g, a] => s}
+  type Grading[F <: InteractionFormat] = F match {case Typed[s, g, a] => g}
+  type Scaffolding[F <: InteractionFormat] = F match {case Typed[s, g, a] => a}
 
   /** Only format definitions use three parameters; consumers carry the format singleton. An answer's fingerprint, the
     * reference its feedback uses ([[referenceOf]]), is the content key of the JSON its codec writes
@@ -81,7 +87,9 @@ object InteractionFormat {
     final type InteractionStateType = S
     final type GradingInfoType = G
     final type ScaffoldingInfoType = A
+
     private def reference(state: S): StateReference = ownReference(state).getOrElse(StateReference(ContentIdentity.key(writeJs(state))))
+
     final lazy val codecs: Codecs[this.type] =
       new Codecs[this.type](this, summon[ReadWriter[S]], summon[ReadWriter[G]], summon[ReadWriter[A]],
         EvaDataCache[S, StateReference](ConsoleLogger(s"$name fingerprints"), SyncCacheFunction(reference), capacity = Some(4096)),
@@ -106,19 +114,31 @@ object InteractionFormat {
     def fingerprint(state: State[F]): StateReference = fingerprints.tryLoadingSync(state)(using ExecutionContext.global).get
 
     private given stateRW: ReadWriter[State[F]] = givenState
+
     private given gradingRW: ReadWriter[Grading[F]] = givenGrading
+
     private given scaffoldingRW: ReadWriter[Scaffolding[F]] = givenScaffolding
+
     private given answerRW: ReadWriter[AnswerChangedEvent[F]] = macroRW
+
     private given restoredRW: ReadWriter[AnswerRestoredEvent[F]] = macroRW
+
     private given gradingStartedRW: ReadWriter[GradingStartedEvent[F]] = macroRW
+
     private given gradingCompletedRW: ReadWriter[GradingCompletedEvent[F]] = macroRW
+
     private given scaffoldingStartedRW: ReadWriter[ScaffoldingStartedEvent[F]] = macroRW
+
     private given scaffoldingCompletedRW: ReadWriter[ScaffoldingCompletedEvent[F]] = macroRW
+
     private given annotationRequestedRW: ReadWriter[AnnotationRequestedEvent[F]] = macroRW
+
     private given annotationGeneratedRW: ReadWriter[AnnotationGeneratedEvent[F]] = macroRW
+
     private val taggedEventRW: ReadWriter[InteractionEvent[F]] = ReadWriter.merge(
       answerRW, restoredRW, gradingStartedRW, gradingCompletedRW, scaffoldingStartedRW, scaffoldingCompletedRW,
       annotationRequestedRW, annotationGeneratedRW)
+
     // Never create a new identity while decoding a saved event with a missing ID; EventId validates the format. A
     // field read as null leaves the event incomplete, which fails here, before a set of events compares it
     // ([[InteractionEvents.missingField]]). An answer written by the version deployed for the GdP course keeps the
@@ -137,8 +157,10 @@ object InteractionFormat {
         InteractionFormat.requireSupported(format, event)
         event
       })
+
     private given eventsRW: ReadWriter[InteractionEvents[F]] = readwriter[ujson.Value].bimap[InteractionEvents[F]](
       events => ujson.Obj("values" -> writeJs(events.values)), json => InteractionEvents(JsonText.read[Set[InteractionEvent[F]]](json("values"))))
+
     /** A saved history holds only its events; the format is the envelope's. */
     given historyReadWriter: ReadWriter[InteractionHistory[F]] = readwriter[ujson.Value].bimap[InteractionHistory[F]](
       history => historyJson(history, _ => None),
@@ -177,39 +199,74 @@ object InteractionFormat {
     Seq(AnnotationFormat.ProgramTraceFormat)
 
   case object TextInteractionFormat extends Typed[String, Unit, Unit]("TextInteractionFormat")
+
   case object LabeledCheckboxInteractionFormat extends Typed[Boolean, Unit, Unit]("LabeledCheckboxInteractionFormat")
+
   case object MessagingInteractionFormat extends Typed[MessengerModelScaffolding, Unit, Unit]("MessagingInteractionFormat")
+
   case object TextInputWithLlmGradingAndScaffoldingFormat extends Typed[String, MessengerModel, MessengerModel]("TextInputWithLlmGradingAndScaffoldingFormat")
+
   case object ChoiceInteractionFormat extends Typed[ChoiceState, Unit, Unit]("ChoiceInteractionFormat")
+
   case object ProgrammingExerciseWithLlmScaffoldingAndGrading extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseWithLlmScaffoldingAndGrading", programAnnotations, ownReference = ProgrammingState.reference)
+
   case object SqlCommandExerciseFormat extends Typed[String, Unit, Unit]("SqlCommandExerciseFormat")
+
   case object QrCodeInteractionFormat extends Typed[QrCode, Unit, Unit]("QrCodeInteractionFormat")
+
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
+
   /** An uploaded TurtleStitch project: a Snap state read by the convert pipeline. */
   case object TurtleProjectFormat extends Typed[ProgrammingState, Unit, Unit]("TurtleProjectFormat", ownReference = ProgrammingState.reference)
+
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
+
   case object CodeTaskToggleInteractionFormat extends Typed[CodeTaskToggleState, Unit, Unit]("CodeTaskToggleInteractionFormat")
+
   case object SketchDownloadInteractionFormat extends Typed[String, Unit, Unit]("SketchDownloadInteractionFormat")
+
   case object MailboxFormat extends Typed[MailboxState, MailboxGradingInfo, Unit]("MailboxFormat")
+
   case object AnswerTableInteractionFormat extends Typed[TableAnswer, Unit, Unit]("AnswerTableInteractionFormat")
-  case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") { val maxTextLength = 256 }
+
+  case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") {
+    val maxTextLength = 256
+  }
+
   case object BlockchainInteractionFormat extends Typed[TeachingChain, Unit, Unit]("BlockchainInteractionFormat")
+
   case object Sha256InteractionFormat extends Typed[Sha256Answer, Unit, Unit]("Sha256InteractionFormat")
+
   case object SquareMiddleHashInteractionFormat extends Typed[SquareMiddleHashAnswer, Unit, Unit]("SquareMiddleHashInteractionFormat")
+
   case object ReorderCodeInteractionFormat extends Typed[ReorderInteractionState[String], Unit, Unit]("ReorderCodeInteractionFormat")
+
   case object ReorderMapIdInteractionFormat extends Typed[ReorderInteractionState[LanguageMapContentId], Unit, Unit]("ReorderMapIdInteractionFormat")
+
   case object MatchingInteractionFormat extends Typed[MatchingInteractionState, Int, Unit]("MatchingInteractionFormat")
+
   case object LikertScaleInteractionFormat extends Typed[MatchingInteractionState, Unit, Unit]("LikertScaleInteractionFormat")
+
   case object SortingInteractionFormat extends Typed[SortingInteractionState, Unit, Unit]("SortingInteractionFormat")
+
   case object SortingReasonInteractionFormat extends Typed[SortingReasonInteractionState, Unit, Unit]("SortingReasonInteractionFormat")
+
   case object SlideshowFormat extends Typed[SlideshowState, Unit, Unit]("SlideshowFormat")
+
   case object EvacuationConstructFloorInteractionFormat extends Typed[EvacuationFloorPlan, Unit, Unit]("EvacuationConstructFloorInteractionFormat")
+
   case object ThresholdNeuronInteractionFormat extends Typed[NeuronParameters, Unit, Unit]("ThresholdNeuronInteractionFormat")
+
   case object CompressionExperimentInteractionFormat extends Typed[CompressionExperiment, Unit, Unit]("CompressionExperimentInteractionFormat")
+
   case object TurtleRecreateShapeInteractionFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("TurtleRecreateShapeInteractionFormat", programAnnotations, ownReference = ProgrammingState.reference)
+
   case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("ProgrammingExerciseFormat", programAnnotations, ownReference = ProgrammingState.reference)
+
   case object SortListExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, Unit]("SortListExerciseFormat", programAnnotations, ownReference = ProgrammingState.reference)
+
   case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
+
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
 

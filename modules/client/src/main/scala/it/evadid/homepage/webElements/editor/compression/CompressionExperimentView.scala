@@ -10,6 +10,7 @@ import it.evadid.workbook.interactions.compression.*
 
 object CompressionExperimentView {
   def localized(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(s"compressionWorkbook/$key"))
+
   def format(fullInfo: FullInfo, key: String, fields: (String, String)*): Signal[String] = localized(fullInfo, key).map(LabelSelection.fill(_, fields))
 
   private val summaryKeys = Seq("photoSummary", "videoSummary", "rleSummary", "dictionarySummary", "bitsSummary", "imageSummary",
@@ -19,7 +20,7 @@ object CompressionExperimentView {
 
   private def summaryMessage(value: CompressionExperiment): Option[(String, Seq[(String, String)])] = {
     val (key, fields) = value match {
-      case v: PhotoBudget => ("photoSummary",Map("count" -> v.count.toString,"size" -> v.photoMB.toString,"capacity" -> v.capacityMB.toString))
+      case v: PhotoBudget => ("photoSummary", Map("count" -> v.count.toString, "size" -> v.photoMB.toString, "capacity" -> v.capacityMB.toString))
       case v: VideoBudget => ("videoSummary", Map("size" -> f"${v.megabytes}%.2f", "capacity" -> v.capacityMB.toString))
       case v: RunLengthText => ("rleSummary", Map("original" -> CompressionAlgorithms.utf8Bytes(v.text).toString,
         "encoded" -> CompressionAlgorithms.runBytes(CompressionAlgorithms.runs(v.text)).toString))
@@ -31,8 +32,8 @@ object CompressionExperimentView {
         "payload" -> v.payloadBytes.toString, "size" -> v.archiveBytes.toString))
       case v: StorageStudy => ("storageSummary", Map("size" -> v.current.megabytes.toString, "capacity" -> v.capacityMB.toString,
         "missing" -> math.max(0L, v.current.megabytes - v.capacityMB).toString))
-      case v: FileSimulation => ("simulationSummary", Map("size" -> f"${v.bytes.toDouble / (1024*1024)}%.2f", "capacity" -> "16384", "missing" -> f"${math.max(0L,v.bytes-CompressionSimulation.capacity).toDouble / (1024*1024)}%.2f"))
-      case _ => ("", Map.empty[String,String])
+      case v: FileSimulation => ("simulationSummary", Map("size" -> f"${v.bytes.toDouble / (1024 * 1024)}%.2f", "capacity" -> "16384", "missing" -> f"${math.max(0L, v.bytes - CompressionSimulation.capacity).toDouble / (1024 * 1024)}%.2f"))
+      case _ => ("", Map.empty[String, String])
     }
     Option.when(key.nonEmpty)(key -> fields.toSeq)
   }

@@ -49,14 +49,14 @@ case class RGBColor(red: Int, green: Int, blue: Int, alpha: Int = 255) extends A
 }
 
 object RGBColor {
-  
+
   def fromPureSixDigitHex(sixDigitHex: String): RGBColor = {
     val r = Integer.parseInt(sixDigitHex.substring(0, 2), 16)
     val g = Integer.parseInt(sixDigitHex.substring(2, 4), 16)
     val b = Integer.parseInt(sixDigitHex.substring(4, 6), 16)
     RGBColor(r, g, b)
   }
-  
+
   val red: RGBColor = new RGBColor(255, 0, 0)
   val green: RGBColor = new RGBColor(0, 128, 0)
   val blue: RGBColor = new RGBColor(0, 0, 255)

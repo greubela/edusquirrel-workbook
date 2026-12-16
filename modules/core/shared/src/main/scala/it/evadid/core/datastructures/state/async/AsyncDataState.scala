@@ -21,7 +21,7 @@ sealed trait AsyncDataState[F, S] {
 
   def mapIfError[F2](func: F => F2): AsyncDataState[F2, S] = this.asInstanceOf[AsyncDataState[F2, S]]
 
- // def mapTry[S2](func: S => Try[S2]): AsyncDataState[F, S2] = this.asInstanceOf[AsyncDataState[F, S2]]
+  // def mapTry[S2](func: S => Try[S2]): AsyncDataState[F, S2] = this.asInstanceOf[AsyncDataState[F, S2]]
 
 }
 

@@ -21,6 +21,7 @@ import scala.util.control.NonFatal
 /** Authentication, session restoration and user transitions; navigation has its own control. */
 final class UserSessionControl(val fullInfo: FullInfo) {
   private given ExecutionContext = ExecutionContext.global
+
   private val logger = fullInfo.loggerSystemInfo.contentControlLogger
   private val storage = new UserSessionStorage(logger, fullInfo.loggerSystemInfo.syncControlLogger)
 
@@ -52,7 +53,7 @@ final class UserSessionControl(val fullInfo: FullInfo) {
   private def saveInAccount(info: AllUserInfo): Unit =
     info.credentials.signedBackendToken.filter(_ => info.config.isOnlineAccount).foreach { token =>
       UserCommands.updateAccountCommand.sendCommandTo(fullInfo.defaults.backendExecutorWithCredentials(Some(token)),
-        UpdateAccountRequest(info.copy(credentials = UserCredentials()))).failed
+          UpdateAccountRequest(info.copy(credentials = UserCredentials()))).failed
         .foreach(error => logger.logExceptionWarn("Could not save the user's settings in their account", error))
     }
 
@@ -118,6 +119,7 @@ final class UserSessionControl(val fullInfo: FullInfo) {
     */
   def continueWithSession(session: SessionData): Future[Unit] = {
     def sameUser = fullInfo.current.userInfo.exists(_.user.id == session.userInfo.id)
+
     val login: Future[Unit] = if sameUser then Future.unit else
       tryLoginOrLocalRegistration(Some(session.userInfo), session.userConfig).recover { case NonFatal(error) =>
         logger.logExceptionWarn("Could not sign in as the session's user; restoring the answers without an account", error)

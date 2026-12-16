@@ -15,16 +15,16 @@ import upickle.default.*
 import upickle.implicits.key
 
 
-
 case class BeDefineFunction(
-                             inputs: List[BeDefineVariable],
-                             outputs: Option[BeDefineVariable],
-                             body: BeSequence,
-                             functionTypeInfo: BeFunctionTypeInfo,
-                             intrinsic: Option[BeIntrinsic] = None,
-                             /** Meaningful for methods and constructors; other functions are public. */
-                             visibility: BeVisibility = BeVisibility.Public
-                           ) extends BeDefineStructure derives upickle.default.ReadWriter{
+    inputs: List[BeDefineVariable],
+    outputs: Option[BeDefineVariable],
+    body: BeSequence,
+    functionTypeInfo: BeFunctionTypeInfo,
+    intrinsic: Option[BeIntrinsic] = None,
+
+    /** Meaningful for methods and constructors; other functions are public. */
+    visibility: BeVisibility = BeVisibility.Public
+) extends BeDefineStructure derives upickle.default.ReadWriter {
 
   /*
   toSnapPattern
@@ -90,6 +90,7 @@ case class BeDefineFunction(
 object BeDefineFunction {
 
   import BeExpression.given
+
   case class BeFunctionTypeInfo(isMethodInClass: Option[BeDefineClass], isNamed: Option[BeEntityName], funcType: BeFunctionType) derives ReadWriter {
 
     def displayName: BeEntityName = isNamed.getOrElse(BeEntityName.fromUniversalNameInParts("λ"))

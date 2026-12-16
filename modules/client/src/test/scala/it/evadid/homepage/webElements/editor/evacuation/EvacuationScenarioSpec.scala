@@ -24,17 +24,25 @@ class EvacuationScenarioSpec extends FunSuite {
     val mode = ScenarioEditorMode(() => first, updated => first = adapter.decode(adapter.encode(updated)),
       () => adapter.sprites, () => ())
     val pos = first.floorMatrix.dim.positions.head
+
     def click(): Unit = mode.mainAreaTileMapController.onMouseClickingOnTile(pos)
-    mode.selectSprite(adapter.person); click()
+
+    mode.selectSprite(adapter.person);
+    click()
     assertEquals(adapter.encode(first).people, Set(0))
-    click(); assertEquals(first.persons.size, 0)
-    click(); mode.selectSprite(adapter.wall); click()
+    click();
+    assertEquals(first.persons.size, 0)
+    click();
+    mode.selectSprite(adapter.wall);
+    click()
     assertEquals(first.persons.size, 0)
     assertEquals(adapter.encode(first).tiles.head, EvacuationTile.Wall)
-    mode.selectSprite(adapter.exit); click()
+    mode.selectSprite(adapter.exit);
+    click()
     assertEquals(adapter.encode(first).exitCount, 1)
     assertEquals(adapter.encode(other), EvacuationFloorPlan.empty(2, 2))
-    mode.onLeavingMode(); click()
+    mode.onLeavingMode();
+    click()
     assertEquals(adapter.encode(first).exitCount, 1)
   }
   test("locked injected mode refuses painting and resizing, and the dimension limit is enforced") {

@@ -8,6 +8,7 @@ import scala.scalajs.js
   * arrives. [[filter]] drops the reader's changes within them; programmatic changes (a new document) apply.
   */
 private[evadid] final class CodeMirrorLockedRanges {
+
   import CodeMirrorApi.*
 
   val effect: EffectType[js.Array[js.Object]] = Libraries.StateEffect.define[js.Array[js.Object]]()
@@ -20,15 +21,15 @@ private[evadid] final class CodeMirrorLockedRanges {
         if !transaction.docChanged then current
         else current.map((from, to) => (mapped(transaction.changes, from, 1), mapped(transaction.changes, to, -1))).filter(_ < _)
       )(set => read(transaction.state, set.value.asInstanceOf[js.Array[js.Object]]))
-    ): js.Function2[Vector[(Int, Int)], Transaction, Vector[(Int, Int)]]
+      ): js.Function2[Vector[(Int, Int)], Transaction, Vector[(Int, Int)]]
   ))
 
   private val decorations: Field[DecorationSet] = Libraries.StateField.define[DecorationSet](js.Dynamic.literal(
     create = ((_: State) => Libraries.Decoration.none): js.Function1[State, DecorationSet],
     update = ((_: DecorationSet, transaction: Transaction) => Libraries.Decoration.set(js.Array(
       transaction.state.field(ranges).map((from, to) =>
-        Libraries.Decoration.mark(js.Dynamic.literal(`class` = "cm-edusquirrel-locked")).range(from, to))*), true)
-    ): js.Function2[DecorationSet, Transaction, DecorationSet],
+        Libraries.Decoration.mark(js.Dynamic.literal(`class` = "cm-edusquirrel-locked")).range(from, to)) *), true)
+      ): js.Function2[DecorationSet, Transaction, DecorationSet],
     provide = ((value: Field[DecorationSet]) => Libraries.EditorView.decorations.from(value)): js.Function1[Field[DecorationSet], Extension]
   ))
 
@@ -40,7 +41,7 @@ private[evadid] final class CodeMirrorLockedRanges {
     Libraries.EditorState.changeFilter.of(((transaction: Transaction) => {
       val locked = transaction.startState.field(ranges)
       if programmatic() || locked.isEmpty then true: js.Any
-      else js.Array(locked.flatMap((from, to) => Seq(from, to))*): js.Any
+      else js.Array(locked.flatMap((from, to) => Seq(from, to)) *): js.Any
     }): js.Function1[Transaction, js.Any])
 
   private def mapped(changes: Changes, position: Int, association: Int): Int =

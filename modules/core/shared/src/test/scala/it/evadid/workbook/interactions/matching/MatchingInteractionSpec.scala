@@ -12,6 +12,7 @@ class MatchingInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private def key(s: String) = LanguageMapContentId(s"test/$s")
+
   private def id(s: String) = WorkbookContent(key(s))
 
   // Three statements, four categories; category 3 is a distractor and category 0 is used twice.

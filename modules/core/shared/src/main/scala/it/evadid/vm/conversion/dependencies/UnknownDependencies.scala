@@ -27,8 +27,8 @@ object UnknownDependencies {
       .flatten.map(_.universalInterpretation()).toSet
     nodes.collect {
       case call: BeFunctionCall if call.funcDef.intrinsic.isEmpty &&
-          call.funcDef.functionTypeInfo.funcType == BeDefineFunction.Function &&
-          call.funcDef.functionTypeInfo.isNamed.exists(name => !defined(name.universalInterpretation())) =>
+        call.funcDef.functionTypeInfo.funcType == BeDefineFunction.Function &&
+        call.funcDef.functionTypeInfo.isNamed.exists(name => !defined(name.universalInterpretation())) =>
         UnknownCall(call.funcDef.functionTypeInfo.displayName.spelling().split('.').toSeq, call.arguments.size)
     }.distinct
   }
@@ -61,6 +61,7 @@ object UnknownDependencies {
       val (free, qualified) = calls.partition(_.path.size == 1)
       // Each owner path (`System`, `System.out2`) becomes a class; its attributes lead to the next owner or hold a value.
       val owners = (qualified.map(_.path) ++ attributes.map(_.path)).flatMap(path => (1 until path.size).map(path.take)).distinct
+
       def owner(path: Seq[String]): BeDefineClass = {
         val signature = BeDefineClass(className(path), Nil, Nil)
         val nested = owners.filter(other => other.size == path.size + 1 && other.startsWith(path))
@@ -73,6 +74,7 @@ object UnknownDependencies {
             if path.size == 1 then BeDefineFunction.StaticMethod else BeDefineFunction.Method)))
         signature.copy(attributes = members.toList, methods = methods.toList)
       }
+
       BeUnknownDependency(owners.filter(_.size == 1).map(owner).toList, owners.filter(_.size > 1).map(owner).toList,
         free.map(call => function(call, BeDefineFunction.functionInfo(BeEntityName.fromCodeString(call.path.head)))).toList)
     }
@@ -99,6 +101,7 @@ object UnknownDependencies {
       (s"class ${definition.name.spelling()} {" +: (retained ++ attributes ++ distinctNames(definition.methods).map(javaMethod(_, static))) :+ "}")
         .mkString("\n")
     }
+
     (dependency.rootClasses.map(classSource(_, static = true)) ++ dependency.memberClasses.map(classSource(_, static = false))).mkString("\n\n")
   }
 
@@ -118,6 +121,7 @@ object UnknownDependencies {
     def function(definition: BeDefineFunction, indent: String, static: Boolean) =
       (if static && indent.nonEmpty then s"$indent@staticmethod\n" else "") +
         s"${indent}def ${definition.functionTypeInfo.displayName.spelling()}(${if static then "" else "self, "}*arguments):\n$indent    return None"
+
     def classSource(definition: BeDefineClass, static: Boolean) = {
       val attributes = definition.attributes.map { attribute =>
         val typeName = attribute.variableType match {

@@ -14,13 +14,13 @@ import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.{BeChildInfo, BeInfo, BeUseValueReference}
 
 /**
- * Static rules executed on the VM model (BeExpression).
- *
- * Goals:
- *  - validate program structure (empty vs. non-empty, nesting depth).
- *  - analyze variable definitions versus usage.
- *  - detect simple control-flow issues (unreachable code after return).
- */
+  * Static rules executed on the VM model (BeExpression).
+  *
+  * Goals:
+  *  - validate program structure (empty vs. non-empty, nesting depth).
+  *  - analyze variable definitions versus usage.
+  *  - detect simple control-flow issues (unreachable code after return).
+  */
 object VmStaticRules {
 
   private def t(lang: HumanLanguage)(de: String, en: String): String =
@@ -68,7 +68,7 @@ object VmStaticRules {
         )
       }
   }
-  
+
   private def directChildrenWithPos(expr: BeExpression): Seq[(BeChildInfo, BeExpression)] =
     expr.structureInfo
       .getChildren(withExtensions = false, GlobalScope())
@@ -123,23 +123,23 @@ object VmStaticRules {
   }
 
   /**
-   * Computes an approximation of the maximum nesting depth of the student's logic.
-   *
-   * The VM expression tree contains many structural wrapper nodes and (especially for parsed Python)
-   * many nested [[BeSequence]] blocks. Counting raw tree depth or sequence depth produces noisy
-   * false positives.
-   *
-   * Instead we count only true control structures ([[BeIfElse]], [[BeWhile]], [[BeRepeatNr]], [[BeForEach]]), which
-   * better matches the intuition of “nested blocks”.
-   */
+    * Computes an approximation of the maximum nesting depth of the student's logic.
+    *
+    * The VM expression tree contains many structural wrapper nodes and (especially for parsed Python)
+    * many nested [[BeSequence]] blocks. Counting raw tree depth or sequence depth produces noisy
+    * false positives.
+    *
+    * Instead we count only true control structures ([[BeIfElse]], [[BeWhile]], [[BeRepeatNr]], [[BeForEach]]), which
+    * better matches the intuition of “nested blocks”.
+    */
   private def computeMaxNesting(root: BeExpression): Int = {
     def loop(expr: BeExpression, controlDepth: Int, inCondition: Boolean): Int = {
       val depth1 = expr match
-        case _: BeIfElse if !inCondition   => controlDepth + 1
-        case _: BeWhile if !inCondition    => controlDepth + 1
+        case _: BeIfElse if !inCondition => controlDepth + 1
+        case _: BeWhile if !inCondition => controlDepth + 1
         case _: BeRepeatNr if !inCondition => controlDepth + 1
-        case _: BeForEach if !inCondition  => controlDepth + 1
-        case _                             => controlDepth
+        case _: BeForEach if !inCondition => controlDepth + 1
+        case _ => controlDepth
 
       val children = directChildrenWithPos(expr)
       if children.isEmpty then depth1
@@ -239,7 +239,7 @@ object VmStaticRules {
 
     val unreachablePerSeq: Seq[Int] = sequences.map { seq =>
       val body = seq.body
-      val idx  = body.indexWhere(_.isInstanceOf[BeReturn])
+      val idx = body.indexWhere(_.isInstanceOf[BeReturn])
       if idx >= 0 && idx < body.size - 1 then body.size - idx - 1
       else 0
     }

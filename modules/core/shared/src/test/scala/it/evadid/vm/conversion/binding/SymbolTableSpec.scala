@@ -11,11 +11,16 @@ import munit.FunSuite
 
 class SymbolTableSpec extends FunSuite {
   private def name(text: String) = BeEntityName.fromUniversalNameInParts(text)
+
   private def variable(text: String, dataType: BeDataType = BeDataType.Numeric) = BeDefineVariable(name(text), dataType)
+
   private def function(text: String, inputs: Int = 0) =
     BeDefineFunction((0 until inputs).map(i => variable(s"p$i")).toList, None, BeSequence.optionalBody(Nil), BeDefineFunction.functionInfo(name(text)))
+
   private def clazz(text: String) = BeDefineClass(name(text), Nil, Nil)
+
   private def context(known: Seq[KnownStructure] = Nil) = ParseContext.initial(CurrentlyKnownStructures.fromKnown(known), KnownDependencies.libraries)
+
   private def literal(text: String) = BeUseValue(BeDataValueLiteral(text), None)
 
   test("known structures accumulate by kind and operators are grouped by symbol and arity") {

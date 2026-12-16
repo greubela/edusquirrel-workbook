@@ -12,9 +12,12 @@ class LabelSelectionSpec extends FunSuite {
     val mode = Var("full")
     selection.signal.changes.foreach(_ => mode.set("function"))(using owner)
     val language = Var("en")
+
     def label(key: String): Signal[String] = language.signal.map(code => s"$key-$code")
+
     /** Changes in the selection's transaction and again in the follow-up one. */
     val view: Signal[(String, Int)] = mode.signal.combineWith(selection.signal)
+
     def key(current: (String, Int)): String = if current._1 == "full" then "source" else "function"
   }
 

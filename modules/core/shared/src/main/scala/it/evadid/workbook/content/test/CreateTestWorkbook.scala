@@ -49,7 +49,9 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   /** A drawing shown on its own, then a sorting exercise whose items are a program, drawings and text. */
   lazy val section10: WorkbookSection = {
     def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
+
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
+
     val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
     section("sorting-content-demo", "testWorkbook/sortingContentSection", List(
       ContentDisplay("sorting-content-example", WorkbookContent.DrawingContent(WorkbookContent(key("sortingExampleDrawing")), polygon(6))),

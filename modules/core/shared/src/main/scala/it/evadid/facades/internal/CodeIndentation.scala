@@ -38,6 +38,7 @@ private[evadid] object CodeIndentation {
           }): (Int, String, Option[Char], Boolean)
         mask(index + consumed, nextQuote, nextComment, output :: masked)
       }
+
     mask(0, None, comment = false, Nil)
   }
 
@@ -70,7 +71,7 @@ private[evadid] object CodeIndentation {
     Option.when(before.substring(lineStart).isBlank) {
       val masked = code(before, python = false)
       val opening = (lineStart - 1 to 0 by -1).foldLeft((0, Option.empty[Int])) {
-        case ((depth, found @ Some(_)), _) => (depth, found)
+        case ((depth, found@Some(_)), _) => (depth, found)
         case ((depth, None), index) => masked(index) match {
           case '}' => (depth + 1, None)
           case '{' if depth == 0 => (depth, Some(index))

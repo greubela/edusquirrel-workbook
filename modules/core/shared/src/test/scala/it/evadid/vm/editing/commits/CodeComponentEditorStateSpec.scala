@@ -12,13 +12,19 @@ import munit.FunSuite
 class CodeComponentEditorStateSpec extends FunSuite {
   private val java = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
   private val python = ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source)
+
   private def module(id: ModuleId, format: ModuleFormat, text: String) = TextBasedProgramModule(id, format, text)
+
   private def path(name: String): ModuleId = ModuleIdPathBased(name)
+
   private val main = module(path("Main.java"), java,
     "class Main {\n    public static void main(String[] args) {\n        System.out.println(Helper.twice(2));\n    }\n}\n")
+
   private def helper(name: String, id: ModuleId = path("Helper.java"), visibility: String = "") =
     module(id, java, s"${visibility}class $name {\n    static int twice(int x) { return 2 * x; }\n}\n")
+
   private def program(modules: TextBasedProgramModule*) = ProgrammingStateTextBased(modules.toVector, Set.empty)
+
   private def names(state: CodeComponentEditorState) = state.fullProgram.modules.map(_.id.name)
 
   /** `state` focused on `id` with its class `from` renamed to `to` as typed, committed by force. */
@@ -95,7 +101,9 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val changed = program(main.copy(text = main.text.replace("twice(2)", "twice(5)")), module(path("Helper.java"), java,
       "class Helper {\n    static int twice(int x) { return x + x; }\n\n    static int half(int x) { return x / 2; }\n}\n"))
     val state = CodeComponentEditorState.of(changed)
+
     def function(owner: String, name: String) = state.diagram.classes.find(_.name == owner).flatMap(_.functions.find(_.name == name)).get.key
+
     assertEquals(state.differingFrom(template), Set(function("Main", "main"), function("Helper", "twice")))
     val reset = state.withTemplateFunction(template, function("Helper", "twice"))
     assertEquals(reset.fullProgram.moduleTexts, Vector(changed.modules(0).text,
@@ -125,7 +133,9 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val script = module(path("main.py"), python, "from Box import Box\n\nprint(Box().side)\n")
     val tools = module(path("lib/tools.py"), python, "def double(x):\n    return 2 * x\n")
     val state = CodeComponentEditorState.of(program(box, script, tools))
+
     def key(name: String) = UmlEntityKey(name, None)
+
     assertEquals(state.diagram.classes.map(found => found.name -> found.module).toSet,
       Set[(String, Option[it.evadid.vm.conversion.project.ModuleId])]("__main__" -> Some(path("main.py")), "tools" -> Some(path("lib/tools.py")), "Box" -> Some(path("Box.py"))))
     assertEquals(state.diagram.moduleOf(key("tools")), Some(path("lib/tools.py")))

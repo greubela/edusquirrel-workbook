@@ -20,7 +20,9 @@ class PrimmPythonWorkbookSpec extends FunSuite {
 
   private def languageMap(name: String): ujson.Obj =
     ujson.read(TestFiles.read(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-$name.json")).obj
+
   private lazy val universalMap = languageMap("universal")
+
   private def keys(map: ujson.Obj): Set[String] = map.value.keySet.map(_.toLowerCase).toSet
 
   test("every language-map entry the workbook names exists in German or for all languages") {

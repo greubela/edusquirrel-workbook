@@ -54,7 +54,7 @@ object WorkbookElementFactory {
   trait SimpleWorkbookElementFactory[T <: WorkbookElement] extends NoRefsElementFactory[T] {
     protected def constructorFieldOrder: Seq[String]
 
-    override lazy val elementMapAndOrderForConstructorLike: Map[Int, Seq[VariableDisplayConfig]] = constructorLayout(constructorFieldOrder*)
+    override lazy val elementMapAndOrderForConstructorLike: Map[Int, Seq[VariableDisplayConfig]] = constructorLayout(constructorFieldOrder *)
 
     override def toSerializableElement(element: T): WorkbookElementSerializable = finishSerialization(toFactoryBase(element), element)
 
@@ -205,12 +205,12 @@ object WorkbookElementFactory {
 
   @tailrec
   private def parseAll(
-                        elementsInOrder: Seq[WorkbookElementSerializable],
-                        open: Seq[WorkbookElementSerializable],
-                        alreadyParsed: Map[String, WorkbookElement],
-                        knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]],
-                        expandedRegistryIds: Set[String]
-                      ): (Seq[WorkbookElement], Map[String, WorkbookElement]) = {
+      elementsInOrder: Seq[WorkbookElementSerializable],
+      open: Seq[WorkbookElementSerializable],
+      alreadyParsed: Map[String, WorkbookElement],
+      knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]],
+      expandedRegistryIds: Set[String]
+  ): (Seq[WorkbookElement], Map[String, WorkbookElement]) = {
     if (open.isEmpty) {
       val notYetParsed = elementsInOrder.filter(el => !alreadyParsed.contains(el.elementId))
       if (notYetParsed.nonEmpty) throw SerializedException(s"Open is empty but ${notYetParsed} elements were not parsed yet (${notYetParsed.map(_.elementId)}")
@@ -231,7 +231,7 @@ object WorkbookElementFactory {
 
   /** Provides an element's nested serializations the first time its ID is seen, then parses it if all its references are resolved. */
   private def parseStep(knownFactories: Map[String, WorkbookElementFactory[? <: WorkbookElement]], alreadyParsed: Map[String, WorkbookElement])
-      (pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
+    (pass: ParsePass, element: WorkbookElementSerializable): ParsePass = {
     val factory = knownFactories.getOrElse(element.elementType,
       throw SerializedException(s"No factory known for WorkbookElement with type ${element.elementType}"))
     val expanded =

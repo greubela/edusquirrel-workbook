@@ -4,17 +4,17 @@ import scala.scalajs.js
 import scala.util.control.NonFatal
 
 /**
- * Multiclass linear model: logits = W x + b, probs = softmax(logits)
- *
- * Intended to be trained offline and shipped as JSON.
- */
+  * Multiclass linear model: logits = W x + b, probs = softmax(logits)
+  *
+  * Intended to be trained offline and shipped as JSON.
+  */
 final case class SoftmaxModel(
-  labels: Vector[String],
-  featureIndex: Map[String, Int],
-  weights: Array[Array[Double]],
-  bias: Array[Double],
-  mean: Option[Array[Double]] = None,
-  std: Option[Array[Double]] = None
+    labels: Vector[String],
+    featureIndex: Map[String, Int],
+    weights: Array[Array[Double]],
+    bias: Array[Double],
+    mean: Option[Array[Double]] = None,
+    std: Option[Array[Double]] = None
 ) {
 
   def numClasses: Int = labels.length
@@ -90,9 +90,9 @@ final case class SoftmaxModel(
   }
 
   def topContributors(
-    features: Map[String, Double],
-    classLabel: String,
-    k: Int = 5
+      features: Map[String, Double],
+      classLabel: String,
+      k: Int = 5
   ): Seq[(String, Double)] = {
     val classIdx = labels.indexOf(classLabel)
     if classIdx < 0 || classIdx >= weights.length then return Nil
@@ -135,13 +135,13 @@ object SoftmaxModel {
       js.typeOf(a) match
         case "number" => a.asInstanceOf[Double]
         case "string" => a.asInstanceOf[String].toDouble
-        case _         => a.toString.toDouble
+        case _ => a.toString.toDouble
 
     def anyToInt(a: js.Any): Int =
       js.typeOf(a) match
         case "number" => a.asInstanceOf[Double].toInt
         case "string" => a.asInstanceOf[String].toInt
-        case _         => a.toString.toInt
+        case _ => a.toString.toInt
 
     def dynArrToStringVec(d: js.Dynamic): Vector[String] =
       d.asInstanceOf[js.Array[js.Any]].map(_.toString).toVector

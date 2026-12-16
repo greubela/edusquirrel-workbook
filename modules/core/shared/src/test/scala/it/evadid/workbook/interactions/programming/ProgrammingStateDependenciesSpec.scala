@@ -11,6 +11,7 @@ import munit.FunSuite
   * reports the libraries a program calls; it never adds them.
   */
 class ProgrammingStateDependenciesSpec extends FunSuite {
+
   import KnownDependencies.{system, turtle, fetchText}
 
   private def state(text: String, language: AppLanguage.ProgrammingLanguage) =

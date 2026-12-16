@@ -18,6 +18,7 @@ final class FeedbackPresentationSpec extends FunSuite:
   private def python(source: String): BeProgram = BeProgram(ProgrammingStateConverter.toBeExpression(
     ProgrammingStateTextBased.single(AppLanguage.Python, source,
       Set.empty)).orThrow.expression)
+
   private val maximumSource =
     """def maximum(xs):
       |    m = xs[0]

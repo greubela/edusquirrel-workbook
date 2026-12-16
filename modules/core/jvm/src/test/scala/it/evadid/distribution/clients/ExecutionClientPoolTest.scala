@@ -14,6 +14,7 @@ class ExecutionClientPoolTest extends FunSuite {
   private def client(accepts: ExecutionCommand => Boolean)(run: => Future[Result]): ExecutionClient =
     new LocalExecutionClient[ujson.Value, Result] {
       override def canExecuteCommand(executionCommand: ExecutionCommand): Boolean = accepts(executionCommand)
+
       override protected def rawExecution(logger: Logger, input: ujson.Value, progress: ExecutionProgress): Future[Result] = run
     }
 

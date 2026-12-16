@@ -20,8 +20,7 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
   private val clsStringContainer = if (isMainContainer) s"container-exercise style-vbox container-level-$normalizedLevel" else s"container-sub container-level-$normalizedLevel"
   private val clsStringTitle = s"workbook-element container-title-level-$normalizedLevel"
 
-  
-  
+
   private def renderAllChildren(fullInfo: FullInfo, container: ExerciseContainer): Seq[Element] = try {
     val title = AtomarLineRendering.exerciseContainerTitleLine(fullInfo, container.containerTitle).render
     val rest = container.childrenOfThisElement.map(HtmlRenderFactory.render(fullInfo, _)).map(_.getDomElement())

@@ -16,16 +16,22 @@ class SemanticConsistencySpec extends FunSuite {
     val result = ProgrammingStateConverter.convertToLanguage(state, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}\n$state"))
   }
+
   private def text(state: ProgrammingState) = state.toString.split("\nclass Turtle")(0)
+
   private def drawing(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.flatMap(_.args)
+
   private def everyLanguage(state: ProgrammingState): Seq[ProgrammingState] =
     Seq(Python, Java, SnapLanguage).map(converted(state, _))
+
   private def source(members: String, main: String) = s"class Main {\n$members\n    public static void main(String[] args) {\n$main\n    }\n}\n"
+
   /** Java whose Main holds global code: its static fields are module variables, as Python's. */
   private def java(members: String, main: String) = {
     val raw = ProgrammingStateTextBased.fromRaw(source(members, main), Java, KnownDependencies.libraries)
     raw
   }
+
   /** Raw Java as a state of any language. */
   private def javaClass(members: String, main: String) = ProgrammingState.fromRaw(source(members, main), Java, KnownDependencies.libraries)
 
@@ -178,10 +184,10 @@ class SemanticConsistencySpec extends FunSuite {
 
   test("integer division that cannot be preserved leaves the Java draft editable and identifies the affected line") {
     for member <- Seq(
-        "static void draw(int n, int d) { Turtle.forward(n / d); }",
-        "static void draw(int n) { Turtle.forward(n / -1); }",
-        "static void draw(long n) { Turtle.forward(n / 2); }",
-        "static void draw(int n) { Turtle.forward((n * n) / 2); }") do {
+      "static void draw(int n, int d) { Turtle.forward(n / d); }",
+      "static void draw(int n) { Turtle.forward(n / -1); }",
+      "static void draw(long n) { Turtle.forward(n / 2); }",
+      "static void draw(int n) { Turtle.forward((n * n) / 2); }") do {
       val original = java(member, "")
       val result = ProgrammingStateConverter.convertToLanguage(original, Python)
       assertEquals(result.toOption, None, member)

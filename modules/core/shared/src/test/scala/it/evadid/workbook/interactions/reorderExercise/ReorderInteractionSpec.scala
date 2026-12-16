@@ -12,10 +12,14 @@ import upickle.default.*
 /** Drag-and-drop ordering and its correctness rules, shared by the reorder and sketch-download renderers. */
 class ReorderInteractionSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def correct(exercise: ReorderInteraction.ReorderCodeInteraction, state: ReorderInteractionState[String]): Future[Boolean] =
     exercise.gradingElements.head.gradeStateSafe(state, true, UpdateImportance.MAJOR, TestExecutionContext()).map(_.gradingStatus.isCorrect)
+
   private val lines = List("a = 1", "b = a + 1", "print(b)")
+
   private def state(order: Int*) = ReorderInteractionState.forCode(lines, order, lines.indices, ReorderType.CODELINES(Python))
+
   private val exercise = ReorderInteraction.ReorderCodeInteraction("order", lines, Python)
 
   test("dropping an element inserts it before the target position, as the drag gesture shows") {
@@ -46,7 +50,9 @@ class ReorderInteractionSpec extends FunSuite {
     for {
       right <- correct(exercise, state(0, 1, 2))
       wrong <- correct(exercise, state(1, 0, 2))
-    } yield { assert(right); assert(!wrong) }
+    } yield {
+      assert(right); assert(!wrong)
+    }
   }
 
   test("with constraints every order that respects them is correct") {
@@ -57,7 +63,9 @@ class ReorderInteractionSpec extends FunSuite {
       right <- correct(constrained, state(0, 1, 2))
       wrong <- correct(constrained, state(0, 2, 1))
       alternatives <- Future.traverse(List(state(0, 1, 2), state(2, 0, 1), state(0, 2, 1), state(1, 0, 2)))(correct(loose, _))
-    } yield { assert(right); assert(!wrong); assertEquals(alternatives, List(true, true, true, false)) }
+    } yield {
+      assert(right); assert(!wrong); assertEquals(alternatives, List(true, true, true, false))
+    }
   }
 
   test("orders that are not a permutation of the lines are rejected") {

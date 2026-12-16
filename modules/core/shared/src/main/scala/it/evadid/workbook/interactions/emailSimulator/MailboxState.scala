@@ -7,6 +7,7 @@ import java.time.Instant
 
 case class MailSortingResult(total: Int, sorted: Int, correct: Int) derives ReadWriter {
   def completed: Boolean = total > 0 && sorted == total
+
   def passed: Boolean = completed && correct == total
 }
 
@@ -39,7 +40,9 @@ case class MailboxState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) d
   lazy val unreadMails: Set[Mail] = allMails.filterNot(m => readIds(m.id)).toSet
 
   def mailsIn(folder: MailFolder): Seq[Mail] = mailsByFolder(folder)
+
   def mailById(id: String): Option[Mail] = mailsById.get(id)
+
   def isRead(mail: Mail): Boolean = readIds(mail.id)
 
   /** Grading evaluates final placements, so repeated actions cannot inflate the result; sent messages have no answer. */
@@ -53,7 +56,7 @@ case class MailboxState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) d
     * exercises teach to avoid.
     */
   lazy val uncheckedLinkClicks: Seq[ClickedOnLinkInMailEvent] = mailEvents.foldLeft((Set.empty[(String, String)],
-      Seq.empty[ClickedOnLinkInMailEvent])) {
+    Seq.empty[ClickedOnLinkInMailEvent])) {
     case ((checked, unchecked), HoveredOverLinkInMailEvent(id, destination, _)) => (checked + (id -> destination), unchecked)
     case ((checked, unchecked), click: ClickedOnLinkInMailEvent) =>
       (checked, if (checked(click.mailId -> click.clickedDestination)) unchecked else unchecked :+ click)
@@ -99,6 +102,7 @@ object MailboxState {
     state.validate()
     state
   }
+
   /** Records the applicable `events` in order. */
   def replay(mails: Seq[Mail], events: Seq[MailboxEvent]): MailboxState =
     events.foldLeft(MailboxState(mails))(_.withEvent(_))

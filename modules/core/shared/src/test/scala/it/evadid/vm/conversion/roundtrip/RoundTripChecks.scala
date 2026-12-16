@@ -44,6 +44,7 @@ object RoundTripChecks {
 
   def unsupportedParts(expression: BeExpression): Seq[String] =
     expression.subtree.collect { case part: BeExpressionUnsupported => part.originalSource }.toSeq
+
   def unparsableParts(expression: BeExpression): Seq[String] =
     expression.subtree.collect { case part: BeExpressionUnparsable => part.originalSource }.toSeq
 
@@ -65,12 +66,14 @@ object RoundTripChecks {
     */
   def problems(example: RoundTripCase, language: ProgrammingLanguage, other: ProgrammingLanguage): Seq[String] = {
     val found = Vector.newBuilder[String]
+
     def check(ok: => Boolean, message: => String): Unit =
       Try(ok) match {
         case Success(true) => ()
         case Success(false) => found += message
         case Failure(error) => found += s"$message: ${error.getClass.getSimpleName} ${Option(error.getMessage).getOrElse("")}"
       }
+
     Try(ProgrammingState.fromRaw(example.source, language, KnownDependencies.libraries).toBeExpression) match {
       case Failure(error) => found += s"reading fails: ${error.getMessage}"
       case Success(first) =>
@@ -124,17 +127,21 @@ object RoundTripChecks {
   private def crossProblems(first: ProgrammingStateBeExpression, origin: ProgrammingLanguage, other: ProgrammingLanguage,
       ownBefore: Try[String]): Seq[String] = {
     val found = Vector.newBuilder[String]
+
     def check(ok: => Boolean, message: => String): Unit =
       if !Try(ok).getOrElse(false) then found += message
+
     Try(printed(first, other)) match {
       case Failure(error) => found += s"converting to $other fails: ${error.getMessage}"
       case Success(converted) =>
         val otherText = converted.toString
+
         // The text read again as an editor reads it.
         def reread: ProgrammingState = converted match {
           case text: ProgrammingStateTextBased => ProgrammingStateTextBased.fromRaw(otherText, text.associatedLanguage, text.availableDependencies)
           case state => throw IllegalStateException(s"No text state: $state")
         }
+
         Try(reread.toBeExpression).fold(error => found += s"reading the $other text fails: $error", second => {
           check(behaviour(second) == behaviour(first),
             s"behaviour changes through $other: ${behaviour(first)} became ${behaviour(second)}\n--- $other:\n$otherText")

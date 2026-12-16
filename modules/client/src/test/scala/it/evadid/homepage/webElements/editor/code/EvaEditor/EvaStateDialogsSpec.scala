@@ -32,9 +32,12 @@ class EvaStateDialogsSpec extends EditorDomSuite {
   private def eva(state: Var[ProgrammingState], languages: List[ProgrammingLanguage]): EvaEditor =
     EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = languages)), EvaTestContext.environment(labels),
       Some(tabs.filter(tab => languages.contains(tab.language))))
+
   private def dialog: Option[dom.Element] = Option(dom.document.querySelector(".eva-state-dialog"))
+
   private def button(css: String): Option[dom.html.Button] =
     Option(dom.document.querySelector(s".eva-state-dialog $css")).map(_.asInstanceOf[dom.html.Button])
+
   private def ready(css: String): Boolean = button(css).exists(!_.disabled)
 
   test("a deployed GdP answer is converted only when the student clicks Convert") {
@@ -52,6 +55,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       assert(dialog.isEmpty, "the dialog closes with the converted answer")
     }.flatMap { _ =>
       def shown = Option(dom.document.querySelector("textarea")).map(_.asInstanceOf[dom.html.TextArea].value).getOrElse("")
+
       eventually(shown.contains("Turtle.forward(10);"), s"the editor opens at the converted answer's main method: '$shown'")
     }.andThen { case _ => close() }
   }
@@ -61,8 +65,10 @@ class EvaStateDialogsSpec extends EditorDomSuite {
       ConvertibleToProgrammingState.LegacySource.Text(javaMain, Java), turtle, "sha256:deployed"))
     val state = Var[ProgrammingState](deployed)
     val workbookLanguage = Var[ProgrammingLanguage](Python)
+
     def opened() = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(labels),
       Some(tabs), language = Some(workbookLanguage))
+
     val first = opened()
     val close = mount(first.getDomElement())
     eventually(ready(".eva-state-dialog__convert"), "the dialog offers Convert").flatMap { _ =>
@@ -134,6 +140,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
 
   private def module(path: String, kind: SourceKind, text: String) =
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
+
   private val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
     module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
 

@@ -23,10 +23,13 @@ import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutionClient.Connect,
     supportedCommands: Set[String], timeoutMilliseconds: Double) extends ExecutionClient {
   require(timeoutMilliseconds > 0 && timeoutMilliseconds.isFinite, "Worker timeout must be positive and finite")
+
   private case class Pending(command: ExecutionCommand, promise: Promise[ExecutionClientResponse], timer: SetTimeoutHandle,
       progress: ExecutionProgress)
+
   /** Request numbering, in-flight requests and the reason the client stopped, changed only as one value. */
   private case class Requests(nextId: Long = 0, pending: Map[String, Pending] = Map.empty, stopped: Option[Throwable] = None)
+
   private val requests = State(Requests())
   private val transport = connect(receive, stop)
 
@@ -65,7 +68,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
         requests.now().pending.get(reply.requestId).foreach { request =>
           finish(reply.requestId,
             if reply.response.receivedExecutionCommand.exists(_ != request.command) ||
-               (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
+              (reply.response.result.isRight && !reply.response.receivedExecutionCommand.contains(request.command)) then
               Failure(SerializedException("Worker response does not match the requested command"))
             else Success(reply.response))
         }
@@ -102,6 +105,7 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
 object WebWorkerExecutionClient {
   trait Transport {
     def postMessage(message: String): Unit
+
     def terminate(): Unit
   }
 
@@ -120,6 +124,7 @@ object WebWorkerExecutionClient {
     worker.asInstanceOf[js.Dynamic].onmessageerror = ((_: dom.MessageEvent) => onFailure(SerializedException("Worker message could not be decoded"))): js.Function1[dom.MessageEvent, Unit]
 
     override def postMessage(message: String): Unit = worker.postMessage(message)
+
     override def terminate(): Unit = worker.terminate()
   }
 }

@@ -10,9 +10,10 @@ import scala.util.Try
 
 object JsHelpers {
 
-  trait ConvertScalaAndJs[TYPE_SCALA, TYPE_JS]{
+  trait ConvertScalaAndJs[TYPE_SCALA, TYPE_JS] {
 
     def fromScalaToJs(in: TYPE_SCALA): TYPE_JS
+
     protected def parseFromJs(in: TYPE_JS): TYPE_SCALA
 
     def fromJsOrDefault(in: TYPE_JS, default: TYPE_SCALA): TYPE_SCALA = fromJsToScala(in).getOrElse(default)
@@ -22,10 +23,11 @@ object JsHelpers {
 
     def unsafeFromJsToScala(in: TYPE_JS): TYPE_SCALA = fromJsToScala(in).get
   }
-  
+
 
   val stringMapHelper: ConvertScalaAndJs[Map[String, String], js.Any] = new ConvertScalaAndJs[Map[String, String], js.Any] {
     override def fromScalaToJs(in: Map[String, String]): js.Any = js.Dictionary(in.toSeq *)
+
     override def parseFromJs(in: js.Any): Map[String, String] = in.asInstanceOf[js.Dictionary[String]].toMap
   }
 
@@ -40,10 +42,10 @@ object JsHelpers {
 
   val doubleHelper: ConvertScalaAndJs[Double, js.Any] = new ConvertScalaAndJs[Double, js.Any] {
     override def fromScalaToJs(in: Double): js.Any = in
+
     override def parseFromJs(in: js.Any): Double =
       if js.typeOf(in) == "number" then in.asInstanceOf[Double] else in.toString.toDouble
   }
-
 
 
   def parseOrElse[T](jsVal: js.Dynamic, default: T): T = {

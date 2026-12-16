@@ -65,22 +65,23 @@ enum DataExpectation derives ReadWriter {
 }
 
 /**
- * A unit test evaluated in the browser on the shared interpreter: calls `function` with `arguments` (numbers and new
- * lists) and checks `expectations`. Failures explain what differed; hidden tests stay silent.
- */
+  * A unit test evaluated in the browser on the shared interpreter: calls `function` with `arguments` (numbers and new
+  * lists) and checks `expectations`. Failures explain what differed; hidden tests stay silent.
+  */
 case class ProgramDataTestGrader(
-                                  testId: String,
-                                  publicDescription: LanguageMapContentId,
-                                  function: String,
-                                  arguments: Seq[ProgramArgument],
-                                  expectations: Seq[DataExpectation],
-                                  importance: GradingImportance = GradingImportance.REQUIRED_TEST,
-                                  limits: TurtleExecutionLimits = ProgramDataTestGrader.defaultLimits,
+    testId: String,
+    publicDescription: LanguageMapContentId,
+    function: String,
+    arguments: Seq[ProgramArgument],
+    expectations: Seq[DataExpectation],
+    importance: GradingImportance = GradingImportance.REQUIRED_TEST,
+    limits: TurtleExecutionLimits = ProgramDataTestGrader.defaultLimits,
 
-                                  /** Values for `{name}` placeholders in the description, e.g. the list a generated test sorts. */
-                                  publicDescriptionArguments: Map[String, String] = Map.empty
-                                ) extends ProgrammingTestGrader derives ReadWriter {
+    /** Values for `{name}` placeholders in the description, e.g. the list a generated test sorts. */
+    publicDescriptionArguments: Map[String, String] = Map.empty
+) extends ProgrammingTestGrader derives ReadWriter {
   def persistedType: String = ProgramDataTestGrader.codec.persistedType
+
   require(testId.nonEmpty && testId == testId.trim, "A data test needs a nonempty ID.")
   require(expectations.nonEmpty, "A data test needs at least one expectation.")
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
@@ -142,7 +143,9 @@ case class ProgramDataTestGrader(
     val commands = ListCommand.withSwaps(initial, run.listCommands)
     val swaps = commands.collect { case swap: ListCommand.Swap => swap }
     val used = run.listCommands.flatMap(ListOperation.of).toSet
+
     def sudoku(cells: Seq[Int]) = SudokuGrid.of(cells.padTo(81, 0).take(81))
+
     expectation match {
       case ListEquals(values) => Option.when(after != values.toVector)(text(
         s"Erwartet war die Liste ${list(values)}, am Ende war sie ${list(after)}.",

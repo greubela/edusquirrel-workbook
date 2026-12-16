@@ -8,7 +8,7 @@ private[javacode] object JavaNumberLiteral {
   def read(source: String): Either[String, (JavaLiteralKind, String)] = Try {
     val plain = source.replace("_", "")
     val radix = if plain.startsWith("0x") || plain.startsWith("0X") then 16
-      else if plain.startsWith("0b") || plain.startsWith("0B") then 2 else 10
+    else if plain.startsWith("0b") || plain.startsWith("0B") then 2 else 10
     val suffix = if radix != 10 then plain.lastOption.filter("lL".contains(_)) else plain.lastOption.filter("lLfFdD".contains(_))
     val raw = if suffix.nonEmpty then plain.dropRight(1) else plain
     val decimal = radix == 10 && (raw.exists(".eE".contains(_)) || suffix.exists("fFdD".contains(_)))

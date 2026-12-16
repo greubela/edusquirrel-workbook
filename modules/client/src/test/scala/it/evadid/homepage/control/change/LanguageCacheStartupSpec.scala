@@ -10,6 +10,7 @@ import scala.util.Success
 
 class LanguageCacheStartupSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private val empty = ParsedTriples.empty
   private val cached = ParsedTriples(Set(LanguageMapEntry(LanguageMapContentId("basic/hello"), LanguageScope.Only(AppLanguage.English), LanguageMapContent.plain("Hello"))))
 
@@ -20,9 +21,12 @@ class LanguageCacheStartupSpec extends FunSuite {
     var errors = List.empty[Throwable]
     var scheduled = List.empty[() => Unit]
     var refreshCalls = 0
+
     def start(strategy: LanguageMapStorageControl.STARTUP_STRATEGY) = LanguageCacheStartup.run(
       strategy, () => local.future, triples => installed = installed :+ triples,
-      () => { refreshCalls += 1; remote.future },
+      () => {
+        refreshCalls += 1; remote.future
+      },
       work => scheduled = scheduled :+ work,
       error => errors = errors :+ error)
   }

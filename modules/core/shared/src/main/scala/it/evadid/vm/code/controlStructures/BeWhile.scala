@@ -9,10 +9,11 @@ import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 import it.evadid.vm.types.BeChildRole.ConditionInControlStructure
 import it.evadid.vm.types.BeScope.InSequenceScope
+
 case class BeWhile(
-                    condition: BeSequence,
-                    body: BeSequence)
-  extends BeControlStructure{
+    condition: BeSequence,
+    body: BeSequence)
+  extends BeControlStructure {
 
   override def allPossibleBodies: Seq[BeExpression] = List(body)
 

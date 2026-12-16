@@ -17,31 +17,42 @@ import it.evadid.vm.conversion.ConversionAnalysis
 /** DOM-independent jobs supported by the workbook worker. */
 object WorkerCommands {
   case class HealthRequest() derives ReadWriter
+
   case class HealthResult(service: String, commands: Seq[String]) derives ReadWriter
+
   case class ParseSnapXmlRequest(xml: String, tag: String) derives ReadWriter
+
   /** A program to analyse; its library calls bind to its own dependencies. `main` names the main method a run starts
     * at, by default the program's first one ([[it.evadid.vm.conversion.ProgrammingStateConverter.withEntry]]).
     */
   case class ProgramAnalysisRequest(state: ProgrammingState,
       main: Option[StructurePath] = None) derives ReadWriter
+
   /** A program and the languages whose conversion of it to analyse. */
   case class ConversionAnalysisRequest(state: ProgrammingState,
       targets: Seq[AppLanguage.ProgrammingLanguage]) derives ReadWriter
+
   /** A source to chart in a language, read as a program depending on `dependencies` ([[FlowchartGutter.of]]). */
   case class FlowchartRequest(language: AppLanguage.ProgrammingLanguage, source: String,
       dependencies: Set[BeDependency] = Set.empty) derives ReadWriter
+
   case class CalculateQrCodeRequest(text: String, errorCorrection: QrErrorCorrection = QrErrorCorrection.M,
-                                    version: Option[Int] = None, mask: Option[Int] = None) derives ReadWriter
+      version: Option[Int] = None, mask: Option[Int] = None) derives ReadWriter
+
   case class CalculateQrCodeResult(code: QrCode, modules: Vector[Vector[Boolean]]) derives ReadWriter
+
   /** `code` runs in fresh globals holding `context`; modules it imports stay loaded for later jobs. */
   case class RunPythonRequest(code: String, context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
       turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native) derives ReadWriter
+
   /** `log` holds the run's console entries in order: what it printed, its error stream and traced calls. */
   case class RunPythonResult(value: ujson.Value, log: Seq[ProgramLogEvent]) derives ReadWriter {
     def stdout: String = ProgramLogEvent.text(log, ProgramLogKind.Output)
+
     def stderr: String = ProgramLogEvent.text(log, ProgramLogKind.Error)
   }
+
   lazy val health = ExecutionCommandFactory[HealthRequest, HealthResult]("worker.health")
   lazy val parseSnapXml = ExecutionCommandFactory[ParseSnapXmlRequest, Seq[SnapScalaModel.Element]]("worker.parseSnapXml")
   /** Static analysis of a program through the shared BeExpression, off the page thread. */

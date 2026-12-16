@@ -8,8 +8,10 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.types.BeDataType
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.workbook.abstractions.InteractionFormat.{EvacuationConstructFloorInteractionFormat, ProgrammingExerciseFormat, SlideshowFormat,
-  TextInputWithLlmGradingAndScaffoldingFormat, ThresholdNeuronInteractionFormat}
+import it.evadid.workbook.abstractions.InteractionFormat.{
+  EvacuationConstructFloorInteractionFormat, ProgrammingExerciseFormat, SlideshowFormat,
+  TextInputWithLlmGradingAndScaffoldingFormat, ThresholdNeuronInteractionFormat
+}
 import it.evadid.workbook.abstractions.grading.{GradingResult, GradingStatus}
 import it.evadid.workbook.interactions.evacuation.{EvacuationFloorPlan, EvacuationTile}
 import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
@@ -49,6 +51,7 @@ class FeedbackReferencesSpec extends FunSuite {
 
   test("references are equal for equal answers and differ otherwise; an answer is referenced by its state's JSON") {
     def ref[F <: InteractionFormat](f: F, state: InteractionFormat.State[F]) = InteractionFormat.referenceOf(f, state)
+
     assertEquals(ref(format, "a"), ref(format, "a"))
     assertNotEquals(ref(format, "a"), ref(format, "b"))
     val program = ProgrammingState.fromRaw("class A {}", Java)
@@ -68,7 +71,9 @@ class FeedbackReferencesSpec extends FunSuite {
     val neuron = NeuronParameters(Seq(1e-7, 0.1, 12345678.5, -2.5e21, 1.0 / 3), 0.3)
     val program = ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n",
       Java, Set(KnownDependencies.turtle, KnownDependencies.system, KnownDependencies.fetchText))
+
     def key[F <: InteractionFormat](f: F, state: InteractionFormat.State[F]) = InteractionFormat.referenceOf(f, state).fingerprint
+
     assertEquals(key(format, "a"), "sha256:ac8d8342bbb2362d13f0a559a3621bb407011368895164b628a54f7fc33fc43c")
     assertEquals(key(SlideshowFormat, slides), "sha256:dc556108375020daecb4d84c8ac57c7ae7d56a724653ba299ecaf9451f5b265a")
     assertEquals(key(EvacuationConstructFloorInteractionFormat, floor), "sha256:b5f1bd2101f80034c7b1a5c33490d0f34a8b3d57638dc8e9b45a31b2bd4aef46")
@@ -82,7 +87,9 @@ class FeedbackReferencesSpec extends FunSuite {
     val panels = (1 to 3).map(index => WorkbookElementReference(s"panel-$index", None))
     val slides = SlideshowState(panels, Set.empty).recordTransitionByIndex(0, 1, Instant.EPOCH).recordTransitionByIndex(1, 2, Instant.EPOCH)
     val reordered = SlideshowState(panels, Set.empty).recordTransitionByIndex(1, 2, Instant.EPOCH).recordTransitionByIndex(0, 1, Instant.EPOCH)
+
     def floor(people: Int*) = EvacuationFloorPlan(3, 1, Seq.fill(3)(EvacuationTile.Floor), people.toSet)
+
     val source = "def f(a: int, b: int, c: int, d: int, e: int):\n    return a + b\n\nprint(f(1, 2, 3, 4, 5))\nforward(10)\n"
     val python = ProgrammingState.fromRaw(source, Python, Set(KnownDependencies.turtle, KnownDependencies.system))
     val blocks = python.toBeExpression
@@ -92,12 +99,14 @@ class FeedbackReferencesSpec extends FunSuite {
       case call: BeFunctionCall if call.parameterValueMap.size == 5 => call.copy(parameterValueMap = ListMap.from(call.parameterValueMap.toSeq.reverse))
     }, Set(KnownDependencies.system, KnownDependencies.turtle))
     val union = BeDataType.BeUnionAllowedTypes(Set(BeDataType.Int, BeDataType.Numeric))
+
     def same[F <: InteractionFormat](f: F, one: InteractionFormat.State[F], other: InteractionFormat.State[F]): Unit = {
       assertEquals(one, other)
       val codec = InteractionFormat.codecsFor(f).stateSerializer
       assertEquals(codec.serialize(one), codec.serialize(other))
       assertEquals(InteractionFormat.referenceOf(f, one), InteractionFormat.referenceOf(f, other))
     }
+
     same(SlideshowFormat, slides, reordered)
     same(EvacuationConstructFloorInteractionFormat, floor(2, 0), floor(0, 2))
     same(ProgrammingExerciseFormat, python, ProgrammingState.fromRaw(source, Python, Set(KnownDependencies.system, KnownDependencies.turtle)))

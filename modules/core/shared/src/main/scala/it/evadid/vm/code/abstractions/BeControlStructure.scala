@@ -5,5 +5,4 @@ trait BeControlStructure extends BeExpression {
   def allPossibleBodies: Seq[BeExpression]
 
 
-
 }

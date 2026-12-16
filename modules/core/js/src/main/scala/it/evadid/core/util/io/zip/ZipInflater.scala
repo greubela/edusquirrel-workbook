@@ -16,15 +16,17 @@ private[zip] object ZipInflater {
       val blob = js.Dynamic.newInstance(js.Dynamic.global.Blob)(js.Array(input.buffer))
       val decompressor = js.Dynamic.newInstance(js.Dynamic.global.DecompressionStream)("deflate-raw")
       val reader = blob.stream().pipeThrough(decompressor).getReader()
+
       def read(chunks: Vector[Array[Byte]], size: Int): Future[Array[Byte]] =
         reader.read().asInstanceOf[js.Promise[js.Dynamic]].toFuture.flatMap { result =>
-          if result.done.asInstanceOf[Boolean] then Future.successful(Array.concat(chunks*))
+          if result.done.asInstanceOf[Boolean] then Future.successful(Array.concat(chunks *))
           else {
             val chunk = result.value.asInstanceOf[Uint8Array]
             if chunk.length.toLong + size > expectedSize then Future.failed(ZipArchiveError("ZIP entry expands beyond its declared size."))
             else read(chunks :+ Array.tabulate(chunk.length)(index => chunk(index).toByte), size + chunk.length)
           }
         }
+
       read(Vector.empty, 0).recoverWith { case error =>
         reader.cancel().asInstanceOf[js.Promise[js.Any]].toFuture.recover(_ => js.undefined)
           .flatMap(_ => Future.failed(error))

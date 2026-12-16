@@ -14,15 +14,15 @@ trait TileMapController {
   def onMouseLeavingTileMap(lastTile: PositionInMatrix): Unit
 
   def onMouseClickingOnTile(onTile: PositionInMatrix): Unit
-/*
-  def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix)
+  /*
+    def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix)
 
-  def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix)
+    def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix)
 
-  def onTileDragEnded(dragEvent: DragEvent)
+    def onTileDragEnded(dragEvent: DragEvent)
 
-  def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix)
-*/
+    def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix)
+  */
 
 }
 
@@ -36,14 +36,14 @@ object TileMapController {
     override def onMouseLeavingTileMap(lastTile: PositionInMatrix): Unit = {}
 
     override def onMouseClickingOnTile(onTile: PositionInMatrix): Unit = {}
-/*
-    override def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {}
+    /*
+        override def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {}
 
-    override def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {}
+        override def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {}
 
-    override def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {}
+        override def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {}
 
-    override def onTileDragEnded(dragEvent: DragEvent): Unit = {}*/
+        override def onTileDragEnded(dragEvent: DragEvent): Unit = {}*/
   }
 
   val loggingController: TileMapController = new TileMapController {
@@ -54,14 +54,14 @@ object TileMapController {
     override def onMouseLeavingTileMap(lastTile: PositionInMatrix): Unit = println("leaving from: " + lastTile)
 
     override def onMouseClickingOnTile(onTile: PositionInMatrix): Unit = println("clicked on: " + onTile)
-/*
-    override def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag started on: " + onTile)
+    /*
+        override def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag started on: " + onTile)
 
-    override def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag dropped on: " + onTile)
+        override def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag dropped on: " + onTile)
 
-    override def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag over on: " + onTile)
+        override def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = println("drag over on: " + onTile)
 
-    override def onTileDragEnded(dragEvent: DragEvent): Unit = println("drag ended!")*/
+        override def onTileDragEnded(dragEvent: DragEvent): Unit = println("drag ended!")*/
   }
 
 
@@ -76,25 +76,25 @@ object TileMapController {
 
     override def onMouseLeavingTileMap(lastTile: PositionInMatrix): Unit = simpleTileMapController.onLeaving()
 
-    override def onMouseClickingOnTile( onTile: PositionInMatrix): Unit = simpleTileMapController.onClick(onTile)
-/*
-    override def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {
-      lastDragStarted = Some(onTile)
-    }
+    override def onMouseClickingOnTile(onTile: PositionInMatrix): Unit = simpleTileMapController.onClick(onTile)
+    /*
+        override def onTileDragStarted(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {
+          lastDragStarted = Some(onTile)
+        }
 
-    override def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {
-      // TODO: Separate Drag and Drop Controller
-      simpleTileMapController.onDragAndDrop(dragEvent, lastDragStarted.get, onTile, draggedOver)
-    }
+        override def onTileDragDropped(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {
+          // TODO: Separate Drag and Drop Controller
+          simpleTileMapController.onDragAndDrop(dragEvent, lastDragStarted.get, onTile, draggedOver)
+        }
 
-    override def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {
-      draggedOver = draggedOver + onTile
-    }
+        override def onTileDragOver(dragEvent: DragEvent, onTile: PositionInMatrix): Unit = {
+          draggedOver = draggedOver + onTile
+        }
 
-    override def onTileDragEnded(dragEvent: DragEvent): Unit = {
-      lastDragStarted = None
-      draggedOver = HashSet[PositionInMatrix]()
-    }*/
+        override def onTileDragEnded(dragEvent: DragEvent): Unit = {
+          lastDragStarted = None
+          draggedOver = HashSet[PositionInMatrix]()
+        }*/
   }
 
 }

@@ -10,7 +10,7 @@ import java.time.Instant
   * and to decide what to load, for events whose content is not (yet) held, e.g. those a destination only reports.
   */
 final case class EventMetadata(eventId: EventId, timestamp: Instant, kind: EventKind, importance: UpdateImportance)
-    derives ReadWriter
+  derives ReadWriter
 
 enum EventKind derives ReadWriter {
   case Answer, Grading, Scaffolding, Annotation

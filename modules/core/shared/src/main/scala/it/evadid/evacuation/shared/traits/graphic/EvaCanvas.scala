@@ -31,25 +31,27 @@ trait EvaCanvas[C] {
   def fillRect(x: Double, y: Double, width: Double, height: Double): Unit
 
   /**
-   * Draws an Arc on the Canvas
-   * @param x the x-Position of the circle-center
-   * @param y the y-Position of the circle-center
-   * @param diameter the diameter of the circle
-   * @param startAngle the start angle (0-360, 0 = top)
-   * @param arcAngle the arc angle (0-360, positive = clockwise)
-   * @param strokeWidth the width of the stroke (-1 = default)
-   */
-    def drawArc(x: Double, y: Double, diameter: Double, startAngle: Double, arcAngle: Double, strokeWidth: Double = -1): Unit
+    * Draws an Arc on the Canvas
+    *
+    * @param x           the x-Position of the circle-center
+    * @param y           the y-Position of the circle-center
+    * @param diameter    the diameter of the circle
+    * @param startAngle  the start angle (0-360, 0 = top)
+    * @param arcAngle    the arc angle (0-360, positive = clockwise)
+    * @param strokeWidth the width of the stroke (-1 = default)
+    */
+  def drawArc(x: Double, y: Double, diameter: Double, startAngle: Double, arcAngle: Double, strokeWidth: Double = -1): Unit
 
   /**
-   * Fills an Arc on the Canvas
-   * @param x the x-Position of the circle-center
-   * @param y the y-Position of the circle-center
-   * @param diameter the diameter of the circle
-   * @param startAngle the start angle (0-360, 0 = top)
-   * @param arcAngle the arc angle (0-360, positive = clockwise)
-   */
-    def fillArc(x: Double, y: Double, diameter: Double, startAngle: Double, arcAngle: Double): Unit
+    * Fills an Arc on the Canvas
+    *
+    * @param x          the x-Position of the circle-center
+    * @param y          the y-Position of the circle-center
+    * @param diameter   the diameter of the circle
+    * @param startAngle the start angle (0-360, 0 = top)
+    * @param arcAngle   the arc angle (0-360, positive = clockwise)
+    */
+  def fillArc(x: Double, y: Double, diameter: Double, startAngle: Double, arcAngle: Double): Unit
 
 
   def drawLine(x1: Double, y1: Double, x2: Double, y2: Double, width: Double = 1): Unit

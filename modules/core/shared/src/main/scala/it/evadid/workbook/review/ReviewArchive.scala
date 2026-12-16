@@ -34,9 +34,13 @@ object ReviewArchive {
   val ReviewFile = "review.json"
 
   private final case class SavedFile(name: String, path: String) derives ReadWriter
+
   private final case class SavedMark(submission: String, criterion: String, met: Boolean) derives ReadWriter
+
   private final case class SavedNote(submission: String, note: String) derives ReadWriter
+
   private final case class SavedRegrading(submission: String, interaction: String, history: InteractionHistoryJson) derives ReadWriter
+
   private final case class Saved(files: Seq[SavedFile], marks: Seq[SavedMark], notes: Seq[SavedNote],
       regraded: Seq[SavedRegrading]) derives ReadWriter
 

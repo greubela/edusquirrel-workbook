@@ -15,9 +15,11 @@ import com.raquo.laminar.codecs.StringAsIsCodec
 /** Text edits are live. Invalid drafts stay visible but never replace the last valid saved symbol. */
 case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: QrCodeRequirements) extends HtmlAppElement {
   private val editorState = new QrCodeEditorState(state)
+
   import editorState.*
 
   private def labelText(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+
   private def choice(labelId: LanguageMapContentId, current: Var[Option[Int]], choices: Range): Element = label(
     span(text <-- labelText(labelId)),
     select(
@@ -27,12 +29,15 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
       choices.map(i => option(value := i.toString, i.toString))
     )
   )
+
   override def getDomElement(): Element = div(
     cls := "qr-editor",
     onMountCallback { ctx =>
       // Restored/synchronized state also updates an already constructed editor.
       state.signal.changes.foreach { code =>
-        if code.text != draft.now() then { draft.set(code.text); error.set(false) }
+        if code.text != draft.now() then {
+          draft.set(code.text); error.set(false)
+        }
         errorCorrection.set(code.config.errorCorrection)
       }(using ctx.owner)
     },
@@ -63,6 +68,7 @@ case class QrCodeEditor(fullInfo: FullInfo, state: Var[QrCode], requirements: Qr
       else QrCodeView.preview(fullInfo, state.signal, requirements))
     )
   )
+
   override def dismissOnOutsideClick: Boolean = false
 }
 
@@ -99,6 +105,7 @@ object QrCodeView {
     QrCodeRegion.values.toList.map(region =>
       svg.path(svg.cls := regionClass(region), svg.d := pathData(code, Some(region))))
   )
+
   def preview(fullInfo: FullInfo, code: Signal[QrCode], requirements: QrCodeRequirements): Element = {
     div(cls := "qr-preview",
       child <-- code.map(symbol),

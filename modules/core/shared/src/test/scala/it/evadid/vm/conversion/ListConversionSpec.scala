@@ -13,6 +13,7 @@ import munit.FunSuite
   */
 class ListConversionSpec extends FunSuite {
   private def python(source: String) = ProgrammingState.fromRaw(source, Python)
+
   private def java(main: String, members: String = "") =
     ProgrammingState.fromRaw(s"class Main {\n$members\npublic static void main(String[] args) {\n$main\n}\n}\n", Java)
 

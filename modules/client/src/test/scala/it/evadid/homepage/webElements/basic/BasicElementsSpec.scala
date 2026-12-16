@@ -52,6 +52,7 @@ class BasicElementsSpec extends UiDomSuite {
       _ => presses.update(_ + 1), span("Check"))
     mounted(button.getDomElement()) { root =>
       def icons = all(root, "[data-icon]").map(_.getAttribute("data-icon"))
+
       assertEquals(icons, List("check"))
       click(root)
       assertEquals(presses.now(), 1)
@@ -75,7 +76,9 @@ class BasicElementsSpec extends UiDomSuite {
   test("a button's action sees the state changes it makes at once") {
     val answer = Var(0)
     val seen = Var(List.empty[Int])
-    val button = HtmlButtonElement.withLabel(Val("Apply"), _ => { answer.set(1); seen.update(_ :+ answer.now()) }, Val(ButtonState()))
+    val button = HtmlButtonElement.withLabel(Val("Apply"), _ => {
+      answer.set(1); seen.update(_ :+ answer.now())
+    }, Val(ButtonState()))
     mounted(button.getDomElement()) { root =>
       click(root)
       assertEquals(seen.now(), List(1))

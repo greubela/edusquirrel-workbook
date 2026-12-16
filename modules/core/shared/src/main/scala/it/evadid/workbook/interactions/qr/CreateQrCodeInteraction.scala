@@ -7,11 +7,12 @@ import upickle.default.*
 
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
+
 /** Requirements apply to payload bytes, not character count or padded codewords. */
 case class QrCodeRequirements(minBytes: Int = 1, maxBytes: Option[Int] = None,
-                              requiredVersion: Option[Int] = None,
-                              minimumErrorCorrection: QrErrorCorrection = QrErrorCorrection.L,
-                              requiredMask: Option[Int] = None) derives ReadWriter {
+    requiredVersion: Option[Int] = None,
+    minimumErrorCorrection: QrErrorCorrection = QrErrorCorrection.L,
+    requiredMask: Option[Int] = None) derives ReadWriter {
   require(minBytes >= 0, "Minimum byte count must be non-negative")
   require(maxBytes.forall(_ >= minBytes), "Maximum byte count must be at least the minimum")
   require(requiredVersion.forall(v => v >= 1 && v <= 40), "Required version must be between 1 and 40")
@@ -26,25 +27,30 @@ case class QrCodeRequirements(minBytes: Int = 1, maxBytes: Option[Int] = None,
 
   def isSatisfiedBy(code: QrCode): Boolean = evaluate(code).forall(_.passed)
 }
+
 case class QrCodeRequirementResult(label: LanguageMapContentId, passed: Boolean, expected: String) derives ReadWriter
 
 case class CreateQrCodeInteraction(elementId: String, requirements: QrCodeRequirements = QrCodeRequirements(),
-                                   initialCode: QrCode = QrCode.fromText("")) extends WorkbookInteractionElement[QrCodeInteractionFormat.type] {
+    initialCode: QrCode = QrCode.fromText("")) extends WorkbookInteractionElement[QrCodeInteractionFormat.type] {
 
   override val defaultValue: QrCode = initialCode
 
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val associatedFactory: WorkbookElementFactory[CreateQrCodeInteraction] = CreateQrCodeInteraction.factory
+
   def isPassed(answer: InteractionStateType): Boolean = requirements.isSatisfiedBy(answer)
 
 }
-object CreateQrCodeInteraction  {
 
- val factory: WorkbookElementFactory.SimpleWorkbookElementFactory[CreateQrCodeInteraction] =
+object CreateQrCodeInteraction {
+
+  val factory: WorkbookElementFactory.SimpleWorkbookElementFactory[CreateQrCodeInteraction] =
     new WorkbookElementFactory.SimpleWorkbookElementFactory[CreateQrCodeInteraction] {
       override protected val constructorFieldOrder = List("elementId", "requirements", "initialCode")
+
       override def finishSerialization(base: WorkbookElementSerializable, element: CreateQrCodeInteraction): WorkbookElementSerializable =
         base.withElementAddedAs("requirements", element.requirements).withElementAddedAs("initialCode", element.initialCode)
+
       override def finishDeserialization(element: WorkbookElementSerializable): CreateQrCodeInteraction =
         CreateQrCodeInteraction(element.elementId,
           element.getOptionalElementAs[QrCodeRequirements]("requirements", QrCodeRequirements()),

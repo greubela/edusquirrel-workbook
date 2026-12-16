@@ -59,12 +59,14 @@ object CommandLogWriter {
 
   /** Inserts the command's row into `log` on `connection`; returns the key of a row that is updated later. */
   private[commands] def insert(log: CommandLog, command: ExecutionCommand, context: CommandAccess.RequestContext,
-                              logger: Logger, connection: Connection): Option[Long] = {
+      logger: Logger, connection: Connection): Option[Long] = {
     val timestamp = context.received
     val address = context.remoteAddress.getHostAddress
     val userId = context.user.map(_.id).getOrElse(User.Anonymous.id)
     val statements = SqlStatements(connection, logger)
+
     def stored(rows: Int): (Boolean, Option[Long]) = (rows > 0, None)
+
     val (written, key) = log match {
       case CommandLog.CommandAudit => stored(statements.update(insertCommandAudit,
         timestamp, address, command.name, payloadForLog(command), userId, address))

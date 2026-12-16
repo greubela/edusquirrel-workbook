@@ -56,7 +56,7 @@ class SnapReadingSpec extends FunSuite {
 
   test("truncated XML is reported as unparsable rather than read as a partial or empty program") {
     Seq("<project><scenes><scene><stage><sprites><sprite><scripts><script><block s=\"forward\"><l>10</l>",
-        """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="gotoXY"><l>10</l><block var="x"/></block><variables><variable name="x"></variable>""")
+      """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="gotoXY"><l>10</l><block var="x"/></block><variables><variable name="x"></variable>""")
       .foreach { truncated =>
         val error = intercept[ProgrammingConversionException](parse(truncated).expression)
         assertEquals(error.error.kind, ProgrammingConversionKind.Unparsable)
@@ -64,9 +64,10 @@ class SnapReadingSpec extends FunSuite {
   }
 
   test("an empty number slot is 0 in its place, not a missing operand") {
-    val xml = """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="receiveGo"/>""" +
-      """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""" +
-      """<block s="forward"><block s="reportDifference"><l></l><l>2</l></block></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
+    val xml =
+      """<project><scenes><scene><stage><sprites><sprite><scripts><script><block s="receiveGo"/>""" +
+        """<block s="forward"><block s="reportPower"><l>3</l><l></l></block></block>""" +
+        """<block s="forward"><block s="reportDifference"><l></l><l>2</l></block></block></script></scripts></sprite></sprites></stage></scene></scenes></project>"""
     val state = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
     val python = state.toPythonCode
     assert(python.contains("3 ** 0") && python.contains("0 - 2"), python)
@@ -277,8 +278,6 @@ class SnapReadingSpec extends FunSuite {
 
   private def projectWith(definitions: String, scriptBlocks: String): String =
     s"""<project name="t" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="t"><notes></notes><palette><category name="Pen" color="0,161,120,1"/></palette><hidden></hidden><headers></headers><code></code><blocks>$definitions</blocks><primitives></primitives><stage name="Stage" width="480" height="360"><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1"><blocks></blocks><variables></variables><scripts><script x="70" y="80">$scriptBlocks</script></scripts></sprite></sprites></stage><variables></variables></scene></scenes></project>"""
-
-
 
 
   test("custom block extra arguments are dropped on python apply") {

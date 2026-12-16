@@ -48,12 +48,12 @@ private[conversion] object SymbolTable {
     * @param overloads functions by name and number of parameters, which tells a program's overloads apart
     */
   final case class CurrentlyKnownStructures(
-                                             variables: Map[String, BeDefineVariable],
-                                             functions: Map[String, BeDefineFunction],
-                                             operators: Map[(String, Int), List[BeDefineFunction]],
-                                             classes: Map[String, BeDefineClass],
-                                             overloads: Map[(String, Int), BeDefineFunction] = Map.empty
-                                           ) {
+      variables: Map[String, BeDefineVariable],
+      functions: Map[String, BeDefineFunction],
+      operators: Map[(String, Int), List[BeDefineFunction]],
+      classes: Map[String, BeDefineClass],
+      overloads: Map[(String, Int), BeDefineFunction] = Map.empty
+  ) {
     def addVariable(name: String, variable: BeDefineVariable): CurrentlyKnownStructures =
       copy(variables = variables.updated(name, variable))
 
@@ -264,7 +264,7 @@ private[conversion] object SymbolTable {
           functionsByName = functionsByName.updated(name, updated),
           definedFunctions = definedFunctions.map(existing => if existing eq function then updated else existing),
           structures = if isOperator then structures.removeOperator(previousKey, function).addOperator(name, updated)
-            else structures.addFunction(name, updated)))
+          else structures.addFunction(name, updated)))
       }
 
     private def positionalParameters(from: Int, until: Int): List[BeDefineVariable] =
@@ -347,7 +347,8 @@ private[conversion] object SymbolTable {
         structures = known,
         scopes = List(known.variables),
         functionsByName = operators.foldLeft(known.functions) { case (cache, (symbol, function)) =>
-          if cache.contains(symbol) then cache else cache.updated(symbol, function) },
+          if cache.contains(symbol) then cache else cache.updated(symbol, function)
+        },
         declaredCallableNames = declaredNames,
         definedVariables = known.variables.values.toList,
         definedFunctions = functions.foldLeft(List.empty[BeDefineFunction])((defined, function) =>
@@ -371,7 +372,9 @@ private[conversion] object SymbolTable {
       missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty,
       applied: Vector[(PatternInfo, SourceSpan)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty) {
     def function(origin: SourceSpan, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
+
     def origin(value: BeExpression, origin: SourceSpan): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
+
     /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
       * locates it where reading knows one (a placeholder the statement is need not be another warning).
       */
@@ -383,9 +386,12 @@ private[conversion] object SymbolTable {
         case _ => located.origin(value, origin)
       }
     }
+
     /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */
     def applying(pattern: PatternInfo): ParsedSources = copy(pending = pending :+ pattern)
+
     def missing(library: BeDependency): ParsedSources = copy(missingLibraries = missingLibraries + library)
+
     def undefined(function: String): ParsedSources =
       if undefinedFunctions.contains(function) then this else copy(undefinedFunctions = undefinedFunctions :+ function)
   }

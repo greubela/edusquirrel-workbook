@@ -10,9 +10,9 @@ import upickle.default.*
   * `Instant`, since it is no point in time of the learner's interaction.
   */
 case class Mail(id: String, sender: String, senderName: String, subject: String, body: String,
-                attachment: Option[String], timestamp: String, initialFolder: MailFolder = MailFolder.INBOX,
-                expectedFolder: Option[MailFolder] = None, bodyHtml: Boolean = false,
-                recipients: Seq[String] = Nil) derives ReadWriter
+    attachment: Option[String], timestamp: String, initialFolder: MailFolder = MailFolder.INBOX,
+    expectedFolder: Option[MailFolder] = None, bodyHtml: Boolean = false,
+    recipients: Seq[String] = Nil) derives ReadWriter
 
 /** Folders are exclusive. MARKED holds genuine messages requiring action, as in the original phishing simulator. */
 enum MailFolder(val persistedName: String, val label: LanguageMapContentId) {

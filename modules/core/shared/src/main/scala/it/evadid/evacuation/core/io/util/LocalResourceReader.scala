@@ -32,5 +32,4 @@ object LocalResourceReader extends ResourceReader {
   }
 
 
-
 }

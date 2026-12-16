@@ -14,16 +14,24 @@ import munit.FunSuite
 
 class ShapeRenderingSafetySpec extends FunSuite {
   private val rendering = AppShapeRenderingConfig.defaultDouble
+
   private def config(stroke: Double = 0, padding: Option[Dimension[Double]] = None): AppShapeElementConfig[Double] =
     new AppShapeElementConfig[Double] {
       override def useCustomPadding = padding
+
       override def strokeWidth = stroke
+
       override def font = AppFont.defaultFont
+
       override def colorFill = RGBColor.red
+
       override def colorStroke = RGBColor.black
+
       override def colorFont = RGBColor.black
+
       override def onMouseClicked(leftButton: Boolean): Unit = ()
     }
+
   private def rectangle(w: Double, h: Double, stroke: Double = 0) =
     AppShapeDrawingRoutineElement(TestRectangle[Double](), config(stroke), Some(Dimension(w, h)))
 

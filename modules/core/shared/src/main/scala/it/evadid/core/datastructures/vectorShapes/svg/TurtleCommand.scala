@@ -10,6 +10,7 @@ import upickle.implicits.key
   * [[TurtleFunctionality]].
   */
 sealed trait TurtleCommand[+T] derives ReadWriter {
+
   import TurtleCommand.*
 
   def name: BeEntityName = this match {
@@ -134,56 +135,81 @@ enum TurtleStitchMode derives ReadWriter {
 object TurtleCommand {
   @key("Forward")
   case class Forward[+T](distance: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("Backward")
   case class Backward[+T](distance: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("Left")
   case class Left[+T](degrees: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("Right")
   case class Right[+T](degrees: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("SetHeading")
   case class SetHeading[+T](degrees: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("SetX")
   case class SetX[+T](x: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("SetY")
   case class SetY[+T](y: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("Dot")
   case class Dot[+T](size: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("PenSize")
   case class PenSize[+T](size: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("Speed")
   case class Speed[+T](speed: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("Goto")
   case class Goto[+T](x: T, y: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("Towards")
   case class Towards[+T](x: T, y: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("ArcLeft")
   case class ArcLeft[+T](radius: T, extent: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("ArcRight")
   case class ArcRight[+T](radius: T, extent: T) extends TurtleCommand[T] derives ReadWriter
+
   @key("PenUp")
   case object PenUp extends TurtleCommand[Nothing]
+
   @key("PenDown")
   case object PenDown extends TurtleCommand[Nothing]
+
   @key("ShowTurtle")
   case object ShowTurtle extends TurtleCommand[Nothing]
+
   @key("HideTurtle")
   case object HideTurtle extends TurtleCommand[Nothing]
+
   @key("Home")
   case object Home extends TurtleCommand[Nothing]
+
   @key("Reset")
   case object Reset extends TurtleCommand[Nothing]
+
   @key("Clear")
   case object Clear extends TurtleCommand[Nothing]
+
   @key("Circle")
   case class Circle[+T](radius: T, extent: Option[T] = None, steps: Option[T] = None) extends TurtleCommand[T] derives ReadWriter
+
   @key("Color")
   case class Color[+T](color: String) extends TurtleCommand[T] derives ReadWriter
+
   /** Writes `text` at the turtle's position, which stays unchanged. */
   @key("Write")
   case class Write[+T](text: String) extends TurtleCommand[T] derives ReadWriter
+
   /** Parameters are retained verbatim; the preview currently applies only the stitch mode. */
   @key("Stitch")
   case class Stitch[+T](mode: TurtleStitchMode, numeric: Seq[T] = Nil, text: Seq[String] = Nil) extends TurtleCommand[T] derives ReadWriter
+
   /** Unsupported or malformed VM calls remain observable without drawing geometry. */
   @key("Unsupported")
   case class Unsupported[+T](entityName: BeEntityName, numeric: Seq[T], text: Seq[String]) extends TurtleCommand[T] derives ReadWriter

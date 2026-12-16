@@ -7,14 +7,14 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.conversion.layer.LayoutStyle
 
 /**
- * Static rules on a Python text. The layout rules (line count and length, trailing whitespace, blank lines) read its
- * lines, as layout is all they check; the others read what the program does from its Parsed tree
- * ([[PythonSourceFacts]]), which the client's feedback reads too.
- */
+  * Static rules on a Python text. The layout rules (line count and length, trailing whitespace, blank lines) read its
+  * lines, as layout is all they check; the others read what the program does from its Parsed tree
+  * ([[PythonSourceFacts]]), which the client's feedback reads too.
+  */
 object PythonStaticRules {
 
-  private val MaxRecommendedLineLength      = 100
-  private val MaxRecommendedBlankStreak     = LayoutStyle.python.maxBlankLines
+  private val MaxRecommendedLineLength = 100
+  private val MaxRecommendedBlankStreak = LayoutStyle.python.maxBlankLines
   private val MaxRecommendedPrintStatements = 3
 
   private def t(lang: HumanLanguage)(de: String, en: String): String =

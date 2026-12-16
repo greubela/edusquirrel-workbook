@@ -13,7 +13,8 @@ class PythonConsoleProgramSpec extends FunSuite {
   private def run(source: String): Seq[String] = {
     assume(CPythonRuntime.available, "python3 is not installed")
     val program = PythonConsoleProgram.wrap(source, PythonTurtleCalls.Traced).linesIterator.map("    " + _).mkString("\n")
-    val harness = s"""import sys, types, io
+    val harness =
+      s"""import sys, types, io
 log = []
 class Out(io.TextIOBase):
     def write(self, text):
@@ -106,7 +107,8 @@ sys.__stdout__.write("\\n".join(line.replace("\\n", "\\\\n") for line in log))
     val program = PythonConsoleProgram.wrap("import turtle\ndef main():\n    turtle.forward(1)\n    my_test()\n\nmain()\n", PythonTurtleCalls.Traced)
     val script = Files.createTempFile("failing-console-program", ".py")
     try {
-      Files.writeString(script, s"""import sys, types
+      Files.writeString(script,
+        s"""import sys, types
 console = types.ModuleType("${PythonConsoleProgram.traceModule}")
 console.call = lambda receiver, call: None
 sys.modules["${PythonConsoleProgram.traceModule}"] = console

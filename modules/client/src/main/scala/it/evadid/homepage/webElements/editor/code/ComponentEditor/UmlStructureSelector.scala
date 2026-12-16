@@ -34,8 +34,10 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     trailing: Modifier[HtmlElement] = emptyMod,
     showPrivateMembers: Signal[Boolean] = Val(true),
     labels: UmlStructureSelector.OriginLabels,
+
     /** Notes on entries, shown as a warning sign whose title holds them (e.g. what switching languages changes). */
     notes: Signal[Map[UmlEntityKey, Seq[String]]] = Val(Map.empty),
+
     /** Information on entries, no warning: only their accessible description holds it (the editors' gutters show it,
       * which assistive technology does not read), e.g. the shared built-ins their code means.
       */
@@ -44,7 +46,9 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     editable: Signal[Boolean] = Val(true),
     mainFlags: Option[UmlStructureSelector.MainFlags] = None,
     resets: Option[UmlStructureSelector.Resets] = None) extends HtmlAppElement {
+
   import UmlRelationLayout.*
+
   private val root = Var(Option.empty[dom.Element])
   private val boxes = Var(Map.empty[String, Box])
   private val markerId = s"uml-${UUID.randomUUID()}"
@@ -83,27 +87,31 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         svg.markerWidth := "12", svg.markerHeight := "12", svg.orient := "auto",
         svg.path(svg.d := "M 0 1 L 12 6 L 0 11", svg.cls := "uml-relation-head"))),
     svg.g(children <-- diagram.combineWith(boxes.signal).map { (model, measured) =>
-      model.relations.flatMap { relation => for {
-        from <- measured.get(relation.from)
-        to <- measured.get(relation.to)
-        arrow <- route(relation, from, to)
-      } yield {
-        val head = relation.kind match {
-          case UmlRelation.Kind.Inheritance | UmlRelation.Kind.Realization => "triangle"
-          case _ => "open"
+      model.relations.flatMap { relation =>
+        for {
+          from <- measured.get(relation.from)
+          to <- measured.get(relation.to)
+          arrow <- route(relation, from, to)
+        } yield {
+          val head = relation.kind match {
+            case UmlRelation.Kind.Inheritance | UmlRelation.Kind.Realization => "triangle"
+            case _ => "open"
+          }
+          svg.g(svg.cls := s"uml-relation uml-relation--${relation.kind.toString.toLowerCase}",
+            svg.path(svg.d := arrow.path, svg.markerEnd := s"url(#$markerId-$head)"),
+            Option.when(relation.kind == UmlRelation.Kind.Association)(svg.text(
+              svg.x := arrow.labelX.toString, svg.y := arrow.labelY.toString,
+              relation.role.getOrElse("") + (if relation.many then " *" else ""))))
         }
-        svg.g(svg.cls := s"uml-relation uml-relation--${relation.kind.toString.toLowerCase}",
-          svg.path(svg.d := arrow.path, svg.markerEnd := s"url(#$markerId-$head)"),
-          Option.when(relation.kind == UmlRelation.Kind.Association)(svg.text(
-            svg.x := arrow.labelX.toString, svg.y := arrow.labelY.toString,
-            relation.role.getOrElse("") + (if relation.many then " *" else ""))))
-      }}
+      }
     }))
 
   override def getDomElement(): Element = div(
     cls := "uml-structure-selector",
     onMountCallback { context => root.set(Some(context.thisNode.ref)); watch(context.thisNode.ref, context.owner) },
-    onUnmountCallback(_ => { root.set(None); boxes.set(Map.empty) }),
+    onUnmountCallback(_ => {
+      root.set(None); boxes.set(Map.empty)
+    }),
     relationships,
     // A class whose origin changes (an edited library copy becomes the program's own) gets a new box.
     children <-- diagram.map(_.classes).split(umlClass => (umlClass.name, umlClass.origin))((key, _, umlClass) =>
@@ -213,6 +221,7 @@ object UmlStructureSelector {
     * `pending` while the analysis that finds them runs, the boxes then being the last analysis's.
     */
   final case class Unknown(diagram: UmlClassDiagram, pending: Boolean)
+
   object Unknown {
     val none: Unknown = Unknown(UmlClassDiagram(Nil), pending = false)
   }
@@ -238,11 +247,16 @@ object UmlStructureSelector {
       case UmlClassOrigin.Unknown =>
         Some(text(InteractionEditorLabel.ClassDiagram("UnknownClass")) -> text(InteractionEditorLabel.ClassDiagram("UnknownClassHint")))
     }
+
     def impliedHint: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ImpliedMemberHint"))
+
     def expandClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ExpandClass"))
+
     def collapseClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("CollapseClass"))
+
     /** A main method's green flag. */
     def runMain: Signal[String] = text(InteractionEditorLabel.ClassDiagram("RunMain"))
+
     /** A function's button resetting it to the exercise's template. */
     def resetFunction: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ResetFunction"))
   }

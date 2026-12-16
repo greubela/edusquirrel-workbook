@@ -18,7 +18,9 @@ class StaticClassMembersSpec extends FunSuite {
     val result = ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language)
     result.toOption.getOrElse(fail(s"no $language state: ${result.messages}"))
   }
+
   private def drawn(state: ProgrammingState) = state.toBeExpression.turtleCommandExecutionInfo.completedCommands.map(_.args.head)
+
   private def classes(state: ProgrammingState) = state.toBeExpression.expression.subtree.collect { case owner: BeDefineClass => owner }
 
   private val java = ProgrammingState.fromRaw(

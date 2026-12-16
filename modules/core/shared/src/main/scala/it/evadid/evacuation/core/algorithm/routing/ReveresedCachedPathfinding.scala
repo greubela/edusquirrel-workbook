@@ -19,9 +19,9 @@ case class ReveresedCachedPathfinding[N, I](graphAccess: GraphAccess[N, I], algo
   def shortestPathSearchNodes(start: N, dest: N): List[SearchNode[N, I]] = {
     val tup = (start, dest)
 
-    if(shortestPaths.contains( tup )){
+    if (shortestPaths.contains(tup)) {
       shortestPaths(tup)
-    }else{
+    } else {
       if (!shortestPathMaps.contains(dest)) {
         val map = algorithm.shortestPathMap(graphAccess, dest)
         shortestPathMaps.put(dest, map)

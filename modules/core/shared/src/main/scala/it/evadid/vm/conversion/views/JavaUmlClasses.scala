@@ -23,7 +23,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 private[conversion] object JavaUmlClasses {
   /** Cached by the module's text: editors ask for the diagram of an unchanged class many times. */
   val step: SyncPipeline[Declared, UmlClassDiagram] = Pipeline.syncFromFunction[Declared, UmlClassDiagram](
-    PipelineStepInfo("java-uml-classes", PipelineLayer.Parsed, "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
+      PipelineStepInfo("java-uml-classes", PipelineLayer.Parsed, "Draw the Java classes", "Java-Klassen zeichnen"))(read => StepResult.Succeeded(apply(read)))
     .cachedBy(_.source, Some(256))
 
   /** The boxes and relations of the program's declarations ([[ProgramDeclarations]], the structure editors' reading). */

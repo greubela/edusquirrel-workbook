@@ -14,9 +14,11 @@ object WorkerExecutionProtocol {
   sealed trait Reply derives ReadWriter {
     def requestId: String
   }
+
   /** The request's result; it ends the request. */
   @key("response")
   case class Response(requestId: String, response: ExecutionClientResponse) extends Reply
+
   /** An update the running command reported ([[it.evadid.distribution.command.ExecutionProgress]]). */
   @key("progress")
   case class Progress(requestId: String, update: ujson.Value) extends Reply

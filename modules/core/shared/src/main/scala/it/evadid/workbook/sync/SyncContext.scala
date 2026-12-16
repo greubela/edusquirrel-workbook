@@ -5,11 +5,11 @@ import upickle.ReadWriter
 import upickle.default.*
 
 case class SyncContext(
-                        programId: String,
-                        scenarioId: String,
-                        userId: String,
-                        keyForSerialisation: String
-                      ) derives ReadWriter {
+    programId: String,
+    scenarioId: String,
+    userId: String,
+    keyForSerialisation: String
+) derives ReadWriter {
 
 
   def toUsageContext: UsageContext = UsageContext(programId, scenarioId, userId)

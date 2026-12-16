@@ -9,13 +9,17 @@ import it.evadid.workbook.interactions.emailSimulator.Mail
 object MailBody {
   private val allowed = Set("P", "DIV", "SPAN", "BR", "STRONG", "B", "EM", "I", "U", "H1", "H2", "H3", "H4", "UL", "OL", "LI", "TABLE", "TBODY", "THEAD", "TR", "TD", "TH", "BLOCKQUOTE", "HR")
   private val discard = Set("SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "FORM", "INPUT", "VIDEO", "AUDIO", "LINK", "META", "BASE")
+
   def allowedImage(value: String): Boolean = value.toLowerCase.matches("pics/[A-Za-z0-9_.-]+\\.(png|jpg|jpeg|gif|webp)") && !value.contains("..")
+
   private def fragment(html: String): dom.DocumentFragment = {
     val template = dom.document.createElement("template").asInstanceOf[js.Dynamic]
     template.innerHTML = html
     template.content.asInstanceOf[dom.DocumentFragment]
   }
+
   def plainText(mail: Mail): String = if (mail.bodyHtml) fragment(mail.body).textContent else mail.body
+
   /** Links report their destination to `point` while pointed at or focused, to `leave` afterwards and to `follow`
     * when clicked; following is only simulated. `imageUrl` locates an allowed image, or is `None` without image directory.
     */
@@ -32,7 +36,8 @@ object MailBody {
             if (!discard.contains(tag)) {
               val clean: dom.Element = if (tag == "A") {
                 val b = dom.document.createElement("button").asInstanceOf[dom.html.Button]
-                b.`type` = "button"; b.className = "mail-link"
+                b.`type` = "button";
+                b.className = "mail-link"
                 val url = Option(original.getAttribute("href")).getOrElse("")
                 b.title = url
                 b.onmouseenter = _ => point(url)
@@ -46,7 +51,8 @@ object MailBody {
                 val url = Option.when(allowedImage(src))(imageUrl(src)).flatten
                 if (url.isDefined) {
                   val img = dom.document.createElement("img").asInstanceOf[dom.html.Image]
-                  img.src = url.get; img.alt = Option(original.getAttribute("alt")).getOrElse("")
+                  img.src = url.get;
+                  img.alt = Option(original.getAttribute("alt")).getOrElse("")
                   img
                 } else {
                   val replacement = dom.document.createElement("span")
@@ -64,6 +70,7 @@ object MailBody {
             }
           }
         }
+
         val inert = fragment(mail.body)
         (0 until inert.childNodes.length).foreach(index => append(inert.childNodes(index), ctx.thisNode.ref))
       }

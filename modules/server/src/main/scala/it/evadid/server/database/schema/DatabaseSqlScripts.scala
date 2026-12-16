@@ -25,5 +25,6 @@ object DatabaseSqlScripts {
     require(identifiers.distinct.size == identifiers.size, "Duplicate table definitions in database scripts")
     definitions
   }
+
   def identifier(value: String): String = value.stripPrefix("`").stripSuffix("`")
 }

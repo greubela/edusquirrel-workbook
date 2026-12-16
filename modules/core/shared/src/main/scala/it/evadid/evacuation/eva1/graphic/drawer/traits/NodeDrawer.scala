@@ -11,7 +11,7 @@ trait NodeDrawer {
 
 }
 
-object NodeDrawer{
+object NodeDrawer {
 
   def drawLabel(canvas: EvaCanvas[?], node: Router, labelFill: EvaColor, labelStroke: EvaColor, textColor: EvaColor, font: EvaFont, text: String): Unit = {
 

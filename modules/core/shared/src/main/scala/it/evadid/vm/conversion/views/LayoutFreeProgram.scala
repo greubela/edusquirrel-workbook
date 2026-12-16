@@ -31,6 +31,7 @@ private[conversion] object LayoutFreeProgram {
       case values: Iterable[?] => Node("", values.iterator.map(go).toVector)
       case other => Leaf(other.toString)
     }
+
     go(tree)
   }
 }

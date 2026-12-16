@@ -15,8 +15,11 @@ import it.evadid.workbook.sync.UpdateImportance
 /** The inline compression activities: written answers, reflections, bit flips, file inspection, transfers and the file simulator. */
 class CompressionActivitiesEditorSpec extends UiDomSuite {
   private given ExecutionContext = ExecutionContext.global
+
   private def src(key: String) = loadingText("compressionWorkbook/" + CreateCompressionWorkbook.sourceKey(key))
+
   private def text(key: String) = loadingText(s"compressionWorkbook/$key")
+
   private def activity[T <: CompressionExperiment](initial: T, locked: Signal[Boolean] = Val(false)): (Var[CompressionExperiment], Element) = {
     val answer = Var[CompressionExperiment](initial)
     answer -> CompressionActivitiesEditor(pageInfo, answer, initial, locked).getDomElement()
@@ -67,6 +70,7 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
       val (answer, element) = activity(BitComparison(TextBits("Ab")))
       mounted(element) { root =>
         def state = answer.now().asInstanceOf[BitComparison]
+
         assertEquals(one(root, "pre").textContent, "01000001 01100010")
         val List(flipPassword, flipImage) = withText(root, "button", src("widget.bitflip.flipButton")): @unchecked
         click(flipPassword)
@@ -107,10 +111,13 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
   test("a transfer simulation steps through every file and the archive, by hand and automatically") {
     val files = Seq("a.txt" -> "aaaa", "b.txt" -> "bb")
     val (answer, element) = activity(TransferSimulation(files))
+
     def step = answer.now().asInstanceOf[TransferSimulation].step
+
     mountedAsync(element) { root =>
       def phases = all(root, "p").filter(p => p.textContent.startsWith("a.txt") || p.textContent.startsWith("b.txt") || p.textContent.startsWith("beweise.zip"))
         .map(_.textContent)
+
       assert(phases.head.contains(text("transferAllocate")), phases.toString)
       assert(phases.tail.forall(_.contains(text("transferReady"))), phases.toString)
       click(buttonNamed(root, text("nextStep")))
@@ -133,10 +140,14 @@ class CompressionActivitiesEditorSpec extends UiDomSuite {
 
   test("the file simulator applies tools to clicked files, reports problematic metadata and archives a selection") {
     val (answer, element) = activity(photos)
+
     def state = answer.now().asInstanceOf[FileSimulation]
+
     mounted(element) { root =>
       def fileButtons = all(root, "tbody button")
+
       def tutorial = (state.hovered, state.chosenTool, state.clickedFile, state.complete)
+
       assertEquals(tutorial, (false, false, false, false))
       dispatch(fileButtons.head, "mouseover")
       assert(state.hovered)

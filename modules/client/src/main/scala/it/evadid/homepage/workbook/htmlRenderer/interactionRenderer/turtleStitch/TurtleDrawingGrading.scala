@@ -27,6 +27,7 @@ object TurtleDrawingGrading {
   ).map((name, arity) => name -> Set(arity)) + ("circle" -> Set(1, 2))
 
   private final case class Drawing(graphic: TurtleGraphic, lines: Seq[Segment], lineIndexes: Map[Int, Int])
+
   final case class Assessment(matches: Boolean, scene: Scene)
 
   def assess(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, policy: TurtleDrawingPolicy): Assessment = {
@@ -47,11 +48,13 @@ object TurtleDrawingGrading {
       compare: => TurtleGradingLogic.TurtleGraphicComparison): TurtleGradingLogic.TurtleGraphicComparison = {
     val actual = checkedDrawing(actualGraphic)
     val expected = checkedDrawing(target)
+
     def samples(lines: Seq[Segment]): Long = lines.foldLeft(0L) { (total, line) =>
       val count = math.ceil(line.length / (tolerance / 2.0)) + 1.0
       if !count.isFinite || count > maxSamples then maxSamples + 1
       else (total + count.toLong).min(maxSamples + 1)
     }
+
     val actualSamples = samples(actual.lines)
     val expectedSamples = samples(expected.lines)
     if policy == TurtleDrawingPolicy.Coverage && (actualSamples > maxSamples || expectedSamples > maxSamples ||

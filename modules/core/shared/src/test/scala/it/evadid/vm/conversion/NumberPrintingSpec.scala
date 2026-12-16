@@ -8,6 +8,7 @@ import munit.FunSuite
   * integers without, as CPython and Java print them (`NumberPrintingExecutionSpec` runs both).
   */
 class NumberPrintingSpec extends FunSuite {
+
   import NumberPrintingSpec.*
 
   test("Python: the shared runtime prints what CPython prints") {

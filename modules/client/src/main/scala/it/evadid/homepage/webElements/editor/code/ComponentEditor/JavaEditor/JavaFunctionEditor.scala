@@ -21,6 +21,7 @@ final class JavaFunctionEditor(
     editorConfig: Var[CodeMirrorEditorConfig] = Var(CodeMirrorEditorConfig.Default),
     overlays: ProgramOverlays = ProgramOverlays.none
 ) extends MemberCodeEditor[JavaFunctionEditor.Function](logger, state, editorConfig, loadingLabel, overlays)(using FragmentSource.java) {
+
   import JavaFunctionEditor.Function
   import JavaMethodEditing.*
 
@@ -28,6 +29,7 @@ final class JavaFunctionEditor(
     sourceOf(source, function.className)
       .flatMap(text => findSelection(discover(text, function.className), function.method)
         .map(method => FragmentRange(function.className, SourceText.indentationStart(text, method.span.start), method.span.end)))
+
   override protected def identify(source: CodeComponentEditorState, range: FragmentRange, previous: Function) =
     sourceOf(source, range.owner)
       .flatMap(text => findEditedMethod(text, discover(text, range.owner), previous.method, MethodRange(range.start, range.end)))

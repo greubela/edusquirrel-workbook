@@ -23,6 +23,7 @@ object CodeMirrorFlowchartSource {
     private val charts = SharedWorkerCache(WorkerCommands.flowchart,
       (key: (String, Set[BeDependency])) => WorkerCommands.FlowchartRequest(language, key._1, key._2),
       SharedWorker.analysis, capacity = 8)
+
     override def chart(source: String, dependencies: Set[BeDependency]): Future[FlowchartGutter.Chart] =
       charts.loadAsFuture(source -> dependencies)
   }

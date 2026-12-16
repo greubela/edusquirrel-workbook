@@ -33,8 +33,11 @@ final case class WrittenPart(role: PartRole, spelled: BeEntityName, fileStem: St
 final case class WrittenProgram(kind: SourceKind, imports: Option[String], parts: Vector[WrittenPart],
     classesAt: Map[BeEntityName, Int] = Map.empty) {
   def classes: Vector[WrittenPart] = parts.filter(_.role.isInstanceOf[PartRole.ClassDefinition])
+
   def globalCode: Option[WrittenPart] = parts.find(_.role == PartRole.GlobalCode)
+
   def unusedCode: Option[WrittenPart] = parts.find(_.role == PartRole.UnusedCode)
+
   def classNames: Vector[BeEntityName] = parts.collect { case WrittenPart(PartRole.ClassDefinition(name), _, _, _) => name }
 }
 
@@ -70,6 +73,7 @@ trait LanguageWriter {
     * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]). A writer whose module holds the whole program
     * (Snap's detached scripts) keeps it in place. The result reports the changes the writer made as it wrote
     * ([[WritingPattern.applied]]).
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
     */
   protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram]
@@ -82,6 +86,7 @@ trait LanguageWriter {
       writePrepared(program, humanLanguage, unusedCodeApart)))
 
   /** `program` as this writer's parts ([[written]]), names spelled in `humanLanguage`.
+    *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
     */
   final def write(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage): WrittenProgram =

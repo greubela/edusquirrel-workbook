@@ -39,6 +39,7 @@ private[conversion] object JavaTokens {
           case Right(next) => from(next.end, found :+ next)
         }
       }
+
     from(0, Vector.empty)
   }
 
