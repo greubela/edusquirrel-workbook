@@ -48,10 +48,6 @@ object PythonFeedbackRuntime:
       request.visibleTests.map(test => (test, false)) ++
         request.hiddenTests.map(test => (test, true))
 
-    val totalWeight = allTests.map(_._1.weight).sum match
-      case w if w <= 0 => 1.0
-      case w           => w
-
     val initial: Future[(Seq[PythonTestResult], Double, Boolean, Seq[String], Seq[String], Option[String])] =
       Future.successful((Seq.empty, 0.0, false, Seq.empty, Seq.empty, None))
 
@@ -91,7 +87,7 @@ object PythonFeedbackRuntime:
     }
 
     aggregated.map { case (tests, earned, hadRuntimeError, stdouts, stderrs, firstError) =>
-      val score = math.max(0.0, math.min(1.0, earned / totalWeight))
+      val score = PythonRunScore.of(earned, allTests.map(_._1.weight).sum)
       val status =
         if hadRuntimeError then PythonRunStatus.RuntimeError
         else if tests.exists(_.status == PythonTestStatus.Failed) then PythonRunStatus.Failed
